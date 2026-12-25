@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-root-suite-batch-diagnostics",
+  "sourceFile": "test/host-matrix/dsh-driver.ts",
+  "symbol": "openDshSession",
+  "verdict": "not_applicable",
+  "note": "It is a host matrix driver and spawns or reports no test batch.",
+  "statementHash": "sha256:26cb063b590e35b2c2922f58807b7ee236215108b5fbac1989026dcaff60db08",
+  "codeHash": "sha256:70149b2a4b7c5afeca0821072dacf2b51047b0442bb3b8d1695c47bb1da3deb8",
+  "recordedAt": "2026-12-25T02:24:55.003Z"
+}

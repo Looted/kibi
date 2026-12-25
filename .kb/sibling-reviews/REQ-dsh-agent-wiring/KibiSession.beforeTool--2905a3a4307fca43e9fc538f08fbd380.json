@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-agent-wiring",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.beforeTool",
+  "verdict": "not_applicable",
+  "note": "The wiring rule is about what the plugin mounts for an agent; this declaration mounts nothing.",
+  "statementHash": "sha256:db449414ab5b8e1c700c9a4a9d506ecd53f8011468f7315b7d30480f278a5460",
+  "codeHash": "sha256:c3a6de4f339e1d25b14601067f2f41342fec373467e752a8cec8cf8282dc1122",
+  "recordedAt": "2026-12-25T02:27:14.755Z"
+}

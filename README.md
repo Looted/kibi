@@ -63,7 +63,7 @@ Across 446 valid [FenceBench](https://github.com/Looted/FenceBench/blob/main/res
 
 Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://getkibi.dev/guide/install.html)).
 
-**Recommended: let your agent set it up.** Paste this into Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, ZCode, or any coding agent that can run commands in your repository:
+**Recommended: let your agent set it up.** Paste this into Antigravity, Claude Code, Cursor, Codex, DeepSeek Harness, OpenCode, Mistral Vibe, ZCode, or any coding agent that can run commands in your repository:
 
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
@@ -179,6 +179,17 @@ codex plugin marketplace add Looted/kibi
 ```
 
 The repository marketplace is not the official OpenAI Plugin Directory; self-serve plugin publishing is not available there yet. Manual MCP configuration remains fully supported.
+
+</details>
+
+<details>
+<summary>DeepSeek Harness (dsh)</summary>
+
+Add the optional `@getkibi/dsh` plugin to the dsh profile you use. In a Kibi repository it gives each agent the session brief, the project-local MCP server, the bundled skills, requirement context around reads, searches, edits and shell commands, and one reminder before a turn ends. It only warns. dsh is a developer preview; see the [package README](packages/dsh/README.md) for the supported versions.
+
+```bash
+dsh plugin --profile headless add @getkibi/dsh
+```
 
 </details>
 
@@ -415,6 +426,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `kibi-claude` | Claude Code skills, MCP, read/search/edit requirement context, firm-edit and level/floor prompts, and advisory hooks (plugin marketplace) |
 | `@getkibi/cursor` | Cursor rules, skills, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks |
 | `@getkibi/codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
+| `@getkibi/dsh` | DeepSeek Harness skills, MCP, session brief, read/search/edit requirement context, decision and level/floor notes, and one reminder |
 | `@getkibi/opencode` | OpenCode skills, guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |

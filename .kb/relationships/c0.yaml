@@ -370,3 +370,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad0ea45e1d2f
+  - type: executable_for
+    from: SYM-test-dsh-write
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:16:10.107Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5e90cedf295

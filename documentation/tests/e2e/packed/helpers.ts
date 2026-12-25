@@ -774,6 +774,7 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   opencode: string;
   codex: string;
   cursor: string;
+  dsh: string;
   "plugin-sdk": string;
   "plugin-builtin": string;
   "plugin-jev": string;

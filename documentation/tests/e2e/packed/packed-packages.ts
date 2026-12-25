@@ -36,6 +36,7 @@ export const packagesForPack = [
   "opencode",
   "codex",
   "cursor",
+  "dsh",
 ] as const;
 
 export type PackedPackageName = (typeof packagesForPack)[number];

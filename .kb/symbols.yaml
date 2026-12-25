@@ -70800,3 +70800,455 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-dsh-plugin-name
+    title: name
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:16.280Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin-package
+      - type: implements
+        target: REQ-dsh-plugin-package
+  - id: SYM-dsh-apply
+    title: apply
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:20.866Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-skills-dir
+    title: SKILLS_DIR
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:25.503Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-git-config-keys
+    title: gitConfigKeys
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:30.177Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-mcp-server-name
+    title: MCP_SERVER_NAME
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:34.552Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-default-state-dir
+    title: defaultStateDir
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:40:05.593Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-normalize-tool-call
+    title: normalizeToolCall
+    status: active
+    sourceFile: packages/dsh/src/tool-calls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:40:09.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-test-dsh-package-contract
+    title: '@getkibi/dsh package'
+    status: active
+    sourceFile: packages/dsh/tests/package-contract.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:01.520Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin-package
+  - id: SYM-test-dsh-plugin
+    title: dsh plugin
+    status: active
+    sourceFile: packages/dsh/tests/plugin.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:06.295Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-session
+    title: KibiSession
+    status: active
+    sourceFile: packages/dsh/tests/session.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:11.109Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-dsh-session-brief
+    title: KibiSession.brief
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:38.974Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-session-prompt-note
+    title: KibiSession.promptNote
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:44.019Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-before-tool
+    title: KibiSession.beforeTool
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:49.272Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-after-tool
+    title: KibiSession.afterTool
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:54.896Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-stop-reminder
+    title: KibiSession.stopReminder
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:40:00.267Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-kibi-session
+    title: KibiSession
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:06.182Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-context-compacted
+    title: KibiSession.contextCompacted
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:11.518Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-session-upkeep
+  - id: SYM-dsh-session-schema-refusal
+    title: KibiSession.schemaRefusal
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:16.577Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-session-upkeep
+  - id: SYM-dsh-type-contentblock
+    title: DshContentBlock
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:21.679Z
+  - id: SYM-dsh-type-usermessage
+    title: DshUserMessage
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:26.469Z
+  - id: SYM-dsh-type-session
+    title: DshSession
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:31.147Z
+  - id: SYM-dsh-type-agent
+    title: DshAgent
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:36.109Z
+  - id: SYM-dsh-type-toolexecution
+    title: DshToolExecution
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:41.628Z
+  - id: SYM-dsh-type-toolresult
+    title: DshToolResult
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:46.933Z
+  - id: SYM-dsh-type-prestepdecision
+    title: DshPreStepDecision
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:51.964Z
+  - id: SYM-dsh-type-posttooldecision
+    title: DshPostToolDecision
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:57.114Z
+  - id: SYM-dsh-type-events
+    title: DshEvents
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:02.705Z
+  - id: SYM-dsh-type-config
+    title: Config
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:08.268Z
+  - id: SYM-dsh-type-session-options
+    title: KibiSessionOptions
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:13.966Z
+  - id: SYM-dsh-type-tool-outcome
+    title: ToolOutcome
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:19.384Z
+  - id: SYM-dsh-type-normalized-call
+    title: NormalizedCall
+    status: active
+    sourceFile: packages/dsh/src/tool-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:24.672Z
+  - id: SYM-dsh-type-test-decision
+    title: Decision
+    status: active
+    sourceFile: packages/dsh/tests/dsh-host.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:30.307Z
+  - id: SYM-test-dsh-fake-agent
+    title: fakeAgent
+    status: active
+    sourceFile: packages/dsh/tests/dsh-host.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:37.004Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-boot
+    title: boot
+    status: active
+    sourceFile: packages/dsh/tests/dsh-host.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:47.541Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-temp-dir
+    title: makeTempDir
+    status: active
+    sourceFile: packages/dsh/tests/workspace-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:56.957Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-write
+    title: write
+    status: active
+    sourceFile: packages/dsh/tests/workspace-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:16:07.004Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-workspace
+    title: createKibiWorkspace
+    status: active
+    sourceFile: packages/dsh/tests/workspace-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:16:16.210Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-dsh-driver-open-dsh-session
+    title: openDshSession
+    status: active
+    sourceFile: test/host-matrix/dsh-driver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:16:24.140Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against

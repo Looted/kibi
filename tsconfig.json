@@ -63,6 +63,9 @@
       "path": "./packages/antigravity"
     },
     {
+      "path": "./packages/dsh"
+    },
+    {
       "path": "./packages/vscode"
     },
     {
@@ -85,6 +88,9 @@
     },
     {
       "path": "./packages/cursor/tests"
+    },
+    {
+      "path": "./packages/dsh/tests"
     },
     {
       "path": "./packages/mcp/tests"

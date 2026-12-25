@@ -276,6 +276,10 @@ const BATCHES: readonly Batch[] = [
     args: ["test", "--timeout", "15000", "./packages/antigravity"],
   },
   {
+    label: "dsh",
+    args: ["test", "--timeout", "15000", "./packages/dsh"],
+  },
+  {
     // One event script against every host's built hook runner and both
     // OpenCode entries (test/host-matrix/capabilities.ts lists what each
     // host lacks).

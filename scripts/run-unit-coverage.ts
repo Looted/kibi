@@ -501,6 +501,7 @@ export const COVERAGE_SHARDS: readonly {
   { label: "agent-core", paths: ["./packages/agent-core"] },
   { label: "claude", paths: ["./packages/claude"] },
   { label: "antigravity", paths: ["./packages/antigravity/tests"] },
+  { label: "dsh", paths: ["./packages/dsh/tests"] },
   {
     label: "skillopt",
     costSeconds: 337,

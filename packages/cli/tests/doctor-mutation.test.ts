@@ -946,7 +946,7 @@ describe("doctor report", () => {
     expect(logs).toStrictEqual([
       "Kibi Environment Diagnostics\n",
       "✓ Kibi release: Kibi 2026.1 (KB schema 3, protocol p1, api1)",
-      "✓ Host plugins: No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+      "✓ Host plugins: No opencode, codex, cursor, dsh plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
       "! Kibi updates: Update available",
       "  → Run: upgrade",
       "✓ SWI-Prolog: Version 9.2.0 from the bundled build at /opt/swipl; required libraries load",
@@ -2794,7 +2794,7 @@ describe("host plugin check results", () => {
   });
 
   const hosts = {
-    checkedHosts: ["opencode", "codex", "cursor"],
+    checkedHosts: ["opencode", "codex", "cursor", "dsh"],
     uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
   };
 
@@ -2802,7 +2802,7 @@ describe("host plugin check results", () => {
     expect(checkHostPlugins(listed as never, [])).toStrictEqual({
       passed: true,
       message:
-        "No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+        "No opencode, codex, cursor, dsh plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
       details: { ...hosts, installed: [] },
     });
     expect(

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-bounded-suite-runners",
+  "sourceFile": "test/host-matrix/dsh-driver.ts",
+  "symbol": "openDshSession",
+  "verdict": "not_applicable",
+  "note": "It drives the plugin in process and runs no batch or packed worker.",
+  "statementHash": "sha256:565e6b08893db03553be4b1dd1245edb05aa671fcc3fc371db88dc4713c85e58",
+  "codeHash": "sha256:70149b2a4b7c5afeca0821072dacf2b51047b0442bb3b8d1695c47bb1da3deb8",
+  "recordedAt": "2026-12-25T02:24:55.003Z"
+}

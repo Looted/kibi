@@ -13,7 +13,7 @@ Once Kibi is installed in the repository, your agent needs a way to call it. Two
 Use whichever surface your client can see. You do not configure both unless you want to.
 
 > [!TIP]
-> Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
+> Antigravity, Claude Code, Cursor, Codex, DeepSeek Harness, OpenCode, Mistral Vibe, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
 
 ## Antigravity
 
@@ -64,6 +64,7 @@ Plugin pages in the installation guide:
 - [Antigravity plugin](install.md#optional-antigravity-plugin)
 - [Cursor plugin](install.md#optional-cursor-plugin)
 - [Codex plugin](install.md#optional-codex-plugin)
+- [DeepSeek Harness plugin](install.md#optional-deepseek-harness-plugin)
 - [ZCode plugin](install.md#optional-zcode-plugin)
 - [Mistral Vibe plugin](install.md#optional-vibe-plugin)
 
@@ -97,6 +98,16 @@ args = ["<path-to-checkout>/packages/vibe/bin/launch-kibi-mcp.mjs"]
 startup_timeout_sec = 120
 tool_timeout_sec = 300
 ```
+
+## DeepSeek Harness
+
+Add the optional `@getkibi/dsh` plugin to each dsh profile you use:
+
+```bash
+dsh plugin --profile headless add @getkibi/dsh
+```
+
+It connects the project-local MCP server itself. See [DeepSeek Harness plugin](install.md#optional-deepseek-harness-plugin).
 
 ## OpenCode
 

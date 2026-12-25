@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-session-upkeep",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.promptNote",
+  "verdict": "holds",
+  "testId": "TEST-dsh-plugin",
+  "note": "It returns nothing when the knowledge base was written by a newer Kibi.",
+  "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
+  "codeHash": "sha256:ef719002a15f65f1a036c318f9cb2da7d5df308783338a49f8756a67149de320",
+  "recordedAt": "2026-12-25T02:21:57.845Z"
+}

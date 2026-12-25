@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Merged landingContent combines the FAQ note on the optional offline plugins and the Benchmarks section; both only change landing copy and links, so Pages still deploys from master with /kibi-report/, renders docs/ at build time and fails on broken links.",
+  "note": "The change only adds DeepSeek Harness to the plugin names and edit timing sentence on the landing page; publishing, paths and link checks are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:20b9f2f262b58dc4d792a5229b4340b50bfcca699bfac0ea315dec4ba86368e9",
-  "startLine": 1487,
-  "endLine": 1918,
-  "recordedAt": "2026-12-23T07:51:13.351Z"
+  "codeHash": "sha256:af14d1e3a51c3ebe581bf5188bf3abc4a67c8ecb645551ca02638c6ff9d3f842",
+  "startLine": 1488,
+  "endLine": 1919,
+  "recordedAt": "2026-12-25T02:08:03.007Z"
 }

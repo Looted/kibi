@@ -484,7 +484,7 @@ the plugin array of the OpenCode config files and OpenCode's plugin cache, the
 Codex plugin directory (`~/.codex/plugins`, or `$CODEX_HOME/plugins`) and the
 Cursor plugin directory (`~/.cursor/plugins`). It warns ("Host plugins") when a
 plugin's version differs from the one the installed Kibi release lists for
-`@getkibi/opencode`, `@getkibi/codex` or `@getkibi/cursor`, with the entry to
+`@getkibi/opencode`, `@getkibi/codex`, `@getkibi/cursor` or `@getkibi/dsh`, with the entry to
 change or the step to run. The release lists no version for the Claude Code,
 ZCode, Antigravity and Vibe plugins, so the check names them as not
 version-checked rather than reporting them as matching.
@@ -1019,6 +1019,19 @@ Remove-Item -Recurse -Force $tmp
 To update, reinstall: the Antigravity CLI has no update command for a plugin installed from GitHub. Check the installed version with `agy plugin list`, then run `agy plugin uninstall kibi` and the `agy plugin install` command above, and restart Antigravity sessions.
 
 To share the plugin across a repository via VCS, register it in `.agents/plugins.json`. See `packages/antigravity/README.md` for details.
+
+### Optional: DeepSeek Harness plugin
+
+`@getkibi/dsh` is an optional plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh). dsh is a developer preview and its plugin interface still changes between releases; the plugin supports dsh `>=0.3.0-rc.4 <0.5.0`.
+
+Install `@getkibi/core`, `@getkibi/cli` and `@getkibi/mcp` in the project, then add the plugin to each dsh profile you use:
+
+```bash
+dsh plugin --profile headless add @getkibi/dsh
+dsh plugin --profile web add @getkibi/dsh
+```
+
+For an agent working in a Kibi repository it adds the session brief, the project-local MCP server (`mcp__kibi__kb_*`), the bundled skills, a note when a prompt states a rule, requirement context around reads, searches, edits and shell commands, and one reminder before a turn ends. It only warns. dsh takes no added context before a tool call, so an edit's notes arrive with its result. `kibi doctor` compares the version installed in each profile under `$DSH_HOME` (`~/.dsh`) with the release.
 
 ### Optional: languages beyond TypeScript and JavaScript
 

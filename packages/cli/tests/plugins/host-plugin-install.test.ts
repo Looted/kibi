@@ -308,7 +308,7 @@ describe("findHostPluginInstalls", () => {
 
     const empty = await runDoctor();
     expect(empty.message).toStartWith(
-      "No opencode, codex, cursor plugin install found",
+      "No opencode, codex, cursor, dsh plugin install found",
     );
 
     write(
@@ -594,7 +594,7 @@ describe("marketplace plugins of Codex and Cursor", () => {
       "not version-checked: claude, zcode, antigravity, vibe",
     );
     expect(result.details).toMatchObject({
-      checkedHosts: ["opencode", "codex", "cursor"],
+      checkedHosts: ["opencode", "codex", "cursor", "dsh"],
       uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
     });
   });
@@ -618,6 +618,43 @@ describe("marketplace plugins of Codex and Cursor", () => {
   });
 });
 
+describe("dsh profile plugins", () => {
+  test("finds @getkibi/dsh in each profile, under DSH_HOME or ~/.dsh, and names the step", () => {
+    const home = temp();
+    const workspace = temp();
+    const profile = path.join(home, ".dsh", "profiles", "headless");
+    plugin(profile, "@getkibi/dsh", "0.0.9");
+    plugin(path.join(home, ".dsh", "profiles", "web"), "other", "1.0.0");
+    const installs = findHostPluginInstalls(workspace, { home, ...linux });
+    expect(installs).toEqual([
+      {
+        host: "dsh",
+        packageName: "@getkibi/dsh",
+        version: "0.0.9",
+        source: "dsh_profile",
+        location: profile,
+      },
+    ]);
+
+    const release = manifest({ "@getkibi/dsh": "0.1.0" });
+    const [skew] = hostPluginSkew(release, installs);
+    expect(skew?.direction).toBe("older");
+    expect(hostPluginUpgrade(skew as NonNullable<typeof skew>)).toBe(
+      "Run: dsh plugin --profile headless add @getkibi/dsh@0.1.0, then restart dsh (Kibi lists @getkibi/dsh 0.1.0).",
+    );
+
+    const elsewhere = temp();
+    plugin(path.join(elsewhere, "profiles", "ci"), "@getkibi/dsh", "0.1.0");
+    expect(
+      findHostPluginInstalls(workspace, {
+        home,
+        platform: "linux",
+        env: { DSH_HOME: elsewhere },
+      }).map((install) => install.location),
+    ).toEqual([path.join(elsewhere, "profiles", "ci")]);
+  });
+});
+
 describe("checkHostPlugins", () => {
   const found = (
     version: string,
@@ -635,7 +672,7 @@ describe("checkHostPlugins", () => {
     expect(checkHostPlugins(listed, [])).toMatchObject({
       passed: true,
       message:
-        "No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+        "No opencode, codex, cursor, dsh plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
     });
     expect(checkHostPlugins(null, [found("3.4.0")])).toMatchObject({
       passed: true,
