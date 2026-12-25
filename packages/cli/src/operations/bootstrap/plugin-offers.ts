@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import {
+  type PluginMode,
   type ProjectKibiConfig,
   type ProjectPluginEntry,
   canonicalKibiPackageName,
@@ -25,12 +26,12 @@ export type PluginOffer = {
   readonly package: string;
   readonly capability: string;
   /** The mode to activate the capability in. */
-  readonly mode: "augment" | "replace";
+  readonly mode: PluginMode;
   readonly reason: string;
   readonly fileCount: number;
   readonly evidence: readonly string[];
   /** Further capabilities of the same package to activate, with their modes. */
-  readonly alsoActivate?: Readonly<Record<string, "augment" | "replace">>;
+  readonly alsoActivate?: Readonly<Record<string, PluginMode>>;
   /** Data packages to install next to it, such as kibi-lang-* grammar packs. */
   readonly alsoInstall?: readonly string[];
 };
@@ -237,13 +238,14 @@ export async function pluginOffers(
     offers.push({
       package: LOCAL_SEMANTIC_PLUGIN,
       capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
+      // Shadow until retrained weights pass docs/ml-model-iteration.md.
+      mode: "shadow",
       alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment",
+        "kibi.vocabulary-alignment.v1": "shadow",
+        "kibi.property-alignment.v1": "shadow",
+        "kibi.ontology-pack.v1": "shadow",
       },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode, so Kibi keeps the built-in results and does not apply the model's answers`,
       fileCount: proseDocFiles.length,
       evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
     });

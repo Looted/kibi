@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local-2",
+  "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
+  "symbol": "pluginOffers",
+  "verdict": "keeps",
+  "note": "The local semantics offer activates the classifier and the three further capabilities in shadow mode.",
+  "statementHash": "sha256:5a422561c2f38c68a7b8a3213857cb0d5414cdc2627b15d9cfe954c18c2f11e1",
+  "codeHash": "sha256:1252bfeaeaf065ca92d2aa683bb68c26b5ea61c3a0d41ad9625edd2afccb0b6e",
+  "startLine": 136,
+  "endLine": 264,
+  "codeLines": 123,
+  "recordedAt": "2026-12-25T17:21:50.296Z"
+}

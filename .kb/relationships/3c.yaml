@@ -412,3 +412,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca7b9749c5f2
+  - type: verified_by
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-25T17:20:10.292Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2c853961b90
+  - type: constrains
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+    to: FACT-bootstrap-plugin-offer-subject
+    created_at: 2026-12-25T17:21:47.509Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d9f1ca3df25
+  - type: requires_property
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+    to: FACT-bootstrap-plugin-offer-local-semantic-mode
+    created_at: 2026-12-25T17:21:47.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b0e2ff95476

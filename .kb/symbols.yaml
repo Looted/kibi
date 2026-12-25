@@ -24435,6 +24435,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-plugin-search-hints
       - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+      - type: implements
         target: REQ-bootstrap-ui-plugin-offer
       - type: implements
         target: REQ-kibi-plugin-search-hints
@@ -71686,3 +71688,11 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-proof-search-meaning-list-floor
+  - id: SYM-bootstrap-plugin-offers-pluginoffer
+    title: PluginOffer
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:15.990Z

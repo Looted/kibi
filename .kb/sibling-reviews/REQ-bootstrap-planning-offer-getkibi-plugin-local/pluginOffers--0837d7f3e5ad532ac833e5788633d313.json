@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local",
+  "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
+  "symbol": "pluginOffers",
+  "verdict": "holds",
+  "testId": "TEST-bootstrap-local-semantic-offer",
+  "note": "The offer is still made only from five prose documents on, leaving out the boilerplate files; only the offered modes and reason text changed.",
+  "statementHash": "sha256:a40ddfa71b9921586dffdedf86849e5f927a49f91fc4bb2c5ab0095df0353dd8",
+  "codeHash": "sha256:1252bfeaeaf065ca92d2aa683bb68c26b5ea61c3a0d41ad9625edd2afccb0b6e",
+  "recordedAt": "2026-12-25T17:22:46.719Z"
+}

@@ -12,8 +12,8 @@ afterEach(() => {
   ws = undefined;
 });
 
-/** The packages `plan-bootstrap` offers for a repository with these documents. */
-function offeredFor(documents: readonly string[]): readonly string[] {
+/** The offers `plan-bootstrap` makes for a repository with these documents. */
+function offersFor(documents: readonly string[]): readonly Json[] {
   ws = createConsumerWorkspace("kibi-bootstrap-offer-");
   for (const file of documents)
     if (!/^(AGENTS|CLAUDE|GEMINI)\.md$/.test(file))
@@ -23,8 +23,11 @@ function offeredFor(documents: readonly string[]): readonly string[] {
   ws.sync();
   const result = ws.json(["plan-bootstrap"], {});
   expect(result.status).toBe("success");
-  const offers = (result.data as Json).pluginOffers as readonly Json[];
-  return offers.map((offer) => String(offer.package));
+  return (result.data as Json).pluginOffers as readonly Json[];
+}
+
+function offeredFor(documents: readonly string[]): readonly string[] {
+  return offersFor(documents).map((offer) => String(offer.package));
 }
 
 const BOILERPLATE = [
@@ -51,6 +54,19 @@ describe("kibi plan-bootstrap and the local semantics offer", () => {
     expect(
       offeredFor([...BOILERPLATE, ...PROSE, "docs/webhooks.md"]),
     ).toContain("@getkibi/plugin-local-semantic");
+  });
+
+  test("offers every local semantics capability in shadow mode", () => {
+    const offer = offersFor([...PROSE, "docs/webhooks.md"]).find(
+      (entry) => entry.package === "@getkibi/plugin-local-semantic",
+    );
+    expect(offer?.capability).toBe("kibi.semantic-classifier.v1");
+    expect(offer?.mode).toBe("shadow");
+    expect(offer?.alsoActivate).toEqual({
+      "kibi.vocabulary-alignment.v1": "shadow",
+      "kibi.property-alignment.v1": "shadow",
+      "kibi.ontology-pack.v1": "shadow",
+    });
   });
 
   test("offers no local semantics for four documents besides the boilerplate", () => {
