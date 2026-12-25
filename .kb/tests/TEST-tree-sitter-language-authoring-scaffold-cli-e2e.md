@@ -21,17 +21,17 @@ id: TEST-tree-sitter-language-authoring-scaffold-cli-e2e
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4208c2b869d864fa61f80446
+    receipt_id: PR-60a84fdb042910ffbfa7ba34
     test_id: TEST-tree-sitter-language-authoring-scaffold-cli-e2e
     scope: end_to_end
     outcome: passed
-    code_snapshot: f78f90fd5c2ddefe2c9cefdbe0df9e6a970c8d86bdd4e3ed64a9df6c454fc75a
+    code_snapshot: 657d53cdadccffc4da7a0ae8333b40ce8d518f96bb71db0382d7cc22e25388da
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T10:09:34.638Z'
-    finished_at: '2026-12-25T10:09:35.199Z'
-    artifact_digest: d14fd10e7515661384d415908eb0886976f1550a10eba3e89c804f038781035f
+    started_at: '2026-12-25T10:36:22.225Z'
+    finished_at: '2026-12-25T10:36:22.750Z'
+    artifact_digest: 11c0377d4e9a05eaf3c87d014ea6c8ebd998d496fccfb9e844c3b0fba6132bc4
     contract_hash: d8493fae13afc1ee41a4d099883b25fc44f2acbce39b2f9b66acac0de875e980
-    binding_hash: bfc1fa654bada942549a83952a5eaccc7fdfcaa1a1327706abcdd19d9ff93dc0
+    binding_hash: 02d0b8a0291de223e967171937a94fbe84abe9422c01bd3180c1cdcbce0c2b27
     fingerprint: 24107bce074e90e7c0883b3904cfdbb682a9a8d71d9b9cf375940a93958a51a0
     fingerprint_components:
       contract: d8493fae13afc1ee41a4d099883b25fc44f2acbce39b2f9b66acac0de875e980

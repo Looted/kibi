@@ -27,17 +27,17 @@ id: TEST-proof-tree-sitter-rust-extensions
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6d92a3222e4c1b16d2842090
+    receipt_id: PR-6e7254692196048615bbbb02
     test_id: TEST-proof-tree-sitter-rust-extensions
     scope: unit
     outcome: passed
-    code_snapshot: f78f90fd5c2ddefe2c9cefdbe0df9e6a970c8d86bdd4e3ed64a9df6c454fc75a
+    code_snapshot: 657d53cdadccffc4da7a0ae8333b40ce8d518f96bb71db0382d7cc22e25388da
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T10:08:12.806Z'
-    finished_at: '2026-12-25T10:08:12.999Z'
-    artifact_digest: 7cb8e0147e009a3ca5aa5c7b936b7164766db0fa8dde2a394b6c936e8b16ed4d
+    started_at: '2026-12-25T10:34:58.150Z'
+    finished_at: '2026-12-25T10:34:58.276Z'
+    artifact_digest: dbcab61e3e37b861874277b9f91cfa408a230121f9ee52cd8edb8982afa27430
     contract_hash: ff5b194f6a7b64529a4127974d490f325fa2375046010067afa959cf00629a63
-    binding_hash: 0f03a9c442076007204f6cdffe0a3b0161da9544ce60a04a6c5d1dd74d928acf
+    binding_hash: 7918a9f8d22a52ee97ef518e44a1b9a7fa70567adeca8bfaedac7a94fb5da2cf
     fingerprint: 8dd14202d182083fef0af95f4d5d56ac62740c32c91f6408121b84a1ff2144d5
     fingerprint_components:
       contract: ff5b194f6a7b64529a4127974d490f325fa2375046010067afa959cf00629a63

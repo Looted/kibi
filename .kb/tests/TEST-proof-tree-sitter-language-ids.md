@@ -26,20 +26,20 @@ id: TEST-proof-tree-sitter-language-ids
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1631e1772d1145592bd69a16
+    receipt_id: PR-7473ee6813c5d68833a5c8df
     test_id: TEST-proof-tree-sitter-language-ids
     scope: unit
     outcome: passed
-    code_snapshot: f78f90fd5c2ddefe2c9cefdbe0df9e6a970c8d86bdd4e3ed64a9df6c454fc75a
+    code_snapshot: 657d53cdadccffc4da7a0ae8333b40ce8d518f96bb71db0382d7cc22e25388da
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T10:08:00.792Z'
-    finished_at: '2026-12-25T10:08:00.924Z'
-    artifact_digest: 34dc657c3601bd0054c69dfd86e1b17335470a01f1cba4a9adc6d63558125ed2
-    contract_hash: ee8ec9d7c45f18441546369934bbc949445fadf37a4a624ff6d37f171118a472
-    binding_hash: 31bab6f20fb05dbb9bf9389b1e556fa80a4c8bc7d54e5b678c662524008503f1
-    fingerprint: 7594cf9419e25e4e4b693a7dc36414d8a8982baf0b0dea9b029d1b3f2da0035a
+    started_at: '2026-12-25T10:34:46.700Z'
+    finished_at: '2026-12-25T10:34:46.833Z'
+    artifact_digest: 71f80157980504abdbd348f480bc6a82960f2ee864d9ab349745cb9829ba6a3a
+    contract_hash: 532c1f88c3d464f743aeae7102668197c06b5d350539145031efa12d0a7c789f
+    binding_hash: 6525da8c8291a907cae8064356e33b01d2ee96770abafddb405fabc7de4e1cf9
+    fingerprint: 10f4f738108079a6711ae9089edb94851e97564bb2e0297818782c7b101aea93
     fingerprint_components:
-      contract: ee8ec9d7c45f18441546369934bbc949445fadf37a4a624ff6d37f171118a472
+      contract: 532c1f88c3d464f743aeae7102668197c06b5d350539145031efa12d0a7c789f
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -78,6 +78,8 @@ proof_receipts:
           - bash
           - ruby
           - gdscript
+          - kotlin
+          - swift
           - dart
           - scala
           - terraform
@@ -106,6 +108,10 @@ proof_receipts:
           outcome: passed
         - member: gdscript
           outcome: passed
+        - member: kotlin
+          outcome: passed
+        - member: swift
+          outcome: passed
         - member: dart
           outcome: passed
         - member: scala
@@ -116,9 +122,9 @@ proof_receipts:
           outcome: passed
         - member: prolog
           outcome: passed
-    certificate_digest: fdddaaa085cec554b06b8ff64a3d5fc3d2b3e905e5b2660f0cb3cbc067ef31bd
+    certificate_digest: 48833783ca87b053d03902a486149cade77e06e0ca8e972370f152c278e210e1
     claim_bindings:
-      - claim_key: CLAIM-FB0D3DD198BECA7A
+      - claim_key: CLAIM-BF486221C4D28A35
         requirement_id: REQ-tree-sitter-language-set
         fact_id: FACT-tree-sitter-language-ids
         binding: derived
@@ -135,12 +141,14 @@ proof_receipts:
             - go
             - hcl
             - java
+            - kotlin
             - php
             - prolog
             - python
             - ruby
             - rust
             - scala
+            - swift
             - terraform
 ---
 Proves that a tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, scala, prolog, terraform or hcl, against the code Kibi reads at ingest.
