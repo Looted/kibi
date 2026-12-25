@@ -7,6 +7,6 @@
   "testId": "TEST-write-input-other-spellings",
   "note": "Still refuses values that differ and names each form; only long values are shortened in the message",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:da8172f44ae914364e2879b79f9f4444c842c397935b5c3d4d65c450ea2e1a3c",
-  "recordedAt": "2026-12-25T12:15:06.259Z"
+  "codeHash": "sha256:b696ed4ca7aaeb539443e95cfe8bcc73a94ac08767659bfb24dab6be33d16063",
+  "recordedAt": "2026-12-25T19:05:45.395Z"
 }

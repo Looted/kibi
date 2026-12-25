@@ -245,10 +245,16 @@ const SHOWN_START = 200;
 
 /**
  * A value's JSON as a message names it, however long it is. A secret value is
- * never repeated: the field's name says which one is meant.
+ * never repeated: the field's name says which one is meant. It is judged with
+ * the names on `path`, where it sits, since some values are secret only by
+ * the name they are given.
  */
-export function shownValue(json: string): string {
-  if (holdsCredentialValue(json)) return "<redacted>";
+export function shownValue(json: string, path: readonly string[] = []): string {
+  if (
+    holdsCredentialValue(json) ||
+    path.some((name) => holdsCredentialValue(`${name}=${json}`))
+  )
+    return "<redacted>";
   return json.length <= SHOWN_CHARS
     ? json
     : `${json.slice(0, SHOWN_START)}... (${json.length} characters of JSON)`;
@@ -307,7 +313,7 @@ export function differingForms(
   return {
     path: canonical,
     given: forms,
-    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${shownValue(JSON.stringify(value))}`).join("; ")}.`,
+    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${shownValue(JSON.stringify(value), path)}`).join("; ")}.`,
   };
 }
 
@@ -685,7 +691,7 @@ function carried(retry: unknown, { path, value }: Leaf): boolean {
  */
 function shows(message: string, { path, value }: Leaf): boolean {
   // A string search: a pattern made of a very long value does not compile.
-  const named = `${pathName(path)} = ${shownValue(value)}`;
+  const named = `${pathName(path)} = ${shownValue(value, path)}`;
   for (
     let at = message.indexOf(named);
     at !== -1;
@@ -738,7 +744,7 @@ export function leftOutLine(
   let listed = lost
     .map(
       (leaf) =>
-        `${pathName(leaf.path)} = ${shownValue(leaf.value)}${belongs(leaf)}`,
+        `${pathName(leaf.path)} = ${shownValue(leaf.value, leaf.path)}${belongs(leaf)}`,
     )
     .join("; ");
   // Past a quarter of the result budget the places are named without values.

@@ -547,6 +547,27 @@ describe("the helpers the bootstrap screen shares", () => {
 });
 
 describe("the retry of a call that holds a secret value", () => {
+  test("replaces a value that only its field's name marks as secret", () => {
+    // By itself the value reads as nothing in particular.
+    expect(holdsCredentialValue(PASSWORD)).toBe(false);
+    expect(
+      redactCredentialValues(
+        {
+          password: PASSWORD,
+          db: { token: { value: PASSWORD } },
+          api_key: [PASSWORD, "REQ-key-expiry", 7],
+          title: PASSWORD,
+        },
+        "gone",
+      ),
+    ).toEqual({
+      password: "gone",
+      db: { token: { value: "gone" } },
+      api_key: ["gone", "REQ-key-expiry", 7],
+      title: PASSWORD,
+    });
+  });
+
   test("carries a named placeholder where the value was", () => {
     expect(
       retryAction("kb_record", { statement: KEY, tags: ["a", KEY] }, "why"),

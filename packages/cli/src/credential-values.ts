@@ -205,9 +205,10 @@ export type CredentialValueField = Readonly<{
 
 /**
  * A copy of a logged record with every string that holds a secret value
- * replaced, so a refused write does not leave its value in a log. A message to
- * be read, `within` "text", keeps its words: only the issued values in it are
- * replaced.
+ * replaced, so a refused write does not leave its value in a log or a retry.
+ * A string is judged with the names of the fields it sits under, since some
+ * values are secret only by the name they are given. A message to be read,
+ * `within` "text", keeps its words: only the issued values in it are replaced.
  */
 export function redactCredentialValues(
   value: string,
@@ -220,17 +221,31 @@ export function redactCredentialValues(
   mark = "[REDACTED]",
   within?: "text",
 ): unknown {
-  if (typeof value === "string") {
-    if (within === "text") return redactIssued(value, mark);
-    return holdsCredentialValue(value) ? mark : value;
-  }
+  if (typeof value === "string" && within === "text")
+    return redactIssued(value, mark);
+  return redactUnder(value, [], mark);
+}
+
+/** `value` without the secrets it holds as the field reached through `names`. */
+function redactUnder(
+  value: unknown,
+  names: readonly string[],
+  mark: string,
+): unknown {
+  if (typeof value === "string")
+    return holdsCredentialValue(value) ||
+      names.some((name) =>
+        holdsCredentialValue(`${name}=${JSON.stringify(value)}`),
+      )
+      ? mark
+      : value;
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
-    return value.map((item) => redactCredentialValues(item, mark));
+    return value.map((item) => redactUnder(item, names, mark));
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       shown(key),
-      redactCredentialValues(item, mark),
+      redactUnder(item, [...names, key], mark),
     ]),
   );
 }

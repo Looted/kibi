@@ -133,7 +133,7 @@ export function normalizeReviewInput(
   reading.conflicts.push({
     path: ["reviews"],
     ...(kept ? { keep: true } : { shape: [review] }),
-    message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(JSON.stringify(input.reviews))}; ${flat.map((field) => `${field} = ${shownValue(JSON.stringify(review[field]))}`).join("; ")}.${kept ? ` Move into reviews what you meant: sending reviews alone leaves out the flat ${flat.join(", ")}.` : ""}`,
+    message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(JSON.stringify(input.reviews))}; ${flat.map((field) => `${field} = ${shownValue(JSON.stringify(review[field]), [field])}`).join("; ")}.${kept ? ` Move into reviews what you meant: sending reviews alone leaves out the flat ${flat.join(", ")}.` : ""}`,
   });
   return normalizedOf(reading);
 }

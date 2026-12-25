@@ -1099,6 +1099,100 @@ describe("a name another write takes", () => {
   }, 600_000);
 });
 
+describe("a value that is secret because of its field's name", () => {
+  // Built from parts, so no scanner reads this file as holding a secret.
+  const VALUE = ["Zx9v", "Q2wE77", "kLm4"].join("");
+  const review = {
+    requirementId: "REQ-key-expiry",
+    sourceFile: "src/keys.ts",
+    symbol: "expireKey",
+    verdict: "changes",
+    note: "the change keeps it",
+  };
+  const upsert = {
+    type: "req",
+    id: "REQ-named-secret",
+    why: "Asked for.",
+    properties: { title: "Keys", status: "open" },
+  };
+  const record = {
+    statement: "Keys must be replaced yearly.",
+    why: "Audit.",
+    saidBy: "agent",
+    code: [{ file: "src/keys.ts", symbol: "expireKey" }],
+  };
+
+  test("is repeated by no refusal or retry, on either route", async () => {
+    const calls: [string, string, Json][] = [];
+    for (const name of ["password", "token", "api_key", "DB_PASS"]) {
+      const held = { [name]: VALUE };
+      calls.push(
+        ["kb_upsert", "upsert", { ...upsert, ...held }],
+        [
+          "kb_upsert",
+          "upsert",
+          { ...upsert, properties: { ...upsert.properties, ...held } },
+        ],
+        [
+          "kb_upsert",
+          "upsert",
+          { ...upsert, properties: { ...upsert.properties, extra: held } },
+        ],
+        [
+          "kb_upsert",
+          "upsert",
+          { ...upsert, [name]: VALUE, properties: { [name]: "other" } },
+        ],
+        ["kb_record", "record", { ...record, ...held }],
+        ["kb_record", "record", { ...record, properties: held }],
+        [
+          "kb_record",
+          "record",
+          { ...record, code: [{ ...record.code[0], ...held }] },
+        ],
+        [
+          "kb_record",
+          "record",
+          {
+            ...record,
+            implementedBy: [{ ...record.code[0], extra: held }],
+          },
+        ],
+        [
+          "kb_review_firm_edit",
+          "review-firm-edit",
+          { reviews: [review], ...held },
+        ],
+        ["kb_review_firm_edit", "review-firm-edit", { ...review, ...held }],
+        [
+          "kb_review_firm_edit",
+          "review-firm-edit",
+          { reviews: [{ ...review, extra: held }] },
+        ],
+        [
+          "kb_review_firm_edit",
+          "review-firm-edit",
+          { reviews: [review, { ...review, symbol: "other" }], ...held },
+        ],
+      );
+    }
+    const before = authored(canonical);
+    const repeated: string[] = [];
+    for (const [tool, route, input] of calls) {
+      const first = cli(canonical, route, input);
+      expect(first.status).toBe("error");
+      const second = await mcp(tool, input);
+      expect(second.failed).toBe(true);
+      if (JSON.stringify(first).includes(VALUE))
+        repeated.push(`cli ${JSON.stringify(input)}`);
+      if (JSON.stringify(second).includes(VALUE))
+        repeated.push(`mcp ${JSON.stringify(input)}`);
+    }
+    expect(repeated).toEqual([]);
+    expect(authored(canonical)).toEqual(before);
+  });
+});
+
 describe("a refused write's retry", () => {
   test("for a field given two values is never marked ready", async () => {
     const before = authored(canonical);

@@ -2400,6 +2400,24 @@ describe("a flat review field beside several reviews", () => {
 });
 
 describe("a refusal never repeats a secret value", () => {
+  test("names by its field a value secret only under that name", () => {
+    const value = ["Zx9v", "Q2wE77"].join("");
+    const json = JSON.stringify(value);
+    expect(shownValue(json)).toBe(json);
+    expect(shownValue(json, ["title"])).toBe(json);
+    expect(shownValue(json, ["password", "value"])).toBe("<redacted>");
+    const line = leftOutLine({ properties: { password: value } }, {}, "");
+    expect(line).toContain("properties.password = <redacted>");
+    // A message that names it so already says it.
+    expect(
+      leftOutLine(
+        { properties: { password: value } },
+        {},
+        "properties.password = <redacted>",
+      ),
+    ).toBeUndefined();
+  });
+
   // Made here, so the file itself holds no key.
   const secret = `ghp_${"a1B2c3D4".repeat(4)}`;
 
