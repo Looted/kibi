@@ -21,17 +21,17 @@ id: TEST-kibi-tree-sitter-language-packs
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-779bbf78931752c91fbf0eca
+    receipt_id: PR-fd7816eed4558cc2f7055d81
     test_id: TEST-kibi-tree-sitter-language-packs
     scope: end_to_end
     outcome: passed
-    code_snapshot: c26485b91dcfa9802d1c6bc87eb77c780d6fd971efc2ce872b9842e891d7f419
+    code_snapshot: 044228953a02af5a57d46c22b66fc53fd8f9b83417fcc373aad181d0726b25dd
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T18:28:19.273Z'
-    finished_at: '2026-12-25T18:31:05.044Z'
-    artifact_digest: 528f963f14069daeb4724d356c4bbd0caa5a89c0a82617141f9846f571841dec
+    started_at: '2026-12-25T21:13:46.240Z'
+    finished_at: '2026-12-25T21:16:03.523Z'
+    artifact_digest: 4d5571631c303009a976ff1f9b02575d89c968b23cf9d399c54f7173bca7f683
     contract_hash: 666c46c3735bda5801924dbcc821974cfd32b70f230ed17b3aa333dc8a057bcf
-    binding_hash: 463e0a45791d2dddf54232c07abc903fc22039ef121638d3a36537775278ef47
+    binding_hash: 4d03f7cbf9f3d77fe7e4138ad5266241250ba0c881c5fa90ad7b74f6a23e01bd
     fingerprint: d1bb1844a5f3b21915897be3766b565cb2aee442c7187e0b9bedb74ac5afbc67
     fingerprint_components:
       contract: 666c46c3735bda5801924dbcc821974cfd32b70f230ed17b3aa333dc8a057bcf
