@@ -209,11 +209,11 @@ const WORD_BOUNDARY_RE = /[_.-]|(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
 function markedWords(text: string): number {
   const parts = text.split(WORD_BOUNDARY_RE);
   if (!parts.every((part) => /^[A-Za-z]*\d*$/.test(part))) return 0;
-  const isWord = (part: string) =>
-    /^(?=.*[aeiou])[a-z]{3,12}$/i.test(part.replace(/\d+/, ""));
   // An identifier numbers its words; "X9Y8Z7" numbers letter after letter.
-  if (parts.filter((part) => /^[A-Za-z]?\d+$/.test(part)).length > 2) return 0;
-  const words = parts.filter(isWord).map((part) => part.replace(/\d+/, ""));
+  if (parts.filter((part) => /^[A-Za-z]\d/.test(part)).length > 2) return 0;
+  const words = parts
+    .map((part) => part.replace(/\d+/, ""))
+    .filter((part) => /^(?=.*[aeiou])[a-z]{3,12}$/i.test(part));
   const letters = text.replace(/[^A-Za-z]/g, "").length;
   return words.join("").length >= letters * 0.75 ? words.length : 0;
 }
@@ -251,8 +251,9 @@ function isSplitSecret(segment: string): boolean {
     /[A-Z]/.test(segment) &&
     segment
       .split(/[._-]/)
-      .filter((part) => /^(?=.*\d)(?=.*[a-z])\w{4,}$/i.test(part)).length >=
-      3 &&
+      .filter(
+        (part) => part.length >= 4 && /\d/.test(part) && /[a-z]/i.test(part),
+      ).length >= 3 &&
     markedWords(segment) === 0
   );
 }
@@ -616,19 +617,8 @@ const BEFORE_VALUE_RE =
 const AFTER_QUOTE_RE =
   /^(?:,["'][\w.-]+["'][:=]|[,;.:!?)\]}>|]*(?:$|\s|["'`](?:$|[\s,;)\]}])|\/>|<\/[A-Za-z][\w:.-]*>))/;
 
-/** The span of each run of overlapping spans, in order. */
-function merged(spans: readonly Span[]): Span[] {
-  const runs: [number, number][] = [];
-  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
-    const last = runs.at(-1);
-    if (last !== undefined && start < last[1]) last[1] = Math.max(last[1], end);
-    else runs.push([start, end]);
-  }
-  return runs;
-}
-
-// The JSON a quoted value is written in, where its words leave no space.
-const JSON_BEFORE_RE = /[,{]["']?[\w.-]*["']?[:=]["'`]$/;
+// The compact JSON a quoted value is written in, its words leaving no space.
+const JSON_BEFORE_RE = /[,{]"[\w.-]+":"$/;
 
 /**
  * The userinfo of an address that a value is written in, to the last "@"
@@ -659,8 +649,7 @@ function wordSpan(text: string, span: Span): Span | undefined {
   if (userinfo !== undefined) return userinfo;
   const before = /\S*$/.exec(text.slice(0, start))?.[0] as string;
   // An opener the value may itself start with goes with it.
-  const opener = /[([{<*]+$/.exec(before);
-  if (opener !== null) return wordSpan(text, [start - opener[0].length, end]);
+  if (/[([{<*]$/.test(before)) return wordSpan(text, [start - 1, end]);
   const behind = text.slice(end);
   const opens = BEFORE_VALUE_RE.test(before);
   const quote = before.at(-1);
@@ -688,7 +677,7 @@ function wordSpan(text: string, span: Span): Span | undefined {
  * enough to be looked for elsewhere: a shorter one is a part of other words.
  */
 function addValues(text: string, spans: Spans, values: Set<string>): void {
-  for (const span of merged(spans(text))) {
+  for (const span of spans(text)) {
     for (const [start, end] of [span, wordSpan(text, span) ?? span]) {
       const value = text.slice(start, end);
       for (const written of [value, value.replace(/[*.,;:!?)\]}>|]+$/, "")])
@@ -749,14 +738,13 @@ function retryText(
   values: ReadonlySet<string>,
   mark: string,
 ): string {
-  const words = merged(spans(text)).map((span) => wordSpan(text, span));
+  const words = spans(text).map((span) => wordSpan(text, span));
   if (words.includes(undefined)) return mark;
-  const result = replaceSpans(
+  return replaceSpans(
     text,
     [...(words as Span[]), ...copies(text, values)],
     mark,
   );
-  return spans(result).length > 0 ? mark : result;
 }
 
 /** `value` as a retry sends it again. */

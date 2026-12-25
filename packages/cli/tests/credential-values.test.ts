@@ -1769,6 +1769,7 @@ describe("a retry keeps no part of a value", () => {
       if (!holdsCredentialValue(text)) continue;
       found += 1;
       const out = redacted(text) as string;
+      expect(holdsCredentialValue(out)).toBe(false);
       const rest = `${head} ${before}${after} ${tail} <redacted>`;
       for (let i = 0; i + 4 <= value.length; i += 1) {
         const part = value.slice(i, i + 4);
@@ -1818,5 +1819,90 @@ describe("a secret written in short parts", () => {
     "token: createOAuth2TokenForUser3WithSha256Digest",
   ])("a name is written: %s", (text) => {
     expect(holdsCredentialValue(text)).toBe(false);
+  });
+});
+
+describe("where a value found in a text ends", () => {
+  const V = PASSWORD;
+  const spelled = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "text");
+
+  test.each([
+    [`https://h/p?token=${V}&x=1`, "https://h/p?token=<redacted>&x=1"],
+    [`?v=1 password=${V}&co x`, "?v=1 password=<redacted> x"],
+    [`say password="${V} x y" now`, 'say password="<redacted>" now'],
+    [`password=${V}).`, "password=<redacted>)."],
+    ["password=Zx9v!Q2wE77 now", "password=<redacted> now"],
+  ])("%s", (text, expected) => {
+    expect(spelled(text)).toBe(expected);
+  });
+});
+
+describe("the words a retry takes around a value", () => {
+  const V = PASSWORD;
+
+  test.each([
+    [`mysql -uroot -p${V} db`, "mysql -uroot -p<redacted> db"],
+    [`mysql -p'${V}' db`, "mysql -p'<redacted>' db"],
+    // What may follow a closing quote.
+    [`password="${V}"`, 'password="<redacted>"'],
+    [`password="${V}"' x`, `password="<redacted>"' x`],
+    [`password="${V}"</bb>`, 'password="<redacted>"</bb>'],
+    [`{"password":"${V}","bb":1}`, '{"password":"<redacted>","bb":1}'],
+    [`{"a":1,"password":"${V} b"}`, '{"a":1,"password":"<redacted>"}'],
+    [`password="${V}"t end`, "<redacted>"],
+    [`password="${V}"'t end`, "<redacted>"],
+    [`x{"a":"q"ab"${KEY} end`, "<redacted> end"],
+    [`see ab"${KEY} end`, "see <redacted> end"],
+    // An address.
+    [
+      `https://h now password=${V}@x end`,
+      "https://h now password=<redacted> end",
+    ],
+    [`see password=${V}@db end`, "see password=<redacted> end"],
+    [
+      `https://ci:${V}@h/x and me@x.org`,
+      "https://ci:<redacted>@h/x and me@x.org",
+    ],
+    [`https://ci:${KEY} then me@x.org`, "<redacted> then me@x.org"],
+    [`see ((${KEY}) end`, "see <redacted> end"],
+    // An element.
+    [`<a>password=${V}</a>`, "<redacted>"],
+    [`<password>${V};x</password>`, "<password><redacted></password>"],
+    [`<b>${KEY} y</b>`, "<b><redacted> y</b>"],
+  ])("%s", (text, expected) => {
+    expect(redacted(text)).toBe(expected);
+  });
+
+  test.each([
+    [`password=${V};; x`, `${V} y`],
+    ["password=Zx9v!Q2wE77; x", "Zx9v!Q2wE77 y"],
+    ["password=s3cr3t x", "s3cr3t y"],
+    [`password=${V} x`, `${V}. y`],
+    [`password=${V} x`, `${V}.. y`],
+    [`password=${V} x`, `y ${V}.`],
+  ])("replaces the copy of %s in %s", (first, second) => {
+    const [, copy] = redacted([first, second]) as string[];
+    expect(copy).toContain("<redacted>");
+    expect(copy).not.toMatch(/Zx9v|s3cr3t/);
+  });
+});
+
+describe("an identifier and a secret in short parts, at their edges", () => {
+  test.each([
+    "secret=handleWriteTheLoadBuildVersionX9Y8",
+    "token: handleLoadHtml5Utf8Sha256ParserVersionTokens",
+    "token: handleTheVersion10Handler22Builder33Tokens",
+    "password=kv/data/ci/Deploy2-Token3_store",
+    "password=kv/data/ci/Ab-1234_5678.9012",
+  ])("is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+
+  test.each([
+    "secret=handleWriteTheLoadBuildVersionX9Y8Z7",
+    `password=kv/data/ci/${j("Ab3d-E5gH", ".7jK9")}`,
+  ])("is refused: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
   });
 });
