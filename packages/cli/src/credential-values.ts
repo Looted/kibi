@@ -156,8 +156,7 @@ const PLAIN_VALUE_RES = [
 // A setting's name in CamelCase, "EnableAudit2".
 export const SETTING_NAME_RE = /^[A-Z]?[a-z]+(?:[A-Z][a-z]+)+\d*$/;
 // A hex run is a digest in prose and a secret when a name says so.
-const HEX_SECRET_RE =
-  /^(?:(?=\d*[a-f])[\da-f]{16,}|(?=\d*[a-f])(?=[a-f]*\d)[\da-f]{8,})$/i;
+const HEX_SECRET_RE = /^(?:[a-f]{16,}|(?=\d*[a-f])(?=[a-f]*\d)[\da-f]{8,})$/i;
 
 /** True when a value reads as something other than a secret. */
 export function isPlainValue(value: string): boolean {

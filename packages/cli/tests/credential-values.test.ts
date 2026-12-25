@@ -1317,3 +1317,55 @@ describe("the edges of a value and its name", () => {
     expect(redactCredentialValues(`run token=${V}`)).toBe("[REDACTED]");
   });
 });
+
+describe("where each rule alone reads a value", () => {
+  const V = PASSWORD;
+  test.each([
+    "access_token",
+    "accesstoken",
+    "api_key",
+    "apikey",
+    "client_secret",
+    "clientsecret",
+    "client-secret",
+  ])("a %s parameter in a source address", (name) => {
+    expect(
+      credentialValueFields({ source: `https://h/p?${name}=${V}` }),
+    ).toEqual([{ entityId: undefined, field: "source" }]);
+  });
+
+  test.each([
+    [`|password|${V}|`, "|password|<redacted>|"],
+    [`say "hi" password=${V} next`, 'say "hi" password=<redacted> next'],
+    [
+      `go ?db_password=${V}&page=2 now`,
+      "go ?db_password=<redacted>&page=2 now",
+    ],
+    [
+      `SHA256:${RANDOM}abc password=${V} end`,
+      `SHA256:${RANDOM}abc password=<redacted> end`,
+    ],
+  ])("%s", (text, expected) => {
+    expect(redacted(text)).toBe(expected);
+  });
+
+  test("every published shape in a text is passed over", () => {
+    const fingerprint = `SHA256:${RANDOM}abc`;
+    expect(holdsCredentialValue(`${fingerprint} and ${fingerprint}`)).toBe(
+      false,
+    );
+    const block = j(
+      "-----BEGIN ",
+      "PUBLIC KEY-----\n",
+      RANDOM,
+      "\n-----END PUBLIC KEY-----",
+    );
+    expect(holdsCredentialValue(`${block}\n${block}`)).toBe(false);
+  });
+
+  test("single vowels do not make a run of words", () => {
+    expect(holdsCredentialValue("ae1io2Bua3ei4Cou5ae6Dio7ua8Fei9ou0GH")).toBe(
+      true,
+    );
+  });
+});
