@@ -15,18 +15,17 @@ import {
   type HostName,
   SHARED_WITH_ENTRY,
 } from "./capabilities";
-import {
-  FIRM_FILE,
-  type HostSession,
-  SOURCE_FILE,
-  cleanupAll,
-  createWorkspace,
-  openBundleSession,
-} from "./drivers";
+import { type HostSession, openBundleSession } from "./drivers";
 import { openDshSession } from "./dsh-driver";
 import { openOpenCodeSession } from "./opencode-driver";
 import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
+import {
+  FIRM_FILE,
+  SOURCE_FILE,
+  cleanupAll,
+  createWorkspace,
+} from "./workspace";
 
 const CAPTURE_HEADER = captureReminder(undefined).split("\n")[0] ?? "";
 const SIGNOFF_FRAGMENT = "run `kibi signoff`";

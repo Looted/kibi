@@ -58418,7 +58418,7 @@ symbols:
   - id: SYM-drivers-firm-file
     title: FIRM_FILE
     status: active
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -58426,7 +58426,7 @@ symbols:
   - id: SYM-drivers-source-file
     title: SOURCE_FILE
     status: active
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -58573,7 +58573,7 @@ symbols:
         target: REQ-opencode-registers-bundled-skills
   - id: SYM-drivers-cleanup-all
     title: cleanupAll
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -58586,7 +58586,7 @@ symbols:
         target: REQ-one-host-event-script-run-against
   - id: SYM-drivers-create-workspace
     title: createWorkspace
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     status: active
     symbol_role: behavioral
     origin:

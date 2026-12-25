@@ -18,16 +18,12 @@ import {
   type HostName,
   SHARED_WITH_ENTRY,
 } from "./capabilities";
-import {
-  BUNDLE_HOSTS,
-  type HostSession,
-  cleanupAll,
-  openBundleSession,
-} from "./drivers";
+import { BUNDLE_HOSTS, type HostSession, openBundleSession } from "./drivers";
 import { openDshSession } from "./dsh-driver";
 import { openOpenCodeSession } from "./opencode-driver";
 import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
+import { cleanupAll } from "./workspace";
 
 /**
  * One event script, run against every host's built hook runner (and Pi's extension, and both

@@ -2,12 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createPiHarness } from "../../packages/pi/tests/harness";
-import {
-  FIRM_FILE,
-  type HostSession,
-  SOURCE_FILE,
-  createWorkspace,
-} from "./drivers";
+import type { HostSession } from "./drivers";
+import { FIRM_FILE, SOURCE_FILE, createWorkspace } from "./workspace";
 
 /**
  * Pi through its extension's event handlers. A tool call runs both of them:

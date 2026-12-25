@@ -7,7 +7,7 @@ import {
   SOURCE_FILE,
   cleanupAll,
   createWorkspace,
-} from "../../../test/host-matrix/drivers";
+} from "../../../test/host-matrix/workspace";
 import kibiExtension from "../src/index";
 import { piPath, sharedInput, shellName, toolReads } from "../src/tool-input";
 import { createPiHarness } from "./harness";

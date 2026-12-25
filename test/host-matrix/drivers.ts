@@ -1,13 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import {
-  CHECKOUT_SOURCE,
-  COORDINATES_YAML,
-  SYMBOLS_YAML,
-} from "../../packages/claude/tests/fixture";
+import { tempDir, write } from "../../packages/claude/tests/fixture";
 import type { HostName } from "./capabilities";
+import { FIRM_FILE, SOURCE_FILE, createWorkspace } from "./workspace";
 
 const repoRoot = path.resolve(import.meta.dir, "../..");
 
@@ -36,59 +32,6 @@ export interface HostSession {
   /** System-prompt transform for in-process plugins (OpenCode) when present. */
   systemTransform?(): Promise<string>;
   close(): void;
-}
-
-export const FIRM_FILE = "src/checkout.ts";
-export const SOURCE_FILE = "src/helper.ts";
-
-const temporary: string[] = [];
-
-export function cleanupAll(): void {
-  for (const directory of temporary.splice(0)) {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-}
-
-function temp(prefix: string): string {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  temporary.push(directory);
-  return directory;
-}
-
-function write(root: string, relative: string, content: string): void {
-  const target = path.join(root, relative);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, content);
-}
-
-/**
- * A workspace that adopted Kibi, whose `computeTotal` implements a firm
- * requirement and whose `src/helper.ts` no requirement owns.
- */
-export function createWorkspace(): string {
-  const root = temp("kibi-matrix-ws-");
-  fs.mkdirSync(path.join(root, ".git"));
-  write(root, ".kb/manifest.json", '{"manifestVersion":1}\n');
-  write(root, ".kb/symbols.yaml", SYMBOLS_YAML);
-  write(root, ".kb/symbol-coordinates.yaml", COORDINATES_YAML);
-  write(
-    root,
-    ".kb/requirements/REQ-checkout-rounding.md",
-    "---\nid: REQ-checkout-rounding\ntitle: Checkout totals round to cents\nstatus: open\nlinks:\n  - type: constrains\n    target: FACT-checkout-total\n  - type: requires_property\n    target: FACT-total-rounding-cents\n  - ADR-money-as-decimal\n---\n\nTotals round half up to two decimals.\n\n## Why\n\nFinance reconciles every order to the cent.\n",
-  );
-  write(
-    root,
-    ".kb/facts/FACT-total-rounding-cents.md",
-    "---\nid: FACT-total-rounding-cents\ntitle: Totals round half up to two decimals\nstatus: active\n---\n",
-  );
-  write(
-    root,
-    ".kb/adr/ADR-money-as-decimal.md",
-    "---\nid: ADR-money-as-decimal\ntitle: Money is computed as decimal cents\nstatus: accepted\n---\n",
-  );
-  write(root, FIRM_FILE, CHECKOUT_SOURCE);
-  write(root, SOURCE_FILE, "export const helper = 1;\n");
-  return root;
 }
 
 type ToolCall = {
@@ -356,7 +299,7 @@ export function openBundleSession(
 ): HostSession {
   const spec = BUNDLES[host] as BundleSpec;
   const root = options?.root ?? createWorkspace();
-  const data = temp("kibi-matrix-data-");
+  const data = tempDir("kibi-matrix-data-");
   const bundle = path.join(
     repoRoot,
     "packages",

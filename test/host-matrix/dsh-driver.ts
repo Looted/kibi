@@ -1,11 +1,7 @@
 import path from "node:path";
 import { boot, fakeAgent } from "../../packages/dsh/tests/dsh-host";
-import {
-  FIRM_FILE,
-  type HostSession,
-  SOURCE_FILE,
-  createWorkspace,
-} from "./drivers";
+import type { HostSession } from "./drivers";
+import { FIRM_FILE, SOURCE_FILE, createWorkspace } from "./workspace";
 
 /**
  * DeepSeek Harness through the plugin's listeners on a booted Cordis kernel.

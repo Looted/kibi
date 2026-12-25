@@ -17,7 +17,7 @@ import {
   SOURCE_FILE,
   cleanupAll,
   createWorkspace,
-} from "../../../test/host-matrix/drivers";
+} from "../../../test/host-matrix/workspace";
 import {
   AGENT_PLUGIN_SESSION_NOTE,
   agentPluginStateDir,
