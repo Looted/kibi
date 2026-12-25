@@ -1906,3 +1906,50 @@ describe("an identifier and a secret in short parts, at their edges", () => {
     expect(holdsCredentialValue(text)).toBe(true);
   });
 });
+
+describe("the last edges of a value's word", () => {
+  const V = PASSWORD;
+  const spelled = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "text");
+
+  test.each([
+    [
+      `go ?db_password=${V}&page=2 now`,
+      "go ?db_password=<redacted>&page=2 now",
+    ],
+    [
+      `say password="${V} and then a much longer run of words follows here`,
+      'say password="<redacted>',
+    ],
+    ["password=Zx9v;Q2wE77 now", "password=<redacted> now"],
+  ])("spelled: %s", (text, expected) => {
+    expect(spelled(text)).toBe(expected);
+  });
+
+  test.each([
+    [`password="${V}"'`, `password="<redacted>"'`],
+    [`password="${V}"</abc>`, 'password="<redacted>"</abc>'],
+    [
+      `https://h now password=${KEY}@x end`,
+      "https://h now password=<redacted> end",
+    ],
+    [`<a>x=${KEY}</a>`, "<redacted>"],
+    [`<b>${KEY};x</b>`, "<b><redacted></b>"],
+  ])("retried: %s", (text, expected) => {
+    expect(redacted(text)).toBe(expected);
+  });
+
+  test("a copy of a value's whole word is replaced without its end", () => {
+    expect(redacted([`see a.b-${KEY};; now`, `and a.b-${KEY} too`])).toEqual([
+      "see <redacted> now",
+      "and <redacted> too",
+    ]);
+  });
+
+  test.each([
+    "password=kv/data/ci/Xkcd-Qrst_Vwxz.Bcdf7",
+    "password=kv/data/ci/A1-b2_C3.d4-E5",
+  ])("a reference of short parts that mix nothing is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+});
