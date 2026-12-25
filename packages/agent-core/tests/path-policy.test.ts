@@ -33,6 +33,7 @@ const CODE_EXTENSIONS = [
   ".js",
   ".jsx",
   ".kt",
+  ".kts",
   ".lua",
   ".mjs",
   ".mts",

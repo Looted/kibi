@@ -7081,6 +7081,7 @@ var codeExtensions = new Set([
   ".js",
   ".jsx",
   ".kt",
+  ".kts",
   ".lua",
   ".mjs",
   ".mts",

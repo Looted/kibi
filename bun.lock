@@ -185,6 +185,10 @@
       "name": "@getkibi/lang-java",
       "version": "1.1.0",
     },
+    "packages/lang-kotlin": {
+      "name": "@getkibi/lang-kotlin",
+      "version": "1.0.0",
+    },
     "packages/lang-php": {
       "name": "@getkibi/lang-php",
       "version": "1.1.0",
@@ -207,6 +211,10 @@
     },
     "packages/lang-scala": {
       "name": "@getkibi/lang-scala",
+      "version": "1.0.0",
+    },
+    "packages/lang-swift": {
+      "name": "@getkibi/lang-swift",
       "version": "1.0.0",
     },
     "packages/mcp": {
@@ -355,12 +363,14 @@
         "@getkibi/lang-go": "1.1.0",
         "@getkibi/lang-hcl": "1.1.0",
         "@getkibi/lang-java": "1.1.0",
+        "@getkibi/lang-kotlin": "1.0.0",
         "@getkibi/lang-php": "1.1.0",
         "@getkibi/lang-prolog": "1.2.0",
         "@getkibi/lang-python": "1.1.0",
         "@getkibi/lang-ruby": "1.1.0",
         "@getkibi/lang-rust": "1.1.0",
         "@getkibi/lang-scala": "1.0.0",
+        "@getkibi/lang-swift": "1.0.0",
         "@getkibi/plugin-sdk": "^0.10.1",
         "@types/node": "25.9.8",
         "typescript": "^5.7.0",
@@ -375,12 +385,14 @@
         "@getkibi/lang-go": "^1.0.0",
         "@getkibi/lang-hcl": "^1.0.0",
         "@getkibi/lang-java": "^1.0.0",
+        "@getkibi/lang-kotlin": "^1.0.0",
         "@getkibi/lang-php": "^1.0.0",
         "@getkibi/lang-prolog": "^1.0.0",
         "@getkibi/lang-python": "^1.0.0",
         "@getkibi/lang-ruby": "^1.0.0",
         "@getkibi/lang-rust": "^1.0.0",
         "@getkibi/lang-scala": "^1.0.0",
+        "@getkibi/lang-swift": "^1.0.0",
         "@getkibi/plugin-sdk": "^0.10.0",
       },
       "optionalPeers": [
@@ -393,12 +405,14 @@
         "@getkibi/lang-go",
         "@getkibi/lang-hcl",
         "@getkibi/lang-java",
+        "@getkibi/lang-kotlin",
         "@getkibi/lang-php",
         "@getkibi/lang-prolog",
         "@getkibi/lang-python",
         "@getkibi/lang-ruby",
         "@getkibi/lang-rust",
         "@getkibi/lang-scala",
+        "@getkibi/lang-swift",
       ],
     },
     "packages/plugin-ui": {
@@ -743,6 +757,8 @@
 
     "@getkibi/lang-java": ["@getkibi/lang-java@workspace:packages/lang-java"],
 
+    "@getkibi/lang-kotlin": ["@getkibi/lang-kotlin@workspace:packages/lang-kotlin"],
+
     "@getkibi/lang-php": ["@getkibi/lang-php@workspace:packages/lang-php"],
 
     "@getkibi/lang-prolog": ["@getkibi/lang-prolog@workspace:packages/lang-prolog"],
@@ -754,6 +770,8 @@
     "@getkibi/lang-rust": ["@getkibi/lang-rust@workspace:packages/lang-rust"],
 
     "@getkibi/lang-scala": ["@getkibi/lang-scala@workspace:packages/lang-scala"],
+
+    "@getkibi/lang-swift": ["@getkibi/lang-swift@workspace:packages/lang-swift"],
 
     "@getkibi/mcp": ["@getkibi/mcp@workspace:packages/mcp"],
 

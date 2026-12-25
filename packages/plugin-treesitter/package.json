@@ -62,12 +62,14 @@
     "@getkibi/lang-go": "1.1.0",
     "@getkibi/lang-hcl": "1.1.0",
     "@getkibi/lang-java": "1.1.0",
+    "@getkibi/lang-kotlin": "1.0.0",
     "@getkibi/lang-php": "1.1.0",
     "@getkibi/lang-prolog": "1.2.0",
     "@getkibi/lang-python": "1.1.0",
     "@getkibi/lang-ruby": "1.1.0",
     "@getkibi/lang-rust": "1.1.0",
     "@getkibi/lang-scala": "1.0.0",
+    "@getkibi/lang-swift": "1.0.0",
     "@getkibi/plugin-sdk": "^0.10.1",
     "typescript": "^5.7.0"
   },
@@ -81,12 +83,14 @@
     "@getkibi/lang-go": "^1.0.0",
     "@getkibi/lang-hcl": "^1.0.0",
     "@getkibi/lang-java": "^1.0.0",
+    "@getkibi/lang-kotlin": "^1.0.0",
     "@getkibi/lang-php": "^1.0.0",
     "@getkibi/lang-prolog": "^1.0.0",
     "@getkibi/lang-python": "^1.0.0",
     "@getkibi/lang-ruby": "^1.0.0",
     "@getkibi/lang-rust": "^1.0.0",
     "@getkibi/lang-scala": "^1.0.0",
+    "@getkibi/lang-swift": "^1.0.0",
     "@getkibi/plugin-sdk": "^0.10.0"
   },
   "peerDependenciesMeta": {
@@ -117,6 +121,9 @@
     "@getkibi/lang-java": {
       "optional": true
     },
+    "@getkibi/lang-kotlin": {
+      "optional": true
+    },
     "@getkibi/lang-php": {
       "optional": true
     },
@@ -133,6 +140,9 @@
       "optional": true
     },
     "@getkibi/lang-scala": {
+      "optional": true
+    },
+    "@getkibi/lang-swift": {
       "optional": true
     }
   }
