@@ -1100,6 +1100,21 @@ describe("a name another write takes", () => {
 });
 
 describe("a refused write's retry", () => {
+  test("for a field given two values is never marked ready", async () => {
+    const before = authored(canonical);
+    const refused = cli(canonical, "record", {
+      statement: "Keys must be replaced yearly.",
+      why: "Audit.",
+      rationale: "Another reason.",
+      saidBy: "agent",
+    });
+    expect(refused.status).toBe("error");
+    const [retry] = refused.nextActions as Json[];
+    expect(retry?.reason).toStartWith("Not ready to send");
+    expect(JSON.stringify(refused)).toContain("Another reason.");
+    expect(authored(canonical)).toEqual(before);
+  });
+
   test("keeps or names each value sent, for each operation that recovers input", async () => {
     const before = [authored(canonical), authored(other)];
     const recovering: string[] = [];
