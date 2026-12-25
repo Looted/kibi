@@ -14,4 +14,4 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-dart
 
 The grammar is [`tree-sitter-dart`](https://static.crates.io/crates/tree-sitter-dart/tree-sitter-dart-0.3.0.crate) 0.3.0 from crates.io (SHA-256 `973ff905142c61200ef0bf5e226f03a5f20a9a7d3a0ae2c4c86cdb42f98b63eb`), under the MIT license in `LICENSE`. The crate was built from [4928e18ce0c6](https://github.com/nielsenko/tree-sitter-dart/commit/4928e18ce0c6a11ebd2bfb9db3766c70b17ad4dc). The npm copies of this grammar are older or broken, so the file is built from the crate with `tree-sitter-cli` 0.26.7 (`tree-sitter build --wasm`).
 
-The query `@getkibi/plugin-treesitter` uses for Dart is recorded in its `catalog.json`: definitions of the crate's queries/tags.scm, extended by Kibi; no references.
+The query `@getkibi/plugin-treesitter` uses for Dart is recorded in its `catalog.json`: definitions of the crate's queries/tags.scm except enum values, extended by Kibi; no references.

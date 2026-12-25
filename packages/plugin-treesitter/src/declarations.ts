@@ -19,6 +19,8 @@ export interface Declaration {
   readonly signature?: string;
   /** The whole declaration, when the query captured only a part of it. */
   readonly node?: Node;
+  /** Its node type, when the captured node does not say what declares it. */
+  readonly nativeKind?: string;
   readonly nameNode?: Node;
 }
 
@@ -49,12 +51,8 @@ function memberKind(inType: boolean): SourceSymbolKind {
 
 // Dart
 
-const DART_LOCAL = new Set([
-  "function_body",
-  "block",
-  "function_expression",
-  "formal_parameter_list",
-]);
+// Dart states a local declaration only inside a block.
+const DART_LOCAL = new Set(["block"]);
 
 /** Wrappers that carry a signature's body, annotations and modifiers. */
 const DART_WRAPPERS = new Set([
@@ -70,6 +68,23 @@ const DART_WRAPPERS = new Set([
 ]);
 
 /**
+ * The type an unnamed extension extends, with its type parameters where they
+ * have bounds, which may be all that sets two such extensions apart.
+ */
+function extendedType(extension: Node): string {
+  const type = normalizeTypeText(
+    extension.childForFieldName("class")?.text ?? "",
+  );
+  const parameters = childrenOfType(extension, "type_parameters")[0];
+  const bounded =
+    parameters !== undefined &&
+    childrenOfType(parameters, "type_parameter").some(
+      (parameter) => parameter.childForFieldName("bound") !== null,
+    );
+  return bounded ? `${normalizeTypeText(parameters.text)}${type}` : type;
+}
+
+/**
  * The name a Dart type gives its members. An unnamed extension has none, so
  * its members go under the type it extends, type arguments included:
  * `List<int>` and `List<String>` may each declare a `sum`.
@@ -80,13 +95,12 @@ function dartTypeName(node: Node): string | undefined {
     case "class_declaration":
     case "mixin_declaration":
     case "enum_declaration":
-    case "extension_type_declaration":
       return node.childForFieldName("name")?.text;
+    // `Box<T>` and `Id._` name the types `Box` and `Id`.
+    case "extension_type_declaration":
+      return node.childForFieldName("name")?.namedChild(0)?.text ?? "";
     case "extension_declaration":
-      return (
-        node.childForFieldName("name")?.text ??
-        normalizeTypeText((node.childForFieldName("class") as Node).text)
-      );
+      return node.childForFieldName("name")?.text ?? extendedType(node);
     default:
       return undefined;
   }
@@ -132,27 +146,49 @@ const readDart: Reader = (node, nameNode) => {
         locatorName: `${name}=`,
       };
     case "operator_signature": {
-      const operator = node.childForFieldName("operator") as Node;
+      const operator = node.childForFieldName("operator");
+      if (operator === null) return undefined;
+      // Dart's own name for the minus that takes no operand.
+      const unary =
+        operator.text === "-" &&
+        node.childForFieldName("parameters")?.namedChildCount === 0;
       return {
         name: operator.text,
         kind: "method",
         scopes,
         node: whole,
         nameNode: operator,
-        locatorName: `operator${operator.text}`,
+        locatorName: unary ? "unary-" : `operator${operator.text}`,
       };
     }
+    // `class Q.named(...)` and `extension type Id._(...)` declare a
+    // constructor in the type's own header.
+    case "primary_constructor":
+    case "extension_type_name":
+      return {
+        name,
+        kind: "method",
+        scopes,
+        locatorName: `${scopes.at(-1) ?? ""}.${name}`,
+      };
     case "function_signature":
       return { name, kind: callableKind(inType), scopes, node: whole };
     default: {
-      // `User.named(...)`: the last identifier names the constructor.
-      const last = childrenOfType(node, "identifier").at(-1) as Node;
+      // `User.named(...)`: the last identifier names the constructor. It is
+      // located as `User.User.named`, beside the unnamed `User.User`, so it
+      // never collides with a member of the same name.
+      const identifiers = childrenOfType(node, "identifier");
+      const last = identifiers.at(-1);
+      if (last === undefined) return undefined;
       return {
         name: last.text,
         kind: "method",
         scopes,
         node: whole,
         nameNode: last,
+        ...(identifiers.length > 1
+          ? { locatorName: `${identifiers[0]?.text}.${last.text}` }
+          : {}),
       };
     }
   }
@@ -160,17 +196,26 @@ const readDart: Reader = (node, nameNode) => {
 
 // Scala
 
-const SCALA_LOCAL = new Set([
-  "function_definition",
-  "val_definition",
-  "var_definition",
-  "block",
-  "indented_block",
-  "instance_expression",
-  "call_expression",
-  "lambda_expression",
-  // `{ def close(): Unit }` as a type declares nothing of the file's own.
-  "refinement",
+// A Scala declaration is a member only when everything around it declares:
+// any expression (a block, a `case`, `if`, `new`, a lambda) makes it local.
+const SCALA_DECLARING = new Set([
+  "compilation_unit",
+  "package_clause",
+  "package_object",
+  "class_definition",
+  "object_definition",
+  "trait_definition",
+  "enum_definition",
+  "given_definition",
+  "extension_definition",
+  "template_body",
+  "with_template_body",
+  "enum_body",
+  "enum_case_definitions",
+  "full_enum_case",
+  "class_parameters",
+  // A syntax error is judged by `readDeclaration`.
+  "ERROR",
 ]);
 
 const SCALA_CONTAINERS = new Set([
@@ -180,6 +225,17 @@ const SCALA_CONTAINERS = new Set([
   "enum_definition",
   "package_object",
   "given_definition",
+  "full_enum_case",
+]);
+
+const SCALA_PATTERNS = new Set([
+  "tuple_pattern",
+  "case_class_pattern",
+  "infix_pattern",
+  "capture_pattern",
+  "typed_pattern",
+  "named_pattern",
+  "repeat_pattern",
 ]);
 
 interface PackageClause {
@@ -193,7 +249,7 @@ const fileClauses = new WeakMap<object, readonly PackageClause[]>();
 const siblingTypes = new WeakMap<object, Map<number, ReadonlySet<string>>>();
 
 function clauseSegments(clause: Node): string[] {
-  return splitQualified((clause.childForFieldName("name") as Node).text);
+  return splitQualified(clause.childForFieldName("name")?.text ?? "");
 }
 
 /** The `package a` lines without a body, which cover what follows them. */
@@ -247,23 +303,73 @@ function typeNamesIn(parent: Node): ReadonlySet<string> {
   return names;
 }
 
-/** A companion object shares its type's name; `$` is the JVM's own marker. */
-function isCompanionObject(node: Node): boolean {
-  return (
-    node.type === "object_definition" &&
-    node.parent !== null &&
-    typeNamesIn(node.parent).has(node.childForFieldName("name")?.text as string)
-  );
+/**
+ * A term may share the name of a type beside it, as a companion object does;
+ * `$` is the JVM's own marker for it.
+ */
+function termLocator(node: Node, name: string): string | undefined {
+  return node.parent !== null && typeNamesIn(node.parent).has(name)
+    ? `${name}$`
+    : undefined;
 }
 
 /** A `given` without a name is told apart by the type it provides. */
 function scalaContainerName(node: Node): string | undefined {
   const name = node.childForFieldName("name")?.text;
-  if (name !== undefined) return isCompanionObject(node) ? `${name}$` : name;
+  if (name !== undefined) {
+    const term = ["object_definition", "given_definition"].includes(node.type);
+    return (term ? termLocator(node, name) : undefined) ?? name;
+  }
   const provided = node.childForFieldName("return_type");
   return node.type === "given_definition" && provided !== null
     ? `given ${normalizeTypeText(provided.text)}`
     : undefined;
+}
+
+/** The type an `extension` adds to: its one parameter list without `using`. */
+function extensionReceiver(extension: Node): string | undefined {
+  const receiver = childrenOfType(extension, "parameters").find(
+    (list) => !hasToken(list, "using"),
+  );
+  const type =
+    receiver &&
+    childrenOfType(receiver, "parameter")[0]?.childForFieldName("type");
+  return type ? normalizeTypeText(type.text) : undefined;
+}
+
+/** The `val` or `var` whose pattern binds `name`, as `h` in `val h :: t = l`. */
+function patternOwner(name: Node): Node | undefined {
+  // A capitalized or backquoted name in a pattern refers to a value.
+  if (!/^[\p{Ll}_$]/u.test(name.text)) return undefined;
+  // `Person(age = a)` binds `a`, not the field it names.
+  if (
+    name.parent?.type === "named_pattern" &&
+    name.parent.namedChild(0)?.id === name.id
+  )
+    return undefined;
+  let pattern = name;
+  let owner = name.parent;
+  while (owner !== null && SCALA_PATTERNS.has(owner.type)) {
+    pattern = owner;
+    owner = owner.parent;
+  }
+  const defines =
+    owner?.type === "val_definition" || owner?.type === "var_definition";
+  return defines && owner?.childForFieldName("pattern")?.id === pattern.id
+    ? owner
+    : undefined;
+}
+
+/** A case class's first parameter list and every `val` or `var` are members. */
+function isMemberParameter(parameter: Node): boolean {
+  if (hasToken(parameter, "val") || hasToken(parameter, "var")) return true;
+  const list = parameter.parent;
+  const owner = list?.parent;
+  return (
+    !!owner &&
+    (owner.type === "full_enum_case" || hasToken(owner, "case")) &&
+    childrenOfType(owner, "class_parameters")[0]?.id === list?.id
+  );
 }
 
 function scalaSignature(node: Node): string | undefined {
@@ -273,30 +379,30 @@ function scalaSignature(node: Node): string | undefined {
     .map(
       (list) =>
         `(${childrenOfType(list, "parameter")
-          // A `def` parameter always states its type.
           .map((parameter) =>
-            normalizeTypeText(
-              (parameter.childForFieldName("type") as Node).text,
-            ),
+            normalizeTypeText(parameter.childForFieldName("type")?.text ?? ""),
           )
           .join(",")})`,
     )
     .join("");
 }
 
-const readScala: Reader = (node, nameNode) => {
-  if (isLocal(node, SCALA_LOCAL)) return undefined;
+const readScala: Reader = (captured, nameNode) => {
+  // A name inside a pattern is captured by itself; its `val` declares it.
+  const node =
+    captured.type === "identifier" ? patternOwner(captured) : captured;
+  if (node === undefined) return undefined;
   const ancestors = ancestorsOf(node);
+  if (ancestors.some((ancestor) => !SCALA_DECLARING.has(ancestor.type)))
+    return undefined;
   const types: string[] = [];
   let extension = false;
   for (const ancestor of ancestors) {
     if (ancestor.type === "extension_definition") {
+      const receiver = extensionReceiver(ancestor);
+      if (receiver === undefined) return undefined;
       extension = true;
-      const receiver = childrenOfType(ancestor, "parameters")[0] as Node;
-      const parameter = childrenOfType(receiver, "parameter")[0] as Node;
-      types.push(
-        normalizeTypeText((parameter.childForFieldName("type") as Node).text),
-      );
+      types.push(receiver);
       continue;
     }
     if (!SCALA_CONTAINERS.has(ancestor.type)) continue;
@@ -306,32 +412,25 @@ const readScala: Reader = (node, nameNode) => {
   const scopes = [...scalaPackage(node), ...types];
   const inType = types.length > 0;
   const name = nameNode.text;
+  const locatorName = termLocator(node, name);
+  const term = locatorName === undefined ? {} : { locatorName };
   switch (node.type) {
     case "class_definition":
     case "package_object":
+    case "full_enum_case":
       return { name, kind: "class", scopes };
     case "object_definition":
-      return {
-        name,
-        kind: "class",
-        scopes,
-        ...(isCompanionObject(node) ? { locatorName: `${name}$` } : {}),
-      };
+      return { name, kind: "class", scopes, ...term };
     case "trait_definition":
       return { name, kind: "interface", scopes };
     case "enum_definition":
       return { name, kind: "enum", scopes };
     case "type_definition":
       return { name, kind: "type", scopes };
-    case "class_parameter": {
-      const owner = node.parent?.parent as Node;
-      // Only case-class parameters and `val`/`var` ones are members.
-      const member =
-        hasToken(node, "val") ||
-        hasToken(node, "var") ||
-        hasToken(owner, "case");
-      return member ? { name, kind: "property", scopes } : undefined;
-    }
+    case "class_parameter":
+      return isMemberParameter(node)
+        ? { name, kind: "property", scopes }
+        : undefined;
     case "function_definition":
     case "function_declaration": {
       const signature = scalaSignature(node);
@@ -339,11 +438,19 @@ const readScala: Reader = (node, nameNode) => {
         name,
         kind: callableKind(inType || extension),
         scopes,
+        ...term,
         ...(signature === undefined ? {} : { signature }),
       };
     }
     default:
-      return { name, kind: memberKind(inType), scopes };
+      return {
+        name,
+        kind: memberKind(inType),
+        scopes,
+        ...term,
+        node,
+        nativeKind: node.type,
+      };
   }
 };
 

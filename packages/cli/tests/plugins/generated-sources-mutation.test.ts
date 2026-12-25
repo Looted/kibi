@@ -97,6 +97,21 @@ describe("generator headers", () => {
     expect(hasGeneratedHeader("//\n//  Generated code. Do not modify.\n")).toBe(
       true,
     );
+    // The same words in prose or in a string are not a marker.
+    for (const header of [
+      "// Wraps the generated code; do not modify the public names.\n",
+      "# Helpers for generated code. Do not modify generated files; edit these instead.\n",
+      'export const MSG = "GENERATED CODE - DO NOT MODIFY";\n',
+    ]) {
+      expect(hasGeneratedHeader(header)).toBe(false);
+    }
+    for (const header of [
+      "\uFEFF// GENERATED CODE - DO NOT MODIFY BY HAND\r\n",
+      "/*\n * Generated code. Do not modify.\n */\n",
+      "-- generated code, do not modify\n",
+    ]) {
+      expect(hasGeneratedHeader(header)).toBe(true);
+    }
     // Past the first kilobyte, even on the first line, a marker is prose.
     expect(hasGeneratedHeader(`${"x".repeat(1100)} DO NOT EDIT\n`)).toBe(false);
     // Lines are not glued together into a marker.

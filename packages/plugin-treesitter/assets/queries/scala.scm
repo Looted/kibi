@@ -1,5 +1,5 @@
-; Declarations from upstream tags.scm without its references, plus abstract
-; defs, givens and tuple values. The analyzer scopes them and drops locals
+; Declarations from upstream tags.scm without its references, packages and
+; plain enum cases, plus abstract defs and names bound by patterns. The analyzer scopes them and drops locals
 ; (declarations.ts).
 (class_definition
   name: (identifier) @name) @definition.class
@@ -12,6 +12,10 @@
 
 (enum_definition
   name: (identifier) @name) @definition.type
+
+; An enum case with parameters declares a class; a plain case is a value.
+(full_enum_case
+  name: (identifier) @name) @definition.class
 
 (package_object
   name: (identifier) @name) @definition.class
@@ -29,19 +33,11 @@
   pattern: (identifier) @name) @definition.property
 
 (val_definition
-  pattern: (tuple_pattern
-    (identifier) @name)) @definition.property
-
-(val_definition
   pattern: (identifiers
     (identifier) @name)) @definition.property
 
 (var_definition
   pattern: (identifier) @name) @definition.property
-
-(var_definition
-  pattern: (tuple_pattern
-    (identifier) @name)) @definition.property
 
 (var_definition
   pattern: (identifiers
@@ -58,3 +54,12 @@
 
 (class_parameter
   name: (identifier) @name) @definition.property
+
+; Names bound inside a `val` or `var` pattern, at any depth.
+(tuple_pattern (identifier) @name @definition.property)
+(case_class_pattern (identifier) @name @definition.property)
+(infix_pattern (identifier) @name @definition.property)
+(capture_pattern (identifier) @name @definition.property)
+(typed_pattern (identifier) @name @definition.property)
+(named_pattern (identifier) @name @definition.property)
+(repeat_pattern (identifier) @name @definition.property)

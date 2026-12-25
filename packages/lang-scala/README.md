@@ -14,4 +14,4 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-scala
 
 The grammar is [`tree-sitter-scala`](https://static.crates.io/crates/tree-sitter-scala/tree-sitter-scala-0.26.15.crate) 0.26.15 from crates.io (SHA-256 `c5b7977ba9e6f0747363d02815f94b85156fce0ac60a9a66fc84b27d97e0122f`), under the MIT license in `LICENSE`. The crate was built from [2fa089df25c3](https://github.com/tree-sitter/tree-sitter-scala/commit/2fa089df25c34d701f8cf1a3182c1cb6e5db72b3). The npm copies of this grammar are older or broken, so the file is built from the crate with `tree-sitter-cli` 0.26.7 (`tree-sitter build --wasm`).
 
-The query `@getkibi/plugin-treesitter` uses for Scala is recorded in its `catalog.json`: definitions of the crate's queries/tags.scm, extended by Kibi; no references.
+The query `@getkibi/plugin-treesitter` uses for Scala is recorded in its `catalog.json`: definitions of the crate's queries/tags.scm except packages and plain enum cases, extended by Kibi; no references.

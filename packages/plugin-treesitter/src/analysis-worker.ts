@@ -683,7 +683,7 @@ function declaredCandidate(
   return {
     name: declaration.name,
     kind: declaration.kind,
-    nativeKind: queryNode.type,
+    nativeKind: declaration.nativeKind ?? queryNode.type,
     definitionNode,
     nameNode: declaration.nameNode ?? capturedName,
     baseQualifiedName,

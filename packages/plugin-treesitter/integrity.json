@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 28445,
-      "sha256": "e83bce725f21586896bdcbc954cf9b94147bb3abe58b1ce5781dbdf45198125a"
+      "bytes": 29080,
+      "sha256": "fda259f088ac4cba00a11f45df33d20cd24657f1232bfa8fb05eb18572de4f39"
     },
     {
       "path": "SBOM.spdx.json",
@@ -66,8 +66,8 @@
     },
     {
       "path": "assets/queries/dart.scm",
-      "bytes": 1475,
-      "sha256": "0461d266ebc3d166928ea1c30d8eb0eb638ba8dd7b756f4dc6c9e874509facb7"
+      "bytes": 1702,
+      "sha256": "0f533590bed07f65c858e6acf4f0c3897005bd22150b06f2c6be49e049eddf9c"
     },
     {
       "path": "assets/queries/gdscript.scm",
@@ -126,8 +126,8 @@
     },
     {
       "path": "assets/queries/scala.scm",
-      "bytes": 1449,
-      "sha256": "bdcd3db02c0412c37ff86038dd45d282c9e6fc7418788a50d8f0d99e55ac47f8"
+      "bytes": 1904,
+      "sha256": "4e4b3d400de52371ba6f4a5b6b8aab7c689f48b783e6f7daa6688b134e11decf"
     },
     {
       "path": "assets/queries/terraform.scm",
@@ -136,8 +136,8 @@
     },
     {
       "path": "catalog.json",
-      "bytes": 22712,
-      "sha256": "2313709ffc0a597a1b63cab46e1fb9f090a56bd46f4a8af51aa8740c96d247dc"
+      "bytes": 22768,
+      "sha256": "3771bd015101c227a2e86dece8dffda1107ef5cf6f2ca34470332e80bdcbd432"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -146,8 +146,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 75009,
-      "sha256": "f01a1d54f8003762048d60879540770831fb91f5b5c221d5d2744daf1a8222d0"
+      "bytes": 75035,
+      "sha256": "891d4e6ee2a23d3c5fc0eb4de7d3337100919b426dac653d86360c18179e4d66"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -161,13 +161,13 @@
     },
     {
       "path": "dist/declarations.d.ts",
-      "bytes": 945,
-      "sha256": "3e084080ff13e0d91275aff8fa72d9c71442825bda28f3bb8f69fa824c5a2fda"
+      "bytes": 1059,
+      "sha256": "6eec1f286a29b41326578b16f4bef72293e68a2f68363271864f317fdd78a53c"
     },
     {
       "path": "dist/declarations.js",
-      "bytes": 11049,
-      "sha256": "41803e8c586cc2c9df29854cde329719c4c3fbdf010fa15ee202faf4260187d7"
+      "bytes": 15167,
+      "sha256": "2ca0dd5329e610e3fac859466383e17aedf7545d5b28a84723aadf035178e059"
     },
     {
       "path": "dist/extractor.d.ts",

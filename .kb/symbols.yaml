@@ -70902,3 +70902,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T04:55:21.119Z
+  - id: SYM-generated-sources-has-generated-header
+    title: hasGeneratedHeader
+    status: active
+    sourceFile: packages/cli/src/plugins/generated-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:50:23.435Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs

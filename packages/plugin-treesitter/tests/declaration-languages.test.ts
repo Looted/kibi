@@ -54,10 +54,10 @@ describe("declarations of the languages read by name and position", () => {
       "method Walks.walk",
       "class User",
       "method User.User",
-      "method User.named",
-      "method User.constant",
-      "method User.fromJson",
-      "method User.redirect",
+      "method User.User.named",
+      "method User.User.constant",
+      "method User.User.fromJson",
+      "method User.User.redirect",
       "accessor User.greeting",
       "accessor User.greeting=",
       "method User.greet",
@@ -69,7 +69,7 @@ describe("declarations of the languages read by name and position", () => {
       "method StringX.shout",
       "accessor List<T>.twice",
       "class Id",
-      "method Id.zero",
+      "method Id.Id.zero",
       "class Alias",
     ]);
     assert.deepEqual(findings(result), []);
@@ -231,5 +231,186 @@ describe("declarations that share a name", () => {
     const result = await analyze("a.scala", content);
     assert.equal(result.status, "ok");
     assert.equal(result.symbols.length, 6000);
+  });
+});
+
+describe("Scala declarations in unusual places", () => {
+  async function declares(content: string, expected: readonly string[]) {
+    const result = await analyze("a.scala", content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("takes the receiver of an extension from the list without using", async () => {
+    await declares("extension (using Ord)(x: Int)\n  def f = x\n", [
+      "method Int.f",
+    ]);
+    await declares("extension [A](using Order[A])(x: A)\n  def f = x\n", [
+      "method A.f",
+    ]);
+    await declares("extension (using c: Ctx)(s: String)\n  def f = s\n", [
+      "method String.f",
+    ]);
+  });
+
+  it("declares nothing in an extension without a receiver, and keeps the rest", async () => {
+    const result = await analyze(
+      "a.scala",
+      "extension (using Ord)\n  def f = 1\n\ndef g = 2\n",
+    );
+    assert.deepEqual(declared(result), ["function g"]);
+  });
+
+  it("reports an enum case with parameters as a class, and no plain case", async () => {
+    await declares(
+      "enum Shape:\n  case Circle(r: Double)\n  case Point extends Shape\n  case A, B\n",
+      ["enum Shape", "class Shape.Circle", "property Shape.Circle.r"],
+    );
+  });
+
+  it("marks a term that shares the name of a type beside it", async () => {
+    await declares("type Tag[A] = Int\nlazy val Tag = 1\n", [
+      "type Tag",
+      "variable Tag$",
+    ]);
+    await declares("class E\ndef E(a: Int) = a\n", [
+      "class E",
+      "function E$(Int)",
+    ]);
+    await declares(
+      "object O {\n  trait T\n  var T = 1\n  class C\n  given C: Show with\n    def show = 1\n}\n",
+      [
+        "class O",
+        "interface O.T",
+        "property O.T$",
+        "class O.C",
+        "property O.C$",
+        "method O.C$.show",
+      ],
+    );
+  });
+
+  it("reports the members of every declaring body", async () => {
+    await declares(
+      "package p {\n  package object q { val a = 1 }\n  trait T { def b: Int }\n  class C { var c = 1 }\n  enum E { case X(d: Int); def e = 1 }\n  given Show with\n    def f = 1\n  extension (x: Int) def g = x\n}\n",
+      [
+        "class p.q",
+        "property p.q.a",
+        "interface p.T",
+        "method p.T.b",
+        "class p.C",
+        "property p.C.c",
+        "enum p.E",
+        "class p.E.X",
+        "property p.E.X.d",
+        "method p.E.e",
+        "method p.given Show.f",
+        "method p.Int.g",
+      ],
+    );
+  });
+
+  it("declares nothing local to any expression", async () => {
+    const bodies = [
+      "x match { case 1 => val t = 2 }",
+      "given Show[Int] = x match { case 1 => val t = 2; ??? }",
+      "if a then\n    val t = 1",
+      "for x <- xs do\n    val t = 1",
+      "try { val t = 1 } finally { val u = 1 }",
+      "while (a) { val t = 1 }",
+      "new B { val t = 1 }",
+      "xs.map { case x => val t = 1; t }",
+      "{ val t = 1 }",
+      "(x: Int) => { val t = 1 }",
+      "if (a) { val t = 1 } else { val u = 1 }",
+      "xs match\n    case Nil =>\n      val t = 1",
+    ];
+    for (const body of bodies) {
+      const result = await analyze("a.scala", `object A {\n  ${body}\n}\n`);
+      assert.deepEqual(
+        declared(result).filter((item) => /\.[tu]$/.test(item)),
+        [],
+        body,
+      );
+    }
+  });
+
+  it("keeps a clean definition when the whole file is one syntax error", async () => {
+    const result = await analyze("a.scala", "object C:\nelse\n");
+    assert.equal(result.status, "partial");
+    assert.deepEqual(declared(result), ["class C"]);
+  });
+
+  it("takes only the first parameter list of a case class as members", async () => {
+    await declares(
+      "case class B(x: Int)(y: Int)\nclass C(val a: Int)(val b: Int, c: Int)\n",
+      ["class B", "property B.x", "class C", "property C.a", "property C.b"],
+    );
+  });
+
+  it("reports the names a val or var pattern binds, and no value it refers to", async () => {
+    await declares(
+      "val Some(c) = x\nval h :: t = l\nval (a, (b, d)) = y\nvar Foo(e, Bar(f)) = z\nval p @ (q, r) = w\nval (s: Int, u) = v\nval Array(g, rest @ _*) = arr\nval Person(name = n) = m\nval (Red, `Blue`, i) = o\nval Color.Green = 1\n",
+      [..."chtabdefpqrsug".split(""), "rest", "n", "i"].map(
+        (name) => `variable ${name}`,
+      ),
+    );
+  });
+});
+
+describe("Dart constructors, operators and headers", () => {
+  async function declares(content: string, expected: readonly string[]) {
+    const result = await analyze("a.dart", content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("names an extension type without its type parameters or constructor", async () => {
+    await declares("extension type Id._(int v) {\n  int get a => v;\n}\n", [
+      "class Id",
+      "method Id.Id._",
+      "accessor Id.a",
+    ]);
+    await declares("extension type Box<T>(T v) {\n  void open() {}\n}\n", [
+      "class Box",
+      "method Box.open",
+    ]);
+    await declares("extension type const P.of(int v) implements int {}\n", [
+      "class P",
+      "method P.P.of",
+    ]);
+  });
+
+  it("reports the named primary constructor of a class", async () => {
+    await declares("class Q.named(int a);\n", ["class Q", "method Q.Q.named"]);
+  });
+
+  it("keeps a factory, a getter, both minus operators and bounded extensions apart", async () => {
+    await declares(
+      "class B {\n  B();\n  factory B.from() => B();\n  int get from => 1;\n  B operator -() => this;\n  B operator -(B o) => this;\n}\n",
+      [
+        "class B",
+        "method B.B",
+        "method B.B.from",
+        "accessor B.from",
+        "method B.unary-",
+        "method B.operator-",
+      ],
+    );
+    await declares(
+      "extension<T extends num> on List<T> { int f() => 0; }\nextension<T extends String> on List<T> { int f() => 1; }\nextension<E> on Set<E> { int g() => 1; }\n",
+      [
+        "method <T extends num>List<T>.f",
+        "method <T extends String>List<T>.f",
+        "method Set<E>.g",
+      ],
+    );
+  });
+
+  it("declares nothing local to a block", async () => {
+    await declares(
+      "var f = () {\n  void g() {}\n};\nvoid h() {\n  switch (x) {\n    case 1:\n      void i() {}\n  }\n}\n",
+      ["variable f", "function h"],
+    );
   });
 });

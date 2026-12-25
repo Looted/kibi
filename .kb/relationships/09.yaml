@@ -825,17 +825,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4708ea93ec96
-  - type: validates
-    from: TEST-source-analysis-v2-contract
-    to: SCEN-declaration-symbols-ELIXIR-clauses
-    created_at: 2026-12-25T05:28:49.715Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e419370b00fe
-  - type: validates
-    from: TEST-source-analysis-v2-contract
-    to: SCEN-declaration-symbols-RUNTIME-names
-    created_at: 2026-12-25T05:28:54.731Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5982771bbb8a
