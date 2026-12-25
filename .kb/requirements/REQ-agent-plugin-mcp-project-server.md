@@ -36,6 +36,15 @@ When a client starts the portable Agent Plugin's MCP server in the plugin's own 
 
 Copilot CLI starts plugin MCP servers in the plugin's install folder, where `npx --no-install kibi-mcp` found no package and the model got no kb_* tools.
 
+The bundled launcher finds the workspace in this order:
+
+1. `KIBI_WORKSPACE`, `KIBI_PROJECT_ROOT` or `KIBI_ROOT`, when set, names it.
+2. A working directory outside the plugin's folder is the client's own and is used as it is, whether or not it is a Kibi workspace. Variables a host left in the environment do not outrank it.
+3. Only a server started inside the plugin's folder reads the folders hosts name (`CLAUDE_PROJECT_DIR`, `COPILOT_SESSION_CWD`, `ANTIGRAVITY_WORKSPACE`, `PLUGIN_WORKSPACE`, `WORKSPACE_FOLDER_PATHS`), or the shell's `PWD` when none is named. It takes one only when they lead to a single Kibi workspace.
+4. When none of these gives a Kibi workspace, the launcher asks the client for its MCP roots; a client without them gets a server that runs each call in the workspace its `workspaceRoot` names.
+
+It never guesses between two projects, so reads and writes do not reach another project's knowledge base.
+
 ## Source
 
 > Maintainer decision, 2026-12-25 09:31 UTC, choosing "Approve as worded" on the question "Approve a new firm requirement for the portable plugin's MCP launcher?".

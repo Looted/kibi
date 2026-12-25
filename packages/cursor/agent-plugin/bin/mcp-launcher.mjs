@@ -43,6 +43,28 @@ function resolveKibiWorkspace(startDir, env = process.env) {
   }
   return { root: start, optedIn: false };
 }
+var MAX_LINK_HOPS = 40;
+function linkTargetOf(entry) {
+  try {
+    return fs.readlinkSync(entry);
+  } catch {
+    return;
+  }
+}
+function realPathOf(target, hops = 0) {
+  const resolved = path.resolve(target);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    const parent = path.dirname(resolved);
+    if (parent === resolved)
+      return resolved;
+    const realParent = realPathOf(parent, hops);
+    const entry = path.join(realParent, path.basename(resolved));
+    const link = linkTargetOf(entry);
+    return link === undefined || hops >= MAX_LINK_HOPS ? entry : realPathOf(path.resolve(realParent, link), hops + 1);
+  }
+}
 
 // src/agent-plugin-mcp-launcher.ts
 var SESSION_DIRECTORY_ENV_KEYS = [
@@ -62,14 +84,24 @@ function namedDirectories(value) {
 function sessionDirectory(env, cwd, pluginRoot) {
   if (KIBI_WORKSPACE_ENV_KEYS.some((key) => env[key]?.trim()))
     return cwd;
+  if (!isInside(cwd, pluginRoot))
+    return cwd;
   const named = SESSION_DIRECTORY_ENV_KEYS.flatMap((key) => namedDirectories(env[key]));
   const hints = named.length > 0 ? named : namedDirectories(env.PWD);
-  const candidates = [cwd, ...hints].filter((directory) => !isInside(directory, pluginRoot));
-  return candidates.find((directory) => resolveKibiWorkspace(directory, env).optedIn) ?? cwd;
+  const workspaces = new Map;
+  for (const directory of hints) {
+    if (isInside(directory, pluginRoot))
+      continue;
+    const { root, optedIn } = resolveKibiWorkspace(directory, env);
+    if (optedIn)
+      workspaces.set(realPathOf(root), directory);
+  }
+  const [only, ...others] = workspaces.values();
+  return only !== undefined && others.length === 0 ? only : cwd;
 }
 async function launchPortableMcp(pluginRoot, launcher, env = process.env, cwd = process.cwd()) {
   return launcher.runLauncher({
-    env,
+    env: { ...env, PLUGIN_ROOT: undefined },
     cwd: sessionDirectory(env, cwd, pluginRoot),
     pluginRoot,
     identity: { label: "kibi-agent-plugin", mcpHost: null }

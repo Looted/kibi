@@ -12,8 +12,8 @@
  * The MCP launcher of the portable Agent Plugin (bin/mcp-launcher.mjs).
  *
  * Agent Plugins clients start a plugin's MCP server in the plugin's own
- * folder, so the project is not the working directory. This wrapper finds the
- * directory the session works in and hands it to the bundled copy of the
+ * folder, so the project is often not the working directory. This wrapper finds
+ * the directory the session works in and hands it to the bundled copy of the
  * launcher kibi-antigravity ships, which starts the project's own
  * `@getkibi/mcp`, asks the client for its MCP roots, or serves a server that
  * routes each call by its `workspaceRoot`. Nothing is downloaded.
@@ -25,6 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   KIBI_WORKSPACE_ENV_KEYS,
+  realPathOf,
   resolveKibiWorkspace,
 } from "@getkibi/agent-core/workspace-optin";
 
@@ -54,12 +55,13 @@ function namedDirectories(value: string | undefined): string[] {
 }
 
 /**
- * The directory the launcher takes the session to work in: the first Kibi
- * workspace among the working directory (when the client did not start the
- * server inside the plugin) and the directories a host names. A shell's
- * inherited `PWD` counts only when no host names one, since it can be where
- * the client was started rather than the project it opened. Without a Kibi
- * workspace among them it is the working directory.
+ * The directory the launcher takes the session to work in. A working directory
+ * outside the plugin is the client's own and is kept, whether or not it is a
+ * Kibi workspace: a variable inherited from another host never outranks it.
+ * Only a server started inside the plugin looks at the directories a host
+ * names (a shell's inherited `PWD` only when no host names one), and takes one
+ * only when they lead to a single Kibi workspace. Otherwise the working
+ * directory stays, and the launcher asks the client for its MCP roots.
  */
 function sessionDirectory(
   env: NodeJS.ProcessEnv,
@@ -67,18 +69,19 @@ function sessionDirectory(
   pluginRoot: string,
 ): string {
   if (KIBI_WORKSPACE_ENV_KEYS.some((key) => env[key]?.trim())) return cwd;
+  if (!isInside(cwd, pluginRoot)) return cwd;
   const named = SESSION_DIRECTORY_ENV_KEYS.flatMap((key) =>
     namedDirectories(env[key]),
   );
   const hints = named.length > 0 ? named : namedDirectories(env.PWD);
-  const candidates = [cwd, ...hints].filter(
-    (directory) => !isInside(directory, pluginRoot),
-  );
-  return (
-    candidates.find(
-      (directory) => resolveKibiWorkspace(directory, env).optedIn,
-    ) ?? cwd
-  );
+  const workspaces = new Map<string, string>();
+  for (const directory of hints) {
+    if (isInside(directory, pluginRoot)) continue;
+    const { root, optedIn } = resolveKibiWorkspace(directory, env);
+    if (optedIn) workspaces.set(realPathOf(root), directory);
+  }
+  const [only, ...others] = workspaces.values();
+  return only !== undefined && others.length === 0 ? only : cwd;
 }
 
 type Launcher = {
@@ -97,7 +100,9 @@ async function launchPortableMcp(
   cwd: string = process.cwd(),
 ): Promise<number> {
   return launcher.runLauncher({
-    env,
+    // PLUGIN_ROOT would let the launcher fall back to a Kibi project around
+    // the plugin's own folder, over the client's working directory and roots.
+    env: { ...env, PLUGIN_ROOT: undefined },
     cwd: sessionDirectory(env, cwd, pluginRoot),
     pluginRoot,
     // The host is unknown: the server learns the client's name on initialize.

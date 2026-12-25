@@ -103,6 +103,46 @@ describe("the session directory", () => {
     ).toBe(project);
   });
 
+  test.each(["CLAUDE_PROJECT_DIR", "PWD"])(
+    "a working directory without Kibi is kept over %s",
+    async (key) => {
+      const elsewhere = directory();
+      expect(
+        await sessionDirectory(
+          { [key]: kibiProject() },
+          elsewhere,
+          directory(),
+        ),
+      ).toBe(elsewhere);
+    },
+  );
+
+  test("hosts naming different Kibi workspaces leave the choice to MCP roots", async () => {
+    const plugin = directory();
+    expect(
+      await sessionDirectory(
+        {
+          CLAUDE_PROJECT_DIR: kibiProject(),
+          COPILOT_SESSION_CWD: kibiProject(),
+        },
+        plugin,
+        plugin,
+      ),
+    ).toBe(plugin);
+  });
+
+  test("hosts naming the same workspace agree on it", async () => {
+    const plugin = directory();
+    const project = kibiProject();
+    expect(
+      await sessionDirectory(
+        { CLAUDE_PROJECT_DIR: project, COPILOT_SESSION_CWD: project },
+        plugin,
+        plugin,
+      ),
+    ).toBe(project);
+  });
+
   test.each([
     "CLAUDE_PROJECT_DIR",
     "COPILOT_SESSION_CWD",
@@ -205,6 +245,7 @@ test("run as a script, it gives the launcher beside it the session directory", a
       expect.objectContaining({
         pluginRoot: plugin,
         identity: { label: "kibi-agent-plugin", mcpHost: null },
+        env: expect.objectContaining({ PLUGIN_ROOT: undefined }),
       }),
     ]);
   } finally {
