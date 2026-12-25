@@ -120,6 +120,28 @@ describe("MCP canonical input validation", () => {
     });
   });
 
+  test("says a retry is not ready to send only when it loses a value", async () => {
+    await withClient(async (client) => {
+      const reasonFor = async (arguments_: Record<string, unknown>) => {
+        const result = (await client.callTool({
+          name: "kb_upsert",
+          arguments: arguments_,
+        })) as ToolResult;
+        const [next] = result.structuredContent?.nextActions as {
+          reason: string;
+        }[];
+        return next?.reason;
+      };
+      const fact = { type: "fact", id: "FACT-a", properties: {} };
+      expect(await reasonFor({ ...fact, dry_run: true })).not.toStartWith(
+        "Not ready to send",
+      );
+      expect(await reasonFor({ ...fact, extra: 1 })).toStartWith(
+        "Not ready to send",
+      );
+    });
+  });
+
   test("an operation without a recovery contract offers no retry", async () => {
     await withClient(async (client) => {
       const plain = (await client.callTool({
