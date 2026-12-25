@@ -93,7 +93,7 @@ export type PackRelevance = Readonly<{
 }>;
 
 /** The pack that reads `file`, if any. */
-export function languagePackFor(file: string): string | null {
+function languagePackFor(file: string): string | null {
   return (
     PLUGIN_LANGUAGE_PACKS.find((language) => language.pattern.test(file))
       ?.pack ?? null

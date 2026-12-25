@@ -8,7 +8,6 @@ import path from "node:path";
 import {
   PLUGIN_LANGUAGE_PACKS,
   PLUGIN_REFERENCE_LANGUAGES,
-  languagePackFor,
   sourceFit,
   workspacePackRelevance,
 } from "../src/source-languages";
@@ -92,11 +91,17 @@ describe("language tables", () => {
       "Python",
       "SWI-Prolog",
     ]);
+    const packsReading = (file: string) =>
+      PLUGIN_LANGUAGE_PACKS.filter((language) =>
+        language.pattern.test(file),
+      ).map((language) => language.pack);
     for (const [pack, extensions] of Object.entries(packs))
       for (const extension of extensions) {
-        expect(languagePackFor(`a.${extension}`)).toBe(`@getkibi/lang-${pack}`);
-        expect(languagePackFor(`a.${extension}.txt`)).toBeNull();
-        expect(languagePackFor(`a-${extension}`)).toBeNull();
+        expect(packsReading(`a.${extension}`)).toEqual([
+          `@getkibi/lang-${pack}`,
+        ]);
+        expect(packsReading(`a.${extension}.txt`)).toEqual([]);
+        expect(packsReading(`a-${extension}`)).toEqual([]);
       }
   });
 });

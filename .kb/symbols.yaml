@@ -72022,16 +72022,3 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-proof-search-meaning-list-floor
-  - id: SYM-source-languages-language-pack-for
-    title: languagePackFor
-    status: active
-    sourceFile: packages/agent-core/src/source-languages.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T05:01:18.505Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-tree-sitter-language-packs
-      - type: implements
-        target: REQ-kibi-tree-sitter-language-packs

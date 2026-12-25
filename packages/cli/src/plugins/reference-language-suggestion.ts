@@ -61,7 +61,6 @@ export type ReferenceLanguageSuggestion = Readonly<{
 
 export {
   type PackRelevance,
-  languagePackFor,
   workspacePackRelevance,
 } from "@getkibi/agent-core/source-languages";
 
