@@ -625,12 +625,13 @@ export function buildWslArgs(plan, binWsl, extraArgs = []) {
 }
 
 /**
+ * The environment of a process started through WSL.
  * @param {NodeJS.ProcessEnv} env
  * @param {{ workspace: string }} plan
  * @param {string} host
  * @returns {NodeJS.ProcessEnv}
  */
-function wslEnv(env, plan, host) {
+export function wslEnv(env, plan, host) {
   return {
     ...env,
     KIBI_MCP_HOST: host,

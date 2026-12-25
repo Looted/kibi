@@ -41,6 +41,7 @@ import {
   spawnKibiCli,
   spawnKibiMcp,
   toWslPath,
+  wslEnv,
 } from "../bin/kibi-runtime.mjs";
 
 interface FakeSpawnResult {
@@ -967,4 +968,18 @@ test("the MCP server it launches leaves the plugin offer to the session-start ho
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("the variable that leaves the plugin offer to the hook crosses into WSL", () => {
+  assert.deepEqual(
+    wslEnv({ WSLENV: "FOO/u" }, { workspace: "C:\\work" }, "vibe"),
+    {
+      KIBI_MCP_HOST: "vibe",
+      KIBI_MCP_ATTACH_ROOT: "C:\\work",
+      KIBI_WORKSPACE: "C:\\work",
+      KIBI_OFFER_IN_SESSION_START: "1",
+      WSLENV:
+        "FOO/u:KIBI_MCP_HOST:KIBI_MCP_ATTACH_ROOT/p:KIBI_WORKSPACE/p:KIBI_OFFER_IN_SESSION_START",
+    },
+  );
 });
