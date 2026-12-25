@@ -75,7 +75,8 @@ function quoteEnd(
   close: string,
   escapes: boolean,
 ): number {
-  // Stryker disable next-line EqualityOperator: one step past the end reads undefined, which matches nothing.
+  // rationale: one step past the end reads undefined, which matches nothing.
+  // Stryker disable next-line EqualityOperator: equivalent mutant (see above).
   for (let at = from + 1; at < text.length; at++) {
     if (escapes && text[at] === "\\") at++;
     else if (text[at] === close) {
@@ -170,7 +171,8 @@ function sqlStatements(text: string, sections = false): SqlToken[][] {
         previous?.key === "array" ||
         (previous?.end === at &&
           (previous.kind !== "punct" || among(previous.key, ") ] [")));
-      // Stryker disable next-line StringLiteral: what follows a [ is a bracket whatever its kind.
+      // rationale: what follows a [ is a bracket whatever its kind.
+      // Stryker disable next-line StringLiteral: equivalent mutant (see above).
       if (bracket) push("punct", next, "[");
       else {
         const end = quoteEnd(text, at, "]", false);
@@ -511,13 +513,12 @@ class SqlReplay {
   /** Set while applying the one statement of a DO block that skips duplicates. */
   private tolerant = false;
 
-  // The replayed table a name means, "temporary" for a temporary table, or
-  // undefined.
   /** A file, or a transaction, starts afresh. */
   settle(): void {
     this.since = this.changes;
     this.inside = false;
-    // Stryker disable next-line ArrayDeclaration: an element with no name is never found.
+    // rationale: an element with no name is never found.
+    // Stryker disable next-line ArrayDeclaration: equivalent mutant (see above).
     this.savepoints = [];
   }
 
@@ -538,7 +539,8 @@ class SqlReplay {
     cursor.skip("work transaction");
     const to = cursor.take("to");
     cursor.take("savepoint");
-    // Stryker disable next-line MethodExpression: either case folds the same names together.
+    // rationale: either case folds the same names together.
+    // Stryker disable next-line MethodExpression: equivalent mutant (see above).
     const name = cursor.name()?.identity.toLowerCase();
     const found = this.savepoints.map((mark) => mark.name).lastIndexOf(name);
     if (verb === "savepoint") this.savepoints.push({ name, at: this.changes });
@@ -569,6 +571,8 @@ class SqlReplay {
     this.temporary.add(key);
   }
 
+  // The replayed table a name means, "temporary" for a temporary table, or
+  // undefined.
   private find(ref: SqlName): SqlTable | "temporary" | undefined {
     const key = ref.identity.toLowerCase();
     if (
