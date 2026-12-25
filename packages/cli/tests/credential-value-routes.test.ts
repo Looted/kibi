@@ -4,6 +4,8 @@
 // for the missing store instead.
 import { describe, expect, test } from "bun:test";
 import { KbRejection } from "../src/cli-errors.js";
+import { executePlanBootstrap } from "../src/operations/bootstrap/generate.js";
+import { executeSuggestPredicates } from "../src/operations/modeling/suggest-predicates.js";
 import { executeUpsertRequest } from "../src/operations/mutation/implemented-by.js";
 import { executeRecord } from "../src/operations/mutation/record-execute.js";
 import {
@@ -15,8 +17,10 @@ import {
   executeApplyPlan,
   preflightApplyPlan,
 } from "../src/operations/planning/apply-plan.js";
+import { executeCompileIntent } from "../src/operations/planning/compile-intent.js";
 import { executeSupersede } from "../src/operations/supersede/execute.js";
 import { executeReviewFirmEdit } from "../src/public/operations/firm-edit-review.js";
+import { toKibiResult } from "../src/public/operations/result-envelope.js";
 
 // Built from parts so that no scanner reads this file as holding a key.
 const KEY = ["sk_", "live_", "4eC39HqLyjWZ"].join("");
@@ -104,10 +108,55 @@ describe("the write routes", () => {
     await refusal(() => validateUpsertForCommit(upsert as never, none));
   });
 
-  test("kb_supersede refuses", async () => {
-    await refusal(() =>
+  test("kb_supersede refuses and offers itself again", async () => {
+    const error = await refusal(() =>
       executeSupersede({ reason: `Uses ${KEY}` } as never, none),
     );
+    expect(error.retry).toEqual(redacted("kb_supersede"));
+    expect(error.retry?.input).toEqual({ reason: "<redacted>" });
+  });
+
+  test.each([
+    [
+      "kb_compile_intent",
+      () => executeCompileIntent({ intent: `Uses ${KEY}` }, none),
+    ],
+    [
+      "kb_plan_bootstrap",
+      () =>
+        executePlanBootstrap(
+          { bootstrapContext: { projectSummary: `Uses ${KEY}` } } as never,
+          none,
+        ),
+    ],
+  ])(
+    "%s refuses before it plans and offers itself again",
+    async (name, run) => {
+      const error = await refusal(run);
+      expect(error.retry).toEqual(redacted(name));
+    },
+  );
+
+  test("predicate suggestion refuses before it can store a plan", async () => {
+    await refusal(() =>
+      executeSuggestPredicates({ text: `Uses ${KEY}` }, none),
+    );
+  });
+
+  test("an error envelope does not repeat an issued key", () => {
+    const envelope = toKibiResult({ name: "kb_query", effects: [] }, null, {
+      status: "error",
+      error: {
+        code: "VALIDATION_FAILED",
+        message: `No entity ${KEY}.`,
+        retryable: false,
+      },
+    });
+    expect(envelope.error).toEqual({
+      code: "VALIDATION_FAILED",
+      message: "No entity <redacted>.",
+      retryable: false,
+    });
   });
 
   test("a firm-edit review refuses and offers itself again", async () => {

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged run adds one more violation source that reports a descriptive line and exits non-zero; rule selection and the other checks are unchanged.",
+  "note": "The check runs the same rules and exits non-zero with the same violation logs; only issued key values are replaced by <redacted> in what it prints.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:3906cde25d1f046c77916f6c487b268148e515f9ef4739c4c07a8fbb253ba5ba",
-  "startLine": 995,
-  "endLine": 2308,
+  "codeHash": "sha256:054b3dfa5ebfe642d4e6574283961da9f8ef8de741f3f93efecdc4c8cdb2cd2a",
+  "startLine": 1004,
+  "endLine": 2317,
   "codeLines": 1227,
-  "recordedAt": "2026-12-25T01:14:58.133Z"
+  "recordedAt": "2026-12-25T06:31:27.511Z"
 }

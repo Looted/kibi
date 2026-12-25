@@ -32,6 +32,18 @@ describe("staged knowledge that holds a secret value", () => {
     expect(h.calls.assertSourceAnalysisGate).toBeUndefined();
   });
 
+  test("no line of the result repeats a key in a file's path", async () => {
+    h.world.inventory = [
+      entry(`.kb/facts/FACT-${KEY}.md`, { content: "Nothing secret.\n" }),
+    ];
+    for (const format of ["json", "text"] as const) {
+      expect(await h.run({ format })).toBe(1);
+      const printed = h.logs.join("\n");
+      expect(printed).toContain("FACT-<redacted>.md");
+      expect(printed).not.toContain(KEY);
+    }
+  });
+
   test("a dry run reports it without failing", async () => {
     h.world.inventory = [document];
     expect(await h.run({ dryRun: true })).toBe(0);

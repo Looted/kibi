@@ -1,7 +1,8 @@
 // executable_for TEST-knowledge-write-credential-values
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { bootstrapPlanHash } from "../../src/operations/bootstrap/types.js";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -212,6 +213,26 @@ describe("a knowledge write that holds a secret value", () => {
     expect(review.message).toContain("reviews[0].note");
   });
 
+  test("documented examples are written", () => {
+    const result = ws.json(["upsert"], {
+      ...requirement("REQ-deploy-docs", "The job must log each request."),
+      document: {
+        body: [
+          "The job must log each request.",
+          "",
+          "A header reads SGVsbG8gV29ybGQhIFRoaXMgaXMgYSB0ZXN0IG9mIGJhc2U2NA== here.",
+          "The page loads app-3fA9b2C1d8E7f6G5h4I3j2K1l0M9n8O7.js first.",
+          `AWS documents ${["AKIA", "IOSFODNN7EXAMPLE"].join("")} as a sample.`,
+          "Write api_key: abc123 (example) in the form.",
+          "",
+        ].join("\n"),
+      },
+    });
+
+    expect(result.status).toBe("success");
+    expect(written("REQ-deploy-docs")).toBe(true);
+  });
+
   test("words about secrets, digests and placeholders are written", () => {
     const result = ws.json(["upsert"], {
       ...requirement(
@@ -228,35 +249,147 @@ describe("a knowledge write that holds a secret value", () => {
   });
 });
 
+const bootstrapInput = (excerpt: string): Json => ({
+  bootstrapContext: {
+    projectSummary: "Report exports with explicit product constraints.",
+    verificationAnchors: ["bun test"],
+    knowledgeSources: [
+      {
+        id: "spec",
+        title: "Product spec",
+        kind: "specification",
+        locator: "https://example.com/spec",
+        authority: "authoritative",
+        component: "editor",
+      },
+    ],
+    intentClaims: [
+      {
+        statement: "Logs must be retained for 7 days.",
+        sourceId: "spec",
+        reference: "claim:1",
+        excerpt,
+      },
+    ],
+  },
+});
+
+describe("planning from text that quotes a secret", () => {
+  test("plan-bootstrap refuses the claim that quotes it", () => {
+    const error = refused(
+      ["plan-bootstrap"],
+      bootstrapInput(`Logs are kept 7 days; the collector uses ${KEY}.`),
+      KEY,
+    );
+
+    expect(error.message).toContain("bootstrapContext.intentClaims[0].excerpt");
+  }, 120_000);
+
+  test("compile-intent refuses it and stores no plan", () => {
+    const plans = path.join(ws.root, ".kb", "recovery", "compile-plans");
+    const before = existsSync(plans) ? readdirSync(plans) : [];
+
+    const error = refused(
+      ["compile-intent"],
+      {
+        mode: "create",
+        intent: "The collector must keep logs for 7 days.",
+        sourceExcerpt: `The collector uses ${KEY}.`,
+        context: "Reason not stated",
+      },
+      KEY,
+    );
+
+    expect(error.message).toContain("sourceExcerpt");
+    expect(existsSync(plans) ? readdirSync(plans) : []).toEqual(before);
+  }, 120_000);
+
+  test("supersede offers a retry with a placeholder", () => {
+    const run = ws.kibi(["supersede"], {
+      input: {
+        from: "REQ-a",
+        to: "REQ-b",
+        statement: `The job runs with token=${PASSWORD}`,
+        why: "Reason not stated",
+        origin: { kind: "agent", ref: "a test" },
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain(PASSWORD);
+    const [retry] = (JSON.parse(run.stdout) as Json).nextActions as Json[];
+    expect(retry?.operation).toBe("kb_supersede");
+    expect(JSON.stringify(retry)).toContain("<redacted>");
+  }, 120_000);
+});
+
+describe("an issued key where an identifier goes", () => {
+  test("an issued key in an id is refused without being repeated", () => {
+    for (const id of [`FACT-${KEY}`, `REQ a ${KEY}`]) {
+      const error = refused(
+        ["upsert"],
+        {
+          type: "fact",
+          id,
+          properties: { title: "Collector", status: "active" },
+        },
+        KEY,
+      );
+      expect(error.message).toContain("<redacted>: id");
+    }
+  }, 120_000);
+
+  test("an issued key as a relationship target is refused", () => {
+    const error = refused(
+      ["upsert"],
+      {
+        ...requirement("REQ-deploy-target", "The job must run."),
+        relationships: [
+          {
+            type: "constrains",
+            from: "REQ-deploy-target",
+            to: `FACT-${KEY}`,
+          },
+        ],
+      },
+      KEY,
+    );
+
+    expect(error.message).toContain("relationships[0].to");
+    expect(written("REQ-deploy-target")).toBe(false);
+  }, 120_000);
+
+  test("a failure that quotes a key does not repeat it", () => {
+    const run = ws.kibi(["upsert"], {
+      input: {
+        ...requirement("REQ-deploy-extra", "The job must run."),
+        [KEY]: true,
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain(KEY);
+    expect((JSON.parse(run.stdout) as Json).error).toMatchObject({
+      message: expect.stringContaining("<redacted>"),
+    });
+  }, 120_000);
+});
+
 describe("kibi apply-plan and a bootstrap claim that quotes a secret", () => {
   test("refuses the plan before its first write and its journal", () => {
-    const plan = (
-      ws.json(["plan-bootstrap"], {
-        bootstrapContext: {
-          projectSummary: "Report exports with explicit product constraints.",
-          verificationAnchors: ["bun test"],
-          knowledgeSources: [
-            {
-              id: "spec",
-              title: "Product spec",
-              kind: "specification",
-              locator: "https://example.com/spec",
-              authority: "authoritative",
-              component: "editor",
-            },
-          ],
-          intentClaims: [
-            {
-              statement: "Logs must be retained for 7 days.",
-              sourceId: "spec",
-              reference: "claim:1",
-              excerpt: `Logs are kept 7 days; the collector uses ${KEY}.`,
-            },
-          ],
-        },
-      }).data as Json
+    // A plan an earlier Kibi made, when planning still took such a claim.
+    const made = (
+      ws.json(["plan-bootstrap"], bootstrapInput("Logs are kept 7 days."))
+        .data as Json
     ).plan as Json;
-    expect(plan.status).toBe("ready");
+    expect(made.status).toBe("ready");
+    const { planHash: _hash, ...body } = JSON.parse(
+      JSON.stringify(made).replaceAll(
+        "Logs are kept 7 days.",
+        `Logs are kept 7 days; the collector uses ${KEY}.`,
+      ),
+    ) as Json;
+    const plan: Json = { ...body, planHash: bootstrapPlanHash(body) };
 
     const error = refused(
       ["apply-plan"],
@@ -297,6 +430,25 @@ describe("kibi check --staged and a knowledge file edited by hand", () => {
     expect(output).toContain("FACT-hand-edit: title, body");
     expect(output).not.toContain(KEY);
     expect(output).not.toContain("MIIEowIBAAKCAQEA0Z3VS5JJcds3");
+  }, 120_000);
+
+  test("a token in a source address blocks the commit", () => {
+    const token = ["ghp_", "ABCdef123456GHIjkl789012MNOpqr345678"].join("");
+    ws.write(
+      ".kb/facts/FACT-src.md",
+      doc(
+        `id: FACT-src\ntitle: Source\ntype: fact\nstatus: active\nfact_kind: observation\nsource: https://ci:${token}@github.com/o/r/blob/main/README.md`,
+        "Read from the repository.\n",
+      ),
+    );
+    ws.git("add", ".kb/facts/FACT-src.md");
+
+    const run = stagedCheck();
+
+    expect(run.status).toBe(1);
+    expect(run.stdout + run.stderr).toContain("FACT-src: source");
+    expect(run.stdout + run.stderr).not.toContain(token);
+    ws.git("rm", "--cached", "-q", ".kb/facts/FACT-src.md");
   }, 120_000);
 
   test("passes once the value is taken out", () => {

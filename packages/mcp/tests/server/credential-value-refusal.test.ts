@@ -1,10 +1,13 @@
 // executable_for TEST-knowledge-write-credential-values
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { getSpec, upsertSpec } from "@getkibi/runtime";
+import { KbRejection, getSpec, upsertSpec } from "@getkibi/runtime";
 import type { PrologPort, RuntimeOperationSpec } from "@getkibi/runtime";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
@@ -17,12 +20,17 @@ import {
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";
 import type { ToolsRuntime } from "../../src/server/tools.js";
 import { addTool } from "../../src/server/tools.js";
+import { isolatedMcpSandboxEnv } from "../helpers/isolated-env.js";
 
 type Handler = (args: Record<string, unknown>) => Promise<{
   content: { type: string; text: string }[];
   structuredContent: Record<string, unknown>;
   isError?: boolean;
 }>;
+
+const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
+const KIBI_CLI = path.join(REPO_ROOT, "packages/cli/bin/kibi");
+const KIBI_MCP = path.join(REPO_ROOT, "packages/mcp/bin/kibi-mcp");
 
 // Built from parts so that no scanner reads this file as holding a key.
 const KEY = ["sk_live_", "4eC39HqLyjWZ", "pTzXq81LmA"].join("");
@@ -104,9 +112,34 @@ afterAll(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
+async function assertRefused(
+  spec: unknown,
+  input: Record<string, unknown>,
+  field: string,
+): Promise<void> {
+  rmSync(LOG, { force: true });
+
+  const answer = await register(spec)(input);
+  const logged = readFileSync(LOG, "utf8");
+
+  expect(answer.isError).toBe(true);
+  const error = answer.structuredContent.error as {
+    code: string;
+    message: string;
+    retryable: boolean;
+  };
+  expect(error.code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+  expect(error.retryable).toBe(false);
+  expect(error.message).toContain(field);
+  expect(JSON.stringify(answer)).not.toContain(KEY);
+  expect(logged).not.toContain(KEY);
+  expect(logged).toContain('"error_category":"credential_value_refused"');
+  expect(logged).not.toContain("handler_error");
+}
+
 describe("MCP writes that hold a secret value", () => {
-  test.each([
-    [
+  test("an upsert is answered as a refusal that names the field and not the value", () =>
+    assertRefused(
       upsertSpec,
       {
         type: "req",
@@ -118,8 +151,10 @@ describe("MCP writes that hold a secret value", () => {
         },
       },
       "REQ-deploy-key: properties.semantic_text",
-    ],
-    [
+    ));
+
+  test("a record is answered as a refusal that names the field and not the value", () =>
+    assertRefused(
       getSpec("kb_record"),
       {
         statement: `The job must send ${KEY}.`,
@@ -128,31 +163,88 @@ describe("MCP writes that hold a secret value", () => {
         code: [{ file: "src/deploy.ts", symbol: "deploy" }],
       },
       "statement",
-    ],
-  ])(
-    "answer as a refusal that names the field and not the value",
-    async (spec, input, field) => {
-      rmSync(LOG, { force: true });
+    ));
+});
 
-      const answer = await register(spec)(input);
-      const logged = readFileSync(LOG, "utf8");
+/** An operation that only fails, with a message that quotes what was sent. */
+function failing(error: unknown): Handler {
+  return register({
+    ...upsertSpec,
+    execute: async () => {
+      throw error;
+    },
+  });
+}
+
+describe("an MCP failure that quotes an issued key", () => {
+  const input = { type: "req", id: "REQ-a", properties: { title: "x" } };
+
+  test("is answered and thrown without the key", async () => {
+    const coded = await failing(
+      new KbRejection("VALIDATION_FAILED", `No entity ${KEY} exists.`),
+    )(input);
+    expect(coded.content[0]?.text).toContain("No entity <redacted> exists.");
+    expect(JSON.stringify(coded)).not.toContain(KEY);
+
+    await expect(
+      failing(new Error(`No entity ${KEY} exists.`))(input),
+    ).rejects.toThrow("No entity <redacted> exists.");
+    await expect(failing("plain")(input)).rejects.toThrow(
+      "Tool kb_upsert failed: plain",
+    );
+  });
+});
+
+test("the kibi-mcp server refuses an upsert and a record that hold a secret value", async () => {
+  const workspace = mkdtempSync(path.join(tmpdir(), "kibi-mcp-secret-server-"));
+  const env = isolatedMcpSandboxEnv() as Record<string, string>;
+  const run = (command: string, args: string[]) =>
+    execFileSync(command, args, { cwd: workspace, env, stdio: "pipe" });
+  const client = new Client({ name: "secrets", version: "1.0.0" });
+  try {
+    run("git", ["init", "-q", "-b", "main"]);
+    run("node", [KIBI_CLI, "init", "--no-hooks"]);
+    await client.connect(
+      new StdioClientTransport({
+        command: "node",
+        args: [KIBI_MCP],
+        cwd: workspace,
+        env,
+      }),
+    );
+
+    for (const [name, args] of [
+      [
+        "kb_upsert",
+        {
+          type: "req",
+          id: "REQ-deploy-key",
+          properties: { title: `Sends ${KEY}`, status: "open" },
+        },
+      ],
+      [
+        "kb_record",
+        {
+          statement: `The job must send ${KEY}.`,
+          why: "Reason not stated",
+          saidBy: "agent",
+          code: [{ file: "src/deploy.ts", symbol: "deploy" }],
+        },
+      ],
+    ] as const) {
+      const answer = await client.callTool({ name, arguments: args });
 
       expect(answer.isError).toBe(true);
-      const error = answer.structuredContent.error as {
-        code: string;
-        message: string;
-        retryable: boolean;
-      };
-      expect(error.code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
-      expect(error.retryable).toBe(false);
-      expect(error.message).toContain(field);
+      expect(answer.structuredContent).toMatchObject({
+        error: { code: "CREDENTIAL_VALUE_IN_KNOWLEDGE" },
+      });
       expect(JSON.stringify(answer)).not.toContain(KEY);
-      expect(logged).not.toContain(KEY);
-      expect(logged).toContain('"error_category":"credential_value_refused"');
-      expect(logged).not.toContain("handler_error");
-    },
-  );
-});
+    }
+  } finally {
+    await client.close();
+    rmSync(workspace, { recursive: true, force: true });
+  }
+}, 120_000);
 
 test("the refusal is logged as a validation refusal in fixed words", () => {
   const fields = classifyDiagnosticError(

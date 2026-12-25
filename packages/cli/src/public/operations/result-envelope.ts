@@ -1,3 +1,4 @@
+import { redactIssuedValues } from "../../credential-values.js";
 import { MIGRATION_PLAN_REFUSED } from "../../operations/planning/migration-refusal.js";
 import {
   BRANCH_STORE_STALE,
@@ -14,7 +15,10 @@ export {
   publicRejectionCode,
   retryOf,
 } from "../../cli-errors.js";
-export { redactCredentialValues } from "../../credential-values.js";
+export {
+  redactCredentialValues,
+  redactIssuedValues,
+} from "../../credential-values.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export { RETRY_REASON, retryAction } from "./input-recovery.js";
@@ -368,7 +372,12 @@ export function toKibiResult<T>(
             retryable: false,
           }
         : undefined;
-  const resultError = options.error ?? terminalError;
+  const failure = options.error ?? terminalError;
+  // An error message may quote what was sent, an id or a missing endpoint.
+  const resultError =
+    failure === undefined
+      ? undefined
+      : { ...failure, message: redactIssuedValues(failure.message) };
   const outcome = effectOutcome(
     status,
     (migrationRefused || dryRunInvalid) && options.attempted === undefined

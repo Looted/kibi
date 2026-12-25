@@ -10,6 +10,7 @@ import {
   isPlainValue,
   isStrongSecret,
   redactCredentialValues,
+  redactIssuedValues,
   shannonEntropy,
   stagedCredentialViolations,
 } from "../src/credential-values.js";
@@ -38,8 +39,8 @@ describe("values that are secret by their shape", () => {
     ["a webhook signing secret", j("whsec_", BODY.slice(0, 16))],
     ["a model provider key", j("sk-", "ant-", BODY.slice(0, 20))],
     ["a project key", j("sk-", "proj-", BODY.slice(0, 20))],
-    ["an access key id", j("AKIA", "IOSFODNN7EXAMPLE")],
-    ["a temporary key id", j("ASIA", "IOSFODNN7EXAMPLE")],
+    ["an access key id", j("AKIA", "IOSFODNN7REALKEY")],
+    ["a temporary key id", j("ASIA", "IOSFODNN7REALKEY")],
     ["a personal token", j("ghp_", BODY.slice(0, 16))],
     ["an app token", j("ghs_", BODY.slice(0, 16))],
     ["a fine-grained token", j("github_", "pat_", BODY.slice(0, 20))],
@@ -108,7 +109,31 @@ describe("values that are secret by their shape", () => {
     `session token: ${j("9f8a7b6c", "5d4e3f2a1b0c")}`,
     `api_key: ${j("xyz123xyz456", "==")}`,
     `mode=fast token=${PASSWORD}`,
+    `--password=${PASSWORD}`,
+    `run it with --db-password=${PASSWORD} set`,
+    `kibi login --token=${j("a9F3kLm2", "Qx7Z")}`,
+    `-password=${PASSWORD}`,
+    `curl -u admin:${PASSWORD} https://host/api`,
+    `curl --user "admin:${PASSWORD}" https://host`,
+    `curl --user=admin:${PASSWORD} https://host`,
+    `curl -u  'admin:${PASSWORD}' https://host`,
+    `password: ${PASSWORD} (rotate monthly)`,
+    `password: ${PASSWORD} for example`,
+    `token: ${PASSWORD} (exampled)`,
+    `api_key: ${j("wJalrXUtnFEMI/K7MDENG/", "bPxRfiCY9EXAMPLEKEY2")}`,
   ])("a strong value given to a secret's name: %s", (value) => {
+    expect(holdsCredentialValue(value)).toBe(true);
+  });
+
+  const base64 = (text: string) => Buffer.from(text).toString("base64");
+  test.each([
+    ["given to a secret's name", `password: ${base64("hello world, hello!")}`],
+    ["of a key", `Send ${base64(j("key ", KEY, " for the job"))} along.`],
+    ["that spells no text", `Send ${RANDOM}${RANDOM.slice(0, 8)} along.`],
+    ["in a file name of another kind", `Read key-${RANDOM}.pem first.`],
+    ["that is a whole file name", `Read ${RANDOM}.js first.`],
+    ["before a longer extension", `Read key-${RANDOM}.jsx1 first.`],
+  ])("a long run %s", (_name, value) => {
     expect(holdsCredentialValue(value)).toBe(true);
   });
 
@@ -203,6 +228,41 @@ describe("text that holds no secret value", () => {
     ["a publishable key", j("pk_", "live_", "4eC39HqLyjWZ")],
     ["a key prefix in a word", j("task_", "live_", "4eC39HqLyjWZ")],
     ["a longer access key id", j("AKIA", "IOSFODNN7EXAMPLEXX")],
+    ["the documented access key id", j("AKIA", "IOSFODNN7EXAMPLE")],
+    ["a documented temporary key id", j("ASIA", "IOSFODNN7EXAMPLE")],
+    [
+      "the documented secret key",
+      `aws_secret_access_key=${j("wJalrXUtnFEMI/K7MDENG/", "bPxRfiCYEXAMPLEKEY")}`,
+    ],
+    [
+      "a documented key given to a name",
+      `token: ${j("AKIA", "IOSFODNN7EXAMPLE")}`,
+    ],
+    ["a value marked as an example", "api_key: abc123 (example)"],
+    ["a quoted marked value", '"api_key": "abc123" (an example value)'],
+    ["a marked sample", `token: ${PASSWORD} (sample)`],
+    ["a marked dummy key", `token: ${PASSWORD}(Dummy key)`],
+    ["a marked account", `curl -u admin:${PASSWORD} (example)`],
+    [
+      "base64 of ordinary text",
+      "SGVsbG8gV29ybGQhIFRoaXMgaXMgYSB0ZXN0IG9mIGJhc2U2NA==",
+    ],
+    [
+      "wrapped base64 of ordinary text",
+      Buffer.from(
+        "A header says?\n\tAnd ~more~ text follows it, in 2 lines.",
+      ).toString("base64"),
+    ],
+    ["a hashed asset path", "dist/app-3fA9b2C1d8E7f6G5h4I3j2K1l0M9n8O7.js"],
+    ["a hashed chunk", `assets/index.${RANDOM}.min.css`],
+    ["a hashed file under a folder", `assets/${RANDOM}.woff2`],
+    ["a hashed map on Windows", `assets\\${RANDOM}.js.map`],
+    ["a numeric account", "docker run -u 1000:1000 alpine"],
+    ["a role account", "chown -u root:root file"],
+    ["a variable account password", "curl -u admin:$PASSWORD https://host"],
+    ["a placeholder flag", "login --password=<password> --token=$TOKEN"],
+    ["a push refspec", "git push -u origin feature:release2024x"],
+    ["an option inside a word", `mysql-u admin:${PASSWORD}`],
   ])("%s", (_name, value) => {
     expect(holdsCredentialValue(`Recorded as ${value} here.`)).toBe(false);
   });
@@ -254,12 +314,37 @@ describe("credentialValueFields", () => {
     "fingerprint",
     "artifact_digest",
     "snapshotId",
-  ])("does not read %s as prose", (key) => {
-    expect(credentialValueFields({ [key]: KEY })).toEqual([]);
+  ])("reads %s for issued shapes only", (key) => {
+    for (const value of [KEY, `https://ci:${PASSWORD}@host/x`]) {
+      expect(credentialValueFields({ [key]: value })).toEqual([
+        { entityId: key === "id" ? "<redacted>" : undefined, field: key },
+      ]);
+    }
+    for (const value of [
+      "8ebb489575b5c050dc1a26b37677bf8b11e2f46e5e1410881cbba35d2b4e7e81",
+      RANDOM,
+      `token=${PASSWORD}`,
+    ]) {
+      expect(credentialValueFields({ [key]: value })).toEqual([]);
+    }
+  });
+
+  test("reads what hangs under an identifier the same way", () => {
+    expect(
+      credentialValueFields({
+        relationships: [{ type: "relates_to", to: `FACT-${"x"}`, from: "a" }],
+        links: [{ target: RANDOM }, `FACT ${KEY}`],
+        title: `token=${PASSWORD}`,
+      }),
+    ).toEqual([
+      { entityId: undefined, field: "links[1]" },
+      { entityId: undefined, field: "title" },
+    ]);
   });
 
   test("redacts an id or a property name that is itself a value", () => {
     expect(credentialValueFields({ id: KEY, title: KEY })).toEqual([
+      { entityId: "<redacted>", field: "id" },
       { entityId: "<redacted>", field: "title" },
     ]);
     expect(credentialValueFields({ extra: { [KEY]: "x" } })).toEqual([
@@ -303,6 +388,21 @@ describe("the refusal", () => {
     expect(() =>
       assertNoCredentialValue({ id: "REQ-d", title: KEY }, "REQ-c"),
     ).toThrow("REQ-d: title");
+  });
+});
+
+describe("redactIssuedValues", () => {
+  test("replaces each issued shape and leaves the rest of the text", () => {
+    const pem = `${j("-----BEGIN ", "PRIVATE KEY-----")}\n${BODY}\nMIIE+/=\n`;
+    expect(
+      redactIssuedValues(
+        `'${KEY}' and ${KEY} at https://ci:${PASSWORD}@host/x\n${pem}`,
+      ),
+    ).toBe(
+      "'<redacted>' and <redacted> at https://<redacted>@host/x\n<redacted>",
+    );
+    const example = `${j("AKIA", "IOSFODNN7EXAMPLE")} token=${PASSWORD}`;
+    expect(redactIssuedValues(example)).toBe(example);
   });
 });
 
@@ -361,6 +461,18 @@ describe("stagedCredentialViolations", () => {
         `symbols:\n  - id: SYM-a\n    sourceFile: ${RANDOM}\n    title: ${KEY}\n`,
       )[0]?.message,
     ).toContain("SYM-a: symbols[0].title.");
+  });
+
+  test("reads a file's path for issued shapes without repeating it", () => {
+    const path = `.kb/facts/FACT-${KEY}.md`;
+    const clean = [{ rule: CREDENTIAL_VALUE_CODE, message: expect.anything() }];
+    expect(staged(path, "Nothing secret.")).toEqual(clean);
+    const [violation] = stagedCredentialViolations([{ path, status: "A" }]);
+    expect(violation?.message).toStartWith(
+      `${CREDENTIAL_VALUE_CODE}: .kb/facts/FACT-<redacted>.md: a secret value is written in the call: the file's path. `,
+    );
+    expect(staged(path, "Nothing secret.", "D")).toEqual([]);
+    expect(staged(`.kb/facts/FACT-${RANDOM}.md`, "Nothing.")).toEqual([]);
   });
 
   test("leaves deletions, unreadable files and code outside .kb alone", () => {
@@ -472,7 +584,7 @@ describe("the edges of the issued key formats", () => {
   );
 
   test("an access key id is exactly sixteen characters after its prefix", () => {
-    const id = j("AKIA", "IOSFODNN7EXAMPLE");
+    const id = j("AKIA", "IOSFODNN7REALKEY");
     expect(found(`${id} is in use`)).toBe(true);
     expect(found(id.slice(0, -1))).toBe(false);
     expect(found(`${id}Q`)).toBe(false);

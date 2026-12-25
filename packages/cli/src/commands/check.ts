@@ -23,7 +23,10 @@ import {
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
-import { stagedCredentialViolations } from "../credential-values.js";
+import {
+  redactIssuedValues,
+  stagedCredentialViolations,
+} from "../credential-values.js";
 import { EngineClient } from "../engine.js";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
@@ -605,42 +608,48 @@ export function printStagedResult(input: {
   const qualityDiagnostics = input.qualityDiagnostics ?? [];
   if (input.format === "json") {
     const coverageDiagnostics = input.coverage?.diagnostics ?? [];
+    // A staged file's path can hold an issued key; no line of this repeats it.
     console.log(
-      JSON.stringify({
-        structuredContent: {
-          ...tagStagedFindings(
-            violations,
-            coverageDiagnostics,
-            qualityDiagnostics,
-          ),
-          staged: input.coverage,
-          // JSON leaves the key out when no firm edit is unreviewed.
-          firmEditReviewPlan: firmEditReviewPlan([
-            ...coverageDiagnostics,
-            ...qualityDiagnostics,
-          ] as readonly object[]),
-          messages: input.messages ?? [],
-          ...(input.ownerFindings !== undefined &&
-          input.ownerFindings.length > 0
-            ? { ownerFindings: input.ownerFindings }
-            : {}),
-          ...(input.inheritedSymbolGaps
-            ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
-            : {}),
-          ...(input.advisories !== undefined && input.advisories.length > 0
-            ? { advisories: tagBlocks(input.advisories, "commit") }
-            : {}),
-          ...(input.operationalError
-            ? { operationalError: input.operationalError }
-            : {}),
-        },
-      }),
+      redactIssuedValues(
+        JSON.stringify({
+          structuredContent: {
+            ...tagStagedFindings(
+              violations,
+              coverageDiagnostics,
+              qualityDiagnostics,
+            ),
+            staged: input.coverage,
+            // JSON leaves the key out when no firm edit is unreviewed.
+            firmEditReviewPlan: firmEditReviewPlan([
+              ...coverageDiagnostics,
+              ...qualityDiagnostics,
+            ] as readonly object[]),
+            messages: input.messages ?? [],
+            ...(input.ownerFindings !== undefined &&
+            input.ownerFindings.length > 0
+              ? { ownerFindings: input.ownerFindings }
+              : {}),
+            ...(input.inheritedSymbolGaps
+              ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
+              : {}),
+            ...(input.advisories !== undefined && input.advisories.length > 0
+              ? { advisories: tagBlocks(input.advisories, "commit") }
+              : {}),
+            ...(input.operationalError
+              ? { operationalError: input.operationalError }
+              : {}),
+          },
+        }),
+      ),
     );
     return;
   }
-  if (input.coverage) console.log(formatStagedCoverage(input.coverage));
-  for (const message of input.messages ?? []) console.log(message);
-  if (input.operationalError) console.error(input.operationalError);
+  if (input.coverage)
+    console.log(redactIssuedValues(formatStagedCoverage(input.coverage)));
+  for (const message of input.messages ?? [])
+    console.log(redactIssuedValues(message));
+  if (input.operationalError)
+    console.error(redactIssuedValues(input.operationalError));
 }
 
 export function clearResolvedImpactReviewAdvisories(
@@ -2299,7 +2308,7 @@ export async function checkCommand(
     return { exitCode: 1 };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(`Error: ${message}`);
+    console.error(redactIssuedValues(`Error: ${message}`));
     return { exitCode: 1 };
   } finally {
     await engine?.terminate();

@@ -996,6 +996,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/credential-values.ts": [
     "packages/cli/tests/credential-values.test.ts",
+    "packages/cli/tests/operations-mutation/bootstrap/credential-screen.test.ts",
   ],
   "packages/cli/src/operations/migration/entity-body-context.ts": [
     "packages/cli/tests/operations-mutation/migration/entity-body-context.test.ts",
@@ -1235,6 +1236,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/result-envelope.ts": [
     "packages/cli/tests/public-mutation/operations/result-envelope.mutation.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/public/telemetry-remediation.ts": [
     "packages/cli/tests/public-mutation/telemetry-remediation.mutation.test.ts",
@@ -1253,6 +1255,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/bootstrap/generate.ts": [
     "packages/cli/tests/operations-mutation/bootstrap/generate.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/bootstrap/intent-claims.ts": [
     "packages/cli/tests/operations-mutation/bootstrap/intent-claims.test.ts",
@@ -1279,6 +1282,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/planning/compile-intent.ts": [
     "packages/cli/tests/operations-mutation/planning/compile-intent.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/semantic-advisor/analyze-prose.ts": [
     "packages/cli/tests/operations-mutation/semantic-advisor/analyze-prose.test.ts",
@@ -1405,6 +1409,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations-mutation/modeling/suggest-predicates.test.ts",
     "packages/cli/tests/operations-coverage/modeling/suggest-predicates.test.ts",
     "packages/cli/tests/operations/suggest-predicates-remaining.coverage.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/proof/regular-language.ts": [
     "packages/cli/tests/operations-mutation/proof/regular-language.test.ts",

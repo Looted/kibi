@@ -14,18 +14,26 @@ export const PUBLISHED_DIGEST_RE =
   /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
 // Key formats their issuers mark as secret wherever they appear.
 const ISSUED_KEY_RE =
-  /(?<![A-Za-z0-9_])(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{16,}|sk-(?:ant|proj)-[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[\w-]{30,}|glpat-[\w-]{20,}|npm_[A-Za-z0-9]{30,}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|hooks\.slack\.com\/services\/[\w/]{20,})/;
+  /(?<![A-Za-z0-9_])(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{16,}|sk-(?:ant|proj)-[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[\w-]{30,}|glpat-[\w-]{20,}|npm_[A-Za-z0-9]{30,}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|hooks\.slack\.com\/services\/[\w/]{20,})/g;
+// AWS publishes its example keys, which end in EXAMPLE, in its documentation.
+const EXAMPLE_KEY_RE = /^(?:AKIA|ASIA)[0-9A-Z]*EXAMPLE$/;
 // A password written into a URL; a placeholder in its place is none.
 const URL_PASSWORD_RE =
-  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@)[^/\s@"'`]+@/i;
+  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@)[^/\s@"'`]+@/gi;
 // The header of a private key with the encoded key under it, also as an
 // escaped or quoted block. The header alone is prose.
 const PRIVATE_KEY_RE =
-  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\s|>|\\[rn]|[A-Za-z-]+:[^\n]*\n)*[A-Za-z0-9+/]{24,}/;
-// "NAME=value" or "name: value"; the value is looked at, not consumed, so that
-// it can open the next pair.
+  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\s|>|\\[rn]|[A-Za-z-]+:[^\n]*\n)*[A-Za-z0-9+/]{24,}(?:[A-Za-z0-9+/=\s]|\\[rn])*/g;
+// "NAME=value", "name: value" or "--name=value"; the value is looked at, not
+// consumed, so that it can open the next pair.
 const ASSIGNMENT_RE =
-  /(?<![\w.-])([A-Za-z_][\w.-]*)["'`*]*[ \t]*(?::=|=>|[:=])(?=[ \t"'`*]*(?:(?:Bearer|Basic)[ \t]+)?([^\s"'`*]+))/g;
+  /(?:(?<![\w.-])|(?<=(?<![\w.-])--?))([A-Za-z_][\w.-]*)["'`*]*[ \t]*(?::=|=>|[:=])(?=[ \t"'`*]*(?:(?:Bearer|Basic)[ \t]+)?([^\s"'`*]+))/dg;
+// An account and its password given to a command, "curl -u name:value".
+const USER_OPTION_RE =
+  /(?<![\w-])(?:-u|--user)(?:[ \t]+|=)["'`]?[^\s:"'`]+:([^\s"'`]+)/dg;
+// What follows a value that its writer marks as an example.
+const MARKED_EXAMPLE_RE =
+  /^["'`*]*[ \t]*\((?:an? )?(?:example|sample|dummy)(?: (?:value|key|only))?\)/i;
 // A name that ends in what it holds: "DB_PASS" and "api_key", not
 // "token_count" or "password_hash".
 const SECRET_NAME_RE =
@@ -45,6 +53,7 @@ const NOT_A_VALUE_RES = [
   /^(?:argon2(?:id|i|d)?|bcrypt\d*|scrypt\d*|pbkdf2|sha-?\d+|aes-?\d+(?:-\w+)?|rsa-?\d+|ed25519)$/i,
   /^sha\d+[:-]/i,
   /redacted|x{4,}/i,
+  /EXAMPLE(?:KEY)?$/,
 ];
 // Not secrets: a port or a count, a version, a date, a commit, a measure, an
 // image tag, a path or "key=value"; a region or a versioned resource; a tool
@@ -95,30 +104,59 @@ function isSecretValue(given: string): boolean {
   return isStrongSecret(joined) && !SETTING_NAME_RE.test(joined);
 }
 
-/** True when the text assigns a strong value to a secret's name. */
+/** True when what a match gives is a secret, and no example of one. */
+function givesSecret(match: RegExpMatchArray, group: number): boolean {
+  // The group takes part in every match, and the "d" flag records where.
+  const end = (match.indices as RegExpIndicesArray)[group]?.[1] as number;
+  return (
+    isSecretValue(match[group] as string) &&
+    !MARKED_EXAMPLE_RE.test((match.input as string).slice(end))
+  );
+}
+
+/** True when the text gives a strong value to a secret's name or an account. */
 function holdsAssignedSecret(text: string): boolean {
-  return [...text.matchAll(ASSIGNMENT_RE)].some((match) => {
-    // Both groups of the pattern take part in a match.
-    const name = match[1] as string;
-    return (
-      (SECRET_NAME_RE.test(name) || CAMEL_PASS_RE.test(name)) &&
-      isSecretValue(match[2] as string)
-    );
-  });
+  return (
+    [...text.matchAll(ASSIGNMENT_RE)].some((match) => {
+      // The name's group takes part in every match.
+      const name = match[1] as string;
+      return (
+        (SECRET_NAME_RE.test(name) || CAMEL_PASS_RE.test(name)) &&
+        givesSecret(match, 2)
+      );
+    }) ||
+    [...text.matchAll(USER_OPTION_RE)].some((match) => givesSecret(match, 1))
+  );
+}
+
+// A run of base64, with its padding.
+const BASE64_RE = /[A-Za-z0-9+/]{32,}={0,2}/g;
+// The hash a build writes into a file's name, "app-3fA9….js".
+const ASSET_HASH_RE =
+  /(?<=[-./\\])\w{8,}(?=(?:\.min)?\.(?:js|mjs|cjs|css|map|json|html|png|jpe?g|gif|svg|webp|woff2?|ttf|wasm)(?![A-Za-z0-9]))/g;
+
+/** True when base64 spells ordinary text that holds no secret of its own. */
+function encodesPlainText(blob: string): boolean {
+  const text = Buffer.from(blob, "base64").toString("latin1");
+  return /^[\t\n\r -~]+$/.test(text) && !holdsCredentialValue(text);
 }
 
 /**
  * True when the text holds a long random token: thirty-two or more letters and
  * digits in both cases, with digits in three places or more and high entropy.
- * Hex digests, ids, paths and the addresses of documents are not one.
+ * Hex digests, ids, paths, the addresses of documents, the hash in an asset's
+ * file name and base64 of ordinary text are not one.
  */
 function holdsRandomToken(text: string): boolean {
-  // Stryker disable StringLiteral: equivalent; neither pattern can start or
-  // end against a letter or digit that stays, so nothing is ever joined.
+  // rationale: no pattern can start or end against a letter or digit that
+  // stays, so an empty replacement joins nothing and changes no answer.
+  // Stryker disable StringLiteral
   return (
     text
       .replace(PUBLISHED_DIGEST_RE, " ")
       .replace(/[A-Za-z][\w+.-]*:\/\/\S+/g, " ")
+      .replace(ASSET_HASH_RE, " ")
+      .replace(BASE64_RE, (blob) => (encodesPlainText(blob) ? " " : blob))
       // Stryker restore StringLiteral
       .split(/[^A-Za-z0-9]/)
       .some(
@@ -132,12 +170,29 @@ function holdsRandomToken(text: string): boolean {
   );
 }
 
+/**
+ * True when the text holds a shape its issuer or its place marks as secret: an
+ * issued key, a password in a URL or a private key. These are read in every
+ * string, also in an id or a path.
+ */
+function holdsIssuedValue(text: string): boolean {
+  return redactIssuedValues(text) !== text;
+}
+
+/** The text with every value of an issued shape replaced. */
+export function redactIssuedValues(text: string): string {
+  return text
+    .replace(ISSUED_KEY_RE, (key) =>
+      EXAMPLE_KEY_RE.test(key) ? key : "<redacted>",
+    )
+    .replace(URL_PASSWORD_RE, "://<redacted>@")
+    .replace(PRIVATE_KEY_RE, "<redacted>");
+}
+
 /** True when the text holds a recognizable secret value. */
 export function holdsCredentialValue(text: string): boolean {
   return (
-    ISSUED_KEY_RE.test(text) ||
-    URL_PASSWORD_RE.test(text) ||
-    PRIVATE_KEY_RE.test(text) ||
+    holdsIssuedValue(text) ||
     holdsAssignedSecret(text) ||
     holdsRandomToken(text)
   );
@@ -171,7 +226,8 @@ export function redactCredentialValues(
   );
 }
 
-// Keys that hold identifiers, paths, hashes and code coordinates, not prose.
+// Keys that hold identifiers, paths, hashes and code coordinates, not prose:
+// under them only an issued shape is a secret.
 const NOT_PROSE_KEY_RE =
   /^(?:id|type|from|to|path|source|sourceFile|sourcePath|source_file|links|logic_claims|claim_key|subject_key|property_key|symbol|testId|requirementId|entityIds)$|(?:hash|hashes|fingerprint|digest|snapshot|snapshotId)$/i;
 
@@ -180,36 +236,41 @@ function shown(name: string): string {
   return holdsCredentialValue(name) ? "<redacted>" : name;
 }
 
-/** Every prose field under `value` that holds a secret value. */
+/** Every field under `value` that holds a secret value. */
 export function credentialValueFields(value: unknown): CredentialValueField[] {
   const found: CredentialValueField[] = [];
   // A YAML alias can point back into its own parents.
   const seen = new Set<object>();
-  const visit = (node: unknown, field: string, entityId?: string): void => {
+  const visit = (
+    node: unknown,
+    field: string,
+    holds: (text: string) => boolean,
+    entityId?: string,
+  ): void => {
     if (typeof node === "string") {
-      if (holdsCredentialValue(node)) found.push({ entityId, field });
+      if (holds(node)) found.push({ entityId, field });
       return;
     }
     if (!(node instanceof Object) || seen.has(node)) return;
     seen.add(node);
     if (Array.isArray(node)) {
       node.forEach((item, index) =>
-        visit(item, `${field}[${index}]`, entityId),
+        visit(item, `${field}[${index}]`, holds, entityId),
       );
       return;
     }
     const own = (node as { id?: unknown }).id;
     const id = typeof own === "string" ? shown(own) : entityId;
     for (const [key, item] of Object.entries(node)) {
-      if (NOT_PROSE_KEY_RE.test(key)) continue;
       const name = shown(key);
       const at = field === "" ? name : `${field}.${name}`;
       // A value written as a property's name is one too.
       if (name !== key) found.push({ entityId: id, field: at });
-      visit(item, at, id);
+      const judge = NOT_PROSE_KEY_RE.test(key) ? holdsIssuedValue : holds;
+      visit(item, at, judge, id);
     }
   };
-  visit(value, "");
+  visit(value, "", holdsCredentialValue);
   return found;
 }
 
@@ -262,8 +323,8 @@ export function assertNoCredentialValue(
 function knowledgeDocument(file: string, content: string): unknown {
   try {
     if (/\.(?:ya?ml|json)$/.test(file))
-      // Stryker disable next-line StringLiteral: equivalent; the parser prints
-      // warnings only at "warn" and "debug".
+      // rationale: the parser prints warnings only at "warn" and "debug".
+      // Stryker disable next-line StringLiteral
       return parseYaml(content, { logLevel: "error" });
     if (!file.endsWith(".md")) return { text: content };
     const front = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
@@ -282,23 +343,21 @@ export function stagedCredentialViolations(
   files: readonly { path: string; status: string; content?: string }[],
 ): { rule: string; message: string }[] {
   return files.flatMap((file) => {
-    if (
-      !/(?:^|\/)\.kb\//.test(file.path) ||
-      file.status === "D" ||
-      // Stryker disable next-line ConditionalExpression: equivalent; a file
-      // listed without content has no text for any pattern to find.
-      file.content === undefined
-    )
-      return [];
-    const fields = credentialValueFields(
-      knowledgeDocument(file.path, file.content),
-    );
+    if (!/(?:^|\/)\.kb\//.test(file.path) || file.status === "D") return [];
+    const fields = [
+      ...(holdsIssuedValue(file.path)
+        ? [{ entityId: undefined, field: "the file's path" }]
+        : []),
+      ...(file.content === undefined
+        ? []
+        : credentialValueFields(knowledgeDocument(file.path, file.content))),
+    ];
     return fields.length === 0
       ? []
       : [
           {
             rule: CREDENTIAL_VALUE_CODE,
-            message: `${CREDENTIAL_VALUE_CODE}: ${file.path}: a secret value is written in ${describeCredentialFields(fields)}. ${REMEDY}, then stage the file again.`,
+            message: `${CREDENTIAL_VALUE_CODE}: ${redactIssuedValues(file.path)}: a secret value is written in ${describeCredentialFields(fields)}. ${REMEDY}, then stage the file again.`,
           },
         ];
   });

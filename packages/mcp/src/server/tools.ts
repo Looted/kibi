@@ -42,6 +42,7 @@ import {
   noGitStoreAdoptedDiagnostic,
   publicRejectionCode,
   queryLimitExceededOf,
+  redactIssuedValues,
   retryAction,
   retryOf,
 } from "@getkibi/runtime";
@@ -918,7 +919,7 @@ export function addTool<TProlog>(
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${coded.message}`,
+                text: `Tool ${name} failed: [${coded.code}] ${redactIssuedValues(coded.message)}`,
               },
             ],
             structuredContent: envelope,
@@ -932,9 +933,14 @@ export function addTool<TProlog>(
       }
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
+      // The SDK answers with this message, which may quote what was sent.
+      err.message = redactIssuedValues(err.message);
       console.error(`[KIBI-MCP] Error in tool ${name}:`, err.message);
       if (err.stack) {
-        debugLog(`[KIBI-MCP] Tool ${name} stack:`, err.stack);
+        debugLog(
+          `[KIBI-MCP] Tool ${name} stack:`,
+          redactIssuedValues(err.stack),
+        );
       }
       throw new Error(
         `Tool ${name} failed: ${err.message}${staleInstallHint(err)}`,
