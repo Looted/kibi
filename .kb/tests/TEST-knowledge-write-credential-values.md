@@ -17,15 +17,15 @@ id: TEST-knowledge-write-credential-values
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5e83dfbe2adf56083ee12ece
+    receipt_id: PR-d8aba55343b6405117ad6576
     test_id: TEST-knowledge-write-credential-values
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3a377d439cd6a89e19a00f7015bba907cc3490b6f12054ab45c7fbdd8cc68793
+    code_snapshot: 5ac2b054650c24bce68fa5128c318f82dea549b452918736c9b926ddeb9a128d
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T22:32:16.959Z'
-    finished_at: '2026-12-25T22:33:02.939Z'
-    artifact_digest: 04350c818c9c8a3f4b22f47301114b571497917935c547a35ac6022343c38203
+    started_at: '2026-12-25T23:11:28.886Z'
+    finished_at: '2026-12-25T23:12:16.973Z'
+    artifact_digest: bfdc761f83e13691d01ba567222b81af6a1e8e1b6162999b33d99ec65198d2e6
     contract_hash: 0c37ac84b8a987c38eb55e305434a94247d1ed978ff55889a16e58cf052400ff
     binding_hash: 42b0347a34c010b811c7524c51214c55364324f4f80dbd70e97e5415e2834cc7
     fingerprint: 748e32cf9ea08e11ffb7991408c1abdfcd2ab1e2dbf73e41e14ec3941b2e69a6
