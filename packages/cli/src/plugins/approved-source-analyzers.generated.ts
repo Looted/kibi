@@ -54,7 +54,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "3180f086eab5ceb173fd27fc43f58f2cb17accfbebb0e0a85bff94967ef114cd",
+        "de72509721c49a57038d5775917fd2bc193d1d85c1ce2cab5bfccc1f1e563026",
       "dist/analysis-worker.js":
         "3701ee76a25b9e6f383f8e89c1861a339d3af7438d7d40625b10fc55764c5586",
       "dist/catalog.js":
@@ -86,7 +86,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
       "integrity.json":
-        "ef3ea76f86f93540547275a7b5b38b806b464be6fd3610c0ea90506ded56f95c",
+        "1cba81a4fa46db704dc872343baad041fbbf582ae7dbdb0c332807f4957bf56e",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

@@ -369,7 +369,7 @@
       "parserAbi": 14,
       "asset": "tree-sitter-kotlin.wasm",
       "assetBytes": 3576591,
-      "assetSha256": "e0f835f71663393c387e7292441e417fc2867315cced41662d6cfe6121ef8ade",
+      "assetSha256": "c4ab91068e9c61ef13beb9dd5cb0c0598e7bee3a43cac86c5f473cbb5aadd328",
       "query": "assets/queries/kotlin.scm",
       "querySource": "Kibi-authored declaration query; upstream package ships no tags.scm",
       "queryBytes": 841,

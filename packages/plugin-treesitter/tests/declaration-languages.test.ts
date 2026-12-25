@@ -748,6 +748,8 @@ describe("Kotlin declarations in unusual places", () => {
         ],
       );
     }
+    const after = 'fun a() {}\n// c\n@S("x")\nprivate fun b() {}\n';
+    await declares(after, ["function a()", "function b()"]);
   });
 
   it("reads a modifier that stands on a line of its own", async () => {

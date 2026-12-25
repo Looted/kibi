@@ -147,7 +147,7 @@
     {
       "path": "catalog.json",
       "bytes": 26135,
-      "sha256": "3180f086eab5ceb173fd27fc43f58f2cb17accfbebb0e0a85bff94967ef114cd"
+      "sha256": "de72509721c49a57038d5775917fd2bc193d1d85c1ce2cab5bfccc1f1e563026"
     },
     {
       "path": "dist/analysis-worker.d.ts",

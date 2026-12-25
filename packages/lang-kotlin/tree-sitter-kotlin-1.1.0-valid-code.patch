@@ -89,6 +89,15 @@
  
      class_modifier: _ => choice(
        'enum',
+@@ -670,7 +690,7 @@
+       ),
+     )),
+ 
+-    annotated_expression: $ => seq($.annotation, $.expression),
++    annotated_expression: $ => prec.dynamic(-1, seq($.annotation, $.expression)),
+ 
+     labeled_expression: $ => seq($.label, $.expression),
+ 
 @@ -1051,11 +1071,13 @@
          'annotation',
          'constructor',
