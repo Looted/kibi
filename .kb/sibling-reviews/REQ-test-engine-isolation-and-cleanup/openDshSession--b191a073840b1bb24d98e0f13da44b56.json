@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-engine-isolation-and-cleanup",
+  "sourceFile": "test/host-matrix/dsh-driver.ts",
+  "symbol": "openDshSession",
+  "verdict": "not_applicable",
+  "note": "It spawns no engine and deletes no fixture state of its own.",
+  "statementHash": "sha256:97057c25660232dbad77e595113cf650f4d5b98aaa284945c2180fcca6dd4d77",
+  "codeHash": "sha256:4bd4b74ffbc0e2fec182461935111f09b2f8d4b388d5baab5529b13ca318c459",
+  "recordedAt": "2026-12-25T03:42:32.421Z"
+}

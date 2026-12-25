@@ -54,6 +54,7 @@ describe("canonical package catalog", () => {
       "codex",
       "cursor",
       "pi",
+      "dsh",
     ]);
     expect(PUBLISHABLE_DIRS).not.toContain("zcode");
     expect(PACK_ALL_DIRS).toContain("zcode");

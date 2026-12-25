@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "CI gained a Pi skill drift step only; the real-workspace contract test still runs and now also covers the launch plan Pi registers.",
+  "note": "Only adds a skill mirror drift step for the dsh package; the real-workspace launcher test still runs, and the dsh plugin ships no launcher script of its own.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:7b5872b967c5b02a238a77071069e4a94abe0f05b571160ef059ec8b1f2ebb8e",
+  "codeHash": "sha256:c72d8128d60c7bc030cfd42c88beac6226aabe29e23074f0e9f1ba03500ad1a8",
   "startLine": 1,
   "endLine": 1462,
   "stripFrom": 1462,
-  "recordedAt": "2026-12-25T02:39:41.186Z"
+  "recordedAt": "2026-12-25T02:08:03.007Z"
 }

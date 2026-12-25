@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-hooks-advise-only",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "MCP_SERVER_NAME",
+  "verdict": "not_applicable",
+  "note": "This declaration takes part in no hook and decides no tool call, step or reminder.",
+  "statementHash": "sha256:aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee",
+  "codeHash": "sha256:e36614d1ffa5a33cc5ad057d121799c47c9c6b0adf4cb5ef2d6b1abeb8a1ff81",
+  "recordedAt": "2026-12-25T02:27:14.755Z"
+}

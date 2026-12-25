@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-session-upkeep",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession",
+  "verdict": "holds",
+  "testId": "TEST-dsh-plugin",
+  "note": "The compaction epoch is part of the key that decides whether a row was already shown.",
+  "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
+  "codeHash": "sha256:dea834ff675a4d00df2f8ed4be0baf17770f48e9eaa501df2f1f03bfa35c09aa",
+  "recordedAt": "2026-12-25T02:21:57.845Z"
+}

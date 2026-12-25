@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aa0a04d13d02
+  - type: implements
+    from: SYM-dsh-git-config-keys
+    to: REQ-dsh-agent-wiring
+    created_at: 2026-12-25T01:37:57.290Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1498dc96f5d9
+  - type: covered_by
+    from: SYM-dsh-git-config-keys
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:39:31.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d623f7de5922

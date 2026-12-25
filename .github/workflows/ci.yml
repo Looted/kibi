@@ -149,6 +149,9 @@ jobs:
       - name: Check Pi skill mirror drift
         run: bun run --filter @getkibi/pi check:skills
 
+      - name: Check DSH skill mirror drift
+        run: bun run --filter @getkibi/dsh check:skills
+
       - name: Check Vibe hook bundle drift
         run: bun run --filter kibi-vibe check:hook-bundle
 

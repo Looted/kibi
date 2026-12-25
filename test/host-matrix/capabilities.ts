@@ -30,7 +30,8 @@ export type HostName =
   | "opencode-v1"
   | "opencode-v2"
   | "vibe"
-  | "pi";
+  | "pi"
+  | "dsh";
 
 export type EventSupport =
   | { readonly supported: true }
@@ -125,6 +126,14 @@ export const HOST_CAPABILITIES: Readonly<
     stop: no("Vibe has no stop hook"),
   },
   pi: {
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
+    kbWrite: yes,
+    stop: yes,
+  },
+  dsh: {
     sessionStart: yes,
     prompt: yes,
     read: yes,

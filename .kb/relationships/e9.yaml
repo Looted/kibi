@@ -804,3 +804,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4a4e20f0b569
+  - type: verified_by
+    from: SCEN-NEG-dsh-second-reminder
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:45:01.654Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a21eeb58a320
+  - type: assumes
+    from: SCEN-NEG-dsh-second-reminder
+    to: FACT-NEG-dsh-second-reminder
+    created_at: 2026-12-25T02:49:17.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d16dc2153a9f

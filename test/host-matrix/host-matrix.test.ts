@@ -24,6 +24,7 @@ import {
   cleanupAll,
   openBundleSession,
 } from "./drivers";
+import { openDshSession } from "./dsh-driver";
 import { openOpenCodeSession } from "./opencode-driver";
 import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
@@ -129,6 +130,7 @@ const OPENERS: Readonly<Record<HostName, Opener | undefined>> = {
   "opencode-v2": async () => openOpenCodeSession("v2"),
   vibe: async () => openVibeSession(),
   pi: async () => openPiSession(),
+  dsh: async () => openDshSession(),
 };
 
 const HOSTS = Object.keys(HOST_CAPABILITIES) as HostName[];
@@ -167,7 +169,7 @@ afterAll(cleanupAll);
 describe("the capability table", () => {
   test("names every host bundle and OpenCode entry, with every event", () => {
     expect(new Set(HOSTS)).toEqual(
-      new Set([...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi"]),
+      new Set([...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi", "dsh"]),
     );
     for (const host of HOSTS) {
       expect(Object.keys(HOST_CAPABILITIES[host]).sort()).toEqual(
@@ -314,7 +316,7 @@ describe("a change of the Kibi level", () => {
       session.close();
     }
     expect(driven.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi"].sort(),
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi", "dsh"].sort(),
     );
   }, 300000);
 });
@@ -420,9 +422,9 @@ describe("the same events give the same outcomes on every host", () => {
     });
   }
 
-  test("the six bundled hosts, Pi and both OpenCode entries show every outcome", () => {
+  test("the six bundled hosts, Pi, DeepSeek Harness and both OpenCode entries show every outcome", () => {
     expect(STOP_HOSTS.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "pi"].sort(),
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "pi", "dsh"].sort(),
     );
   });
 });

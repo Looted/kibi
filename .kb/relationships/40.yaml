@@ -423,3 +423,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f43d86c80db0
+  - type: specified_by
+    from: REQ-dsh-session-upkeep
+    to: SCEN-dsh-session-upkeep
+    created_at: 2026-12-25T02:18:58.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-41de14f675a2
+  - type: verified_by
+    from: REQ-dsh-session-upkeep
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:18:58.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ac92355e68b
+  - type: constrains
+    from: REQ-dsh-session-upkeep
+    to: FACT-SUBJECT-dsh-plugin
+    created_at: 2026-12-25T02:18:58.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e7c1f17ee9e
+  - type: requires_property
+    from: REQ-dsh-session-upkeep
+    to: FACT-dsh-rows-after-compaction
+    created_at: 2026-12-25T02:18:59.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-724129be64bf
+  - type: requires_property
+    from: REQ-dsh-session-upkeep
+    to: FACT-dsh-newer-kb-notice-only
+    created_at: 2026-12-25T02:18:59.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8011608bdb61
+  - type: specified_by
+    from: REQ-dsh-session-upkeep
+    to: SCEN-NEG-dsh-row-lost
+    created_at: 2026-12-25T02:45:25.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87615daccd66
+  - type: specified_by
+    from: REQ-dsh-session-upkeep
+    to: SCEN-NEG-dsh-newer-kb-used
+    created_at: 2026-12-25T02:45:34.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99e6aa6795c1

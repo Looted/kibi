@@ -37,6 +37,7 @@ export const packagesForPack = [
   "codex",
   "cursor",
   "pi",
+  "dsh",
 ] as const;
 
 export type PackedPackageName = (typeof packagesForPack)[number];

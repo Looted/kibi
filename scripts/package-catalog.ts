@@ -391,6 +391,15 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "dsh",
+    npmName: "@getkibi/dsh",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: false,
+    packAll: true,
+  },
+  {
     dir: "zcode",
     npmName: "kibi-zcode",
     publishable: false,

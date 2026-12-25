@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0e586ae44ef9
+  - type: assumes
+    from: SCEN-NEG-dsh-no-context
+    to: FACT-NEG-dsh-no-context
+    created_at: 2026-12-25T02:44:49.897Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12819a3fcc31
+  - type: verified_by
+    from: SCEN-NEG-dsh-no-context
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:44:49.953Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-718ab28c3048

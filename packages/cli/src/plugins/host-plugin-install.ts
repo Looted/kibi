@@ -25,6 +25,7 @@ export const CHECKED_PLUGIN_HOSTS = [
   "codex",
   "cursor",
   "pi",
+  "dsh",
 ] as const;
 export type CheckedPluginHost = (typeof CHECKED_PLUGIN_HOSTS)[number];
 
@@ -42,6 +43,7 @@ const HOST_PACKAGES: Readonly<Record<CheckedPluginHost, readonly string[]>> = {
   codex: ["@getkibi/codex"],
   cursor: ["@getkibi/cursor"],
   pi: ["@getkibi/pi"],
+  dsh: ["@getkibi/dsh"],
 };
 
 /** The plugin id each marketplace host installs the package under. */
@@ -61,7 +63,9 @@ export type HostPluginSource =
   /** A package OpenCode installed into its config or cache directory. */
   | "installed_package"
   /** A plugin a host's marketplace installed into the host's plugin directory. */
-  | "marketplace_plugin";
+  | "marketplace_plugin"
+  /** A package installed into a dsh (DeepSeek Harness) profile. */
+  | "dsh_profile";
 
 export type HostPluginInstall = Readonly<{
   host: CheckedPluginHost;
@@ -310,6 +314,33 @@ function piInstalls(
   return found;
 }
 
+/** A dsh plugin install per profile (`$DSH_HOME/profiles/<name>`). */
+function dshProfileInstalls(
+  environment: Required<HostPluginEnvironment>,
+): HostPluginInstall[] {
+  const dshHome =
+    environment.env.DSH_HOME?.trim() || path.join(environment.home, ".dsh");
+  const profiles = path.join(dshHome, "profiles");
+  const packageName = HOST_PACKAGES.dsh[0] as string;
+  const found: HostPluginInstall[] = [];
+  for (const profile of listDirectory(profiles)) {
+    const location = path.join(profiles, profile);
+    const version = versionOf(
+      path.join(location, "node_modules", packageName, "package.json"),
+      packageName,
+    );
+    if (version !== undefined)
+      found.push({
+        host: "dsh",
+        packageName,
+        version,
+        source: "dsh_profile",
+        location,
+      });
+  }
+  return found;
+}
+
 /** The plugin versions of every checked host this machine and workspace would load. */
 
 export function findHostPluginInstalls(
@@ -333,6 +364,7 @@ export function findHostPluginInstalls(
       path.join(resolved.home, ".cursor", "plugins"),
     ),
     ...piInstalls(workspaceRoot, resolved),
+    ...dshProfileInstalls(resolved),
   ];
 }
 
@@ -403,6 +435,8 @@ export function hostPluginUpgrade(skew: HostPluginSkew): string {
     return `Update the kibi-cursor plugin in ${install.location} (reinstall it from the Kibi marketplace, or copy the installed ${name} ${listed} over it), then reload Cursor.`;
   if (install.host === "pi")
     return `Update the Pi package in ${install.location}: run pi install npm:${name}@${listed} (with -l for a project install), then restart Pi.`;
+  if (install.host === "dsh")
+    return `Run: dsh plugin --profile ${path.basename(install.location)} add ${name}@${listed}, then restart dsh (Kibi lists ${name} ${listed}).`;
   if (install.source === "pinned_entry")
     return `Change "${name}@${install.version}" in ${install.location} to "@getkibi/opencode" (it then updates itself) or to "@getkibi/opencode@${listed}", then restart OpenCode.`;
   return `Restart OpenCode so its updater refreshes the plugin, or run: cd ${install.location} && bun add @getkibi/opencode@${listed}`;

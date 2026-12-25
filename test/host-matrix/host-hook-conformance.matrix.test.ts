@@ -23,6 +23,7 @@ import {
   createWorkspace,
   openBundleSession,
 } from "./drivers";
+import { openDshSession } from "./dsh-driver";
 import { openOpenCodeSession } from "./opencode-driver";
 import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
@@ -76,6 +77,7 @@ async function openHostSession(
   if (host === "opencode-v2") return openOpenCodeSession("v2", { root });
   if (host === "vibe") return openVibeSession({ root });
   if (host === "pi") return openPiSession({ root });
+  if (host === "dsh") return openDshSession({ root });
   return openBundleSession(host, { root });
 }
 
