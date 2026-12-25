@@ -60,9 +60,10 @@ const PUBLISHED_KEY_RES = [
   /^(?:AKIA|ASIA)[0-9A-Z]*EXAMPLE$/,
   /^(?:AKIA|ASIA|AIza|(?:[a-z]+[_-])+)[Xx0*_-]+$/,
 ];
-// A password written into a URL; a placeholder in its place is none.
+// A password written into a URL, to the last "@" before the host; a
+// placeholder in its place is none.
 const URL_PASSWORD_RE =
-  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@)([^/\s@"'`]+)@/dg;
+  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@(?![^/\s"'`]*@))([^/\s"'`]+)@/dgi;
 // A secret given to a query parameter of an address.
 const QUERY_SECRET_RE =
   /[?&#](?:(?:access|refresh|id|auth)[_-]?token|token|api[_-]?key|client[_-]?secret|secret|password|passwd|sig|signature|x-amz-signature)=([^&#\s"'`<>]{8,})/dgi;
@@ -130,6 +131,10 @@ const PLACEHOLDER_PHRASE_RE =
 // A word that a sentence holds and a passphrase seldom does: "to be provided".
 const PROSE_WORD_RE =
   /(?<![\w-])(?:an?|and|are|at|be|by|for|from|here|in|is|it|later|me|no|not|of|on|or|see|set|the|this|to|when|will|with|you|your)(?![\w-])/i;
+// A word that says what a secret is, "Personal Access Token": it stands where
+// one would go.
+const NAME_WORD_RE =
+  /(?<![A-Za-z])(?:password|passwd|passphrase|secret|key|token|credential)s?(?![A-Za-z])/i;
 // What follows a value that its writer marks as an example.
 const MARKED_EXAMPLE_RE =
   /^["'`*]*[ \t]*\((?:an? )?(?:example|sample|dummy)(?: (?:value|key|only))?\)/i;
@@ -204,9 +209,11 @@ const WORD_BOUNDARY_RE = /[_.-]|(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
 function markedWords(text: string): number {
   const parts = text.split(WORD_BOUNDARY_RE);
   if (!parts.every((part) => /^[A-Za-z]*\d*$/.test(part))) return 0;
-  const words = parts
-    .map((part) => part.replace(/\d+/, ""))
-    .filter((word) => /^(?=.*[aeiou])[a-z]{3,12}$/i.test(word));
+  const isWord = (part: string) =>
+    /^(?=.*[aeiou])[a-z]{3,12}$/i.test(part.replace(/\d+/, ""));
+  // An identifier numbers its words; "X9Y8Z7" numbers letter after letter.
+  if (parts.filter((part) => /^[A-Za-z]?\d+$/.test(part)).length > 2) return 0;
+  const words = parts.filter(isWord).map((part) => part.replace(/\d+/, ""));
   const letters = text.replace(/[^A-Za-z]/g, "").length;
   return words.join("").length >= letters * 0.75 ? words.length : 0;
 }
@@ -234,9 +241,28 @@ function isOpaqueSegment(segment: string): boolean {
   );
 }
 
+/**
+ * True when a segment is a secret written in short parts, "Ab3d-E5gH_7jK9":
+ * three or more that mix letters and digits, in both cases and in no words.
+ */
+function isSplitSecret(segment: string): boolean {
+  return (
+    /[a-z]/.test(segment) &&
+    /[A-Z]/.test(segment) &&
+    segment
+      .split(/[._-]/)
+      .filter((part) => /^(?=.*\d)(?=.*[a-z])\w{4,}$/i.test(part)).length >=
+      3 &&
+    markedWords(segment) === 0
+  );
+}
+
 /** True when a reference names a secret and holds none. */
 function namesOnly(reference: string): boolean {
-  return !reference.split(/[/:#._-]/).some(isOpaqueSegment);
+  return (
+    !reference.split(/[/:#._-]/).some(isOpaqueSegment) &&
+    !reference.split(/[/:#]/).some(isSplitSecret)
+  );
 }
 
 /** True when what a secret's name is given is a strong value. */
@@ -343,7 +369,9 @@ function assignedSpans(text: string): Span[] {
       phrase.trim().includes(" ") &&
       !PLACEHOLDER_PHRASE_RE.test(phrase) &&
       (holdsStrongWord(phrase) ||
-        (match[2] === "=" && !PROSE_WORD_RE.test(phrase)))
+        (match[2] === "=" &&
+          !PROSE_WORD_RE.test(phrase) &&
+          !NAME_WORD_RE.test(phrase)))
     )
       spans.push(...valueSpans(match, 4));
   }
@@ -506,10 +534,10 @@ export type CredentialValueField = Readonly<{
 /**
  * A copy of a logged record with every string that holds a secret value
  * replaced, so a refused write does not leave its value in a log. A message to
- * be read, `within` "text", keeps its words: only the issued values in it are
- * replaced. The input of a retry, `within` "values", loses each secret value
- * that {@link credentialValueFields} finds in it, wherever else it is written
- * too, and keeps the rest.
+ * be read, `within` "text", keeps its words: only the values in it are
+ * replaced, those a name it quotes holds too. The input of a retry, `within`
+ * "values", loses each word that holds a value {@link credentialValueFields}
+ * finds, and each copy of that value that stands as a word of its own.
  */
 export function redactCredentialValues(
   value: string,
@@ -527,18 +555,18 @@ export function redactCredentialValues(
   within?: "text" | "values",
 ): unknown {
   if (within === "values") {
-    const secrets = new Set<string>();
-    collectSecrets(value, secretSpans, secrets);
-    return replaceEverywhere(value, mark, secrets);
+    const values = new Set<string>();
+    collectSecrets(value, secretSpans, values);
+    return retryValue(value, secretSpans, values, mark);
   }
   if (typeof value === "string") {
-    if (within === "text") return replaceSpans(value, issuedSpans(value), mark);
+    if (within === "text") return replaceSpans(value, secretSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
   }
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => redactCredentialValues(item, mark));
-  return renamedEntries(value, shown, (item) =>
+  return renamedEntries(value, shown, (_key, item) =>
     redactCredentialValues(item, mark),
   );
 }
@@ -565,7 +593,7 @@ function spansUnder(key: string, inherited: Spans): Spans {
 function renamedEntries(
   value: object,
   rename: (key: string) => string,
-  map: (item: unknown) => unknown,
+  map: (key: string, item: unknown) => unknown,
 ): Record<string, unknown> {
   const taken = new Set<string>();
   return Object.fromEntries(
@@ -574,58 +602,179 @@ function renamedEntries(
       let name = base;
       for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`;
       taken.add(name);
-      return [name, map(item)];
+      return [name, map(key, item)];
     }),
   );
 }
 
-/** Add to `secrets` each value found under `value`, field by field. */
-function collectSecrets(
-  value: unknown,
-  spans: Spans,
-  secrets: Set<string>,
-): void {
-  if (typeof value === "string") {
-    for (const [start, end] of spans(value))
-      secrets.add(value.slice(start, end));
-  } else if (value instanceof Object) {
-    // An array's indexes read as names, which hold nothing.
-    // The input of a call is JSON: it holds no loop.
-    for (const [key, item] of Object.entries(value)) {
-      collectSecrets(key, secretSpans, secrets);
-      collectSecrets(item, spansUnder(key, spans), secrets);
+// What may stand in front of a value in its word: openers, a name and its
+// mark, or a command's flag.
+const BEFORE_VALUE_RE =
+  /^(?:[([{<"'`*|]*(?:[\w.-]*["'`*]*(?::=|=>|[=:|>]))?[([{<"'`*]*|-p["']?)$/;
+// What may follow the quote that closes a value: the end of its word, after
+// punctuation or not, a closing tag, or the next name of a compact JSON.
+const AFTER_QUOTE_RE =
+  /^(?:,["'][\w.-]+["'][:=]|[,;.:!?)\]}>|]*(?:$|\s|["'`](?:$|[\s,;)\]}])|\/>|<\/[A-Za-z][\w:.-]*>))/;
+
+/** The span of each run of overlapping spans, in order. */
+function merged(spans: readonly Span[]): Span[] {
+  const runs: [number, number][] = [];
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
+    const last = runs.at(-1);
+    if (last !== undefined && start < last[1]) last[1] = Math.max(last[1], end);
+    else runs.push([start, end]);
+  }
+  return runs;
+}
+
+// The JSON a quoted value is written in, where its words leave no space.
+const JSON_BEFORE_RE = /[,{]["']?[\w.-]*["']?[:=]["'`]$/;
+
+/**
+ * The userinfo of an address that a value is written in, to the last "@"
+ * before the host; the user stays where the value is not part of it.
+ */
+function userinfoSpan(text: string, [start, end]: Span): Span | undefined {
+  const before = /:\/\/[^/\s]*$/.exec(text.slice(0, start));
+  const behind = /^[^/\s]*(?=@)/.exec(text.slice(end));
+  if (before === null || behind === null) return undefined;
+  const to = end + behind[0].length;
+  // A second "@" further on leaves where the host starts untold.
+  if (/^\S*@/.test(text.slice(to + 1))) return undefined;
+  const from = before.index + 3;
+  const password = text.indexOf(":", from) + 1;
+  const userKept = password > 0 && password <= start;
+  return [userKept ? password : from, to];
+}
+
+/**
+ * Everything of the word around a value that may be part of it, so that a
+ * retry keeps none of it: the userinfo of an address, a quoted text, the text
+ * of an element or the word itself, without the name and mark in front of the
+ * value. Undefined when where the value ends cannot be told.
+ */
+function wordSpan(text: string, span: Span): Span | undefined {
+  const [start, end] = span;
+  const userinfo = userinfoSpan(text, span);
+  if (userinfo !== undefined) return userinfo;
+  const before = /\S*$/.exec(text.slice(0, start))?.[0] as string;
+  // An opener the value may itself start with goes with it.
+  const opener = /[([{<*]+$/.exec(before);
+  if (opener !== null) return wordSpan(text, [start - opener[0].length, end]);
+  const behind = text.slice(end);
+  const opens = BEFORE_VALUE_RE.test(before);
+  const quote = before.at(-1);
+  if (
+    (quote === '"' || quote === "'" || quote === "`") &&
+    (opens || JSON_BEFORE_RE.test(before))
+  ) {
+    const close = new RegExp(`(?<!\\\\)${quote}`, "g");
+    close.lastIndex = end;
+    const found = close.exec(text);
+    return found !== null && AFTER_QUOTE_RE.test(text.slice(found.index + 1))
+      ? [start, found.index]
+      : undefined;
+  }
+  const element = /<[A-Za-z][\w:.-]*>$/.test(before)
+    ? /^[^\s<]*(?=<\/)/.exec(behind)
+    : null;
+  if (element !== null) return [start, end + element[0].length];
+  const rest = /^\S*/.exec(behind) as RegExpExecArray;
+  return [opens ? start : start - before.length, end + rest[0].length];
+}
+
+/**
+ * Add to `values` what a text's secret values are written as, where it is long
+ * enough to be looked for elsewhere: a shorter one is a part of other words.
+ */
+function addValues(text: string, spans: Spans, values: Set<string>): void {
+  for (const span of merged(spans(text))) {
+    for (const [start, end] of [span, wordSpan(text, span) ?? span]) {
+      const value = text.slice(start, end);
+      for (const written of [value, value.replace(/[*.,;:!?)\]}>|]+$/, "")])
+        if (written.length >= 6) values.add(written);
     }
   }
 }
 
-/** Where any of the values stands in a text. */
-function occurrences(text: string, secrets: ReadonlySet<string>): Span[] {
-  return [...secrets].flatMap((secret) => {
+/** Add to `values` each value found under `value`, field by field. */
+function collectSecrets(
+  value: unknown,
+  spans: Spans,
+  values: Set<string>,
+): void {
+  if (typeof value === "string") {
+    addValues(value, spans, values);
+  } else if (value instanceof Object) {
+    // An array's indexes read as names, which hold nothing.
+    // The input of a call is JSON: it holds no loop.
+    for (const [key, item] of Object.entries(value)) {
+      addValues(key, secretSpans, values);
+      collectSecrets(item, spansUnder(key, spans), values);
+    }
+  }
+}
+
+// What a copy of a value stands behind, and in front of, to be a word of its
+// own: a space or punctuation that ends a value.
+const COPY_BEFORE_RE = /(?:^|[\s"'`([{<>=:,;|/])$/;
+const COPY_AFTER_RE =
+  /^(?:$|[\s"'`)\]}<>,|/&]|[.;:!?]+(?:$|[\s"'`])|\.[A-Za-z]{1,5}(?:$|[\s"'`)\]}>,]))/;
+
+/** Where a copy of a value stands as a word of its own. */
+function copies(text: string, values: ReadonlySet<string>): Span[] {
+  return [...values].flatMap((value) => {
     const found: Span[] = [];
-    let at = text.indexOf(secret);
+    let at = text.indexOf(value);
     while (at >= 0) {
-      found.push([at, at + secret.length]);
-      at = text.indexOf(secret, at + 1);
+      const end = at + value.length;
+      if (
+        COPY_BEFORE_RE.test(text.slice(0, at)) &&
+        COPY_AFTER_RE.test(text.slice(end))
+      )
+        found.push([at, end]);
+      at = text.indexOf(value, at + 1);
     }
     return found;
   });
 }
 
-/** `value` with every occurrence of every one of the values replaced. */
-function replaceEverywhere(
-  value: unknown,
+/**
+ * A field of a retry: its values' words and the copies replaced, or the whole
+ * of it when a value's end cannot be told or one would still be read in it.
+ */
+function retryText(
+  text: string,
+  spans: Spans,
+  values: ReadonlySet<string>,
   mark: string,
-  secrets: ReadonlySet<string>,
+): string {
+  const words = merged(spans(text)).map((span) => wordSpan(text, span));
+  if (words.includes(undefined)) return mark;
+  const result = replaceSpans(
+    text,
+    [...(words as Span[]), ...copies(text, values)],
+    mark,
+  );
+  return spans(result).length > 0 ? mark : result;
+}
+
+/** `value` as a retry sends it again. */
+function retryValue(
+  value: unknown,
+  spans: Spans,
+  values: ReadonlySet<string>,
+  mark: string,
 ): unknown {
-  if (typeof value === "string")
-    return replaceSpans(value, occurrences(value, secrets), mark);
+  if (typeof value === "string") return retryText(value, spans, values, mark);
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
-    return value.map((item) => replaceEverywhere(item, mark, secrets));
+    return value.map((item) => retryValue(item, spans, values, mark));
   return renamedEntries(
     value,
-    (key) => replaceSpans(key, occurrences(key, secrets), mark),
-    (item) => replaceEverywhere(item, mark, secrets),
+    // A name is rewritten only for a value it holds itself.
+    (key) => retryText(key, secretSpans, new Set(), mark),
+    (key, item) => retryValue(item, spansUnder(key, spans), values, mark),
   );
 }
 

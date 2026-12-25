@@ -242,7 +242,7 @@ describe("a knowledge write that holds a secret value", () => {
     expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
     const [retry] = output.nextActions as Json[];
     expect((retry?.input as Json).statement).toBe(
-      "The job must set PGPASSWORD=<redacted>; the staging password <redacted> rotates monthly.",
+      "The job must set PGPASSWORD=<redacted> the staging password <redacted> rotates monthly.",
     );
 
     const again = ws.kibi(["record"], { input: retry?.input as Json });
@@ -250,6 +250,68 @@ describe("a knowledge write that holds a secret value", () => {
     expect(again.stdout + again.stderr).not.toContain(
       "CREDENTIAL_VALUE_IN_KNOWLEDGE",
     );
+  });
+
+  test("the retry leaves no part of a password with an @ in it", () => {
+    const value = ["P", "@ssw0rd", "Zq81"].join("");
+    const run = ws.kibi(["record"], {
+      input: {
+        statement: `The job must connect to postgres://app:${value}@db.internal/app.`,
+        why: "Reason not stated",
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain("ssw0rd");
+    const output = JSON.parse(run.stdout) as Json;
+    expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    const [retry] = output.nextActions as Json[];
+    expect((retry?.input as Json).statement).toBe(
+      "The job must connect to postgres://app:<redacted>@db.internal/app.",
+    );
+  });
+
+  test("a placeholder address and a named phrase are written", () => {
+    const result = ws.json(["upsert"], {
+      ...requirement("REQ-deploy-example", "The job must read its address."),
+      document: {
+        body: 'Set postgres://USER:PASSWORD@HOST:5432/DB and token = "Personal Access Token".\n',
+      },
+    });
+
+    expect(result.status).toBe("success");
+    expect(written("REQ-deploy-example")).toBe(true);
+  });
+
+  test("a table row is refused", () => {
+    const error = refused(
+      ["upsert"],
+      {
+        ...requirement("REQ-deploy-row", "The job must read the registry."),
+        document: { body: `| password | ${PASSWORD} |\n` },
+      },
+      PASSWORD,
+    );
+
+    expect(error.message).toContain("REQ-deploy-row: document.body");
+    expect(written("REQ-deploy-row")).toBe(false);
+  });
+
+  test("a field name that holds a value is not repeated", () => {
+    const run = ws.kibi(["upsert"], {
+      input: {
+        ...requirement("REQ-deploy-name", "The job must run."),
+        [`token=${PASSWORD}`]: true,
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain(PASSWORD);
+    expect((JSON.parse(run.stdout) as Json).error).toMatchObject({
+      message: expect.stringContaining("token=<redacted>"),
+    });
   });
 
   test("approvals and firm-edit reviews refuse it", () => {

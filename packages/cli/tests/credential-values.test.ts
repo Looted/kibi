@@ -432,7 +432,20 @@ describe("redactCredentialValues within text", () => {
       "'<redacted>' and <redacted> at https://ci:<redacted>@host/x\n<redacted>\n",
     );
     const example = `${j("AKIA", "IOSFODNN7EXAMPLE")} token=${PASSWORD}`;
-    expect(redactCredentialValues(example, "<redacted>", "text")).toBe(example);
+    expect(redactCredentialValues(example, "<redacted>", "text")).toBe(
+      `${j("AKIA", "IOSFODNN7EXAMPLE")} token=<redacted>`,
+    );
+  });
+
+  test("replaces a value that a name taken from input holds", () => {
+    const value = j("Zx9vQ2", "wE77kLm");
+    expect(
+      redactCredentialValues(
+        `data must NOT have additional properties: token=${value}`,
+        "<redacted>",
+        "text",
+      ),
+    ).toBe("data must NOT have additional properties: token=<redacted>");
   });
 });
 
@@ -848,7 +861,7 @@ describe("a retry keeps everything but the secret value", () => {
   test.each([
     [
       `The job sends ${KEY}, then stops.`,
-      "The job sends <redacted>, then stops.",
+      "The job sends <redacted> then stops.",
     ],
     [
       `Use https://ci:${PASSWORD}@db.internal/app for reads.`,
@@ -856,11 +869,11 @@ describe("a retry keeps everything but the secret value", () => {
     ],
     [
       `Set password=${PASSWORD}. Then restart.`,
-      "Set password=<redacted>. Then restart.",
+      "Set password=<redacted> Then restart.",
     ],
     [`password: "${PASSWORD}" is used`, 'password: "<redacted>" is used'],
     [`**Password:** ${PASSWORD} (rotate)`, "**Password:** <redacted> (rotate)"],
-    [`password=${PASSWORD}*tail'end now`, "password=<redacted>'end now"],
+    [`password=${PASSWORD}*tail'end now`, "password=<redacted> now"],
     [
       `curl -u admin:${PASSWORD} https://host`,
       "curl -u admin:<redacted> https://host",
@@ -872,7 +885,7 @@ describe("a retry keeps everything but the secret value", () => {
     [`Send ab+cd/${RANDOM}_x== along.`, "Send <redacted> along."],
     [
       `Call https://host/a?access_token=${PASSWORD}&page=2 daily.`,
-      "Call https://host/a?access_token=<redacted>&page=2 daily.",
+      "Call <redacted> daily.",
     ],
     [
       `Key:\n${j("-----BEGIN ", "PRIVATE KEY-----")}\n${B64}\nQUJD+/=\n${j("-----END ", "PRIVATE KEY-----")}\nKeep it.`,
@@ -1178,9 +1191,7 @@ describe("the edges of a secret query parameter", () => {
     "clientsecret",
     "client-secret",
   ])("%s", (name) => {
-    expect(redacted(`https://h/p?${name}=${PASSWORD}&x=1`)).toBe(
-      `https://h/p?${name}=<redacted>&x=1`,
-    );
+    expect(redacted(`https://h/p?${name}=${PASSWORD}&x=1`)).toBe("<redacted>");
   });
 
   test.each(["https://h/p?token=onlyletters", "https://h/p?token=<token>"])(
@@ -1191,9 +1202,7 @@ describe("the edges of a secret query parameter", () => {
   );
 
   test("a value is read to the end of its parameter or of the text", () => {
-    expect(redacted(`https://h/p?sig=${PASSWORD}`)).toBe(
-      "https://h/p?sig=<redacted>",
-    );
+    expect(redacted(`https://h/p?sig=${PASSWORD}`)).toBe("<redacted>");
     expect(redacted(`see ?v=1 password=${PASSWORD}&co now`)).toBe(
       "see ?v=1 password=<redacted> now",
     );
@@ -1264,7 +1273,7 @@ describe("the edges of a value and its name", () => {
     ],
     [`| db pass | ${V} |`, "| db pass | <redacted> |"],
     [`<password>my ${V}</password>`, "<password><redacted></password>"],
-    [`password=${V}).`, "password=<redacted>)."],
+    [`password=${V}).`, "password=<redacted>"],
     [`password="${V} x y" end`, 'password="<redacted>" end'],
     [`password='${V}*z' end`, "password='<redacted>' end"],
     [`secretkeybase=${V}`, "secretkeybase=<redacted>"],
@@ -1339,12 +1348,9 @@ describe("where each rule alone reads a value", () => {
   });
 
   test.each([
-    [`|password|${V}|`, "|password|<redacted>|"],
+    [`|password|${V}|`, "|password|<redacted>"],
     [`say "hi" password=${V} next`, 'say "hi" password=<redacted> next'],
-    [
-      `go ?db_password=${V}&page=2 now`,
-      "go ?db_password=<redacted>&page=2 now",
-    ],
+    [`go ?db_password=${V}&page=2 now`, "go <redacted> now"],
     [
       `SHA256:${RANDOM}abc password=${V} end`,
       `SHA256:${RANDOM}abc password=<redacted> end`,
@@ -1446,7 +1452,7 @@ describe("a retry drops every copy of a value", () => {
   const V = PASSWORD;
   test.each([
     `PGPASSWORD=${V}; the staging password ${V} rotates`,
-    `password: ${V} and again ${V}${V}`,
+    `password: ${V} and again (${V}), "${V}".`,
     `https://ci:${V}@host/x, later ${V}`,
     `machine h login ci password ${V} (${V})`,
     `| password | ${V} | was ${V} |`,
@@ -1462,13 +1468,11 @@ describe("a retry drops every copy of a value", () => {
         note: `password=${V}`,
         sourceFile: `gen/${V}.ts`,
         list: [`also ${V}`, 1, null],
-        [`copy ${V}`]: "x",
       }),
     ).toEqual({
       note: "password=<redacted>",
       sourceFile: "gen/<redacted>.ts",
       list: ["also <redacted>", 1, null],
-      "copy <redacted>": "x",
     });
   });
 
@@ -1554,12 +1558,10 @@ describe("the edges of a reference and an inline file", () => {
     expect(holdsCredentialValue(text)).toBe(false);
   });
 
-  test("a secret an inline text spells is replaced there alone", () => {
+  test("a secret an inline text spells takes its whole word", () => {
     const uri = inline("text/plain", `password=${PASSWORD}`);
 
-    expect(redacted(`see ${uri} now`)).toBe(
-      "see data:text/plain;base64,<redacted> now",
-    );
+    expect(redacted(`see ${uri} now`)).toBe("see <redacted> now");
   });
 
   test("a value a name quotes is gone from every field", () => {
@@ -1613,5 +1615,208 @@ describe("the edges of the words an identifier marks", () => {
     "getElectroencephalographInternationalisation2V2",
   ])("no identifier: %s", (name) => {
     expect(holdsCredentialValue(`token: ${name}`)).toBe(true);
+  });
+});
+
+describe("a password placeholder in an address, in any case", () => {
+  test.each([
+    "postgres://USER:PASSWORD@HOST:5432/db",
+    "https://x-access-token:TOKEN@github.com/acme/app",
+    "https://oauth2:TOKEN@gitlab.com/acme/app",
+    "redis://:PASS@cache:6379",
+    "https://user:XXXX@host/x",
+    "https://user:Password@host/x",
+    "https://user:ReDaCtEd@host/x",
+  ])("is written: %s", (url) => {
+    expect(holdsCredentialValue(url)).toBe(false);
+  });
+
+  test("but not a password that only starts like one", () => {
+    expect(holdsCredentialValue(`https://ci:pass@${PASSWORD}@host/x`)).toBe(
+      true,
+    );
+  });
+});
+
+describe("a retry keeps no part of a value", () => {
+  const at = j("P@ssw0rd", "Zq81");
+  const V = PASSWORD;
+
+  test.each([
+    [
+      `https://ci:${at}@db.internal/app`,
+      "https://ci:<redacted>@db.internal/app",
+    ],
+    [
+      `see postgres://:${at}@db/app now`,
+      "see postgres://:<redacted>@db/app now",
+    ],
+    [`https://${KEY}@host/x`, "https://<redacted>@host/x"],
+    [`https://${KEY}:x@host/x`, "https://<redacted>@host/x"],
+    [`https://ci:ab:${KEY}@host/x`, "https://ci:<redacted>@host/x"],
+    [`password=${V};;. Then`, "password=<redacted> Then"],
+    [`password="${V}'tail\` end" x`, 'password="<redacted>" x'],
+    [`password='${V}"x' y`, "password='<redacted>' y"],
+    [`password=\`${V}"'x\` y`, "password=`<redacted>` y"],
+    [`{"a":1,"password":"${V} b"}`, `{"a":1,"password":"<redacted>"}`],
+    [`run \`${KEY}\`, then`, "run `<redacted>`, then"],
+    [`password=*${V}* end`, "password=<redacted> end"],
+    [`{"password": "*${V}"}`, '{"password": "<redacted>"}'],
+    [`see (${KEY}) then`, "see <redacted> then"],
+    [`"password":"${V}","b":1`, '"password":"<redacted>","b":1'],
+    [`postgres://app:S3)N@${V}/x@db/x end`, "<redacted> end"],
+    [`<b>${V}</b> password=${V}`, "<b><redacted></b> password=<redacted>"],
+  ])("%s", (text, expected) => {
+    expect(redacted(text)).toBe(expected);
+    expect(holdsCredentialValue(expected)).toBe(false);
+  });
+
+  test.each([`password="${V}"tail" end`, `password="${V} never closed`])(
+    "blanks a field whose value has no clear end: %s",
+    (text) => {
+      expect(redacted(text)).toBe("<redacted>");
+    },
+  );
+
+  test("no character of a password with an @ in it is left", () => {
+    const out = redacted({ source: `https://ci:${at}@h/x` });
+    expect(out).toEqual({ source: "https://ci:<redacted>@h/x" });
+    expect(JSON.stringify(out)).not.toContain("Zq81");
+    expect(JSON.stringify(out)).not.toContain("ssw0rd");
+  });
+
+  test("a short value changes no other word and no name", () => {
+    expect(
+      redacted({
+        statement: "a cache at redis://:a@cache:6379 has a name",
+        a: ["a", "data"],
+      }),
+    ).toEqual({
+      statement: "a cache at redis://:<redacted>@cache:6379 has a name",
+      a: ["a", "data"],
+    });
+  });
+
+  test("a copy of a value is replaced only where it is a word of its own", () => {
+    expect(
+      redacted([`password=${V}`, `x${V} ${V}y ${V}-z ${V}.tar.gz ${V}.a_b`]),
+    ).toEqual([
+      "password=<redacted>",
+      `x${V} ${V}y ${V}-z ${V}.tar.gz ${V}.a_b`,
+    ]);
+    expect(redacted([`password=${V}`, `gen/${V}.ts and ${V}: ${V}`])).toEqual([
+      "password=<redacted>",
+      "gen/<redacted>.ts and <redacted>: <redacted>",
+    ]);
+  });
+
+  test("a name is rewritten only for a value it holds itself", () => {
+    expect(redacted({ [`token=${V}`]: V, [`at ${V}`]: "x" })).toEqual({
+      "token=<redacted>": "<redacted>",
+      [`at ${V}`]: "x",
+    });
+  });
+
+  // A random value in random prose: nothing of four characters or more of it
+  // is left, unless the prose itself writes the same.
+  test.each([
+    ["password=", ""],
+    ['password="', '"'],
+    ["password='", "'"],
+    ["password: `", "`"],
+    ["https://ci:", "@db.internal/app"],
+    ["curl -u admin:", " https://host"],
+    ["<password>", "</password>"],
+    ["| password | ", " |"],
+    ["?access_token=", "&page=2"],
+    ["the token is password=", ";;."],
+    ['{"password": "', '"}'],
+    ["postgres://app:", "@db:5432/x"],
+    ["set password=**", "** now"],
+  ])("for any value after %s", (before, after) => {
+    let seed = 0x2545f491 + before.length * 977 + after.length;
+    const next = (limit: number) => {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return (seed >>> 0) % limit;
+    };
+    const alphabet =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*_-+=.:;,?~|()[]{}<>/";
+    const words = [
+      "the",
+      "job",
+      "rotates",
+      "it",
+      "daily.",
+      "(see",
+      "ops)",
+      ",",
+    ];
+    const prose = () =>
+      Array.from({ length: next(6) }, () => words[next(words.length)]).join(
+        " ",
+      );
+    const leaks: string[] = [];
+    let found = 0;
+    for (let round = 0; round < 1500; round += 1) {
+      const value = Array.from(
+        { length: 8 + next(20) },
+        () => alphabet[next(alphabet.length)],
+      ).join("");
+      const [head, tail] = [prose(), prose()];
+      const text = `${head} ${before}${value}${after} ${tail}`;
+      if (!holdsCredentialValue(text)) continue;
+      found += 1;
+      const out = redacted(text) as string;
+      const rest = `${head} ${before}${after} ${tail} <redacted>`;
+      for (let i = 0; i + 4 <= value.length; i += 1) {
+        const part = value.slice(i, i + 4);
+        if (out.includes(part) && !rest.includes(part)) {
+          leaks.push(`${text}  ->  ${out}`);
+          break;
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(100);
+    expect(leaks.slice(0, 5)).toEqual([]);
+  });
+});
+
+describe("a phrase that names what it stands for", () => {
+  test.each([
+    'password = "my password"',
+    'api_key = "API KEY"',
+    'token = "Personal Access Token"',
+    'secret = "shared secret"',
+    'secret = "my secret phrase"',
+    'password = "Database Credentials"',
+  ])("is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+
+  test("but a phrase of other words is a value", () => {
+    expect(holdsCredentialValue('password = "correct horse battery"')).toBe(
+      true,
+    );
+  });
+});
+
+describe("a secret written in short parts", () => {
+  test.each([
+    `password=kv/data/ci/${j("Ab3d-E5gH", "_7jK9.mN1p")}`,
+    `secret=${j("handleWriteTheLoadBuild", "X9Y8Z7W6V5U4")}`,
+  ])("is refused: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    "password=kv/data/ci/Deploy2-Token3_Store4",
+    "password=kv/data/ci/ab3d-e5gh_7jk9.mn1p",
+    "password=kv/data/ci/AB3D-E5GH_7JK9.MN1P",
+    "password=secret/data/Web2-Deploy3-Cache4-Build5",
+    "token: createOAuth2TokenForUser3WithSha256Digest",
+  ])("a name is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
   });
 });
