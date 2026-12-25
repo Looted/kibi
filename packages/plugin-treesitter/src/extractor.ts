@@ -301,11 +301,13 @@ export class TreeSitterWorkerPool {
     language: TreeSitterLanguage,
     content: string,
     deadline: number,
+    path = "",
   ): Promise<WorkerResult> {
     return this.send(
       {
         language,
         content,
+        path,
         performanceTimingEnabled: process.env.KIBI_PERF_TIMINGS === "1",
       },
       deadline,
@@ -589,7 +591,12 @@ export function createTreeSitterSymbolExtractor(
           packProblem.message,
         );
 
-      const result = await pool.analyze(language, input.content, deadline);
+      const result = await pool.analyze(
+        language,
+        input.content,
+        deadline,
+        input.path,
+      );
       if (!result.ok) {
         return fallbackResult(
           input,

@@ -811,3 +811,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8b2ba571efe7
+  - type: validates
+    from: TEST-source-analysis-v2-contract
+    to: SCEN-declaration-symbols
+    created_at: 2026-12-25T04:54:52.452Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c447f4e76d4b
+  - type: validates
+    from: TEST-source-analysis-v2-contract
+    to: SCEN-NEG-declaration-symbols-LOCAL
+    created_at: 2026-12-25T04:54:52.510Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4708ea93ec96
+  - type: assumes
+    from: SCEN-NEG-search-meaning-list-floor-BELOW
+    to: FACT-NEG-search-meaning-list-floor-BELOW
+    created_at: 2026-12-25T10:08:21.844Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf312b797f24

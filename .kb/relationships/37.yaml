@@ -658,6 +658,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-fc594dbf992a
   - type: implements
+    from: SYM-benchmarks-chart-write-benchmarks-share-svg
+    to: REQ-documentation-landing-page-display-fencebench-pass
+    created_at: 2026-12-25T09:18:00.294Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9bfebfe9e662
+  - type: implements
     from: SYM-plugin-remind-before-finalize
     to: REQ-end-turn-openclaw-plugin-give-one
     created_at: 2026-12-25T01:45:20.493Z

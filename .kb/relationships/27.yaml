@@ -538,6 +538,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d66f7466311
+  - type: assumes
+    from: SCEN-NEG-declaration-symbols-LOCAL
+    to: FACT-declaration-symbols-local-reported
+    created_at: 2026-12-25T05:07:43.877Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acb31852bde4
   - type: verified_by
     from: REQ-openclaw-plugin-not-block-tool-call
     to: TEST-openclaw-plugin-warnings-and-reminders

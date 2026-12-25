@@ -173,7 +173,9 @@ cannot transfer an existing ID.
 `@getkibi/plugin-treesitter` is optional. Every language's grammar is a data-only
 `@getkibi/lang-*` pack (`@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`,
 `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`,
-`@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-gdscript`, `@getkibi/lang-hcl`,
+`@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-gdscript`, `@getkibi/lang-kotlin`,
+`@getkibi/lang-swift`, `@getkibi/lang-dart`,
+`@getkibi/lang-scala`, `@getkibi/lang-hcl`,
 `@getkibi/lang-prolog`) installed next to it. The plugin pins each
 pack's version and grammar SHA-256 in its catalog and checks the bytes before
 loading them; a file whose pack is missing, another version or modified is

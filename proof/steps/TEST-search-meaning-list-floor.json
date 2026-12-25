@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-search-meaning-list-floor",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/consumer/search-meaning-list-floor.test.ts"
+    ]
+  ]
+}
