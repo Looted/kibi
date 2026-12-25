@@ -862,8 +862,7 @@ export async function executeRecord(
       const refused = error as KbRejection;
       const sent = { ...normalizedRaw.input, ...normalizedRaw.discarded };
       const judged = leftOutOfRetry(sent, refused.retry, refused.message);
-      if (judged.line === undefined && judged.retry === refused.retry)
-        throw error;
+      if (judged.retry === refused.retry) throw error;
       throw new KbRejection(
         refused.code,
         judged.line === undefined

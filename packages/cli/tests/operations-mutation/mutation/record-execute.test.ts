@@ -25,6 +25,10 @@ import type { RecordInput } from "../../../src/operations/mutation/record.js";
 import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
 import * as discovery from "../../../src/public/operations/discovery-entities.js";
+import {
+  LOSSY_RETRY_REASON,
+  RETRY_REASON,
+} from "../../../src/public/operations/input-recovery.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
 import { checkSpec } from "../../../src/public/operations/specs/check.js";
 import { upsertSpec } from "../../../src/public/operations/specs/upsert.js";
@@ -2062,5 +2066,43 @@ describe("a documentation page as code", () => {
       fake,
     ).catch(() => undefined);
     expect(calls.upserts).toHaveLength(1);
+  });
+});
+
+describe("a refusal whose retry does not carry what was sent", () => {
+  const rejected = async (
+    input: RecordInput,
+    overrides: Partial<RecordDeps>,
+  ): Promise<KbRejection> => {
+    const { deps: base } = deps();
+    return (await executeRecord(input, CONTEXT, {
+      ...base,
+      ...overrides,
+    }).catch((failure: unknown) => failure)) as KbRejection;
+  };
+
+  test("says it is not ready and names what the message does not", async () => {
+    const error = await rejected(
+      { ...INPUT, test: "TEST-none" },
+      { tests: async () => ({ exists: false, files: [], tests: [] }) },
+    );
+    expect(error.retry?.reason).toBe(LOSSY_RETRY_REASON);
+    expect(error.message).toContain('test = "TEST-none"');
+    expect(error.message).not.toContain("undefined");
+  });
+
+  test("says it is not ready without repeating what the message names", async () => {
+    const named = INPUT.code
+      .map((entry, at) => `code[${at}].symbol = "${entry.symbol}"`)
+      .join("; ");
+    const error = await rejected(INPUT, {
+      upsert: async () => {
+        throw new KbRejection("VALIDATION_FAILED", named, [
+          { rule: "implemented_by_unresolved", field: "implementedBy" },
+        ]);
+      },
+    });
+    expect(error.message).toBe(named);
+    expect(error.retry?.reason).toBe(LOSSY_RETRY_REASON);
   });
 });
