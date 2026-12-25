@@ -894,9 +894,23 @@ export function defineWriteScenarios(point: ScenarioPoint): ScenarioRun {
             },
             {
               prepare: () => {
+                // keeps answers for code written under the rule. Code older
+                // than its record takes an assumption (assumption-flow).
                 ws.write(
                   "src/ledger.ts",
-                  LEDGER.replace("Math.max(years, 7)", "Math.max(7, years)"),
+                  LEDGER.replace(
+                    "return Math.max(years, 7);",
+                    "const floor = 7;\n  return Math.max(years, floor);",
+                  ),
+                );
+                ws.git("add", "src/ledger.ts");
+                ws.git("commit", "-q", "-m", "name the retention floor");
+                ws.write(
+                  "src/ledger.ts",
+                  LEDGER.replace(
+                    "return Math.max(years, 7);",
+                    "const floor = 7;\n  return Math.max(floor, years);",
+                  ),
                 );
                 ws.git("add", "src/ledger.ts");
               },

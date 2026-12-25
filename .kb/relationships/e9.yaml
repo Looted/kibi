@@ -769,3 +769,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-96edabb03cb0
+  - type: implements
+    from: SYM-assumption-open-assumptions
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T17:23:51.254Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f7de1324aa3
+  - type: covered_by
+    from: SYM-assumption-open-assumptions
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:23:51.306Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1ce8f118fc8
+  - type: executable_for
+    from: SYM-test-assumption-flow
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:48:56.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be89498b5cf1

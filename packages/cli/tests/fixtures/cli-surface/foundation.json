@@ -26,7 +26,7 @@
       },
       {
         "flags": "--print-hook <hook>",
-        "description": "Print a snippet that delegates an existing hook (pre-commit, post-checkout, post-merge, post-rewrite, or all) to kibi, and write nothing",
+        "description": "Print a snippet that delegates an existing hook (pre-commit, post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push, or all) to kibi, and write nothing",
         "default": null,
         "mandatory": false
       },
@@ -122,6 +122,30 @@
           }
         ],
         "commands": []
+      },
+      {
+        "name": "guard",
+        "aliases": [],
+        "description": "Run by the pre-merge-commit and pre-push hooks: refuse a merge commit on, or a push to, the default branch while an assumption is open",
+        "summary": "",
+        "arguments": [
+          {
+            "name": "hook",
+            "description": "",
+            "required": true,
+            "variadic": false,
+            "default": null
+          },
+          {
+            "name": "args",
+            "description": "",
+            "required": false,
+            "variadic": true,
+            "default": null
+          }
+        ],
+        "options": [],
+        "commands": []
       }
     ]
   },
@@ -213,9 +237,7 @@
   },
   {
     "name": "query",
-    "aliases": [
-      "kb-query"
-    ],
+    "aliases": ["kb-query"],
     "description": "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates and their argument names). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that exist when nothing matched, warnings and the next call. Read-only. Tags filter by metadata tags only, not entity IDs.",
     "summary": "Read entities with exact filters, or ask typed fact questions.",
     "arguments": [

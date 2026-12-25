@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 // Decision guard for the Vibe hooks: the rule-phrase note at prompt time,
 // the firm-requirement notice after an edit, the rule-capture template on
 // the session's first source edit, and the missing-git-hooks note at session
@@ -5,10 +9,10 @@
 // use. scripts/build-guard.ts bundles this file with kibi-agent-core into
 // bin/hooks/kibi-guard.mjs, because a copied Vibe plugin has no
 // node_modules.
-import { createHash } from "node:crypto";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import {
+  ASSUME_AND_CARRY_ON,
+  pullRequestRefusal,
+} from "@getkibi/agent-core/assumptions";
 
 import {
   type ShellRead,
@@ -603,6 +607,19 @@ function editFingerprint(
 }
 
 /**
+ * pre_tool: the reason to refuse a call that opens a pull request or marks one
+ * ready while an assumption is open, or undefined to let it run.
+ */
+export function pullRequestBeforeReason(
+  workspaceRoot: string,
+  payload: unknown,
+): string | undefined {
+  const input = parseHookInput(payload);
+  const toolName = String(input.toolName ?? "").replace(/^file_system\./, "");
+  return pullRequestRefusal(workspaceRoot, toolName, input.toolInput);
+}
+
+/**
  * pre_tool, for an edit tool: the reason to refuse an edit of code that
  * implements a current firm requirement, before it lands, or undefined to let
  * it run. This is the Vibe form of the question the other hosts put before
@@ -685,7 +702,7 @@ export function firmEditBeforeReason(
         )
         .join("; ");
       return [
-        `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record) and ask the person which holds; do not make the edit until they answer. Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit.`,
+        `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record). ${ASSUME_AND_CARRY_ON} Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit.`,
         ...[
           firmReviewInput(relative, targets, workspaceRoot),
           downstream,
@@ -693,7 +710,7 @@ export function firmEditBeforeReason(
       ].join("\n\n");
     }
     return [
-      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted" and ask the person which holds. If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
+      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted". ${ASSUME_AND_CARRY_ON} If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
       ...[firmReviewInput(relative, targets, workspaceRoot), downstream].filter(
         (part): part is string => part !== undefined,
       ),

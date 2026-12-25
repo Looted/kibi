@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 
 import {
   type ShellRead,
@@ -13,7 +14,7 @@ import {
   captureReminder,
   claimCaptureReminder,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -26,7 +27,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
   takeRuleNote,
@@ -337,6 +337,8 @@ export function createDecisionHooks(
       // rationale: every helper below ignores an undefined tool; the guard narrows the type.
       // Stryker disable next-line ConditionalExpression
       if (tool === undefined) return;
+      const refusal = pullRequestRefusal(workspaceRoot, tool, args);
+      if (refusal !== undefined) throw new Error(refusal);
       // A change of the Kibi level or a lowered required_evidence is the
       // person's choice, but nobody is asked now: the agent is told with the
       // call's output, and the commit gate blocks until the person approves
@@ -441,9 +443,7 @@ export function createDecisionHooks(
       const session = sessionFor(sessionId);
       const text = claimCaptureReminder(session)
         ? captureReminder(sessionRulePhrase(session))
-        : claimSignoffReminder(session, workspaceRoot)
-          ? signoffReminder()
-          : undefined;
+        : claimStopDecisionNote(session, workspaceRoot);
       if (text === undefined) return;
       await options.prompt(sessionId, text);
     },

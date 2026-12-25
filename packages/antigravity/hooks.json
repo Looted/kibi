@@ -16,7 +16,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "read_file|view_file|edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command|grep_search|find_by_name|call_mcp_tool|.*kb_.*",
+        "matcher": "read_file|view_file|edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file|run_command|grep_search|find_by_name|call_mcp_tool|.*kb_.*|.*(create_pull_request|update_pull_request|[a-z_]*pull_request_ready[a-z_]*|mark_ready_for_review)",
         "hooks": [
           {
             "type": "command",

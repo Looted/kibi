@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "Doubt lead is unchanged; the doubt line only adds the commit and a history line for uncommitted records sits outside doubt.",
+  "note": "The doubt and the contradicted instruction still come before any keeps instruction; the conflict text now says to record an assumption.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:09e6907403d52167b03614cb7273b67c53734f8066eed7adaea57772c02f02c8",
-  "startLine": 213,
-  "endLine": 303,
-  "codeLines": 88,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "codeHash": "sha256:bc9c17ced780aeb0899380d40145ab4eb1b4c9b64945f76a65b0754e936311dd",
+  "startLine": 222,
+  "endLine": 311,
+  "codeLines": 87,
+  "recordedAt": "2026-12-25T21:10:32.572Z"
 }

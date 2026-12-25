@@ -193,6 +193,15 @@ function summaryBody(summary: SignoffSummary): string {
     "retired",
   ];
   const sections: string[] = [];
+  if (summary.assumptions !== undefined) {
+    sections.push(
+      `<h2>Assumptions waiting for you (${summary.assumptions.length})</h2>`,
+      ...summary.assumptions.map(
+        (each) =>
+          `<p class="callout"><span class="id">${escapeHtml(each.requirement)}</span> ${escapeHtml(each.question)}<br>Recommendation: ${escapeHtml(each.recommendation)}${each.took ? ` (the agent ${escapeHtml(each.took)})` : ""}${each.code ? `<br>Code: ${escapeHtml(each.code)}${each.behaviourCommit ? `, from ${escapeHtml(each.behaviourCommit)}` : ""}` : ""}<br>Confirm: ${escapeHtml(each.confirm)}<br>Reverse: ${escapeHtml(each.reverse)}</p>`,
+      ),
+    );
+  }
   if (summary.decisions.length > 0) {
     sections.push(
       `<h2>Decisions only you make (${summary.decisions.length})</h2>`,

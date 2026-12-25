@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only an unused import is removed from the runner source; the committed hook runner the hooks invoke is still shipped and started the same way.",
+  "note": "The hooks still run the tracked bundled hook runner; the runner gained the pull request refusal and the stop note.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:bf78e57e9f6f438d4a851c53648d0a38db0f374995db8de6905e7711e94c6771",
+  "codeHash": "sha256:16b045bbe3c53a07917168b8efacce9666330baa8d69d5c731682fb3c40ec4a7",
   "startLine": 1,
-  "endLine": 953,
-  "stripFrom": 953,
-  "recordedAt": "2026-12-22T20:23:41.265Z"
+  "endLine": 973,
+  "stripFrom": 973,
+  "recordedAt": "2026-12-25T21:10:32.572Z"
 }

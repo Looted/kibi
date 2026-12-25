@@ -461,13 +461,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d926648d530b
-  - type: requires_property
-    from: REQ-kibi-staged-firm-edit-gate-v2
-    to: FACT-staged-firm-edit-passing-states
-    created_at: 2026-12-16T13:32:35.256Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c101e8a36086
   - type: constrains
     from: REQ-kibi-staged-firm-edit-gate-v2
     to: FACT-SUBJ-kibi-firm-edit-review
@@ -664,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99f869df9879
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-staged-firm-edit-passing-states
+    created_at: 2026-12-25T19:36:59.340Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c101e8a36086

@@ -71166,3 +71166,502 @@ symbols:
         target: TEST-record-warns-code-predating-record
       - type: executable_for
         target: TEST-search-notes-code-predating-record
+  - id: SYM-assumption-assumption-path
+    title: assumptionPath
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:17.758Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-parse-assumption
+    title: parseAssumption
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:22.479Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-serialize-assumption
+    title: serializeAssumption
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:27.172Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-read-assumptions
+    title: readAssumptions
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:31.818Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-file-hash
+    title: assumptionFileHash
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:36.205Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-reversed
+    title: assumptionReversed
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:40.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-unanswered
+    title: assumptionUnanswered
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:45.136Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-open-assumptions
+    title: openAssumptions
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:49.709Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-rollback-text
+    title: assumptionRollbackText
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:54.402Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-describe-assumption
+    title: describeAssumption
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:59.089Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-tool-opens-pull-request
+    title: toolOpensPullRequest
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:03.109Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-pull-request-refusal
+    title: pullRequestRefusal
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:07.712Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumptions-dir
+    title: ASSUMPTIONS_DIR
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:12.138Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-version
+    title: ASSUMPTION_VERSION
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:17.232Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-code-contradiction-kind
+    title: CODE_CONTRADICTION_KIND
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:22.071Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-side
+    title: AssumptionSide
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:26.513Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption
+    title: Assumption
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:30.797Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assume-and-carry-on
+    title: ASSUME_AND_CARRY_ON
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:35.193Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-answer-steps
+    title: ASSUMPTION_ANSWER_STEPS
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:39.428Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-command-opens-pull-request
+    title: commandOpensPullRequest
+    status: active
+    sourceFile: packages/agent-core/src/bash-command.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:44.230Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-edit-touches-statement
+    title: editTouchesStatement
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:48.652Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-claim-stop-decision-note
+    title: claimStopDecisionNote
+    status: active
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:53.041Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-guard-hooks
+    title: ASSUMPTION_GUARD_HOOKS
+    status: active
+    sourceFile: packages/cli/src/commands/assumption-guard.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:24:57.224Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-guard-hook
+    title: AssumptionGuardHook
+    status: active
+    sourceFile: packages/cli/src/commands/assumption-guard.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:01.329Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-default-branches
+    title: defaultBranches
+    status: active
+    sourceFile: packages/cli/src/commands/assumption-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:05.520Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-guard-refusal
+    title: assumptionGuardRefusal
+    status: active
+    sourceFile: packages/cli/src/commands/assumption-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:09.820Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-guard-command
+    title: assumptionGuardCommand
+    status: active
+    sourceFile: packages/cli/src/commands/assumption-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:14.037Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-tree-assumptions
+    title: treeAssumptions
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:18.216Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-open-assumption-rule
+    title: OPEN_ASSUMPTION_RULE
+    status: active
+    sourceFile: packages/cli/src/public/operations/code-contradictions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:22.295Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-collect-open-assumption-violations
+    title: collectOpenAssumptionViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/code-contradictions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:26.218Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-report-open-assumptions-to-ci
+    title: reportOpenAssumptionsToCi
+    status: active
+    sourceFile: packages/cli/src/public/operations/code-contradictions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:30.406Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-assumption-instead-of-keeps
+    title: assumptionInsteadOfKeeps
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:34.690Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-signoff-assumption
+    title: SignoffAssumption
+    status: active
+    sourceFile: packages/cli/src/signoff/model.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:38.986Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-assumption-pull-request-before-reason
+    title: pullRequestBeforeReason
+    status: active
+    sourceFile: packages/vibe/src/guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:25:46.898Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-test-assumption-flow
+    title: Assumption flow consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/assumption-flow.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T20:48:55.428Z
+    relationships:
+      - type: executable_for
+        target: TEST-assumption-waits-before-merge
+  - id: SYM-test-assumption-inprocess
+    title: Assumption flow in-process suite
+    status: active
+    sourceFile: packages/cli/tests/operations/assumption-inprocess.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T20:48:59.785Z
+    relationships:
+      - type: executable_for
+        target: TEST-assumption-waits-before-merge
+  - id: SYM-test-assumption-guard
+    title: Assumption guard and CI report suite
+    status: active
+    sourceFile: packages/cli/tests/commands/assumption-guard.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T20:55:08.084Z
+    relationships:
+      - type: executable_for
+        target: TEST-assumption-waits-before-merge
+  - id: SYM-assumption-decision-flag
+    title: DecisionFlag
+    status: active
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:04:15.401Z
+  - id: SYM-assumption-vibe-pull-request-before-reason-types
+    title: pullRequestBeforeReason
+    status: active
+    sourceFile: packages/vibe/bin/hooks/kibi-guard.d.mts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:04:19.989Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement

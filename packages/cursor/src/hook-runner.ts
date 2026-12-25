@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -16,7 +17,7 @@ import {
   captureReminder,
   claimCaptureReminder,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -29,7 +30,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
   takeRuleNote,
@@ -507,6 +507,17 @@ export async function runHook(
         }
 
       case "preToolUse": {
+        const refusal = kibiReady
+          ? pullRequestRefusal(cwd, input.toolName, input.toolInput)
+          : undefined;
+        if (refusal !== undefined) {
+          trace.action = "pull_request_refused";
+          return {
+            permission: "deny",
+            user_message: refusal,
+            agent_message: refusal,
+          };
+        }
         // Name the agent's workspace on a Kibi MCP call that carries none, so
         // the launcher answers from it, also for agents working in a git
         // worktree. A call that names its own workspace passes through. The
@@ -943,9 +954,7 @@ export async function runHook(
         // Requirements were written without a signoff view since: ask once.
         // A recorded requirement also counts as recorded knowledge, so this
         // never coincides with the capture request above.
-        const signoff = claimSignoffReminder(session, cwd)
-          ? signoffReminder()
-          : undefined;
+        const signoff = claimStopDecisionNote(session, cwd);
         const reminder = stopFollowupMessage(state);
         const followupMessage = [capture, signoff, reminder]
           .filter((part): part is string => part !== undefined)

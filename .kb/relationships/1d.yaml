@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c7a507648db0
+  - type: implements
+    from: SYM-assumption-vibe-pull-request-before-reason-types
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T21:04:21.392Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85ba7f46bdca
+  - type: covered_by
+    from: SYM-assumption-vibe-pull-request-before-reason-types
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T21:04:21.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae6402f1a1d6

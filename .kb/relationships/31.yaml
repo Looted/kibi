@@ -857,3 +857,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-77583668e447
+  - type: implements
+    from: SYM-assumption-assumption-guard-hooks
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T17:24:58.545Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea947c2f83b4
+  - type: covered_by
+    from: SYM-assumption-assumption-guard-hooks
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:57:41.508Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f55a2f6eaa09

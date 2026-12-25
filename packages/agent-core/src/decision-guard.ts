@@ -2,7 +2,16 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { openWorkspaceContradictions } from "./code-contradictions.js";
+import {
+  ASSUME_AND_CARRY_ON,
+  type Assumption,
+  describeAssumption,
+  openAssumptions,
+} from "./assumptions.js";
+import {
+  openWorkspaceContradictions,
+  workspaceCodeContradictions,
+} from "./code-contradictions.js";
 import {
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
@@ -268,14 +277,13 @@ export function firmStatementLines(
         // A record written in this work tree has no commit to compare with,
         // so the note names the commit behind the code and leaves it there.
         const origin =
-          past === undefined &&
-          isUncommittedRecord(workspaceRoot, id, document)
+          past === undefined && isUncommittedRecord(workspaceRoot, id, document)
             ? codeOriginOf(workspaceRoot, sourceFile, spans, statement)
             : undefined;
         if (origin !== undefined)
           history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
         if (past !== undefined)
-          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Only the person can say which holds, and the request that prompted this edit does not settle it: it was made without knowing about this conflict. Your question names ${past.commit} and what it does. ${ASSUME_AND_CARRY_ON} A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }
     }
     if (doubt) doubted.push(id);
@@ -292,13 +300,13 @@ export function firmStatementLines(
     doubted.length === 0
       ? []
       : [
-          `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: ask the person which holds.`,
+          `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: the person decides which holds.`,
         ];
   return [
     ...lead,
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
-    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. ${ASSUME_AND_CARRY_ON} If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
   ];
 }
 
@@ -910,7 +918,8 @@ export type DecisionFlag =
   | "capture-asked"
   | "capture-template"
   | "requirement-recorded"
-  | "signoff-asked";
+  | "signoff-asked"
+  | "assumption-asked";
 
 /** The key of markers for events that carry no session id. */
 const UNATTRIBUTED = "unattributed";
@@ -1316,6 +1325,66 @@ function mtimeMs(file: () => string): number {
     // Missing: NaN compares false with everything.
   }
   return time;
+}
+
+/** The recorded contradictions nothing has answered and no assumption covers. */
+function unassumedContradictions(
+  workspaceRoot: string,
+  assumed: readonly Assumption[],
+): string[] {
+  const covered = new Set(assumed.map((each) => each.requirementId));
+  return [
+    ...new Set(
+      workspaceCodeContradictions(workspaceRoot).map(
+        (record) => record.requirementId,
+      ),
+    ),
+  ].filter(
+    (id) =>
+      !covered.has(id) &&
+      openWorkspaceContradictions(workspaceRoot, id).length > 0,
+  );
+}
+
+/** Stop-time note while a choice only the person can make is still open. */
+function assumptionReminder(
+  assumed: readonly Assumption[],
+  unassumed: readonly string[],
+): string {
+  return [
+    "Kibi: the person has not decided something this work depends on. Ask for no signoff and offer no one-line approval yet.",
+    ...(assumed.length > 0
+      ? [
+          "End your final message with each assumption: the question, what you recommend and did, and how to roll it back. No pull request opens until they answer.",
+          ...assumed.map((each) => `- ${describeAssumption(each)}`),
+        ]
+      : []),
+    ...(unassumed.length > 0
+      ? [
+          `${unassumed.join(", ")}: the code is recorded as contradicting ${unassumed.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`,
+        ]
+      : []),
+  ].join("\n");
+}
+
+/**
+ * What a stop should say about the person's decisions, once per session each:
+ * the open assumptions and conflicts while any are open, else the request to
+ * show a signoff view. Undefined when there is nothing to say.
+ */
+export function claimStopDecisionNote(
+  session: DecisionSession,
+  workspaceRoot: string,
+): string | undefined {
+  const assumed = openAssumptions(workspaceRoot);
+  const unassumed = unassumedContradictions(workspaceRoot, assumed);
+  if (assumed.length > 0 || unassumed.length > 0)
+    return claimDecisionFlag(session, "assumption-asked")
+      ? assumptionReminder(assumed, unassumed)
+      : undefined;
+  return claimSignoffReminder(session, workspaceRoot)
+    ? signoffReminder()
+    : undefined;
 }
 
 /**

@@ -629,3 +629,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e86bd720c72
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-answered-assumptions-left-open-any
+    created_at: 2026-12-25T20:54:59.449Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c0dcfe8f1ee
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-assumptions-that-change-the-requirement-any
+    created_at: 2026-12-25T20:54:59.492Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1dbfdc71ae23
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-ci-runs-without-summary-or-annotation-any
+    created_at: 2026-12-25T20:54:59.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd4436bfbdc0
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-conflicts-that-stop-the-work-any
+    created_at: 2026-12-25T20:54:59.550Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32f156d9e880
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-default-branch-updates-let-through-any
+    created_at: 2026-12-25T20:54:59.570Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-26c2279f61c6
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-findings-without-the-question-any
+    created_at: 2026-12-25T20:54:59.592Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6dc395098dd4
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-hooks-that-let-the-pull-request-open-any
+    created_at: 2026-12-25T20:54:59.612Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4de8327c121
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-keeps-accepted-on-older-code-any
+    created_at: 2026-12-25T20:54:59.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f665ed1e2c80
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-records-missing-a-required-part-any
+    created_at: 2026-12-25T20:54:59.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdc82eabdcb3
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-signoff-views-listing-it-later-any
+    created_at: 2026-12-25T20:54:59.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c437b1e5168
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-stops-asking-for-signoff-any
+    created_at: 2026-12-25T20:54:59.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a50e54d5e17
+  - type: verified_by
+    from: SCEN-NEG-assumption-flow-breaks
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:54:59.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cb486f99e15

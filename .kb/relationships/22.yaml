@@ -895,3 +895,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cadbdbe975ec
+  - type: implements
+    from: SYM-assumption-assumption-reversed
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T17:23:42.123Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f28c8978d63d
+  - type: covered_by
+    from: SYM-assumption-assumption-reversed
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:23:42.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c771cefa6587

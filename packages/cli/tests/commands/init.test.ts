@@ -636,13 +636,13 @@ describe("kibi init", () => {
     test("rejects a hook Kibi does not manage", () => {
       let caught: { status?: number | null; stderr?: string } | undefined;
       try {
-        printHook("pre-push");
+        printHook("pre-rebase");
       } catch (error) {
         caught = error as { status?: number | null; stderr?: string };
       }
       expect(caught?.status).toBe(1);
       expect(caught?.stderr ?? "").toContain(
-        "unknown hook 'pre-push' for --print-hook. Expected one of: post-checkout, post-merge, post-rewrite, pre-commit, all.",
+        "unknown hook 'pre-rebase' for --print-hook. Expected one of: post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit, pre-push, all.",
       );
     });
   });

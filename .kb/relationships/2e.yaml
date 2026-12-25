@@ -293,13 +293,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-82c3afe97733
-  - type: requires_property
-    from: REQ-firm-requirement-contradicted
-    to: FACT-firm-requirement-contradicted-stays-in-doubt
-    created_at: 2026-12-02T19:53:23.115Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e333a3647268
   - type: specified_by
     from: REQ-firm-requirement-contradicted
     to: SCEN-firm-requirement-contradicted
@@ -433,3 +426,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d503c028aa77
+  - type: implements
+    from: SYM-assumption-assumption-guard-command
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T17:25:15.382Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c38976c24185
+  - type: covered_by
+    from: SYM-assumption-assumption-guard-command
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:25:15.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70fb7f290ab6
+  - type: requires_property
+    from: REQ-firm-requirement-contradicted
+    to: FACT-firm-requirement-contradicted-stays-in-doubt
+    created_at: 2026-12-25T19:35:54.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e333a3647268

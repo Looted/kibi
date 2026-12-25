@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-960ef37df736
+  - type: implements
+    from: SYM-assumption-code-contradiction-kind
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T17:24:23.614Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49db1965c490
+  - type: covered_by
+    from: SYM-assumption-code-contradiction-kind
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:58:20.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1be5131b7c82

@@ -49,6 +49,10 @@ const MCP_KB_TOOLS = [
   "mcp__plugin_kibi-claude_kibi__kb_status",
 ];
 
+// The pull request tools, which the hook refuses while an assumption is open.
+const PR_TOOLS =
+  "|mcp__.*__(create_pull_request|update_pull_request|[a-z_]*pull_request_ready[a-z_]*|mark_ready_for_review)";
+
 describe.each([
   ["plugin hooks.json", hooksJsonPath],
   ["project .claude/settings.json", projectSettingsPath],
@@ -56,7 +60,7 @@ describe.each([
   test("PreToolUse matches exactly the read, edit, search and kb tools", () => {
     const matcher = matcherOf(file, "PreToolUse");
     expect(matcher).toBe(
-      "^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash|Skill|mcp__.*__kb_.*)$",
+      `^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash|Skill|mcp__.*__kb_.*${PR_TOOLS})$`,
     );
     const re = new RegExp(matcher);
     for (const tool of [

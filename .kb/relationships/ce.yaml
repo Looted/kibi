@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8b029075acf8
+  - type: implements
+    from: SYM-assumption-report-open-assumptions-to-ci
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-25T17:25:31.724Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c29330f33cd4
+  - type: covered_by
+    from: SYM-assumption-report-open-assumptions-to-ci
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:25:31.762Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3388fdc999e4

@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-const-staged-passing-review-states
   proves:
-    - CLAIM-48F403C837AE3C32
+    - CLAIM-0CB4821C563CE4EF
 origin:
   kind: agent
   recorded_at: '2026-11-16T11:04:43.021Z'
@@ -26,20 +26,20 @@ id: TEST-proof-staged-passing-review-states
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-80bb6b69ed28b1ea992042d7
+    receipt_id: PR-9b9385d8d817f0e1186e68c0
     test_id: TEST-proof-staged-passing-review-states
     scope: unit
     outcome: passed
-    code_snapshot: fd02526407a1b967a0d88fcb8793a5925d309e3072808b5663def06608e43e36
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T08:01:07.380Z'
-    finished_at: '2026-12-21T08:15:55.728Z'
-    artifact_digest: 6e09a736a08915885318783b2308eee57ccc8f3faa4a3aaa1a0903e04db94f8a
-    contract_hash: 9c24f19da0347487d7a34e5c553488b8bf606aafb1a290cc451b17bb25fc8ab3
-    binding_hash: 75482794c901f064b7f0cda7f9c025102404255675a912a478f344287760574f
-    fingerprint: 3667521d11059f2464769efc7b6f944469e9b5162cd4d372ddab72d884cb89dd
+    code_snapshot: a67599dfe5ce16eb35c4585882eddd2734ef99587dc885d508de39da0f038b1f
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-25T19:40:57.183Z'
+    finished_at: '2026-12-25T19:46:13.377Z'
+    artifact_digest: 612d82e10c885cca067b0ca2bc3678ce59b7edbbc94f5713b1169366fab7debd
+    contract_hash: b8b1751f7d2096df55fdb419fde46a888fa2b69a1f2d952f83e90fc2f4b219cf
+    binding_hash: c2b24800366ece0d54a4f841448202cfe2a35bc35506979ba2507e14b53eb25c
+    fingerprint: 5d710e80feac0e6bf878719bdf1d7e8ace589e0f83c3c04422e1139fb189ec96
     fingerprint_components:
-      contract: 9c24f19da0347487d7a34e5c553488b8bf606aafb1a290cc451b17bb25fc8ab3
+      contract: b8b1751f7d2096df55fdb419fde46a888fa2b69a1f2d952f83e90fc2f4b219cf
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -73,7 +73,7 @@ proof_receipts:
           outcome: passed
     certificate_digest: 0f01799c54dffef1e2c9fcc382dacaca029410fd8d3ae09a9461449b51fb314c
     claim_bindings:
-      - claim_key: CLAIM-48F403C837AE3C32
+      - claim_key: CLAIM-0CB4821C563CE4EF
         requirement_id: REQ-kibi-staged-firm-edit-gate-v2
         fact_id: FACT-staged-firm-edit-passing-states
         binding: derived

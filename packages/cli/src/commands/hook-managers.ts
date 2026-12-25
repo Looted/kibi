@@ -76,6 +76,8 @@ const PRINT_ORDER: readonly ManagedHookName[] = [
   "post-checkout",
   "post-merge",
   "post-rewrite",
+  "pre-merge-commit",
+  "pre-push",
 ];
 
 // The local runner every Node.js install ships with. `--no-install` never
@@ -357,6 +359,12 @@ const KIBI_HOOK_DELEGATIONS: Readonly<
       matches: (command: string) => invokesKibi(command, "sync"),
     },
   ];
+  const guard = (hook: string) => [
+    {
+      label: `kibi hooks guard ${hook}`,
+      matches: (command: string) => invokesKibi(command, `hooks guard ${hook}`),
+    },
+  ];
   return {
     "pre-commit": [
       {
@@ -375,6 +383,8 @@ const KIBI_HOOK_DELEGATIONS: Readonly<
     "post-checkout": sync,
     "post-merge": sync,
     "post-rewrite": sync,
+    "pre-merge-commit": guard("pre-merge-commit"),
+    "pre-push": guard("pre-push"),
   };
 })();
 
@@ -399,6 +409,14 @@ const LEFTHOOK_RUNS: Readonly<Record<ManagedHookName, string>> = {
   "post-checkout": `if [ "{3}" = "1" ]; then ${KIBI_COMMAND} sync; fi`,
   "post-merge": `${KIBI_COMMAND} sync`,
   "post-rewrite": `if [ "{1}" = "rebase" ]; then ${KIBI_COMMAND} sync; fi`,
+  "pre-merge-commit": `${KIBI_COMMAND} hooks guard pre-merge-commit`,
+  "pre-push": `${KIBI_COMMAND} hooks guard pre-push {1} {2}`,
+};
+
+const LEFTHOOK_NAMES: Readonly<Partial<Record<ManagedHookName, string>>> = {
+  "pre-commit": "kibi-check",
+  "pre-merge-commit": "kibi-assumptions",
+  "pre-push": "kibi-assumptions",
 };
 
 function lefthookSnippet(hooks: readonly ManagedHookName[]): string {
@@ -414,9 +432,11 @@ function lefthookSnippet(hooks: readonly ManagedHookName[]): string {
       );
     }
     lines.push(
-      `    ${hook === "pre-commit" ? "kibi-check" : "kibi-sync"}:`,
+      `    ${LEFTHOOK_NAMES[hook] ?? "kibi-sync"}:`,
       `      run: ${LEFTHOOK_RUNS[hook]}`,
     );
+    // lefthook gives a command Git's standard input only when asked to.
+    if (hook === "pre-push") lines.push("      use_stdin: true");
   }
   return `${lines.join("\n")}\n`;
 }
@@ -444,6 +464,16 @@ const PRE_COMMIT_FRAMEWORK_HOOKS: Readonly<
     id: "kibi-sync-rebase",
     name: "kibi sync (rebase)",
     entry: `sh -c 'if [ "$PRE_COMMIT_REWRITE_COMMAND" = "rebase" ]; then ${KIBI_COMMAND} sync; fi'`,
+  },
+  "pre-merge-commit": {
+    id: "kibi-assumptions-merge",
+    name: "kibi assumptions (merge to default branch)",
+    entry: `${KIBI_COMMAND} hooks guard pre-merge-commit`,
+  },
+  "pre-push": {
+    id: "kibi-assumptions-push",
+    name: "kibi assumptions (push to default branch)",
+    entry: `${KIBI_COMMAND} hooks guard pre-push`,
   },
 };
 

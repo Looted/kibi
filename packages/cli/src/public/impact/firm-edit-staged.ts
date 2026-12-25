@@ -60,6 +60,7 @@ export type StagedFirmEditInput = {
   readonly readReceipt: FirmEditGateOptions["readReceipt"];
   readonly readContradictions?: FirmEditGateOptions["readContradictions"];
   readonly contradictedCodeNote?: FirmEditGateOptions["contradictedCodeNote"];
+  readonly readAssumptions?: FirmEditGateOptions["readAssumptions"];
   readonly hasUnstagedChanges: (file: string) => boolean;
 };
 
@@ -501,6 +502,9 @@ export async function stagedFirmEditGateOptions(
     ...(input.contradictedCodeNote === undefined
       ? {}
       : { contradictedCodeNote: input.contradictedCodeNote }),
+    ...(input.readAssumptions === undefined
+      ? {}
+      : { readAssumptions: input.readAssumptions }),
     hasUnstagedChanges: input.hasUnstagedChanges,
   };
 }

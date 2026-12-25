@@ -177,6 +177,23 @@ export function decisionStatus(decision: SignoffDecision): string {
     : `Approved by ${decision.approval.approvedBy}: "${decision.approval.ref}"`;
 }
 
+/** A choice the agent made that waits for the person. */
+export type SignoffAssumption = Readonly<{
+  requirement: string;
+  question: string;
+  recommendation: string;
+  /** The side the agent took, in words; absent for kinds without sides. */
+  took?: string;
+  /** `symbol in file`, when the assumption is about code. */
+  code?: string;
+  /** The commit behind that code. */
+  behaviourCommit?: string;
+  /** How to accept it. */
+  confirm: string;
+  /** How to undo its work. */
+  reverse: string;
+}>;
+
 export type SignoffSummary = Readonly<{
   version: typeof SIGNOFF_VERSION;
   kind: "summary";
@@ -184,6 +201,8 @@ export type SignoffSummary = Readonly<{
   generatedAt: string;
   branch?: string;
   level: SignoffLevel;
+  /** The open assumptions, listed before anything else; absent with none. */
+  assumptions?: readonly SignoffAssumption[];
   /** Changes only the person decides, in the order the view lists them. */
   decisions: readonly SignoffDecision[];
   requirements: readonly SignoffRequirement[];

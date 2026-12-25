@@ -1553,3 +1553,62 @@ export function shellKibiChecks(
   }
   return checks;
 }
+
+/** The words of `gh` in one simple command, after `gh` itself; undefined otherwise. */
+function ghArguments(words: readonly string[]): string[] | undefined {
+  const bare = unbracketed(words);
+  const at = commandStart(bare);
+  if (at === -1 || path.basename(unquote(bare[at] as string)) !== "gh")
+    return undefined;
+  return bare.slice(at + 1).map(unquote);
+}
+
+/** True when `gh api` arguments create a pull request or take one out of draft. */
+function apiOpensPullRequest(args: readonly string[]): boolean {
+  const joined = args.join(" ");
+  if (/\b(createPullRequest|markPullRequestReadyForReview)\b/.test(joined))
+    return true;
+  const collection = args.some((arg) =>
+    /(^|\/)repos\/[^/]+\/[^/]+\/pulls\/?$/.test(arg),
+  );
+  const one = args.some((arg) =>
+    /(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/?$/.test(arg),
+  );
+  if (!collection && !one) return false;
+  const method = /(?:-X|--method)[ =]?([A-Za-z]+)/.exec(joined)?.[1];
+  const sendsFields = args.some((arg) =>
+    /^(-f|-F|--field|--raw-field|--input)/.test(arg),
+  );
+  // Without a method flag, gh sends POST as soon as it has a field.
+  const verb = (method ?? (sendsFields ? "POST" : "GET")).toUpperCase();
+  if (collection) return verb === "POST";
+  return (
+    (verb === "PATCH" || verb === "POST") && /\bdraft=false\b/.test(joined)
+  );
+}
+
+/**
+ * True when a command line opens a pull request or marks one ready for
+ * review: `gh pr create`, `gh pr ready` (not `--undo`), or the `gh api` calls
+ * that do either. A command that only names them in a quoted argument does not.
+ */
+export function commandOpensPullRequest(command: string): boolean {
+  for (const words of simpleCommandWords(command, maskQuoted(command))) {
+    const script = shellScript(unbracketed(words).map(unquote));
+    if (script !== undefined && commandOpensPullRequest(script)) return true;
+    const args = ghArguments(words);
+    if (args === undefined) continue;
+    const operands = operandsSkipping(
+      args,
+      new Set(["-R", "--repo", "--hostname"]),
+    );
+    if (operands[0] === "api") {
+      if (apiOpensPullRequest(args)) return true;
+      continue;
+    }
+    if (operands[0] !== "pr") continue;
+    if (operands[1] === "create") return true;
+    if (operands[1] === "ready" && !args.includes("--undo")) return true;
+  }
+  return false;
+}

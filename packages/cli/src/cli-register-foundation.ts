@@ -42,7 +42,7 @@ export function registerFoundationCommands(program: Command): void {
     )
     .option(
       "--print-hook <hook>",
-      "Print a snippet that delegates an existing hook (pre-commit, post-checkout, post-merge, post-rewrite, or all) to kibi, and write nothing",
+      "Print a snippet that delegates an existing hook (pre-commit, post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push, or all) to kibi, and write nothing",
     )
     .option(
       "--format <format>",
@@ -103,6 +103,19 @@ export function registerFoundationCommands(program: Command): void {
           await (
             await import("./commands/hooks-install.js")
           ).hooksInstallCommand(options),
+      ),
+    );
+  hooks
+    .command("guard <hook> [args...]")
+    .description(
+      "Run by the pre-merge-commit and pre-push hooks: refuse a merge commit on, or a push to, the default branch while an assumption is open",
+    )
+    .action(
+      withExitCode(
+        async (hook: string, args: string[]) =>
+          await (
+            await import("./commands/assumption-guard.js")
+          ).assumptionGuardCommand(hook, args),
       ),
     );
 

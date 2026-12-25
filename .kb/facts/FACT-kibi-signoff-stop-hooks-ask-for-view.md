@@ -7,8 +7,8 @@ property_key: signoff_view_asks_per_session
 operator: eq
 value_type: int
 value_int: 1
-claim_key: CLAIM-65ED97AB98F70C91
-claim_text: The Kibi Claude Code, Codex, Cursor and ZCode stop hooks must ask once for the signoff view when a session wrote a requirement after the last kibi signoff run
+claim_key: CLAIM-17CC4173DE9A8151
+claim_text: While no assumption is open, the Kibi Claude Code, Codex, Cursor and ZCode stop hooks must ask once for the signoff view when a session wrote a requirement after the last kibi signoff run
 text_ref: REQ-kibi-signoff-host-rendering-and-ask
 tags:
   - strict-modeling

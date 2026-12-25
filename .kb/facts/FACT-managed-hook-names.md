@@ -1,10 +1,10 @@
 ---
-title: A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite or pre-commit
+title: A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit or pre-push
 status: active
 fact_kind: property_value
 subject_key: kibi.git_hooks.managed
-claim_key: CLAIM-3CDE819547F73291
-claim_text: A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite or pre-commit
+claim_key: CLAIM-4F9B9F095F103D8B
+claim_text: A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit or pre-push
 text_ref: REQ-git-hook-managed-names
 property_key: managed_hooks
 operator: eq
@@ -14,6 +14,8 @@ value_set:
   - post-merge
   - post-rewrite
   - pre-commit
+  - pre-merge-commit
+  - pre-push
 origin:
   kind: agent
   recorded_at: '2026-10-28T22:40:18.337Z'
