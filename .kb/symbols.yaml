@@ -71862,6 +71862,8 @@ symbols:
       recorded_at: 2026-12-25T08:01:19.578Z
     relationships:
       - type: covered_by
+        target: TEST-agent-plugin-mcp-project-server
+      - type: covered_by
         target: TEST-cursor-agent-plugin-v1
       - type: implements
         target: REQ-agent-plugin-mcp-project-server
@@ -71876,6 +71878,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-25T08:01:22.330Z
     relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-mcp-project-server
       - type: covered_by
         target: TEST-cursor-agent-plugin-v1
       - type: implements

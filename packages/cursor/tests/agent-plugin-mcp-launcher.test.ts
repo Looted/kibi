@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { buildAgentPluginMcpJson } from "../scripts/build-agent-plugin";
 import { runIfEntrypoint } from "../src/agent-plugin-mcp-launcher";
 
 const packageRoot = path.resolve(
@@ -267,15 +268,23 @@ test("the launcher it loads is the copy beside the script", async () => {
   }
 });
 
-/** Start the committed artifact as a client does: in its own folder. */
+const mcpJson = buildAgentPluginMcpJson() as {
+  mcpServers: { kibi: { command: string; args: string[] } };
+};
+
+/**
+ * Start the committed artifact as a client does: the generated mcp.json's
+ * command, in the plugin's own folder.
+ */
 function initialize(
   env: Record<string, string>,
 ): Promise<Record<string, unknown>> {
   const plugin = directory();
   cpSync(path.join(packageRoot, "agent-plugin"), plugin, { recursive: true });
+  const { command, args } = mcpJson.mcpServers.kibi;
   const child = spawn(
-    Bun.which("node") ?? "node",
-    [path.join(plugin, "bin", "mcp-launcher.mjs")],
+    Bun.which(command) ?? command,
+    args.map((arg) => arg.replace("${PLUGIN_ROOT}", plugin)),
     {
       cwd: plugin,
       env: {
@@ -302,6 +311,14 @@ function initialize(
 }
 
 describe("the built launcher, started in the plugin folder", () => {
+  test("is what the committed mcp.json starts", () => {
+    expect(
+      JSON.parse(
+        readFileSync(path.join(packageRoot, "agent-plugin/mcp.json"), "utf8"),
+      ),
+    ).toEqual(mcpJson);
+  });
+
   test("starts the project's own @getkibi/mcp", async () => {
     const project = projectWithServer();
     expect(await initialize({ PWD: project })).toEqual({

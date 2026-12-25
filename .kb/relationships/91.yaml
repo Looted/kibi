@@ -545,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e57559100b8
+  - type: covered_by
+    from: SYM-build-agent-plugin-build-agent-plugin-mcp-json
+    to: TEST-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T10:37:34.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b69ea0491ad8
