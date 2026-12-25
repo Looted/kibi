@@ -25,6 +25,7 @@ logic_claims:
   - CLAIM-61F9773185C6E043
 id: REQ-record-warns-code-predating-record
 type: req
+required_evidence: tested
 ---
 A kb_record or requirement kb_upsert result must warn when a related current firm requirement's implementing code got its current behaviour in a commit older than that record, naming the requirement, the commit and its subject, and saying that the no-conflict outcome compares records and not code.
 

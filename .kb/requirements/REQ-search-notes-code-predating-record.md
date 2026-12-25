@@ -35,6 +35,7 @@ logic_claims:
   - CLAIM-CFAC3D154D2FE5CF
 id: REQ-search-notes-code-predating-record
 type: req
+required_evidence: tested
 ---
 kb_search and kb_query must attach to a current firm requirement a note naming the commit and subject when the code implementing it got its current behaviour in a commit older than the record; the note does not put the requirement in doubt.
 

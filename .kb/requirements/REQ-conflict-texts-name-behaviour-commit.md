@@ -25,6 +25,7 @@ logic_claims:
   - CLAIM-7EB19CDCFC9E70AB
 id: REQ-conflict-texts-name-behaviour-commit
 type: req
+required_evidence: tested
 ---
 Every text in which Kibi reports a conflict between a firm requirement and the code must name the commit that introduced the code's current behaviour and that commit's subject.
 
