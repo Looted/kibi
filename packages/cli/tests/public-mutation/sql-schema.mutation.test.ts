@@ -100,8 +100,33 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   ],
   [
     "fk self",
-    "create table t(parent int references t, id int primary key); create table u(p int, foreign key (p) references u, id int, primary key(id))",
-    "t(id! parent) u(id! p) | t.parent->t.id | u.p->u.id",
+    "create table t(parent int references t, id int primary key)",
+    "a foreign key of t references t without naming columns, which PostgreSQL reads as its primary key and MariaDB as its parent",
+  ],
+  [
+    "fk self, key declared later",
+    "create table u(p int, foreign key (p) references u, id int, primary key(id))",
+    "a foreign key of u references u without naming columns, which PostgreSQL reads as its primary key and MariaDB as its p",
+  ],
+  [
+    "fk same name, not the key",
+    "create table p(id int primary key, k int unique); create table c(k int references p)",
+    "a foreign key of c references p without naming columns, which PostgreSQL reads as its primary key and MariaDB as its k",
+  ],
+  [
+    "fk same names, key order swapped",
+    "create table p(a int, b int, primary key(b, a)); create table c(a int, b int, foreign key (a, b) references p)",
+    "a foreign key of c references p without naming columns, which PostgreSQL reads as its primary key and MariaDB as its a, b",
+  ],
+  [
+    "fk same name as the key",
+    "create table p(id int primary key); create table c(id int references p)",
+    "c(id) p(id!) | c.id->p.id",
+  ],
+  [
+    "fk only one name shared",
+    "create table p(a int, b int, primary key(a, b)); create table c(a int, z int, foreign key (a, z) references p)",
+    "c(a z) p(a! b!) | c.a,z->p.a,b",
   ],
   [
     "fk no pk",
@@ -2654,5 +2679,135 @@ describe("the two readings of a backslash and a #", () => {
     expect(
       tables([["1.sql", "create table a(x int /*! , y int */)"]]),
     ).toContain("Kibi cannot tell what a backslash");
+  });
+});
+
+describe("Flyway's repeatable migrations", () => {
+  const columns = (files: [string, string][]) => {
+    const read = replayMigrations(files);
+    return Array.isArray(read)
+      ? read.map((table) => `${table.name}(${[...table.columns.keys()]})`)
+      : read;
+  };
+  const differs = (files: string) =>
+    `${files}: Flyway runs repeatable migrations after every versioned one, while Kibi replays files in path order, and the two orders give different schemas`;
+  const recreate = (body: string) =>
+    `drop table if exists a; create table a(${body})`;
+
+  test("are read normally when both orders agree", () => {
+    expect(
+      columns([
+        ["R__views.sql", "create or replace view v as select x from a"],
+        ["V1__init.sql", "create table a(x int)"],
+      ]),
+    ).toEqual(["a(x)"]);
+  });
+
+  test("refuse a table one recreates, which path order would lose", () => {
+    expect(
+      columns([
+        ["db/R__rebuild.sql", recreate("x int, y int not null")],
+        ["db/V1__init.sql", recreate("x int")],
+        ["db/V2__more.sql", "select 1"],
+      ]),
+    ).toBe(differs("db/R__rebuild.sql and db/V1__init.sql"));
+  });
+
+  test("refuse when only path order fails, naming the reason", () => {
+    expect(
+      columns([
+        ["R__rebuild.sql", recreate("x int")],
+        ["V1__init.sql", "create table a(x int)"],
+      ]),
+    ).toStartWith(
+      `${differs("R__rebuild.sql and V1__init.sql")} (V1__init.sql: `,
+    );
+  });
+
+  test("refuse when only Flyway's order fails", () => {
+    expect(
+      columns([
+        ["R__col.sql", "alter table if exists a add y int"],
+        ["V1__init.sql", "create table a(x int)"],
+        ["V2__col.sql", "alter table a add y int"],
+      ]),
+    ).toStartWith(`${differs("R__col.sql and V1__init.sql")} (R__col.sql: `);
+  });
+
+  test("run in the order of their descriptions", () => {
+    for (const [first, second] of [
+      ["a/R__z.sql", "b/R__a.sql"],
+      // An underscore is a space to Flyway, which sorts before a digit.
+      ["c/R__a1.sql", "c/R__a_b.sql"],
+    ] as const)
+      expect(
+        columns([
+          ["1/V1__init.sql", "create table a(x int)"],
+          [first, "alter table if exists a add q int"],
+          [second, recreate("p int")],
+        ]),
+      ).toBe(differs(`${first} and 1/V1__init.sql`));
+  });
+
+  test.each([
+    ["lowercase names, which Flyway does not take", "r__col.sql", "v1__a.sql"],
+    ["no versioned file", "R__col.sql", "b.sql"],
+    ["a name that only holds R__", "XR__col.sql", "V1__a.sql"],
+    ["a suffix that is not .sql", "R__col.sql.bak", "V1__a.sql"],
+    ["a prefix before the V", "R__col.sql", "XV1__a.sql"],
+    ["a versioned suffix that is not .sql", "R__col.sql", "V1__a.sql.bak"],
+  ])("keep path order with %s", (_name, first, second) => {
+    expect(
+      columns([
+        [first, "alter table if exists a add y int"],
+        [second, "create table a(x int)"],
+      ]),
+    ).toEqual(["a(x)"]);
+  });
+
+  test("take a version of more than one digit", () => {
+    expect(
+      columns([
+        ["R__col.sql", "alter table if exists a add y int"],
+        ["V12__a.sql", "create table a(x int)"],
+      ]),
+    ).toBe(differs("R__col.sql and V12__a.sql"));
+  });
+
+  test("keep path order without a versioned file", () => {
+    expect(
+      columns([
+        ["a/R__z.sql", "create table a(x int)"],
+        ["b/R__a.sql", recreate("y int")],
+      ]),
+    ).toEqual(["a(y)"]);
+  });
+
+  test("keep path order between equal descriptions", () => {
+    expect(
+      columns([
+        ["V1__init.sql", "create table b(x int)"],
+        ["a/R__x.sql", recreate("p int")],
+        ["b/R__x.sql", recreate("q int")],
+      ]),
+    ).toEqual(["b(x)", "a(q)"]);
+  });
+
+  test("keep a refusal both orders give", () => {
+    expect(
+      columns([
+        ["R__bad.sql", "frobnicate"],
+        ["V1__init.sql", "create table a(x int)"],
+      ]),
+    ).toBe("R__bad.sql: Kibi cannot read this statement (frobnicate)");
+  });
+
+  test("keep each file's own reading in either order", () => {
+    expect(
+      columns([
+        ["R__note.sql", "select `x` from a # , `y`\n"],
+        ["V1__init.sql", "create table a(x int)"],
+      ]),
+    ).toEqual(["a(x)"]);
   });
 });

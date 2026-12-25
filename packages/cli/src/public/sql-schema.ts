@@ -1395,6 +1395,16 @@ class SqlReplay {
           `a foreign key of ${table.name} references ${target.name} without naming columns, and Kibi read no primary key of it`,
         );
       targetColumns = referenced.primaryKey;
+      // MariaDB points it at the columns named like its own instead, where the
+      // target has them.
+      const named = columns.map((column) => column.identity);
+      if (
+        named.every((identity) => referenced.columns.has(identity)) &&
+        named.join() !== targetColumns.join()
+      )
+        refuse(
+          `a foreign key of ${table.name} references ${target.name} without naming columns, which PostgreSQL reads as its primary key and MariaDB as its ${columns.map((column) => column.name).join(", ")}`,
+        );
     } else if (referenced)
       for (const column of reference.columns as SqlName[])
         this.column(referenced, column);
@@ -2492,17 +2502,56 @@ function numberedBefore(first: string, second: string): boolean {
 
 type Migration = readonly [file: string, text: string];
 
+// Flyway's names, matched as it matches them: case counts.
+const VERSIONED = /^V[^/]*__[^/]*\.sql$/;
+const REPEATABLE = /^R__[^/]*\.sql$/;
+
+function fileName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+// The order Flyway runs a directory that holds both kinds: every repeatable
+// after everything else, by description. Null when it is the order given.
+function flywayOrder(
+  migrations: readonly Migration[],
+): { order: Migration[]; files: string } | null {
+  const repeatable = (migration: Migration) =>
+    REPEATABLE.test(fileName(migration[0]));
+  const versioned = (migration: Migration) =>
+    VERSIONED.test(fileName(migration[0]));
+  const first = migrations.findIndex(repeatable);
+  if (!migrations.some(versioned)) return null;
+  const description = ([file]: Migration) =>
+    fileName(file).replaceAll("_", " ");
+  const order = [
+    ...migrations.filter((migration) => !repeatable(migration)),
+    ...migrations
+      .filter(repeatable)
+      .sort((one, other) => (description(one) < description(other) ? -1 : 1)),
+  ];
+  // rationale: replaying an unchanged order again gives the same schema.
+  // Stryker disable next-line ArrowFunction,ConditionalExpression: equivalent mutant.
+  if (order.every((migration, at) => migration === migrations[at])) return null;
+  // A versioned file the first repeatable ran before, if there is one.
+  const later = (migrations.slice(first).find(versioned) ??
+    migrations.findLast(versioned)) as Migration;
+  return {
+    order,
+    files: `${(migrations[first] as Migration)[0]} and ${later[0]}`,
+  };
+}
+
 // One replay under one way of reading the text.
 function replay(
   migrations: readonly Migration[],
   reading: Reading,
-  mysql: readonly boolean[],
+  mysql: ReadonlySet<string>,
 ): SchemaTable[] | string | null {
   const state = new SqlReplay(reading);
-  for (const [index, [file, text]] of migrations.entries()) {
+  for (const [file, text] of migrations) {
     try {
       state.startFile();
-      const as = { ...reading, mysql: reading.mysql || mysql[index] === true };
+      const as = { ...reading, mysql: reading.mysql || mysql.has(file) };
       for (const statement of sqlStatements(text, as, true))
         try {
           state.apply(statement);
@@ -2568,11 +2617,29 @@ export function replayMigrations(
   // rationale: a reading that changes no byte gives the same schema.
   // Stryker disable next-line ArrayDeclaration,BooleanLiteral: equivalent mutant (see above).
   const escapes = backslashed ? [false, true] : [false];
-  const reads = escapes.flatMap((escaping) =>
-    marked.map((asMysql) =>
-      replay(migrations, { escapes: escaping, mysql: asMysql }, mysql),
-    ),
+  const theirs = new Set(
+    migrations.filter((_, index) => mysql[index]).map(([file]) => file),
   );
+  const under = (order: readonly Migration[]) =>
+    escapes.flatMap((escaping) =>
+      marked.map((asMysql) =>
+        replay(order, { escapes: escaping, mysql: asMysql }, theirs),
+      ),
+    );
+  const reads = under(migrations);
+  const flyway = flywayOrder(migrations);
+  if (flyway) {
+    const after = under(flyway.order);
+    const differs = reads.findIndex(
+      (read, at) => shape(read) !== shape(after[at] as SchemaTable[]),
+    );
+    if (differs !== -1) {
+      const failed = [reads[differs], after[differs]].find(
+        (read) => typeof read === "string",
+      );
+      return `${flyway.files}: Flyway runs repeatable migrations after every versioned one, while Kibi replays files in path order, and the two orders give different schemas${failed ? ` (${failed})` : ""}`;
+    }
+  }
   const [first] = reads;
   if (reads.every((read) => shape(read) === shape(first as SchemaTable[])))
     return first as SchemaTable[] | string | null;

@@ -690,7 +690,9 @@ Details that decide what a reader sees:
   compared as strings, and the result is the schema the database would end
   with, or a refusal. Names whose version numbers give another order (Flyway's
   `V2__a.sql` and `V10__b.sql`, or `9_a.sql` and `10_b.sql`) are refused,
-  naming both files; pad the numbers. No statement and no word of an applied
+  naming both files; pad the numbers. Flyway runs every `R__*.sql` file after the
+  `V*__*.sql` ones, so where both kinds are matched the files are replayed in
+  both orders, and the read fails if the schemas differ. No statement and no word of an applied
   statement is skipped by default: in a column definition, a table
   constraint, the options after `CREATE TABLE (...)` and an `ALTER TABLE`
   action, each word must be part of the grammar or on a list of options that
@@ -701,7 +703,9 @@ Details that decide what a reader sees:
   table statements (one, when it ends in `EXCEPTION WHEN duplicate_object |
   duplicate_table | duplicate_column THEN null`). `PRIMARY KEY`, `serial`, identity and `AUTO_INCREMENT`
   columns are `NOT NULL`, a foreign key without a column list points at the
-  referenced primary key, and `CREATE TABLE IF NOT EXISTS` on an existing
+  referenced primary key (MariaDB points it at the columns named like its own,
+  so the read fails when the referenced table has those and they are not its
+  primary key), and `CREATE TABLE IF NOT EXISTS` on an existing
   table changes nothing. SQLite lets a `PRIMARY KEY` that is not `INTEGER`
   hold NULL; the syntax does not say which database runs a file, so Kibi reads
   every primary key as `NOT NULL`. Statements that cannot change a table,

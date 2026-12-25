@@ -23,10 +23,10 @@ const PROSE = "Every table must have id and key.";
 const TEST = "TEST-tables";
 
 /** A migration Kibi reads exactly, holding each case the changeset names. */
-const MIGRATION = `CREATE TABLE settings (id serial, key text NOT NULL, trigger int, begin int, note text DEFAULT '--' CHECK (note IS NOT NULL));
+const MIGRATION = `CREATE TABLE settings (id serial PRIMARY KEY, key text NOT NULL, trigger int, begin int, note text DEFAULT '--' CHECK (note IS NOT NULL));
 CREATE TEMP TABLE scratch (x int);
 CREATE TABLE IF NOT EXISTS settings (id int);
-CREATE TABLE flags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, key text NOT NULL, setting int, owner int REFERENCES flags);
+CREATE TABLE flags (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, key text NOT NULL, setting int, owner int REFERENCES settings);
 GO
 ALTER TABLE IF EXISTS never_created ADD COLUMN x int;
 DO $$ BEGIN
@@ -209,7 +209,7 @@ describe("source proofs over SQL migrations", () => {
       receipt: expect.stringContaining("evidence_level: proved"),
     });
     expect(receipt).toContain("flags.setting->settings.id");
-    expect(receipt).toContain("flags.owner->flags.id");
+    expect(receipt).toContain("flags.owner->settings.id");
     expect(receipt).toContain("binding: derived");
     expect(receipt.match(/- name: key\n/g)).toHaveLength(3);
     expect(receipt).toContain("- name: content\n");
@@ -242,6 +242,20 @@ describe("source proofs over SQL migrations", () => {
     const { receipt, output } = prove(ws);
     expect(`${receipt}${output}`).toContain(
       "10_late.sql and migrations/9_early.sql",
+    );
+    // Flyway would run the repeatable after the versioned file.
+    ws.git("rm", "-qf", "migrations/10_late.sql", "migrations/9_early.sql");
+    ws.write(
+      "migrations/R__rebuild.sql",
+      "DROP TABLE IF EXISTS flags CASCADE; CREATE TABLE flags (id int);\n",
+    );
+    ws.write("migrations/V1__more.sql", "ALTER TABLE flags ADD extra int;\n");
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "repeatable");
+    ws.sync();
+    const repeated = prove(ws);
+    expect(`${repeated.receipt}${repeated.output}`).toContain(
+      "R__rebuild.sql and migrations/V1__more.sql: Flyway runs repeatable",
     );
   }, 600_000);
 
