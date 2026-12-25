@@ -1301,9 +1301,14 @@ const ZIG_WRAPPERS = new Set([
 
 const zigLabel = (node: Node | undefined) => node?.text.replace(/[:\s]/g, "");
 
-/** The node that takes the value of `node`: a `break` gives it to its block. */
-function zigHolder(node: Node): Node | null {
+/**
+ * The node that takes the value of `node`, and whether what it takes is an
+ * instance of `node` and not `node` itself. A `break` gives a value to its
+ * block.
+ */
+function zigHolder(node: Node): { holder: Node | null; instance: boolean } {
   let holder = node.parent;
+  let instance = false;
   while (holder !== null) {
     if (holder.type === "break_expression") {
       const label = zigLabel(childrenOfType(holder, "break_label")[0]);
@@ -1318,11 +1323,18 @@ function zigHolder(node: Node): Node | null {
     } else if (
       ZIG_WRAPPERS.has(holder.type) ||
       (holder.type === "binary_expression" && hasToken(holder, "orelse"))
-    )
+    ) {
+      instance ||= holder.type === "struct_initializer";
       holder = holder.parent;
-    else break;
+    } else break;
   }
-  return holder;
+  return { holder, instance };
+}
+
+/** A tuple field has no name: its type stands where a name would. */
+function zigFieldName(field: Node): string | undefined {
+  const name = field.childForFieldName("name");
+  return name?.type === "identifier" ? name.text : undefined;
 }
 
 /**
@@ -1348,12 +1360,14 @@ function zigScopes(node: Node): string[] | undefined {
       current = current.parent;
       continue;
     }
-    const holder = zigHolder(current);
+    const { holder, instance } = zigHolder(current);
     if (holder?.type === "using_namespace_declaration") {
       current = holder.parent;
       continue;
     }
     if (holder?.type === "return_expression") {
+      // A function that returns an instance declares no members by that.
+      if (instance) return undefined;
       const returned = [...ancestorsOf(holder)]
         .reverse()
         .find((item) => item.type === "function_declaration");
@@ -1367,7 +1381,7 @@ function zigScopes(node: Node): string[] | undefined {
       holder?.type === "variable_declaration"
         ? childrenOfType(holder, "identifier")[0]?.text
         : holder?.type === "container_field"
-          ? holder.childForFieldName("name")?.text
+          ? zigFieldName(holder)
           : undefined;
     if (holder === null || name === undefined) return undefined;
     scopes.unshift(name);
@@ -1569,6 +1583,8 @@ interface PowershellArgument {
 const POWERSHELL_SWITCHES = [
   ...["force", "passthru", "confirm", "whatif", "recurse", "nonewline"],
   ...["asbytestream", "verbose", "debug", "container", "noclobber", "append"],
+  // The short aliases of -WhatIf, -Confirm, -Verbose and -Debug.
+  ...["wi", "cf", "vb", "db"],
 ];
 
 function powershellArguments(node: Node): PowershellArgument[] {
@@ -1601,7 +1617,7 @@ function powershellArguments(node: Node): PowershellArgument[] {
 }
 
 /** An argument that is a path on the function drive, not text about one. */
-const FUNCTION_PATH = /(^|[\s("',])function:(?!\s)/i;
+const FUNCTION_PATH = /(^|[\s("',])function:/i;
 
 /** A declaration where a statement can start, not a word within one. */
 const DECLARING_TEXT = /(^|[;{}\n])\s*(function|filter|class|enum)\s+\S/i;
@@ -1638,7 +1654,21 @@ const POWERSHELL_DECLARING: readonly [
     new Set(["invoke-expression", "iex"]),
     (given) =>
       DECLARING_TEXT.test(
-        powershellArgument(given, ["command"], 0).replace(/^[(\s]*@?["']?/, ""),
+        powershellArgument(given, ["command"], 0)
+          .replace(/^[(\s$@]*["']?/, "")
+          // An escaped line break in a string starts a statement.
+          .replace(/`[nr]/g, "\n"),
+      ),
+  ],
+  [
+    // New-Item may name what it makes apart from its path.
+    new Set(["new-item", "ni"]),
+    (given) =>
+      given.some(
+        ({ parameter, text }) =>
+          parameter !== undefined &&
+          "name".startsWith(parameter) &&
+          FUNCTION_PATH.test(text),
       ),
   ],
   [

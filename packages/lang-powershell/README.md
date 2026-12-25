@@ -10,7 +10,7 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-powershell
 
 | File | Extensions | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| `tree-sitter-powershell.wasm` | `.ps1`, `.psm1` | 1118946 | `f12e94354b3dd33e8555adc33b77b9fe239a351734e2754efae1c453a163d285` |
+| `tree-sitter-powershell.wasm` | `.ps1`, `.psm1` | 1130381 | `8065769a66ed837051dca7410409f9367079133d4c43d474b1899190c8537250` |
 
 The grammar is [`tree-sitter-powershell`](https://registry.npmjs.org/tree-sitter-powershell/-/tree-sitter-powershell-0.26.6.tgz) 0.26.6, under the MIT license in `LICENSE`. It was published from [65ea6919e816](https://github.com/airbus-cert/tree-sitter-powershell/commit/65ea6919e816a7ac142acec7ee72757f89db8439), with one patch. Release 0.26.6 refuses some valid PowerShell, so `tree-sitter-powershell-0.26.6-valid-code.patch` (in this package) changes `grammar.js` and `src/scanner.c`:
 
@@ -19,12 +19,16 @@ The grammar is [`tree-sitter-powershell`](https://registry.npmjs.org/tree-sitter
 - an `enum` may carry attributes;
 - a script block may be empty, and may follow a member name without parentheses;
 - `-band`, `-bor` and `-bxor` join expressions in the places `-and` and `-or` do;
-- a script's own `dynamicparam`, `begin`, `process`, `end` and `clean` blocks are named blocks, not commands, when a `{` follows the word;
+- a script's own `dynamicparam`, `begin`, `process`, `end` and `clean` blocks are named blocks, not commands, when a `{` follows the word, with comments between them or not, and `clean` is also a named block inside a function;
 - the body of a function may follow `param(...)` on the same line;
 - a command may start with `begin-`, `process-`, `end-` and the like inside a function;
 - a class or an enum may name a base type with its namespace and type arguments, and a constructor may call `base(...)`;
 - `configuration Name {` declares a named command;
-- an empty or comment-only file is a script.
+- an empty or comment-only file is a script;
+- `using` lines stand before a script's param block and are not commands;
+- `<#` inside a string starts no comment;
+- a `switch` on one line may have several clauses, and a quoted pattern such as `"^(x)$"` is read whole;
+- a class may carry attributes.
 
 The query `@getkibi/plugin-treesitter` uses for PowerShell is recorded in its `catalog.json`: kibi-authored declaration query; upstream package ships no tags.scm.
 

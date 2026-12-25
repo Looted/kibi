@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 35223,
-      "sha256": "5afc1f13010ad98db22621afa5bdb0b05c7ab7a80c494ec5bb53b297685d3093"
+      "bytes": 35321,
+      "sha256": "7e27b0ccfdde809df6ed080d17f15ac4dad9e58955e9f27f3970fa372ac0ecdd"
     },
     {
       "path": "SBOM.spdx.json",
@@ -31,8 +31,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 5966,
-      "sha256": "4706cb09402bbe993a1f2b86a13e47c972654b9607ae05b69427c4bcd80dc9f5"
+      "bytes": 6116,
+      "sha256": "fd48c93e7dd91a9634c12c84b32066f9bcfbb3c4863a264c5d5439a487080c58"
     },
     {
       "path": "assets/queries/bash.scm",
@@ -167,7 +167,7 @@
     {
       "path": "catalog.json",
       "bytes": 31840,
-      "sha256": "adfbb646c0304f92685827aea1ff2cdcddc76ddf75705521ec8927102fe012f9"
+      "sha256": "af274a4b8b757a6c8fac9e505e2754733b5f77e3d68935539b08a1be9d59513e"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -206,8 +206,8 @@
     },
     {
       "path": "dist/declarations.js",
-      "bytes": 57792,
-      "sha256": "78b413076d7cd50e2575e46546079a4bdf11ae77f8afdbf9eae9e274cc875ee4"
+      "bytes": 58842,
+      "sha256": "6f95640e64b64b403a4d944dbe36281e207e9df4817c7f16b4864e6c10f62654"
     },
     {
       "path": "dist/extractor.d.ts",

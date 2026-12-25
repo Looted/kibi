@@ -1871,3 +1871,101 @@ describe("PowerShell script blocks, classes and drive paths", () => {
     );
   });
 });
+
+describe("PowerShell using lines, strings and switch clauses", () => {
+  async function reads(content: string, expected: string[]) {
+    const result = await analyze("a.ps1", content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("reads a script's param and named blocks after using lines", async () => {
+    await reads(
+      "using namespace System.IO\nparam([string]$a)\nbegin {\n  function h {}\n}\n",
+      ["function h"],
+    );
+    await reads("using module Foo\nbegin {\n  function h {}\n}\n", [
+      "function h",
+    ]);
+    await reads(
+      "using namespace System.IO;\nusing assembly x.dll\n[CmdletBinding()]\nparam()\nfunction f {}\n",
+      ["function f"],
+    );
+    await reads(
+      'using module @{\n  ModuleName = "a;b" # }\n  ModuleVersion = "1.0"\n}; using assembly \'x y.dll\' <# c #>\nparam()\nfunction g {}\n',
+      ["function g"],
+    );
+  });
+
+  it("reads no comment inside a string", async () => {
+    await reads(
+      '$open = "<#"\nfunction hidden {}\n$close = "#>"\nfunction b {}\n',
+      ["function hidden", "function b"],
+    );
+    await reads(
+      '$x = "a <# b"\nfunction c {}\n<# doc #>\n$y = @"\n<# not a comment\n"@\nfunction d {}\n$z = "$x <#"\nfunction e {}\n$w = "$("<#") #>"\n',
+      ["function c", "function d", "function e"],
+    );
+    await reads(
+      '$v = @"\ntext\n$("<#")\n$x\n"@\nfunction g {}\n$close = "#>"\n',
+      ["function g"],
+    );
+  });
+
+  it("reads a block whose brace follows a comment, and clean in a function", async () => {
+    await reads("begin # setup\n{\n  function g {}\n}\n", ["function g"]);
+    await reads("process <# each #>\n{\n  class P {}\n}\n", ["class P"]);
+    await reads("function f { clean { function local {} } }\n", ["function f"]);
+  });
+
+  it("reads quoted switch patterns, one-line clauses and class attributes", async () => {
+    await reads(
+      'function a {\n  switch -regex ($l) {\n    "^(x)$" { 1 }\n    "a b" { 2 }\n  }\n}\n',
+      ["function a"],
+    );
+    await reads("function b { switch ($x) { 1 { 2 } default { 3 } } }\n", [
+      "function b",
+    ]);
+    await reads("[DscResource()]\nclass Res {}\n", ["class Res"]);
+  });
+
+  it("reports every run-time name written to the function drive", async () => {
+    for (const command of [
+      'New-Item -Name "function:$n" -Value $sb',
+      "Set-Item -wi function:$n $sb",
+      "Set-Item -cf function:$n $sb",
+      'Invoke-Expression $("function $n { }")',
+      "New-Item -Path (Join-Path function: $n) -Value $sb",
+      'iex "`nfunction $n { }"',
+    ]) {
+      const result = await analyze("a.ps1", `${command}\n`);
+      assert.deepEqual(
+        findings(result),
+        ["POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@1"],
+        command,
+      );
+    }
+  });
+});
+
+describe("Zig values that are not types", () => {
+  async function declares(content: string, expected: string[]) {
+    const result = await analyze("a.zig", content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("keeps the methods of a returned instance local", async () => {
+    await declares(
+      "pub fn init() Iface {\n    return struct { pub fn run() void {} }{};\n}\npub fn mk() !Foo {\n    return foo() catch struct { fn c() void {} }{};\n}\npub fn T() type {\n    return maybe orelse struct { pub fn t() void {} };\n}\n",
+      ["function init", "function mk", "function T", "method T.t"],
+    );
+  });
+
+  it("names nothing after a tuple field, which has no name", async () => {
+    await declares(
+      "const S = struct {\n    tuple: struct { struct { fn anon() void {} }, u8 },\n};\n",
+      ["class S"],
+    );
+  });
+});
