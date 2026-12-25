@@ -40,8 +40,8 @@ The bundled launcher finds the workspace in this order:
 
 1. `KIBI_WORKSPACE`, `KIBI_PROJECT_ROOT` or `KIBI_ROOT`, when set, names it.
 2. A working directory outside the plugin's folder is the client's own and is used as it is, whether or not it is a Kibi workspace. Variables a host left in the environment do not outrank it.
-3. Only a server started inside the plugin's folder reads the folders hosts name (`CLAUDE_PROJECT_DIR`, `COPILOT_SESSION_CWD`, `ANTIGRAVITY_WORKSPACE`, `PLUGIN_WORKSPACE`, `WORKSPACE_FOLDER_PATHS`), or the shell's `PWD` when none is named. It takes one only when they lead to a single Kibi workspace.
-4. When none of these gives a Kibi workspace, the launcher asks the client for its MCP roots; a client without them gets a server that runs each call in the workspace its `workspaceRoot` names.
+3. Only a server started inside the plugin's folder reads the folders hosts name (`CLAUDE_PROJECT_DIR`, `COPILOT_SESSION_CWD`, `ANTIGRAVITY_WORKSPACE`, `PLUGIN_WORKSPACE`, `WORKSPACE_FOLDER_PATHS`), or the shell's `PWD` when none is named. Each variable stands for the project of the first Kibi folder in its list, else of its first folder. It takes a project only when every such variable names the same one and it is a Kibi workspace; a host naming a project without Kibi is not overruled by another.
+4. Otherwise, inside the plugin's folder, or from a working directory without a Kibi workspace, the launcher asks the client for its MCP roots; a client without them gets a server that runs each call in the workspace its `workspaceRoot` names. From the plugin's folder it never looks for a Kibi project around that folder.
 
 It never guesses between two projects, so reads and writes do not reach another project's knowledge base.
 

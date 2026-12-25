@@ -15170,12 +15170,12 @@ function parseAgentPluginEvent(raw) {
     profile: ofKibi(parseToolProfile(input.tool_profile), text(input.tool_name))
   };
 }
+var KIBI_TOOL_NAME = /^(?:MCP:|kibi(?:-[a-z0-9-]+)?(?:-|_{1,3})|mcp__(?:plugin_[a-z0-9-]+_)?kibi(?:-[a-z0-9-]+)?__|mcp_kibi(?:-[a-z0-9-]+)?\.)kb_[a-z_]+$/i;
 function ofKibi(profile, toolName) {
   if (profile?.name !== "mcp")
     return profile;
   const name = String(toolName);
-  const fromKibi = isKibiMcpToolName(name) || /kibi[a-z0-9_-]*[-_]kb_[a-z_]+$/i.test(name);
-  return fromKibi && name.endsWith(profile.operation) ? profile : undefined;
+  return KIBI_TOOL_NAME.test(name) && name.endsWith(profile.operation) ? profile : undefined;
 }
 function agentPluginStateDir(workspaceRoot, env) {
   const base = env.PLUGIN_DATA?.trim() || defaultStateBaseDir();

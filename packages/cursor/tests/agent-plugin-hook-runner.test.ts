@@ -820,17 +820,31 @@ describe("portable events", () => {
 
   test.each([
     "kibi-kb_upsert",
-    "mcp__kibi__kb_upsert",
-    "mcp__plugin_kibi-claude_kibi__kb_upsert",
+    "Kibi-dev-2-kb_upsert",
     "kibi_kb_upsert",
-    "kibiproj-kb_upsert",
+    "kibi__kb_upsert",
+    "kibi___kb_upsert",
+    "mcp__kibi__kb_upsert",
+    "mcp__kibi-dev__kb_upsert",
+    "mcp__plugin_kibi-claude_kibi__kb_upsert",
+    "mcp__plugin_acme2_kibi-dev__kb_upsert",
+    "mcp_kibi.kb_upsert",
+    "mcp_kibi-dev.kb_upsert",
+    "MCP:kb_upsert",
   ])("takes %s for a Kibi call", (toolName) => {
     expect(mcpEvent(toolName)?.profile?.name).toBe("mcp");
   });
 
   test.each([
     "other-kb_upsert",
+    "notkibi_kb_upsert",
+    "notkibi-kb_upsert",
+    "kibiproj-kb_upsert",
     "mcp__other__kb_upsert",
+    "mcp__notkibi__kb_upsert",
+    "xmcp__kibi__kb_upsert",
+    "mcp_notkibi.kb_upsert",
+    "other_MCP:kb_upsert",
     "kb_upsert",
     "kibi-kb_query",
     "kibi-kb_upsert.other-kb_upsert",

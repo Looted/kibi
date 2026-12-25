@@ -66,6 +66,9 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
+/** What a launch asks of the launcher when it looks at no directory. */
+const ROOTS = "the client's MCP roots";
+
 /** The directory a launch hands to the launcher, run as the plugin's script. */
 async function sessionDirectory(
   env: NodeJS.ProcessEnv,
@@ -85,6 +88,10 @@ async function sessionDirectory(
     await runIfEntrypoint(file, pathToFileURL(file).href, () => ({
       runLauncher: async (options: { cwd: string }) => {
         taken = options.cwd;
+        return 0;
+      },
+      serveDeferred: async () => {
+        taken = ROOTS;
         return 0;
       },
     }));
@@ -128,7 +135,33 @@ describe("the session directory", () => {
         plugin,
         plugin,
       ),
-    ).toBe(plugin);
+    ).toBe(ROOTS);
+  });
+
+  test("a host naming a project without Kibi is not overruled by another", async () => {
+    const plugin = directory();
+    for (const env of [
+      { CLAUDE_PROJECT_DIR: kibiProject(), COPILOT_SESSION_CWD: directory() },
+      { CLAUDE_PROJECT_DIR: directory(), COPILOT_SESSION_CWD: kibiProject() },
+    ]) {
+      expect(await sessionDirectory(env, plugin, plugin)).toBe(ROOTS);
+    }
+  });
+
+  test("a folder inside a project counts as that project", async () => {
+    const plugin = directory();
+    const project = directory({
+      ".kb/manifest.json": "{}",
+      "src/a.txt": "",
+    });
+    const inner = path.join(project, "src");
+    expect(
+      await sessionDirectory(
+        { CLAUDE_PROJECT_DIR: inner, COPILOT_SESSION_CWD: project },
+        plugin,
+        plugin,
+      ),
+    ).toBe(inner);
   });
 
   test("hosts naming the same workspace agree on it", async () => {
@@ -185,17 +218,18 @@ describe("the session directory", () => {
         plugin,
         plugin,
       ),
-    ).toBe(plugin);
+    ).toBe(ROOTS);
   });
 
   test("nothing is taken from inside the plugin or without a Kibi manifest", async () => {
     const plugin = directory({ "sub/.kb/manifest.json": "{}" });
     expect(
       await sessionDirectory({ PWD: path.join(plugin, "sub") }, plugin, plugin),
-    ).toBe(plugin);
+    ).toBe(ROOTS);
     expect(await sessionDirectory({ PWD: directory() }, plugin, plugin)).toBe(
-      plugin,
+      ROOTS,
     );
+    expect(await sessionDirectory({}, plugin, plugin)).toBe(ROOTS);
   });
 
   test("a blank Kibi workspace variable names none", async () => {
@@ -227,12 +261,11 @@ test("run as a script, it gives the launcher beside it the session directory", a
   const file = path.join(plugin, "bin", "mcp-launcher.mjs");
   const url = pathToFileURL(file).href;
   const calls: unknown[] = [];
-  const load = () => ({
-    runLauncher: async (options: unknown) => {
-      calls.push(options);
-      return 3;
-    },
-  });
+  const serve = async (options: unknown) => {
+    calls.push(options);
+    return 3;
+  };
+  const load = () => ({ runLauncher: serve, serveDeferred: serve });
   const before = process.exitCode;
   try {
     // Imported, or started as some other file, it launches nothing.
@@ -310,6 +343,44 @@ function initialize(
   });
 }
 
+/**
+ * Start a plugin folder's launcher as a client with MCP roots does, and give
+ * the first message it sends after the handshake.
+ */
+function rootsRequest(
+  plugin: string,
+  env: Record<string, string>,
+): Promise<Record<string, unknown>> {
+  const child = spawn(
+    Bun.which("node") ?? "node",
+    [path.join(plugin, "bin", "mcp-launcher.mjs")],
+    {
+      cwd: plugin,
+      env: { PATH: path.dirname(process.execPath), ...env },
+      stdio: ["pipe", "pipe", "inherit"],
+    },
+  );
+  const send = (message: Record<string, unknown>) =>
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  return new Promise((resolve, reject) => {
+    let out = "";
+    child.stdout.on("data", (chunk) => {
+      out += chunk;
+      const lines = out.split("\n");
+      if (lines.length < 3) return;
+      child.stdin.end();
+      resolve(JSON.parse(lines[1] as string));
+    });
+    child.on("error", reject);
+    send({
+      id: 1,
+      method: "initialize",
+      params: { capabilities: { roots: {} } },
+    });
+    send({ method: "notifications/initialized" });
+  });
+}
+
 describe("the built launcher, started in the plugin folder", () => {
   test("is what the committed mcp.json starts", () => {
     expect(
@@ -334,6 +405,24 @@ describe("the built launcher, started in the plugin folder", () => {
       name: "kibi-agent-plugin-launcher",
     });
   });
+
+  test.each(["no host names a folder", "a host names a project without Kibi"])(
+    "asks for MCP roots inside a Kibi project that holds the plugin when %s",
+    async (situation) => {
+      const project = projectWithServer();
+      const plugin = path.join(project, "node_modules/kibi-agent-plugin");
+      cpSync(path.join(packageRoot, "agent-plugin"), plugin, {
+        recursive: true,
+      });
+      const env: Record<string, string> =
+        situation === "no host names a folder"
+          ? {}
+          : { COPILOT_SESSION_CWD: directory() };
+      expect(await rootsRequest(plugin, env)).toMatchObject({
+        method: "roots/list",
+      });
+    },
+  );
 
   test("never names npx or a download", () => {
     for (const name of ["mcp-launcher.mjs", "kibi-mcp-launcher.cjs"]) {

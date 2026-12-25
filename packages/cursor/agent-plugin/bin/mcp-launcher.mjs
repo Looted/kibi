@@ -81,31 +81,38 @@ function isInside(directory, parent) {
 function namedDirectories(value) {
   return String(value).split(path2.delimiter).map((entry) => entry.trim()).filter((entry) => path2.isAbsolute(entry));
 }
+function namedProject(env, pluginRoot) {
+  const named = SESSION_DIRECTORY_ENV_KEYS.map((key) => namedDirectories(env[key])).filter((folders) => folders.length > 0);
+  const lists = named.length > 0 ? named : [namedDirectories(env.PWD)];
+  const choices = lists.flatMap((folders) => {
+    const projects = folders.filter((directory) => !isInside(directory, pluginRoot)).map((directory) => ({
+      directory,
+      ...resolveKibiWorkspace(directory, env)
+    }));
+    const choice = projects.find((project) => project.optedIn) ?? projects[0];
+    return choice ? [choice] : [];
+  });
+  const [first] = choices;
+  if (!first?.optedIn)
+    return;
+  const root = realPathOf(first.root);
+  return choices.every((choice) => realPathOf(choice.root) === root) ? first.directory : undefined;
+}
 function sessionDirectory(env, cwd, pluginRoot) {
   if (KIBI_WORKSPACE_ENV_KEYS.some((key) => env[key]?.trim()))
     return cwd;
   if (!isInside(cwd, pluginRoot))
     return cwd;
-  const named = SESSION_DIRECTORY_ENV_KEYS.flatMap((key) => namedDirectories(env[key]));
-  const hints = named.length > 0 ? named : namedDirectories(env.PWD);
-  const workspaces = new Map;
-  for (const directory of hints) {
-    if (isInside(directory, pluginRoot))
-      continue;
-    const { root, optedIn } = resolveKibiWorkspace(directory, env);
-    if (optedIn)
-      workspaces.set(realPathOf(root), directory);
-  }
-  const [only, ...others] = workspaces.values();
-  return only !== undefined && others.length === 0 ? only : cwd;
+  return namedProject(env, pluginRoot);
 }
 async function launchPortableMcp(pluginRoot, launcher, env = process.env, cwd = process.cwd()) {
-  return launcher.runLauncher({
+  const options = {
     env: { ...env, PLUGIN_ROOT: undefined },
-    cwd: sessionDirectory(env, cwd, pluginRoot),
     pluginRoot,
     identity: { label: "kibi-agent-plugin", mcpHost: null }
-  });
+  };
+  const directory = sessionDirectory(env, cwd, pluginRoot);
+  return directory === undefined ? launcher.serveDeferred(options) : launcher.runLauncher({ ...options, cwd: directory });
 }
 function isEntrypoint(entry, url) {
   return existsSync(entry) && realpathSync(entry) === realpathSync(fileURLToPath(url));

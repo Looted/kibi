@@ -65,10 +65,7 @@ import {
   kbUsageTrace,
   readPackageVersion,
 } from "@getkibi/agent-core/hook-usage-log";
-import {
-  hostKbEffect,
-  isKibiMcpToolName,
-} from "@getkibi/agent-core/kb-mcp-tools";
+import { hostKbEffect } from "@getkibi/agent-core/kb-mcp-tools";
 import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
@@ -234,8 +231,18 @@ export function parseAgentPluginEvent(
 }
 
 /**
+ * A Kibi tool as clients name it: the whole server name is `kibi` or
+ * `kibi-<suffix>`, before the tool in `<server>-kb_x`, `<server>_kb_x`,
+ * `<server>__kb_x`, `mcp__<server>__kb_x` (a Claude plugin's server has
+ * `plugin_<plugin>_` before its name) or `mcp_<server>.kb_x`. Cursor's
+ * `MCP:kb_x` names no server.
+ */
+const KIBI_TOOL_NAME =
+  /^(?:MCP:|kibi(?:-[a-z0-9-]+)?(?:-|_{1,3})|mcp__(?:plugin_[a-z0-9-]+_)?kibi(?:-[a-z0-9-]+)?__|mcp_kibi(?:-[a-z0-9-]+)?\.)kb_[a-z_]+$/i;
+
+/**
  * The profile without an `mcp` call of another server: clients name the server
- * in the tool name (`kibi-kb_query`, `mcp__kibi__kb_query`), the profile not.
+ * in the tool name, the profile does not.
  */
 function ofKibi(
   profile: ToolProfile | undefined,
@@ -243,9 +250,9 @@ function ofKibi(
 ): ToolProfile | undefined {
   if (profile?.name !== "mcp") return profile;
   const name = String(toolName);
-  const fromKibi =
-    isKibiMcpToolName(name) || /kibi[a-z0-9_-]*[-_]kb_[a-z_]+$/i.test(name);
-  return fromKibi && name.endsWith(profile.operation) ? profile : undefined;
+  return KIBI_TOOL_NAME.test(name) && name.endsWith(profile.operation)
+    ? profile
+    : undefined;
 }
 
 /**

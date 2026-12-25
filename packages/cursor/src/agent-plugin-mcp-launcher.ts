@@ -55,42 +55,65 @@ function namedDirectories(value: string | undefined): string[] {
 }
 
 /**
+ * The folder the host variables name, when they all name one Kibi project (a
+ * shell's inherited `PWD` only when no host names a folder). Each variable
+ * stands for the first Kibi folder of its list, else for its first folder, so
+ * a host that names a project without Kibi is not overruled by another's.
+ */
+function namedProject(
+  env: NodeJS.ProcessEnv,
+  pluginRoot: string,
+): string | undefined {
+  const named = SESSION_DIRECTORY_ENV_KEYS.map((key) =>
+    namedDirectories(env[key]),
+  ).filter((folders) => folders.length > 0);
+  const lists = named.length > 0 ? named : [namedDirectories(env.PWD)];
+  const choices = lists.flatMap((folders) => {
+    const projects = folders
+      .filter((directory) => !isInside(directory, pluginRoot))
+      .map((directory) => ({
+        directory,
+        ...resolveKibiWorkspace(directory, env),
+      }));
+    const choice = projects.find((project) => project.optedIn) ?? projects[0];
+    return choice ? [choice] : [];
+  });
+  const [first] = choices;
+  if (!first?.optedIn) return undefined;
+  const root = realPathOf(first.root);
+  return choices.every((choice) => realPathOf(choice.root) === root)
+    ? first.directory
+    : undefined;
+}
+
+/**
  * The directory the launcher takes the session to work in. A working directory
  * outside the plugin is the client's own and is kept, whether or not it is a
  * Kibi workspace: a variable inherited from another host never outranks it.
- * Only a server started inside the plugin looks at the directories a host
- * names (a shell's inherited `PWD` only when no host names one), and takes one
- * only when they lead to a single Kibi workspace. Otherwise the working
- * directory stays, and the launcher asks the client for its MCP roots.
+ * Only a server started inside the plugin looks at the folders hosts name.
+ * Undefined when those give no project: the client's MCP roots decide, and
+ * nothing is looked for around the plugin's own folder.
  */
 function sessionDirectory(
   env: NodeJS.ProcessEnv,
   cwd: string,
   pluginRoot: string,
-): string {
+): string | undefined {
   if (KIBI_WORKSPACE_ENV_KEYS.some((key) => env[key]?.trim())) return cwd;
   if (!isInside(cwd, pluginRoot)) return cwd;
-  const named = SESSION_DIRECTORY_ENV_KEYS.flatMap((key) =>
-    namedDirectories(env[key]),
-  );
-  const hints = named.length > 0 ? named : namedDirectories(env.PWD);
-  const workspaces = new Map<string, string>();
-  for (const directory of hints) {
-    if (isInside(directory, pluginRoot)) continue;
-    const { root, optedIn } = resolveKibiWorkspace(directory, env);
-    if (optedIn) workspaces.set(realPathOf(root), directory);
-  }
-  const [only, ...others] = workspaces.values();
-  return only !== undefined && others.length === 0 ? only : cwd;
+  return namedProject(env, pluginRoot);
 }
 
+type LauncherOptions = {
+  env: NodeJS.ProcessEnv;
+  pluginRoot: string;
+  identity: { label: string; mcpHost: string | null };
+};
+
 type Launcher = {
-  runLauncher(options: {
-    env: NodeJS.ProcessEnv;
-    cwd: string;
-    pluginRoot: string;
-    identity: { label: string; mcpHost: string | null };
-  }): Promise<number>;
+  runLauncher(options: LauncherOptions & { cwd: string }): Promise<number>;
+  /** Asks the client for its MCP roots without looking at any directory. */
+  serveDeferred(options: LauncherOptions): Promise<number>;
 };
 
 async function launchPortableMcp(
@@ -99,15 +122,18 @@ async function launchPortableMcp(
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
 ): Promise<number> {
-  return launcher.runLauncher({
+  const options: LauncherOptions = {
     // PLUGIN_ROOT would let the launcher fall back to a Kibi project around
     // the plugin's own folder, over the client's working directory and roots.
     env: { ...env, PLUGIN_ROOT: undefined },
-    cwd: sessionDirectory(env, cwd, pluginRoot),
     pluginRoot,
     // The host is unknown: the server learns the client's name on initialize.
     identity: { label: "kibi-agent-plugin", mcpHost: null },
-  });
+  };
+  const directory = sessionDirectory(env, cwd, pluginRoot);
+  return directory === undefined
+    ? launcher.serveDeferred(options)
+    : launcher.runLauncher({ ...options, cwd: directory });
 }
 
 /** True when `entry` is the script Node was started with. */
