@@ -702,7 +702,10 @@ function checkCapabilityPlugins(): {
     const missingSecrets: string[] = [];
     // Secrets whose plugin only augments a builtin provider: without them the
     // plugin is skipped and the builtin keeps working, so doctor warns.
-    const optionalMissingSecrets: string[] = [];
+    const optionalMissingSecrets: Array<{
+      packageName: string;
+      secret: string;
+    }> = [];
     const legacySecrets: string[] = [];
 
     for (const packageName of packages) {
@@ -714,7 +717,11 @@ function checkCapabilityPlugins(): {
           const augmentOnly = rows
             .filter((row) => row.package === packageName)
             .every((row) => row.mode === "augment");
-          (augmentOnly ? optionalMissingSecrets : missingSecrets).push(secret);
+          if (augmentOnly) {
+            optionalMissingSecrets.push({ packageName, secret });
+          } else {
+            missingSecrets.push(secret);
+          }
         }
         if (source === "legacy_env") legacySecrets.push(secret);
       }
@@ -743,9 +750,7 @@ function checkCapabilityPlugins(): {
         passed: true,
         warning: true,
         message,
-        // rationale: TYPESAFE_API_KEY is the only first-party secret, so no list here has two entries.
-        // Stryker disable next-line StringLiteral
-        remediation: `${optionalMissingSecrets.join(", ")} is not set, so the augment-mode plugin is skipped and builtin providers answer alone. Set it in ~/.config/kibi/env or <workspace>/.env.kibi to enable the plugin, then restart long-running Kibi MCP/host processes.`,
+        remediation: `${optionalMissingSecrets.map(({ packageName, secret }) => `${packageName} will not be consulted: ${secret} is not set, so built-in providers answer alone.`).join(" ")} Set it in ~/.config/kibi/env or <workspace>/.env.kibi to enable the plugin, then restart long-running Kibi MCP/host processes.`,
       };
     }
 

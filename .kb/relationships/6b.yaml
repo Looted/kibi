@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-563dc996e06d
+  - type: validates
+    from: TEST-capability-provider-not-consulted-refused
+    to: SCEN-NEG-capability-provider-not-consulted-dropped
+    created_at: 2026-12-25T12:39:51.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aaeb85c73c0f
+  - type: validates
+    from: TEST-capability-provider-not-consulted-refused
+    to: SCEN-NEG-capability-provider-not-consulted-echoed-secret
+    created_at: 2026-12-25T12:39:51.527Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf476eae93f2

@@ -426,3 +426,23 @@ describe("composeClaimComparison", () => {
     expect(netRep.calls).toStrictEqual([]);
   });
 });
+
+describe("providers the alignment did not consult", () => {
+  const compose = async (augment: Choices | Error) =>
+    (
+      await composeSubjectRanking(
+        resolution(provider("builtin", BUILTIN).capability, {
+          augment: [provider("aug", augment).capability],
+        }),
+        CLAUSES,
+        MODEL,
+      )
+    ).notConsulted;
+
+  test("an augment provider that answered is not listed, a failed one is", async () => {
+    expect(await compose({ A: "sA" })).toStrictEqual([]);
+    expect(await compose(new Error("boom"))).toMatchObject([
+      { packageName: "pkg-aug", reason: "provider_error" },
+    ]);
+  });
+});

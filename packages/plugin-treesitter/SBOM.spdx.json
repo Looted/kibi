@@ -115,6 +115,57 @@
           "referenceLocator": "pkg:cargo/tree-sitter-scala@0.26.15"
         }
       ]
+    },
+    {
+      "name": "@tree-sitter-grammars/tree-sitter-kotlin",
+      "SPDXID": "SPDXRef-treesitterkotlin-110",
+      "versionInfo": "1.1.0",
+      "downloadLocation": "https://registry.npmjs.org/@tree-sitter-grammars/tree-sitter-kotlin/-/tree-sitter-kotlin-1.1.0.tgz",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@tree-sitter-grammars/tree-sitter-kotlin@1.1.0"
+        }
+      ]
+    },
+    {
+      "name": "@tree-sitter-grammars/tree-sitter-lua",
+      "SPDXID": "SPDXRef-treesitterlua-041",
+      "versionInfo": "0.4.1",
+      "downloadLocation": "https://registry.npmjs.org/@tree-sitter-grammars/tree-sitter-lua/-/tree-sitter-lua-0.4.1.tgz",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@tree-sitter-grammars/tree-sitter-lua@0.4.1"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter-elixir",
+      "SPDXID": "SPDXRef-treesitterelixir-035",
+      "versionInfo": "0.3.5",
+      "downloadLocation": "https://registry.npmjs.org/tree-sitter-elixir/-/tree-sitter-elixir-0.3.5.tgz",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/tree-sitter-elixir@0.3.5"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -201,7 +252,17 @@
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
       "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterlua-041"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-treesitterscala-02615"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterelixir-035"
     },
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",

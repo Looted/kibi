@@ -111,6 +111,7 @@ export async function executeSemanticAdvisor(
             .join(", ")}.`,
         ]
       : [];
+  const notConsulted = orchestrated.notConsulted ?? [];
   const capabilityPlugins =
     orchestrated.stamps.length > 0 ||
     (orchestrated.classification?.shadowComparisons.length ?? 0) > 0 ||
@@ -119,6 +120,7 @@ export async function executeSemanticAdvisor(
           stamps: orchestrated.stamps.map((stamp) =>
             publicCapabilityStamp(stamp),
           ),
+          ...(notConsulted.length > 0 ? { notConsulted } : {}),
           classification: orchestrated.classification
             ? {
                 fallbackUsed: orchestrated.classification.fallbackUsed,
@@ -157,7 +159,10 @@ export async function executeSemanticAdvisor(
         type: "text",
         // A drift warning decides whether the analyzed ledger can be
         // written at all, so the text says it too, not only the warnings.
-        text: `kb_semantic_advisor: ${result.receipt.summary} Suggestions: ${result.receipt.suggestions.map(({ kind }) => kind).join(", ") || "none"}.${ledgerWarning === null ? "" : ` ${ledgerWarning}`}`,
+        text: [
+          `kb_semantic_advisor: ${result.receipt.summary} Suggestions: ${result.receipt.suggestions.map(({ kind }) => kind).join(", ") || "none"}.${ledgerWarning === null ? "" : ` ${ledgerWarning}`}`,
+          ...notConsulted.map((item) => item.message),
+        ].join("\n"),
       },
     ],
     structuredContent: {

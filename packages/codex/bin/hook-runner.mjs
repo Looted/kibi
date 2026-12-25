@@ -7361,6 +7361,8 @@ var codeExtensions = new Set([
   ".cs",
   ".css",
   ".dart",
+  ".ex",
+  ".exs",
   ".gd",
   ".go",
   ".h",
@@ -14626,7 +14628,9 @@ var PLUGIN_LANGUAGE_PACKS = [
   { pack: "@getkibi/lang-kotlin", name: "Kotlin", pattern: /\.kts?$/i },
   { pack: "@getkibi/lang-swift", name: "Swift", pattern: /\.swift$/i },
   { pack: "@getkibi/lang-dart", name: "Dart", pattern: /\.dart$/i },
+  { pack: "@getkibi/lang-lua", name: "Lua", pattern: /\.lua$/i },
   { pack: "@getkibi/lang-scala", name: "Scala", pattern: /\.(?:scala|sc)$/i },
+  { pack: "@getkibi/lang-elixir", name: "Elixir", pattern: /\.exs?$/i },
   {
     pack: "@getkibi/lang-hcl",
     name: "Terraform/HCL",
@@ -14683,7 +14687,7 @@ var REPO_MARKDOWN_SOURCE = /\.md$/i;
 var TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 var BOILERPLATE_MARKDOWN = /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
 var MIN_PROSE_DOCS = 5;
-var CODE_OR_TEST_SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd|kts|dart|scala|sc)$/i;
+var CODE_OR_TEST_SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd|kts|dart|lua|scala|sc|ex|exs)$/i;
 var NOT_PRODUCTION2 = /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
 var IGNORED_ARTIFACT_DIR = /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|vendors|third[_-]party|\.venv|venv|target)\//i;
 var EVIDENCE_LIMIT = 5;

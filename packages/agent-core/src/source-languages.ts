@@ -64,7 +64,9 @@ export const PLUGIN_LANGUAGE_PACKS = [
   { pack: "@getkibi/lang-kotlin", name: "Kotlin", pattern: /\.kts?$/i },
   { pack: "@getkibi/lang-swift", name: "Swift", pattern: /\.swift$/i },
   { pack: "@getkibi/lang-dart", name: "Dart", pattern: /\.dart$/i },
+  { pack: "@getkibi/lang-lua", name: "Lua", pattern: /\.lua$/i },
   { pack: "@getkibi/lang-scala", name: "Scala", pattern: /\.(?:scala|sc)$/i },
+  { pack: "@getkibi/lang-elixir", name: "Elixir", pattern: /\.exs?$/i },
   {
     pack: "@getkibi/lang-hcl",
     name: "Terraform/HCL",

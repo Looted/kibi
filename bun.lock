@@ -170,6 +170,10 @@
       "name": "@getkibi/lang-dart",
       "version": "1.0.0",
     },
+    "packages/lang-elixir": {
+      "name": "@getkibi/lang-elixir",
+      "version": "1.0.0",
+    },
     "packages/lang-gdscript": {
       "name": "@getkibi/lang-gdscript",
       "version": "1.0.0",
@@ -188,6 +192,10 @@
     },
     "packages/lang-kotlin": {
       "name": "@getkibi/lang-kotlin",
+      "version": "1.0.0",
+    },
+    "packages/lang-lua": {
+      "name": "@getkibi/lang-lua",
       "version": "1.0.0",
     },
     "packages/lang-php": {
@@ -360,11 +368,13 @@
         "@getkibi/lang-cpp": "1.1.0",
         "@getkibi/lang-csharp": "1.1.0",
         "@getkibi/lang-dart": "1.0.0",
+        "@getkibi/lang-elixir": "1.0.0",
         "@getkibi/lang-gdscript": "1.0.0",
         "@getkibi/lang-go": "1.1.0",
         "@getkibi/lang-hcl": "1.1.0",
         "@getkibi/lang-java": "1.1.0",
         "@getkibi/lang-kotlin": "1.0.0",
+        "@getkibi/lang-lua": "1.0.0",
         "@getkibi/lang-php": "1.1.0",
         "@getkibi/lang-prolog": "1.2.0",
         "@getkibi/lang-python": "1.1.0",
@@ -382,11 +392,13 @@
         "@getkibi/lang-cpp": "^1.0.0",
         "@getkibi/lang-csharp": "^1.0.0",
         "@getkibi/lang-dart": "^1.0.0",
+        "@getkibi/lang-elixir": "^1.0.0",
         "@getkibi/lang-gdscript": "^1.0.0",
         "@getkibi/lang-go": "^1.0.0",
         "@getkibi/lang-hcl": "^1.0.0",
         "@getkibi/lang-java": "^1.0.0",
         "@getkibi/lang-kotlin": "^1.0.0",
+        "@getkibi/lang-lua": "^1.0.0",
         "@getkibi/lang-php": "^1.0.0",
         "@getkibi/lang-prolog": "^1.0.0",
         "@getkibi/lang-python": "^1.0.0",
@@ -402,11 +414,13 @@
         "@getkibi/lang-cpp",
         "@getkibi/lang-csharp",
         "@getkibi/lang-dart",
+        "@getkibi/lang-elixir",
         "@getkibi/lang-gdscript",
         "@getkibi/lang-go",
         "@getkibi/lang-hcl",
         "@getkibi/lang-java",
         "@getkibi/lang-kotlin",
+        "@getkibi/lang-lua",
         "@getkibi/lang-php",
         "@getkibi/lang-prolog",
         "@getkibi/lang-python",
@@ -750,6 +764,8 @@
 
     "@getkibi/lang-dart": ["@getkibi/lang-dart@workspace:packages/lang-dart"],
 
+    "@getkibi/lang-elixir": ["@getkibi/lang-elixir@workspace:packages/lang-elixir"],
+
     "@getkibi/lang-gdscript": ["@getkibi/lang-gdscript@workspace:packages/lang-gdscript"],
 
     "@getkibi/lang-go": ["@getkibi/lang-go@workspace:packages/lang-go"],
@@ -759,6 +775,8 @@
     "@getkibi/lang-java": ["@getkibi/lang-java@workspace:packages/lang-java"],
 
     "@getkibi/lang-kotlin": ["@getkibi/lang-kotlin@workspace:packages/lang-kotlin"],
+
+    "@getkibi/lang-lua": ["@getkibi/lang-lua@workspace:packages/lang-lua"],
 
     "@getkibi/lang-php": ["@getkibi/lang-php@workspace:packages/lang-php"],
 

@@ -4,6 +4,7 @@
 import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
 import type { Node } from "web-tree-sitter";
 import {
+  type Omission,
   ancestorsOf,
   namedChildren,
   normalizeTypeText,
@@ -80,20 +81,24 @@ function memberKind(inType: boolean): SourceSymbolKind {
   return inType ? "property" : "variable";
 }
 
-const UNNAMING = ["annotation", "attribute", "line_comment", "block_comment"];
+const UNNAMING = [
+  ...["annotation", "attribute"],
+  ...["comment", "multiline_comment", "line_comment", "block_comment"],
+];
+
+/** The named children that are code: a reader picks some of them by place. */
+function codeChildren(node: Node): Node[] {
+  return namedChildren(node, "code");
+}
+
+/** A dotted name, which comments and line breaks may have been written into. */
+function pathText(node: Node): string {
+  return normalizeTypeText(node).replace(/\s*\.\s*/g, ".");
+}
 
 /** A type as written, without the annotations and comments among its words. */
 function plainType(node: Node): string {
-  let text = node.text;
-  let from = node.endIndex;
-  // Last first, so the places before each cut stay where they were.
-  for (const item of node.descendantsOfType(UNNAMING).reverse()) {
-    const cut = item as Node;
-    if (cut.endIndex > from) continue;
-    from = cut.startIndex;
-    text = `${text.slice(0, from - node.startIndex)} ${text.slice(cut.endIndex - node.startIndex)}`;
-  }
-  return normalizeTypeText(text);
+  return normalizeTypeText(node, UNNAMING);
 }
 
 // Kotlin
@@ -141,7 +146,7 @@ function kotlinPackage(node: Node): readonly string[] {
   if (segments === undefined) {
     const root = ancestorsOf(node)[0] as Node;
     segments = childrenOfType(root, "package_header").flatMap((header) =>
-      splitQualified(namedChildren(header)[0]?.text ?? ""),
+      splitQualified(pathText(codeChildren(header)[0] ?? header)),
     );
     kotlinPackages.set(node.tree, segments);
   }
@@ -183,7 +188,7 @@ function kotlinSignature(node: Node): string {
   const types = childrenOfType(node, "function_value_parameters")
     .flatMap((list) => childrenOfType(list, "parameter"))
     .map((parameter) => {
-      const written = namedChildren(parameter).at(-1);
+      const written = codeChildren(parameter).at(-1);
       const type = written ? plainType(written) : "";
       return isVararg(parameter) ? `vararg ${type}` : type;
     });
@@ -234,8 +239,11 @@ const readKotlin: Reader = (node, nameNode) => {
   if (node.type === "object_declaration")
     return { name, kind: "class", scopes };
   if (node.type === "type_alias") return { name, kind: "type", scopes };
+  // The first identifier of a parameter is its name.
   if (node.type === "class_parameter")
-    return { name, kind: "property", scopes };
+    return childrenOfType(node, "identifier")[0]?.id === nameNode.id
+      ? { name, kind: "property", scopes }
+      : undefined;
   if (node.type === "secondary_constructor")
     return { name, kind: "method", scopes, signature: kotlinSignature(node) };
   if (node.type === "property_declaration") {
@@ -288,9 +296,10 @@ const SWIFT_CONTAINERS = new Set(["class_declaration", "protocol_declaration"]);
 function swiftTypeScopes(node: Node): string[] {
   return ancestorsOf(node)
     .filter((ancestor) => SWIFT_CONTAINERS.has(ancestor.type))
-    .flatMap((ancestor) =>
-      splitQualified(ancestor.childForFieldName("name")?.text ?? ""),
-    );
+    .flatMap((ancestor) => {
+      const name = ancestor.childForFieldName("name");
+      return name ? splitQualified(pathText(name)) : [];
+    });
 }
 
 /** The `where` clause of an extension, or "" without one. */
@@ -300,7 +309,7 @@ function swiftConstraint(node: Node): string {
   const constraints = extension
     ? childrenOfType(node, "type_constraints")[0]
     : undefined;
-  return constraints ? ` ${normalizeTypeText(constraints.text)}` : "";
+  return constraints ? ` ${normalizeTypeText(constraints)}` : "";
 }
 
 /** `<T:Bound>(label:Type,...) async->Type where ...`: Swift overloads differ by
@@ -315,7 +324,7 @@ function swiftSignature(node: Node): string {
     const colon = parameter.children.findIndex((child) => child?.type === ":");
     const type = parameter.children
       .slice(colon + 1)
-      .map((child) => (child as Node).text)
+      .map((child) => normalizeTypeText(child as Node))
       .join(" ");
     return `${label}:${normalizeTypeText(type)}`;
   });
@@ -326,7 +335,9 @@ function swiftSignature(node: Node): string {
   const bounded = bounds !== "" || list.includes(":");
   const effect = hasToken(node, "async") ? " async" : "";
   const arrow = node.children.findIndex((child) => child?.type === "->");
-  const after = node.children[arrow + 1];
+  const after = node.children
+    .slice(arrow + 1)
+    .find((child) => child && !child.type.endsWith("comment"));
   const result = arrow < 0 || !after ? "" : plainType(after);
   // A function that returns nothing may say so or not.
   const returns = ["", "Void", "()"].includes(result) ? "" : `->${result}`;
@@ -352,11 +363,12 @@ function swiftMarkers(node: Node): string {
 /** `extension Type`, with its conformances and `where` clause. */
 function swiftExtensionHeader(node: Node): string {
   const conformances = childrenOfType(node, "inheritance_specifier").map(
-    (item) => normalizeTypeText(item.text),
+    (item) => normalizeTypeText(item),
   );
-  const type = node.childForFieldName("name")?.text ?? "";
+  const written = node.childForFieldName("name");
+  const type = written ? normalizeTypeText(written) : "";
   const list = conformances.length === 0 ? "" : `:${conformances.join(",")}`;
-  return `extension ${normalizeTypeText(type)}${list}${swiftConstraint(node)}`;
+  return `extension ${type}${list}${swiftConstraint(node)}`;
 }
 
 const swiftOrdinals = new WeakMap<object, ReadonlyMap<number, number>>();
@@ -437,7 +449,7 @@ const readSwiftMember: Reader = (node, nameNode) => {
   switch (node.type) {
     case "class_declaration": {
       const declarationKind = node.childForFieldName("declaration_kind")?.type;
-      const segments = splitQualified(nameNode.text);
+      const segments = splitQualified(pathText(nameNode));
       const name = segments.at(-1) ?? "";
       if (declarationKind === "extension") {
         // An extension declares no new type: its locator must not collide with
@@ -515,16 +527,15 @@ const DART_WRAPPERS = new Set([
  * have bounds, which may be all that sets two such extensions apart.
  */
 function extendedType(extension: Node): string {
-  const type = normalizeTypeText(
-    extension.childForFieldName("class")?.text ?? "",
-  );
+  const written = extension.childForFieldName("class");
+  const type = written ? normalizeTypeText(written) : "";
   const parameters = childrenOfType(extension, "type_parameters")[0];
   const bounded =
     parameters !== undefined &&
     childrenOfType(parameters, "type_parameter").some(
       (parameter) => parameter.childForFieldName("bound") !== null,
     );
-  return bounded ? `${normalizeTypeText(parameters.text)}${type}` : type;
+  return bounded ? `${normalizeTypeText(parameters)}${type}` : type;
 }
 
 /**
@@ -540,8 +551,10 @@ function dartTypeName(node: Node): string | undefined {
     case "enum_declaration":
       return node.childForFieldName("name")?.text;
     // `Box<T>` and `Id._` name the types `Box` and `Id`.
-    case "extension_type_declaration":
-      return node.childForFieldName("name")?.namedChild(0)?.text ?? "";
+    case "extension_type_declaration": {
+      const written = node.childForFieldName("name");
+      return written ? (codeChildren(written)[0]?.text ?? "") : "";
+    }
     case "extension_declaration":
       return node.childForFieldName("name")?.text ?? extendedType(node);
     default:
@@ -595,7 +608,7 @@ const readDart: Reader = (node, nameNode) => {
       // Dart's own name for the minus that takes no operand.
       const unary =
         operator.text === "-" &&
-        node.childForFieldName("parameters")?.namedChildCount === 0;
+        codeChildren(node.childForFieldName("parameters") ?? node).length === 0;
       return {
         name: operator.text,
         kind: "method",
@@ -636,6 +649,283 @@ const readDart: Reader = (node, nameNode) => {
       };
     }
   }
+};
+
+// Lua
+
+/** Lua writes attributes as well as comments among names and values. */
+function luaChildren(node: Node): Node[] {
+  return codeChildren(node).filter((child) => child.type !== "attribute");
+}
+
+/** Where a table or a value is stored: the names down to it. A `computed`
+ *  step is only known at run time, so nothing below it can be named. */
+interface LuaPath {
+  readonly scopes: readonly string[];
+  readonly computed: boolean;
+}
+
+/**
+ * The node naming a key: a name, or the content of a written string. `null`
+ * for a key that is computed, undefined for one that names nothing, such as
+ * a number or the empty string.
+ */
+function luaKey(key: Node, bracketed: boolean): Node | null | undefined {
+  if (!bracketed) return key;
+  if (key.type === "string") return childrenOfType(key, "string_content")[0];
+  return key.type === "number" ? undefined : null;
+}
+
+/** The path of an assignment target; `name` is the node of its last step. */
+function luaTargetPath(target: Node): (LuaPath & { name: Node }) | undefined {
+  if (target.type === "identifier")
+    return { name: target, scopes: [], computed: false };
+  if (
+    target.type !== "dot_index_expression" &&
+    target.type !== "method_index_expression" &&
+    target.type !== "bracket_index_expression"
+  )
+    return undefined;
+  const [table, field] = luaChildren(target) as [Node, Node];
+  const prefix = luaTargetPath(table);
+  const key = luaKey(field, target.type === "bracket_index_expression");
+  if (prefix === undefined || key === undefined) return undefined;
+  return {
+    name: key ?? field,
+    scopes: [...prefix.scopes, prefix.name.text],
+    computed: prefix.computed || key === null,
+  };
+}
+
+/** The name a call is made by, when it is a plain one. */
+/** `Class`, `class`, `defineclass`, `Base:extend` and their like. */
+const LUA_CLASS_MAKER = /^\p{Lu}|[Cc][Ll][Aa][Ss][Ss]|^(extends?|derive)$/u;
+
+function luaCalledName(call: Node): string | undefined {
+  return call.childForFieldName("name")?.text;
+}
+
+function luaArguments(call: Node): Node[] {
+  const list = call.childForFieldName("arguments");
+  return list === null ? [] : luaChildren(list);
+}
+
+/** `path.key`, as `rawset(path, key, ...)` stores it. */
+function luaRawsetPath(call: Node): LuaPath | undefined {
+  const [table, key] = luaArguments(call);
+  const prefix = table && luaTargetPath(table);
+  const named = key && luaKey(key, true);
+  if (prefix === undefined || named === undefined) return undefined;
+  return {
+    scopes: [...prefix.scopes, prefix.name.text, (named ?? key)?.text ?? ""],
+    computed: prefix.computed || named === null,
+  };
+}
+
+/**
+ * Where the value of a table constructor is stored. A table reaches its name
+ * directly, through `or` and parentheses, as the table `setmetatable` returns,
+ * or as the only argument of a call assigned to a name, such as
+ * `local C = class({...})`. `return` gives it the module's own, empty path.
+ */
+function luaTablePath(table: Node): LuaPath | undefined {
+  const holder = table.parent as Node;
+  if (
+    holder.type === "parenthesized_expression" ||
+    (holder.type === "binary_expression" &&
+      holder.children.some((child) => child?.type === "or"))
+  )
+    return luaTablePath(holder);
+  if (holder.type === "field") {
+    // A positional entry of a list has no key to name it by.
+    const key = holder.childForFieldName("name");
+    const named =
+      key === null ? undefined : luaKey(key, holder.child(0)?.type === "[");
+    const outer =
+      named === undefined ? undefined : luaTablePath(holder.parent as Node);
+    if (outer === undefined || named === undefined) return undefined;
+    return {
+      scopes: [...outer.scopes, (named ?? key)?.text ?? ""],
+      computed: outer.computed || named === null,
+    };
+  }
+  if (holder.type === "arguments") {
+    const call = holder.parent as Node;
+    const values = luaChildren(holder);
+    const position = values.findIndex((value) => value.id === table.id);
+    const called = luaCalledName(call);
+    if (called === "setmetatable" && position === 0) return luaTablePath(call);
+    if (called === "rawset" && position === 2) return luaRawsetPath(call);
+    const assigned =
+      call.parent?.type === "expression_list" &&
+      call.parent.parent?.type === "assignment_statement";
+    const maker = LUA_CLASS_MAKER.test(called?.split(/[.:]/).at(-1) ?? "");
+    return values.length === 1 && assigned && maker
+      ? luaTablePath(call)
+      : undefined;
+  }
+  if (holder.type !== "expression_list") return undefined;
+  const statement = holder.parent as Node;
+  // `return { ... }` is the module's own table.
+  if (statement.type === "return_statement")
+    return { scopes: [], computed: false };
+  if (statement.type !== "assignment_statement") return undefined;
+  const position = luaChildren(holder).findIndex(
+    (value) => value.id === table.id,
+  );
+  const targets = childrenOfType(statement, "variable_list")[0] as Node;
+  const target = luaChildren(targets)[position];
+  const path = target && luaTargetPath(target);
+  return (
+    path && {
+      scopes: [...path.scopes, path.name.text],
+      computed: path.computed,
+    }
+  );
+}
+
+const LUA_FUNCTIONS = new Set(["function_declaration", "function_definition"]);
+
+/** The names a `local` statement, `local function` or `for` introduces. */
+function luaLocalNames(declaration: Node): string[] {
+  if (declaration.type === "function_declaration")
+    return hasToken(declaration, "local")
+      ? [(declaration.childForFieldName("name") as Node).text]
+      : [];
+  // `local a, b = ...` wraps an assignment; `local a, b` does not.
+  const holder =
+    childrenOfType(declaration, "assignment_statement")[0] ?? declaration;
+  const names =
+    declaration.type === "for_statement"
+      ? namedChildren(declaration)
+          .filter((child) =>
+            ["for_generic_clause", "for_numeric_clause"].includes(child.type),
+          )
+          .flatMap((clause) => {
+            const first = luaChildren(clause)[0] as Node;
+            return first.type === "variable_list"
+              ? luaChildren(first)
+              : [first];
+          })
+      : childrenOfType(holder, "variable_list").flatMap((list) =>
+          luaChildren(list),
+        );
+  return names.map((name) => name.text);
+}
+
+const LUA_DECLARING = new Set([
+  "variable_declaration",
+  "function_declaration",
+  "for_statement",
+]);
+
+// Read once per parse: every declaration in a function asks what it binds.
+const luaBound = new WeakMap<object, Map<number, ReadonlySet<string>>>();
+
+/** The parameters and locals of one function, not those of functions in it. */
+function luaBoundNames(owner: Node): ReadonlySet<string> {
+  let byOwner = luaBound.get(owner.tree);
+  if (byOwner === undefined) {
+    byOwner = new Map();
+    luaBound.set(owner.tree, byOwner);
+  }
+  const known = byOwner.get(owner.id);
+  if (known !== undefined) return known;
+  const parameters = owner.childForFieldName("parameters");
+  const bound = new Set(
+    parameters === null
+      ? []
+      : namedChildren(parameters).map((name) => name.text),
+  );
+  const visit = (node: Node): void => {
+    for (const child of namedChildren(node)) {
+      if (LUA_DECLARING.has(child.type))
+        for (const name of luaLocalNames(child)) bound.add(name);
+      if (!LUA_FUNCTIONS.has(child.type)) visit(child);
+    }
+  };
+  visit(owner);
+  byOwner.set(owner.id, bound);
+  return bound;
+}
+
+/**
+ * Whether what is stored under `root` stays local to a function body: `root`
+ * is `self`, a parameter or a local of a function around the node, or there
+ * is no name at all, as for a table a function returns. A field of a global
+ * or module table, or a global, is the file's declaration wherever it is.
+ */
+function isLuaFunctionLocal(node: Node, root: string | undefined): boolean {
+  const owners = ancestorsOf(node).filter((ancestor) =>
+    LUA_FUNCTIONS.has(ancestor.type),
+  );
+  if (owners.length === 0) return false;
+  if (root === undefined || root === "self") return true;
+  return owners.some((owner) => luaBoundNames(owner).has(root));
+}
+
+const readLua: Reader = (node, nameNode) => {
+  if (node.type === "function_declaration") {
+    const target = node.childForFieldName("name") as Node;
+    const path = luaTargetPath(target);
+    if (
+      path === undefined ||
+      isLuaFunctionLocal(node, path.scopes[0] ?? path.name.text)
+    )
+      return undefined;
+    return {
+      name: path.name.text,
+      kind: callableKind(target.type === "method_index_expression"),
+      scopes: [...path.scopes],
+      nameNode: path.name,
+    };
+  }
+  if (node.type === "field" || node.type === "function_call") {
+    let path: LuaPath | undefined;
+    let name: Node | null | undefined;
+    if (node.type === "field") {
+      path = luaTablePath(node.parent as Node);
+      name = luaKey(nameNode, node.child(0)?.type === "[");
+    } else {
+      const [table, key, value] = luaArguments(node);
+      if (value?.type !== "function_definition") return undefined;
+      const prefix = table && luaTargetPath(table);
+      path = prefix && {
+        scopes: [...prefix.scopes, prefix.name.text],
+        computed: prefix.computed,
+      };
+      name = key && luaKey(key, true);
+    }
+    if (!path || path.computed || !name) return undefined;
+    if (isLuaFunctionLocal(node, path.scopes[0])) return undefined;
+    return {
+      name: name.text,
+      kind: "function",
+      scopes: [...path.scopes],
+      nameNode: name,
+    };
+  }
+  // `name = function ... end`, paired with its value by position.
+  const targets = nameNode.parent as Node;
+  const values = childrenOfType(node, "expression_list")[0] as Node;
+  const position = luaChildren(targets).findIndex(
+    (target) => target.id === nameNode.id,
+  );
+  if (luaChildren(values)[position]?.type !== "function_definition")
+    return undefined;
+  const path = luaTargetPath(nameNode);
+  if (
+    path === undefined ||
+    path.computed ||
+    isLuaFunctionLocal(node, path.scopes[0] ?? path.name.text)
+  )
+    return undefined;
+  return {
+    name: path.name.text,
+    kind: "function",
+    scopes: [...path.scopes],
+    nameNode: path.name,
+  };
 };
 
 // Scala
@@ -701,7 +991,8 @@ interface PackageClause {
 const fileClauses = new WeakMap<object, readonly PackageClause[]>();
 
 function clauseSegments(clause: Node): string[] {
-  return splitQualified(clause.childForFieldName("name")?.text ?? "");
+  const name = clause.childForFieldName("name");
+  return name ? splitQualified(pathText(name)) : [];
 }
 
 /** The `package a` lines without a body, which cover what follows them. */
@@ -750,7 +1041,7 @@ function scalaContainerName(node: Node): string | undefined {
   }
   const provided = node.childForFieldName("return_type");
   return node.type === "given_definition" && provided !== null
-    ? `given ${normalizeTypeText(provided.text)}`
+    ? `given ${normalizeTypeText(provided)}`
     : undefined;
 }
 
@@ -776,8 +1067,8 @@ function extensionReceiver(extension: Node): string | undefined {
       "context_bound",
       "view_bound",
     ]).length > 0;
-  const bounds = bounded ? normalizeTypeText(parameters.text) : "";
-  return `${bounds}${normalizeTypeText(type.text)}`;
+  const bounds = bounded ? normalizeTypeText(parameters) : "";
+  return `${bounds}${normalizeTypeText(type)}`;
 }
 
 /** The `val` or `var` whose pattern binds `name`, as `h` in `val h :: t = l`. */
@@ -787,7 +1078,7 @@ function patternOwner(name: Node): Node | undefined {
   // `Person(age = a)` binds `a`, not the field it names.
   if (
     name.parent?.type === "named_pattern" &&
-    name.parent.namedChild(0)?.id === name.id
+    codeChildren(name.parent)[0]?.id === name.id
   )
     return undefined;
   let pattern = name;
@@ -822,9 +1113,10 @@ function scalaSignature(node: Node): string | undefined {
     .map(
       (list) =>
         `(${childrenOfType(list, "parameter")
-          .map((parameter) =>
-            normalizeTypeText(parameter.childForFieldName("type")?.text ?? ""),
-          )
+          .map((parameter) => {
+            const type = parameter.childForFieldName("type");
+            return type ? normalizeTypeText(type) : "";
+          })
           .join(",")})`,
     )
     .join("");
@@ -900,6 +1192,7 @@ const READERS = {
   kotlin: readKotlin,
   swift: readSwift,
   dart: readDart,
+  lua: readLua,
   scala: readScala,
 } satisfies Record<string, Reader>;
 
@@ -928,4 +1221,55 @@ export function readDeclaration(
   const declaration = READERS[language](node, nameNode);
   // A container whose name the parser had to invent has none to scope by.
   return declaration?.scopes.includes("") ? undefined : declaration;
+}
+
+// Run-time declarations: only places where the file itself declares something
+// whose name is not written down.
+
+/** `M[name] = function`, `M[name].f = function`, a function in a table under
+ *  a computed key, or `rawset(M, name, function)`. */
+function luaComputedFunction(node: Node): boolean {
+  const hidden = (path: LuaPath | undefined, root: string | undefined) =>
+    path?.computed === true && !isLuaFunctionLocal(node, root);
+  if (node.type === "assignment_statement") {
+    const targets = childrenOfType(node, "variable_list")[0] as Node;
+    const values = childrenOfType(node, "expression_list")[0] as Node;
+    return luaChildren(targets).some((target, position) => {
+      const path = luaTargetPath(target);
+      return (
+        luaChildren(values)[position]?.type === "function_definition" &&
+        hidden(path, path?.scopes[0])
+      );
+    });
+  }
+  if (node.type === "field") {
+    if (node.childForFieldName("value")?.type !== "function_definition")
+      return false;
+    const path = luaTablePath(node.parent as Node);
+    const name = node.childForFieldName("name");
+    const key =
+      name === null ? undefined : luaKey(name, node.child(0)?.type === "[");
+    return hidden(
+      path && { scopes: path.scopes, computed: path.computed || key === null },
+      path?.scopes[0],
+    );
+  }
+  if (node.type !== "function_call" || luaCalledName(node) !== "rawset")
+    return false;
+  const path = luaRawsetPath(node);
+  return (
+    luaArguments(node)[2]?.type === "function_definition" &&
+    hidden(path, path?.scopes[0])
+  );
+}
+
+export function luaOmission(node: Node): Omission | undefined {
+  if (!luaComputedFunction(node)) return undefined;
+  return {
+    node,
+    code: "TREESITTER_LUA_COMPUTED_FUNCTION_UNAVAILABLE",
+    message:
+      "A function is stored under a computed key, so its name is only known at run time.",
+    reason: "lua-computed-key-function",
+  };
 }

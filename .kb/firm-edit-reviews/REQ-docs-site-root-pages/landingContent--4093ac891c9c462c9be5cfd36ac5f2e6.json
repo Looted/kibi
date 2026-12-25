@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "Only landing page text changes (language list, secret refusal and plugin offer sentences); publication, rendering from docs/, paths and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:b933b3d2c21fe868628a61c90924e1126f2719cd7cbbf87d4a465d028af06956",
+  "codeHash": "sha256:030d207dc665737d0cbcab1c2cf5d564908229120ead485aa031c1c6f3ae6c91",
   "startLine": 1488,
   "endLine": 1919,
-  "recordedAt": "2026-12-25T16:52:35.058Z"
+  "recordedAt": "2026-12-25T18:38:42.177Z"
 }
