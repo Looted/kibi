@@ -797,3 +797,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b85d03e2773
+  - type: assumes
+    from: SCEN-NEG-write-silent-about-older-code
+    to: FACT-NEG-write-silent-about-older-code
+    created_at: 2026-12-25T19:07:54.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dce32665c06d
+  - type: verified_by
+    from: SCEN-NEG-write-silent-about-older-code
+    to: TEST-record-warns-code-predating-record
+    created_at: 2026-12-25T19:07:54.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34b69158560e

@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a856803de054
+  - type: validates
+    from: TEST-conflict-texts-name-behaviour-commit
+    to: SCEN-NEG-conflict-report-without-code-commit
+    created_at: 2026-12-25T19:07:49.510Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44db6464ae47

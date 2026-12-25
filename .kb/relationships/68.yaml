@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-87cdaee8e177
+  - type: validates
+    from: TEST-record-warns-code-predating-record
+    to: SCEN-NEG-write-silent-about-older-code
+    created_at: 2026-12-25T19:08:00.657Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24d0243dacb5

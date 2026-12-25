@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-AC01E61121B06964
     claim_text: kb_search and kb_query must attach to a current firm requirement a note naming the commit and subject when the code implementing it got its current behaviour in a commit older than the record
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 191
@@ -24,7 +24,7 @@ semantic_inventory:
   - claim_key: CLAIM-CFAC3D154D2FE5CF
     claim_text: the note does not put the requirement in doubt
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 193
       end: 239

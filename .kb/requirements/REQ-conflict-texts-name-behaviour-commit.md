@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-7EB19CDCFC9E70AB
     claim_text: Every text in which Kibi reports a conflict between a firm requirement and the code must name the commit that introduced the code's current behaviour and that commit's subject
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 175

@@ -433,3 +433,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f2c3e031bde
+  - type: constrains
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-SUBJECT-kibi-conflict-report
+    created_at: 2026-12-25T19:07:18.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-251e22bf873f
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-NEG-conflict-report-without-code-commit
+    created_at: 2026-12-25T19:07:45.258Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4fc9a42c5ff
+  - type: requires_property
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-conflict-reports-name-code-commit
+    created_at: 2026-12-25T19:12:06.147Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eaff112b8cd

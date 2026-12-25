@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-61F9773185C6E043
     claim_text: A kb_record or requirement kb_upsert result must warn when a related current firm requirement's implementing code got its current behaviour in a commit older than that record, naming the requirement, the commit and its subject, and saying that the no-conflict outcome compares records and not code
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 297
