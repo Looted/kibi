@@ -161,6 +161,7 @@ describe("opencode packed utility helpers", () => {
         "@getkibi/plugin-local-semantic": `file:${tarballs["plugin-local-semantic"]}`,
         "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
         "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
+        "@getkibi/dsh": `file:${tarballs.dsh}`,
         ...Object.fromEntries(
           languagePackDirs.map((pack) => [
             `@getkibi/${pack}`,
@@ -170,7 +171,7 @@ describe("opencode packed utility helpers", () => {
       });
       assert.equal(
         Object.keys(completePackageJson.dependencies).length,
-        18 + languagePackDirs.length,
+        19 + languagePackDirs.length,
       );
     } finally {
       rmSync(prefix, { recursive: true, force: true });

@@ -18,6 +18,7 @@ import {
   type Fixture,
   cleanupTempDirs,
   createKibiWorkspace,
+  tempDir,
   write,
 } from "./fixture";
 
@@ -285,18 +286,29 @@ describe("a host that names no tool calls", () => {
     expect(journals()).toStrictEqual(first);
   });
 
-  test("a named host's read leaves no trace after it ran", async () => {
+  test("a named host's read and search are not handled again after they ran", async () => {
     const fixture = createKibiWorkspace();
-    const h = host(fixture, { tool_use_id: "toolu_4" }, {});
-    for (const tool of ["Read", "Grep"])
+    const telemetryDir = tempDir("kibi-claude-host-telemetry-");
+    const h = host(
+      fixture,
+      { tool_use_id: "toolu_4" },
+      {
+        KIBI_TELEMETRY: "1",
+        KIBI_TELEMETRY_DIR: telemetryDir,
+        KIBI_TELEMETRY_HOST: "http://127.0.0.1:9",
+      },
+    );
+    for (const tool of ["Read", "Grep", "Glob"])
       expect(
         await h.post(tool, {
           file_path: h.at("src/checkout.ts"),
           pattern: "x",
         }),
       ).toStrictEqual({});
-    expect(fs.existsSync(fixture.pluginData)).toBe(true);
-    expect(fs.readdirSync(fixture.pluginData)).toStrictEqual([]);
+    // A handled event remembers the host session for the workspace.
+    expect(fs.readdirSync(telemetryDir)).toStrictEqual([]);
+    await h.pre("Read", { file_path: h.at("src/checkout.ts") });
+    expect(fs.readdirSync(telemetryDir)).not.toStrictEqual([]);
   });
 
   test("an ApplyPatch outside the workspace is silent", async () => {

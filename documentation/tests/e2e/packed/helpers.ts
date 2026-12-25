@@ -1138,6 +1138,7 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
         tarballs.codex,
         tarballs.cursor,
         tarballs.pi,
+        tarballs.dsh,
         tarballs["plugin-sdk"],
         tarballs["agent-core"],
         tarballs["plugin-builtin"],
