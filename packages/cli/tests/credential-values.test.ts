@@ -861,7 +861,7 @@ describe("a retry keeps everything but the secret value", () => {
   test.each([
     [
       `The job sends ${KEY}, then stops.`,
-      "The job sends <redacted> then stops.",
+      "The job sends <redacted>, then stops.",
     ],
     [
       `Use https://ci:${PASSWORD}@db.internal/app for reads.`,
@@ -1831,7 +1831,7 @@ describe("where a value found in a text ends", () => {
     [`https://h/p?token=${V}&x=1`, "https://h/p?token=<redacted>&x=1"],
     [`?v=1 password=${V}&co x`, "?v=1 password=<redacted> x"],
     [`say password="${V} x y" now`, 'say password="<redacted>" now'],
-    [`password=${V}).`, "password=<redacted>)."],
+    [`password=${V}).`, "password=<redacted>"],
     ["password=Zx9v!Q2wE77 now", "password=<redacted> now"],
   ])("%s", (text, expected) => {
     expect(spelled(text)).toBe(expected);
@@ -1950,5 +1950,144 @@ describe("the last edges of a value's word", () => {
     "password=kv/data/ci/A1-b2_C3.d4-E5",
   ])("a reference of short parts that mix nothing is written: %s", (text) => {
     expect(holdsCredentialValue(text)).toBe(false);
+  });
+});
+
+describe("an address whose query holds a second @", () => {
+  const V = PASSWORD;
+  const retried = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "values");
+  const printed = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "text");
+
+  test.each([
+    "https://user:pass@host?redirect=mailto:a@b.com",
+    "https://user:TOKEN@gitlab.com?x=me@corp.com",
+    "postgres://user:secret@db?sslmode=require&user=me@x",
+    "https://user:password@host:8080#to=me@x.org",
+    "https://user:pass@[::1]?to=me@x.org",
+    "https://user:pass@host/?to=me@x.org",
+  ])("is written behind a placeholder: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+
+  test.each([
+    "https://user:pass@P@ssw0rd@host",
+    "https://user:password@host@evil.com",
+  ])("but not where no query comes first: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    ["@h?to=me@x.org"],
+    ["@db.internal:5432?sslmode=require&user=me@x"],
+    ["@[::1]#to=me@x.org"],
+  ])("keeps the host in front of %s", (rest) => {
+    const text = `https://x:${V}${rest}`;
+
+    expect(retried(text)).toBe(`https://x:<redacted>${rest}`);
+    expect(printed(text)).toBe(`https://x:<redacted>${rest}`);
+  });
+
+  test("a password keeps its @ and ? where no parameter follows", () => {
+    expect(retried(`https://x:${V}@ab?cd@h/x`)).toBe(
+      "https://x:<redacted>@h/x",
+    );
+  });
+});
+
+describe("a message loses the whole word that holds a value", () => {
+  const printed = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "text");
+
+  test.each([
+    [j("token=!Yak3X1aG|{=L", "'g+g+X7w"), "token=<redacted>"],
+    [j("secret=Ab3dE5`gH7j", "K9mN1p"), "secret=<redacted>"],
+  ])("%s", (text, expected) => {
+    expect(printed(`has: ${text} set`)).toBe(`has: ${expected} set`);
+  });
+
+  test("up to the end of its line where a quote does not close", () => {
+    expect(printed(`a password="${PASSWORD} b\nnext line`)).toBe(
+      'a password="<redacted>\nnext line',
+    );
+    expect(printed(`a password="${PASSWORD} b`)).toBe('a password="<redacted>');
+  });
+
+  test("a parameter of a query ends where the next one starts", () => {
+    expect(printed(`go ?db_password=${PASSWORD}'x&page=2 now`)).toBe(
+      "go ?db_password=<redacted>&page=2 now",
+    );
+  });
+
+  test("an issued key in a path keeps the rest of the name", () => {
+    expect(printed(`.kb/facts/FACT-${KEY}.md`)).toBe(
+      ".kb/facts/FACT-<redacted>.md",
+    );
+    const long = j("ghp_", RANDOM);
+    expect(printed(`see FACT-${long}.md`)).toBe("see <redacted>.md");
+    expect(printed(`token=${KEY}'tail now`)).toBe("token=<redacted> now");
+  });
+
+  test("a report loses it in every string and name", () => {
+    expect(
+      redactCredentialValues(
+        { [`token=${PASSWORD}`]: [`password=${PASSWORD}`, 1, null] },
+        "<redacted>",
+        "text",
+      ),
+    ).toEqual({ "<redacted>": ["password=<redacted>", 1, null] });
+  });
+});
+
+describe("a copy of a value that text was glued to", () => {
+  const copyOf = (first: string, second: string) =>
+    (
+      redactCredentialValues(
+        [first, second],
+        "<redacted>",
+        "values",
+      ) as string[]
+    )[1];
+
+  test.each([
+    `password=${PASSWORD}…`,
+    `token=${PASSWORD}，然后`,
+    `apiKey=${PASSWORD}&next=1`,
+    `api_key=«${PASSWORD}»`,
+  ])("is replaced: %s", (first) => {
+    expect(copyOf(first, `Rotate ${PASSWORD} monthly.`)).toBe(
+      "Rotate <redacted> monthly.",
+    );
+  });
+
+  test("a word in front of the glued text is left", () => {
+    expect(copyOf("password=correct…horse42", "a correct answer")).toBe(
+      "a correct answer",
+    );
+    expect(copyOf("password=123456…abc789", "row 123456 of it")).toBe(
+      "row 123456 of it",
+    );
+  });
+});
+
+describe("the mark that ends a value", () => {
+  const V = PASSWORD;
+  const retried = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "values");
+
+  test.each([
+    [`PGPASSWORD=${V}; the`, "PGPASSWORD=<redacted>; the"],
+    [`token=${V}, then`, "token=<redacted>, then"],
+    [`(PGPASSWORD=${V}) then`, "(PGPASSWORD=<redacted>) then"],
+    [`(PGPASSWORD=${V}); then`, "(PGPASSWORD=<redacted>); then"],
+    [`foo('${KEY}', 1)`, "foo('<redacted>', 1)"],
+    [`x = ['${KEY}']`, "x = ['<redacted>']"],
+    [`run(token=${V}) now`, "<redacted> now"],
+    [`see ((${KEY}) end`, "see <redacted> end"],
+    [`password=${V}) end`, "password=<redacted> end"],
+    [`password=${V};;. end`, "password=<redacted> end"],
+  ])("%s", (text, expected) => {
+    expect(retried(text)).toBe(expected);
   });
 });
