@@ -1258,7 +1258,11 @@ class SqlReplay {
   /** Set while applying the one statement of a DO block that skips duplicates. */
   private tolerant = false;
 
-  constructor(private readonly reading: Reading) {}
+  constructor(
+    private readonly reading: Reading,
+    // Whether the files can only be PostgreSQL's or SQLite's.
+    private readonly postgres: () => boolean,
+  ) {}
 
   private statements(code: string): SqlToken[][] {
     return sqlStatements(code, this.reading);
@@ -1400,7 +1404,8 @@ class SqlReplay {
       const named = columns.map((column) => column.identity);
       if (
         named.every((identity) => referenced.columns.has(identity)) &&
-        named.join() !== targetColumns.join()
+        named.join() !== targetColumns.join() &&
+        !this.postgres()
       )
         refuse(
           `a foreign key of ${table.name} references ${target.name} without naming columns, which PostgreSQL reads as its primary key and MariaDB as its ${columns.map((column) => column.name).join(", ")}`,
@@ -2541,13 +2546,80 @@ function flywayOrder(
   };
 }
 
+// What MariaDB and MySQL reject, as it shows in a statement's words.
+const POSTGRES_MARKS = [
+  /::/,
+  /\bdo \$/,
+  /^create extension\b/,
+  /^pragma\b/,
+  /^alter .*\b(?:enable|disable|force) row level security\b/,
+];
+
+// The same in a table's definition, where a query could rename to these words.
+const POSTGRES_COLUMNS = [
+  // A type after a column's name; a ( would make the name before it an index's.
+  /(?:create table .*[(,]|alter table .*\b(?:add|column|exists)) (?!constraint )\S+ (?:bigserial|smallserial|jsonb|timestamptz|bytea)(?=$| [,)[]| (?:not|null|default|primary|unique|references|check)\b)/,
+  /create table .*\bprimary key autoincrement\b(?! \()/,
+  /create table .*\) without rowid\b/,
+];
+
+/**
+ * A statement's words in one line, with what strings, bodies and quoted names
+ * hold left out, and the two colons of a cast kept together.
+ */
+function words(tokens: readonly SqlToken[]): string {
+  return tokens
+    .map((token, at) => {
+      if (token.kind === "string" || token.kind === "quoted") return ' "';
+      if (token.kind === "dollar") return " $";
+      const before = tokens[at - 1];
+      // Whatever touches a colon stays with it, so :: reads as written.
+      const touching = before?.key === ":" && before.end === token.start;
+      return `${touching ? "" : " "}${token.key}`;
+    })
+    .join("")
+    .trim();
+}
+
+/** Whether a statement holds something only PostgreSQL or SQLite accept. */
+function postgresStatement(tokens: readonly SqlToken[]): boolean {
+  const line = words(tokens);
+  if (POSTGRES_MARKS.some((mark) => mark.test(line))) return true;
+  // A function's body, before or after it names its language.
+  if (
+    /\blanguage plpgsql\b/.test(line) &&
+    tokens.some((token) => token.kind === "dollar")
+  )
+    return true;
+  return (
+    !/\bselect\b/.test(line) && POSTGRES_COLUMNS.some((mark) => mark.test(line))
+  );
+}
+
+/**
+ * Whether a file holds, outside strings and comments, something only
+ * PostgreSQL or SQLite accept. Both ways of finding comments must see it.
+ */
+function postgresFile(text: string): boolean {
+  return [false, true].every((mysql) => {
+    try {
+      return sqlStatements(text, { escapes: mysql, mysql }).some(
+        postgresStatement,
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
 // One replay under one way of reading the text.
 function replay(
   migrations: readonly Migration[],
   reading: Reading,
   mysql: ReadonlySet<string>,
+  postgres: () => boolean,
 ): SchemaTable[] | string | null {
-  const state = new SqlReplay(reading);
+  const state = new SqlReplay(reading, postgres);
   for (const [file, text] of migrations) {
     try {
       state.startFile();
@@ -2620,10 +2692,18 @@ export function replayMigrations(
   const theirs = new Set(
     migrations.filter((_, index) => mysql[index]).map(([file]) => file),
   );
+  // Asked only where MariaDB would read a REFERENCES another way.
+  let onlyPostgres: boolean | undefined;
+  const postgres = () => {
+    onlyPostgres ??=
+      !mysql.includes(true) &&
+      migrations.some(([, text]) => postgresFile(text));
+    return onlyPostgres;
+  };
   const under = (order: readonly Migration[]) =>
     escapes.flatMap((escaping) =>
       marked.map((asMysql) =>
-        replay(order, { escapes: escaping, mysql: asMysql }, theirs),
+        replay(order, { escapes: escaping, mysql: asMysql }, theirs, postgres),
       ),
     );
   const reads = under(migrations);

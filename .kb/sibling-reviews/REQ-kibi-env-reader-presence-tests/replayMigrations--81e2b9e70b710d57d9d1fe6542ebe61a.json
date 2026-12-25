@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "replayMigrations reads SQL migration text only; it reads no JavaScript and no environment references.",
   "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
-  "codeHash": "sha256:03cfc3c1515c7259a78106785a158206a48f17492342b1466e78e1554275323c",
-  "recordedAt": "2026-12-25T06:17:56.051Z"
+  "codeHash": "sha256:1cb2fdafe25161837ceb69a52dfc877d6b3dd00dd0885305769692f036e99fdd",
+  "recordedAt": "2026-12-25T07:14:06.462Z"
 }

@@ -2811,3 +2811,147 @@ describe("Flyway's repeatable migrations", () => {
     ).toEqual(["a(x)"]);
   });
 });
+
+describe("a REFERENCES without columns, in a set only PostgreSQL or SQLite accept", () => {
+  const nodes =
+    "create table nodes(id int primary key, parent_id int references nodes);";
+  const refusal =
+    "2.sql: a foreign key of nodes references nodes without naming columns, which PostgreSQL reads as its primary key and MariaDB as its parent_id";
+  const read = (first: string, last = nodes) => {
+    const result = replayMigrations([
+      ["1.sql", first],
+      ["2.sql", last],
+    ]);
+    return Array.isArray(result)
+      ? result.find((table) => table.name === "nodes")?.foreignKeys
+      : result;
+  };
+
+  test.each([
+    ["a :: cast", "create table a(x text default '1'::text)"],
+    ["a DO block", "do $$ begin end $$"],
+    [
+      "a PL/pgSQL body",
+      "create function f() returns int as $f$ begin return 1; end $f$ language plpgsql",
+    ],
+    ["CREATE EXTENSION", "create extension if not exists pgcrypto"],
+    [
+      "enabled row level security",
+      "create table a(x int); alter table a enable row level security",
+    ],
+    [
+      "forced row level security",
+      "create table a(x int); alter table a force row level security",
+    ],
+    [
+      "disabled row level security",
+      "create table a(x int); alter table a disable row level security",
+    ],
+    ["bigserial", "create table a(x bigserial)"],
+    ["smallserial", "create table a(y int, x smallserial not null)"],
+    ["jsonb", "create table a(x jsonb, y int)"],
+    ["timestamptz", "create table a(x timestamptz default now())"],
+    ["bytea", "create table a(x bytea null)"],
+    ["a primary key type", "create table a(x bigserial primary key)"],
+    ["a unique type", "create table a(x jsonb unique)"],
+    ["a checked type", "create table a(x jsonb check (x is not null))"],
+    ["a referencing type", "create table a(x bytea references a(x))"],
+    ["an array type", "create table a(x jsonb[])"],
+    ["an added column", "create table a(y int); alter table a add x jsonb"],
+    [
+      "an added column, spelled out",
+      "create table a(y int); alter table a add column x jsonb",
+    ],
+    [
+      "a column added if missing",
+      "create table a(y int); alter table a add column if not exists x jsonb",
+    ],
+    ["PRAGMA", "pragma foreign_keys = on"],
+    ["a longer column name", "create table a(x_y jsonb)"],
+    ["a quoted column name", 'create table a("X Y" jsonb)'],
+    ["AUTOINCREMENT", "create table a(x integer primary key autoincrement)"],
+    ["WITHOUT ROWID", "create table a(x int primary key) without rowid"],
+  ])("uses the primary key with %s", (_name, mark) => {
+    expect(read(mark)).toEqual(["nodes.parent_id->nodes.id"]);
+  });
+
+  test("finds the mark in the file that holds the reference", () => {
+    expect(read("select 1", `${nodes} select 1::int`)).toEqual([
+      "nodes.parent_id->nodes.id",
+    ]);
+  });
+
+  // MySQL never closes the string, so it cannot be seen to reject the cast.
+  test("needs both ways of finding comments to see the mark", () => {
+    expect(read(nodes, "select '\\'; select 1::int")).toBe(
+      refusal.replace("2.sql", "1.sql"),
+    );
+  });
+
+  test.each([
+    ["no mark", "create table a(x int)"],
+    ["a mark in a string", "create table a(x text default 'a::jsonb')"],
+    ["a mark in a -- comment", "select 1 -- x::int"],
+    ["a mark in a /* comment */", "select 1 /* create extension x */"],
+    ["a mark in a # comment", "select 1 # x::int\n"],
+    ["a mark in a /*! comment", "/*!40000 select 1::int */;"],
+    ["a single colon", "select a : b"],
+    ["create extension inside a statement", "select create extension"],
+    [
+      "row level security inside another statement",
+      "select alter, enable row level security",
+    ],
+    ["a PL/pgSQL body in quotes", "do language plpgsql 'begin end'"],
+    ["plpgsql and no body", "select language plpgsql"],
+    ["colons apart", "select a : : b"],
+    ["a dollar-quoted string", "create table a(x text default $$a$$)"],
+    [
+      "a JavaScript body",
+      "create function f() returns int language javascript as $$ return a::b $$",
+    ],
+    ["columns named like the types", "create table a(jsonb int, bytea int)"],
+    ["an index named like a type", "create table a(x int, key jsonb (x))"],
+    [
+      "a constraint named like a type",
+      "create table a(x int, constraint jsonb unique (x))",
+    ],
+    [
+      "an added constraint named like a type",
+      "create table a(x int); alter table a add constraint jsonb unique (x)",
+    ],
+    ["a type word a query renames", "create view v as select 1, 2 jsonb, 3"],
+    [
+      "a type word a subquery renames",
+      "create view v as select * from (select 1 x, 2 jsonb, 3 y) s",
+    ],
+    ["another type", "create table a(x uuid, y json, z serial)"],
+    ["a type word nothing types", "create table a(x int) comment jsonb"],
+    ["a table named pragma", "create table pragma(x int)"],
+    ["a table named extension", "create table extension(x int)"],
+    ["a column named autoincrement", "create table a(autoincrement int)"],
+    [
+      "a key named autoincrement",
+      "create table a(x int, primary key autoincrement (x))",
+    ],
+    [
+      "a dropped key named autoincrement",
+      "create table a(x int); alter table a drop key autoincrement",
+    ],
+    ["columns named without rowid", "create table a(without int, rowid int)"],
+    ["a query without rowid", "create view v as select (1) without rowid"],
+    [
+      "words of row level security apart",
+      "create table a(x int); alter table a add row level, add security int",
+    ],
+  ])("still refuses with %s", (_name, mark) => {
+    expect(read(mark)).toBe(refusal);
+  });
+
+  test.each([
+    ["a backtick name", "create table `a`(x int)"],
+    ["an ENGINE", "create table a(x int) engine=InnoDB"],
+  ])("still refuses beside %s", (_name, mysql) => {
+    expect(read(`${mysql}; select 1::int`)).toBe(refusal);
+    expect(read("select 1::int", `${mysql}; ${nodes}`)).toBe(refusal);
+  });
+});

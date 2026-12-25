@@ -704,8 +704,11 @@ Details that decide what a reader sees:
   duplicate_table | duplicate_column THEN null`). `PRIMARY KEY`, `serial`, identity and `AUTO_INCREMENT`
   columns are `NOT NULL`, a foreign key without a column list points at the
   referenced primary key (MariaDB points it at the columns named like its own,
-  so the read fails when the referenced table has those and they are not its
-  primary key), and `CREATE TABLE IF NOT EXISTS` on an existing
+  so where the referenced table has those and they are not its primary key the
+  read fails, unless no file is clearly MySQL's and some file holds what MariaDB
+  rejects: a `::` cast, a `DO` or PL/pgSQL body, `CREATE EXTENSION`, row level
+  security, a `bigserial`, `smallserial`, `jsonb`, `timestamptz` or `bytea`
+  column, or SQLite's `PRAGMA`, `AUTOINCREMENT` or `WITHOUT ROWID`), and `CREATE TABLE IF NOT EXISTS` on an existing
   table changes nothing. SQLite lets a `PRIMARY KEY` that is not `INTEGER`
   hold NULL; the syntax does not say which database runs a file, so Kibi reads
   every primary key as `NOT NULL`. Statements that cannot change a table,
