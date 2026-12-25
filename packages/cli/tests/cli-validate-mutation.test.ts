@@ -457,4 +457,20 @@ describe("the parts of a refusal", () => {
       issues: [{ rule: "input_given_twice", field: "rows.a1.2b" }],
     });
   });
+
+  // Such a retry holds everything left of the input, so only the conflict says
+  // one of its values is missing.
+  test("never call a retry for a field given twice ready", () => {
+    const result = prepareOperationInput({ name: "a" }, formSchema(), {
+      normalize: (input) => ({
+        input,
+        applied: [],
+        conflicts: [{ path: ["name"], keep: true, message: "given twice" }],
+      }),
+    });
+    expect(result).toMatchObject({
+      retryInput: { name: "a" },
+      retryLossy: true,
+    });
+  });
 });
