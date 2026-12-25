@@ -73,7 +73,7 @@ const WORD = /[\p{L}\p{N}_$]/u;
  * The source of a node without the parts of these types, spaced as it would be
  * had they never been written among its words.
  */
-export function textWithout(node: Node, types: readonly string[]): string {
+function textWithout(node: Node, types: readonly string[]): string {
   let text = node.text;
   let from = node.startIndex;
   // Only the outermost of nested parts is cut: a grammar may wrap a comment.
@@ -101,10 +101,14 @@ export function textWithout(node: Node, types: readonly string[]): string {
   return text;
 }
 
-/** A type on one line; give the node so that its comments are left out. */
-export function normalizeTypeText(source: Node | string): string {
+/** A type on one line; give the node so that its comments, or the parts of the
+ *  types in `without`, are left out. */
+export function normalizeTypeText(
+  source: Node | string,
+  without: readonly string[] = COMMENTS,
+): string {
   const value =
-    typeof source === "string" ? source : textWithout(source, COMMENTS);
+    typeof source === "string" ? source : textWithout(source, without);
   return value
     .trim()
     .replace(/\s+/g, " ")

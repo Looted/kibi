@@ -9,7 +9,6 @@ import {
   namedChildren,
   normalizeTypeText,
   splitQualified,
-  textWithout,
 } from "./syntax.js";
 
 export interface Declaration {
@@ -99,7 +98,7 @@ function pathText(node: Node): string {
 
 /** A type as written, without the annotations and comments among its words. */
 function plainType(node: Node): string {
-  return normalizeTypeText(textWithout(node, UNNAMING));
+  return normalizeTypeText(node, UNNAMING);
 }
 
 // Kotlin

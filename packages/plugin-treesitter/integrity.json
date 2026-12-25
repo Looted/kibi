@@ -196,8 +196,8 @@
     },
     {
       "path": "dist/declarations.js",
-      "bytes": 43514,
-      "sha256": "6d3b507903a6fb1c65db87aed91c0abb4b2acb7ea1201faddae3062ff15b059c"
+      "bytes": 43488,
+      "sha256": "eb3a5c3dd7a16c6a6749a9010d0545ff19d0eb083d837ac706ea2a71ad48e789"
     },
     {
       "path": "dist/extractor.d.ts",
@@ -311,13 +311,13 @@
     },
     {
       "path": "dist/syntax.d.ts",
-      "bytes": 1530,
-      "sha256": "cda53148a7a6d6a4b66e0823c4c706b8d90cd80df7b4985d10d2fd183312cd00"
+      "bytes": 1385,
+      "sha256": "cb9bcb72b5a52bfa4dad2b90c9a217e0a41436f40e2d36cf0653b4f89dfd3647"
     },
     {
       "path": "dist/syntax.js",
-      "bytes": 2597,
-      "sha256": "c115acd5aeb985d8aa68108d89c7584f5d2d635a4f0fd58fa847dad8f45524e2"
+      "bytes": 2654,
+      "sha256": "ce1bc711906d563abfeb46ce6c2bd5c723baad32796b7aa06abbf066a69c62bb"
     },
     {
       "path": "licenses/web-tree-sitter-MIT.txt",
