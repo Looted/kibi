@@ -1583,6 +1583,7 @@ describe("the edges of a quoted phrase", () => {
   test.each([
     'password = " redacted redacted"',
     'password="horse not"',
+    'password: "correct horse battery staple"',
     'password="such a horse"',
   ])("is written: %s", (text) => {
     expect(holdsCredentialValue(text)).toBe(false);
@@ -1609,6 +1610,7 @@ describe("the edges of the words an identifier marks", () => {
     "Jump1QuickTheoryResetBrownGizmosComfort2",
     // Words too long to be one.
     "get1ElectroencephalographInternationalisation2",
+    "getElectroencephalographInternationalisation2V2",
   ])("no identifier: %s", (name) => {
     expect(holdsCredentialValue(`token: ${name}`)).toBe(true);
   });
