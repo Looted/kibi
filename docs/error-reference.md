@@ -225,7 +225,19 @@ A rejection of `kb_record`, `kb_upsert` or `kb_review_firm_edit` input lists eve
 
 ## Secret value in a write (`CREDENTIAL_VALUE_IN_KNOWLEDGE`)
 
-A knowledge write (`kb_upsert`, `kb_record`, `kb_supersede`, `kb_apply_plan`, review and approval records) or a file staged under `.kb/` holds a recognizable secret value: an issued key or token format, a password in a URL, a private key block, a strong value given to a name such as `password`, `token`, `api_key`, `DB_PASS` or `--db-password=` or to `curl -u`, or a long random token. `kb_compile_intent`, `kb_plan_bootstrap` and predicate suggestion refuse such input too. Issued keys, URL passwords and private keys are also read in ids, sources, relationship ends and staged file paths. The message names the record and the field, never the value. Nothing was written, and the same call fails again (not retryable): write `<redacted>` in place of the value, keep the value outside the knowledge base, and send the write or stage the file again. If the value was ever committed, rotate it. Words about secrets, digests, ids and placeholders are accepted, and so are base64 of ordinary text, the hash in an asset's file name, AWS's documented example keys and a value marked `(example)`. A secret written in ordinary words, or with a shape Kibi does not know, is not detected.
+A knowledge write (`kb_upsert`, `kb_record`, `kb_supersede`, `kb_apply_plan`, review and approval records) or a file staged under `.kb/` holds a recognizable secret value. `kb_compile_intent`, `kb_plan_bootstrap` and predicate suggestion refuse such input too. The message names the record and the field, never the value. Nothing was written, and the same call fails again (not retryable): write `<redacted>` in place of the value alone, keep the rest of the field, keep the value outside the knowledge base, and send the write or stage the file again. The retry a refusal offers does this for you. If the value was ever committed, rotate it.
+
+Recognized in prose:
+
+- an issued key or token format, among them Stripe, AWS, GitHub, GitLab, Slack, Google, npm, Hugging Face, Shopify, DigitalOcean, Mailgun, Discord, SendGrid, PyPI, Grafana, Linear and age identities;
+- a private key block, a password in a URL, and a secret query parameter such as `?access_token=`, `?api_key=`, `?password=` or `&sig=`;
+- a strong value given to a name such as `password`, `token`, `api_key`, `DB_PASS` or `--db-password=`, also an all-hex one and a quoted phrase with spaces;
+- the same in an XML setting or element (`<password>…</password>`), a Markdown table row (`| password | … |`), a `.netrc` entry, `curl -u`, `--password …`, `docker login -p …` and `mysql -p…`;
+- a long random token.
+
+Issued keys, private keys, URL passwords and secret query parameters are also read in ids, sources, links, relationship ends and staged file paths, so a `source:` line edited by hand is checked too.
+
+Accepted: words about secrets, digests, ids and placeholders (also keys made of `X`, `0` or `*`), public keys and certificates, SSH and minisign and age public keys, `SHA256:` key fingerprints, secret-manager references (Google Cloud `projects/…/secrets/…`, AWS ARNs, Vault paths), `data:…;base64,` URIs that spell no secret, long identifiers made of words, base64 of ordinary text, the hash in an asset's file name, AWS's documented example keys and a value marked `(example)`. A secret written in ordinary words, or with a shape Kibi does not know, is not detected.
 
 ## Read stopped at its engine limit (`QUERY_LIMIT_EXCEEDED`)
 

@@ -12,32 +12,122 @@ export const CREDENTIAL_VALUE_CODE = "CREDENTIAL_VALUE_IN_KNOWLEDGE";
 // A package integrity string is published, not secret.
 export const PUBLISHED_DIGEST_RE =
   /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
-// Key formats their issuers mark as secret wherever they appear.
-const ISSUED_KEY_RE =
-  /(?<![A-Za-z0-9_])(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{16,}|sk-(?:ant|proj)-[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[\w-]{30,}|glpat-[\w-]{20,}|npm_[A-Za-z0-9]{30,}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|hooks\.slack\.com\/services\/[\w/]{20,})/g;
-// AWS publishes its example keys, which end in EXAMPLE, in its documentation.
-const EXAMPLE_KEY_RE = /^(?:AKIA|ASIA)[0-9A-Z]*EXAMPLE$/;
+// Key formats their issuers mark as secret wherever they appear. Sources for
+// the later ones: huggingface.co/docs/hub/security-tokens (hf_),
+// shopify.dev/docs/apps/build/authentication-authorization (shpat_, shpss_),
+// docs.digitalocean.com/reference/api (dop_v1_), documentation.mailgun.com
+// (key-), discord.com/developers/docs/reference#authentication (bot token),
+// docs.sendgrid.com/ui/account-and-settings/api-keys (SG.),
+// developers.google.com/identity/protocols/oauth2 (GOCSPX-),
+// api.slack.com/authentication/token-types (xapp-), pypi.org/help/#apitoken,
+// grafana.com/docs/grafana/latest/administration/service-accounts (glsa_),
+// linear.app/developers (lin_api_), age-encryption.org/v1 (AGE-SECRET-KEY-);
+// the lengths follow the gitleaks rules, github.com/gitleaks/gitleaks.
+const ISSUED_KEY_RES = [
+  /(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}/,
+  /whsec_[A-Za-z0-9]{16,}/,
+  /sk-(?:ant|proj)-[\w-]{20,}/,
+  /(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/,
+  /gh[pousr]_[A-Za-z0-9]{16,}/,
+  /github_pat_\w{20,}/,
+  /xox[abprs]-[A-Za-z0-9-]{10,}/,
+  /AIza[\w-]{30,}/,
+  /glpat-[\w-]{20,}/,
+  /npm_[A-Za-z0-9]{30,}/,
+  /eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}/,
+  /hooks\.slack\.com\/services\/[\w/]{20,}/,
+  /hf_[A-Za-z0-9]{30,}/,
+  /shp(?:at|ss)_[A-Fa-f0-9]{32}/,
+  /dop_v1_[a-f0-9]{64}/,
+  /(?<!-)key-[a-f0-9]{32}(?![A-Za-z0-9])/,
+  // A bot token opens with its numeric id in base64.
+  /(?:[MN][DTjz]|O[DT])[A-Za-z\d]{22,24}\.[A-Za-z\d_-]{6}\.[A-Za-z\d_-]{27,}/,
+  /SG\.[\w-]{22}\.[\w-]{43}/,
+  /GOCSPX-[\w-]{28}/,
+  /xapp-\d-[A-Z0-9]+-\d+-[a-f0-9]{32,}/,
+  /pypi-AgEIcHlwaS5vcmc[\w-]{50,}/,
+  /glsa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8}/,
+  /lin_api_[A-Za-z0-9]{40}/,
+  /AGE-SECRET-KEY-1[0-9A-Z]{58}/,
+];
+const ISSUED_KEY_RE = new RegExp(
+  `(?<![A-Za-z0-9_])(?:${ISSUED_KEY_RES.map((key) => key.source).join("|")})`,
+  "g",
+);
+// AWS publishes its example keys, which end in EXAMPLE, in its documentation;
+// a key whose body is only X, 0 or * stands where one would go.
+const PUBLISHED_KEY_RES = [
+  /^(?:AKIA|ASIA)[0-9A-Z]*EXAMPLE$/,
+  /^(?:AKIA|ASIA|AIza|(?:[a-z]+[_-])+)[Xx0*_-]+$/,
+];
 // A password written into a URL; a placeholder in its place is none.
 const URL_PASSWORD_RE =
-  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@)[^/\s@"'`]+@/gi;
-// The header of a private key with the encoded key under it, also as an
-// escaped or quoted block. The header alone is prose.
-const PRIVATE_KEY_RE =
-  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\s|>|\\[rn]|[A-Za-z-]+:[^\n]*\n)*[A-Za-z0-9+/]{24,}(?:[A-Za-z0-9+/=\s]|\\[rn])*/g;
+  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@)([^/\s@"'`]+)@/dg;
+// A secret given to a query parameter of an address.
+const QUERY_SECRET_RE =
+  /[?&#](?:(?:access|refresh|id|auth)[_-]?token|token|api[_-]?key|client[_-]?secret|secret|password|passwd|sig|signature|x-amz-signature)=([^&#\s"'`<>]{8,})/dgi;
+// The encoded lines under an armor header, also escaped or quoted, up to the
+// closing line when there is one.
+const ARMOR_BODY = String.raw`(?:\s|>|\\[rn]|[A-Za-z-]+:[^\n]*\n)*[A-Za-z0-9+/]{24,}={0,2}(?:(?:[A-Za-z0-9+/=\s>]|\\[rn])*?-----END [A-Z ]+-----|(?:(?:\r?\n|\\[rn])+[ \t>]*[A-Za-z0-9+/=]+(?![^\r\n\\"'${"`"}]))*)`;
+// The header of a private key with the encoded key under it. The header alone
+// is prose.
+const PRIVATE_KEY_RE = new RegExp(
+  `-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----${ARMOR_BODY}`,
+  "g",
+);
+// What is published and not secret, although it looks like one: a package
+// integrity string, a public key or certificate, a key's fingerprint and the
+// name a secret manager gives a secret.
+const PUBLISHED_RES = [
+  PUBLISHED_DIGEST_RE,
+  new RegExp(
+    `-----BEGIN (?:(?:RSA |EC )?PUBLIC KEY|(?:NEW )?CERTIFICATE(?: REQUEST)?|PGP PUBLIC KEY BLOCK)-----${ARMOR_BODY}`,
+    "g",
+  ),
+  /(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp\d+|sk-[\w-]+@openssh\.com) +AAAA[A-Za-z0-9+/]+={0,3}/g,
+  // A minisign and an age public key.
+  /(?<![A-Za-z0-9+/])RW[Q-T][A-Za-z0-9+/]{53}(?![A-Za-z0-9+/=])/g,
+  /age1[0-9a-z]{58}/g,
+  /SHA256:[A-Za-z0-9+/]{43}=?/g,
+  /projects\/[\w.-]+\/secrets\/[\w.-]+(?:\/versions\/\w+)?/g,
+  /arn:aws[\w-]*:(?:secretsmanager|ssm):[\w.:/+=@!-]+/g,
+  /(?<![\w/])(?:vault:(?:\/\/)?[\w.-]+\/[\w./#-]+|(?:secret|kv)\/(?:data|[\w.-]+)\/[\w./#-]+)/g,
+];
+// An inline file, "data:image/png;base64,…".
+const DATA_URI_RE =
+  /data:[\w.+-]+\/[\w.+-]+(?:;[\w-]+=[\w.-]+)*;base64,([A-Za-z0-9+/]+={0,2})/g;
 // "NAME=value", "name: value" or "--name=value"; the value is looked at, not
 // consumed, so that it can open the next pair.
 const ASSIGNMENT_RE =
   /(?:(?<![\w.-])|(?<=(?<![\w.-])--?))([A-Za-z_][\w.-]*)["'`*]*[ \t]*(?::=|=>|[:=])(?=[ \t"'`*]*(?:(?:Bearer|Basic)[ \t]+)?([^\s"'`*]+))/dg;
-// An account and its password given to a command, "curl -u name:value".
-const USER_OPTION_RE =
-  /(?<![\w-])(?:-u|--user)(?:[ \t]+|=)["'`]?[^\s:"'`]+:([^\s"'`]+)/dg;
+// A password given to a command or a netrc entry: "curl -u name:value",
+// "--password value", "docker login -p value", "mysql -pvalue" and
+// "machine … login … password value".
+const ARGUMENT_RES = [
+  /(?<![\w-])(?:-u|--user)(?:[ \t]+|=)["'`]?[^\s:"'`]+:([^\s"'`]+)/dg,
+  /(?<![\w-])--password[ \t]+["'`]?([^\s"'`]+)/dg,
+  /docker[ \t]+login[^\n|;&]*?[ \t]-p[ \t]+["'`]?([^\s"'`]+)/dg,
+  /(?:mysql|mariadb)(?:dump|admin)?[ \t][^\n|;&]*?(?<=[ \t])-p["']?([^\s"'`]+)/dg,
+  /(?:machine\s+\S+|default)\s+login\s+\S+\s+(?:account\s+\S+\s+)?password\s+([^\s"'`]+)/dg,
+];
+// A name and its value written as XML, a table row or a quoted phrase.
+const PAIR_RES = [
+  /<\w+\s+(?:key|name)\s*=\s*"([^"]*)"\s+value\s*=\s*"([^"]*)"/dg,
+  /<([\w.:-]+)(?:\s[^<>]*)?>([^<>]+)<\/\1>/dg,
+  /\|[ \t*`]*([A-Za-z_][\w. -]*?)[ \t*`:]*(?=\|[ \t*`"']*([^|\s*`"']+)[ \t*`"']*\|)/dg,
+];
+// A quoted value given to a name: it may hold spaces.
+const QUOTED_RE =
+  /(?:(?<![\w.-])|(?<=(?<![\w.-])--?))([A-Za-z_][\w.-]*)["'`]?[ \t]*(:=|=>|[:=])[ \t]*(["'])((?:(?!\3)[^\n])+)\3/dg;
+// What a quoted phrase holds when it only stands for a value.
+const PLACEHOLDER_PHRASE_RE = /[<{$%[…]|\.\.\.|redacted|x{4,}/i;
 // What follows a value that its writer marks as an example.
 const MARKED_EXAMPLE_RE =
   /^["'`*]*[ \t]*\((?:an? )?(?:example|sample|dummy)(?: (?:value|key|only))?\)/i;
 // A name that ends in what it holds: "DB_PASS" and "api_key", not
 // "token_count" or "password_hash".
 const SECRET_NAME_RE =
-  /(?:pass(?:word|wd|phrase|code)|pwd|secret|token|api[_.-]?key|(?:access|private|secret|client|auth|signing|master|deploy|encryption)[_.-]?key(?:[_.-]?id)?|credential|authorization|_auth|(?:^|_)pass)s?(?:[_.-]?(?:v?\d+|prod|dev|staging|test|live|old|new|value))?$/i;
+  /(?:pass(?:word|wd|phrase|code)|pwd|secret|token|api[_.-]?key|(?:access|private|secret|client|auth|signing|master|deploy|encryption)[_.-]?key(?:[_.-]?id)?|credential|authorization|_auth|secret[_.-]?key[_.-]?base|(?:^|_)pass)s?(?:[_.-]?(?:v?\d+|prod|dev|staging|test|live|old|new|value))?$/i;
 const CAMEL_PASS_RE = /[a-z0-9]Pass$/;
 // Values that are written where a secret goes and are not one: a variable or
 // placeholder, a call, a path or address, a file, a property read, a
@@ -65,8 +155,9 @@ const PLAIN_VALUE_RES = [
 ];
 // A setting's name in CamelCase, "EnableAudit2".
 export const SETTING_NAME_RE = /^[A-Z]?[a-z]+(?:[A-Z][a-z]+)+\d*$/;
-// A long hex run is a digest in prose and a secret when a name says so.
-const LONG_HEX_RE = /^(?=\d*[a-f])[\da-f]{16,}$/i;
+// A hex run is a digest in prose and a secret when a name says so.
+const HEX_SECRET_RE =
+  /^(?:(?=\d*[a-f])[\da-f]{16,}|(?=\d*[a-f])(?=[a-f]*\d)[\da-f]{8,})$/i;
 
 /** True when a value reads as something other than a secret. */
 export function isPlainValue(value: string): boolean {
@@ -94,39 +185,141 @@ export function shannonEntropy(value: string): number {
   return entropy;
 }
 
+/**
+ * True when a long run is made of words, as a CamelCase identifier is: three
+ * quarters of its letters or more stand in words that hold a vowel.
+ */
+function readsAsWords(run: string): boolean {
+  const inWords = (run.match(/[A-Z]?[a-z]{2,}/g) ?? [])
+    .filter((word) => word.length > 2 && /[aeiou]/i.test(word))
+    .join("").length;
+  return inWords >= run.replace(/[^A-Za-z]/g, "").length * 0.75;
+}
+
 /** True when what a secret's name is given is a strong value. */
 function isSecretValue(given: string): boolean {
   const value = given.replace(/[.,;:!?)\]}>_=]+$/, "");
   if (NOT_A_VALUE_RES.some((pattern) => pattern.test(value))) return false;
-  if (LONG_HEX_RE.test(value)) return true;
+  if (HEX_SECRET_RE.test(value)) return true;
   // A base64 secret holds "/", which would read as a path.
   const joined = value.replaceAll("/", "");
-  return isStrongSecret(joined) && !SETTING_NAME_RE.test(joined);
-}
-
-/** True when what a match gives is a secret, and no example of one. */
-function givesSecret(match: RegExpMatchArray, group: number): boolean {
-  // The group takes part in every match, and the "d" flag records where.
-  const end = (match.indices as RegExpIndicesArray)[group]?.[1] as number;
   return (
-    isSecretValue(match[group] as string) &&
-    !MARKED_EXAMPLE_RE.test((match.input as string).slice(end))
+    isStrongSecret(joined) &&
+    !SETTING_NAME_RE.test(joined) &&
+    !(joined.length >= 32 && readsAsWords(joined))
   );
 }
 
-/** True when the text gives a strong value to a secret's name or an account. */
-function holdsAssignedSecret(text: string): boolean {
-  return (
-    [...text.matchAll(ASSIGNMENT_RE)].some((match) => {
-      // The name's group takes part in every match.
-      const name = match[1] as string;
-      return (
-        (SECRET_NAME_RE.test(name) || CAMEL_PASS_RE.test(name)) &&
-        givesSecret(match, 2)
-      );
-    }) ||
-    [...text.matchAll(USER_OPTION_RE)].some((match) => givesSecret(match, 1))
-  );
+/** True when any word of a phrase is a strong value. */
+function holdsStrongWord(phrase: string): boolean {
+  return phrase.split(/\s+/).some(isSecretValue);
+}
+
+/** True when a name, as written in a cell or a tag, is a secret's. */
+function isSecretName(written: string): boolean {
+  const name = written.replaceAll(" ", "_");
+  return SECRET_NAME_RE.test(name) || CAMEL_PASS_RE.test(name);
+}
+
+/** Where a secret value stands in a text: its start and the end behind it. */
+type Span = readonly [number, number];
+/** What finds the secret values of a string. */
+type Spans = (text: string) => Span[];
+
+/** Where a group of a match stands; the "d" flag records it. */
+function groupSpan(match: RegExpMatchArray, group: number): Span {
+  return (match.indices as RegExpIndicesArray)[group] as Span;
+}
+
+/**
+ * The whole of a value that starts at `start` and was read to `end`: up to the
+ * closing quote of a quoted one, else to the next blank, without the sentence
+ * or markup marks that follow it. A value in a query ends at its parameter.
+ */
+function wholeValue(text: string, start: number, end: number): Span {
+  const quote = text[start - 1];
+  if (quote === '"' || quote === "'" || quote === "`") {
+    const close = text.indexOf(quote, end);
+    const newline = text.indexOf("\n", end);
+    if (close >= 0 && (newline < 0 || close < newline)) return [start, close];
+  }
+  const query = /[?&#][\w.-]*=$/.test(text.slice(0, start));
+  const run = (query ? /^[^\s&#"'`<]*/ : /^(?:(?!<\/)[^\s"'`])*/).exec(
+    text.slice(query ? start : end),
+  ) as RegExpExecArray;
+  const whole = query ? run[0] : text.slice(start, end) + run[0];
+  return [start, start + whole.replace(/[*.,;:)\]}>|\\]+$/, "").length];
+}
+
+/** The span of a match's value, unless its writer marks it as an example. */
+function valueSpans(match: RegExpMatchArray, group: number): Span[] {
+  const [start, end] = groupSpan(match, group);
+  const input = match.input as string;
+  return MARKED_EXAMPLE_RE.test(input.slice(end))
+    ? []
+    : [wholeValue(input, start, end)];
+}
+
+/** Where the text gives a strong value to a secret's name or an account. */
+function assignedSpans(text: string): Span[] {
+  const spans: Span[] = [];
+  for (const match of text.matchAll(ASSIGNMENT_RE)) {
+    // The name's group takes part in every match.
+    if (isSecretName(match[1] as string) && isSecretValue(match[2] as string))
+      spans.push(...valueSpans(match, 2));
+  }
+  for (const pattern of ARGUMENT_RES) {
+    for (const match of text.matchAll(pattern)) {
+      if (isSecretValue(match[1] as string))
+        spans.push(...valueSpans(match, 1));
+    }
+  }
+  for (const pattern of PAIR_RES) {
+    for (const match of text.matchAll(pattern)) {
+      if (
+        isSecretName(match[1] as string) &&
+        holdsStrongWord(match[2] as string)
+      )
+        spans.push(...valueSpans(match, 2));
+    }
+  }
+  for (const match of text.matchAll(QUOTED_RE)) {
+    const phrase = match[4] as string;
+    // A phrase set with "=" is a value; after ":" it may be a label.
+    if (
+      isSecretName(match[1] as string) &&
+      phrase.trim().includes(" ") &&
+      !PLACEHOLDER_PHRASE_RE.test(phrase) &&
+      (match[2] === "=" || holdsStrongWord(phrase))
+    )
+      spans.push(...valueSpans(match, 4));
+  }
+  return spans;
+}
+
+/**
+ * Where the text holds a shape its issuer or its place marks as secret: an
+ * issued key, a password or a secret parameter in a URL, or a private key.
+ * These are read in every string, also in an id or a path.
+ */
+function issuedSpans(text: string): Span[] {
+  return [
+    ...[...text.matchAll(ISSUED_KEY_RE)].flatMap((match): Span[] => {
+      const key = match[0];
+      const start = match.index as number;
+      return PUBLISHED_KEY_RES.some((pattern) => pattern.test(key))
+        ? []
+        : [[start, start + key.length]];
+    }),
+    ...[...text.matchAll(URL_PASSWORD_RE)].map((match) => groupSpan(match, 1)),
+    ...[...text.matchAll(QUERY_SECRET_RE)]
+      .filter((match) => isSecretValue(match[1] as string))
+      .map((match) => groupSpan(match, 1)),
+    ...[...text.matchAll(PRIVATE_KEY_RE)].map((match): Span => {
+      const start = match.index as number;
+      return [start, start + match[0].length];
+    }),
+  ];
 }
 
 // A run of base64, with its padding.
@@ -135,65 +328,97 @@ const BASE64_RE = /[A-Za-z0-9+/]{32,}={0,2}/g;
 const ASSET_HASH_RE =
   /(?<=[-./\\])\w{8,}(?=(?:\.min)?\.(?:js|mjs|cjs|css|map|json|html|png|jpe?g|gif|svg|webp|woff2?|ttf|wasm)(?![A-Za-z0-9]))/g;
 
-/** True when base64 spells ordinary text that holds no secret of its own. */
-function encodesPlainText(blob: string): boolean {
-  const text = Buffer.from(blob, "base64").toString("latin1");
-  return /^[\t\n\r -~]+$/.test(text) && !holdsCredentialValue(text);
+/** A match blanked in place, so that what stands around it keeps its place. */
+function blank(match: string): string {
+  return "<".repeat(match.length);
 }
 
-/**
- * True when the text holds a long random token: thirty-two or more letters and
- * digits in both cases, with digits in three places or more and high entropy.
- * Hex digests, ids, paths, the addresses of documents, the hash in an asset's
- * file name and base64 of ordinary text are not one.
- */
-function holdsRandomToken(text: string): boolean {
-  // rationale: no pattern can start or end against a letter or digit that
-  // stays, so an empty replacement joins nothing and changes no answer.
-  // Stryker disable StringLiteral
+/** The text base64 spells, when it is ordinary text. */
+function decodedText(blob: string): string | undefined {
+  const text = Buffer.from(blob, "base64").toString("latin1");
+  return /^[\t\n\r -~]+$/.test(text) ? text : undefined;
+}
+
+/** True when base64 spells ordinary text that holds no secret of its own. */
+function encodesPlainText(blob: string): boolean {
+  const text = decodedText(blob);
+  return text !== undefined && !holdsCredentialValue(text);
+}
+
+/** The text with what is published blanked, so that no value is read in it. */
+function withoutPublished(text: string): string {
+  return PUBLISHED_RES.reduce(
+    (rest, pattern) => rest.replace(pattern, blank),
+    text,
+  ).replace(DATA_URI_RE, (uri, blob: string) => {
+    // An inline file is published, unless it spells a text with a secret.
+    const spelled = decodedText(blob);
+    return spelled !== undefined && holdsCredentialValue(spelled)
+      ? uri
+      : blank(uri);
+  });
+}
+
+/** True when a run of letters and digits is a long random token. */
+function isRandomRun(run: string): boolean {
   return (
-    text
-      .replace(PUBLISHED_DIGEST_RE, " ")
-      .replace(/[A-Za-z][\w+.-]*:\/\/\S+/g, " ")
-      .replace(ASSET_HASH_RE, " ")
-      .replace(BASE64_RE, (blob) => (encodesPlainText(blob) ? " " : blob))
-      // Stryker restore StringLiteral
-      .split(/[^A-Za-z0-9]/)
-      .some(
-        (run) =>
-          run.length >= 32 &&
-          /[a-z]/.test(run) &&
-          /[A-Z]/.test(run) &&
-          /\d\D+\d+\D+\d/.test(run) &&
-          shannonEntropy(run) >= 4,
-      )
+    run.length >= 32 &&
+    /[a-z]/.test(run) &&
+    /[A-Z]/.test(run) &&
+    /\d\D+\d+\D+\d/.test(run) &&
+    shannonEntropy(run) >= 4 &&
+    !readsAsWords(run)
   );
 }
 
 /**
- * True when the text holds a shape its issuer or its place marks as secret: an
- * issued key, a password in a URL or a private key. These are read in every
- * string, also in an id or a path.
+ * Where the text holds a long random token: thirty-two or more letters and
+ * digits in both cases, with digits in three places or more and high entropy.
+ * Hex digests, ids, paths, identifiers made of words, the addresses of
+ * documents, the hash in an asset's file name and base64 of ordinary text are
+ * not one.
  */
-function holdsIssuedValue(text: string): boolean {
-  return redactIssued(text, "<redacted>") !== text;
+function randomSpans(text: string): Span[] {
+  const rest = text
+    .replace(/[A-Za-z][\w+.-]*:\/\/\S+/g, blank)
+    .replace(ASSET_HASH_RE, blank)
+    .replace(BASE64_RE, (blob) =>
+      encodesPlainText(blob) ? blank(blob) : blob,
+    );
+  // A token goes on through the marks base64 and keys are written with, so
+  // the whole of it is replaced when one of its runs is random.
+  return [...rest.matchAll(/[A-Za-z0-9+/_-]+=*/g)].flatMap((match): Span[] => {
+    const start = match.index as number;
+    return match[0].split(/[^A-Za-z0-9]/).some(isRandomRun)
+      ? [[start, start + match[0].length]]
+      : [];
+  });
 }
 
-/** The text with every value of an issued shape replaced. */
-function redactIssued(text: string, mark: string): string {
-  return text
-    .replace(ISSUED_KEY_RE, (key) => (EXAMPLE_KEY_RE.test(key) ? key : mark))
-    .replace(URL_PASSWORD_RE, `://${mark}@`)
-    .replace(PRIVATE_KEY_RE, mark);
+/** Where the text holds a secret value, by every shape Kibi knows. */
+function secretSpans(text: string): Span[] {
+  const rest = withoutPublished(text);
+  return [...issuedSpans(text), ...assignedSpans(rest), ...randomSpans(rest)];
+}
+
+/** The text with each span, and each run of overlapping ones, replaced. */
+function replaceSpans(
+  text: string,
+  spans: readonly Span[],
+  mark: string,
+): string {
+  let result = "";
+  let done = 0;
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
+    if (start >= done) result += text.slice(done, start) + mark;
+    done = Math.max(done, end);
+  }
+  return result + text.slice(done);
 }
 
 /** True when the text holds a recognizable secret value. */
 export function holdsCredentialValue(text: string): boolean {
-  return (
-    holdsIssuedValue(text) ||
-    holdsAssignedSecret(text) ||
-    holdsRandomToken(text)
-  );
+  return secretSpans(text).length > 0;
 }
 
 export type CredentialValueField = Readonly<{
@@ -221,7 +446,7 @@ export function redactCredentialValues(
   within?: "text",
 ): unknown {
   if (typeof value === "string") {
-    if (within === "text") return redactIssued(value, mark);
+    if (within === "text") return replaceSpans(value, issuedSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
   }
   if (value === null || typeof value !== "object") return value;
@@ -245,6 +470,32 @@ function shown(name: string): string {
   return holdsCredentialValue(name) ? "<redacted>" : name;
 }
 
+/** What reads the strings under `key`, below what reads its parent. */
+function spansUnder(key: string, inherited: Spans): Spans {
+  return NOT_PROSE_KEY_RE.test(key) ? issuedSpans : inherited;
+}
+
+/**
+ * The input of a retry: each secret value that {@link credentialValueFields}
+ * finds in it replaced by `mark`, and the rest of its field kept.
+ */
+export function withoutCredentialValues(
+  value: unknown,
+  mark: string,
+  spans: Spans = secretSpans,
+): unknown {
+  if (typeof value === "string") return replaceSpans(value, spans(value), mark);
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value))
+    return value.map((item) => withoutCredentialValues(item, mark, spans));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      shown(key),
+      withoutCredentialValues(item, mark, spansUnder(key, spans)),
+    ]),
+  );
+}
+
 /** Every field under `value` that holds a secret value. */
 export function credentialValueFields(value: unknown): CredentialValueField[] {
   const found: CredentialValueField[] = [];
@@ -253,18 +504,18 @@ export function credentialValueFields(value: unknown): CredentialValueField[] {
   const visit = (
     node: unknown,
     field: string,
-    holds: (text: string) => boolean,
+    spans: Spans,
     entityId?: string,
   ): void => {
     if (typeof node === "string") {
-      if (holds(node)) found.push({ entityId, field });
+      if (spans(node).length > 0) found.push({ entityId, field });
       return;
     }
     if (!(node instanceof Object) || seen.has(node)) return;
     seen.add(node);
     if (Array.isArray(node)) {
       node.forEach((item, index) =>
-        visit(item, `${field}[${index}]`, holds, entityId),
+        visit(item, `${field}[${index}]`, spans, entityId),
       );
       return;
     }
@@ -275,11 +526,10 @@ export function credentialValueFields(value: unknown): CredentialValueField[] {
       const at = field === "" ? name : `${field}.${name}`;
       // A value written as a property's name is one too.
       if (name !== key) found.push({ entityId: id, field: at });
-      const judge = NOT_PROSE_KEY_RE.test(key) ? holdsIssuedValue : holds;
-      visit(item, at, judge, id);
+      visit(item, at, spansUnder(key, spans), id);
     }
   };
-  visit(value, "", holdsCredentialValue);
+  visit(value, "", secretSpans);
   return found;
 }
 
@@ -298,7 +548,7 @@ function describeCredentialFields(
 }
 
 const REMEDY =
-  "Write <redacted> in its place and keep the real value outside the knowledge base";
+  "Write <redacted> in place of the value alone, keeping the rest of the field, and keep the real value outside the knowledge base";
 
 /** The refusal of a write that would store a secret value. */
 export function credentialValueRefusal(
@@ -354,7 +604,7 @@ export function stagedCredentialViolations(
   return files.flatMap((file) => {
     if (!/(?:^|\/)\.kb\//.test(file.path) || file.status === "D") return [];
     const fields = [
-      ...(holdsIssuedValue(file.path)
+      ...(issuedSpans(file.path).length > 0
         ? [{ entityId: undefined, field: "the file's path" }]
         : []),
       // rationale: a file listed without content parses to no string, so

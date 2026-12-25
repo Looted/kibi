@@ -12,6 +12,7 @@ import {
   redactCredentialValues,
   shannonEntropy,
   stagedCredentialViolations,
+  withoutCredentialValues,
 } from "../src/credential-values.js";
 import { looksLikeCredentialText } from "../src/operations/bootstrap/credential-screen.js";
 import {
@@ -404,7 +405,7 @@ describe("the refusal", () => {
     expect(CREDENTIAL_VALUE_CODE).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
     expect(refusal.issues).toEqual([{ rule: "credential_value" }]);
     expect(refusal.message).toBe(
-      "Knowledge write refused (CREDENTIAL_VALUE_IN_KNOWLEDGE): a secret value is written in REQ-a: properties.title. Write <redacted> in its place and keep the real value outside the knowledge base, then send the write again. Nothing was written.",
+      "Knowledge write refused (CREDENTIAL_VALUE_IN_KNOWLEDGE): a secret value is written in REQ-a: properties.title. Write <redacted> in place of the value alone, keeping the rest of the field, and keep the real value outside the knowledge base, then send the write again. Nothing was written.",
     );
   });
 
@@ -429,7 +430,7 @@ describe("redactCredentialValues within text", () => {
         "text",
       ),
     ).toBe(
-      "'<redacted>' and <redacted> at https://<redacted>@host/x\n<redacted>",
+      "'<redacted>' and <redacted> at https://ci:<redacted>@host/x\n<redacted>\n",
     );
     const example = `${j("AKIA", "IOSFODNN7EXAMPLE")} token=${PASSWORD}`;
     expect(redactCredentialValues(example, "<redacted>", "text")).toBe(example);
@@ -475,7 +476,7 @@ describe("stagedCredentialViolations", () => {
       {
         rule: CREDENTIAL_VALUE_CODE,
         message:
-          "CREDENTIAL_VALUE_IN_KNOWLEDGE: .kb/facts/a.md: a secret value is written in FACT-a: title, body. Write <redacted> in its place and keep the real value outside the knowledge base, then stage the file again.",
+          "CREDENTIAL_VALUE_IN_KNOWLEDGE: .kb/facts/a.md: a secret value is written in FACT-a: title, body. Write <redacted> in place of the value alone, keeping the rest of the field, and keep the real value outside the knowledge base, then stage the file again.",
       },
     ]);
   });
@@ -559,7 +560,7 @@ describe("the retry of a call that holds a secret value", () => {
   });
 
   test("is measured after the value is out of it", () => {
-    const long = `token=${PASSWORD} ${"x".repeat(RETRY_MAX_CHARS)}`;
+    const long = `token=${PASSWORD}${"y".repeat(RETRY_MAX_CHARS)}`;
     expect(retryAction("kb_record", { statement: long }, "why")).toBeDefined();
   });
 
@@ -836,5 +837,273 @@ describe("how a staged knowledge file is read", () => {
       ),
     ).toEqual(["paid", "idea", "hashNotes"]);
     expect(credentialValueFields({ a: null, b: 1, c: true })).toEqual([]);
+  });
+});
+
+const HEX32 = "0123456789abcdef".repeat(2);
+const B64 = "Ab3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA".repeat(3);
+const redacted = (value: unknown) =>
+  withoutCredentialValues(value, "<redacted>");
+
+describe("a retry keeps everything but the secret value", () => {
+  test.each([
+    [
+      `The job sends ${KEY}, then stops.`,
+      "The job sends <redacted>, then stops.",
+    ],
+    [
+      `Use https://ci:${PASSWORD}@db.internal/app for reads.`,
+      "Use https://ci:<redacted>@db.internal/app for reads.",
+    ],
+    [
+      `Set password=${PASSWORD}. Then restart.`,
+      "Set password=<redacted>. Then restart.",
+    ],
+    [`password: "${PASSWORD}" is used`, 'password: "<redacted>" is used'],
+    [`**Password:** ${PASSWORD} (rotate)`, "**Password:** <redacted> (rotate)"],
+    [`password=${PASSWORD}*tail'end now`, "password=<redacted>'end now"],
+    [
+      `curl -u admin:${PASSWORD} https://host`,
+      "curl -u admin:<redacted> https://host",
+    ],
+    [
+      `The job presents ${RANDOM} each time.`,
+      "The job presents <redacted> each time.",
+    ],
+    [`Send ab+cd/${RANDOM}_x== along.`, "Send <redacted> along."],
+    [
+      `Call https://host/a?access_token=${PASSWORD}&page=2 daily.`,
+      "Call https://host/a?access_token=<redacted>&page=2 daily.",
+    ],
+    [
+      `Key:\n${j("-----BEGIN ", "PRIVATE KEY-----")}\n${B64}\nQUJD+/=\n${j("-----END ", "PRIVATE KEY-----")}\nKeep it.`,
+      "Key:\n<redacted>\nKeep it.",
+    ],
+    [`<password>${PASSWORD}</password>`, "<password><redacted></password>"],
+    [`| password | ${PASSWORD} |`, "| password | <redacted> |"],
+    [
+      'DB_PASSWORD="open the pod bay" # local',
+      'DB_PASSWORD="<redacted>" # local',
+    ],
+    [
+      `machine api.host login ci password ${PASSWORD}`,
+      "machine api.host login ci password <redacted>",
+    ],
+  ])("%s", (text, expected) => {
+    expect(redacted(text)).toBe(expected);
+    expect(holdsCredentialValue(expected)).toBe(false);
+  });
+
+  test("leaves every field the refusal does not name", () => {
+    const input = {
+      id: "REQ-a",
+      sourceFile: `gen/${RANDOM}.ts`,
+      symbol: RANDOM,
+      contentHash: RANDOM,
+      links: [`token=${PASSWORD}`],
+      relationships: [{ to: RANDOM, from: "a", type: "implements" }],
+      note: `token=${PASSWORD}`,
+      count: 2,
+      flag: null,
+    };
+
+    expect(credentialValueFields(input).map((f) => f.field)).toEqual(["note"]);
+    expect(redacted(input)).toEqual({ ...input, note: "token=<redacted>" });
+  });
+
+  test("replaces an issued value wherever it stands, and a key that is one", () => {
+    expect(redacted({ source: `see ${KEY}`, [KEY]: [KEY] })).toEqual({
+      source: "see <redacted>",
+      "<redacted>": ["<redacted>"],
+    });
+  });
+
+  test("overlapping shapes are replaced once", () => {
+    expect(redacted(`token=${KEY} and more`)).toBe("token=<redacted> and more");
+  });
+});
+
+describe("published and placeholder shapes are written", () => {
+  const line = "A".repeat(20) + B64.slice(0, 44);
+  const armor = (kind: string) =>
+    `-----BEGIN ${kind}-----\n${line}\n${B64.slice(0, 40)}\n-----END ${kind}-----`;
+  test.each([
+    ["a GCP secret", "token: projects/123456/secrets/api-Key2/versions/1"],
+    [
+      "a GCP secret without a version",
+      "secret: projects/my-app1/secrets/Db_Pass9",
+    ],
+    [
+      "a Secrets Manager ARN",
+      "secret: arn:aws:secretsmanager:eu-west-1:123456789012:secret:prod/db-a1B2c3",
+    ],
+    [
+      "a parameter ARN",
+      "password: arn:aws:ssm:eu-west-1:123456789012:parameter/Db/Pw9x",
+    ],
+    ["a Vault address", "secret: vault:secret/data/Prod9/db#password"],
+    ["a Vault data path", "secret: secret/data/Prod9App/db"],
+    ["a Vault path", "secret: secret/Prod9App/db"],
+    ["a key-value data path", "token: kv/data/Team7/Ci9"],
+    ["a public key block", armor("PUBLIC KEY")],
+    ["an RSA public key block", armor("RSA PUBLIC KEY")],
+    ["a certificate", armor("CERTIFICATE")],
+    ["a certificate request", armor("CERTIFICATE REQUEST")],
+    ["a PGP public key", armor("PGP PUBLIC KEY BLOCK")],
+    ["an ed25519 key", `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5${RANDOM} ci@build`],
+    ["an RSA key", `ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB${RANDOM}== ci@build`],
+    ["an ECDSA key", `ecdsa-sha2-nistp256 AAAAE2Vj${RANDOM} ci@build`],
+    ["a security key", `sk-ssh-ed25519@openssh.com AAAAGnNr${RANDOM}`],
+    ["a minisign key", `RWQ${RANDOM}${RANDOM.slice(0, 13)}`],
+    [
+      "an age recipient",
+      `age1${"qpzry9x8gf2tvdw0s3jn54khce6mua7l".repeat(2).slice(0, 58)}`,
+    ],
+    ["a fingerprint", `SHA256:${RANDOM}abc`],
+    ["a fingerprint under a key name", `ssh_token: SHA256:${RANDOM}abc`],
+    [
+      "an inline image",
+      `![logo](data:image/png;base64,iVBORw0KGgo${RANDOM}${RANDOM}==)`,
+    ],
+    ["a typed data address", `data:text/css;charset=utf-8;base64,${RANDOM}`],
+    ["a placeholder access key", j("AKIA", "XXXXXXXXXXXXXXXX")],
+    ["a placeholder temporary key", j("ASIA", "0000000000000000")],
+    ["a placeholder live key", j("sk_", "live_", "xxxxxxxxxxxxxxxx")],
+    ["a placeholder chat token", j("xoxb-", "XXXXXXXX-XXXX")],
+    ["a placeholder token", j("ghp_", "0".repeat(36))],
+    [
+      "a long identifier",
+      "createOAuth2TokenForUser3WithSha256DigestAndBase64Encoding",
+    ],
+    [
+      "a long identifier under a name",
+      "token: createOAuth2TokenForUser3WithSha256DigestAndBase64Encoding",
+    ],
+  ])("%s", (_name, value) => {
+    expect(holdsCredentialValue(value)).toBe(false);
+  });
+
+  test.each([
+    ["a private key block", armor("RSA PRIVATE KEY")],
+    ["a key after a public one", `${armor("PUBLIC KEY")}\n${KEY}`],
+    [
+      "an assignment after a public key",
+      `${armor("PUBLIC KEY")}\npassword=${PASSWORD}`,
+    ],
+    [
+      "a password after a fingerprint",
+      `SHA256:${RANDOM}abc password=${PASSWORD}`,
+    ],
+    [
+      "an age identity",
+      `AGE-SECRET-KEY-1${"QPZRY9X8GF".repeat(6).slice(0, 58)}`,
+    ],
+    [
+      "a data address that spells a secret",
+      `data:text/plain;base64,${Buffer.from(`password=${PASSWORD} in here`).toString("base64")}`,
+    ],
+    ["a key that is only partly a placeholder", j("AKIA", "XXXXXXXXXXXXXXX7")],
+    ["a random run with few vowels", RANDOM],
+  ])("%s is still refused", (_name, value) => {
+    expect(holdsCredentialValue(value)).toBe(true);
+  });
+});
+
+describe("the added shapes", () => {
+  test.each([
+    `<add key="Password" value="${PASSWORD}"/>`,
+    `<property name="client secret" value="${PASSWORD}" />`,
+    `<password>${PASSWORD}</password>`,
+    `<db:Password type="x">${PASSWORD}</db:Password>`,
+    `| password | ${PASSWORD} |`,
+    `| **API key** | \`${PASSWORD}\` | ci |`,
+    `| user | token: | "${PASSWORD}" |`,
+    `machine api.host login ci password ${PASSWORD}`,
+    j("NzkyNzE1NDU0MTk2MDg4ODQy", ".X-hvzA", ".Ovy4MCQywSkoMRRclStW4xAYK7I"),
+    `machine api.host\n  login ci\n  account main\n  password ${PASSWORD}`,
+    `default login ci password ${PASSWORD}`,
+    `docker login -p ${PASSWORD} registry.host`,
+    `docker login -u ci -p "${PASSWORD}"`,
+    `gh auth --password ${PASSWORD}`,
+    `mysql -u root -p${PASSWORD} db`,
+    `mariadb -p'${PASSWORD}'`,
+    `mysqldump -h db -p${PASSWORD}`,
+    "SECRET=ab12cd34ef",
+    "api_token: 9f86d081",
+    "SECRET_KEY_BASE=ab12cd34ef56ab12",
+    'password = "open the pod bay"',
+    "password: 'my s3cretly phrase'",
+    `"token": "Bearer of ${PASSWORD}"`,
+    j("hf_", BODY),
+    j("shpat_", HEX32),
+    j("shpss_", HEX32),
+    j("dop_v1_", HEX32, HEX32),
+    j("key-", HEX32),
+    j("MTk4NjIyNDgzNDcxOTI1MjQ4", ".Cl2FMQ", ".ZnCjm1XVW7vRze4b7Cq4se7kKWs"),
+    j("SG.", "a".repeat(22), ".", "b".repeat(43)),
+    j("GOCSPX-", "a".repeat(28)),
+    j("xapp-", "1-A0B1C2-1234567890-", HEX32),
+    j("pypi-", "AgEIcHlwaS5vcmc", "a".repeat(50)),
+    j("glsa_", BODY, "_1a2b3c4d"),
+    j("lin_api_", "a".repeat(40)),
+    `https://host/a?page=1&api_key=${PASSWORD}`,
+    `https://host/a#id_token=${PASSWORD}`,
+    "https://blob/x?sv=2&sig=abcDEF123%2Bxyz%3D",
+    `https://s3/x?X-Amz-Signature=${HEX32}`,
+  ])("is a secret: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    `<add key="Password" value=""/>`,
+    `<add key="PageSize" value="${PASSWORD}"/>`,
+    "<password>secret</password>",
+    "<password>Enter your password</password>",
+    `<name>${PASSWORD}</name>`,
+    "| password | value |",
+    "| password | required |",
+    "| token | SHA256 |",
+    `| build | ${PASSWORD} |`,
+    "| password |\n| Zx9vQ2 |",
+    "machine api.host login ci password <token>",
+    "docker login --password-stdin",
+    "docker login -u ci registry.host",
+    "Pass --password to the command.",
+    "mysql -u root -p db",
+    "mysql -P3306 -h db",
+    "mysql-client -pager2less",
+    "commit: ab12cd34ef",
+    "revision=9f86d081",
+    "token: deadbeef",
+    'password: "must be set at first boot"',
+    'password = "<your password here>"',
+    'password = "${DB_PASSWORD_1} value"',
+    'title = "open the pod bay"',
+    'password = "open the pod bay" (example)',
+    "https://host/a?page=2&sort=abc123def",
+    "https://host/a?token=<token>",
+    "https://host/a?token=abc",
+    "https://host/a?design=Zx9vQ2wE77",
+  ])("is not a secret: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+
+  test("an address under source or links is read for a secret parameter", () => {
+    const url = `https://host/doc?access_token=${PASSWORD}`;
+    expect(
+      credentialValueFields({ source: url, links: [url] }).map((f) => f.field),
+    ).toEqual(["source", "links[0]"]);
+  });
+
+  test("a staged source line with a secret parameter is refused", () => {
+    expect(
+      stagedCredentialViolations([
+        {
+          path: ".kb/facts/a.md",
+          status: "A",
+          content: `---\nid: FACT-a\nsource: https://host/doc?token=${PASSWORD}\n---\nRead.\n`,
+        },
+      ])[0]?.message,
+    ).toContain("FACT-a: source.");
   });
 });

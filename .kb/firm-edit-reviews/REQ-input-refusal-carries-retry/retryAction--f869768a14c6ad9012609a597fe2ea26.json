@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
   "symbol": "retryAction",
   "verdict": "keeps",
-  "note": "The retry is still the caller input with fixes applied; a string holding a secret value becomes the named placeholder <redacted>, a value only the caller can supply.",
+  "note": "The retry is still the caller input with Kibi fixes applied and named placeholders; a secret value alone is now the <redacted> placeholder and the rest of each field is kept.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:b9efcd355dcc2fad3d8bd1b86a2e5d673ea93bbb8472e2a7bbe095fa64f1070a",
+  "codeHash": "sha256:31fe09ce5154ef3ec74dce210728c7ea15de62f84b1a734cd4117f0e1d35f949",
   "startLine": 54,
   "endLine": 68,
   "codeLines": 14,
-  "recordedAt": "2026-12-25T01:14:58.133Z"
+  "recordedAt": "2026-12-25T11:55:24.520Z"
 }
