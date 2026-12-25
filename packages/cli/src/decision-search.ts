@@ -58,8 +58,8 @@ export const MIN_MEANING_SCORE = 0.22;
 /**
  * A decision needs at least this credited meaning score to be listed as
  * related by meaning. On the Papra user-language questions, the Papra agent
- * searches and Kibi's own hints and repo gold sets, no list item below it was
- * ever the governing decision, and it drops 4 to 21% of list items.
+ * searches and Kibi's own hints gold set, no list item below it was ever the
+ * governing decision, and it drops 4 to 22% of list items.
  */
 export const MEANING_LIST_MIN_SCORE = 0.27;
 /**

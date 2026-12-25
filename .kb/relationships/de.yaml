@@ -654,3 +654,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c5fe48d4113
+  - type: relates_to
+    from: REQ-search-meaning-list-floor
+    to: REQ-search-meaning-list
+    created_at: 2026-12-25T11:38:19.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06e6c58e1048

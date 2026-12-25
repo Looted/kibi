@@ -171,6 +171,17 @@ describe("decision search", () => {
     ]);
   });
 
+  test("a meaning score between the two floors makes a card and no list item", async () => {
+    // No word matches, and 0.25 is the decision's only signal.
+    const found = await searchDecisions(workspace, {
+      query: "the of and a",
+      limit: 2,
+      meaning: meaningOf({ "REQ-filler-3": 0.25 }).rank,
+    });
+    expect(found.cards.map((card) => card.id)).toEqual(["REQ-filler-3"]);
+    expect(found.meaning).toEqual([]);
+  });
+
   test("a credited score is the mean of the two best scores", () => {
     expect(creditedScore([0.2, 0.8, 0.4])).toBeCloseTo(0.6);
     expect(creditedScore([0.5])).toBe(0.5);

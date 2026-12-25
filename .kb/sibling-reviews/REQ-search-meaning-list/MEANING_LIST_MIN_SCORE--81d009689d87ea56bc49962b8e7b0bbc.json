@@ -3,10 +3,9 @@
   "requirementId": "REQ-search-meaning-list",
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "MEANING_LIST_MIN_SCORE",
-  "verdict": "holds",
-  "testId": "TEST-search-decision-answers",
-  "note": "The list still holds the closest decisions above a floor, in the same order, without superseded or other-scope ones.",
+  "verdict": "not_applicable",
+  "note": "Only the comment changed; which decisions the recorded list rule excludes and how it orders them is untouched.",
   "statementHash": "sha256:c84f4da340c671622019d56635f114aa5dd52e822741bcc061670de03e519fdf",
-  "codeHash": "sha256:d862ffe94ad36010fdb28e215e1eb07e8caf3409b0b0c42cf0a6593f68722447",
-  "recordedAt": "2026-12-25T09:37:05.525Z"
+  "codeHash": "sha256:bc90472c6509803e2112e16fc348f1aec5d2aab7977986248a6a18c1d1585ffa",
+  "recordedAt": "2026-12-25T11:39:30.133Z"
 }
