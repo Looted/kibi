@@ -15519,7 +15519,7 @@ function editTargets(input, workspace) {
   });
 }
 function editOf(input, relativePath) {
-  return editFingerprint(input.toolName, input.toolName === "ApplyPatch" ? [relativePath, input.toolInput] : input.toolInput);
+  return editFingerprint(input.toolName, [relativePath, input.toolInput]);
 }
 function bashCommand(toolInput) {
   return String(fieldsOf(toolInput).command);
@@ -15538,9 +15538,6 @@ function readFocus(toolInput) {
     return;
   const start = Math.max(1, offset ?? 1);
   return [{ start, end: limit !== undefined ? start + limit - 1 : start }];
-}
-function editFocus2(absolutePath, toolInput) {
-  return editFocus(absolutePath, toolInput);
 }
 function isExplored(state, relativePath) {
   return state.exploredPaths.has(relativePath);
@@ -15693,22 +15690,13 @@ function preToolUseFlow(input, workspace, trace) {
     events.push({ kind: "notice", name: "search-tip" });
     return emit(searchTip(linked), "search_tip");
   }
-  const isRead = readTools.has(toolName);
-  if (!isRead && !editTools.has(toolName))
+  if (!readTools.has(toolName) && !editTools.has(toolName))
     return {};
-  if (isRead) {
-    const rawPath = toolPath(input.toolInput);
-    const target = rawPath ? toWorkspacePath2(workspace.root, rawPath, input.cwd) : undefined;
-    if (!target)
-      return {};
-    return fileCall(input, workspace, state, trace, events, emit, target);
-  }
-  const outputs = [];
-  for (const target of editTargets(input, workspace)) {
-    outputs.push(fileCall(input, workspace, state, trace, events, emit, target));
+  const texts = editTargets(input, workspace).flatMap((target) => {
+    const output = fileCall(input, workspace, state, trace, events, emit, target);
     events.length = 0;
-  }
-  const texts = outputs.flatMap((output) => output.hookSpecificOutput?.additionalContext ?? []);
+    return output.hookSpecificOutput?.additionalContext ?? [];
+  });
   return texts.length > 0 ? context("PreToolUse", texts.join(`
 
 `)) : {};
@@ -15746,7 +15734,7 @@ function fileCall(input, workspace, state, trace, events, emit, target) {
     return emit(rows, "read_snippet");
   }
   trace.action = "edit_silent";
-  const focus = toolName === "Edit" || toolName === "MultiEdit" ? editFocus2(target.absolute, input.toolInput) : toolName === "ApplyPatch" ? editFocus(target.absolute, input.toolInput, input.cwd ?? workspace.root) : undefined;
+  const focus = toolName === "Edit" || toolName === "MultiEdit" || toolName === "ApplyPatch" ? editFocus(target.absolute, input.toolInput, input.cwd ?? workspace.root) : undefined;
   const firm = removesOnlyDeadImplementsComments(target.absolute, input.toolInput, input.cwd ?? workspace.root) ? undefined : firmEdit(relativePath, symbols, focus, toolName === "Write", state, workspace, editOf(input, relativePath));
   const output = editPreToolUse(relativePath, kind, symbols, focus, state, workspace, events, emit);
   return firm ? withFirmConfirmation(output, firm, workspace, trace) : output;
@@ -16230,7 +16218,6 @@ async function runHookCliIfMain(isMain = isInvokedAsCli(process.argv[1], import.
 runHookCliIfMain();
 export {
   CONFIRM_FIRM_EDITS_ENV,
-  editFocus2 as editFocus,
   editPaths,
   guardedChangeWarn,
   isInvokedAsCli,

@@ -13,6 +13,15 @@ test("marking and resetting the shared module", () => {
   expect(isV1Loaded()).toBe(false);
 });
 
+test("the mark sits under a registered symbol that every installed copy shares", () => {
+  const key = Symbol.for("@getkibi/opencode.v1-loaded");
+  const marks = globalThis as { [key: symbol]: unknown };
+  markV1Loaded();
+  expect(marks[key]).toBe(true);
+  resetV1Loaded();
+  expect(marks[key]).toBe(false);
+});
+
 test("a second copy of the module sees the first copy's mark", async () => {
   // Kilo loads `server` from one install of the package and `setup` from
   // another; a query string makes Bun evaluate the module a second time.

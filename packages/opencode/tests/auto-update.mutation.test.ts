@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import {
   type AutoUpdateRunnerDeps,
   activeInstallWorkspace,
+  configPaths,
   createAutoUpdateRunner,
   distTagsUrl,
   findKibiOpencodePluginEntry,
@@ -841,6 +842,25 @@ describe("a Kilo Code configuration", () => {
       configPath: file,
       host: "kilo",
     });
+  });
+
+  test("is looked up in the workspace and the home config, after OpenCode's", () => {
+    const dir = tmp();
+    const kiloConfigs = configPaths(dir)
+      .filter(({ host }) => host === "kilo")
+      .map(({ file }) => file);
+    expect(kiloConfigs).toEqual([
+      path.join(dir, "kilo.json"),
+      path.join(dir, "kilo.jsonc"),
+      path.join(dir, ".kilo", "kilo.json"),
+      path.join(dir, ".kilo", "kilo.jsonc"),
+      path.join(home, ".config", "kilo", "kilo.json"),
+      path.join(home, ".config", "kilo", "kilo.jsonc"),
+    ]);
+    expect(configPaths(dir).map(({ host }) => host)).toEqual([
+      ...Array(6).fill("opencode"),
+      ...Array(6).fill("kilo"),
+    ]);
   });
 
   test("is told about a newer version; OpenCode's cache is left alone", async () => {

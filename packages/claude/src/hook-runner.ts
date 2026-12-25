@@ -85,6 +85,7 @@ import {
   claimDownstreamNote,
   claimSignoffReminder,
   downstreamEditNote,
+  editFocus,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
   firmEditNotice,
@@ -96,7 +97,6 @@ import {
   rulePromptNote,
   searchTip,
   sessionStartContext,
-  editFocus as sharedEditFocus,
   signoffReminder,
   snippetBudgetWith,
   startDecisionSession,
@@ -205,15 +205,10 @@ function editTargets(input: HookInput, workspace: Workspace) {
 
 /**
  * What tells one edited file of a call from another: a patch edits several
- * under one tool input.
+ * under one tool input, so the fingerprint names the file.
  */
 function editOf(input: HookInput, relativePath: string): string {
-  return editFingerprint(
-    input.toolName,
-    input.toolName === "ApplyPatch"
-      ? [relativePath, input.toolInput]
-      : input.toolInput,
-  );
+  return editFingerprint(input.toolName, [relativePath, input.toolInput]);
 }
 
 /**
@@ -246,14 +241,6 @@ export function readFocus(toolInput: unknown): LineRange[] | undefined {
   if (offset === undefined && limit === undefined) return undefined;
   const start = Math.max(1, offset ?? 1);
   return [{ start, end: limit !== undefined ? start + limit - 1 : start }];
-}
-
-/** Lines an Edit/MultiEdit will replace, located in the current file content. */
-export function editFocus(
-  absolutePath: string,
-  toolInput: unknown,
-): LineRange[] | undefined {
-  return sharedEditFocus(absolutePath, toolInput);
 }
 
 function isExplored(state: SessionState, relativePath: string): boolean {
@@ -522,28 +509,23 @@ function preToolUseFlow(
     return emit(searchTip(linked), "search_tip");
   }
 
-  const isRead = readTools.has(toolName);
-  if (!isRead && !editTools.has(toolName)) return {};
+  if (!readTools.has(toolName) && !editTools.has(toolName)) return {};
 
-  if (isRead) {
-    const rawPath = toolPath(input.toolInput);
-    const target = rawPath
-      ? toWorkspacePath(workspace.root, rawPath, input.cwd)
-      : undefined;
-    if (!target) return {};
-    return fileCall(input, workspace, state, trace, events, emit, target);
-  }
   // A patch names several files; each gets what an edit of it alone would.
-  const outputs: HookOutput[] = [];
-  for (const target of editTargets(input, workspace)) {
-    outputs.push(
-      fileCall(input, workspace, state, trace, events, emit, target),
+  const texts = editTargets(input, workspace).flatMap((target) => {
+    const output = fileCall(
+      input,
+      workspace,
+      state,
+      trace,
+      events,
+      emit,
+      target,
     );
+    // Each file's events are journalled by its own call, or dropped with it.
     events.length = 0;
-  }
-  const texts = outputs.flatMap(
-    (output) => output.hookSpecificOutput?.additionalContext ?? [],
-  );
+    return output.hookSpecificOutput?.additionalContext ?? [];
+  });
   return texts.length > 0 ? context("PreToolUse", texts.join("\n\n")) : {};
 }
 
@@ -598,16 +580,17 @@ function fileCall(
   trace.action = "edit_silent";
 
   // Edit-like tools.
+  // A Write replaces the whole file and a notebook edit names no text, so
+  // only replacements and patches focus on the lines they change.
   const focus =
-    toolName === "Edit" || toolName === "MultiEdit"
-      ? editFocus(target.absolute, input.toolInput)
-      : toolName === "ApplyPatch"
-        ? sharedEditFocus(
-            target.absolute,
-            input.toolInput,
-            input.cwd ?? workspace.root,
-          )
-        : undefined;
+    toolName === "Edit" || toolName === "MultiEdit" || toolName === "ApplyPatch"
+      ? editFocus(
+          target.absolute,
+          input.toolInput,
+          // The base resolves the paths of a patch envelope.
+          input.cwd ?? workspace.root,
+        )
+      : undefined;
   // Deleting `implements` comments Kibi no longer reads keeps every
   // requirement, so it is never put to the person.
   const firm = removesOnlyDeadImplementsComments(

@@ -5,6 +5,7 @@
  * never reaches the model.
  */
 import { afterEach, describe, expect, test } from "bun:test";
+import fs from "node:fs";
 import path from "node:path";
 
 import { parseHookInput } from "../src/hook-input";
@@ -109,7 +110,10 @@ describe("a host that names no tool calls", () => {
         tool_name: "constructor",
         tool_input: { constructor: "x" },
       }),
-    ).toMatchObject({ toolName: "constructor", toolInput: { constructor: "x" } });
+    ).toMatchObject({
+      toolName: "constructor",
+      toolInput: { constructor: "x" },
+    });
     expect(
       parseHookInput({ tool_name: "Edit", tool_input: { toString: "x" } })
         .toolInput,
@@ -168,6 +172,131 @@ describe("a host that names no tool calls", () => {
     expect(textOf(await h.pre("ApplyPatch", input))).not.toContain(
       "REQ-checkout-rounding",
     );
+  });
+
+  test("each file of a patch adds its own context, a blank line apart", async () => {
+    const fixture = createKibiWorkspace();
+    write(fixture.root, "src/extra.ts", "export const extra = 1;\n");
+    const update = (file: string, before: string, after: string) => [
+      `*** Update File: ${path.join(fixture.root, file)}`,
+      "@@",
+      `-${before}`,
+      `+${after}`,
+    ];
+    const checkout = update("src/checkout.ts", "  let total = 0;", "  0;");
+    const extra = update("src/extra.ts", "export const extra = 1;", "2;");
+    const patched = async (session: string, ...lines: string[]) =>
+      textOf(
+        await host(fixture, { session_id: session }, {}).pre("ApplyPatch", {
+          input: ["*** Begin Patch", ...lines, "*** End Patch"].join("\n"),
+        }),
+      );
+    const first = await patched("a", ...checkout);
+    const second = await patched("b", ...extra);
+    expect(first).not.toBe("");
+    expect(second).not.toBe("");
+    expect(await patched("c", ...checkout, ...extra)).toBe(
+      `${first}\n\n${second}`,
+    );
+  });
+
+  test("a patch resolves its paths, and the lines it changes, from the event cwd", async () => {
+    const fixture = createKibiWorkspace();
+    const h = host(fixture, { cwd: path.join(fixture.root, "src") }, {});
+    const patch = (before: string, after: string) => ({
+      input: [
+        "*** Begin Patch",
+        "*** Update File: checkout.ts",
+        "@@",
+        `-${before}`,
+        `+${after}`,
+        "*** End Patch",
+      ].join("\n"),
+    });
+    // The changed line is formatTotal's, which implements no requirement.
+    const other = await h.pre(
+      "ApplyPatch",
+      patch("  return `$${total.toFixed(2)}`;", "  return `${total}`;"),
+    );
+    expect(textOf(other)).not.toContain("keeps");
+    const firm = await h.pre(
+      "ApplyPatch",
+      patch("  let total = 0;", "  let total = 1;"),
+    );
+    expect(textOf(firm)).toContain("computeTotal in src/checkout.ts");
+  });
+
+  test("a level change in a later file of a patch is still announced", async () => {
+    const fixture = createKibiWorkspace();
+    write(fixture.root, "package.json", '{\n  "name": "app"\n}\n');
+    const h = host(fixture);
+    const output = await h.pre("ApplyPatch", {
+      input: [
+        "*** Begin Patch",
+        "*** Update File: src/checkout.ts",
+        "@@",
+        "-  let total = 0;",
+        "+  let total = 1;",
+        "*** Update File: package.json",
+        "@@",
+        '-  "name": "app"',
+        '+  "name": "app",',
+        '+  "kibi": { "level": "remember" }',
+        "*** End Patch",
+      ].join("\n"),
+    });
+    expect(textOf(output)).toContain("changes the Kibi level");
+  });
+
+  test("says held context together with what the later event itself says", async () => {
+    const fixture = createKibiWorkspace();
+    const h = host(fixture, {}, {});
+    await h.call({
+      hook_event_name: "UserPromptSubmit",
+      prompt: "Totals must always be rounded to two decimals.",
+    });
+    const held = textOf(
+      await h.pre("Read", { file_path: h.at("src/checkout.ts") }),
+    );
+    const after = textOf(
+      await h.post("Create", { file_path: "src/new.ts", content: "a" }),
+    );
+    expect(held).not.toBe("");
+    expect(after.startsWith(`${held}\n\n`)).toBe(true);
+    expect(after.slice(held.length + 2)).toContain("Record that rule");
+  });
+
+  test("a silent call adds nothing to the journal once the host is known", async () => {
+    const fixture = createKibiWorkspace();
+    const h = host(fixture, {}, {});
+    const journals = () =>
+      fs
+        .readdirSync(fixture.pluginData, { recursive: true })
+        .map(String)
+        .filter((file) => file.endsWith(".jsonl"))
+        .map((file) =>
+          fs.readFileSync(path.join(fixture.pluginData, file), "utf8"),
+        );
+    const readme = { file_path: h.at("README.md") };
+    expect(await h.pre("Read", readme)).toStrictEqual({});
+    const first = journals();
+    expect(first.join("")).toContain("unnamed_call");
+    expect(await h.pre("Read", readme)).toStrictEqual({});
+    expect(journals()).toStrictEqual(first);
+  });
+
+  test("a named host's read leaves no trace after it ran", async () => {
+    const fixture = createKibiWorkspace();
+    const h = host(fixture, { tool_use_id: "toolu_4" }, {});
+    for (const tool of ["Read", "Grep"])
+      expect(
+        await h.post(tool, {
+          file_path: h.at("src/checkout.ts"),
+          pattern: "x",
+        }),
+      ).toStrictEqual({});
+    expect(fs.existsSync(fixture.pluginData)).toBe(true);
+    expect(fs.readdirSync(fixture.pluginData)).toStrictEqual([]);
   });
 
   test("an ApplyPatch outside the workspace is silent", async () => {

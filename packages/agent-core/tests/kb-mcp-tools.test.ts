@@ -463,4 +463,12 @@ describe("Factory Droid's MCP tool names, without the mcp__ prefix", () => {
     expect(isKibiMcpToolName("other__kb_search")).toBe(false);
     expect(isKibiMcpToolName("kibi__xkb_search")).toBe(false);
   });
+
+  test("the server segment may use - and single _, and the name ends at the operation", () => {
+    expect(isKibiMcpToolName("kibi-mcp__kb_search")).toBe(true);
+    expect(isKibiMcpToolName("kibi_local__kb_search")).toBe(true);
+    expect(isKibiMcpToolName("kibi__kb_search1")).toBe(false);
+    expect(isKibiMcpToolName("kibi__kb_search.json")).toBe(false);
+    expect(isKibiMcpToolName("kibi__other__kb_search")).toBe(false);
+  });
 });
