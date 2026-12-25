@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -93,7 +94,8 @@ function session(
     tool: (name, input, result, toolUseId = "t1") =>
       send(result === undefined ? "PreToolUse" : "PostToolUse", {
         tool_use_id: toolUseId,
-        tool_name: "client-native",
+        tool_name:
+          name === "mcp" ? `kibi-${String(input.name)}` : "client-native",
         tool_input: {},
         ...(result === undefined ? {} : { tool_result: "native" }),
         tool_profile:
@@ -103,6 +105,14 @@ function session(
       send("Stop", { continuation_active: continuation }),
   };
 }
+
+const mcpEvent = (toolName: string | undefined) =>
+  parseAgentPluginEvent({
+    hook_event_name: "PostToolUse",
+    cwd: "/",
+    tool_name: toolName,
+    tool_profile: { name: "mcp", input: { name: "kb_upsert" } },
+  });
 
 const read = (s: Session, file: string) =>
   s.tool("file.read", { path: path.join(s.root, file) }, { content: [] });
@@ -565,7 +575,7 @@ describe("portable events", () => {
       properties: { required_evidence: "tested" },
     };
     const profile = {
-      tool_name: "x",
+      tool_name: "kibi-kb_upsert",
       tool_input: {},
       tool_profile: {
         name: "mcp",
@@ -765,7 +775,14 @@ describe("portable events", () => {
 
   test("holds a lowering notice in a private file named by the call", async () => {
     const s = session(flooredWorkspace());
-    const held = path.join(agentPluginStateDir(s.root, s.env), "held-notices");
+    const notices = path.join(
+      agentPluginStateDir(s.root, s.env),
+      "held-notices",
+    );
+    const held = path.join(
+      notices,
+      createHash("sha256").update("s1").digest("hex").slice(0, 32),
+    );
     await s.tool("file.modify", {
       operations: [{ kind: "write", path: FLOOR_REQUIREMENT }],
     });
@@ -784,6 +801,40 @@ describe("portable events", () => {
     expect(fs.statSync(path.join(held, marker as string)).mode & 0o777).toBe(
       0o600,
     );
+  });
+
+  test.each(["Stop", "UserPromptSubmit"])(
+    "forgets at %s the notice of a call that never finished",
+    async (event) => {
+      const s = session(flooredWorkspace());
+      const args = {
+        type: "req",
+        id: "REQ-floor",
+        properties: { required_evidence: "tested" },
+      };
+      await s.tool("mcp", { name: "kb_upsert", arguments: args });
+      await s.send(event, { prompt: "Carry on" });
+      expect(await mcp(s, "kb_upsert", args)).toBe("");
+    },
+  );
+
+  test.each([
+    "kibi-kb_upsert",
+    "mcp__kibi__kb_upsert",
+    "mcp__plugin_kibi-claude_kibi__kb_upsert",
+    "kibi_kb_upsert",
+  ])("takes %s for a Kibi call", (toolName) => {
+    expect(mcpEvent(toolName)?.profile?.name).toBe("mcp");
+  });
+
+  test.each([
+    "other-kb_upsert",
+    "mcp__other__kb_upsert",
+    "kb_upsert",
+    "kibi-kb_query",
+    undefined,
+  ])("does not take %s for a Kibi kb_upsert", (toolName) => {
+    expect(mcpEvent(toolName)?.profile).toBeUndefined();
   });
 
   test("tells a newer knowledge base only to upgrade", async () => {

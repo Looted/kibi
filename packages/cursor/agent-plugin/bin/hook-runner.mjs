@@ -15167,8 +15167,15 @@ function parseAgentPluginEvent(raw) {
     prompt: text(input.prompt),
     continuationActive: input.continuation_active === true,
     toolUseId: text(input.tool_use_id),
-    profile: parseToolProfile(input.tool_profile)
+    profile: ofKibi(parseToolProfile(input.tool_profile), text(input.tool_name))
   };
+}
+function ofKibi(profile, toolName) {
+  if (profile?.name !== "mcp")
+    return profile;
+  const name = String(toolName);
+  const fromKibi = isKibiMcpToolName(name) || /kibi[a-z0-9_-]*[-_]kb_[a-z_]+$/i.test(name);
+  return fromKibi && name.endsWith(profile.operation) ? profile : undefined;
 }
 function agentPluginStateDir(workspaceRoot, env) {
   const base = env.PLUGIN_DATA?.trim() || defaultStateBaseDir();
@@ -15178,8 +15185,20 @@ function agentPluginStateDir(workspaceRoot, env) {
 function pluginVersion(moduleUrl = import.meta.url) {
   return readPackageVersion(path24.join(path24.dirname(fileURLToPath2(moduleUrl)), "..", "plugin.json"));
 }
-function heldNoticePath(stateDir, toolUseId) {
-  return path24.join(stateDir, "held-notices", createHash9("sha256").update(toolUseId).digest("hex").slice(0, 32));
+function hashed(value) {
+  return createHash9("sha256").update(value).digest("hex").slice(0, 32);
+}
+function heldNoticeDir(stateDir, sessionId) {
+  return path24.join(stateDir, "held-notices", hashed(sessionId ?? ""));
+}
+function heldNoticePath(stateDir, sessionId, toolUseId) {
+  return path24.join(heldNoticeDir(stateDir, sessionId), hashed(toolUseId));
+}
+function dropHeldNotices(stateDir, sessionId) {
+  fs20.rmSync(heldNoticeDir(stateDir, sessionId), {
+    recursive: true,
+    force: true
+  });
 }
 function holdLoweringNotice(workspaceRoot, stateDir, event) {
   const { profile, toolUseId } = event;
@@ -15192,14 +15211,14 @@ function holdLoweringNotice(workspaceRoot, stateDir, event) {
   });
   if (change === undefined)
     return;
-  const marker = heldNoticePath(stateDir, toolUseId);
+  const marker = heldNoticePath(stateDir, event.sessionId, toolUseId);
   fs20.mkdirSync(path24.dirname(marker), { recursive: true, mode: 448 });
   fs20.writeFileSync(marker, JSON.stringify(change), { mode: 384 });
 }
-function takeLoweringNotice(stateDir, toolUseId) {
+function takeLoweringNotice(stateDir, sessionId, toolUseId) {
   if (toolUseId === undefined)
     return;
-  const marker = heldNoticePath(stateDir, toolUseId);
+  const marker = heldNoticePath(stateDir, sessionId, toolUseId);
   try {
     const change = JSON.parse(fs20.readFileSync(marker, "utf8"));
     fs20.rmSync(marker);
@@ -15302,7 +15321,7 @@ function postToolUse(workspaceRoot, stateDir, event, env, trace) {
   };
   switch (profile.name) {
     case "mcp": {
-      const held = takeLoweringNotice(stateDir, event.toolUseId);
+      const held = takeLoweringNotice(stateDir, sessionId, event.toolUseId);
       if (profile.failed)
         break;
       const toolName = `mcp__kibi__${profile.operation}`;
@@ -15442,6 +15461,7 @@ async function runHook(rawInput, environment = {}) {
           checkoutSessionNote(root) ?? ""
         ]));
       case "UserPromptSubmit": {
+        dropHeldNotices(stateDir, event.sessionId);
         const prompt = event.prompt ?? "";
         const rule = recordRequest(session, prompt, { workspaceRoot: root });
         trace.action = rule === undefined ? "prompt_silent" : "prompt_rule_note";
@@ -15456,6 +15476,7 @@ async function runHook(rawInput, environment = {}) {
         } catch {}
         return context(postToolUse(root, stateDir, event, env, trace));
       case "Stop":
+        dropHeldNotices(stateDir, event.sessionId);
         return stop(root, stateDir, event, env, trace);
       default:
         return;

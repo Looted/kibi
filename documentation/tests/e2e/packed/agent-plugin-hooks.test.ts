@@ -124,7 +124,8 @@ if (RUN_NODE_TEST_SUITE) {
       ): Output => {
         const base = {
           tool_use_id: "call-1",
-          tool_name: "client-native",
+          tool_name:
+            name === "mcp" ? `kibi-${String(input.name)}` : "client-native",
           tool_input: {},
         };
         assert.strictEqual(

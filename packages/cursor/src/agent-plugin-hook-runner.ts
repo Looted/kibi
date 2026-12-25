@@ -8,9 +8,11 @@
  * Only the portable input fields decide what it does: `hook_event_name`,
  * `session_id`, `cwd`, `prompt`, `continuation_active`, `tool_use_id` and
  * `tool_profile`. No client-specific tool name, input shape or environment
- * variable does. `tool_input` is read by one check only, the shared one for a
- * Kibi call that lowers a requirement's evidence, through the profile's MCP
- * arguments.
+ * variable does, with one exception: the `mcp` profile does not name the
+ * server, so `tool_name` is read to tell a Kibi call from another server's
+ * tool of the same name. `tool_input` is read by one check only, the shared one
+ * for a Kibi call that lowers a requirement's evidence, through the profile's
+ * MCP arguments.
  *
  * It never returns a decision on a tool call: `allow` would skip the client's
  * permission prompt and Kibi never blocks during work, so PreToolUse writes
@@ -63,7 +65,10 @@ import {
   kbUsageTrace,
   readPackageVersion,
 } from "@getkibi/agent-core/hook-usage-log";
-import { hostKbEffect } from "@getkibi/agent-core/kb-mcp-tools";
+import {
+  hostKbEffect,
+  isKibiMcpToolName,
+} from "@getkibi/agent-core/kb-mcp-tools";
 import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
@@ -221,8 +226,26 @@ export function parseAgentPluginEvent(
     prompt: text(input.prompt),
     continuationActive: input.continuation_active === true,
     toolUseId: text(input.tool_use_id),
-    profile: parseToolProfile(input.tool_profile),
+    profile: ofKibi(
+      parseToolProfile(input.tool_profile),
+      text(input.tool_name),
+    ),
   };
+}
+
+/**
+ * The profile without an `mcp` call of another server: clients name the server
+ * in the tool name (`kibi-kb_query`, `mcp__kibi__kb_query`), the profile not.
+ */
+function ofKibi(
+  profile: ToolProfile | undefined,
+  toolName: string | undefined,
+): ToolProfile | undefined {
+  if (profile?.name !== "mcp") return profile;
+  const name = String(toolName);
+  const fromKibi =
+    isKibiMcpToolName(name) || /kibi[a-z0-9_-]*[-_]kb_[a-z_]+$/i.test(name);
+  return fromKibi && name.endsWith(profile.operation) ? profile : undefined;
 }
 
 /**
@@ -250,13 +273,39 @@ export function pluginVersion(moduleUrl = import.meta.url): string | null {
   );
 }
 
+function hashed(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32);
+}
+
+/** Where a session's notices wait for their calls to finish. */
+function heldNoticeDir(
+  stateDir: string,
+  sessionId: string | undefined,
+): string {
+  return path.join(stateDir, "held-notices", hashed(sessionId ?? ""));
+}
+
 /** The marker of a notice a PreToolUse held for its call's PostToolUse. */
-function heldNoticePath(stateDir: string, toolUseId: string): string {
-  return path.join(
-    stateDir,
-    "held-notices",
-    createHash("sha256").update(toolUseId).digest("hex").slice(0, 32),
-  );
+function heldNoticePath(
+  stateDir: string,
+  sessionId: string | undefined,
+  toolUseId: string,
+): string {
+  return path.join(heldNoticeDir(stateDir, sessionId), hashed(toolUseId));
+}
+
+/**
+ * Forget the notices of calls that never finished, such as denied ones: at a
+ * new request or a stop no call of the session is still waiting.
+ */
+function dropHeldNotices(
+  stateDir: string,
+  sessionId: string | undefined,
+): void {
+  fs.rmSync(heldNoticeDir(stateDir, sessionId), {
+    recursive: true,
+    force: true,
+  });
 }
 
 /**
@@ -280,17 +329,18 @@ function holdLoweringNotice(
     toolInput: profile.args,
   });
   if (change === undefined) return;
-  const marker = heldNoticePath(stateDir, toolUseId);
+  const marker = heldNoticePath(stateDir, event.sessionId, toolUseId);
   fs.mkdirSync(path.dirname(marker), { recursive: true, mode: 0o700 });
   fs.writeFileSync(marker, JSON.stringify(change), { mode: 0o600 });
 }
 
 function takeLoweringNotice(
   stateDir: string,
+  sessionId: string | undefined,
   toolUseId: string | undefined,
 ): GuardedChange | undefined {
   if (toolUseId === undefined) return undefined;
-  const marker = heldNoticePath(stateDir, toolUseId);
+  const marker = heldNoticePath(stateDir, sessionId, toolUseId);
   try {
     const change = JSON.parse(fs.readFileSync(marker, "utf8")) as GuardedChange;
     fs.rmSync(marker);
@@ -472,7 +522,7 @@ function postToolUse(
 
   switch (profile.name) {
     case "mcp": {
-      const held = takeLoweringNotice(stateDir, event.toolUseId);
+      const held = takeLoweringNotice(stateDir, sessionId, event.toolUseId);
       // A tool of another server is not Kibi's to judge; the shared checks
       // below know Kibi's operations by name and ignore the rest.
       if (profile.failed) break;
@@ -719,6 +769,7 @@ export async function runHook(
           ]),
         );
       case "UserPromptSubmit": {
+        dropHeldNotices(stateDir, event.sessionId);
         // rationale: no placeholder text states a rule either.
         // Stryker disable next-line StringLiteral
         const prompt = event.prompt ?? "";
@@ -742,6 +793,7 @@ export async function runHook(
         }
         return context(postToolUse(root, stateDir, event, env, trace));
       case "Stop":
+        dropHeldNotices(stateDir, event.sessionId);
         return stop(root, stateDir, event, env, trace);
       // rationale: falling out of the switch returns undefined as well.
       // Stryker disable next-line ConditionalExpression

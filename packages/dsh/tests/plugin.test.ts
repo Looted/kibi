@@ -96,6 +96,38 @@ describe("dsh plugin", () => {
     ).toContain("REQ-checkout-rounding");
   });
 
+  test.each(["agent/turn-stopping", "agent/pre-step"])(
+    "forgets at %s the note of a call that never finished",
+    async (event) => {
+      const root = createKibiWorkspace({ mcp: true });
+      const host = await boot();
+      const { agent } = fakeAgent(root);
+      await host.created(agent);
+      const exec = {
+        agent,
+        name: "edit",
+        arguments: {
+          file_path: "src/checkout.ts",
+          old_string: "amount * 100",
+          new_string: "amount * 10",
+        },
+        callId: "denied",
+      };
+      await host.events.waterfall("tools/pre-execute", exec, async () => ({
+        kind: "deny",
+      }));
+      if (event === "agent/pre-step") await host.preStep(agent, "carry on");
+      else await host.events.serial(event, { agent });
+      const late = await host.events.waterfall(
+        "tools/post-execute",
+        { ...exec, name: "read", arguments: {} },
+        { isError: false, value: {} },
+        async () => ({ kind: "accept" }),
+      );
+      expect(late.additionalContexts).toBeUndefined();
+    },
+  );
+
   test("a subagent shares its parent's edits and gets no reminder of its own", async () => {
     const root = createKibiWorkspace({ mcp: true });
     const host = await boot();

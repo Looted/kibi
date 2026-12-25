@@ -188,9 +188,11 @@ export function apply(context: Context, config: Config = {}): void {
       .join("\n")
       .trim();
     if (prompt === "") return decision;
-    const note = await guarded(agent, (held) =>
-      held.session.promptNote(prompt),
-    );
+    const note = await guarded(agent, (held) => {
+      // A call that never finished, such as a denied one, leaves its note.
+      held.pending.clear();
+      return held.session.promptNote(prompt);
+    });
     return note === undefined
       ? decision
       : {
@@ -239,6 +241,7 @@ export function apply(context: Context, config: Config = {}): void {
   });
 
   ctx.on("agent/turn-stopping", async ({ agent }) => {
+    await guarded(agent, (held) => held.pending.clear());
     // A subagent's edits are reminded about once, by its parent.
     if (agent.session.header.origin === "subagent") return;
     await guarded(agent, (held) => {
