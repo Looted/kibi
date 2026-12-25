@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import {
   appendPayloadCountField,
   normalizeResultPayload,
+  redactCredentialValues,
 } from "@getkibi/runtime";
 
 import { resolveWorkspaceRoot } from "./workspace.js";
@@ -114,7 +115,8 @@ export function readMcpPackageVersion(): string | null {
 export function appendUsageLogLine(entry: Record<string, unknown>): void {
   if (!diagnosticUsageLogPath) return;
   fs.mkdirSync(path.dirname(diagnosticUsageLogPath), { recursive: true });
-  const row = { ...diagnosticOriginFields, ...entry };
+  // A refused write is logged with its arguments; no secret value is kept.
+  const row = redactCredentialValues({ ...diagnosticOriginFields, ...entry });
   // A string is appended as UTF-8.
   fs.appendFileSync(diagnosticUsageLogPath, `${JSON.stringify(row)}\n`);
 }

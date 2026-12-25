@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e66713307f8f
+  - type: implements
+    from: SYM-credential-values-assert-no-credential-value
+    to: REQ-knowledge-write-refuses-credential-values
+    created_at: 2026-12-25T01:05:35.311Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e9e4f2513723
+  - type: covered_by
+    from: SYM-credential-values-assert-no-credential-value
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T01:05:35.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-614434451dbc

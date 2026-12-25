@@ -21,6 +21,7 @@ import {
   type VocabularyAlignmentV1,
 } from "@getkibi/plugin-sdk";
 
+import { shannonEntropy } from "../../credential-values.js";
 import { composeOnboardingHarvest } from "../../plugins/compose-onboarding-harvester.js";
 import { composeOntologyMatches } from "../../plugins/compose-ontology-packs.js";
 import { composePropertyRanking } from "../../plugins/compose-property-alignment.js";
@@ -54,7 +55,6 @@ import {
   CREDENTIAL_URL_RE,
   credentialContextLines,
   looksLikeCredentialText,
-  shannonEntropy,
 } from "./credential-screen.js";
 import { withheldLine } from "./markdown-candidates.js";
 import {

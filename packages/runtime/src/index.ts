@@ -252,6 +252,7 @@ export {
   fitOperationResult,
   isKbRejection,
   publicRejectionCode,
+  redactCredentialValues,
   normalizeResultPayload,
   operationData,
   prepareOperationInput,
