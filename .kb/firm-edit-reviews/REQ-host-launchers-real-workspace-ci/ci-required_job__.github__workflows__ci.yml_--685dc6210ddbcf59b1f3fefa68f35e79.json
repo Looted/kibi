@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only skill mirror drift steps for OpenClaw, Pi and DeepSeek Harness are added; the real-workspace launcher test step is unchanged and none ships a launcher of its own.",
+  "note": "The merge combines the Pi and DeepSeek Harness skill mirror checks with three subprocess shards; the real-workspace launcher test step and the jobs ci-required waits for are unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:a765633483a94d073f25885ffb7c99ee005df8ab55ac19ce02781f41aa4a826c",
+  "codeHash": "sha256:5c2ebe38e6c4b9a1eb9d6eff9b22978dc58a15c35970cc1a9d60d667754cb4a0",
   "startLine": 1,
   "endLine": 1468,
   "stripFrom": 1468,
-  "recordedAt": "2026-12-25T12:55:31.262Z"
+  "recordedAt": "2026-12-25T16:47:01.336Z"
 }

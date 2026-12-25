@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d9a6903d3111
+  - type: validates
+    from: TEST-search-meaning-list-floor
+    to: SCEN-search-meaning-list-floor
+    created_at: 2026-12-25T10:08:23.728Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16913ababdfd
+  - type: validates
+    from: TEST-search-meaning-list-floor
+    to: SCEN-NEG-search-meaning-list-floor-BELOW
+    created_at: 2026-12-25T10:08:23.777Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03b1c6b295d5

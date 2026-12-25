@@ -3,6 +3,7 @@ import { SEARCH_HINTS_MAX_LIMIT } from "@getkibi/plugin-sdk";
 import {
   DECISION_CARD_LIMIT,
   MEANING_LIST_LIMIT,
+  MEANING_LIST_MIN_SCORE,
   MEANING_WEIGHT,
   WEAK_COVERAGE,
 } from "../../../src/decision-search.js";
@@ -26,6 +27,17 @@ export function meaningListLimitCertificate(): CodeCertificate {
     valueType: "int",
     assumptions: [{ operator: "eq", value: MEANING_LIST_LIMIT }],
     claim: { operator: "lte", value: 7 },
+  });
+}
+
+/** A listed decision must have a credited meaning score of at least 0.27. */
+export function meaningListFloorCertificate(): CodeCertificate {
+  return arithmeticCertificate({
+    testId: "TEST-proof-search-meaning-list-floor",
+    variable: "meaning_list_score",
+    valueType: "real",
+    assumptions: [{ operator: "eq", value: MEANING_LIST_MIN_SCORE }],
+    claim: { operator: "gte", value: 0.27 },
   });
 }
 
@@ -77,6 +89,11 @@ describe("decision search limits", () => {
   test("at most 7 decisions are listed as related by meaning", () => {
     writeCodeCertificate(meaningListLimitCertificate());
     expect(MEANING_LIST_LIMIT).toBe(7);
+  });
+
+  test("a listed decision scores at least 0.27", () => {
+    writeCodeCertificate(meaningListFloorCertificate());
+    expect(MEANING_LIST_MIN_SCORE).toBe(0.27);
   });
 
   test("a provider scores at most 50000 entities", () => {

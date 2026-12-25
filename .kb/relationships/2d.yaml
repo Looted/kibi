@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-55456de93343
+  - type: implements
+    from: SYM-syntax-ancestors-of
+    to: REQ-declaration-symbols
+    created_at: 2026-12-25T04:55:08.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a16476df01f1
+  - type: covered_by
+    from: SYM-syntax-ancestors-of
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T04:55:08.462Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a601ee0b7fb

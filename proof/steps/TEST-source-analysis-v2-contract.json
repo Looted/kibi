@@ -15,7 +15,8 @@
       "--experimental-strip-types",
       "--disable-warning=ExperimentalWarning",
       "--test",
-      "packages/plugin-treesitter/tests/plugin.test.ts"
+      "packages/plugin-treesitter/tests/plugin.test.ts",
+      "packages/plugin-treesitter/tests/declaration-languages.test.ts"
     ],
     [
       "node",

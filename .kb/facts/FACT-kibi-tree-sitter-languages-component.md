@@ -10,4 +10,4 @@ origin:
 id: FACT-kibi-tree-sitter-languages-component
 type: fact
 ---
-The languages the tree-sitter plugin supports (python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, prolog, terraform, hcl) and the file extensions mapped to each. It is coverage, not grammar distribution.
+The languages the tree-sitter plugin supports (python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, scala, prolog, terraform, hcl) and the file extensions mapped to each. It is coverage, not grammar distribution.

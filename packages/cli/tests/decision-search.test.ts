@@ -8,6 +8,7 @@ import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
 import {
   DECISION_CARD_LIMIT,
   MEANING_LIST_LIMIT,
+  MEANING_LIST_MIN_SCORE,
   MEANING_WEIGHT,
   MIN_MEANING_SCORE,
   WEAK_COVERAGE,
@@ -142,6 +143,43 @@ describe("decision search", () => {
     expect(MEANING_LIST_LIMIT).toBe(7);
     expect(MEANING_WEIGHT).toBe(0.5);
     expect(WEAK_COVERAGE).toBe(0.5);
+  });
+
+  test("the meaning list floor sits above the fusion floor", () => {
+    expect(MIN_MEANING_SCORE).toBe(0.22);
+    expect(MEANING_LIST_MIN_SCORE).toBe(0.27);
+  });
+
+  test("a decision is listed as related by meaning only from a score of 0.27", async () => {
+    // ADR-1 takes the one card, so what follows is judged for the list alone.
+    const found = await searchDecisions(workspace, {
+      query: "the of and a",
+      limit: 1,
+      meaning: meaningOf({
+        "ADR-1": 0.9,
+        "REQ-filler-1": 0.27,
+        "REQ-filler-2": 0.2699,
+        "REQ-filler-3": 0.25,
+        "REQ-filler-4": 0.22,
+        "REQ-filler-5": 0.3,
+      }).rank,
+    });
+    expect(found.cards.map((card) => card.id)).toEqual(["ADR-1"]);
+    expect(found.meaning.map((item) => item.id)).toEqual([
+      "REQ-filler-5",
+      "REQ-filler-1",
+    ]);
+  });
+
+  test("a meaning score between the two floors makes a card and no list item", async () => {
+    // No word matches, and 0.25 is the decision's only signal.
+    const found = await searchDecisions(workspace, {
+      query: "the of and a",
+      limit: 2,
+      meaning: meaningOf({ "REQ-filler-3": 0.25 }).rank,
+    });
+    expect(found.cards.map((card) => card.id)).toEqual(["REQ-filler-3"]);
+    expect(found.meaning).toEqual([]);
   });
 
   test("a credited score is the mean of the two best scores", () => {

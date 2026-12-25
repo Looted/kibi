@@ -6,9 +6,9 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "61870efb1409a579c3079c1f442347dd9b54072b0dbac8a4e457017967cb99fc",
+        "09b01f753e6b9563bb8e2d82c2e4177cd6fa5fa75c65437a86a6485f8c438952",
       "THIRD_PARTY_NOTICES.md":
-        "e82f602bfe2a901b5f42ddb6c2fb84f79e0eb92356879113965cdf33e4e62e3e",
+        "dd567b4259a42f7991a0967325890a76596a8d054fd35533ba400dca70336542",
       "assets/queries/bash.scm":
         "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
       "assets/queries/c.scm":
@@ -21,6 +21,8 @@ export const qualifiedSourceAnalyzers = [
         "d3a55c3c67cb236921da5785d08d146ba53f70d9e2af83a365f59954f8878a57",
       "assets/queries/csharp.scm":
         "4ed08da0162ecd48206ac34bebe7ea9757a8c7b617f6ad8f70c168d685d514fe",
+      "assets/queries/dart.scm":
+        "0f533590bed07f65c858e6acf4f0c3897005bd22150b06f2c6be49e049eddf9c",
       "assets/queries/gdscript.scm":
         "0b16e51b11bd0da7fc6e7a60a5ead432ffdd71e1feccc67dc76622b659f22c15",
       "assets/queries/go.scm":
@@ -31,6 +33,8 @@ export const qualifiedSourceAnalyzers = [
         "5ce7857f2b52c10b3672bc09f39f287cff2eaa7caa0b75dafccbaa5fec58431d",
       "assets/queries/java.scm":
         "bcb22147b8582d92743fc973864cefb894a4c12b3957f16f3d472b2ec7cd4c49",
+      "assets/queries/kotlin.scm":
+        "15f854e900d58e2206ce055d39f12d6e5b848ac45529aef86c0e37224602dc66",
       "assets/queries/php.scm":
         "4ac5e30f99f3abe5417dcb42219e0790c66f9b4bb3be071bc60160dd012f3cd8",
       "assets/queries/prolog.scm":
@@ -43,20 +47,26 @@ export const qualifiedSourceAnalyzers = [
         "511a492200e813f15b7ebec324eae69a245986a9d6813ddabe776075fd65976c",
       "assets/queries/rust.scm":
         "f22867fdebde5cb091861c08d34690dc2540f4318068bf81be9f6b0d348ab8c1",
+      "assets/queries/scala.scm":
+        "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb",
+      "assets/queries/swift.scm":
+        "14b54f26588114ca2a664ceb7f4173b8ce1f72e5ed57fa62890cada132d995cc",
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "726857714daaaba17076ccce3e4e8150a81b747597df00a65d5e3806e37617c5",
+        "de72509721c49a57038d5775917fd2bc193d1d85c1ce2cab5bfccc1f1e563026",
       "dist/analysis-worker.js":
-        "20fbad6c07d971b65112a085a697aa34ba7613b9580049c41b35c5e62b9b8faa",
+        "3701ee76a25b9e6f383f8e89c1861a339d3af7438d7d40625b10fc55764c5586",
       "dist/catalog.js":
-        "ab9ca4f2582907455361f0620a686b9cff408fcb23e080b0101e52f08226778d",
+        "7162e4f84e01c1e877e39d7976dc491991d063a78fd32abd08ec8f2dad8d8206",
+      "dist/declarations.js":
+        "dcba0bfeb4c130c3b5476f33ceabb041ada5e7510923c060650295df81850a9b",
       "dist/extractor.js":
-        "3976c49d6dce332efa0c9dd0d0260c1234397fe5b76fa9bb3f91be48b47f275d",
+        "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "2aeb539cf6513701b9eeb1daa3fbd7716c13af683e772bc86f791a426f3ac0b2",
+        "cb80e61218fe35c2ca3eaaba9cd368de345cf91d1282ecb47ddcdb466fe031a0",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
@@ -73,12 +83,14 @@ export const qualifiedSourceAnalyzers = [
         "751f40a62309042acf5e7f98db6a11e10098c819713b05e9fa99a98d6609b630",
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
+      "dist/syntax.js":
+        "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
       "integrity.json":
-        "3b7bd092530f7016b6118368d1a33f3e0d01f2a59c46526baaadaffe43b1c548",
+        "1cba81a4fa46db704dc872343baad041fbbf582ae7dbdb0c332807f4957bf56e",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "d150e055f20517049211695f045447b825c50b440ae77490fb9324c215afcdfa",
+        "73e576ad0b887a10e7156f10c9e4916ac3d9ab22d094ec9d7c95e97076c0afaf",
     },
     dependencies: [
       {

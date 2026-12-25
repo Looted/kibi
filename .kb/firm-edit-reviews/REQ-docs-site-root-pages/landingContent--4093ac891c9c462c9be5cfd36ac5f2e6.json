@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The merge combines two branches of landing text: the host list, GDScript and the secret-value sentence; publication, paths, rendering and the link check are unchanged.",
+  "note": "The merge combines the new host names with the longer language list in landing text only; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:4118cdf811ea6e921b68339aeb8b954441036482ead2a5660dd1874f9541e9b2",
-  "startLine": 1491,
-  "endLine": 1922,
-  "recordedAt": "2026-12-25T11:37:01.255Z"
+  "codeHash": "sha256:20841a80aee12eb042b4fa07dfa011b8ffafe66edb2c72d6523fd6f6ef27f0af",
+  "startLine": 1492,
+  "endLine": 1923,
+  "recordedAt": "2026-12-25T16:47:01.336Z"
 }

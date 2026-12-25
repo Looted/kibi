@@ -370,3 +370,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-23e4d63ad870
+  - type: implements
+    from: SYM-syntax-normalize-type-text
+    to: REQ-declaration-symbols
+    created_at: 2026-12-25T04:55:15.591Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f0e16f965f0
+  - type: covered_by
+    from: SYM-syntax-normalize-type-text
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T04:55:15.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9185b1cd405

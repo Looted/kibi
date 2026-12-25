@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8bde289aa9d5
+  - type: implements
+    from: SYM-declarations-is-declaration-language
+    to: REQ-declaration-symbols
+    created_at: 2026-12-25T04:54:55.939Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2163b93a43f0
+  - type: covered_by
+    from: SYM-declarations-is-declaration-language
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T04:54:55.960Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-08e43e19093d

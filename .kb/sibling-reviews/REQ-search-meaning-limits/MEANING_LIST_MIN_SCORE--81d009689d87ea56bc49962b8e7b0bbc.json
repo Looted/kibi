@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-limits",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "MEANING_LIST_MIN_SCORE",
+  "verdict": "not_applicable",
+  "note": "Only the comment changed; a score floor sets none of the recorded counts, weight or coverage limits.",
+  "statementHash": "sha256:5fc647b42967f770a3e96df1605f3a67fa39f9aaa54b305ad128912b1dfcbec1",
+  "codeHash": "sha256:bc90472c6509803e2112e16fc348f1aec5d2aab7977986248a6a18c1d1585ffa",
+  "recordedAt": "2026-12-25T11:39:30.133Z"
+}

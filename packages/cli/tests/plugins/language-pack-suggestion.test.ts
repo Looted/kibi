@@ -102,6 +102,24 @@ describe("language pack suggestions", () => {
     ).toBeNull();
   });
 
+  it("names the Dart and Scala packs for a project that tracks such files", () => {
+    expect(
+      referenceLanguageSuggestion(
+        ["lib/main.dart", "src/Main.scala", "build.sc"],
+        {},
+      )?.packs,
+    ).toEqual(["@getkibi/lang-dart", "@getkibi/lang-scala"]);
+  });
+
+  it("names the Kotlin and Swift packs for a project that tracks such files", () => {
+    expect(
+      referenceLanguageSuggestion(
+        ["src/Main.kt", "build.gradle.kts", "Sources/App.swift"],
+        {},
+      )?.packs,
+    ).toEqual(["@getkibi/lang-kotlin", "@getkibi/lang-swift"]);
+  });
+
   it("maps every pack-hosted catalog extension to its pack", () => {
     const catalog = JSON.parse(
       readFileSync(
