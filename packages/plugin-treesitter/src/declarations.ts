@@ -1239,6 +1239,9 @@ const readPowershell: Reader = (node, nameNode) => {
   const scopes = (outlives ? [] : ancestorsOf(node))
     .filter((ancestor) => ancestor.type === "class_statement")
     .map((ancestor) => powershellName(ancestor).text);
+  // `function ${function:x}` names a variable: the name is read at run time.
+  if (node.type === "function_statement" && nameNode.text.startsWith("$"))
+    return undefined;
   switch (node.type) {
     case "class_statement":
       return { name: nameNode.text, kind: "class", scopes };
@@ -1260,7 +1263,9 @@ const readPowershell: Reader = (node, nameNode) => {
     default:
       // `script:Name` and `global:Name` declare `Name` in that scope.
       return {
-        name: nameNode.text.replace(/^(global|local|script|private):/i, ""),
+        name: nameNode.text
+          .replace(/^(["'])(.*)\1$/, "$2")
+          .replace(/^(global|local|script|private):/i, ""),
         kind: "function",
         scopes,
       };
@@ -1277,10 +1282,58 @@ const ZIG_CONTAINERS = new Set([
 ]);
 
 /**
- * The names of the containers around a node: a container bound to a `const`
- * takes that name, and one that a function returns takes the function's, as
- * in `fn List(comptime T: type) type { return struct { ... }; }`. Undefined
- * means the node is local to a function, test or comptime block.
+ * Expressions that choose or wrap a value, so that a container inside one is
+ * still what the constant, field or `return` around it holds.
+ */
+const ZIG_WRAPPERS = new Set([
+  "if_expression",
+  "switch_expression",
+  "switch_case",
+  "catch_expression",
+  "parenthesized_expression",
+  "comptime_expression",
+  "labeled_type_expression",
+  "struct_initializer",
+  "nullable_type",
+  "pointer_type",
+  "array_type",
+  "error_union_type",
+]);
+
+const zigLabel = (node: Node | undefined) => node?.text.replace(/[:\s]/g, "");
+
+/** The node that takes the value of `node`: a `break` gives it to its block. */
+function zigHolder(node: Node): Node | null {
+  let holder = node.parent;
+  while (holder !== null) {
+    if (holder.type === "break_expression") {
+      const label = zigLabel(childrenOfType(holder, "break_label")[0]);
+      holder =
+        [...ancestorsOf(holder)]
+          .reverse()
+          .find(
+            (item) =>
+              item.type === "labeled_type_expression" &&
+              zigLabel(childrenOfType(item, "block_label")[0]) === label,
+          ) ?? null;
+    } else if (
+      ZIG_WRAPPERS.has(holder.type) ||
+      (holder.type === "binary_expression" && hasToken(holder, "orelse"))
+    )
+      holder = holder.parent;
+    else break;
+  }
+  return holder;
+}
+
+/**
+ * The names of what holds the containers around a node: a container bound to a
+ * `const` or `var` takes that name, one that is a field's type takes the
+ * field's, one that a function returns takes the function's, as in
+ * `fn List(comptime T: type) type { return struct { ... }; }`, and one that is
+ * `usingnamespace`d gives its members to the container around it. Undefined
+ * means the node is local to a function, test or comptime block, or that
+ * nothing names its container.
  */
 function zigScopes(node: Node): string[] | undefined {
   const scopes: string[] = [];
@@ -1292,28 +1345,34 @@ function zigScopes(node: Node): string[] | undefined {
       )
     )
       return undefined;
-    if (ZIG_CONTAINERS.has(current.type)) {
-      let holder: Node | null = current.parent;
-      // Either branch of a condition is what the constant may be bound to.
-      while (holder?.type === "if_expression") holder = holder.parent;
-      if (holder?.type === "variable_declaration") {
-        scopes.unshift((childrenOfType(holder, "identifier")[0] as Node).text);
-        current = holder.parent;
-        continue;
-      }
-      const returned =
-        holder?.type === "return_expression"
-          ? [...ancestorsOf(holder)]
-              .reverse()
-              .find((item) => item.type === "function_declaration")
-          : undefined;
+    if (!ZIG_CONTAINERS.has(current.type)) {
+      current = current.parent;
+      continue;
+    }
+    const holder = zigHolder(current);
+    if (holder?.type === "using_namespace_declaration") {
+      current = holder.parent;
+      continue;
+    }
+    if (holder?.type === "return_expression") {
+      const returned = [...ancestorsOf(holder)]
+        .reverse()
+        .find((item) => item.type === "function_declaration");
       const name = returned?.childForFieldName("name")?.text;
       if (returned === undefined || name === undefined) return undefined;
       scopes.unshift(name);
       current = returned.parent;
       continue;
     }
-    current = current.parent;
+    const name =
+      holder?.type === "variable_declaration"
+        ? childrenOfType(holder, "identifier")[0]?.text
+        : holder?.type === "container_field"
+          ? holder.childForFieldName("name")?.text
+          : undefined;
+    if (holder === null || name === undefined) return undefined;
+    scopes.unshift(name);
+    current = holder.parent;
   }
   return scopes;
 }
@@ -1332,6 +1391,56 @@ const ZIG_TYPE_VALUES: Readonly<Record<string, SourceSymbolKind>> = {
   error_union_type: "type",
   function_signature: "type",
 };
+
+/** The values an expression that chooses between several can give. */
+function zigChoices(value: Node): Node[] {
+  const children = codeChildren(value);
+  switch (value.type) {
+    case "if_expression":
+      // The first child is the condition, not a value.
+      return children.slice(1);
+    case "switch_expression":
+      return childrenOfType(value, "switch_case").flatMap((item) =>
+        codeChildren(item).slice(-1),
+      );
+    case "catch_expression":
+    case "parenthesized_expression":
+    case "comptime_expression":
+      return children;
+    case "binary_expression":
+      return hasToken(value, "orelse") ? children : [];
+    case "labeled_type_expression": {
+      const label = zigLabel(childrenOfType(value, "block_label")[0]);
+      return value
+        .descendantsOfType("break_expression")
+        .filter(
+          (item) =>
+            zigLabel(childrenOfType(item as Node, "break_label")[0]) === label,
+        )
+        .flatMap((item) =>
+          codeChildren(item as Node).filter(
+            (child) => child.type !== "break_label",
+          ),
+        );
+    }
+    default:
+      return [];
+  }
+}
+
+/** The kind of type a value visibly is, through any choice between values. */
+function zigTypeKind(value: Node): SourceSymbolKind | undefined {
+  // `||` merges error sets; it is not the boolean `or`.
+  if (value.type === "binary_expression" && hasToken(value, "||"))
+    return "enum";
+  const kind = ZIG_TYPE_VALUES[value.type];
+  if (kind !== undefined) return kind;
+  const kinds = zigChoices(value).map(zigTypeKind);
+  // A container says more than the `void` or `u8` chosen beside it.
+  return (["class", "enum", "type"] as const).find((item) =>
+    kinds.includes(item),
+  );
+}
 
 const readZig: Reader = (node, nameNode) => {
   const scopes = zigScopes(node);
@@ -1358,10 +1467,7 @@ const readZig: Reader = (node, nameNode) => {
   const value = codeChildren(node).at(-1);
   const kind =
     value !== undefined && value.id !== nameNode.id && hasToken(node, "const")
-      ? // `||` merges error sets; it is not the boolean `or`.
-        value.type === "binary_expression" && hasToken(value, "||")
-        ? "enum"
-        : ZIG_TYPE_VALUES[value.type]
+      ? zigTypeKind(value)
       : undefined;
   return kind === undefined ? undefined : { name: nameNode.text, kind, scopes };
 };
@@ -1454,59 +1560,145 @@ export function luaOmission(node: Node): Omission | undefined {
   };
 }
 
+/** One argument of a command: the parameter it is bound to, if named. */
+interface PowershellArgument {
+  parameter?: string;
+  text: string;
+}
+
+/** Parameters that take no value, so what follows them is positional. */
+const POWERSHELL_SWITCHES = [
+  ...["force", "passthru", "confirm", "whatif", "recurse", "nonewline"],
+  ...["asbytestream", "verbose", "debug", "container", "noclobber", "append"],
+];
+
+function powershellArguments(node: Node): PowershellArgument[] {
+  const list: PowershellArgument[] = [];
+  let parameter: string | undefined;
+  let separated = true;
+  const elements = node.childForFieldName("command_elements");
+  for (const item of elements === null ? [] : codeChildren(elements)) {
+    if (item.type === "command_argument_sep") separated = true;
+    else if (item.type === "command_parameter") {
+      const name = item.text.slice(1).replace(/:$/, "").toLowerCase();
+      parameter = POWERSHELL_SWITCHES.some((full) => full.startsWith(name))
+        ? undefined
+        : name;
+    } else if (item.type !== "redirection") {
+      // Items with nothing between them are one array argument.
+      const last = list.at(-1);
+      if (!separated && last !== undefined) last.text += `,${item.text}`;
+      else {
+        list.push({
+          ...(parameter === undefined ? {} : { parameter }),
+          text: item.text,
+        });
+        parameter = undefined;
+      }
+      separated = false;
+    }
+  }
+  return list;
+}
+
 /** An argument that is a path on the function drive, not text about one. */
-const FUNCTION_PATH = /(^|\s|path:|lp:)["']?function:(?!\s)/gi;
+const FUNCTION_PATH = /(^|[\s("',])function:(?!\s)/i;
+
+/** A declaration where a statement can start, not a word within one. */
+const DECLARING_TEXT = /(^|[;{}\n])\s*(function|filter|class|enum)\s+\S/i;
+
+/**
+ * The argument bound to one of `names`, which PowerShell lets a caller
+ * shorten, or else the positional argument at `position`.
+ */
+function powershellArgument(
+  given: PowershellArgument[],
+  names: string[],
+  position: number,
+): string {
+  const named = given.find(
+    ({ parameter }) =>
+      parameter !== undefined &&
+      names.some((name) => name.startsWith(parameter)),
+  );
+  return (
+    named?.text ??
+    given.filter(({ parameter }) => parameter === undefined)[position]?.text ??
+    ""
+  );
+}
+
+const PATH_PARAMETERS = ["path", "literalpath", "lp"];
 
 /** Whether a command's arguments make it define a function. */
 const POWERSHELL_DECLARING: readonly [
   ReadonlySet<string>,
-  (elements: string) => boolean,
+  (given: PowershellArgument[]) => boolean,
 ][] = [
   [
     new Set(["invoke-expression", "iex"]),
-    (elements) => /\b(function|filter|class|enum)\b/i.test(elements),
-  ],
-  [
-    new Set(["new-item", "ni"]),
-    (elements) => /(^|\s|["':])function:/i.test(elements),
+    (given) =>
+      DECLARING_TEXT.test(
+        powershellArgument(given, ["command"], 0).replace(/^[(\s]*@?["']?/, ""),
+      ),
   ],
   [
     new Set([
-      ...["set-item", "si", "set-content", "sc", "add-content", "ac"],
-      ...["rename-item", "rni", "ren"],
+      ...["new-item", "ni", "set-item", "si", "set-content", "sc"],
+      ...["add-content", "ac", "rename-item", "rni", "ren"],
     ]),
-    (elements) => elements.match(FUNCTION_PATH) !== null,
+    (given) =>
+      FUNCTION_PATH.test(powershellArgument(given, PATH_PARAMETERS, 0)),
   ],
   [
     // A copy declares where it lands; copying a function out does not.
     new Set(["copy-item", "copy", "cp", "cpi"]),
-    (elements) =>
-      /-destination[\s:]+["']?function:/i.test(elements) ||
-      (elements.match(FUNCTION_PATH)?.length ?? 0) > 1 ||
-      /\S\s+["']?function:[^\s"']+["']?(\s+-\w+)*\s*$/i.test(elements),
+    (given) => {
+      const fromNamed = given.some(
+        ({ parameter }) =>
+          parameter !== undefined &&
+          PATH_PARAMETERS.some((name) => name.startsWith(parameter)),
+      );
+      return FUNCTION_PATH.test(
+        powershellArgument(given, ["destination"], fromNamed ? 0 : 1),
+      );
+    },
   ],
 ];
 
 /**
  * `Invoke-Expression` of text that declares, a command that writes to the
- * `function:` drive or `$function:name = ...`.
+ * `function:` drive, `$function:name = ...` or a function whose name is a
+ * variable.
  */
 function powershellDeclaringCommand(node: Node): boolean {
   if (node.type === "assignment_expression")
     return /^\$\{?function:/i.test(node.text);
+  if (node.type === "function_statement")
+    return (
+      childrenOfType(node, "function_name")[0]?.text.startsWith("$") === true
+    );
   if (node.type !== "command") return false;
   const written = node.childForFieldName("command_name")?.text.toLowerCase();
-  // A command may be named with its module, and may have no arguments at all.
+  // A command may be named with its module.
   const command = written?.slice(written.lastIndexOf("\\") + 1) ?? "";
-  const elements = (
-    node.childForFieldName("command_elements")?.text || ""
-  ).replace(/<#[\s\S]*?#>/g, " ");
   return POWERSHELL_DECLARING.some(
-    ([names, declares]) => names.has(command) && declares(elements),
+    ([names, declares]) =>
+      names.has(command) && declares(powershellArguments(node)),
   );
 }
 
 export function powershellOmission(node: Node): Omission | undefined {
+  // Windows PowerShell saves UTF-16 by default, which arrives here as text
+  // full of NULs: say so instead of leaving only syntax errors.
+  if (node.parent === null && node.text.includes("\u0000"))
+    return {
+      node,
+      code: "TREESITTER_POWERSHELL_ENCODING_UNAVAILABLE",
+      message:
+        "This file is not UTF-8 text (it looks like UTF-16), so its declarations cannot be read. Save it as UTF-8.",
+      reason: "powershell-source-not-utf8",
+    };
   if (!powershellDeclaringCommand(node)) return undefined;
   return {
     node,

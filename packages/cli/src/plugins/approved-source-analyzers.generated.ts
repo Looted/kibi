@@ -62,7 +62,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/zig.scm":
         "28a2a6e45c210fd089093548c4fd4ec86cdf8e163ee328fc9087bfaacce9c0e7",
       "catalog.json":
-        "93973eac280d3982d2fc558a6fc00a3eb50e3b1a1f9c13da97aac64c62ca547c",
+        "adfbb646c0304f92685827aea1ff2cdcddc76ddf75705521ec8927102fe012f9",
       "dist/analysis-worker.js":
         "9492ef9cdf6589c720a6c77bd8e4344af3c4c294276a2cd632044340c5b002c5",
       "dist/catalog.js":
@@ -70,7 +70,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/declarations-elixir.js":
         "5f84188049e89191e45fd31956a3ce90359cd1e0caa5e89a576c09be19e2599d",
       "dist/declarations.js":
-        "2d65a3a21eec2bc3286b2cba572e0e7bbc054122a73f2b56086f1f873a1eb430",
+        "f182dde06954862b022cfb207538a970a984802e3040124ead3296cccc5908b6",
       "dist/extractor.js":
         "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
@@ -96,7 +96,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "c115acd5aeb985d8aa68108d89c7584f5d2d635a4f0fd58fa847dad8f45524e2",
       "integrity.json":
-        "743efe3cd01e52481beaa9b1537ab3f42c67104faa9f8749aa605b927a912aff",
+        "9de1c2fbe667c875fcc4672f110bf1ed2adb887f2b8af4749dbba0158d8c541b",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

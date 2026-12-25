@@ -340,6 +340,7 @@ describe("declarations of the languages read by name and position", () => {
     assert.deepEqual(declared(result), [
       "type Id",
       "class Point",
+      "method Point.origin.hidden",
       "method Point.len",
       "type Point.Inner",
       "method Point.Inner.f",
@@ -1676,7 +1677,7 @@ describe("comments and drive paths in PowerShell and Zig", () => {
     await declares(
       "a.zig",
       'const E = error{A} || Other;\nconst F = A || B;\nconst t = if (on) @import("t") else struct {\n    fn enter() void {}\n};\n',
-      ["enum E", "enum F", "method t.enter"],
+      ["enum E", "enum F", "class t", "method t.enter"],
     );
   });
 
@@ -1721,5 +1722,152 @@ describe("a type with thousands of members", () => {
       assert.equal(result.status, "ok", path);
       assert.equal(result.symbols.length, 3001, path);
     }
+  });
+});
+
+describe("Zig containers bound through expressions", () => {
+  async function declares(content: string, expected: string[]) {
+    const result = await analyze("a.zig", content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("names the containers of a switch, an orelse, a catch or a labelled block", async () => {
+    await declares(
+      "const A = switch (os) { .w => struct { pub fn open() void {} }, else => u8 };\n",
+      ["class A", "method A.open"],
+    );
+    await declares(
+      "pub fn F(comptime T: type) type {\n    return switch (T) {\n        u8 => struct { pub fn a() void {} },\n        else => blk: { break :blk struct { pub fn b() void {} }; },\n    };\n}\n",
+      ["function F", "method F.a", "method F.b"],
+    );
+    await declares(
+      "const O = maybe orelse struct { fn o() void {} };\nconst C = maybe catch |e| struct { fn c() void {} };\nconst M = comptime struct { fn m() void {} };\nconst P = (struct { fn p() void {} });\nconst L = comptime blk: { break :blk enum { x }; };\nconst I = if (x) (struct {}) else void;\nconst n = if (x) 1 else 2;\nconst F = fn (u8) void;\n",
+      [
+        "class O",
+        "method O.o",
+        "class C",
+        "method C.c",
+        "class M",
+        "method M.m",
+        "class P",
+        "method P.p",
+        "enum L",
+        "class I",
+        "type F",
+      ],
+    );
+  });
+
+  it("names the members of anonymous containers after what holds them", async () => {
+    await declares(
+      "const S = struct {\n    contents: struct { pub fn get() void {} },\n    pub usingnamespace struct { pub fn u() void {} };\n};\nvar v = struct { fn w() void {} }{};\nconst W = std.Wrap(struct { fn q() void {} });\n",
+      ["class S", "method S.contents.get", "method S.u", "method v.w"],
+    );
+  });
+});
+
+describe("PowerShell script blocks, classes and drive paths", () => {
+  async function reads(
+    content: string,
+    expected: string[],
+    gaps: string[] = [],
+  ) {
+    const result = await analyze("a.ps1", content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), gaps, content);
+  }
+  const dynamic = (line: number) =>
+    `POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@${line}`;
+
+  it("reports the declarations of a script's named blocks", async () => {
+    await reads(
+      "param($p)\ndynamicparam { function A {} }\nbegin { class B {} }\nprocess { enum C { x } }\nend { function D {} }\nclean { function E {} }\n",
+      ["function A", "class B", "enum C", "function D", "function E"],
+    );
+    await reads("function f { begin { function local {} } end {} }\n", [
+      "function f",
+    ]);
+  });
+
+  it("reads base calls, qualified base types and one-line parameters", async () => {
+    await reads(
+      "class K : B {\n  K()\n    : base() {\n  }\n  L([int] $a) : base($a, 1) {}\n}\nclass E1 : System.Exception {}\nclass E2 : B, System.IDisposable { [void] Dispose() {} }\nclass E3 : System.Collections.Generic.List[int] {}\nfunction f { param($a) $a }\nenum E : uint32 { A = 1 }\n$sb = { param($x) $x }\nconfiguration Web { param($n) Node $n { File a { DestinationPath = 'x' } } }\n",
+      [
+        "class K",
+        "method K.K()",
+        "method K.L(int)",
+        "class E1",
+        "class E2",
+        "method E2.Dispose()",
+        "class E3",
+        "function f",
+        "enum E",
+        "function Web",
+      ],
+    );
+  });
+
+  it("keeps commands and keys that share a block keyword's spelling", async () => {
+    await reads(
+      "process $x\nend\nclean $dir\n& { Clean = $true; Configuration = 1 }\nconfiguration -x\nfunction f { Process-Item $x; End-Thing }\n",
+      ["function f"],
+    );
+  });
+
+  it("reads a quoted function name without its quotes", async () => {
+    await reads("function 'q' {}\n", ["function q"]);
+  });
+
+  it("says when a UTF-16 script was read as UTF-8", async () => {
+    const utf16 = Buffer.from("\uFEFFfunction Get-A { }\r\n", "utf16le");
+    const result = await analyze("a.ps1", utf16.toString("utf8"));
+    assert.equal(result.status, "partial");
+    assert.ok(
+      findings(result).some((item) =>
+        item.startsWith("POWERSHELL_ENCODING_UNAVAILABLE"),
+      ),
+    );
+    assert.deepEqual(declared(result), []);
+  });
+
+  it("reads empty and comment-only files", async () => {
+    for (const content of ["", "\n", "# c\n", "<# block #>\n", "param($a)\n"])
+      await reads(content, []);
+  });
+
+  it("counts only a command's path and declaring text", async () => {
+    await reads(
+      'New-Item -ItemType File -Path $log -Value "Error in function: $name"\nSet-Content -Path $f -Value "function:foo"\nInvoke-Expression "$tool --class Foo"\nSet-Content -Force out.txt function:x\nInvoke-Expression "echo a function b"\n',
+      [],
+    );
+    for (const command of [
+      "Set-Item -Force function:x { }",
+      "New-Item -ItemType Function -Path function:x",
+      'iex "class A {}"',
+      "Invoke-Expression -Command 'x; filter F {}'",
+      "rni -Path function:a -NewName b",
+      "ren function:a b",
+      "ac -Path:function:x v",
+      "cp function:a -Destination function:b",
+      "Copy-Item x.txt function:b",
+      "function ${function:x} {}",
+      "Copy-Item -Path x.txt function:b",
+      "Set-Content -Path out.txt, function:x v",
+    ])
+      await reads(`${command}\n`, [], [dynamic(1)]);
+  });
+
+  it("keeps what a block value or a method declares local", async () => {
+    await reads(
+      "$a = { function inner {} }\nclass C { [void] M() { function helper {} } }\nfunction private:p {}\nclass D { [void] N([STRING] $s) {} }\n",
+      [
+        "class C",
+        "method C.M()",
+        "function p",
+        "class D",
+        "method D.N(string)",
+      ],
+    );
   });
 });

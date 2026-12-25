@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-declaration-symbol-names",
+  "sourceFile": "packages/plugin-treesitter/src/declarations.ts",
+  "symbol": "powershellOmission",
+  "verdict": "keeps",
+  "note": "A function named by a variable, a declaring Invoke-Expression or a drive-path write is still reported with its place; only commands whose other arguments merely mention one stopped counting.",
+  "statementHash": "sha256:afb410e109d40cb235845bc3e597a8117db959ea7861277280d5c0cc662d2967",
+  "codeHash": "sha256:bf5d6ad8f72bce3161a1a0724149396f240ff78efe05f59eecdebe7c3a902028",
+  "startLine": 1691,
+  "endLine": 1710,
+  "codeLines": 19,
+  "recordedAt": "2026-12-25T16:20:12.429Z"
+}

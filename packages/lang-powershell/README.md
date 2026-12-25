@@ -10,15 +10,21 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-powershell
 
 | File | Extensions | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| `tree-sitter-powershell.wasm` | `.ps1`, `.psm1` | 1154707 | `7de700a595e5a73bfe2bd3e8e2853d91c5740404f560582dadf5f121b184de78` |
+| `tree-sitter-powershell.wasm` | `.ps1`, `.psm1` | 1118946 | `f12e94354b3dd33e8555adc33b77b9fe239a351734e2754efae1c453a163d285` |
 
-The grammar is [`tree-sitter-powershell`](https://registry.npmjs.org/tree-sitter-powershell/-/tree-sitter-powershell-0.26.6.tgz) 0.26.6, under the MIT license in `LICENSE`. It was published from [65ea6919e816](https://github.com/airbus-cert/tree-sitter-powershell/commit/65ea6919e816a7ac142acec7ee72757f89db8439), with one patch. Release 0.26.6 refuses some valid PowerShell, so `tree-sitter-powershell-0.26.6-valid-code.patch` (in this package) changes `grammar.js`:
+The grammar is [`tree-sitter-powershell`](https://registry.npmjs.org/tree-sitter-powershell/-/tree-sitter-powershell-0.26.6.tgz) 0.26.6, under the MIT license in `LICENSE`. It was published from [65ea6919e816](https://github.com/airbus-cert/tree-sitter-powershell/commit/65ea6919e816a7ac142acec7ee72757f89db8439), with one patch. Release 0.26.6 refuses some valid PowerShell, so `tree-sitter-powershell-0.26.6-valid-code.patch` (in this package) changes `grammar.js` and `src/scanner.c`:
 
 - a variable may have a path or wildcard written right after it;
 - `break` and `continue` may name a label without its colon;
 - an `enum` may carry attributes;
 - a script block may be empty, and may follow a member name without parentheses;
-- `-band`, `-bor` and `-bxor` join expressions in the places `-and` and `-or` do.
+- `-band`, `-bor` and `-bxor` join expressions in the places `-and` and `-or` do;
+- a script's own `dynamicparam`, `begin`, `process`, `end` and `clean` blocks are named blocks, not commands, when a `{` follows the word;
+- the body of a function may follow `param(...)` on the same line;
+- a command may start with `begin-`, `process-`, `end-` and the like inside a function;
+- a class or an enum may name a base type with its namespace and type arguments, and a constructor may call `base(...)`;
+- `configuration Name {` declares a named command;
+- an empty or comment-only file is a script.
 
 The query `@getkibi/plugin-treesitter` uses for PowerShell is recorded in its `catalog.json`: kibi-authored declaration query; upstream package ships no tags.scm.
 

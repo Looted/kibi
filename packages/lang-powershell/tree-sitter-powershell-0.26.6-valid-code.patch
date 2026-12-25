@@ -1,6 +1,50 @@
 --- a/grammar.js
 +++ b/grammar.js
-@@ -306,7 +306,13 @@
+@@ -10,7 +10,12 @@
+ export default grammar({
+   name: 'powershell',
+ 
+-  externals: ($) => [$._statement_terminator, $._bare_dashes],
++  externals: ($) => [
++    $._statement_terminator,
++    $._bare_dashes,
++    $._script_block_name,
++    $._configuration_keyword,
++  ],
+ 
+   extras: ($) => [
+     $.comment,
+@@ -29,7 +34,28 @@
+   ],
+ 
+   rules: {
+-    program: ($) => seq(optional($.param_block), $.statement_list),
++    program: ($) =>
++      seq(
++        optional($.param_block),
++        optional(
++          choice(
++            alias($._script_named_blocks, $.named_block_list),
++            $.statement_list,
++          ),
++        ),
++      ),
++
++    // A script's own named blocks. Their names are read by scanner.c only when
++    // a `{` follows, so `process $x` in a script stays a command.
++    _script_named_blocks: ($) =>
++      repeat1(alias($._script_named_block, $.named_block)),
++
++    _script_named_block: ($) =>
++      seq(
++        alias($._script_block_name, $.block_name),
++        $.statement_block,
++        repeat(';'),
++      ),
+ 
+     // Comments
+     comment: ($) =>
+@@ -306,7 +332,13 @@
  
      // Commands
      generic_token: ($) =>
@@ -15,7 +59,26 @@
  
      _command_token: ($) => token(/[^\(\)\{\}\s;\&]+/),
  
-@@ -598,7 +604,8 @@
+@@ -338,6 +370,8 @@
+           seq($.param_block, $._statement_terminator, repeat(';')),
+           field('script_block_body', optional($.script_block_body)),
+         ),
++        // `param($a) $a` on one line: the body may follow without a break
++        prec(-1, seq($.param_block, field('script_block_body', $.script_block_body))),
+       ),
+ 
+     param_block: ($) =>
+@@ -574,6 +608,9 @@
+           reservedWord('function'),
+           reservedWord('filter'),
+           reservedWord('workflow'),
++          // A DSC configuration is a named command too. scanner.c reads the
++          // word only when a name follows it.
++          alias($._configuration_keyword, 'configuration'),
+         ),
+         $.function_name,
+         optional($.function_parameter_declaration),
+@@ -598,7 +635,8 @@
  
      label: ($) => token(seq(':', /[a-zA-Z_][a-zA-Z0-9_]*/)),
  
@@ -25,15 +88,58 @@
  
      trap_statement: ($) =>
        seq(reservedWord('trap'), optional($.type_literal), $.statement_block),
-@@ -884,6 +891,7 @@
+@@ -754,6 +792,10 @@
+           new RegExp(caseInsensitive('for-')),
+           new RegExp(caseInsensitive('while-')),
+           new RegExp(caseInsensitive('parallel-')),
++          new RegExp(caseInsensitive('dynamicparam-')),
++          new RegExp(caseInsensitive('begin-')),
++          new RegExp(caseInsensitive('process-')),
++          new RegExp(caseInsensitive('end-')),
+         ),
+         repeat(
+           choice(
+@@ -857,6 +899,8 @@
+         '(',
+         optional($.class_method_parameter_list),
+         ')',
++        // A constructor may call the base class's
++        optional(seq(':', reservedWord('base'), $.argument_list)),
+         '{',
+         optional($.script_block),
+         '}',
+@@ -866,7 +910,7 @@
+       seq(
+         token(reservedWord('class')),
+         $.simple_name,
+-        optional(seq(':', $.simple_name, repeat(seq(',', $.simple_name)))),
++        optional(seq(':', $._base_type, repeat(seq(',', $._base_type)))),
+         '{',
+         repeat(
+           choice(
+@@ -881,11 +925,21 @@
+         '}',
+       ),
+ 
++    // A base type may be qualified by its namespace and take type arguments
++    _base_type: ($) =>
++      seq(
++        $.simple_name,
++        repeat(seq(token.immediate('.'), $.simple_name)),
++        optional(seq(token.immediate('['), $.generic_type_arguments, ']')),
++      ),
++
      // Enums
      enum_statement: ($) =>
        seq(
 +        optional($.attribute_list),
          token(reservedWord('enum')),
          $.simple_name,
++        optional(seq(':', $._base_type)),
          '{',
-@@ -1043,7 +1051,7 @@
+         repeat(seq($.enum_member, $._statement_terminator, repeat(';'))),
+         '}',
+@@ -1043,7 +1097,7 @@
        seq('@(', field('statements', optional($.statement_list)), ')'),
  
      script_block_expression: ($) =>
@@ -42,7 +148,7 @@
  
      hash_literal_expression: ($) =>
        seq('@{', optional($.hash_literal_body), '}'),
-@@ -1098,6 +1106,12 @@
+@@ -1098,6 +1152,12 @@
            $.argument_list,
          ),
          seq($._primary_expression, '::', $.member_name, $.argument_list),
@@ -55,7 +161,7 @@
          $.invokation_foreach_expression,
        ),
  
-@@ -1146,6 +1160,9 @@
+@@ -1146,6 +1206,9 @@
            seq(
              $.bitwise_argument_expression,
              choice(
@@ -65,3 +171,90 @@
                reservedWord('-and'),
                reservedWord('-or'),
                reservedWord('-xor'),
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -3,10 +3,13 @@
+ 
+ #include "tree_sitter/parser.h"
+ #include <wctype.h>
++#include <string.h>
+ 
+ enum TOKEN_TYPE {
+     STATEMENT_TERMINATOR,
+-    BARE_DASHES
++    BARE_DASHES,
++    SCRIPT_BLOCK_NAME,
++    CONFIGURATION_KEYWORD
+ };
+ 
+ /* --- API --- */
+@@ -80,6 +83,56 @@
+     }
+ }
+ 
++// Words that are keywords only when what they need follows, read here so that a
++// command or a key of the same name still parses: a script's named blocks
++// (`begin {`) and `configuration Name`. Returns false when the word at hand is
++// neither; `*read` then says whether characters were consumed.
++static bool scan_keyword(TSLexer *lexer, const bool *valid_symbols, bool *read)
++{
++    static const char *const words[] = {"begin", "clean", "configuration", "dynamicparam", "end", "process"};
++    char word[14];
++    unsigned length = 0;
++
++    while (iswspace(lexer->lookahead)) skip(lexer);
++    wint_t first = towlower(lexer->lookahead);
++    if (first != 'b' && first != 'c' && first != 'd' && first != 'e' && first != 'p') return false;
++    *read = true;
++    while (lexer->lookahead < 128 && iswalpha(lexer->lookahead) && length < sizeof word - 1) {
++        word[length++] = (char)towlower(lexer->lookahead);
++        lexer->advance(lexer, false);
++    }
++    word[length] = 0;
++    lexer->mark_end(lexer);
++
++    bool known = false;
++    for (unsigned i = 0; i < sizeof words / sizeof words[0]; i++)
++        if (strcmp(word, words[i]) == 0) known = true;
++    if (!known) return false;
++
++    if (strcmp(word, "configuration") == 0) {
++        if (!valid_symbols[CONFIGURATION_KEYWORD] || !iswspace(lexer->lookahead)) return false;
++        while (iswspace(lexer->lookahead)) lexer->advance(lexer, false);
++        wint_t next = lexer->lookahead;
++        if (next < 128 && !iswalpha(next) && next != '_' && next != '"' && next != '\'') return false;
++        if (next == '"' || next == '\'') {
++            do lexer->advance(lexer, false); while (lexer->lookahead != 0 && lexer->lookahead != next);
++            lexer->advance(lexer, false);
++        } else {
++            while (lexer->lookahead != 0 && !iswspace(lexer->lookahead) && lexer->lookahead != '{') lexer->advance(lexer, false);
++        }
++        while (iswspace(lexer->lookahead)) lexer->advance(lexer, false);
++        if (lexer->lookahead != '{') return false;
++        lexer->result_symbol = CONFIGURATION_KEYWORD;
++        return true;
++    }
++
++    if (!valid_symbols[SCRIPT_BLOCK_NAME]) return false;
++    while (iswspace(lexer->lookahead)) lexer->advance(lexer, false);
++    if (lexer->lookahead != '{') return false;
++    lexer->result_symbol = SCRIPT_BLOCK_NAME;
++    return true;
++}
++
+ /* --- API Implementation --- */
+ 
+ bool tree_sitter_powershell_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols)
+@@ -87,6 +140,12 @@
+     // The statement terminator consumes nothing, so it must be tried last: when
+     // both are valid, a `--` has to win over the empty terminator.
+     if (scan_bare_dashes(payload, lexer, valid_symbols)) return true;
++    if ((valid_symbols[SCRIPT_BLOCK_NAME] || valid_symbols[CONFIGURATION_KEYWORD]) &&
++        !valid_symbols[STATEMENT_TERMINATOR]) {
++        bool read = false;
++        if (scan_keyword(lexer, valid_symbols, &read)) return true;
++        if (read) return false;
++    }
+     return scan_statement_terminator(payload, lexer, valid_symbols);
+ }
+ 
