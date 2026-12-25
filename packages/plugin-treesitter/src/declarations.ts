@@ -698,10 +698,10 @@ function luaTargetPath(target: Node): (LuaPath & { name: Node }) | undefined {
   };
 }
 
-/** The name a call is made by, when it is a plain one. */
 /** `Class`, `class`, `defineclass`, `Base:extend` and their like. */
 const LUA_CLASS_MAKER = /^\p{Lu}|[Cc][Ll][Aa][Ss][Ss]|^(extends?|derive)$/u;
 
+/** The name a call is made by, when it is a plain one. */
 function luaCalledName(call: Node): string | undefined {
   return call.childForFieldName("name")?.text;
 }
@@ -757,9 +757,12 @@ function luaTablePath(table: Node): LuaPath | undefined {
     const called = luaCalledName(call);
     if (called === "setmetatable" && position === 0) return luaTablePath(call);
     if (called === "rawset" && position === 2) return luaRawsetPath(call);
+    // Assigned to a name, or returned as the module's own table.
     const assigned =
       call.parent?.type === "expression_list" &&
-      call.parent.parent?.type === "assignment_statement";
+      ["assignment_statement", "return_statement"].includes(
+        call.parent.parent?.type ?? "",
+      );
     const maker = LUA_CLASS_MAKER.test(called?.split(/[.:]/).at(-1) ?? "");
     return values.length === 1 && assigned && maker
       ? luaTablePath(call)
@@ -1189,12 +1192,188 @@ const readScala: Reader = (captured, nameNode) => {
   }
 };
 
+// PowerShell
+
+const POWERSHELL_LOCAL = new Set([
+  "script_block_expression",
+  "function_statement",
+  "class_method_definition",
+]);
+
+/** A class holds its members directly, and each asks its name: stop at it. */
+function powershellName(node: Node): Node {
+  let index = 0;
+  while (node.namedChild(index)?.type !== "simple_name") index += 1;
+  return node.namedChild(index) as Node;
+}
+
+function powershellSignature(node: Node): string {
+  const list = childrenOfType(node, "class_method_parameter_list")[0];
+  const types = (
+    list === undefined ? [] : childrenOfType(list, "class_method_parameter")
+  ).map((parameter) => {
+    const type = childrenOfType(parameter, "type_literal")[0];
+    // PowerShell names ignore case, type names included.
+    return type === undefined
+      ? "object"
+      : normalizeTypeText(type).slice(1, -1).trim().toLowerCase();
+  });
+  return `(${types.join(",")})`;
+}
+
+const readPowershell: Reader = (node, nameNode) => {
+  // A `global:` or `script:` function is not local to the body it is in.
+  const outlives =
+    node.type === "function_statement" &&
+    /^(global|script):/i.test(nameNode.text);
+  if (
+    !outlives &&
+    ancestorsOf(node).some((ancestor) => POWERSHELL_LOCAL.has(ancestor.type))
+  )
+    return undefined;
+  if (
+    ["class_statement", "enum_statement"].includes(node.type) &&
+    powershellName(node).id !== nameNode.id
+  )
+    return undefined;
+  const scopes = (outlives ? [] : ancestorsOf(node))
+    .filter((ancestor) => ancestor.type === "class_statement")
+    .map((ancestor) => powershellName(ancestor).text);
+  switch (node.type) {
+    case "class_statement":
+      return { name: nameNode.text, kind: "class", scopes };
+    case "enum_statement":
+      return { name: nameNode.text, kind: "enum", scopes };
+    case "class_property_definition":
+      return {
+        name: nameNode.text.replace(/^\$/, ""),
+        kind: "property",
+        scopes,
+      };
+    case "class_method_definition":
+      return {
+        name: nameNode.text,
+        kind: "method",
+        scopes,
+        signature: powershellSignature(node),
+      };
+    default:
+      // `script:Name` and `global:Name` declare `Name` in that scope.
+      return {
+        name: nameNode.text.replace(/^(global|local|script|private):/i, ""),
+        kind: "function",
+        scopes,
+      };
+  }
+};
+
+// Zig
+
+const ZIG_CONTAINERS = new Set([
+  "struct_declaration",
+  "union_declaration",
+  "enum_declaration",
+  "opaque_declaration",
+]);
+
+/**
+ * The names of the containers around a node: a container bound to a `const`
+ * takes that name, and one that a function returns takes the function's, as
+ * in `fn List(comptime T: type) type { return struct { ... }; }`. Undefined
+ * means the node is local to a function, test or comptime block.
+ */
+function zigScopes(node: Node): string[] | undefined {
+  const scopes: string[] = [];
+  let current = node.parent;
+  while (current !== null) {
+    if (
+      ["block", "test_declaration", "comptime_declaration"].includes(
+        current.type,
+      )
+    )
+      return undefined;
+    if (ZIG_CONTAINERS.has(current.type)) {
+      let holder: Node | null = current.parent;
+      // Either branch of a condition is what the constant may be bound to.
+      while (holder?.type === "if_expression") holder = holder.parent;
+      if (holder?.type === "variable_declaration") {
+        scopes.unshift((childrenOfType(holder, "identifier")[0] as Node).text);
+        current = holder.parent;
+        continue;
+      }
+      const returned =
+        holder?.type === "return_expression"
+          ? [...ancestorsOf(holder)]
+              .reverse()
+              .find((item) => item.type === "function_declaration")
+          : undefined;
+      const name = returned?.childForFieldName("name")?.text;
+      if (returned === undefined || name === undefined) return undefined;
+      scopes.unshift(name);
+      current = returned.parent;
+      continue;
+    }
+    current = current.parent;
+  }
+  return scopes;
+}
+
+const ZIG_TYPE_VALUES: Readonly<Record<string, SourceSymbolKind>> = {
+  struct_declaration: "class",
+  enum_declaration: "enum",
+  error_set_declaration: "enum",
+  union_declaration: "type",
+  opaque_declaration: "type",
+  builtin_type: "type",
+  pointer_type: "type",
+  array_type: "type",
+  slice_type: "type",
+  nullable_type: "type",
+  error_union_type: "type",
+  function_signature: "type",
+};
+
+const readZig: Reader = (node, nameNode) => {
+  const scopes = zigScopes(node);
+  if (scopes === undefined) return undefined;
+  if (node.type === "test_declaration") {
+    const content = childrenOfType(nameNode, "string_content")[0];
+    const name = (content ?? nameNode).text;
+    return {
+      name,
+      kind: "function",
+      scopes,
+      locatorName: `test:${name}`,
+    };
+  }
+  if (node.type === "function_declaration")
+    return {
+      name: nameNode.text,
+      kind: callableKind(scopes.length > 0),
+      scopes,
+    };
+  if (childrenOfType(node, "identifier")[0]?.id !== nameNode.id)
+    return undefined;
+  // Only a `const` whose value is visibly a type declares one.
+  const value = codeChildren(node).at(-1);
+  const kind =
+    value !== undefined && value.id !== nameNode.id && hasToken(node, "const")
+      ? // `||` merges error sets; it is not the boolean `or`.
+        value.type === "binary_expression" && hasToken(value, "||")
+        ? "enum"
+        : ZIG_TYPE_VALUES[value.type]
+      : undefined;
+  return kind === undefined ? undefined : { name: nameNode.text, kind, scopes };
+};
+
 const READERS = {
   kotlin: readKotlin,
   swift: readSwift,
   dart: readDart,
   lua: readLua,
   scala: readScala,
+  powershell: readPowershell,
+  zig: readZig,
 } satisfies Record<string, Reader>;
 
 export type DeclarationLanguage = keyof typeof READERS;
@@ -1272,5 +1451,68 @@ export function luaOmission(node: Node): Omission | undefined {
     message:
       "A function is stored under a computed key, so its name is only known at run time.",
     reason: "lua-computed-key-function",
+  };
+}
+
+/** An argument that is a path on the function drive, not text about one. */
+const FUNCTION_PATH = /(^|\s|path:|lp:)["']?function:(?!\s)/gi;
+
+/** Whether a command's arguments make it define a function. */
+const POWERSHELL_DECLARING: readonly [
+  ReadonlySet<string>,
+  (elements: string) => boolean,
+][] = [
+  [
+    new Set(["invoke-expression", "iex"]),
+    (elements) => /\b(function|filter|class|enum)\b/i.test(elements),
+  ],
+  [
+    new Set(["new-item", "ni"]),
+    (elements) => /(^|\s|["':])function:/i.test(elements),
+  ],
+  [
+    new Set([
+      ...["set-item", "si", "set-content", "sc", "add-content", "ac"],
+      ...["rename-item", "rni", "ren"],
+    ]),
+    (elements) => elements.match(FUNCTION_PATH) !== null,
+  ],
+  [
+    // A copy declares where it lands; copying a function out does not.
+    new Set(["copy-item", "copy", "cp", "cpi"]),
+    (elements) =>
+      /-destination[\s:]+["']?function:/i.test(elements) ||
+      (elements.match(FUNCTION_PATH)?.length ?? 0) > 1 ||
+      /\S\s+["']?function:[^\s"']+["']?(\s+-\w+)*\s*$/i.test(elements),
+  ],
+];
+
+/**
+ * `Invoke-Expression` of text that declares, a command that writes to the
+ * `function:` drive or `$function:name = ...`.
+ */
+function powershellDeclaringCommand(node: Node): boolean {
+  if (node.type === "assignment_expression")
+    return /^\$\{?function:/i.test(node.text);
+  if (node.type !== "command") return false;
+  const written = node.childForFieldName("command_name")?.text.toLowerCase();
+  // A command may be named with its module, and may have no arguments at all.
+  const command = written?.slice(written.lastIndexOf("\\") + 1) ?? "";
+  const elements = (
+    node.childForFieldName("command_elements")?.text || ""
+  ).replace(/<#[\s\S]*?#>/g, " ");
+  return POWERSHELL_DECLARING.some(
+    ([names, declares]) => names.has(command) && declares(elements),
+  );
+}
+
+export function powershellOmission(node: Node): Omission | undefined {
+  if (!powershellDeclaringCommand(node)) return undefined;
+  return {
+    node,
+    code: "TREESITTER_POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE",
+    message:
+      "This command can define a function or type at run time that no declaration names.",
+    reason: "powershell-command-may-declare-symbols",
   };
 }

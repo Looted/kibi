@@ -1,5 +1,5 @@
 ---
-title: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, prolog, terraform or hcl, by an exhaustive proof
+title: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, powershell, zig, prolog, terraform or hcl, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-source-analysis-v2-tree-sitter-languages-dae6879e
   proves:
-    - CLAIM-F9D46F8F4FFCBA41
+    - CLAIM-FE82AE3A4CCB2577
 origin:
   kind: agent
   recorded_at: '2026-10-28T22:41:44.658Z'
@@ -159,4 +159,4 @@ proof_receipts:
             - swift
             - terraform
 ---
-Proves that a tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, prolog, terraform or hcl, against the code Kibi reads at ingest.
+Proves that a tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, powershell, zig, prolog, terraform or hcl, against the code Kibi reads at ingest.

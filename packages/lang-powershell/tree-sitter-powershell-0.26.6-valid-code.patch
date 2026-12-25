@@ -1,0 +1,67 @@
+--- a/grammar.js
++++ b/grammar.js
+@@ -306,7 +306,13 @@
+ 
+     // Commands
+     generic_token: ($) =>
+-      token(/[^\(\)\$\"\'\-\{\}@\|\[`\&\s][^\&\s\(\)\}\|;,]*/),
++      token(
++        choice(
++          /[^\(\)\$\"\'\-\{\}@\|\[`\&\s][^\&\s\(\)\}\|;,]*/,
++          // A variable with a path or wildcard written right after it
++          /\$([A-Za-z0-9_]+:)?([A-Za-z0-9_]+|\{[^}]+\})[\\\/*?][^\&\s\(\)\{\}\|;,"'`]*/,
++        ),
++      ),
+ 
+     _command_token: ($) => token(/[^\(\)\{\}\s;\&]+/),
+ 
+@@ -598,7 +604,8 @@
+ 
+     label: ($) => token(seq(':', /[a-zA-Z_][a-zA-Z0-9_]*/)),
+ 
+-    label_expression: ($) => choice($.label, $.unary_expression),
++    label_expression: ($) =>
++      choice($.label, alias($.simple_name, $.label), $.unary_expression),
+ 
+     trap_statement: ($) =>
+       seq(reservedWord('trap'), optional($.type_literal), $.statement_block),
+@@ -884,6 +891,7 @@
+     // Enums
+     enum_statement: ($) =>
+       seq(
++        optional($.attribute_list),
+         token(reservedWord('enum')),
+         $.simple_name,
+         '{',
+@@ -1043,7 +1051,7 @@
+       seq('@(', field('statements', optional($.statement_list)), ')'),
+ 
+     script_block_expression: ($) =>
+-      seq('{', optional($.param_block), $.script_block, '}'),
++      seq('{', optional($.param_block), optional($.script_block), '}'),
+ 
+     hash_literal_expression: ($) =>
+       seq('@{', optional($.hash_literal_body), '}'),
+@@ -1098,6 +1106,12 @@
+           $.argument_list,
+         ),
+         seq($._primary_expression, '::', $.member_name, $.argument_list),
++        seq(
++          $._primary_expression,
++          token.immediate('.'),
++          $.member_name,
++          $.script_block_expression,
++        ),
+         $.invokation_foreach_expression,
+       ),
+ 
+@@ -1146,6 +1160,9 @@
+           seq(
+             $.bitwise_argument_expression,
+             choice(
++              reservedWord('-band'),
++              reservedWord('-bor'),
++              reservedWord('-bxor'),
+               reservedWord('-and'),
+               reservedWord('-or'),
+               reservedWord('-xor'),

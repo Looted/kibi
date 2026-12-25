@@ -298,6 +298,71 @@ describe("declarations of the languages read by name and position", () => {
       "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@40",
     ]);
   });
+
+  it("reads PowerShell functions, classes and enums", async () => {
+    const result = await read("powershell/Sample.ps1");
+    assert.deepEqual(declared(result), [
+      "function Get-User",
+      "function Select-Even",
+      "function Do-Thing",
+      "function Get-Other",
+      "class User",
+      "property User.Id",
+      "property User.Name",
+      "method User.User()",
+      "method User.User(int)",
+      "method User.Greet(string)",
+      "method User.Greet(object)",
+      "enum Color",
+    ]);
+    assert.deepEqual(findings(result), []);
+  });
+
+  it("reports PowerShell commands that declare at run time and collides names that differ by case", async () => {
+    const result = await read("powershell/Dynamic.psm1");
+    assert.deepEqual(declared(result), [
+      "function Get-Name@8:9",
+      "function GET-NAME@9:9",
+    ]);
+    assert.deepEqual(findings(result), [
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@1",
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@2",
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@3",
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@4",
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@5",
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@6",
+      "LOCATOR_COLLISION@8",
+    ]);
+  });
+
+  it("reads Zig functions, container methods, type constants and tests", async () => {
+    const result = await read("zig/sample.zig");
+    assert.deepEqual(declared(result), [
+      "type Id",
+      "class Point",
+      "method Point.len",
+      "type Point.Inner",
+      "method Point.Inner.f",
+      "function Point.test:len",
+      "enum Color",
+      "method Color.hex",
+      "type Op",
+      "method Op.g",
+      "enum Err",
+      "type Fn",
+      "type Arr",
+      "type Slice",
+      "type Opt",
+      "type Result",
+      "function main",
+      "function List",
+      "method List.push",
+      "function puts",
+      "function test:adds",
+      "function test:add",
+    ]);
+    assert.deepEqual(findings(result), []);
+  });
 });
 
 describe("what the declaration languages leave out", () => {
@@ -307,6 +372,9 @@ describe("what the declaration languages leave out", () => {
       "a.scala": "def outer() = { class Local; def inner = 1; val v = 1 }\n",
       "a.lua":
         "function outer(p)\n  local t, u = {}\n  local x = function() end\n  t.a = function() end\n  u.b = function() end\n  p.c = function() end\n  self.d = function() end\n  function t.e() end\n  for k, v in pairs(p) do v.f = function() end; k[x] = function() end end\n  for i = 1, 2 do i.g = function() end end\n  local r = { h = function() end, [p] = function() end }\n  rawset(t, p, function() end)\n  return { z = function() end }\nend\n",
+      "a.ps1": "function outer {\n  function inner { 1 }\n  $v = 1\n}\n",
+      "a.zig":
+        "fn outer() void {\n    const Local = struct {\n        fn inner() void {}\n    };\n    const v = 1;\n}\n",
     };
     for (const [path, content] of Object.entries(sources)) {
       const result = await analyze(path, content);
@@ -339,6 +407,21 @@ describe("what the declaration languages leave out", () => {
       "function hidden.h",
     ]);
     assert.deepEqual(findings(lua), ["LUA_COMPUTED_FUNCTION_UNAVAILABLE@7"]);
+  });
+
+  it("reports what a PowerShell function declares for the whole file", async () => {
+    const shell = await analyze(
+      "a.ps1",
+      "function outer {\n  function global:made { 1 }\n  function script:other { 1 }\n}\n${function:late} = { 1 }\n",
+    );
+    assert.deepEqual(declared(shell), [
+      "function outer",
+      "function made",
+      "function other",
+    ]);
+    assert.deepEqual(findings(shell), [
+      "POWERSHELL_DYNAMIC_DECLARATIONS_UNAVAILABLE@5",
+    ]);
   });
 
   it("reads Elixir types and callbacks by name and arity", async () => {
@@ -562,6 +645,11 @@ describe("what the declaration languages leave out", () => {
       ].join("\n"),
     );
     assert.deepEqual(declared(result), ["class M"]);
+  });
+
+  it("reads a PowerShell command without arguments as declaring nothing", async () => {
+    const result = await analyze("a.ps1", "Invoke-Expression\nNew-Item\n");
+    assert.deepEqual(findings(result), []);
   });
 });
 
@@ -971,6 +1059,16 @@ describe("comments between the parts of a declaration", () => {
     );
   });
 
+  it("keeps words apart where a comment alone divided them", async () => {
+    await declares("a.swift", "func f() -> any/* c */P {}\n", [
+      "function f()->any P",
+    ]);
+    await declares("a.kt", "class A(val x: Int = y)\n", [
+      "class A",
+      "property A.x",
+    ]);
+  });
+
   it("leaves no trace of a comment in a locator", async () => {
     for (const [path, code] of [
       [
@@ -1087,10 +1185,21 @@ describe("Lua table paths and Elixir generated code", () => {
       "Base.extends",
       "Base:subclass",
       "oo.derive",
+      "Widget",
     ])
       await reads("a.lua", `local C = ${call}({ f = function() end })\n`, [
         "function C.f",
       ]);
+    for (const call of ["class", "Base:extend"])
+      await reads("a.lua", `return ${call}({ f = function() end })\n`, [
+        "function f",
+      ]);
+    await reads(
+      "a.lua",
+      "local T = { [k] = { a = { f = function() end } } }\n",
+      [],
+      [computed(1)],
+    );
     const request = "r = http.request{ sink = function() end }\n";
     await reads(
       "a.lua",
@@ -1127,6 +1236,27 @@ describe("Lua table paths and Elixir generated code", () => {
         "class P.Map",
       ],
     );
+
+    describe("valid Zig and PowerShell the upstream grammars refuse", () => {
+      it("reads Zig and PowerShell that the upstream grammars refuse", async () => {
+        for (const [path, content, expected] of [
+          [
+            "a.zig",
+            "const E = struct {};\nfn async(await: u8) void {}\nconst S = struct {\n    e: error{Bad},\n};\n",
+            ["class E", "function async", "class S"],
+          ],
+          [
+            "a.ps1",
+            "[Flags()]\nenum F { A }\nfunction go {\n  $x -band 1\n  & { }\n  break outer\n}\n",
+            ["enum F", "function go"],
+          ],
+        ] as const) {
+          const result = await analyze(path, content);
+          assert.deepEqual(declared(result), expected, path);
+          assert.deepEqual(findings(result), [], path);
+        }
+      });
+    });
   });
 });
 
@@ -1518,6 +1648,78 @@ describe("Swift declarations in unusual places", () => {
         [],
         body,
       );
+    }
+  });
+});
+
+describe("comments and drive paths in PowerShell and Zig", () => {
+  async function declares(path: string, content: string, expected: string[]) {
+    const result = await analyze(path, content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("names PowerShell and Zig declarations past comments", async () => {
+    await declares(
+      "a.ps1",
+      "class <# e #> A <# f #> : B { [int] $x <# g #> = 1\n  [void] <# h #> M([<# i #> string] $a) { }\n}\nenum <# j #> E { X }\n",
+      ["class A", "property A.x", "method A.M(string)", "enum E"],
+    );
+    await declares(
+      "a.zig",
+      "const // a\nA = struct {};\nconst B = enum { x } // b\n;\nconst C = B; // c\n",
+      ["class A", "enum B"],
+    );
+  });
+
+  it("reads merged Zig error sets and containers chosen by a condition", async () => {
+    await declares(
+      "a.zig",
+      'const E = error{A} || Other;\nconst F = A || B;\nconst t = if (on) @import("t") else struct {\n    fn enter() void {}\n};\n',
+      ["enum E", "enum F", "method t.enter"],
+    );
+  });
+
+  it("reports every PowerShell write to the function drive", async () => {
+    for (const command of [
+      "Set-Content function:\\foo { 1 }",
+      'Set-Content -Path "function:$n" -Value $v',
+      'Set-Content -Value "x" -Path function:foo',
+      "si function:x { }",
+      "microsoft.powershell.management\\Set-Item function:x { }",
+      "Set-Item -LiteralPath:function:x -Value { }",
+      "Copy-Item function:a function:b",
+      "cp -Destination function:b -Path function:a",
+      "Rename-Item function:a b",
+    ]) {
+      const result = await analyze("a.ps1", `${command}\n`);
+      assert.equal(result.status, "partial", command);
+    }
+    await declares(
+      "a.ps1",
+      "Set-Content file.txt 'function: x'\nCopy-Item function:a out.txt\nGet-Content function:a\nRemove-Item function:a\nSet-Item env:PATH 'x'\n$h = @{ 'function:x' = { } }\n",
+      [],
+    );
+  });
+});
+
+describe("a type with thousands of members", () => {
+  it("reads a large PowerShell class and Zig container within the deadline", async () => {
+    const many = (member: (index: number) => string) =>
+      Array.from({ length: 1500 }, (_, index) => member(index)).join("\n");
+    for (const [path, content] of [
+      [
+        "a.ps1",
+        `class A {\n${many((i) => `[int] $p${i}\n[void] M${i}([int] $a) { }`)}\n}\n`,
+      ],
+      [
+        "a.zig",
+        `const A = struct {\n${many((i) => `pub fn m${i}() void {}\nconst C${i} = struct {};`)}\n};\n`,
+      ],
+    ] as const) {
+      const result = await analyze(path, content);
+      assert.equal(result.status, "ok", path);
+      assert.equal(result.symbols.length, 3001, path);
     }
   });
 });

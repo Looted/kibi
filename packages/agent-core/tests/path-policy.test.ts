@@ -42,6 +42,8 @@ const CODE_EXTENSIONS = [
   ".cts",
   ".php",
   ".pl",
+  ".ps1",
+  ".psm1",
   ".py",
   ".rb",
   ".rs",
@@ -53,6 +55,7 @@ const CODE_EXTENSIONS = [
   ".tsx",
   ".vue",
   ".svelte",
+  ".zig",
 ];
 const IGNORED_SEGMENTS = [
   "node_modules",
