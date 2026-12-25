@@ -628,6 +628,60 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
   });
 
+  it("reads CHR rules as clauses of the constraints in their heads", async () => {
+    const declared = async (content: string) => {
+      const source = await extractor.analyze({
+        path: "rules.pl",
+        content,
+        language: "swipl",
+      });
+      assert.equal(source.status, "ok", content);
+      return source.symbols.map(
+        (item) => `${item.qualifiedName} ${item.startLine}-${item.endLine}`,
+      );
+    };
+    const rules = [
+      ":- use_module(library(chr)).",
+      ":- chr_constraint a/1, b/1, c/0, idle/2.",
+      "%! a(+X) is det.",
+      "r1 @ a(X), b(Y) <=> X > Y | true.",
+      "a(X) \\ a(X) <=> true.",
+      "'keep c' @ c # Id \\ b(_) # passive ==> true | true pragma passive(Id).",
+      "(m:a(_), c) ==> true.",
+      "helper(X) :- a(X).",
+      "",
+    ].join("\n");
+    assert.deepEqual(await declared(rules), [
+      "a/1 3-5",
+      "b/1 3-6",
+      "c/0 6-7",
+      "m:a/1 7-7",
+      "helper/1 8-8",
+    ]);
+    // A `chr_constraint` directive says the same without the import.
+    assert.deepEqual(await declared(":- chr_constraint a/0.\na ==> true.\n"), [
+      "a/0 2-2",
+    ]);
+    for (const marker of [
+      ":- use_module([library(lists), library(chr)]).",
+      ":- ensure_loaded(library(chr)).",
+    ])
+      assert.deepEqual(await declared(`${marker}\na <=> true.\n`), ["a/0 2-2"]);
+  });
+
+  it("keeps a program's own <=> and ==> operators outside CHR", async () => {
+    const source = await extractor.analyze({
+      path: "ops.plt",
+      content:
+        ":- use_module(library(lists)).\n:- op(700, xfx, <=>).\na <=> b.\nc ==> d.\ne \\ f.\n",
+    });
+    assert.equal(source.status, "ok");
+    assert.deepEqual(
+      source.symbols.map((item) => item.qualifiedName),
+      ["<=>/2", "==>/2", "\\/2"],
+    );
+  });
+
   it("returns one span per SWI-Prolog predicate and plunit test", async () => {
     assert.equal(extractor.supports({ path: "src/shapes.plt" }), true);
     assert.equal(extractor.supports({ path: "src/shapes.pl" }), false);

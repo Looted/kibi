@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 29149,
-      "sha256": "2e5c9ee6d327ff99417914e41a74d58288efe488a66713a64c5c46f29b3d3648"
+      "bytes": 29487,
+      "sha256": "378be62d75028587b61b0383cad594f4cf49ea170ea9a7388eaea93c80cd0f8c"
     },
     {
       "path": "SBOM.spdx.json",
@@ -146,8 +146,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 75035,
-      "sha256": "891d4e6ee2a23d3c5fc0eb4de7d3337100919b426dac653d86360c18179e4d66"
+      "bytes": 77549,
+      "sha256": "530adf94aac40aa8c506cf4783ce3c7984c4abec88eea0eacd38a8070cd732fb"
     },
     {
       "path": "dist/catalog.d.ts",
