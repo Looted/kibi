@@ -70,6 +70,7 @@ const LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   ".js": "javascript",
   ".jsx": "javascript",
   ".kt": "kotlin",
+  ".kts": "kotlin",
   ".mjs": "javascript",
   ".mts": "typescript",
   ".php": "php",

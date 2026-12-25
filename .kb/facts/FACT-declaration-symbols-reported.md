@@ -9,8 +9,8 @@ value_type: bool
 value_bool: true
 polarity: require
 canonical_key: kibi.plugin.declaration_symbols:reports_declared_types_functions_and_methods
-claim_key: CLAIM-658F4148C0006568
-claim_text: In Dart and Scala files, Kibi must report the types, functions and methods that the file declares
+claim_key: CLAIM-1C525FA97E00E03B
+claim_text: In Kotlin, Swift, Dart and Scala files, Kibi must report the types, functions and methods that the file declares
 origin:
   kind: agent
   recorded_at: '2026-12-25T04:54:08.824Z'

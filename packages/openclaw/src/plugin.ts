@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
+import { shellKibiChecks } from "@getkibi/agent-core/bash-command";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
 import {
   type DecisionSession,
@@ -65,6 +66,18 @@ import {
 export interface HookContext {
   readonly sessionKey?: string;
   readonly sessionId?: string;
+  readonly runId?: string;
+  /** Where the turn's prompt came from; set by the host, not by its text. */
+  readonly inputProvenance?: {
+    readonly kind?: string;
+    readonly sourceTool?: string;
+    /** The run that launched the command an exec completion is about. */
+    readonly runId?: string;
+  };
+}
+
+export interface PromptBuildEvent {
+  readonly prompt?: string;
 }
 
 export interface BeforeToolCallEvent {
@@ -138,7 +151,7 @@ export interface PluginApi {
   on(
     hook: "before_prompt_build",
     handler: (
-      event: unknown,
+      event: PromptBuildEvent,
       context?: HookContext,
     ) => PromptResult | undefined,
   ): void;
@@ -178,6 +191,17 @@ export interface Session {
   readonly projects: Map<string, Project>;
   /** Stop reminders not yet seen to be answered, by project. */
   readonly owed: Map<string, Reminder>;
+  /** `exec` commands still running when their call returned, by process id. */
+  readonly yielded: Map<string, YieldedExec>;
+}
+
+export interface YieldedExec {
+  readonly runId: string | undefined;
+  readonly params: ToolParams;
+  /** Where a Kibi check among them counts once it passes; else empty. */
+  readonly checks: readonly { readonly root: string; readonly base: string }[];
+  /** Files written while it ran, which its result does not cover. */
+  readonly editedLater: Set<string>;
 }
 
 export interface Reminder {
@@ -274,6 +298,7 @@ function sessionFor(state: PluginState, key: string): Session {
       id: safeSessionId(key),
       projects: new Map(),
       owed: new Map(),
+      yielded: new Map(),
     };
     state.sessions.set(key, session);
   }
@@ -460,6 +485,121 @@ export function beforeToolCall(
   return rewritten;
 }
 
+function detailsOf(event: ToolResultEvent) {
+  return (event.result.details ?? {}) as {
+    status?: unknown;
+    sessionId?: unknown;
+  };
+}
+
+/** A yielded command ended: a passing Kibi check now counts like any other. */
+function settleYielded(
+  state: PluginState,
+  session: Session,
+  processId: string,
+  passed: boolean,
+): void {
+  const yielded = session.yielded.get(processId);
+  if (!yielded) return;
+  session.yielded.delete(processId);
+  if (!passed) return;
+  for (const { root, base } of yielded.checks) {
+    const { engine } = projectFor(state, session, root);
+    const unchecked = new Set(engine.stateStore.getUncheckedEdits());
+    engine.onPostToolUse({
+      ...engineEvent("exec", yielded.params, base),
+      exitCode: 0,
+    });
+    for (const file of yielded.editedLater) {
+      const relative = ownedRelativePath(root, file);
+      if (relative !== undefined && unchecked.has(relative)) {
+        engine.stateStore.recordEdit(relative);
+      }
+    }
+  }
+}
+
+/** Follows yielded commands through the calls that start, pass and end them. */
+export function trackYielded(
+  state: PluginState,
+  session: Session,
+  call: {
+    readonly event: ToolResultEvent;
+    readonly params: ToolParams;
+    readonly roots: readonly string[];
+    readonly runId: string | undefined;
+  },
+): void {
+  const { event, params, roots, runId } = call;
+  const { toolName } = event;
+  const base = baseDirectory(params, event.cwd);
+  if (toolName === "exec" || (EDIT_TOOLS.has(toolName) && !failed(event))) {
+    const written = namedPaths({ toolName, params, base });
+    for (const { editedLater } of session.yielded.values()) {
+      for (const file of written) editedLater.add(file);
+    }
+  }
+  const { status, sessionId } = detailsOf(event);
+  if (typeof sessionId !== "string") return;
+  if (toolName === "process" && status !== "running") {
+    const passed = status === "completed" && exitCodeOf(event) === 0;
+    settleYielded(state, session, sessionId, passed);
+  }
+  if (toolName !== "exec" || status !== "running") return;
+  const command = execCommand(toolName, params) ?? "";
+  const checks = roots
+    .map((root) => ({ root, base: base ?? root }))
+    .filter(
+      ({ root, base }) => shellKibiChecks(command, base, root).length > 0,
+    );
+  session.yielded.set(sessionId, {
+    runId,
+    params,
+    checks,
+    editedLater: new Set(),
+  });
+  for (const stale of session.yielded.keys()) {
+    if (session.yielded.size <= MAX_PENDING_CALLS) break;
+    session.yielded.delete(stale);
+  }
+}
+
+/**
+ * The first header of an exec completion turn, in every form OpenClaw 2026.12.20
+ * writes one: bare, `:`, `with no output.`, and the two for a shortened output.
+ */
+const EXEC_COMPLETION =
+  /^\[OpenClaw exec completion\]\nExec (completed|failed) \(([^\s(),]{1,8}), (code \d+|signal \S+|unknown exit code), [^()\n]*\)(?::|, last \d+ of \d+ output chars(?: \(process log has the rest\))?:| with no output\.)?(?=\n|$)/;
+
+/**
+ * Settles the yielded command a completion turn reports first. OpenClaw wakes
+ * the session with text only: one entry per finished command, a header and then
+ * its raw output, joined by newlines. Output can hold a line that reads like a
+ * header, so only the header that opens the turn is known to be OpenClaw's; a
+ * command batched behind another stays owed. The text is read only when the
+ * host marks the turn as coming from `exec`, and the header's 8 characters of
+ * the process id must match one command of the launching run.
+ */
+export function settleCompletions(
+  state: PluginState,
+  event: PromptBuildEvent,
+  context: HookContext | undefined,
+): void {
+  const session = state.sessions.get(sessionKeyOf(context));
+  const source = context?.inputProvenance;
+  if (!session || source?.kind !== "internal_system") return;
+  if (source.sourceTool !== "exec") return;
+  const header = EXEC_COMPLETION.exec(event.prompt ?? "");
+  if (!header) return;
+  const [, verb, name, exit] = header;
+  const named = [...session.yielded].filter(
+    ([id, { runId }]) => id.slice(0, 8) === name && runId === source.runId,
+  );
+  if (named.length !== 1) return;
+  const passed = verb === "completed" && exit === "code 0";
+  settleYielded(state, session, named[0]?.[0] as string, passed);
+}
+
 /** The requirements linked to each file an edit changed. */
 export function editSnippets(
   root: string,
@@ -532,6 +672,12 @@ export function afterToolCall(
       notes.push(...editSnippets(root, event.toolName, params, base));
     }
   }
+  trackYielded(state, session, {
+    event,
+    params,
+    roots,
+    runId: context.runId,
+  });
   if (notes.length === 0) return undefined;
   return {
     result: {
@@ -635,9 +781,10 @@ export function createKibiOpenClaw(options: KibiOpenClawOptions = {}) {
       api.on("before_agent_finalize", (event, context) =>
         quietly(() => remindBeforeFinalize(state, event, context)),
       );
-      api.on("before_prompt_build", (_event, context) =>
-        quietly(() => remindAtNextPrompt(state, context)),
-      );
+      api.on("before_prompt_build", (event, context) => {
+        quietly(() => settleCompletions(state, event, context));
+        return quietly(() => remindAtNextPrompt(state, context));
+      });
       api.on("session_end", (event, context) =>
         quietly(() => endSession(state, event, context)),
       );

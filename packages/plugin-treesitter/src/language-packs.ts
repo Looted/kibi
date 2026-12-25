@@ -50,6 +50,8 @@ const LABELS: Readonly<Record<TreeSitterLanguage, string>> = {
   bash: "Bash",
   ruby: "Ruby",
   gdscript: "GDScript",
+  kotlin: "Kotlin",
+  swift: "Swift",
   dart: "Dart",
   scala: "Scala",
   terraform: "Terraform",

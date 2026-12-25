@@ -111,6 +111,15 @@ describe("language pack suggestions", () => {
     ).toEqual(["@getkibi/lang-dart", "@getkibi/lang-scala"]);
   });
 
+  it("names the Kotlin and Swift packs for a project that tracks such files", () => {
+    expect(
+      referenceLanguageSuggestion(
+        ["src/Main.kt", "build.gradle.kts", "Sources/App.swift"],
+        {},
+      )?.packs,
+    ).toEqual(["@getkibi/lang-kotlin", "@getkibi/lang-swift"]);
+  });
+
   it("maps every pack-hosted catalog extension to its pack", () => {
     const catalog = JSON.parse(
       readFileSync(
