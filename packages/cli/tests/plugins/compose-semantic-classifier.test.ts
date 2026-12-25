@@ -243,6 +243,42 @@ describe("diagnosticFromError", () => {
     });
   });
 
+  test("removes the values of the binding's declared secrets before the cut", () => {
+    const names = [
+      "KIBI_TEST_DIAG_SECRET_SET",
+      "KIBI_TEST_DIAG_SECRET_UNSET",
+      "KIBI_TEST_DIAG_SECRET_BLANK",
+    ];
+    const saved = names.map((name) => process.env[name]);
+    process.env.KIBI_TEST_DIAG_SECRET_SET = "  hunter2-value  ";
+    Reflect.deleteProperty(process.env, "KIBI_TEST_DIAG_SECRET_UNSET");
+    process.env.KIBI_TEST_DIAG_SECRET_BLANK = "   ";
+    try {
+      const withSecrets = {
+        ...replace,
+        permissions: { network: true, metered: true, secrets: names },
+      };
+      const error = Object.assign(
+        new Error(`${"x".repeat(295)} hunter2-value`),
+        { code: "E_hunter2-value", model: "m-hunter2-value" },
+      );
+      expect(diagnosticFromError(withSecrets, error)).toStrictEqual({
+        pluginId: "rep",
+        packageName: "pkg-rep",
+        mode: "replace",
+        code: "E_[redacted]",
+        message: `${"x".repeat(295)} [redacted]`.slice(0, 300),
+        model: "m-[redacted]",
+      });
+    } finally {
+      names.forEach((name, index) => {
+        const value = saved[index];
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
+        else process.env[name] = value;
+      });
+    }
+  });
+
   test("ignores non-string codes and models, and stringifies non-errors", () => {
     expect(
       diagnosticFromError(replace, { code: 7, model: 1, message: "m" }),
@@ -295,6 +331,13 @@ describe("composeSemanticClassification", () => {
       shadowComparisons: [],
       fallbackUsed: false,
       diagnostics: [],
+      notConsulted: ["rep", "aug", "sha"].map(
+        (id) =>
+          expect.objectContaining({
+            packageName: `pkg-${id}`,
+            reason: "operation_not_allowed",
+          }) as never,
+      ),
     });
     expect([replace.calls, augment.calls, shadow.calls]).toStrictEqual([
       [],
@@ -555,6 +598,29 @@ describe("composeSemanticClassification", () => {
       "A=rule@0.9",
       "B=strict_property@0.5",
       "C=predicate@0.8~true",
+    ]);
+  });
+});
+
+describe("providers the classification did not consult", () => {
+  const compose = async (
+    builtin: Parameters<typeof provider>[1],
+    augment: Parameters<typeof provider>[1],
+  ) =>
+    (
+      await composeSemanticClassification(
+        resolution(provider("builtin", builtin).capability, {
+          augment: [provider("aug", augment).capability],
+        }),
+        INPUT,
+        ADVISOR,
+      )
+    ).notConsulted;
+
+  test("an augment provider that answered is not listed, a failed one is", async () => {
+    expect(await compose({}, { A: { lane: "rule" } })).toStrictEqual([]);
+    expect(await compose({}, new Error("boom"))).toMatchObject([
+      { packageName: "pkg-aug", reason: "provider_error" },
     ]);
   });
 });

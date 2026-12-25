@@ -16,6 +16,7 @@ import {
   executeIntentSearch,
 } from "../../intent-search.js";
 import { publicCapabilityStamp } from "../../plugins/compose-semantic-classifier.js";
+import type { ProviderNotConsulted } from "../../plugins/provider-consultation.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { executeStatus } from "../../public/operations/discovery-executors.js";
 import {
@@ -260,6 +261,8 @@ export type CompilePlanV1 = Readonly<{
         confidence: number;
       }[];
     }>;
+    /** Activated external providers that gave no answer, and why. */
+    notConsulted?: readonly ProviderNotConsulted[];
   }>;
 }>;
 
@@ -1337,6 +1340,8 @@ export async function executeCompileIntent(
       `Ontology pack shadow matches observed (${orchestrated.ontologyShadowMatches.length}); canonical compile plan unchanged.`,
     );
   }
+  // Outside the plan body: diagnostics are part of the plan hash.
+  const notConsulted = orchestrated.notConsulted ?? [];
   const capabilityPlugins =
     orchestrated.stamps.length > 0 ||
     semanticShadowCount > 0 ||
@@ -1345,6 +1350,7 @@ export async function executeCompileIntent(
           stamps: orchestrated.stamps.map((stamp) =>
             publicCapabilityStamp(stamp),
           ),
+          ...(notConsulted.length > 0 ? { notConsulted } : {}),
           classification: orchestrated.classification
             ? {
                 fallbackUsed: orchestrated.classification.fallbackUsed,
@@ -1671,7 +1677,10 @@ export async function executeCompileIntent(
     content: [
       {
         type: "text",
-        text: `Compiled ${intent.length} characters into ${statusValue} plan ${plan.planHash.slice(0, 12)} with ${planSteps.length} step(s).`,
+        text: [
+          `Compiled ${intent.length} characters into ${statusValue} plan ${plan.planHash.slice(0, 12)} with ${planSteps.length} step(s).`,
+          ...notConsulted.map((item) => item.message),
+        ].join("\n"),
       },
     ],
     structuredContent: plan,

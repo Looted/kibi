@@ -69596,6 +69596,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-share-svg
     title: benchmarksShareSvg
@@ -69608,6 +69610,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-outcomes-chart-svg
@@ -69622,6 +69626,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
     title: benchmarksOutcomesShareSvg
@@ -69634,6 +69640,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-svg-path
@@ -69695,6 +69703,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-packed-packages-packages-for-pack
@@ -70800,6 +70810,489 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-test-openclaw-routing
+    title: '@getkibi/openclaw routing suite'
+    status: active
+    sourceFile: packages/openclaw/tests/routing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:31.309Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-project-routing
+  - id: SYM-test-openclaw-warnings
+    title: '@getkibi/openclaw warnings suite'
+    status: active
+    sourceFile: packages/openclaw/tests/warnings.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:37.352Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-warnings-and-reminders
+  - id: SYM-plugin-before-tool-call
+    title: beforeToolCall
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:43:12.476Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-tool-call-touched-projects
+    title: touchedProjects
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:43:14.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-tool-call-project-of
+    title: projectOf
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:43:17.145Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-plugin-warn-before-edit
+    title: warnBeforeEdit
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:44:07.947Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-not-block-tool-call
+  - id: SYM-plugin-after-tool-call
+    title: afterToolCall
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:44:40.690Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-plugin-session-brief
+    title: sessionBrief
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:44:43.344Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-plugin-edit-snippets
+    title: editSnippets
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:44:45.532Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-plugin-remind-before-finalize
+    title: remindBeforeFinalize
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:45:19.371Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-end-turn-openclaw-plugin-give-one
+  - id: SYM-plugin-remind-at-next-prompt
+    title: remindAtNextPrompt
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:45:53.198Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
+  - id: SYM-host-api-hook-context
+    title: HookContext
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:34.512Z
+  - id: SYM-host-api-before-tool-call-event
+    title: BeforeToolCallEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:38.656Z
+  - id: SYM-host-api-before-tool-call-result
+    title: BeforeToolCallResult
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:42.801Z
+  - id: SYM-host-api-tool-result
+    title: ToolResult
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:46.919Z
+  - id: SYM-host-api-tool-result-event
+    title: ToolResultEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:51.007Z
+  - id: SYM-host-api-finalize-event
+    title: FinalizeEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:54.666Z
+  - id: SYM-host-api-prompt-result
+    title: PromptResult
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:11:58.306Z
+  - id: SYM-host-api-session-end-event
+    title: SessionEndEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:02.225Z
+  - id: SYM-host-api-finalize-result
+    title: FinalizeResult
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:06.456Z
+  - id: SYM-host-api-plugin-api
+    title: PluginApi
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:10.448Z
+  - id: SYM-plugin-kibi-open-claw-options
+    title: KibiOpenClawOptions
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:14.378Z
+  - id: SYM-plugin-max-pending-calls
+    title: MAX_PENDING_CALLS
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:18.258Z
+  - id: SYM-plugin-project
+    title: Project
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:22.713Z
+  - id: SYM-plugin-session
+    title: Session
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:26.645Z
+  - id: SYM-plugin-reminder
+    title: Reminder
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:30.654Z
+  - id: SYM-plugin-pending-call
+    title: PendingCall
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:34.628Z
+  - id: SYM-plugin-plugin-state
+    title: PluginState
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:38.782Z
+  - id: SYM-tool-call-tool-params
+    title: ToolParams
+    status: active
+    sourceFile: packages/openclaw/src/tool-call.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:43.033Z
+  - id: SYM-tool-call-edit-tools
+    title: EDIT_TOOLS
+    status: active
+    sourceFile: packages/openclaw/src/tool-call.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:46.936Z
+  - id: SYM-fixtures-source
+    title: SOURCE
+    status: active
+    sourceFile: packages/openclaw/tests/fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:51.049Z
+  - id: SYM-tool-call-string-field
+    title: stringField
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:12:58.686Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-tool-call-kibi-tool-name
+    title: kibiToolName
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:13:01.139Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-tool-call-exec-command
+    title: execCommand
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:13:03.260Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-tool-call-base-directory
+    title: baseDirectory
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:13:05.386Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-tool-call-named-paths
+    title: namedPaths
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:13:07.494Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-project-routing
+      - type: implements
+        target: REQ-openclaw-plugin-add-kibi-project-session
+  - id: SYM-plugin-safe-session-id
+    title: safeSessionId
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:13:16.108Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-tool-call-edited-names
+    title: editedNames
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:13:18.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-plugin-create-kibi-open-claw
+    title: createKibiOpenClaw
+    sourceFile: packages/openclaw/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:14:57.138Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-not-block-tool-call
+  - id: SYM-tool-call-replacement-input
+    title: replacementInput
+    sourceFile: packages/openclaw/src/tool-call.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:14:59.404Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-not-block-tool-call
+  - id: SYM-openclaw-fixture-cleanup
+    title: cleanUp
+    status: active
+    sourceFile: packages/openclaw/tests/fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:15:04.051Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-project-routing
+      - type: executable_for
+        target: TEST-openclaw-plugin-warnings-and-reminders
+  - id: SYM-openclaw-fixture-tempdir
+    title: tempDir
+    status: active
+    sourceFile: packages/openclaw/tests/fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:15:08.511Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-project-routing
+      - type: executable_for
+        target: TEST-openclaw-plugin-warnings-and-reminders
+  - id: SYM-openclaw-fixture-write
+    title: write
+    status: active
+    sourceFile: packages/openclaw/tests/fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:15:12.969Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-project-routing
+      - type: executable_for
+        target: TEST-openclaw-plugin-warnings-and-reminders
+  - id: SYM-openclaw-fixture-project
+    title: project
+    status: active
+    sourceFile: packages/openclaw/tests/fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:15:17.636Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-project-routing
+      - type: executable_for
+        target: TEST-openclaw-plugin-warnings-and-reminders
+  - id: SYM-openclaw-fixture-gateway
+    title: gateway
+    status: active
+    sourceFile: packages/openclaw/tests/fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:15:21.660Z
+    relationships:
+      - type: executable_for
+        target: TEST-openclaw-plugin-project-routing
+      - type: executable_for
+        target: TEST-openclaw-plugin-warnings-and-reminders
   - id: SYM-credential-values-credential-value-code
     title: CREDENTIAL_VALUE_CODE
     status: active
@@ -71665,3 +72158,475 @@ symbols:
         target: TEST-assumption-waits-before-merge
       - type: implements
         target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-input-recovery-retry-reason
+    title: RETRY_REASON
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T11:55:08.533Z
+  - id: SYM-host-api-prompt-build-event
+    title: PromptBuildEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:58:55.518Z
+  - id: SYM-plugin-yielded-exec
+    title: YieldedExec
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:59:02.787Z
+  - id: SYM-plugin-track-yielded
+    title: trackYielded
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:00:41.061Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
+  - id: SYM-plugin-settle-completions
+    title: settleCompletions
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:00:46.815Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
+  - id: SYM-provider-consultation-not-consulted-providers
+    title: notConsultedProviders
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:22:52.560Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-providers-not-run
+    title: providersNotRun
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:22:54.637Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-merge-not-consulted
+    title: mergeNotConsulted
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:22:56.492Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-test-provider-not-consulted-cli
+    title: provider-not-consulted-cli.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations/provider-not-consulted-cli.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:23:27.611Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted
+  - id: SYM-test-provider-consultation
+    title: provider-consultation.test.ts
+    status: active
+    sourceFile: packages/cli/tests/plugins/provider-consultation.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:23:31.392Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted
+  - id: SYM-test-provider-not-consulted-refused
+    title: provider-not-consulted-refused.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations/provider-not-consulted-refused.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:39:56.486Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted-refused
+  - id: SYM-compose-semantic-classifier-diagnostic-from-error
+    title: diagnosticFromError
+    sourceFile: packages/cli/src/plugins/compose-semantic-classifier.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:51:47.505Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted-refused
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-not-consulted-reason
+    title: NotConsultedReason
+    status: active
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:43.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-provider-not-consulted
+    title: ProviderNotConsulted
+    status: active
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:47.641Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-provider-calls
+    title: ProviderCalls
+    status: active
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:51.308Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-requirement-types-model-requirement-result
+    title: ModelRequirementResult
+    status: active
+    sourceFile: packages/cli/src/operations/modeling/requirement-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:54.901Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-vocabulary-convergence-e2e
+      - type: implements
+        target: REQ-kibi-subject-vocabulary
+  - id: SYM-compile-intent-compile-plan-v1
+    title: CompilePlanV1
+    status: active
+    sourceFile: packages/cli/src/operations/planning/compile-intent.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:58.462Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-plan-compiler-hash
+      - type: covered_by
+        target: TEST-kibi-change-to-proof-plan-compiler
+      - type: implements
+        target: REQ-kibi-plan-document-versions
+  - id: SYM-plugin-orchestration-result
+    title: SemanticPluginOrchestrationResult
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/plugin-orchestration.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:25:02.092Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-configuration-v1
+  - id: SYM-compose-semantic-classifier-result
+    title: ComposedSemanticClassifierResult
+    status: active
+    sourceFile: packages/cli/src/plugins/compose-semantic-classifier.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:25:05.742Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-jev-fallback-v1
+  - id: SYM-compose-vocabulary-alignment-result
+    title: ComposedVocabularyResult
+    status: active
+    sourceFile: packages/cli/src/plugins/compose-vocabulary-alignment.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:25:09.307Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-vocabulary-convergence-e2e
+      - type: implements
+        target: REQ-kibi-vocabulary-alignment-capability
+  - id: SYM-declarations-is-declaration-language
+    title: isDeclarationLanguage
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:54:54.486Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-read-declaration
+    title: readDeclaration
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:54:58.639Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-named-children
+    title: namedChildren
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:03.411Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-ancestors-of
+    title: ancestorsOf
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:07.356Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-split-qualified
+    title: splitQualified
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:10.911Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-normalize-type-text
+    title: normalizeTypeText
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:14.475Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-declaration
+    title: Declaration
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:17.738Z
+  - id: SYM-declarations-declaration-language
+    title: DeclarationLanguage
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:21.119Z
+  - id: SYM-generated-sources-has-generated-header
+    title: hasGeneratedHeader
+    status: active
+    sourceFile: packages/cli/src/plugins/generated-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:50:23.435Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-extractor-tree-sitter-worker-pool-analyze
+    title: TreeSitterWorkerPool.analyze
+    sourceFile: packages/plugin-treesitter/src/extractor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T11:39:45.349Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-elixir-collect-elixir-candidates
+    title: collectElixirCandidates
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-elixir.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:44.609Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbol-names
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-lua-omission
+    title: luaOmission
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:48.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbol-names
+  - id: SYM-syntax-definition-candidate
+    title: DefinitionCandidate
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:51.502Z
+  - id: SYM-syntax-omission
+    title: Omission
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:54.910Z
+  - id: SYM-decision-search-meaning-list-min-score
+    sourceFile: packages/cli/src/decision-search.ts
+    title: MEANING_LIST_MIN_SCORE
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:33:10.144Z
+    symbol_role: config
+    relationships:
+      - type: covered_by
+        target: TEST-proof-search-meaning-list-floor
+      - type: covered_by
+        target: TEST-search-decision-answers
+      - type: covered_by
+        target: TEST-search-meaning-list-floor
+      - type: implements
+        target: REQ-search-meaning-list-floor
+  - id: SYM-test-search-meaning-list-floor
+    title: search-meaning-list-floor.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/search-meaning-list-floor.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T10:08:27.067Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-meaning-list-floor
+  - id: SYM-proof-search-meaning-list-floor
+    title: meaningListFloorCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/search-meaning-limits.proof.test.ts
+    symbol_role: behavioral
+    tags:
+      - proof
+      - arithmetic
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T10:08:31.795Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-search-meaning-list-floor
+  - id: SYM-bootstrap-plugin-offers-pluginoffer
+    title: PluginOffer
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:15.990Z
+  - id: SYM-bootstrap-plugin-offers-local-semantic-offer-modes
+    title: LOCAL_SEMANTIC_OFFER_MODES
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:39:30.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2

@@ -1,5 +1,5 @@
 ---
-title: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, prolog, terraform or hcl, by an exhaustive proof
+title: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, prolog, terraform or hcl, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-source-analysis-v2-tree-sitter-languages-dae6879e
   proves:
-    - CLAIM-5C6522F60C2D9CF9
+    - CLAIM-F9D46F8F4FFCBA41
 origin:
   kind: agent
   recorded_at: '2026-10-28T22:41:44.658Z'
@@ -26,20 +26,20 @@ id: TEST-proof-tree-sitter-language-ids
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-7a97aa419ffb1c55508d7627
+    receipt_id: PR-b823436c03336fbaaf9aeffe
     test_id: TEST-proof-tree-sitter-language-ids
     scope: unit
     outcome: passed
-    code_snapshot: 38858cc731ab4ee687d116b4f3ed7d560428853c2f2dbfce2e4021cfe16bbb08
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T05:46:26.962Z'
-    finished_at: '2026-12-25T05:46:27.083Z'
-    artifact_digest: e234ff9d650d2980665c1b7fc6ef63587d7b9a7ad32f28a725b0d96985047b4c
-    contract_hash: d30b8a0f78a85b2ac979a22aa4e75ea0b7820a35e79866e1ab27acc6f58d38c1
-    binding_hash: e167d5171d033ccee85412c91c0a4168322e4ef0d09d560e245db6630b60ee1f
-    fingerprint: 72d8423eeeef1262e34a4ff641e1aac49567eae93d9aba4ffb5e0954a67a8f60
+    code_snapshot: f9e5834d82942e64f2a5f41731123f782ddbbac0ad8138acba4e20b47a0baf56
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-25T14:50:45.769Z'
+    finished_at: '2026-12-25T14:50:45.879Z'
+    artifact_digest: bdd71b9962c924dcdc9bfe4fc86a9b289706e742a85ddcb31be6913684ef8c28
+    contract_hash: fb83b62345d13d1d6d1b523a3b3cd77c88f183efb5f2cff9313d6a84058f4a08
+    binding_hash: 145d7597f7c8f1c53e21dd8130696e072da97360eeffe8efc783994c2cc243fc
+    fingerprint: e73e3de86c83e74ec65f975d53041b29eddef82e801d43c7e8dff54cc6bd7a1d
     fingerprint_components:
-      contract: d30b8a0f78a85b2ac979a22aa4e75ea0b7820a35e79866e1ab27acc6f58d38c1
+      contract: fb83b62345d13d1d6d1b523a3b3cd77c88f183efb5f2cff9313d6a84058f4a08
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -78,6 +78,12 @@ proof_receipts:
           - bash
           - ruby
           - gdscript
+          - kotlin
+          - swift
+          - dart
+          - lua
+          - scala
+          - elixir
           - terraform
           - hcl
           - prolog
@@ -104,15 +110,27 @@ proof_receipts:
           outcome: passed
         - member: gdscript
           outcome: passed
+        - member: kotlin
+          outcome: passed
+        - member: swift
+          outcome: passed
+        - member: dart
+          outcome: passed
+        - member: lua
+          outcome: passed
+        - member: scala
+          outcome: passed
+        - member: elixir
+          outcome: passed
         - member: terraform
           outcome: passed
         - member: hcl
           outcome: passed
         - member: prolog
           outcome: passed
-    certificate_digest: 7765ea03870a00cab4095d47f2a16d8d2211fb6b1e0d50bacd4175687927c941
+    certificate_digest: 307a113dc01d941b497b3763012bea79d211f27893c251f119d0bd52edca3b45
     claim_bindings:
-      - claim_key: CLAIM-5C6522F60C2D9CF9
+      - claim_key: CLAIM-F9D46F8F4FFCBA41
         requirement_id: REQ-tree-sitter-language-set
         fact_id: FACT-tree-sitter-language-ids
         binding: derived
@@ -124,15 +142,21 @@ proof_receipts:
             - c
             - cpp
             - csharp
+            - dart
+            - elixir
             - gdscript
             - go
             - hcl
             - java
+            - kotlin
+            - lua
             - php
             - prolog
             - python
             - ruby
             - rust
+            - scala
+            - swift
             - terraform
 ---
-Proves that a tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, prolog, terraform or hcl, against the code Kibi reads at ingest.
+Proves that a tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, prolog, terraform or hcl, against the code Kibi reads at ingest.

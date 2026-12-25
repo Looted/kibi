@@ -558,6 +558,8 @@ const BASE_DATA_SCHEMAS: Readonly<
     extractionWarnings: stringArray,
     warnings: recordArray,
     migrationWarning: { type: ["string", "null"] },
+    // A bare array: tool definitions have a size budget every host pays.
+    notConsulted: { type: "array" },
     logic: recordValue,
     vocabularyAlignment: objectData(
       {

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Only the meaning score fed to the fusion changes (credited instead of own); decisions stay the unit, word credit, row types and deterministic scores/evidence are unchanged.",
+  "note": "Only the related-by-meaning list filter rose to 0.27; ranking of decisions, crediting, row types and exposed scores and weak states are untouched.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:dd3289a5c5f5023dd00168ff7c7b50332485371e94bcc863d9728b7066acd155",
-  "startLine": 256,
-  "endLine": 382,
+  "codeHash": "sha256:ccecba9a0ac336157f90bf37b097e75fb200857b8d23e28662e3f20d7a6ea0d2",
+  "startLine": 271,
+  "endLine": 397,
   "codeLines": 120,
-  "recordedAt": "2026-12-19T14:37:54.415Z"
+  "recordedAt": "2026-12-25T09:37:09.612Z"
 }

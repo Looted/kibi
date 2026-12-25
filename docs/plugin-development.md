@@ -173,7 +173,9 @@ cannot transfer an existing ID.
 `@getkibi/plugin-treesitter` is optional. Every language's grammar is a data-only
 `@getkibi/lang-*` pack (`@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`,
 `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`,
-`@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-gdscript`, `@getkibi/lang-hcl`,
+`@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-gdscript`, `@getkibi/lang-kotlin`,
+`@getkibi/lang-swift`, `@getkibi/lang-dart`, `@getkibi/lang-lua`,
+`@getkibi/lang-scala`, `@getkibi/lang-elixir`, `@getkibi/lang-hcl`,
 `@getkibi/lang-prolog`) installed next to it. The plugin pins each
 pack's version and grammar SHA-256 in its catalog and checks the bytes before
 loading them; a file whose pack is missing, another version or modified is
@@ -438,7 +440,7 @@ See also [packages/plugin-jev/README.md](../packages/plugin-jev/README.md).
 
 ## Optional offline neural providers (`@getkibi/plugin-local-semantic` and `@getkibi/plugin-onboarding`)
 
-- `@getkibi/plugin-local-semantic` (`KLSM v3` quantized `int8` runtime, zero network, zero secrets) implements `kibi.semantic-classifier.v1`, `kibi.vocabulary-alignment.v1`, `kibi.property-alignment.v1`, and `kibi.ontology-pack.v1` across Kibi's 78 predicate schemas. `kb_plan_bootstrap` offers it when the repository has at least five Markdown documents to read (README, changelog, license, contributing, code of conduct and security files, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/`, `.changeset/`, vendored and build output and the KB itself do not count) and neither `@getkibi/plugin-local-semantic` nor `@getkibi/plugin-jev` is configured or declined.
+- `@getkibi/plugin-local-semantic` (`KLSM v3` quantized `int8` runtime, zero network, zero secrets) implements `kibi.semantic-classifier.v1`, `kibi.vocabulary-alignment.v1`, `kibi.property-alignment.v1`, and `kibi.ontology-pack.v1` across Kibi's 78 predicate schemas. `kb_plan_bootstrap` offers it when the repository has at least five Markdown documents to read (README, changelog, license, contributing, code of conduct and security files, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/`, `.changeset/`, vendored and build output and the KB itself do not count) and neither `@getkibi/plugin-local-semantic` nor `@getkibi/plugin-jev` is configured or declined. The offer activates all four capabilities in `shadow` mode, so the model's answers are not applied, until a retrained bundle passes the gates in [ml-model-iteration.md](./ml-model-iteration.md).
 - `@getkibi/plugin-onboarding` (`KLOM v1` quantized `int8` runtime, zero network, zero secrets) implements `kibi.onboarding-harvester.v1` for `kb_plan_bootstrap`, harvesting non-modal Markdown spans (`normative_intent`, `rationale`, `observation`, `open_question`, `ignore`), surfacing undocumented non-credential policy constants as `bootstrap:code-invariant` observation facts (citing name, path, and line without copying source literals), and attaching cross-modal `suggested_implements` and `suggested_test` traceability hints onto planned requirement candidates.
 - During `kb_plan_bootstrap`, `filterResolutionForOperation` excludes any external provider that declares `permissions.network: true` so bootstrap plans remain offline, read-only, and hash-deterministic.
 

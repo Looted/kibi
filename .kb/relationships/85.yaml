@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a2577511d670
+  - type: implements
+    from: SYM-plugin-settle-completions
+    to: REQ-when-files-stop-reminder-still-unchecked
+    created_at: 2026-12-25T13:00:48.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa36563f6ba8
+  - type: covered_by
+    from: SYM-plugin-settle-completions
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T13:00:49.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7288111b1ec2

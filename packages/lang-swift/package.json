@@ -1,0 +1,28 @@
+{
+  "name": "@getkibi/lang-swift",
+  "version": "1.0.0",
+  "description": "Swift grammar for @getkibi/plugin-treesitter (tree-sitter-swift 0.7.4)",
+  "license": "MIT",
+  "author": "Piotr Franczyk",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/lang-swift"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "keywords": ["kibi", "tree-sitter", "swift"],
+  "files": [
+    "tree-sitter-swift.wasm",
+    "tree-sitter-swift-0.7.4-wasm-scanner.patch",
+    "tree-sitter-swift-0.7.4-valid-code.patch",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
