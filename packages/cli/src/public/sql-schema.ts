@@ -2539,7 +2539,7 @@ function flywayOrder(
   if (order.every((migration, at) => migration === migrations[at])) return null;
   // A versioned file the first repeatable ran before, if there is one.
   const later = (migrations.slice(first).find(versioned) ??
-    migrations.findLast(versioned)) as Migration;
+    migrations.filter(versioned).at(-1)) as Migration;
   return {
     order,
     files: `${(migrations[first] as Migration)[0]} and ${later[0]}`,
@@ -2606,6 +2606,8 @@ function postgresFile(text: string): boolean {
       return sqlStatements(text, { escapes: mysql, mysql }).some(
         postgresStatement,
       );
+      // rationale: every() takes the undefined of an empty block as false.
+      // Stryker disable next-line BlockStatement: equivalent mutant (see above).
     } catch {
       return false;
     }
