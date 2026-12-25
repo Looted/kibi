@@ -26,15 +26,15 @@ id: TEST-proof-tree-sitter-language-ids
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8205c78fbe65e9b95abf864b
+    receipt_id: PR-6e7b3cae971ac9f1832beb99
     test_id: TEST-proof-tree-sitter-language-ids
     scope: unit
     outcome: passed
-    code_snapshot: 75723ee9b2021e4e3f321b86d83521e10835234b6998f0f01621716154c790be
+    code_snapshot: cd7baa5f2f4b6f81356ca4dc77aaf129eeda591978cb5a17c4c79d1a8e628315
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T14:07:58.665Z'
-    finished_at: '2026-12-25T14:07:58.798Z'
-    artifact_digest: 6429e0bfb453205ec74807b5c928f03842ca368fa60f42b7b404be495e115cee
+    started_at: '2026-12-25T14:16:02.067Z'
+    finished_at: '2026-12-25T14:16:02.204Z'
+    artifact_digest: 66920823ab1f57851b1bb69e0f581343d17e8fd0d02ec249c2e6057b209e7d48
     contract_hash: fb83b62345d13d1d6d1b523a3b3cd77c88f183efb5f2cff9313d6a84058f4a08
     binding_hash: 145d7597f7c8f1c53e21dd8130696e072da97360eeffe8efc783994c2cc243fc
     fingerprint: e73e3de86c83e74ec65f975d53041b29eddef82e801d43c7e8dff54cc6bd7a1d
