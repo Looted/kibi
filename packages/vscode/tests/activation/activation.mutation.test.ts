@@ -494,6 +494,8 @@ describe("registerTraceability", () => {
     { language: "shellscript" },
     { language: "ruby" },
     { language: "gdscript" },
+    { language: "dart" },
+    { language: "scala" },
     { language: "hcl" },
     { language: "terraform" },
     { language: "prolog" },
