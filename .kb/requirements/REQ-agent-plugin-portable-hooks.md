@@ -5,9 +5,9 @@ priority: must
 firmness: default
 required_evidence: tested
 origin:
-  kind: agent
-  ref: Behaviour picked for the portable plugin move approved by the maintainer on 2026-12-25 ("Yes, please do." to moving the portable plugin to Agent Plugins 1.1 with hooks).
-  recorded_at: '2026-12-25T01:30:51.819Z'
+  kind: human
+  ref: 'Maintainer approval, 2026-12-25, of the proposal to move Kibi''s portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do."'
+  recorded_at: '2026-12-25T02:48:03.866Z'
 rationale: Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate.
 semantic_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -34,4 +34,4 @@ Clients that load only the portable plugin had skills and MCP but no requirement
 
 ## Source
 
-> Behaviour picked for the portable plugin move approved by the maintainer on 2026-12-25 ("Yes, please do." to moving the portable plugin to Agent Plugins 1.1 with hooks).
+> Maintainer approval, 2026-12-25, of the proposal to move Kibi's portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do."
