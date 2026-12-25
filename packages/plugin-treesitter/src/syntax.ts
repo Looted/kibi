@@ -1,11 +1,50 @@
 // Syntax-tree helpers shared by the analysis worker and the declaration readers.
+import type {
+  SourceAnalysisRangeV2,
+  SourceSymbolKind,
+} from "@getkibi/plugin-sdk";
 import type { Node } from "web-tree-sitter";
 
-export function namedChildren(node: Node): Node[] {
+export interface DefinitionCandidate {
+  readonly name: string;
+  readonly kind: SourceSymbolKind;
+  readonly nativeKind: string;
+  readonly definitionNode: Node;
+  readonly nameNode: Node;
+  readonly nameRange?: SourceAnalysisRangeV2;
+  /** Span when it differs from definitionNode, e.g. all clauses of a Prolog predicate. */
+  readonly range?: SourceAnalysisRangeV2;
+  readonly baseQualifiedName: string;
+  readonly qualifiedName: string;
+  readonly signature?: string;
+  readonly containerName?: string;
+  readonly isDefinition: boolean;
+}
+
+export interface Omission {
+  readonly node: Node;
+  readonly code: string;
+  readonly message: string;
+  readonly reason: string;
+}
+
+/** Every grammar's comment nodes. */
+const COMMENTS = [
+  "comment",
+  "line_comment",
+  "block_comment",
+  "multiline_comment",
+  "documentation_comment",
+];
+
+/** Comments may stand between any two children, so a reader that takes a child
+ *  by its place asks for the `code` ones. */
+export function namedChildren(node: Node, only?: "code"): Node[] {
   const children: Node[] = [];
   for (let index = 0; index < node.namedChildCount; index += 1) {
     const child = node.namedChild(index);
-    if (child !== null) children.push(child);
+    if (child !== null && !(only && COMMENTS.includes(child.type)))
+      children.push(child);
   }
   return children;
 }
@@ -28,7 +67,48 @@ export function splitQualified(value: string): string[] {
     .filter(Boolean);
 }
 
-export function normalizeTypeText(value: string): string {
+const WORD = /[\p{L}\p{N}_$]/u;
+
+/**
+ * The source of a node without the parts of these types, spaced as it would be
+ * had they never been written among its words.
+ */
+function textWithout(node: Node, types: readonly string[]): string {
+  let text = node.text;
+  let from = node.startIndex;
+  // Only the outermost of nested parts is cut: a grammar may wrap a comment.
+  const parts = (node.descendantsOfType([...types]) as Node[]).filter(
+    (part) => {
+      if (part.startIndex < from) return false;
+      from = part.endIndex;
+      return true;
+    },
+  );
+  // Last first, so the places before each cut stay where they were.
+  for (const part of parts.reverse()) {
+    const start = part.startIndex - node.startIndex;
+    const end = part.endIndex - node.startIndex;
+    const before = text.slice(0, start).trimEnd();
+    const after = text.slice(end).trimStart();
+    const left = before.slice(-1);
+    const right = after.slice(0, 1);
+    const spaced = before.length < start || after.length < text.length - end;
+    const space =
+      (WORD.test(left) && WORD.test(right)) ||
+      (spaced && !/^$|[([<.]/.test(left) && !/^$|[)\]>.,:]/.test(right));
+    text = `${before}${space ? " " : ""}${after}`;
+  }
+  return text;
+}
+
+/** A type on one line; give the node so that its comments, or the parts of the
+ *  types in `without`, are left out. */
+export function normalizeTypeText(
+  source: Node | string,
+  without: readonly string[] = COMMENTS,
+): string {
+  const value =
+    typeof source === "string" ? source : textWithout(source, without);
   return value
     .trim()
     .replace(/\s+/g, " ")

@@ -42,8 +42,11 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   kts: "kotlin",
   swift: "swift",
   dart: "dart",
+  lua: "lua",
   scala: "scala",
   sc: "scala",
+  ex: "elixir",
+  exs: "elixir",
   rs: "rust",
   pl: "prolog",
 };

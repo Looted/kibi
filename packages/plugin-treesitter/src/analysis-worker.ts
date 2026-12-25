@@ -11,9 +11,11 @@ import type {
 import { Language, Parser, Query } from "web-tree-sitter";
 import type { Node } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";
+import { collectElixirCandidates } from "./declarations-elixir.js";
 import {
   type DeclarationLanguage,
   isDeclarationLanguage,
+  luaOmission,
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
@@ -25,6 +27,8 @@ import {
   isReferenceLanguage,
 } from "./references.js";
 import {
+  type DefinitionCandidate,
+  type Omission,
   ancestorsOf,
   namedChildren,
   normalizeTypeText,
@@ -72,29 +76,6 @@ interface AnalysisWorkerFailure {
 
 type AnalysisWorkerResult = AnalysisWorkerSuccess | AnalysisWorkerFailure;
 
-interface DefinitionCandidate {
-  readonly name: string;
-  readonly kind: SourceSymbolKind;
-  readonly nativeKind: string;
-  readonly definitionNode: Node;
-  readonly nameNode: Node;
-  readonly nameRange?: SourceAnalysisRangeV2;
-  /** Span when it differs from definitionNode, e.g. all clauses of a Prolog predicate. */
-  readonly range?: SourceAnalysisRangeV2;
-  readonly baseQualifiedName: string;
-  readonly qualifiedName: string;
-  readonly signature?: string;
-  readonly containerName?: string;
-  readonly isDefinition: boolean;
-}
-
-interface Omission {
-  readonly node: Node;
-  readonly code: string;
-  readonly message: string;
-  readonly reason: string;
-}
-
 interface CandidateContext {
   readonly javaPackageSegments: readonly string[];
   readonly csharpFileScopedNamespaceSegments: readonly string[];
@@ -135,11 +116,13 @@ const CONTAINER_NODE_TYPES: Readonly<
   ]),
   ruby: new Set(["module", "class"]),
   gdscript: new Set(["class_definition"]),
-  // Scoped by declarations.ts.
+  // Scoped by declarations.ts and declarations-elixir.ts.
   kotlin: new Set(),
   swift: new Set(),
   dart: new Set(),
+  lua: new Set(),
   scala: new Set(),
+  elixir: new Set(),
   c: new Set(),
   bash: new Set(),
   terraform: new Set(),
@@ -1652,6 +1635,11 @@ function dynamicOmissions(
         );
       }
     }
+  } else if (language === "lua") {
+    for (const node of nodes) {
+      const found = luaOmission(node);
+      if (found !== undefined) omissions.push(found);
+    }
   } else if (language === "gdscript") {
     for (const node of nodes.filter((item) =>
       ["call", "attribute_call"].includes(item.type),
@@ -1962,6 +1950,8 @@ function analyzeInput(
     candidates = collectHclCandidates(root, language, matches, omissions);
   } else if (language === "prolog") {
     candidates = collectPrologCandidates(content, root, omissions);
+  } else if (language === "elixir") {
+    candidates = collectElixirCandidates(root, omissions);
   } else {
     candidates = [];
     for (const match of matches) {
@@ -1975,7 +1965,8 @@ function analyzeInput(
       if (candidate !== undefined) candidates.push(candidate);
     }
   }
-  candidates = uniqueByNameRange(candidates);
+  // One `defimpl ... for: [A, B]` defines each function once per target.
+  if (language !== "elixir") candidates = uniqueByNameRange(candidates);
   const cleanCandidates: DefinitionCandidate[] = [];
   for (const candidate of candidates) {
     if (

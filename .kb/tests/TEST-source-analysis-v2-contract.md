@@ -25,17 +25,17 @@ proof_bindings:
     native_id: documentation/tests/e2e/packed/multilingual-source-analysis.test.ts::passes a baseline, rejects an unowned declaration, and accepts its authored owner in Python, Go, and Rust
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-aef7ae43165e20ba157ba599
+    receipt_id: PR-ab395aaad4c94fd0fcca4e2d
     test_id: TEST-source-analysis-v2-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: 531252f957f379cb39a21b5db5aa9fdda77b26262e747499ac42150f67b1ebe5
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T12:41:19.977Z'
-    finished_at: '2026-12-25T12:42:33.711Z'
-    artifact_digest: 4698c330b116feb6d61f2471684272a5aba74b4b8beaef1ae542a3119cd7ce0a
+    code_snapshot: 15f80f1e9b4204a6b772eb74b3695595622a31008fe69922a799243581be0e77
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-25T16:32:28.381Z'
+    finished_at: '2026-12-25T16:34:46.867Z'
+    artifact_digest: dfc69682975de2fc12ef7dca908a4cfebbe5104e8a3913bba318451380952dd9
     contract_hash: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
-    binding_hash: 52af41cde78452ac0fc44cd83bab31424157f5e8cc7befd4ebb5f71b1779fcff
+    binding_hash: 2ab86a8779581dadd876940f68287529984ef02e84872b00b498277d09ae7bb8
     fingerprint: 1f87cbd90cbf32481869095020e3132c8714995feac55cc2e2221a13c2ed64ae
     fingerprint_components:
       contract: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
@@ -67,4 +67,4 @@ origin:
 ## Context
 This test spans the SDK, the builtin adapter, the Tree-sitter plugin and a packed end-to-end run. The contract is shared by all of them, and the installed ownership workflow (reject an unowned declaration, accept the same bytes once ownership is fixed) only shows up in a real install. Source: PR 282.
 
-packages/plugin-treesitter/tests/declaration-languages.test.ts checks the declarations read from Kotlin, Swift, Dart and Scala files, and that none local to a function body is reported.
+packages/plugin-treesitter/tests/declaration-languages.test.ts checks the declarations read from Kotlin, Swift, Dart, Lua, Scala and Elixir files, and that none local to a function body is reported.
