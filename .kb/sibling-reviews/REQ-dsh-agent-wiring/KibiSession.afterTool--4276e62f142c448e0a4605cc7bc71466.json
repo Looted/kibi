@@ -5,7 +5,7 @@
   "symbol": "KibiSession.afterTool",
   "verdict": "not_applicable",
   "note": "The wiring rule is about what the plugin mounts for an agent; this declaration mounts nothing.",
-  "statementHash": "sha256:db449414ab5b8e1c700c9a4a9d506ecd53f8011468f7315b7d30480f278a5460",
+  "statementHash": "sha256:ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a",
   "codeHash": "sha256:d01fe779d9ba6cd8cccf653b4f04aaaa206e1dacb11dd6d9dc3001e3b56d6ee2",
-  "recordedAt": "2026-12-25T02:27:14.755Z"
+  "recordedAt": "2026-12-25T02:50:07.929Z"
 }

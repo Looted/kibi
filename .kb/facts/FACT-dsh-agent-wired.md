@@ -7,8 +7,8 @@ property_key: wires_brief_server_and_skills_in_kibi_workspace
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-29F23E68BE5E4E0C
-claim_text: In a knowledge base that the installed Kibi can read the dsh plugin must give each agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills
+claim_key: CLAIM-FF28100A356B9924
+claim_text: In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills
 text_ref: REQ-dsh-agent-wiring
 origin:
   kind: agent
@@ -17,4 +17,4 @@ origin:
 id: FACT-dsh-agent-wired
 type: fact
 ---
-The property kibi.dsh_plugin.wires_brief_server_and_skills_in_kibi_workspace that REQ-dsh-agent-wiring states, in its words: In a knowledge base that the installed Kibi can read the dsh plugin must give each agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.
+The property kibi.dsh_plugin.wires_brief_server_and_skills_in_kibi_workspace that REQ-dsh-agent-wiring states, in its words: In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.

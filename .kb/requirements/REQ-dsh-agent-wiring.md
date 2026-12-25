@@ -3,7 +3,7 @@ title: The dsh plugin gives each agent of a Kibi workspace the brief, the MCP se
 status: open
 priority: must
 required_evidence: tested
-semantic_text: In a knowledge base that the installed Kibi can read the dsh plugin must give each agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.
+semantic_text: In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.
 rationale: AGENTS.md requires each feature to work in every agent host Kibi supports, and DeepSeek Harness gets Kibi through a plugin of its own.
 tags:
   - dsh
@@ -14,21 +14,21 @@ origin:
   recorded_at: '2026-12-25T01:36:47.810Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: db449414ab5b8e1c700c9a4a9d506ecd53f8011468f7315b7d30480f278a5460
+semantic_source_hash: ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a
 semantic_inventory:
-  - claim_key: CLAIM-29F23E68BE5E4E0C
-    claim_text: In a knowledge base that the installed Kibi can read the dsh plugin must give each agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills
+  - claim_key: CLAIM-FF28100A356B9924
+    claim_text: In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills
     role: normative
     status: modeled
     span:
       start: 0
-      end: 192
+      end: 190
 logic_claims:
-  - CLAIM-29F23E68BE5E4E0C
+  - CLAIM-FF28100A356B9924
 id: REQ-dsh-agent-wiring
 type: req
 ---
-In a knowledge base that the installed Kibi can read the dsh plugin must give each agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.
+In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.
 
 ## Why
 

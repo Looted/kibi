@@ -685,3 +685,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ddf57446de0d
+  - type: assumes
+    from: SCEN-NEG-dsh-hides-releases
+    to: FACT-NEG-dsh-hides-releases
+    created_at: 2026-12-25T02:44:29.546Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2139cc7c35f
+  - type: verified_by
+    from: SCEN-NEG-dsh-hides-releases
+    to: TEST-dsh-plugin-package
+    created_at: 2026-12-25T02:44:29.598Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d3f7c2cc56d

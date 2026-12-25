@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e8e97a71c64e
+  - type: specified_by
+    from: REQ-dsh-plugin-package
+    to: SCEN-NEG-dsh-ships-no-patch
+    created_at: 2026-12-25T02:44:21.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-918d9444504b
+  - type: specified_by
+    from: REQ-dsh-plugin-package
+    to: SCEN-NEG-dsh-hides-releases
+    created_at: 2026-12-25T02:44:31.576Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee4aefa9aca5

@@ -451,3 +451,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8011608bdb61
+  - type: specified_by
+    from: REQ-dsh-session-upkeep
+    to: SCEN-NEG-dsh-row-lost
+    created_at: 2026-12-25T02:45:25.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87615daccd66
+  - type: specified_by
+    from: REQ-dsh-session-upkeep
+    to: SCEN-NEG-dsh-newer-kb-used
+    created_at: 2026-12-25T02:45:34.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99e6aa6795c1
