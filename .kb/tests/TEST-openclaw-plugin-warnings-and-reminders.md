@@ -17,17 +17,17 @@ id: TEST-openclaw-plugin-warnings-and-reminders
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ef091d7726e8dd13e81716ba
+    receipt_id: PR-ac0bd2ab92810d98d1474707
     test_id: TEST-openclaw-plugin-warnings-and-reminders
     scope: end_to_end
     outcome: passed
-    code_snapshot: fb6bc66fbd8c2b147405581bdc0f7146cebd78f4f175c05f6e39a7346cc55226
+    code_snapshot: 5311e694e155db071a81d3620f5ba8eef8d6b9c939b69ac1849c97d9a86c8c3e
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T15:47:53.911Z'
-    finished_at: '2026-12-25T15:47:54.883Z'
-    artifact_digest: b5eb7c71f61e710d3803384e0ae5905b96bf46bcbe72514b12036a223073304a
+    started_at: '2026-12-25T17:29:42.116Z'
+    finished_at: '2026-12-25T17:29:43.369Z'
+    artifact_digest: d01c661841528bc87a2d8fff7c7f971cc33c5739bd0a68a667be8c5622156bca
     contract_hash: 3793855d42ea623f5e0fca862ac59578b19c565f9702a961285cf6ccb054bf64
-    binding_hash: bbd2aa9d3174b6b3b2ad102621528b2b96df924a3c0434087390a8b8e38b9bac
+    binding_hash: 8735d2373381d8b4fab98cf5ac549a11b637a599f0ed5838ea09841f6d307cda
     fingerprint: 8fc2411cdfa3560de622066aa56a1f1177fdd40dc9f387ae4596b35ef3f42985
     fingerprint_components:
       contract: 3793855d42ea623f5e0fca862ac59578b19c565f9702a961285cf6ccb054bf64
