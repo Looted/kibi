@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-vocabulary",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "SOURCE_READERS",
+  "verdict": "keeps",
+  "note": "No proof kind, certificate kind, source reader name or binding verdict changes; only the SQL migration replay behind the schema reader.",
+  "statementHash": "sha256:d731e75e66ac6f557e29fc5546bdf48156e20118b28206452fce85fd4d16b736",
+  "codeHash": "sha256:bbf3fab3a1273e540f13696c7ffa3699543490a8318d9cf48c2696f4bb489a78",
+  "startLine": 41,
+  "endLine": 51,
+  "recordedAt": "2026-12-25T01:59:55.281Z"
+}

@@ -686,7 +686,7 @@ CREATE TABLE IF NOT EXISTS "public"."users" (
   UNIQUE (email)
 );
 /* block; comment */
-CREATE TEMP TABLE orgs (id int, name text NOT NULL, PRIMARY KEY (id));
+CREATE TABLE orgs (id int, name text NOT NULL, PRIMARY KEY (id));
 CREATE UNLOGGED TABLE teams (
   id int not null,
   org int,
@@ -694,7 +694,7 @@ CREATE UNLOGGED TABLE teams (
   CONSTRAINT teams_owner_fkey FOREIGN KEY (id, org) REFERENCES users (id, org_id)
 );
 CREATE GLOBAL TEMPORARY TABLE scratch (x int);
-DO $$ BEGIN PERFORM 1; END $$;
+DO $$ BEGIN UPDATE users SET id = 1; END $$;
 CREATE FUNCTION f() RETURNS void AS $fn$ SELECT ';'; $fn$ LANGUAGE sql;
 --> statement-breakpoint
 ALTER TABLE users ADD COLUMN IF NOT EXISTS age int NOT NULL, ADD bio text;

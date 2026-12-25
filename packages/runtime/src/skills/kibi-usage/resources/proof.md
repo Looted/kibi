@@ -278,7 +278,10 @@ left:
   statically (a computed env name, a dynamic import, an env object handed
   to a variable) fails the read with its location, and so does an empty
   read (a glob matching no file, migrations with no `CREATE TABLE`), so a
-  read is never silently partial. Model the claim as a set fact: `eq`
+  read is never silently partial. SQL migrations skip no statement by
+  default: one that is neither applied nor known to leave tables, columns,
+  nullability and foreign keys alone fails the read, and temporary tables
+  are left out. Model the claim as a set fact: `eq`
   (exactly), `includes` (at least), `subset_of` ("must be one of"),
   `excludes` ("must never use"); `property_key: required_fields` or
   `nullable_fields` (only `eq`/`includes`) with bare members `name` for

@@ -686,16 +686,31 @@ Details that decide what a reader sees:
   `new Function`, `vm`) fail the read.
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
-- **SQL migrations.** The replay reads `CREATE TABLE` (quoted and
-  schema-qualified names such as `"public"."messages"` included), `DROP TABLE`
-  and the `ALTER TABLE` actions that change columns, nullability or foreign
-  keys, one or several per statement. Actions that change none of them (row
-  level security, triggers, ownership, defaults, column types, statistics,
-  replica identity, other constraints) are skipped. Function bodies in
-  `$$ ... $$` stay whole. Dropping a foreign key by a name the replay never
-  saw fails the read, unless the statement says `IF EXISTS`. A set of files
-  with no `CREATE TABLE` fails the read, as does a glob that matches no file,
-  so a mistyped pattern never proves a negative.
+- **SQL migrations.** The migrations are replayed in file order, and the result
+  is the schema the database would end with, or a refusal that names the file
+  and the start of the statement. No statement is skipped by default. The replay
+  applies `CREATE TABLE`, `DROP TABLE`, `ALTER TABLE` actions on columns,
+  nullability and foreign keys, MySQL's `RENAME TABLE`, and a `DO` block that
+  holds one plain table statement (with or without `EXCEPTION WHEN
+  duplicate_object | duplicate_table | duplicate_column THEN null`). `PRIMARY
+  KEY`, `serial` and identity columns are `NOT NULL`, a foreign key without a
+  column list points at the referenced primary key, and `CREATE TABLE IF NOT
+  EXISTS` on an existing table changes nothing. Statements that cannot change a
+  table, column, nullability or foreign key are passed over (indexes, policies,
+  triggers, types, views, functions, comments, grants, `SET`, transactions, data
+  statements); temporary tables are never part of the schema. Unquoted names
+  match regardless of case and are reported as `CREATE TABLE` spells them.
+  The read refuses, among other things: `CREATE TABLE ... AS`, `LIKE`,
+  `INHERITS`, `PARTITION OF` and `OF type` for a table that is kept; two tables
+  of one name in different schemas, or two names that differ only in case;
+  `DROP SCHEMA` that may hold a replayed table; a `NOT NULL` domain; `DROP ...
+  CASCADE` that may drop a replayed column; a `DO` block with other control
+  flow around table DDL, or with `EXECUTE` or `PERFORM`; a call that may run a
+  function holding table DDL; and any statement it does not know. Dropping a
+  foreign key by a name the replay never saw fails the read, unless the
+  statement says `IF EXISTS`. A set of files with no `CREATE TABLE` fails the
+  read, as does a glob that matches no file, so a mistyped pattern never proves
+  a negative.
 - **Middleware names.** `names_from` modules name middleware by the export it
   is, or by the export that makes it: a zero-argument factory such as
   `requireAuthentication()` that returns a fresh function per route is

@@ -329,6 +329,45 @@ describe("file readers", () => {
     expect(unknownFk.ok).toBe(false);
   });
 
+  test("SQL migrations are read as the database reads them, or refused", async () => {
+    const replay = async (name: string, text: string) => {
+      write(`${name}/0001.sql`, text);
+      return read({
+        reader: "schema",
+        format: "sql",
+        files: `${name}/*.sql`,
+        select: "required_columns",
+      });
+    };
+    const exact = await replay(
+      "sql-exact",
+      [
+        "CREATE TABLE a (id serial, key text NOT NULL, x int CHECK (x IS NOT NULL OR id > 0), note text DEFAULT '--', PRIMARY KEY (id));",
+        "CREATE TABLE IF NOT EXISTS a (id int);",
+        "CREATE TEMP TABLE scratch (x int);",
+        "CREATE TABLE b (a_id int REFERENCES a ON DELETE CASCADE, n int);",
+        'DO $$ BEGIN ALTER TABLE "b" ALTER COLUMN "n" SET NOT NULL; EXCEPTION WHEN duplicate_object THEN null; END $$;',
+      ].join("\n"),
+    );
+    expect(exact.ok && exact.model.members).toEqual(["a.id", "a.key", "b.n"]);
+    expect(
+      exact.ok && exact.model.entities?.flatMap((e) => e.foreign_keys),
+    ).toEqual(["b.a_id->a.id on delete cascade"]);
+    for (const [name, text] of [
+      ["sql-like", "CREATE TABLE b (LIKE a);"],
+      [
+        "sql-do",
+        "CREATE TABLE a (x int); DO $$ BEGIN IF true THEN ALTER TABLE a DROP COLUMN x; END IF; END $$;",
+      ],
+      ["sql-schemas", "CREATE TABLE a (x int); CREATE TABLE s.a (y int);"],
+      ["sql-unknown", "CREATE TABLE a (x int); DROP OWNED BY someone;"],
+    ] as const) {
+      const refused = await replay(name, text);
+      expect(refused.ok).toBe(false);
+      if (!refused.ok) expect(refused.reason).toStartWith(`${name}/0001.sql: `);
+    }
+  });
+
   test("Prisma models, mapped names and relations", async () => {
     write(
       "prisma/schema.prisma",

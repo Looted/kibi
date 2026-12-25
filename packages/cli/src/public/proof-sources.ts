@@ -1017,405 +1017,1333 @@ type Table = {
   name: string;
   columns: Map<string, SourceColumn>;
   foreignKeys: string[];
-  /** Foreign keys by constraint name (lowercase), for DROP CONSTRAINT. */
-  constraints: Map<string, string>;
 };
 
-// Names come from trimmed parts and regex captures, never padded.
-function identifierName(raw: string): string {
-  const last = raw
-    .match(/("[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][\w$]*)/g)
-    ?.at(-1);
-  return (last ?? raw).replace(/^["`[]|["`\]]$/g, "");
+// SQL migrations are tokenised once and replayed statement by statement. A
+// statement is applied, known to leave tables, columns, nullability and
+// foreign keys alone, or refused: nothing is skipped by default.
+
+function refuse(reason: string): never {
+  throw new Error(reason);
 }
 
-function splitTopLevel(body: string): string[] {
-  const parts: string[] = [];
+type SqlToken = {
+  kind: "word" | "quoted" | "string" | "dollar" | "punct";
+  /** The token as written. */
+  raw: string;
+  /** The name a quoted token holds, or the text of a string or $$ body. */
+  value: string;
+  /** What keywords compare with: the lowercase word, or the punctuation. */
+  key: string;
+  start: number;
+  end: number;
+};
+
+const TABLE_DDL_TEXT =
+  /\b(?:create|alter|drop)\s+(?:(?:or\s+replace|global|local|unlogged|foreign|virtual)\s+)*(?:table|schema|domain)\b/i;
+
+// psql's own commands in a pg_dump file, which change no schema.
+const PSQL_NEUTRAL =
+  /\\(?:restrict|unrestrict|connect|c|echo|set|encoding|pset|timing)\b[^\n]*/y;
+
+// The end of a /* comment */, which PostgreSQL nests.
+function commentEnd(text: string, from: number): number {
+  const mark = /\/\*|\*\//g;
+  mark.lastIndex = from;
   let depth = 0;
-  let current = "";
-  let quote: string | null = null;
-  for (const char of body) {
-    if (quote !== null) {
-      current += char;
-      if (char === quote) quote = null;
+  for (let found = mark.exec(text); found; found = mark.exec(text)) {
+    if (found[0] === "/*") depth++;
+    else if (--depth === 0) return mark.lastIndex;
+  }
+  return refuse("a /* comment is never closed");
+}
+
+// The end of a quoted name or string. A doubled quote stays inside, and so
+// does a backslashed one in an E'...' string.
+function quoteEnd(
+  text: string,
+  from: number,
+  close: string,
+  escapes: boolean,
+): number {
+  // Stryker disable next-line EqualityOperator: one step past the end reads undefined, which matches nothing.
+  for (let at = from + 1; at < text.length; at++) {
+    if (escapes && text[at] === "\\") at++;
+    else if (text[at] === close) {
+      if (text[at + 1] !== close) return at + 1;
+      at++;
+    }
+  }
+  return refuse(`a ${text[from]} quote is never closed`);
+}
+
+// In 'it\'s' MySQL keeps the quote inside the string and PostgreSQL ends the
+// string there, so text that goes on after it has no one reading.
+function ambiguousBackslash(text: string, end: number): boolean {
+  const slashes = /\\*$/.exec(text.slice(0, end - 1))?.[0].length as number;
+  return slashes % 2 === 1 && /^[^\s,);|\]:.]/.test(text.slice(end));
+}
+
+// The statements of a file, as tokens, split at semicolons outside quotes,
+// comments, parentheses and the BEGIN ... END body of a trigger or routine.
+function sqlStatements(text: string): SqlToken[][] {
+  const statements: SqlToken[][] = [];
+  let current: SqlToken[] = [];
+  let depth = 0;
+  let block = 0;
+  let at = 0;
+  const lexeme =
+    /\s|--[^\n]*|\/\*|['"`[]|\$(?:[A-Za-z_\u0080-\uffff][\w\u0080-\uffff]*)?\$|\$?[\w\u0080-\uffff][\w$\u0080-\uffff]*|./sy;
+  const flush = () => {
+    if (current.length > 0) statements.push(current);
+    current = [];
+  };
+  const push = (kind: SqlToken["kind"], end: number, value: string) => {
+    const raw = text.slice(at, end);
+    // Quoted text keeps its quotes here, so it never compares as a keyword.
+    const key = raw.toLowerCase();
+    current.push({ kind, raw, value, key, start: at, end });
+    at = end;
+  };
+  while (at < text.length) {
+    lexeme.lastIndex = at;
+    const found = (lexeme.exec(text) as RegExpExecArray)[0];
+    const next = at + found.length;
+    const previous = current.at(-1);
+    if (/^\s/.test(found)) at = next;
+    else if (found.startsWith("--")) {
+      // Drizzle ends a statement with this comment alone.
+      if (/^-->\s*statement-breakpoint/.test(found) && block === 0) {
+        if (depth !== 0) refuse("a statement ends inside parentheses");
+        flush();
+      }
+      at = next;
+    } else if (found === "/*") {
+      const end = commentEnd(text, at);
+      // MySQL runs what /*! ... */ holds.
+      const body = text.slice(at, end);
+      if (body.startsWith("/*!") && TABLE_DDL_TEXT.test(body))
+        refuse(`Kibi cannot read this statement (${body.slice(0, 80)})`);
+      at = end;
+    } else if (found === "'") {
+      const escapes = previous?.key === "e" && previous.end === at;
+      const end = quoteEnd(text, at, "'", escapes);
+      if (!escapes && ambiguousBackslash(text, end))
+        refuse(`cannot tell where a string ends (${text.slice(at, end + 20)})`);
+      push("string", end, text.slice(at + 1, end - 1).replaceAll("''", "'"));
+    } else if (found === '"' || found === "`") {
+      const end = quoteEnd(text, at, found, false);
+      push(
+        "quoted",
+        end,
+        text.slice(at + 1, end - 1).replaceAll(found + found, found),
+      );
+    } else if (found === "[") {
+      // text[], int[3], ARRAY[...] and x[1] are brackets; [dbo] is a name.
+      const bracket =
+        /^\[\s*[\]\d['-]/.test(text.slice(at)) ||
+        previous?.key === "array" ||
+        (previous?.end === at &&
+          (previous.kind !== "punct" || among(previous.key, ") ] [")));
+      // Stryker disable next-line StringLiteral: what follows a [ is a bracket whatever its kind.
+      if (bracket) push("punct", next, "[");
+      else {
+        const end = quoteEnd(text, at, "]", false);
+        push("quoted", end, text.slice(at + 1, end - 1));
+      }
+    } else if (
+      found.length > 1 &&
+      found.startsWith("$") &&
+      found.endsWith("$")
+    ) {
+      const close = text.indexOf(found, next);
+      if (close === -1) refuse(`a ${found} body is never closed`);
+      push("dollar", close + found.length, text.slice(next, close));
+    } else if (/[\w$\u0080-\uffff]/.test(found)) push("word", next, found);
+    else if (found === ";" && depth === 0 && block === 0) {
+      at = next;
+      const copy =
+        current[0]?.key === "copy" && hasKeys(current, "from", "stdin");
+      flush();
+      if (copy) {
+        // pg_dump writes a COPY's rows after it, up to a line with \.
+        const data = /^\\\./gm;
+        data.lastIndex = at;
+        if (!data.exec(text)) refuse("a COPY ... FROM stdin has no end line");
+        at = data.lastIndex;
+      }
+    } else {
+      PSQL_NEUTRAL.lastIndex = at;
+      const command = current.length === 0 ? PSQL_NEUTRAL.exec(text) : null;
+      if (command) {
+        at = PSQL_NEUTRAL.lastIndex;
+        continue;
+      }
+      if (found === "(") depth++;
+      if (found === ")" && --depth < 0) refuse("a ) closes nothing");
+      push("punct", next, found);
       continue;
     }
-    if (char === "'" || char === '"' || char === "`") quote = char;
-    if (char === "(") depth++;
-    if (char === ")") depth--;
-    if (char === "," && depth === 0) {
-      parts.push(current.trim());
-      current = "";
-    } else current += char;
+    const word = current.at(-1);
+    if (word?.kind !== "word" || word.end !== at || !isRoutine(current))
+      continue;
+    if (word.key === "begin") block++;
+    else if (block === 0) continue;
+    else if (word.key === "case") block++;
+    else if (
+      word.key === "end" &&
+      !/^\s+(?:if|loop|while|repeat)\b/i.test(text.slice(at, at + 20))
+    )
+      block--;
   }
-  const last = current.trim();
-  if (last !== "") parts.push(last);
+  if (depth !== 0 || block !== 0) refuse("a ( or a BEGIN is never closed");
+  flush();
+  return statements;
+}
+
+// Whether a keyword or punctuation is one of the space-separated words.
+function among(key: string | undefined, words: string): boolean {
+  return words.split(" ").includes(key as string);
+}
+
+function lastKey(tokens: readonly SqlToken[]): string | undefined {
+  return (tokens.at(-1) as SqlToken).key;
+}
+
+// Whether the tokens hold these words next to each other.
+function hasKeys(tokens: readonly SqlToken[], ...keys: string[]): boolean {
+  return tokens.some((_, at) =>
+    keys.every((key, offset) => tokens[at + offset]?.key === key),
+  );
+}
+
+function isRoutine(tokens: readonly SqlToken[]): boolean {
+  return (
+    (tokens[0] as SqlToken).key === "create" &&
+    tokens.some((t) => among(t.key, "trigger function procedure"))
+  );
+}
+
+// A statement as one line, comments dropped, for messages and patterns.
+function sqlText(tokens: readonly SqlToken[]): string {
+  return tokens
+    .map((token, at) =>
+      at > 0 && token.start > (tokens[at - 1] as SqlToken).end
+        ? ` ${token.raw}`
+        : token.raw,
+    )
+    .join("");
+}
+
+function unreadable(tokens: readonly SqlToken[]): never {
+  return refuse(
+    `Kibi cannot read this statement (${sqlText(tokens).slice(0, 80)})`,
+  );
+}
+
+function unreadableTable(tokens: readonly SqlToken[]): never {
+  return refuse(
+    `Kibi cannot read this CREATE TABLE form (${sqlText(tokens).slice(0, 80)})`,
+  );
+}
+
+/** A table or column as a statement names it. */
+type SqlName = {
+  schema?: string;
+  /** The spelling as written, quotes removed. */
+  name: string;
+  /** What the database compares: unquoted names fold to lowercase. */
+  identity: string;
+};
+
+class SqlCursor {
+  at = 0;
+  constructor(readonly tokens: readonly SqlToken[]) {}
+  peek(ahead = 0): SqlToken | undefined {
+    return this.tokens[this.at + ahead];
+  }
+  get key(): string | undefined {
+    return this.peek()?.key;
+  }
+  get done(): boolean {
+    return this.at >= this.tokens.length;
+  }
+  is(...keys: string[]): boolean {
+    return keys.every((key, ahead) => this.peek(ahead)?.key === key);
+  }
+  take(...keys: string[]): boolean {
+    if (!this.is(...keys)) return false;
+    this.at += keys.length;
+    return true;
+  }
+  /** Skips any of these words. */
+  skip(words: string): void {
+    while (among(this.key, words)) this.at++;
+  }
+  /** A name, schema-qualified or not, or null when none is here. */
+  name(): SqlName | null {
+    const parts: SqlToken[] = [];
+    do {
+      const part = this.peek();
+      if (
+        part === undefined ||
+        !(
+          part.kind === "quoted" ||
+          (part.kind === "word" && /^[^\d$]/.test(part.raw))
+        )
+      )
+        return null;
+      parts.push(part);
+      this.at++;
+    } while (this.take("."));
+    const last = parts.at(-1) as SqlToken;
+    const schema = parts.at(-2);
+    return {
+      ...(schema ? { schema: schema.value.toLowerCase() } : {}),
+      name: last.value,
+      identity: last.kind === "word" ? last.raw.toLowerCase() : last.value,
+    };
+  }
+  /** The tokens inside the parentheses here, or null when there are none. */
+  group(): SqlToken[] | null {
+    if (this.key !== "(") return null;
+    const start = this.at;
+    let depth = 0;
+    do {
+      const key = (this.tokens[this.at] as SqlToken).key;
+      if (key === "(") depth++;
+      if (key === ")") depth--;
+      this.at++;
+    } while (depth > 0);
+    return this.tokens.slice(start + 1, this.at - 1);
+  }
+  rest(): SqlToken[] {
+    return this.tokens.slice(this.at);
+  }
+}
+
+// The parts between top-level commas; a trailing comma adds no part.
+function splitCommas(tokens: readonly SqlToken[]): SqlToken[][] {
+  const parts: SqlToken[][] = [[]];
+  let depth = 0;
+  for (const token of tokens) {
+    if (token.key === "(" || token.key === "[") depth++;
+    if (token.key === ")" || token.key === "]") depth--;
+    if (token.key === "," && depth === 0) parts.push([]);
+    else (parts.at(-1) as SqlToken[]).push(token);
+  }
+  if ((parts.at(-1) as SqlToken[]).length === 0) parts.pop();
   return parts;
 }
 
-function stripSqlComments(text: string): string {
-  return text.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+// The column names of a parenthesised list. MySQL may follow one with a
+// prefix length and a direction.
+function nameList(cursor: SqlCursor): string[] {
+  const group = cursor.group();
+  if (group === null) unreadable(cursor.tokens);
+  return splitCommas(group).map((part) => {
+    const at = new SqlCursor(part);
+    const name = at.name()?.name;
+    at.group();
+    at.skip("asc desc");
+    if (name === undefined || !at.done) unreadable(cursor.tokens);
+    return name;
+  });
 }
 
-// Statements split at top-level semicolons. Quoted text and dollar-quoted
-// bodies ($$ ... $$, $fn$ ... $fn$) stay whole, so a function body's
-// semicolons do not split it.
-function* sqlStatements(text: string): Generator<string> {
-  const source = stripSqlComments(text);
-  // A quote, a dollar-quote tag or a statement end.
-  const token = /\$[A-Za-z_]*\$|['"`;]/g;
-  let start = 0;
-  for (
-    let match = token.exec(source);
-    match !== null;
-    match = token.exec(source)
-  ) {
-    const found = match[0];
-    if (found === ";") {
-      yield source.slice(start, match.index);
-      start = token.lastIndex;
-      continue;
-    }
-    const close = source.indexOf(found, token.lastIndex);
-    // An unterminated quote runs to the end of the text.
-    if (close === -1) break;
-    token.lastIndex = close + found.length;
-  }
-  yield source.slice(start);
+// The tokens outside every parenthesis.
+function outside(tokens: readonly SqlToken[]): SqlToken[] {
+  let depth = 0;
+  return tokens.filter((token) => {
+    if (token.key === ")") depth--;
+    const top = depth === 0;
+    if (token.key === "(") depth++;
+    return top;
+  });
 }
 
-// One name part, and a possibly schema-qualified name: users, public.users,
-// "public"."users", [dbo].[users]. The patterns below read statements whose
-// whitespace is already collapsed to single spaces.
-const SQL_NAME_PART = '(?:"[^"]+"|`[^`]+`|\\[[^\\]]+\\]|[\\w$]+)';
-const SQL_NAME = String.raw`(${SQL_NAME_PART}(?: ?\. ?${SQL_NAME_PART})*)`;
+// Schemas an unqualified name stands for in PostgreSQL, SQL Server, SQLite.
+function namedSchema(schema: string | undefined): string {
+  return schema === undefined || among(schema, "public dbo main") ? "" : schema;
+}
 
-const COLUMN_CONSTRAINT_START =
-  /^(?:constraint|primary key|foreign key|unique|check|key|index|exclude)\b/i;
+type ForeignKey = {
+  columns: string[];
+  target: SqlName;
+  targetColumns: string[];
+  onDelete: string;
+  /** The name DROP CONSTRAINT uses, lowercase. */
+  constraint: string;
+};
 
-function foreignKeyText(
-  table: string,
-  columns: string,
-  target: string,
-  targetColumns: string,
-  rest: string,
-): string {
-  const onDelete = rest.match(
-    /\bon delete (cascade|restrict|set null|set default|no action)/i,
+type SqlColumnState = {
+  name: string;
+  nullable: boolean;
+  identity: string;
+  type: string | undefined;
+  generated: boolean;
+};
+
+type SqlTable = {
+  name: string;
+  identity: string;
+  schema: string | undefined;
+  /** Columns by lowercase name. */
+  columns: Map<string, SqlColumnState>;
+  primaryKey: string[];
+  foreignKeys: ForeignKey[];
+};
+
+// PostgreSQL keeps 63 characters of a name.
+const constraintKey = (name: string) => name.toLowerCase().slice(0, 63);
+
+const SERIAL_TYPES = new Set([
+  "serial",
+  "serial2",
+  "serial4",
+  "serial8",
+  "smallserial",
+  "bigserial",
+]);
+
+// MySQL's KEY [name] (columns), against a column named key: key varchar(10).
+function mysqlIndex(cursor: SqlCursor): boolean {
+  const special = cursor.key === "fulltext" || cursor.key === "spatial";
+  if (special && among(cursor.peek(1)?.key, "key index")) return true;
+  if (!special && !among(cursor.key, "key index")) return false;
+  const name = cursor.peek(1);
+  if (name?.key === "(" || name?.key === "using") return true;
+  const after = cursor.peek(2);
+  if (after?.key === "using") return true;
+  if (after?.key !== "(") return false;
+  // A type's parentheses hold numbers, max, strings or geometry's words.
+  const argument = cursor.peek(3) as SqlToken;
+  return !(
+    argument.kind === "string" ||
+    argument.key === "max" ||
+    /^\d/.test(argument.raw) ||
+    among((name as SqlToken).key, "geometry geography")
   );
-  const from = splitTopLevel(columns).map(identifierName).join(",");
-  const to = splitTopLevel(targetColumns).map(identifierName).join(",");
-  return `${table}.${from}->${identifierName(target)}.${to}${
-    onDelete?.[1] ? ` on delete ${onDelete[1].toLowerCase()}` : ""
-  }`;
 }
 
-// A foreign key with the name a later DROP CONSTRAINT uses: the declared
-// name, or PostgreSQL's default <table>_<columns>_fkey.
-function addForeignKey(
-  table: Table,
-  constraint: string | undefined,
-  columns: string,
-  target: string,
-  targetColumns: string,
-  rest: string,
-): void {
-  const text = foreignKeyText(table.name, columns, target, targetColumns, rest);
-  table.foreignKeys.push(text);
-  const name =
-    constraint !== undefined
-      ? identifierName(constraint)
-      : `${table.name}_${splitTopLevel(columns).map(identifierName).join("_")}_fkey`;
-  table.constraints.set(name.toLowerCase(), text);
+type Constraint = {
+  kind?: "primary" | "foreign";
+  name?: string | undefined;
+};
+
+// A constraint that names no column and no foreign key.
+const OTHER_CONSTRAINT: Constraint = {};
+
+// The table constraint that starts here, or null when a column does. The
+// cursor is left after the constraint's keywords.
+function tableConstraint(cursor: SqlCursor): Constraint | null {
+  let name: string | undefined;
+  const named = cursor.take("constraint");
+  if (named && !among(cursor.key, "primary unique foreign check exclude"))
+    name = cursor.name()?.name;
+  if (cursor.take("primary", "key")) return { kind: "primary", name };
+  if (cursor.take("foreign", "key")) return { kind: "foreign", name };
+  const next = cursor.peek(1)?.key;
+  if (
+    cursor.key === "unique" ||
+    (cursor.key === "check" && next === "(") ||
+    (cursor.key === "exclude" && among(next, "( using")) ||
+    mysqlIndex(cursor)
+  )
+    return OTHER_CONSTRAINT;
+  if (named || cursor.key === "like" || cursor.is("period", "for"))
+    unreadable(cursor.tokens);
+  return null;
 }
 
-function sqlColumn(table: Table, definition: string): void {
-  const head = definition.match(new RegExp(`^${SQL_NAME_PART}`))?.[0] ?? "";
-  const name = identifierName(head);
-  const rest = definition.slice(head.length);
-  const notNull = /\bnot null\b/i.test(rest) || /\bprimary key\b/i.test(rest);
-  table.columns.set(name, { name, nullable: !notNull, optional: false });
-  const reference = rest.match(
-    new RegExp(String.raw`\breferences ${SQL_NAME} ?\(([^)]*)\)(.*)$`, "is"),
-  );
-  if (reference) {
-    const constraint = rest.match(
-      new RegExp(String.raw`\bconstraint (${SQL_NAME_PART}) references\b`, "i"),
+// The ON DELETE action a foreign key's trailing clauses name.
+function onDelete(tokens: readonly SqlToken[]): string {
+  const action =
+    /\bon delete (cascade|restrict|set null|set default|no action)\b/i.exec(
+      sqlText(tokens),
     )?.[1];
-    addForeignKey(
-      table,
+  return action === undefined ? "" : ` on delete ${action.toLowerCase()}`;
+}
+
+class SqlReplay {
+  private tables = new Map<string, SqlTable>();
+  private temporary = new Set<string>();
+  private routines = new Set<string>();
+  private ddlRoutines = new Set<string>();
+  private searchPath = false;
+  /** Whether a CREATE TABLE was read. */
+  created = false;
+  /** Foreign keys of the table being created, added when it is complete. */
+  private later: (() => void)[] | null = null;
+  /** Set while applying the one statement of a DO block that skips duplicates. */
+  private tolerant = false;
+
+  // The replayed table a name means, "temporary" for a temporary table, or
+  // undefined.
+  private find(ref: SqlName): SqlTable | "temporary" | undefined {
+    const key = ref.identity.toLowerCase();
+    if (
+      this.temporary.has(key) &&
+      (ref.schema === undefined || ref.schema === "pg_temp")
+    )
+      return "temporary";
+    const table = this.tables.get(key);
+    if (table === undefined || ref.schema === undefined) return table;
+    if (table.schema !== undefined)
+      return namedSchema(table.schema) === namedSchema(ref.schema)
+        ? table
+        : undefined;
+    if (namedSchema(ref.schema) === "") return table;
+    if (this.searchPath)
+      refuse(
+        `cannot tell whether ${ref.schema}.${ref.name} is the table ${table.name}, which was created under a changed search_path`,
+      );
+    return undefined;
+  }
+
+  private table(ref: SqlName): SqlTable | undefined {
+    const found = this.find(ref);
+    return found === "temporary" ? undefined : found;
+  }
+
+  private column(table: SqlTable, name: string): SqlColumnState | undefined {
+    return table.columns.get(name.toLowerCase());
+  }
+
+  // A name the database tells apart from one that differs only in case would
+  // merge with it here.
+  private distinct(
+    existing: { identity: string; name: string } | undefined,
+    ref: SqlName,
+  ): void {
+    if (existing !== undefined && existing.identity !== ref.identity)
+      refuse(
+        `${existing.name} and ${ref.name} differ only in case, so Kibi cannot tell them apart`,
+      );
+  }
+
+  private addForeignKey(
+    table: SqlTable,
+    name: string | undefined,
+    columns: string[],
+    cursor: SqlCursor,
+  ): void {
+    if (this.later !== null) {
+      // It may point at a primary key of this table, declared later.
+      const here = new SqlCursor(cursor.tokens);
+      here.at = cursor.at;
+      this.later.push(() => this.addForeignKey(table, name, columns, here));
+      return;
+    }
+    const target = cursor.name();
+    if (target === null) unreadable(cursor.tokens);
+    let targetColumns: string[];
+    if (cursor.key === "(") targetColumns = nameList(cursor);
+    else {
+      // Without a column list the key points at the target's primary key.
+      const referenced = this.table(target);
+      if (referenced === undefined || referenced.primaryKey.length === 0)
+        refuse(
+          `a foreign key of ${table.name} references ${target.name} without naming columns, and Kibi read no primary key of it`,
+        );
+      targetColumns = referenced.primaryKey;
+    }
+    let constraint = constraintKey(
+      name ?? `${table.name}_${columns.join("_")}_fkey`,
+    );
+    const taken = () =>
+      table.foreignKeys.some((fk) => fk.constraint === constraint);
+    if (name !== undefined && taken()) {
+      if (this.tolerant) return;
+      refuse(`${table.name} already has a constraint ${name}`);
+    }
+    // PostgreSQL numbers the default names of further keys on the same columns.
+    const base = constraint;
+    for (let n = 1; taken(); n++) constraint = `${base}${n}`;
+    table.foreignKeys.push({
+      columns,
+      target,
+      targetColumns,
+      onDelete: onDelete(cursor.rest()),
       constraint,
+    });
+  }
+
+  private setPrimaryKey(table: SqlTable, columns: string[]): void {
+    table.primaryKey = columns;
+    for (const name of columns) {
+      const column = this.column(table, name);
+      if (column) column.nullable = false;
+    }
+  }
+
+  // One column definition, with its inline constraints read outside every
+  // parenthesis.
+  private addColumn(
+    table: SqlTable,
+    definition: readonly SqlToken[],
+    ifNotExists: boolean,
+  ): void {
+    const cursor = new SqlCursor(definition);
+    const ref = cursor.name();
+    if (ref === null || ref.schema !== undefined) unreadable(definition);
+    const existing = this.column(table, ref.name);
+    this.distinct(existing, ref);
+    if (existing !== undefined) {
+      if (ifNotExists || this.tolerant) return;
+      refuse(`${table.name} already has a column ${ref.name}`);
+    }
+    const typeAt = new SqlCursor(definition.slice(cursor.at));
+    const type = typeAt.name()?.identity.toLowerCase();
+    const column: SqlColumnState = {
+      name: ref.name,
+      identity: ref.identity,
+      type,
+      generated: false,
+      nullable: !SERIAL_TYPES.has(type as string),
+    };
+    table.columns.set(ref.name.toLowerCase(), column);
+    let constraint: string | undefined;
+    while (!cursor.done) {
+      if (cursor.group() !== null) continue;
+      if (cursor.take("constraint")) constraint = cursor.name()?.name;
+      else if (cursor.take("not", "null") || cursor.take("as", "identity"))
+        column.nullable = false;
+      else if (cursor.take("primary", "key"))
+        this.setPrimaryKey(table, [ref.name]);
+      else if (cursor.is("as", "(")) {
+        column.generated = true;
+        cursor.at++;
+      } else if (cursor.take("references"))
+        this.addForeignKey(table, constraint, [ref.name], cursor);
+      else cursor.at++;
+    }
+  }
+
+  private tableElement(table: SqlTable, element: SqlToken[]): void {
+    const cursor = new SqlCursor(element);
+    const constraint = tableConstraint(cursor);
+    if (constraint === null) this.addColumn(table, element, false);
+    else if (constraint.kind === "primary") this.applyPrimaryKey(table, cursor);
+    else if (constraint.kind === "foreign")
+      this.applyForeignKey(table, constraint.name, cursor);
+  }
+
+  private applyPrimaryKey(table: SqlTable, cursor: SqlCursor): void {
+    // MySQL may say USING BTREE first. PostgreSQL's USING INDEX names no
+    // columns, so it has no list to read.
+    while (!cursor.done && cursor.key !== "(") cursor.at++;
+    this.setPrimaryKey(table, nameList(cursor));
+  }
+
+  private applyForeignKey(
+    table: SqlTable,
+    name: string | undefined,
+    cursor: SqlCursor,
+  ): void {
+    // MySQL allows an index name before the column list.
+    cursor.name();
+    const columns = nameList(cursor);
+    if (!cursor.take("references")) unreadable(cursor.tokens);
+    this.addForeignKey(table, name, columns, cursor);
+  }
+
+  private createTable(
+    tokens: SqlToken[],
+    cursor: SqlCursor,
+    temporary: boolean,
+  ): void {
+    const ifNotExists = cursor.take("if", "not", "exists");
+    const ref = cursor.name();
+    if (ref === null) unreadableTable(tokens);
+    const { name, identity, schema } = ref;
+    const key = identity.toLowerCase();
+    if (temporary) {
+      this.temporary.add(key);
+      return;
+    }
+    const existing = this.tables.get(key);
+    this.distinct(existing, ref);
+    if (existing !== undefined) {
+      if (namedSchema(existing.schema) !== namedSchema(schema))
+        refuse(
+          `two schemas hold a table named ${name}, which Kibi cannot keep apart`,
+        );
+      if (ifNotExists || this.tolerant) return;
+      refuse(`${name} is created twice`);
+    }
+    const body = cursor.group();
+    // INHERITS, AS SELECT and LIKE take columns from elsewhere.
+    if (
+      body === null ||
+      cursor.rest().some((t) => among(t.key, "inherits as select like"))
+    )
+      unreadableTable(tokens);
+    const table: SqlTable = {
       name,
-      reference[1] as string,
-      reference[2] as string,
-      reference[3] as string,
+      identity,
+      schema,
+      columns: new Map(),
+      primaryKey: [],
+      foreignKeys: [],
+    };
+    this.tables.set(key, table);
+    this.created = true;
+    const later: (() => void)[] = [];
+    this.later = later;
+    for (const element of splitCommas(body)) this.tableElement(table, element);
+    this.later = null;
+    for (const add of later) add();
+  }
+
+  // Foreign keys that point at a table, with the table that holds each.
+  private inbound(target: SqlTable): [SqlTable, ForeignKey][] {
+    return [...this.tables.values()].flatMap((table) =>
+      table.foreignKeys
+        .filter((fk) => this.table(fk.target) === target)
+        .map((fk): [SqlTable, ForeignKey] => [table, fk]),
     );
   }
-}
 
-function setPrimaryKey(table: Table, columns: string): void {
-  for (const column of splitTopLevel(columns).map(identifierName)) {
-    const existing = table.columns.get(column);
-    if (existing) existing.nullable = false;
+  private removeForeignKeys(keys: readonly [SqlTable, ForeignKey][]): void {
+    for (const [table, key] of keys)
+      table.foreignKeys = table.foreignKeys.filter((fk) => fk !== key);
+  }
+
+  private dropTable(tokens: SqlToken[], cursor: SqlCursor): void {
+    cursor.take("if", "exists");
+    const cascade = lastKey(tokens) === "cascade";
+    const list = cursor.rest();
+    if (among(list.at(-1)?.key, "cascade restrict")) list.pop();
+    for (const part of splitCommas(list)) {
+      const at = new SqlCursor(part);
+      const ref = at.name();
+      if (ref === null || !at.done) unreadable(tokens);
+      const found = this.find(ref);
+      if (found === "temporary")
+        this.temporary.delete(ref.identity.toLowerCase());
+      else if (found !== undefined) {
+        if (cascade) this.removeForeignKeys(this.inbound(found));
+        this.tables.delete(found.identity.toLowerCase());
+      }
+    }
+  }
+
+  private renameTable(table: SqlTable, to: SqlName): void {
+    const key = to.identity.toLowerCase();
+    if (this.tables.has(key) && this.tables.get(key) !== table)
+      refuse(`${table.name} is renamed to ${to.name}, which exists`);
+    for (const [, fk] of this.inbound(table))
+      fk.target = { ...fk.target, name: to.name, identity: to.identity };
+    this.tables.delete(table.identity.toLowerCase());
+    table.name = to.name;
+    table.identity = to.identity;
+    this.tables.set(key, table);
+  }
+
+  private renameColumn(table: SqlTable, from: string, to: SqlName): void {
+    const rename = (names: string[]) =>
+      names.map((n) => (n.toLowerCase() === from.toLowerCase() ? to.name : n));
+    const column = this.column(table, from);
+    if (column) {
+      const taken = this.column(table, to.name);
+      if (taken && taken !== column)
+        refuse(`${table.name}.${from} is renamed to ${to.name}, which exists`);
+      table.columns.delete(from.toLowerCase());
+      column.name = to.name;
+      column.identity = to.identity;
+      table.columns.set(to.name.toLowerCase(), column);
+    }
+    for (const [, fk] of this.inbound(table))
+      fk.targetColumns = rename(fk.targetColumns);
+    for (const fk of table.foreignKeys) fk.columns = rename(fk.columns);
+    table.primaryKey = rename(table.primaryKey);
+  }
+
+  private dropColumn(table: SqlTable, name: string, cascade: boolean): void {
+    const holds = (names: string[]) =>
+      names.some((n) => n.toLowerCase() === name.toLowerCase());
+    if (cascade)
+      this.removeForeignKeys(
+        this.inbound(table).filter(([, fk]) => holds(fk.targetColumns)),
+      );
+    table.columns.delete(name.toLowerCase());
+    table.foreignKeys = table.foreignKeys.filter((fk) => !holds(fk.columns));
+    if (holds(table.primaryKey)) table.primaryKey = [];
+  }
+
+  // Returns why the action cannot be applied, or null.
+  private dropConstraint(
+    table: SqlTable,
+    name: string,
+    ifExists: boolean,
+    cascade: boolean,
+  ): string | null {
+    const key = constraintKey(name);
+    if (table.foreignKeys.some((fk) => fk.constraint === key)) {
+      table.foreignKeys = table.foreignKeys.filter(
+        (fk) => fk.constraint !== key,
+      );
+      return null;
+    }
+    // Dropping a primary or unique key CASCADE takes the keys that use it.
+    if (cascade && this.inbound(table).length > 0)
+      return `drops constraint ${key} CASCADE, and Kibi cannot tell which foreign keys go with it`;
+    // With IF EXISTS a constraint the replay never declared is not there.
+    // Without it the database had it, so a foreign key Kibi did not read
+    // would leave the schema unknown.
+    if (!ifExists && /(?:_fkey|_fk)$/i.test(key))
+      return `drops constraint ${key}, a foreign key Kibi did not read`;
+    return null;
+  }
+
+  private alterAction(table: SqlTable, action: SqlToken[]): string | null {
+    const unknown = "cannot read this ALTER TABLE form";
+    const cursor = new SqlCursor(action);
+    const end = () => {
+      const cascade = cursor.take("cascade");
+      if (!cascade) cursor.take("restrict");
+      return { cascade, done: cursor.done };
+    };
+    if (cursor.take("add")) {
+      const column = cursor.take("column");
+      const constraint = column ? null : tableConstraint(cursor);
+      if (constraint === null) {
+        const ifNotExists = cursor.take("if", "not", "exists");
+        this.addColumn(table, cursor.rest(), ifNotExists);
+      } else if (constraint.kind === "primary")
+        this.applyPrimaryKey(table, cursor);
+      else if (constraint.kind === "foreign")
+        this.applyForeignKey(table, constraint.name, cursor);
+      return null;
+    }
+    if (cursor.take("drop")) {
+      if (cursor.take("primary", "key")) {
+        table.primaryKey = [];
+        return null;
+      }
+      const foreign = cursor.take("foreign", "key");
+      if (foreign || cursor.take("constraint")) {
+        const ifExists = cursor.take("if", "exists");
+        const name = cursor.name()?.name;
+        const { cascade, done } = end();
+        if (name === undefined || !done) return unknown;
+        if (
+          foreign &&
+          !table.foreignKeys.some((fk) => fk.constraint === constraintKey(name))
+        )
+          return `drops foreign key ${name}, which Kibi did not read`;
+        return this.dropConstraint(table, name, ifExists, cascade);
+      }
+      // MySQL's DROP INDEX name, against a column named index.
+      if (
+        among(cursor.key, "index key") &&
+        cursor.peek(1) !== undefined &&
+        !among((cursor.peek(1) as SqlToken).key, "cascade restrict")
+      )
+        return null;
+      cursor.take("column");
+      cursor.take("if", "exists");
+      const name = cursor.name()?.name;
+      const { cascade, done } = end();
+      if (name === undefined || !done) return unknown;
+      this.dropColumn(table, name, cascade);
+      return null;
+    }
+    if (cursor.take("rename")) {
+      if (among(cursor.key, "index key")) return null;
+      const constraint = cursor.take("constraint");
+      if (!constraint) cursor.take("column");
+      const from = cursor.name()?.name;
+      const to = cursor.take("to") ? cursor.name() : null;
+      // Without a first name no TO is read either.
+      if (to === null || !cursor.done) return unknown;
+      if (!constraint) this.renameColumn(table, from as string, to);
+      else
+        for (const fk of table.foreignKeys)
+          if (fk.constraint === constraintKey(from as string))
+            fk.constraint = constraintKey(to.name);
+      return null;
+    }
+    if (cursor.take("set", "schema")) {
+      const schema = cursor.name();
+      if (schema === null) return unknown;
+      table.schema = schema.identity.toLowerCase();
+      return null;
+    }
+    const nullability = new SqlCursor(action);
+    if (nullability.take("alter")) {
+      nullability.take("column");
+      const name = nullability.name()?.name;
+      const set = nullability.take("set", "not", "null");
+      // Without a name neither SET nor DROP NOT NULL follows.
+      if (
+        (set || nullability.take("drop", "not", "null")) &&
+        nullability.done
+      ) {
+        const column = this.column(table, name as string);
+        if (column) column.nullable = !set;
+        return null;
+      }
+    }
+    return SCHEMA_NEUTRAL_ALTER.test(sqlText(action)) ? null : unknown;
+  }
+
+  private alterTable(tokens: SqlToken[], cursor: SqlCursor): void {
+    cursor.take("if", "exists");
+    cursor.take("only");
+    const ref = cursor.name();
+    if (ref === null) unreadable(tokens);
+    cursor.take("*");
+    const found = this.find(ref);
+    const rename = new SqlCursor(cursor.rest());
+    const to = rename.take("rename", "to") ? rename.name() : null;
+    if (found === "temporary") {
+      if (to) {
+        this.temporary.delete(ref.identity.toLowerCase());
+        this.temporary.add(to.identity.toLowerCase());
+      }
+      return;
+    }
+    const actions = splitCommas(cursor.rest());
+    // A statement-wide neutral form needs no table: RLS on a table another
+    // tool created changes nothing Kibi reads.
+    if (found === undefined) {
+      if (
+        actions.every(
+          (action) =>
+            /^(?:set schema|rename constraint)\b/i.test(sqlText(action)) ||
+            SCHEMA_NEUTRAL_ALTER.test(sqlText(action)),
+        )
+      )
+        return;
+      refuse(`ALTER TABLE ${ref.name} before Kibi read its CREATE TABLE`);
+    }
+    if (to && rename.done) {
+      this.renameTable(found, to);
+      return;
+    }
+    const name = found.name;
+    for (const action of actions) {
+      const problem = this.alterAction(found, action);
+      if (problem !== null)
+        refuse(
+          `ALTER TABLE ${name} ${problem} (${sqlText(tokens).slice(0, 80)}), so the schema after it is unknown`,
+        );
+    }
+  }
+
+  // Whether any replayed table may be in the schema.
+  private mayHold(schema: string): boolean {
+    return [...this.tables.values()].some((table) =>
+      table.schema === undefined
+        ? this.searchPath || namedSchema(schema) === ""
+        : namedSchema(table.schema) === namedSchema(schema),
+    );
+  }
+
+  private columns(): SqlColumnState[] {
+    return [...this.tables.values()].flatMap((table) => [
+      ...table.columns.values(),
+    ]);
+  }
+
+  // DROP ... CASCADE also drops the columns that depend on what is dropped.
+  private dropDependency(
+    kind: string,
+    cursor: SqlCursor,
+    tokens: SqlToken[],
+  ): void {
+    if (lastKey(tokens) !== "cascade") return;
+    cursor.take("if", "exists");
+    const columns = this.columns();
+    let lost: boolean;
+    if (among(kind, "type domain")) {
+      const types = splitCommas(cursor.rest()).map((part) =>
+        new SqlCursor(part).name()?.identity.toLowerCase(),
+      );
+      lost = columns.some((column) => types.includes(column.type));
+    } else if (among(kind, "function routine"))
+      lost = columns.some((column) => column.generated);
+    else lost = columns.length > 0;
+    if (lost)
+      refuse(
+        `DROP ${kind.toUpperCase()} ... CASCADE may drop columns Kibi read (${sqlText(tokens).slice(0, 80)})`,
+      );
+  }
+
+  // Whether the code holds table DDL, itself or through a routine that does.
+  private holdsDdl(code: string): boolean {
+    let tokens: SqlToken[];
+    try {
+      tokens = sqlStatements(code).flat();
+    } catch {
+      return TABLE_DDL_TEXT.test(code);
+    }
+    const dynamic = runsText(tokens);
+    return tokens.some((token, at) => {
+      if (token.kind === "dollar" || (dynamic && token.kind === "string"))
+        return this.holdsDdl(token.value);
+      if (this.calls(tokens, at)) return true;
+      if (!among(token.key, "create alter drop")) return false;
+      const object = new SqlCursor(tokens.slice(at + 1));
+      object.skip("or replace global local unlogged foreign virtual");
+      return among(object.key, "table schema domain");
+    });
+  }
+
+  private calls(tokens: readonly SqlToken[], at: number): boolean {
+    const token = tokens[at] as SqlToken;
+    const named = token.kind === "word" || token.kind === "quoted";
+    return (
+      named &&
+      this.ddlRoutines.has(token.value.toLowerCase()) &&
+      (tokens[at + 1]?.key === "(" || tokens[at - 1]?.key === "call")
+    );
+  }
+
+  private routine(tokens: SqlToken[], cursor: SqlCursor): void {
+    const name = cursor.name()?.name.toLowerCase();
+    if (name === undefined) unreadable(tokens);
+    this.routines.add(name);
+    const bodies = tokens.filter(
+      (token, at) =>
+        token.kind === "dollar" ||
+        (token.kind === "string" && (tokens[at - 1] as SqlToken).key === "as"),
+    );
+    const atomic = tokens.findIndex((token) => token.key === "atomic");
+    const holds =
+      bodies.some((body) => this.holdsDdl(body.value)) ||
+      // Stryker disable next-line ConditionalExpression,UnaryOperator: without ATOMIC the slice is the last token, which the bodies cover.
+      (atomic !== -1 && this.holdsDdl(sqlText(tokens.slice(atomic))));
+    if (holds) this.ddlRoutines.add(name);
+    else this.ddlRoutines.delete(name);
+  }
+
+  private doBlock(tokens: SqlToken[]): void {
+    const body = tokens.find((t) => t.kind === "dollar" || t.kind === "string");
+    if (body === undefined) unreadable(tokens);
+    const inner = sqlStatements(body.value);
+    const flat = inner.flat();
+    if (!this.holdsDdl(body.value)) {
+      // PERFORM and EXECUTE run code Kibi cannot see.
+      if (runsText(flat) || flat.some((t) => t.key === "perform"))
+        unreadable(tokens);
+      return;
+    }
+    // BEGIN statement; ... [EXCEPTION WHEN duplicate_... THEN null;] END
+    const statements = [...inner];
+    const last = statements.pop();
+    if (
+      statements.flat()[0]?.key !== "begin" ||
+      sqlText(last as SqlToken[]).toLowerCase() !== "end"
+    )
+      unreadable(tokens);
+    statements[0] = (statements[0] as SqlToken[]).slice(1);
+    const handler = statements.findIndex((s) => s[0]?.key === "exception");
+    let tolerant = false;
+    if (handler !== -1) {
+      const handlers = statements
+        .splice(handler)
+        .map((s) => sqlText(s))
+        .join(" ");
+      const skips =
+        /exception( when duplicate_(?:object|table|column)( or duplicate_(?:object|table|column))* then null)+$/i;
+      // A second statement would be rolled back with a duplicate first one.
+      if (!skips.test(handlers) || statements.length !== 1) unreadable(tokens);
+      tolerant = true;
+    }
+    for (const statement of statements) {
+      const cursor = new SqlCursor(statement);
+      if (
+        !among(cursor.key, "create alter drop") ||
+        !statement.some((t) => t.key === "table")
+      )
+        unreadable(tokens);
+      this.tolerant = tolerant;
+      this.apply(statement);
+      this.tolerant = false;
+    }
+  }
+
+  private selectInto(tokens: SqlToken[]): void {
+    let depth = 0;
+    for (const [at, token] of tokens.entries()) {
+      if (token.key === "(") depth++;
+      if (token.key === ")") depth--;
+      if (token.key !== "into" || depth !== 0) continue;
+      if (among((tokens[at - 1] as SqlToken).key, "insert merge")) continue;
+      const cursor = new SqlCursor(tokens.slice(at + 1));
+      const temporary = cursor.take("temp") || cursor.take("temporary");
+      cursor.take("table");
+      if (temporary) {
+        const ref = cursor.name();
+        if (ref === null) unreadable(tokens);
+        this.temporary.add(ref.identity.toLowerCase());
+      } else if (!among(cursor.key, "@ outfile dumpfile")) unreadable(tokens);
+    }
+  }
+
+  /** Apply one statement, or refuse. */
+  apply(tokens: SqlToken[]): void {
+    const cursor = new SqlCursor(tokens);
+    const verb = cursor.key as string;
+    cursor.at++;
+    if (
+      tokens.some((t) => t.value.toLowerCase() === "search_path") &&
+      among(verb, "set select alter")
+    )
+      this.searchPath = true;
+    let kind: string | undefined;
+    let temporary = false;
+    let replace = false;
+    if (among(verb, "create alter drop")) {
+      const modifiers =
+        "or replace global local temp temporary unlogged unique constraint recursive";
+      while (among(cursor.key, modifiers)) {
+        temporary ||= among(cursor.key, "temp temporary");
+        replace ||= cursor.key === "replace";
+        cursor.at++;
+      }
+      kind = cursor.key;
+      cursor.at++;
+    }
+    const routine = among(kind, "function procedure routine");
+    if (
+      !routine &&
+      !among(verb, "comment grant revoke") &&
+      tokens.some((_, at) => this.calls(tokens, at))
+    )
+      refuse(
+        `a routine that changes tables may run here (${sqlText(tokens).slice(0, 80)})`,
+      );
+    if (kind !== undefined) {
+      this.define(tokens, cursor, { verb, kind, temporary, replace });
+      return;
+    }
+    if (verb === "do") this.doBlock(tokens);
+    else if (verb === "select" || verb === "with" || verb === "values")
+      this.selectInto(tokens);
+    else if (verb === "rename") this.renameStatement(tokens, cursor);
+    else if (verb === "call") {
+      const name = cursor.name()?.name.toLowerCase();
+      if (!this.routines.has(name as string)) unreadable(tokens);
+    } else if (
+      !NEUTRAL_STATEMENTS.has(verb) ||
+      (verb === "explain" && hasKeys(tokens, "create")) ||
+      (verb === "prepare" && tokens[2]?.key === "from")
+    )
+      unreadable(tokens);
+  }
+
+  // MySQL's RENAME TABLE a TO b, c TO d.
+  private renameStatement(tokens: SqlToken[], cursor: SqlCursor): void {
+    if (!cursor.take("table")) unreadable(tokens);
+    for (const part of splitCommas(cursor.rest())) {
+      const at = new SqlCursor(part);
+      const from = at.name();
+      const to = at.take("to") ? at.name() : null;
+      const table = from ? this.table(from) : undefined;
+      if (table === undefined || to === null) unreadable(tokens);
+      this.renameTable(table, to);
+    }
+  }
+
+  private define(
+    tokens: SqlToken[],
+    cursor: SqlCursor,
+    {
+      verb,
+      kind,
+      temporary,
+      replace,
+    }: { verb: string; kind: string; temporary: boolean; replace: boolean },
+  ): void {
+    if (kind === "table") {
+      if (verb === "alter") this.alterTable(tokens, cursor);
+      else if (verb === "drop") this.dropTable(tokens, cursor);
+      else if (replace) unreadableTable(tokens);
+      else this.createTable(tokens, cursor, temporary);
+      return;
+    }
+    if (verb === "drop") {
+      if (kind === "schema") {
+        cursor.take("if", "exists");
+        for (const part of splitCommas(cursor.rest())) {
+          const name = new SqlCursor(part).name();
+          if (name === null || this.mayHold(name.identity.toLowerCase()))
+            unreadable(tokens);
+        }
+        return;
+      }
+      if (among(kind, "type domain extension collation function routine"))
+        this.dropDependency(kind, cursor, tokens);
+      if (among(kind, "function procedure routine")) {
+        cursor.take("if", "exists");
+        const name = cursor.name()?.name.toLowerCase();
+        this.ddlRoutines.delete(name as string);
+        return;
+      }
+    } else if (among(kind, "function procedure") && verb === "create") {
+      this.routine(tokens, cursor);
+      return;
+    } else if (kind === "schema") {
+      // CREATE SCHEMA may create tables inline; ALTER SCHEMA may move them.
+      const name = cursor.name();
+      if (
+        hasKeys(tokens, "table") ||
+        (verb === "alter" &&
+          (name === null || this.mayHold(name.identity.toLowerCase())))
+      )
+        unreadable(tokens);
+      return;
+    } else if (kind === "domain") {
+      const top = outside(tokens);
+      if (hasKeys(top, "not", "null") && !hasKeys(top, "drop", "not", "null"))
+        unreadable(tokens);
+      return;
+    } else if (kind === "type") {
+      const name = cursor.name();
+      const to = cursor.take("rename", "to") ? cursor.name() : null;
+      if (name && to)
+        for (const column of this.columns())
+          if (column.type === name.identity.toLowerCase())
+            column.type = to.identity.toLowerCase();
+      return;
+    }
+    if (kind === "foreign" ? cursor.key !== "data" : !NEUTRAL_OBJECTS.has(kind))
+      unreadable(tokens);
+  }
+
+  /** The tables the replay ends with. */
+  result(): Table[] {
+    return [...this.tables.values()].map((table) => {
+      const spelled = (of: SqlTable | undefined, name: string) =>
+        (of && this.column(of, name)?.name) ?? name;
+      return {
+        name: table.name,
+        columns: new Map(
+          [...table.columns.values()].map((column) => [
+            column.name,
+            { name: column.name, nullable: column.nullable, optional: false },
+          ]),
+        ),
+        foreignKeys: table.foreignKeys.map((fk) => {
+          const target = this.table(fk.target);
+          const from = fk.columns.map((c) => spelled(table, c)).join(",");
+          const to = fk.targetColumns.map((c) => spelled(target, c)).join(",");
+          return `${table.name}.${from}->${target?.name ?? fk.target.name}.${to}${fk.onDelete}`;
+        }),
+      };
+    });
   }
 }
+
+// Whether code runs SQL text it builds: EXECUTE, other than a trigger's
+// EXECUTE FUNCTION.
+function runsText(tokens: readonly SqlToken[]): boolean {
+  return tokens.some(
+    (token, at) =>
+      token.key === "execute" &&
+      !among(tokens[at + 1]?.key, "function procedure"),
+  );
+}
+
+// Objects that hold no table column, nullability or foreign key.
+const NEUTRAL_OBJECTS = new Set([
+  "access",
+  "aggregate",
+  "cast",
+  "collation",
+  "conversion",
+  "database",
+  "default",
+  "domain",
+  "event",
+  "extension",
+  "function",
+  "group",
+  "index",
+  "language",
+  "large",
+  "materialized",
+  "operator",
+  "policy",
+  "procedure",
+  "publication",
+  "role",
+  "routine",
+  "rule",
+  "sequence",
+  "server",
+  "statistics",
+  "subscription",
+  "system",
+  "tablespace",
+  "text",
+  "transform",
+  "trigger",
+  "type",
+  "user",
+  "view",
+]);
+
+// Statements that change no table, column, nullability or foreign key.
+const NEUTRAL_STATEMENTS = new Set([
+  "abort",
+  "analyze",
+  "attach",
+  "begin",
+  "checkpoint",
+  "close",
+  "cluster",
+  "comment",
+  "commit",
+  "copy",
+  "deallocate",
+  "declare",
+  "delete",
+  "detach",
+  "discard",
+  "end",
+  "execute",
+  "explain",
+  "fetch",
+  "grant",
+  "insert",
+  "listen",
+  "lock",
+  "merge",
+  "move",
+  "notify",
+  "pragma",
+  "prepare",
+  "reassign",
+  "refresh",
+  "reindex",
+  "release",
+  "replace",
+  "reset",
+  "revoke",
+  "rollback",
+  "savepoint",
+  "security",
+  "set",
+  "show",
+  "start",
+  "truncate",
+  "unlisten",
+  "unlock",
+  "update",
+  "use",
+  "vacuum",
+]);
 
 // ALTER TABLE actions that change neither the columns, their nullability nor
 // the foreign keys: row level security, triggers, ownership, storage,
 // defaults, column types, statistics and comments.
 const SCHEMA_NEUTRAL_ALTER =
-  /^(?:(?:enable|disable|force|no force) row level security|(?:enable|disable) (?:always |replica )?(?:trigger|rule)\b|replica identity\b|owner to\b|set (?:schema|tablespace|logged|unlogged|without (?:oids|cluster)|access method)\b|set ?\(|reset ?\(|cluster on\b|inherit\b|no inherit\b|validate constraint\b|rename constraint\b|alter constraint\b|alter (?:column )?\S+ (?:set default|drop default|(?:set data )?type|set statistics|set storage|set compression|add generated|set generated|drop identity|drop expression|reset ?\(|set ?\(|options ?\())/i;
-
-type ForeignKeySide = { table: string; columns: string[] };
-
-// Rewrites both ends of every foreign key in the replay, as PostgreSQL
-// keeps a foreign key pointing at a renamed table or column.
-function rewriteForeignKeys(
-  tables: ReadonlyMap<string, Table>,
-  rewrite: (side: ForeignKeySide) => ForeignKeySide,
-): void {
-  const side = (table: string, columns: string) => {
-    const out = rewrite({ table, columns: columns.split(",") });
-    return `${out.table}.${out.columns.join(",")}`;
-  };
-  const map = (fk: string) => {
-    // Every foreign key text is <table>.<columns>-><table>.<columns>[ on delete ...].
-    const [, from, fromColumns, to, toColumns, rest] = fk.match(
-      /^([^.]*)\.(.*?)->([^.]*)\.(\S*)(.*)$/s,
-    ) as unknown as [string, string, string, string, string, string];
-    return `${side(from, fromColumns)}->${side(to, toColumns)}${rest}`;
-  };
-  for (const table of tables.values()) {
-    table.foreignKeys = table.foreignKeys.map(map);
-    for (const [name, fk] of table.constraints)
-      table.constraints.set(name, map(fk));
-  }
-}
-
-function applyAlterAction(
-  tables: ReadonlyMap<string, Table>,
-  table: Table,
-  action: string,
-): string | null {
-  const add = action.match(/^add (?:column )?(?:if not exists )?(.*)/is);
-  if (add && !COLUMN_CONSTRAINT_START.test(add[1] as string)) {
-    sqlColumn(table, add[1] as string);
-    return null;
-  }
-  const dropColumn = action.match(
-    new RegExp(
-      String.raw`^drop (?:column )?(?:if exists )?(${SQL_NAME_PART})(?: (?:cascade|restrict))?$`,
-      "i",
-    ),
-  );
-  // "drop constraint <name>" has a name after the keyword, which the
-  // column pattern does not accept, so it never reads as a column.
-  if (dropColumn) {
-    const column = identifierName(dropColumn[1] as string);
-    table.columns.delete(column);
-    table.foreignKeys = table.foreignKeys.filter(
-      (fk) => !fk.startsWith(`${table.name}.${column}->`),
-    );
-    for (const [name, fk] of table.constraints)
-      if (fk.startsWith(`${table.name}.${column}->`))
-        table.constraints.delete(name);
-    return null;
-  }
-  const renameColumn = action.match(
-    new RegExp(
-      String.raw`^rename (?:column )?(${SQL_NAME_PART}) to (${SQL_NAME_PART})$`,
-      "i",
-    ),
-  );
-  // Likewise "rename constraint <a> to <b>".
-  if (renameColumn) {
-    const from = identifierName(renameColumn[1] as string);
-    const to = identifierName(renameColumn[2] as string);
-    const column = table.columns.get(from);
-    if (column) {
-      table.columns.delete(from);
-      column.name = to;
-      table.columns.set(to, column);
-    }
-    rewriteForeignKeys(tables, (side) =>
-      side.table === table.name
-        ? {
-            table: side.table,
-            columns: side.columns.map((name) => (name === from ? to : name)),
-          }
-        : side,
-    );
-    return null;
-  }
-  const nullability = action.match(
-    new RegExp(
-      String.raw`^alter (?:column )?(${SQL_NAME_PART}) (set|drop) not null$`,
-      "i",
-    ),
-  );
-  if (nullability) {
-    const column = table.columns.get(identifierName(nullability[1] as string));
-    if (column)
-      column.nullable = (nullability[2] as string).toLowerCase() === "drop";
-    return null;
-  }
-  const addFk = action.match(
-    new RegExp(
-      String.raw`^add (?:constraint (${SQL_NAME_PART}) )?foreign key ?\(([^)]*)\) ?references ${SQL_NAME} ?\(([^)]*)\)(.*)$`,
-      "is",
-    ),
-  );
-  if (addFk) {
-    addForeignKey(
-      table,
-      addFk[1],
-      addFk[2] as string,
-      addFk[3] as string,
-      addFk[4] as string,
-      addFk[5] as string,
-    );
-    return null;
-  }
-  const addPrimary = action.match(
-    new RegExp(
-      String.raw`^add (?:constraint ${SQL_NAME_PART} )?primary key ?\(([^)]*)\)`,
-      "i",
-    ),
-  );
-  if (addPrimary) {
-    setPrimaryKey(table, addPrimary[1] as string);
-    return null;
-  }
-  if (
-    new RegExp(
-      String.raw`^add (?:constraint ${SQL_NAME_PART} )?(?:unique|check|exclude)\b`,
-      "i",
-    ).test(action)
-  )
-    return null;
-  const dropConstraint = action.match(
-    new RegExp(
-      String.raw`^drop constraint (if exists )?(${SQL_NAME_PART})(?: (?:cascade|restrict))?$`,
-      "i",
-    ),
-  );
-  if (dropConstraint) {
-    const name = identifierName(dropConstraint[2] as string).toLowerCase();
-    const fk = table.constraints.get(name);
-    if (fk !== undefined) {
-      table.constraints.delete(name);
-      // A constraint is listed with its foreign key, and both change together.
-      table.foreignKeys.splice(table.foreignKeys.indexOf(fk), 1);
-      return null;
-    }
-    // With IF EXISTS a constraint the replay never declared is not there.
-    // Without it the database had it, so a foreign key Kibi did not read
-    // would leave the schema unknown.
-    if (dropConstraint[1] === undefined && /(?:_fkey|_fk)$/i.test(name))
-      return `drops constraint ${name}, a foreign key Kibi did not read`;
-    return null;
-  }
-  if (SCHEMA_NEUTRAL_ALTER.test(action)) return null;
-  return "cannot read this ALTER TABLE form";
-}
-
-function applySqlStatement(
-  tables: Map<string, Table>,
-  statement: string,
-  where: string,
-): string | null {
-  const normalized = statement.replace(/\s+/g, " ").trim();
-  const create = normalized.match(
-    new RegExp(
-      String.raw`^create (?:(?:global|local) )?(?:(?:temp(?:orary)?|unlogged) )?table (?:if not exists )?${SQL_NAME} ?\((.*)\)[^)]*$`,
-      "is",
-    ),
-  );
-  if (create) {
-    const name = identifierName(create[1] as string);
-    const table: Table = {
-      name,
-      columns: new Map(),
-      foreignKeys: [],
-      constraints: new Map(),
-    };
-    for (const part of splitTopLevel(create[2] as string)) {
-      if (COLUMN_CONSTRAINT_START.test(part)) {
-        const fk = part.match(
-          new RegExp(
-            String.raw`^(?:constraint (${SQL_NAME_PART}) )?foreign key ?\(([^)]*)\) ?references ${SQL_NAME} ?\(([^)]*)\)(.*)$`,
-            "is",
-          ),
-        );
-        if (fk)
-          addForeignKey(
-            table,
-            fk[1],
-            fk[2] as string,
-            fk[3] as string,
-            fk[4] as string,
-            fk[5] as string,
-          );
-        const primary = part.match(/primary key ?\(([^)]*)\)/i);
-        if (primary) setPrimaryKey(table, primary[1] as string);
-        continue;
-      }
-      sqlColumn(table, part);
-    }
-    tables.set(name, table);
-    return null;
-  }
-  if (
-    /^create (?:(?:global|local) )?(?:(?:temp(?:orary)?|unlogged) )?table\b/i.test(
-      normalized,
-    )
-  )
-    return `${where}: Kibi cannot read this CREATE TABLE form (${normalized.slice(0, 80)})`;
-  const drop = normalized.match(
-    /^drop table (?:if exists )?(.*?)(?: (?:cascade|restrict))?$/i,
-  );
-  if (drop) {
-    for (const name of splitTopLevel(drop[1] as string))
-      tables.delete(identifierName(name));
-    return null;
-  }
-  const alter = normalized.match(
-    new RegExp(
-      String.raw`^alter table (?:if exists )?(?:only )?${SQL_NAME} (.*)$`,
-      "i",
-    ),
-  );
-  if (!alter) return null;
-  const tableName = identifierName(alter[1] as string);
-  const action = alter[2] as string;
-  const rename = action.match(
-    new RegExp(String.raw`^rename to ${SQL_NAME}$`, "i"),
-  );
-  const table = tables.get(tableName);
-  // A statement-wide neutral form needs no table: RLS on a table another
-  // tool created changes nothing Kibi reads.
-  const actions = splitTopLevel(action);
-  if (!table) {
-    if (actions.every((part) => SCHEMA_NEUTRAL_ALTER.test(part))) return null;
-    return `${where}: ALTER TABLE ${tableName} before Kibi read its CREATE TABLE`;
-  }
-  if (rename) {
-    const renamedTo = identifierName(rename[1] as string);
-    rewriteForeignKeys(tables, (side) =>
-      side.table === tableName ? { ...side, table: renamedTo } : side,
-    );
-    tables.delete(tableName);
-    table.name = renamedTo;
-    tables.set(table.name, table);
-    return null;
-  }
-  for (const part of actions) {
-    const problem = applyAlterAction(tables, table, part);
-    if (problem !== null)
-      return `${where}: ALTER TABLE ${tableName} ${problem} (${normalized.slice(0, 80)}), so the schema after it is unknown`;
-  }
-  return null;
-}
+  /^(?:(?:enable|disable|force|no force) row level security|(?:enable|disable) (?:always |replica )?(?:trigger|rule)\b|replica identity\b|owner to\b|set (?:tablespace|logged|unlogged|without (?:oids|cluster)|access method)\b|set ?\(|reset ?\(|cluster on\b|inherit\b|no inherit\b|validate constraint\b|alter constraint\b|alter (?:column )?(?:"[^"]*"|\S+) (?:set default|drop default|(?:set data )?type|set statistics|set storage|set compression|add generated|set generated|drop identity|drop expression|reset ?\(|set ?\(|options ?\())/i;
 
 function readSqlSchema(
   workspaceRoot: string,
@@ -1424,27 +2352,23 @@ function readSqlSchema(
   const files = matchWorkspaceFiles(workspaceRoot, globList(spec.files));
   if (files.length === 0)
     return `${globList(spec.files).join(", ")} matches no file`;
-  const tables = new Map<string, Table>();
-  let created = false;
+  const replay = new SqlReplay();
   for (const file of files) {
     // Every matched file is a regular file inside the workspace.
     const text = readText(workspaceRoot, file) as string;
-    const statements = sqlStatements(
-      text.replace(/-->\s*statement-breakpoint/g, ";"),
-    );
-    for (const statement of statements) {
-      if (/^\s*create\s+(?:\S+\s+){0,2}table\b/i.test(statement))
-        created = true;
-      const problem = applySqlStatement(tables, statement, file);
-      if (problem !== null) return problem;
+    try {
+      for (const statement of sqlStatements(text)) replay.apply(statement);
+    } catch (error) {
+      // A refusal, or a statement the replay could not finish reading.
+      return `${file}: ${(error as Error).message}`;
     }
   }
   // A replay that read no table proves nothing about the schema: a
   // mistyped pattern or a folder of TypeScript migrations would otherwise
   // pass every subset_of and excludes fact.
-  if (!created)
+  if (!replay.created)
     return `${globList(spec.files).join(", ")} holds no CREATE TABLE statement Kibi can read (${files.length} file${files.length === 1 ? "" : "s"})`;
-  return [...tables.values()];
+  return replay.result();
 }
 
 const PRISMA_SCALARS = new Set([
@@ -1489,7 +2413,6 @@ function readPrismaSchema(
       name,
       columns: new Map(),
       foreignKeys: [],
-      constraints: new Map(),
     };
     const fieldNames = new Map<string, string>();
     for (const line of body.split("\n")) {

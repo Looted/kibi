@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-source-proof-reader-vocabulary",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "readSource",
+  "verdict": "keeps",
+  "note": "The edit changes how the sql format of the schema reader parses migrations; SOURCE_READERS still lists exactly json, yaml, glob, openapi, references, schema, routes, validator and prolog, and readSource dispatches the same nine.",
+  "statementHash": "sha256:6dcc0fca6b833f9320e955fe04a8a4b8a19c304fdae7a02dcbcc2e0dea28bc2e",
+  "codeHash": "sha256:978cb8a1268bdb1f581b557bf345a9b094b692cf0174987967aaa223981fce5c",
+  "startLine": 2598,
+  "endLine": 2674,
+  "recordedAt": "2026-12-25T01:59:55.281Z"
+}
