@@ -1708,9 +1708,11 @@ function dynamicOmissions(
         node.namedChild(0)?.text === "context" &&
         isAmongDeclarations(node)
       ) {
+        // The range takes in whatever the call was read together with. The
+        // code says nothing of a parse failure: the gap stays where it is.
         add(
-          node,
-          "TREESITTER_DECLARATION_PARSE_ERROR",
+          outermostExpression(node),
+          "TREESITTER_CONTEXT_RECEIVERS_UNREAD",
           "A context receiver list is read as a call, so the declaration it precedes may be missing.",
           "context-receivers-unread",
         );
@@ -1760,16 +1762,23 @@ function dynamicOmissions(
   return omissions;
 }
 
+/** The expression a node is part of, as far out as expressions go. */
+function outermostExpression(node: Node): Node {
+  let outer = node;
+  while (
+    outer.parent !== null &&
+    ["assignment", "call_expression", "infix_expression"].includes(
+      outer.parent.type,
+    )
+  )
+    outer = outer.parent;
+  return outer;
+}
+
 /** Whether a Kotlin expression stands where a declaration would. */
 function isAmongDeclarations(node: Node): boolean {
-  let parent = node.parent;
-  while (
-    parent !== null &&
-    ["assignment", "call_expression", "infix_expression"].includes(parent.type)
-  )
-    parent = parent.parent;
   return ["source_file", "class_body", "enum_class_body"].includes(
-    parent?.type ?? "",
+    outermostExpression(node).parent?.type ?? "",
   );
 }
 

@@ -147,4 +147,26 @@ describe("kibi check --staged on Kotlin, Swift, Dart and Scala files", () => {
         `[BLOCKS COMMIT] ${added.split(" ")[1]?.replace("()", "")}`,
       );
   }, 90000);
+
+  test("asks for review of Kotlin context receivers only where they are changed", () => {
+    installPacks();
+    const file = path.join(root, "Receivers.kt");
+    const source = (receiver: string, note: string) =>
+      `context(${receiver})\nfun log() {}\n\n// ${note}\nfun hop() {}\n`;
+    fs.writeFileSync(file, source("Logger", "first"));
+    git("add -A");
+    git('commit -m "receivers"');
+    fs.writeFileSync(file, source("Logger", "second"));
+    git("add Receivers.kt");
+    const away = stagedCheck();
+    expect(away.status).toBe(0);
+    expect(away.output).not.toContain("fall outside every declaration");
+    fs.writeFileSync(file, source("Tracer", "first"));
+    git("add Receivers.kt");
+    const touched = stagedCheck();
+    expect(touched.status).toBe(0);
+    expect(touched.output).toContain(
+      "staged line(s) 1 of Receivers.kt fall outside every declaration",
+    );
+  }, 90000);
 });

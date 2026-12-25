@@ -261,6 +261,46 @@ function swiftSignature(node: Node): string {
   return `(${parameters.join(",")})`;
 }
 
+/** `extension Type`, with its conformances and `where` clause. */
+function swiftExtensionHeader(node: Node): string {
+  const conformances = childrenOfType(node, "inheritance_specifier").map(
+    (item) => normalizeTypeText(item.text),
+  );
+  const type = node.childForFieldName("name")?.text ?? "";
+  const list = conformances.length === 0 ? "" : `:${conformances.join(",")}`;
+  return `extension ${normalizeTypeText(type)}${list}${swiftConstraint(node)}`;
+}
+
+const swiftOrdinals = new WeakMap<object, ReadonlyMap<number, number>>();
+
+/**
+ * Where an extension stands among those of the file with the same header: a
+ * file may well hold several `extension Array` blocks.
+ */
+function swiftExtensionOrdinal(node: Node): number {
+  let ordinals = swiftOrdinals.get(node.tree);
+  if (ordinals === undefined) {
+    const root = ancestorsOf(node)[0] as Node;
+    const seen = new Map<string, number>();
+    ordinals = new Map(
+      root
+        .descendantsOfType("class_declaration")
+        .filter(
+          (item) =>
+            item?.childForFieldName("declaration_kind")?.type === "extension",
+        )
+        .map((item) => {
+          const header = swiftExtensionHeader(item as Node);
+          const ordinal = (seen.get(header) ?? 0) + 1;
+          seen.set(header, ordinal);
+          return [(item as Node).id, ordinal];
+        }),
+    );
+    swiftOrdinals.set(node.tree, ordinals);
+  }
+  return ordinals.get(node.id) ?? 1;
+}
+
 /** The `let` or `var` whose pattern binds `name`, as `c` in `let (a, (b, c))`. */
 function swiftPatternOwner(name: Node): Node | undefined {
   let parent = name.parent;
@@ -303,18 +343,14 @@ const readSwiftMember: Reader = (node, nameNode) => {
       const name = segments.at(-1) ?? "";
       if (declarationKind === "extension") {
         // An extension declares no new type: its locator must not collide with
-        // the type it extends, and its conformances tell extensions apart.
-        const conformances = childrenOfType(node, "inheritance_specifier").map(
-          (item) => normalizeTypeText(item.text),
-        );
-        const suffix = `${
-          conformances.length === 0 ? "" : `:${conformances.join(",")}`
-        }${swiftConstraint(node)}`;
+        // the type it extends, and its header tells extensions apart.
+        const header = swiftExtensionHeader(node);
+        const ordinal = swiftExtensionOrdinal(node);
         return {
           name,
           kind: "class",
           scopes,
-          locatorName: `extension ${normalizeTypeText(nameNode.text)}${suffix}`,
+          locatorName: ordinal === 1 ? header : `${header}#${ordinal}`,
         };
       }
       return {

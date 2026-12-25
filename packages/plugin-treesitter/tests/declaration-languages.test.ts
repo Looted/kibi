@@ -709,17 +709,43 @@ describe("Swift declarations in unusual places", () => {
     );
   });
 
-  it("keeps identical extension headers apart by their source position", async () => {
+  it("numbers identical extension headers, wherever their lines stand", async () => {
+    const blocks = [
+      "extension A {\n  func f() {}\n}",
+      "extension A {\n  func g() {}\n}",
+      "extension A: P {}",
+      "extension A where T == Int {}",
+      "extension A {}",
+    ];
+    const names = [
+      "class extension A",
+      "method A.f()",
+      "class extension A#2",
+      "method A.g()",
+      "class extension A:P",
+      "class extension A where T == Int",
+      "class extension A#3",
+    ];
+    const source = `${blocks.join("\n")}\n`;
+    const moved = `// note\nstruct B {}\n\n${blocks.join("\n\n// note\n\n")}\n`;
+    for (const content of [source, moved]) {
+      const result = await analyze("a.swift", content);
+      assert.equal(result.status, "ok");
+      assert.deepEqual(
+        declared(result).filter((item) => item !== "class B"),
+        names,
+      );
+    }
+  });
+
+  it("numbers extensions across conditional compilation branches", async () => {
     const result = await analyze(
       "a.swift",
-      "extension A {\n  func f() {}\n}\nextension A {\n  func g() {}\n}\n",
+      "#if os(macOS)\nextension A {}\n#else\nextension A {}\n#endif\n",
     );
-    assert.equal(result.status, "partial");
     assert.deepEqual(declared(result), [
-      "class extension A@1:10",
-      "method A.f()",
-      "class extension A@4:10",
-      "method A.g()",
+      "class extension A",
+      "class extension A#2",
     ]);
   });
 
