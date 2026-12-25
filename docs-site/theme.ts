@@ -105,6 +105,7 @@ const HARNESSES: ReadonlyArray<{ id: string; name: string }> = [
   { id: "claude-code", name: "Claude Code" },
   { id: "codex", name: "Codex" },
   { id: "cursor", name: "Cursor" },
+  { id: "openclaw", name: "OpenClaw" },
   { id: "opencode", name: "OpenCode" },
   { id: "vibe", name: "Mistral Vibe" },
   { id: "zcode", name: "ZCode" },

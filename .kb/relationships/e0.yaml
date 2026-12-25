@@ -657,3 +657,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ac6f1c21cf10
+  - type: verified_by
+    from: REQ-end-turn-openclaw-plugin-give-one
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:45:17.600Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b74b930f1ef
+  - type: constrains
+    from: REQ-end-turn-openclaw-plugin-give-one
+    to: FACT-SUBJECT-openclaw-stop-reminder
+    created_at: 2026-12-25T01:56:27.017Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4565041dec7b
+  - type: requires_property
+    from: REQ-end-turn-openclaw-plugin-give-one
+    to: FACT-openclaw-one-reminder-for-all-projects
+    created_at: 2026-12-25T01:56:27.044Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cf5c8124316
+  - type: specified_by
+    from: REQ-end-turn-openclaw-plugin-give-one
+    to: SCEN-openclaw-one-reminder-for-all-projects
+    created_at: 2026-12-25T01:56:27.069Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e184b9895247
+  - type: verified_by
+    from: SCEN-NEG-openclaw-routes-to-session-project
+    to: TEST-openclaw-plugin-project-routing
+    created_at: 2026-12-25T01:57:05.896Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2052068ecf7
+  - type: assumes
+    from: SCEN-NEG-openclaw-routes-to-session-project
+    to: FACT-NEG-openclaw-routes-to-session-project
+    created_at: 2026-12-25T01:57:05.946Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6af7c0555ea8
+  - type: specified_by
+    from: REQ-end-turn-openclaw-plugin-give-one
+    to: SCEN-NEG-openclaw-one-reminder-for-all-projects
+    created_at: 2026-12-25T01:58:10.772Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2026bb82d4f2
