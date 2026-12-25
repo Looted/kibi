@@ -90,6 +90,8 @@ describe("opencode packed utility helpers", () => {
       codex: "/tmp/kibi/codex.tgz",
       cursor: "C:\\kibi\\cursor.tgz",
       openclaw: "/tmp/kibi/openclaw.tgz",
+      pi: "C:\\kibi\\pi.tgz",
+      dsh: "/tmp/kibi/dsh.tgz",
       "plugin-sdk": "/tmp/kibi/plugin-sdk.tgz",
       "plugin-builtin": "/tmp/kibi/plugin-builtin.tgz",
       "plugin-jev": "/tmp/kibi/plugin-jev.tgz",
@@ -112,6 +114,7 @@ describe("opencode packed utility helpers", () => {
       "@getkibi/opencode": `file:${tarballs.opencode}`,
       "@getkibi/codex": `file:${tarballs.codex}`,
       "@getkibi/cursor": `file:${tarballs.cursor}`,
+      "@getkibi/pi": `file:${tarballs.pi}`,
       "@getkibi/plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
       "@getkibi/plugin-builtin": `file:${tarballs["plugin-builtin"]}`,
       "@getkibi/plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
@@ -160,6 +163,7 @@ describe("opencode packed utility helpers", () => {
         "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
         "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
         "@getkibi/openclaw": `file:${tarballs.openclaw}`,
+        "@getkibi/dsh": `file:${tarballs.dsh}`,
         ...Object.fromEntries(
           languagePackDirs.map((pack) => [
             `@getkibi/${pack}`,
@@ -169,7 +173,7 @@ describe("opencode packed utility helpers", () => {
       });
       assert.equal(
         Object.keys(completePackageJson.dependencies).length,
-        18 + languagePackDirs.length,
+        20 + languagePackDirs.length,
       );
     } finally {
       rmSync(prefix, { recursive: true, force: true });

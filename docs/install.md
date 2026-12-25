@@ -104,7 +104,7 @@ You should see output like `SWI-Prolog version 10.x.x`.
 
 ### Recommended: Agent-led setup
 
-Kibi is operated by your coding agent, so the recommended install is a prompt. Paste this into Claude Code, Cursor, Codex, OpenCode, or any coding agent that can run commands in your repository:
+Kibi is operated by your coding agent, so the recommended install is a prompt. Paste this into Claude Code, Cursor, Codex, DeepSeek Harness, OpenCode, Pi, or any coding agent that can run commands in your repository:
 
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
@@ -481,10 +481,11 @@ Set `autoUpdate: false` in `.opencode/kibi.json` or
 
 A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
 the plugin array of the OpenCode config files and OpenCode's plugin cache, the
-Codex plugin directory (`~/.codex/plugins`, or `$CODEX_HOME/plugins`) and the
-Cursor plugin directory (`~/.cursor/plugins`). It warns ("Host plugins") when a
+Codex plugin directory (`~/.codex/plugins`, or `$CODEX_HOME/plugins`), the
+Cursor plugin directory (`~/.cursor/plugins`) and Pi's package directories
+(`~/.pi/agent/npm`, or `$PI_CODING_AGENT_DIR/npm`, and the project's `.pi/npm`). It warns ("Host plugins") when a
 plugin's version differs from the one the installed Kibi release lists for
-`@getkibi/opencode`, `@getkibi/codex` or `@getkibi/cursor`, with the entry to
+`@getkibi/opencode`, `@getkibi/codex`, `@getkibi/cursor`, `@getkibi/pi` or `@getkibi/dsh`, with the entry to
 change or the step to run. The release lists no version for the Claude Code,
 ZCode, Antigravity, Vibe and OpenClaw plugins, so the check names them as not
 version-checked rather than reporting them as matching.
@@ -958,6 +959,40 @@ child processes print to stderr, which they otherwise keep silent.
 See `packages/vibe/README.md` for the full contract and the executable tests
 (`packages/vibe/tests/`).
 
+### Optional: portable Agent Plugin
+
+For clients that implement the [Agent Plugins](https://agent-plugins.org) standard and have no Kibi plugin of their own, such as GitHub Copilot and Kiro. The build at `packages/cursor/agent-plugin/` (also shipped in `@getkibi/cursor` as `agent-plugin/`) targets Agent Plugins 1.1.0 and holds `plugin.json`, the Kibi skills, `mcp.json` and `hooks.json` with its bundled handler. The handler is self-contained and runs with `node`, so `node` must be on the client's `PATH`. The project still needs `@getkibi/cli`, `@getkibi/mcp` and `@getkibi/core` installed, and `kibi init` run.
+
+A client that runs the standard's hooks gets:
+
+| Hook event | What Kibi adds |
+| --- | --- |
+| `SessionStart` | The session brief. |
+| `UserPromptSubmit` | The rule note, for a prompt that states a rule or decision. |
+| `PostToolUse` | The requirements behind the lines read or the file edited, the notice about an edit of firm code, and warnings about `.kb` edits and a changed Kibi level. |
+| `Stop` | One continuation when a stated decision was not recorded or edited source files were not checked. |
+
+The hooks act only in a workspace with a `.kb/` folder and never block or approve a tool call; `kibi check --staged` at commit stays the gate. Agent Plugins gives a hook no way to add context before a tool runs without also approving the call, so notes about an edit arrive after it. Reads, edits and shell commands are recognised from the tool profile the client sends; a client that sends none for a call gets no context for it, and searches have no profile.
+
+Install from the real directory, `packages/cursor/agent-plugin`. The repository's `plugins/kibi-agent-plugin` is a symlink to it for the marketplace, and some clients refuse to copy a symlinked folder.
+
+**GitHub Copilot CLI** installs from a repository subdirectory:
+
+```bash
+copilot plugin install Looted/kibi:packages/cursor/agent-plugin
+```
+
+**Kiro IDE**: open the Powers panel, choose **Add Custom Power**, then **Import power from a repository URL**, and enter `https://github.com/Looted/kibi/tree/develop/packages/cursor/agent-plugin`. **Kiro CLI** installs from a local directory and runs plugin hooks from version 3.9.0:
+
+```bash
+git clone https://github.com/Looted/kibi
+kiro-cli powers install ./kibi/packages/cursor/agent-plugin
+```
+
+The standard starts a plugin's MCP server in the plugin's own folder, so `mcp.json` runs a bundled launcher (`node ${PLUGIN_ROOT}/bin/mcp-launcher.mjs`) that finds the project and starts its installed `@getkibi/mcp`; it never downloads a package. `KIBI_WORKSPACE` (or `KIBI_PROJECT_ROOT`, `KIBI_ROOT`) names the project when set. Else a working directory outside the plugin is used as it is, for a client that starts the server in the project. Only when started in the plugin's folder does it read the project folder the client names in its environment (GitHub Copilot CLI does), or the shell's `PWD` when none is named. It takes one only when every such variable leads to the same Kibi project; otherwise it asks the client for its MCP roots, without looking for a project around the plugin's folder. A working directory without Kibi also leads to the MCP roots. When none of these names a project, a globally installed `kibi-mcp` serves the tools and each call names its `workspaceRoot`; without one there are no `kb_*` tools.
+
+If the `kb_*` tools are missing or answer for the wrong project, set `KIBI_WORKSPACE` to the project's folder before starting the client. Adding another `kibi` server to the project's MCP configuration does not help in GitHub Copilot CLI: the plugin's `kibi` server takes precedence over a project or user server of the same name. The CLI's JSON routes work in every client.
+
 ### Optional: Claude Code plugin
 
 `kibi-claude` is an optional Claude Code adapter. It builds on `@getkibi/core`,
@@ -998,6 +1033,70 @@ plugin only when the repository enables it: commit `extraKnownMarketplaces`
 for `Looted/kibi` and `"enabledPlugins": {"kibi-claude@kibi": true}` to the
 repository's `.claude/settings.json` (the exact snippet is in
 `packages/claude/README.md`).
+
+### Optional: Factory Droid plugin
+
+Factory Droid installs Claude Code plugins, so `kibi-claude` is its Kibi plugin:
+
+```bash
+droid plugin marketplace add https://github.com/Looted/kibi
+```
+
+```bash
+droid plugin install kibi-claude@kibi
+```
+
+It brings the workspace-gated MCP server, the bundled skills (`kibi-usage` and
+the rest) and the same hooks as in Claude Code. Three things differ, because
+Droid does:
+
+- Droid does not give the model what a hook says before a tool call, so the
+  requirement snippets and the firm-requirement warning arrive right after the
+  read, search, shell command or edit. The commit gate still blocks.
+- Droid does not give the model a Stop hook's added context, so the stop
+  reminder is a `block` decision that continues the turn once.
+- Droid reports that it skips the plugin's `MessageDisplay` hook, which only
+  redraws signoff views. Run `kibi signoff` to see one.
+
+The hooks apply these to any host whose tool calls carry no `tool_use_id`.
+Without the plugin, register the server with
+`droid mcp add kibi "npx --no-install kibi-mcp"`.
+
+### Optional: Kilo Code plugin
+
+Kilo Code CLI loads `@getkibi/opencode`, the OpenCode plugin. Install it in the
+project and load it from `.kilo/plugin/`; Kilo does not read `.opencode/plugins/`
+or `.opencode/plugin/`:
+
+```bash
+npm install --save-dev @getkibi/opencode
+```
+
+```js
+// .kilo/plugin/kibi.js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+Add the MCP server to `kilo.json`:
+
+```json
+{
+  "mcp": {
+    "kibi": {
+      "type": "local",
+      "enabled": true,
+      "command": ["npx", "--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
+
+A `"plugin": ["@getkibi/opencode"]` entry in `kilo.json` also loads the plugin
+and its hooks. Kilo then installs it outside the project and refuses skill files
+there (`blocked file reference outside project config scope`), so the bundled
+skills do not show in Kilo's skill list; `kb_skills` still loads them. For such
+an entry the plugin says when a newer version is published and leaves Kilo's
+package cache to you.
 
 ### Optional: Antigravity plugin
 
@@ -1040,6 +1139,46 @@ Remove-Item -Recurse -Force $tmp
 To update, reinstall: the Antigravity CLI has no update command for a plugin installed from GitHub. Check the installed version with `agy plugin list`, then run `agy plugin uninstall kibi` and the `agy plugin install` command above, and restart Antigravity sessions.
 
 To share the plugin across a repository via VCS, register it in `.agents/plugins.json`. See `packages/antigravity/README.md` for details.
+
+### Optional: Pi plugin
+
+`@getkibi/pi` is an optional package for the [Pi coding agent](https://github.com/earendil-works/pi). It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` installed in the project and does not replace them.
+
+```bash
+pi install npm:@getkibi/pi
+```
+
+Add `-l` to declare it in the project's `.pi/settings.json` instead of your personal settings; Pi loads project packages once the project is trusted. It contributes:
+
+- the project-local `kibi-mcp` server, registered with Pi's MCP client in a trusted project, with its tools named `mcp__kibi__kb_*` (without it, the agent is told to use the CLI);
+- the bundled Kibi skills;
+- advisory hooks that add the session brief, note a stated rule, show the linked requirements with each read, search, edit or shell command, warn about edits of firm code, level or evidence changes and direct `.kb/` writes, and remind once before the run ends.
+
+No tool call is blocked or held: Pi delivers each note with the call's result, so the agent reads it after the call has run. The package stays silent in directories without `.kb/`. To connect Pi without it, add the server to `.pi/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "kibi": {
+      "command": "npx",
+      "args": ["--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
+
+### Optional: DeepSeek Harness plugin
+
+`@getkibi/dsh` is an optional plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh). dsh is a developer preview and its plugin interface still changes between releases; the plugin supports dsh `>=0.3.0-rc.4 <0.5.0`.
+
+Install `@getkibi/core`, `@getkibi/cli` and `@getkibi/mcp` in the project, then add the plugin to each dsh profile you use:
+
+```bash
+dsh plugin --profile headless add @getkibi/dsh
+dsh plugin --profile web add @getkibi/dsh
+```
+
+For an agent working in a Kibi repository it adds the session brief, the project-local MCP server (`mcp__kibi__kb_*`), the bundled skills, a note when a prompt states a rule, requirement context around reads, searches, edits and shell commands, and one reminder before a turn ends. It only warns. dsh takes no added context before a tool call, so an edit's notes arrive with its result. `kibi doctor` compares the version installed in each profile under `$DSH_HOME` (`~/.dsh`) with the release.
 
 ### Optional: languages beyond TypeScript and JavaScript
 

@@ -6,11 +6,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  AGENT_HOOKS_SCHEMA,
+  AGENT_HOOK_EVENTS,
   AGENT_MCP_SCHEMA,
   AGENT_PLUGIN_SCHEMA,
   EXPECTED_SKILL_IDS,
   agentPluginRoot,
   assertCanonicalSourceComplete,
+  buildAgentPluginHookBundle,
   buildAgentPluginUnlocked,
   buildPluginManifest,
   formatAgentJson,
@@ -69,7 +72,12 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
   test("committed artifact exists with the expected layout", () => {
     expect(existsSync(path.join(artifactRoot, "plugin.json"))).toBe(true);
     expect(existsSync(path.join(artifactRoot, "mcp.json"))).toBe(true);
-    expect(existsSync(path.join(artifactRoot, "bin"))).toBe(false);
+    expect(existsSync(path.join(artifactRoot, "hooks.json"))).toBe(true);
+    expect(readdirSync(path.join(artifactRoot, "bin")).sort()).toEqual([
+      "hook-runner.mjs",
+      "kibi-mcp-launcher.cjs",
+      "mcp-launcher.mjs",
+    ]);
     expect(statSync(path.join(artifactRoot, "skills")).isDirectory()).toBe(
       true,
     );
@@ -89,7 +97,17 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
     }
   });
 
-  test("plugin.json conforms to the Agent Plugins 1.0.0 plugin schema", () => {
+  test("the artifact holds no symbolic links", () => {
+    // Some clients refuse to copy a plugin folder that contains one.
+    const root = path.join(packageRoot, "agent-plugin");
+    const links = (fs.readdirSync(root, { recursive: true }) as string[])
+      .map((entry) => path.join(root, entry))
+      .filter((entry) => fs.lstatSync(entry).isSymbolicLink());
+    expect(links).toEqual([]);
+    expect(fs.lstatSync(root).isSymbolicLink()).toBe(false);
+  });
+
+  test("plugin.json conforms to the Agent Plugins 1.1.0 plugin schema", () => {
     const raw = readFileSync(path.join(artifactRoot, "plugin.json"), "utf8");
     const manifest = JSON.parse(raw) as Record<string, unknown>;
 
@@ -108,7 +126,7 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
     expect(typeof author?.name).toBe("string");
   });
 
-  test("mcp.json conforms to the Agent Plugins 1.0.0 MCP schema", () => {
+  test("mcp.json conforms to the Agent Plugins 1.1.0 MCP schema", () => {
     const raw = readFileSync(path.join(artifactRoot, "mcp.json"), "utf8");
     const mcp = JSON.parse(raw) as {
       $schema?: unknown;
@@ -128,8 +146,62 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
     const server = mcp.mcpServers?.kibi;
     expect(server).toBeTruthy();
     expect(server?.type).toBe("stdio");
-    expect(server?.command).toBe("npx");
-    expect(server?.args).toEqual(["--no-install", "kibi-mcp"]);
+    // The bundled launcher, never `npx`: the client starts it in the plugin's
+    // own folder, where npx finds no project package and asks the registry.
+    expect(server?.command).toBe("node");
+    expect(server?.args).toEqual(["${PLUGIN_ROOT}/bin/mcp-launcher.mjs"]);
+  });
+
+  test("hooks.json conforms to the Agent Plugins 1.1.0 hooks schema", () => {
+    const hooks = JSON.parse(
+      readFileSync(path.join(artifactRoot, "hooks.json"), "utf8"),
+    ) as { $schema: string; hooks: Record<string, unknown[]> };
+
+    expect(Object.keys(hooks).sort()).toEqual(["$schema", "hooks"]);
+    expect(hooks.$schema).toBe(AGENT_HOOKS_SCHEMA);
+    expect(hooks.$schema).toBe(
+      "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+    );
+    expect(Object.keys(hooks.hooks)).toEqual([...AGENT_HOOK_EVENTS]);
+    for (const handlers of Object.values(hooks.hooks)) {
+      // One handler per event: a bare executable token, the bundled script
+      // as an argument, no shell string.
+      expect(handlers).toEqual([
+        {
+          command: "node",
+          args: ["${PLUGIN_ROOT}/bin/hook-runner.mjs"],
+        },
+      ]);
+    }
+  });
+
+  test.each(["hook-runner.mjs", "mcp-launcher.mjs"])(
+    "the %s bundle imports nothing but Node built-ins",
+    (name) => {
+      const bundle = readFileSync(path.join(artifactRoot, "bin", name), "utf8");
+      const specifiers = [
+        ...bundle.matchAll(/^\s*import\s[^;]*?from\s+"([^"]+)"/gm),
+        ...bundle.matchAll(/\bimport\(\s*"([^"]+)"\s*\)/g),
+        ...bundle.matchAll(/\brequire\(\s*"([^"]+)"\s*\)/g),
+      ].map((match) => match[1] ?? "");
+      expect(specifiers.length).toBeGreaterThan(0);
+      expect(specifiers.filter((name) => !name.startsWith("node:"))).toEqual(
+        [],
+      );
+    },
+  );
+
+  test("a failed handler bundle stops the build", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-agent-bundle-"));
+    try {
+      // `bin` is a file, so the bundle cannot be written under it.
+      fs.writeFileSync(path.join(root, "bin"), "");
+      expect(() => buildAgentPluginHookBundle(root)).toThrow(
+        "Bun build of the hook handler failed",
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("generated artifact matches the committed artifact (no drift)", () => {
@@ -140,7 +212,13 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
       const generated = buildAgentPluginUnlocked(repoRoot, tempRoot);
       expect(relativeTree(generated)).toEqual(relativeTree(artifactRoot));
 
-      for (const rel of relativeTree(generated)) {
+      // The bundles have their own drift tests, agent-plugin-bundle.test.ts.
+      const bundles = ["hook-runner.mjs", "mcp-launcher.mjs"].map((name) =>
+        path.join("bin", name),
+      );
+      for (const rel of relativeTree(generated).filter(
+        (file) => !bundles.includes(file),
+      )) {
         const a = readFileSync(path.join(generated, rel));
         const b = readFileSync(path.join(artifactRoot, rel));
         expect(a.equals(b)).toBe(true);
@@ -241,23 +319,24 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
       );
       try {
         for (const id of EXPECTED_SKILL_IDS) {
-          fs.mkdirSync(
-            path.join(fakeRoot, "packages/runtime/src/skills", id),
-            { recursive: true },
-          );
+          fs.mkdirSync(path.join(fakeRoot, "packages/runtime/src/skills", id), {
+            recursive: true,
+          });
           fs.writeFileSync(
-            path.join(
-              fakeRoot,
-              "packages/runtime/src/skills",
-              id,
-              "SKILL.md",
-            ),
+            path.join(fakeRoot, "packages/runtime/src/skills", id, "SKILL.md"),
             `# ${id}\n`,
           );
         }
         fs.mkdirSync(path.join(fakeRoot, "packages/cursor"), {
           recursive: true,
         });
+        fs.mkdirSync(path.join(fakeRoot, "packages/antigravity/bin"), {
+          recursive: true,
+        });
+        fs.writeFileSync(
+          path.join(fakeRoot, "packages/antigravity/bin/mcp-launcher.cjs"),
+          "",
+        );
         fs.writeFileSync(
           path.join(fakeRoot, "packages/cursor", "package.json"),
           JSON.stringify({

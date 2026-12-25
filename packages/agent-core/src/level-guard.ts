@@ -133,7 +133,13 @@ type PatchLines = {
 
 const PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
 
+/**
+ * The lines the patch sections for `relativePath` add and remove. A header
+ * names its file absolutely or relative to the workspace root; a file outside
+ * the workspace matches no target.
+ */
 function patchLinesFor(
+  workspaceRoot: string,
   toolInput: unknown,
   relativePath: string,
 ): PatchLines | undefined {
@@ -148,7 +154,7 @@ function patchLinesFor(
     for (const line of patch.split(/\r?\n/)) {
       const header = PATCH_SECTION_HEADER.exec(line.trim());
       if (header?.[1] && header[2]) {
-        current = normalizeWorkspacePath(header[2]);
+        current = toWorkspacePath(workspaceRoot, header[2])?.relative;
         if (current === target) {
           matched = true;
           currentSection = {
@@ -283,7 +289,7 @@ function levelChangeOfEdit(
   if (after !== undefined) {
     to = levelInJson(after, settings);
   } else {
-    const lines = patchLinesFor(toolInput, normalized);
+    const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
     if (lines === undefined) return undefined;
     const patched = applyPatchToText(readText(absolutePath), lines);
     if (patched !== undefined) {
@@ -488,7 +494,7 @@ function evidenceLoweringOfEdit(
       proposed === undefined ? "unverified" : floorOfDocument(proposed);
     return lowering(requirementId, from, to);
   }
-  const lines = patchLinesFor(toolInput, normalized);
+  const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
   if (lines === undefined) return undefined;
   const patched = applyPatchToText(currentText, lines);
   if (patched !== undefined) {

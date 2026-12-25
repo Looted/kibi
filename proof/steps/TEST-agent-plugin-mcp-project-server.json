@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-agent-plugin-mcp-project-server",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/cursor/tests/agent-plugin-mcp-launcher.test.ts"
+    ]
+  ]
+}

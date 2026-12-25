@@ -23,7 +23,8 @@ const RUN_NODE_TEST_SUITE =
  * other checkouts: a Git worktree and a folder with its own Kibi knowledge
  * base. An edit there, by an edit tool or by a shell command, is no edit of
  * the enclosing workspace; an edit of the workspace's own source still is.
- * Claude Code, Codex, ZCode, Antigravity and Cursor run as separate hook
+ * Claude Code, Codex, ZCode, Antigravity, Cursor and the portable Agent
+ * Plugin run as separate hook
  * processes and remind at the end of the turn; Mistral Vibe's hook scripts
  * and the OpenCode plugin give the rule-capture reminder at the first edit
  * of the workspace's own source.
@@ -128,6 +129,47 @@ if (RUN_NODE_TEST_SUITE) {
       };
     })();
 
+    const agentPlugin: Host = (() => {
+      const event = (root: string, hook_event_name: string) => ({
+        hook_event_name,
+        session_id: "e2e",
+        cwd: root,
+      });
+      const tool = (
+        root: string,
+        name: string,
+        input: Record<string, unknown>,
+        result: Record<string, unknown>,
+      ) =>
+        ["PreToolUse", "PostToolUse"].map((hookEventName) => ({
+          ...event(root, hookEventName),
+          tool_use_id: "call",
+          tool_name: "native",
+          tool_input: {},
+          tool_profile:
+            hookEventName === "PreToolUse"
+              ? { name, input }
+              : { name, input, result },
+        }));
+      return {
+        name: "Agent Plugin",
+        runner: "packages/cursor/agent-plugin/bin/hook-runner.mjs",
+        edit: (root, file) =>
+          tool(
+            root,
+            "file.modify",
+            { operations: [{ kind: "write", path: join(root, file) }] },
+            {},
+          ),
+        shell: (root, command) =>
+          tool(root, "shell", { command }, { output: "", exit_code: 0 }),
+        stop: (root) => ({
+          ...event(root, "Stop"),
+          continuation_active: false,
+        }),
+      };
+    })();
+
     const cursor: Host = (() => {
       const event = (root: string, hook_event_name: string) => ({
         hook_event_name,
@@ -161,6 +203,7 @@ if (RUN_NODE_TEST_SUITE) {
       claudeStyle("ZCode", "packages/zcode/bin/hook-runner.mjs"),
       antigravity,
       cursor,
+      agentPlugin,
     ];
 
     function runner(host: Host, root: string) {

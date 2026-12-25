@@ -1,0 +1,5 @@
+# The Kibi layer of a dsh profile: one plugin row. It stays silent in every
+# workspace without `.kb/manifest.json`.
+- insert:
+    - id: kibi
+      name: '@getkibi/dsh'

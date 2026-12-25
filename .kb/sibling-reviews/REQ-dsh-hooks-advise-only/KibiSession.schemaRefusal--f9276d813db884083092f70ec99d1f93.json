@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-hooks-advise-only",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.schemaRefusal",
+  "verdict": "not_applicable",
+  "note": "This declaration takes part in no hook and decides no tool call, step or reminder.",
+  "statementHash": "sha256:aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee",
+  "codeHash": "sha256:4fb344a6297dc141f8720c92f598bb5f57cc60f9693d43e7649dcce25f2c04d1",
+  "recordedAt": "2026-12-25T02:27:14.755Z"
+}

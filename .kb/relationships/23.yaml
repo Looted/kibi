@@ -647,3 +647,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fd43d2c9bfff
+  - type: implements
+    from: SYM-dsh-normalize-tool-call
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:38:15.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72c11be777b0
+  - type: covered_by
+    from: SYM-dsh-normalize-tool-call
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:40:11.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93e8f8141a22
