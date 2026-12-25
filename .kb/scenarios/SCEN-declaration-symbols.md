@@ -7,6 +7,6 @@ origin:
 id: SCEN-declaration-symbols
 type: scenario
 ---
-Given a Kotlin, Swift, Dart or Scala file that declares types, functions and methods, when the file is analyzed, then each is returned as a symbol under the names that enclose it.
+Given a Kotlin, Swift, Dart, Lua, Scala or Elixir file that declares types, functions and methods, when the file is analyzed, then each is returned as a symbol under the names that enclose it.
 
 packages/plugin-treesitter/tests/declaration-languages.test.ts exercises it.

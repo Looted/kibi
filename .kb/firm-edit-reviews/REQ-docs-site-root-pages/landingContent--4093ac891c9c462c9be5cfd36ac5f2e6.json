@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only landing page sentences change, merging the language list with develop; publishing, rendering and link checks are unchanged.",
+  "note": "Only the listed language names changed; publishing at the Pages root is untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:21164f9708034981a92097de0a3842c766e3ff9924df9e54e202c1a4c54e82f3",
+  "codeHash": "sha256:8848ed4145faca8311d838538c8e452f9a132b7970d09ef3b414afbef88f88ec",
   "startLine": 1487,
   "endLine": 1918,
-  "recordedAt": "2026-12-25T11:41:53.291Z"
+  "recordedAt": "2026-12-25T13:17:01.677Z"
 }

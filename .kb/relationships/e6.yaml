@@ -601,3 +601,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1beb3240a520
+  - type: assumes
+    from: SCEN-NEG-declaration-symbol-names-WHOLE
+    to: FACT-declaration-symbols-hidden-name-whole
+    created_at: 2026-12-25T13:28:13.149Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8731ea07800

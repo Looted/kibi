@@ -2284,6 +2284,10 @@
                     "const": "requirement",
                     "type": "string"
                   },
+                  "notConsulted": {
+                    "items": {},
+                    "type": "array"
+                  },
                   "source": {
                     "type": "string"
                   },

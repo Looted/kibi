@@ -23,7 +23,11 @@ const catalog = JSON.parse(read("catalog.json")) as {
   readonly languages: readonly Entry[];
 };
 const sbom = JSON.parse(read("SBOM.spdx.json")) as {
+  readonly relationships: readonly Record<string, string>[];
   readonly packages: readonly {
+    readonly SPDXID: string;
+    readonly name: string;
+    readonly versionInfo: string;
     readonly externalRefs?: readonly { readonly referenceLocator: string }[];
   }[];
 };
@@ -53,6 +57,22 @@ describe("where each grammar's source comes from", () => {
         purls.includes(`pkg:cargo/${entry.package}@${entry.version}`),
         entry.id,
       );
+  });
+
+  it("lists the grammars of the added languages in the SBOM and says it contains them", () => {
+    const { packages, relationships } = sbom;
+    const contained = relationships
+      .filter((entry) => entry.relationshipType === "CONTAINS")
+      .map((entry) => entry.relatedSpdxElement as string);
+    const described = packages
+      .filter((entry) => contained.includes(entry.SPDXID))
+      .map((entry) => `${entry.name}@${entry.versionInfo}`);
+    const added = ["kotlin", "swift", "dart", "lua", "scala", "elixir"];
+    const missing = catalog.languages
+      .filter((entry) => added.includes(entry.id))
+      .map((entry) => `${entry.package}@${entry.version}`)
+      .filter((entry) => !described.includes(entry));
+    assert.deepEqual(missing, []);
   });
 
   it("ships and names the patch the Swift parser is built with", () => {

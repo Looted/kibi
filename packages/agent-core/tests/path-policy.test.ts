@@ -24,6 +24,8 @@ const CODE_EXTENSIONS = [
   ".cs",
   ".css",
   ".dart",
+  ".ex",
+  ".exs",
   ".gd",
   ".go",
   ".h",

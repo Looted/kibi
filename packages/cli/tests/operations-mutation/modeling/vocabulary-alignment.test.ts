@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 import {
+  type CompareClaimsInput,
   NEW_PROPERTY_CHOICE,
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
-  type CompareClaimsInput,
   type PluginProviderStamp,
   type PropertyAlignmentV1,
   type RankPropertiesInput,
@@ -624,9 +624,9 @@ describe("alignRequirementVocabulary", () => {
     expect(
       inferPropertyValueDimension(undefined, undefined, "p(a,'seconds')"),
     ).toBe("seconds");
-    expect(inferPropertyValueDimension(undefined, undefined, "p(a,bytes)")).toBe(
-      "bytes",
-    );
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,bytes)"),
+    ).toBe("bytes");
     expect(
       inferPropertyValueDimension(undefined, undefined, "p(a,'bytes')"),
     ).toBe("bytes");
@@ -692,7 +692,13 @@ describe("alignRequirementVocabulary", () => {
             decisions:
               choice === null
                 ? []
-                : [{ claimKey: input.clauses[0]!.claimKey, choice, confidence }],
+                : [
+                    {
+                      claimKey: input.clauses[0]!.claimKey,
+                      choice,
+                      confidence,
+                    },
+                  ],
           };
         },
       };
@@ -950,5 +956,131 @@ describe("alignRequirementVocabulary", () => {
     );
     expect(failOutcome?.fallbackUsed).toBe(true);
     expect(failOutcome?.diagnostics.length).toBeGreaterThan(0);
+  });
+});
+
+describe("providers the alignment did not consult", () => {
+  const PROPERTY = PROPERTY_ALIGNMENT_CAPABILITY_ID;
+  const claims = [
+    {
+      factId: "FACT-P1",
+      subjectKey: "session.timeout",
+      propertyKey: "idle_ttl",
+      signature: "untyped_sig",
+      claimText: "Idle sessions expire.",
+    },
+  ];
+  const external = <T>(id: string, capability: T) => ({
+    pluginId: id,
+    pluginVersion: "1.0.0",
+    packageName: `pkg-${id}`,
+    mode: "augment" as const,
+    permissions: { network: false, metered: false, secrets: [] },
+    external: true,
+    capability,
+    stamp: {
+      pluginId: id,
+      capability: "kibi.vocabulary-alignment.v1",
+      mode: "augment",
+    } as unknown as PluginProviderStamp,
+  });
+  const propertyResolution = () => {
+    const rank = (id: string): PropertyAlignmentV1 => ({
+      id,
+      rankProperties: (input) => ({
+        decisions: [
+          {
+            claimKey: input.clauses[0]?.claimKey ?? "",
+            choice: "idle_ttl",
+            confidence: 0.99,
+          },
+        ],
+      }),
+    });
+    return {
+      builtin: {
+        ...external("builtin", rank("builtin")),
+        packageName: null,
+        mode: "builtin" as const,
+        external: false,
+      },
+      replace: null,
+      augment: [external("prop", rank("prop"))],
+      shadow: [],
+    };
+  };
+  const run = async (
+    choice: Choice,
+    vocabulary: VocabularyAlignmentV1,
+    clause: Partial<typeof CLAUSE> & { proposedPropertyKey?: string } = {},
+    rows: unknown[] = claims,
+  ) => {
+    const base = context(
+      kb(rows).prolog,
+      provider("builtin", choice, {
+        "FACT-P1": { sameObligation: false, confidence: 0.2 },
+      }).capability,
+    );
+    const registry = (await base.ensurePlugins?.()) as CapabilityRegistry;
+    const outcome = await alignRequirementVocabulary(
+      {
+        ...base,
+        ensurePlugins: async () =>
+          ({
+            resolveVocabularyAlignment: async () => ({
+              ...(await registry.resolveVocabularyAlignment()),
+              augment: [external("vocab", vocabulary)],
+            }),
+            resolvePropertyAlignment: async () => propertyResolution(),
+            getProjectConfig: async () => ({
+              plugins: [
+                {
+                  package: "pkg-prop",
+                  capabilities: { [PROPERTY]: { mode: "augment" } },
+                },
+              ],
+            }),
+          }) as unknown as CapabilityRegistry,
+      },
+      { ...CLAUSE, ...clause },
+    );
+    return outcome?.notConsulted?.map((item) => item.message);
+  };
+  const reuse = { choice: "session.timeout", confidence: 0.9 };
+
+  test("says why property keys were not aligned", async () => {
+    const silent = provider("vocab", null).capability;
+    expect(
+      await run({ choice: "new_subject", confidence: 0.9 }, silent, {
+        proposedPropertyKey: "ttl",
+      }),
+    ).toStrictEqual([
+      "pkg-prop (property alignment) not consulted: this clause declares a new subject, so there are no property keys to align with.",
+    ]);
+    expect(
+      await run(reuse, silent, { proposedPropertyKey: "ttl" }, [
+        { ...claims[0], propertyKey: undefined },
+      ]),
+    ).toContain(
+      "pkg-prop (property alignment) not consulted: the existing subject has no property keys to align with.",
+    );
+  });
+
+  test("merges the entries of the subject, property and claim compositions", async () => {
+    const fails = provider(
+      "vocab",
+      null,
+      {},
+      new Error("compare down"),
+    ).capability;
+    expect(
+      await run(reuse, fails, { proposedPropertyKey: "ttl" }),
+    ).toStrictEqual([
+      "pkg-prop (property alignment) not consulted: the built-in answer resolved every item.",
+      "pkg-vocab (vocabulary alignment) not consulted: the call to it failed (unknown): compare down",
+    ]);
+    expect(await run(reuse, provider("vocab", null).capability)).toStrictEqual([
+      "pkg-prop (property alignment) not consulted: this claim proposes no property key, so there was none to align.",
+    ]);
   });
 });

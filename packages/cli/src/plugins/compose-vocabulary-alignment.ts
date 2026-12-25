@@ -23,6 +23,7 @@ import {
   type PluginProviderStamp,
   type RankSubjectsInput,
   type SubjectRankingDecision,
+  VOCABULARY_ALIGNMENT_CAPABILITY_ID,
   type VocabularyAlignmentV1,
   validateCompareClaimsResult,
   validateRankSubjectsResult,
@@ -37,6 +38,11 @@ import {
   allowsExternalVocabularyAlignment,
   filterResolutionForOperation,
 } from "./external-allowlist.js";
+import {
+  type ProviderCalls,
+  type ProviderNotConsulted,
+  notConsultedProviders,
+} from "./provider-consultation.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -53,6 +59,8 @@ export type ComposedVocabularyResult<T> = Readonly<{
   }[];
   fallbackUsed: boolean;
   diagnostics: readonly VocabularyAlignmentDiagnostic[];
+  /** Activated external providers that gave this composition no answer. */
+  notConsulted: readonly ProviderNotConsulted[];
 }>;
 
 type Attempt<T> =
@@ -79,11 +87,16 @@ async function attempt<I, T>(
   binding: CapabilityProviderBinding<VocabularyAlignmentV1>,
   strategy: Strategy<I, T>,
   input: I,
+  calls: ProviderCalls,
 ): Promise<Attempt<T>> {
   try {
-    return { ok: true, results: await strategy.run(binding.capability, input) };
+    const results = await strategy.run(binding.capability, input);
+    calls.set(binding, null);
+    return { ok: true, results };
   } catch (error) {
-    return { ok: false, diagnostic: diagnosticFromError(binding, error) };
+    const diagnostic = diagnosticFromError(binding, error);
+    calls.set(binding, diagnostic);
+    return { ok: false, diagnostic };
   }
 }
 
@@ -125,11 +138,12 @@ async function compose<I, T>(
   }> = [];
   let fallbackUsed = false;
   let results: T[] = [];
+  const calls: ProviderCalls = new Map();
 
-  const builtin = await attempt(resolution.builtin, strategy, input);
+  const builtin = await attempt(resolution.builtin, strategy, input, calls);
 
   if (allowExternal && resolution.replace) {
-    const replaced = await attempt(resolution.replace, strategy, input);
+    const replaced = await attempt(resolution.replace, strategy, input, calls);
     if (replaced.ok) {
       results = mergeByKey(
         strategy,
@@ -165,6 +179,7 @@ async function compose<I, T>(
           augment,
           strategy,
           strategy.subset(input, unresolved),
+          calls,
         );
         if (!augmented.ok) {
           diagnostics.push(augmented.diagnostic);
@@ -180,7 +195,7 @@ async function compose<I, T>(
 
   if (allowExternal) {
     for (const shadow of resolution.shadow) {
-      const shadowed = await attempt(shadow, strategy, input);
+      const shadowed = await attempt(shadow, strategy, input, calls);
       if (!shadowed.ok) {
         diagnostics.push(shadowed.diagnostic);
         continue;
@@ -193,7 +208,19 @@ async function compose<I, T>(
     }
   }
 
-  return { results, stamps, shadowComparisons, fallbackUsed, diagnostics };
+  return {
+    results,
+    stamps,
+    shadowComparisons,
+    fallbackUsed,
+    diagnostics,
+    notConsulted: notConsultedProviders(rawResolution, {
+      calls,
+      capability: VOCABULARY_ALIGNMENT_CAPABILITY_ID,
+      operationName,
+      allowed: allowExternal,
+    }),
+  };
 }
 
 const RANK_SUBJECTS: Strategy<RankSubjectsInput, SubjectRankingDecision> = {

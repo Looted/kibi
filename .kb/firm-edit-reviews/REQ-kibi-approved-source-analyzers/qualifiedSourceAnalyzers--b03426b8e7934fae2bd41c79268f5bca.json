@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Regenerated hashes for the rebuilt Kotlin grammar catalog entry; only release-qualified installed files still match the approval.",
+  "note": "Only the generated digests of the tree-sitter plugin changed with its rebuilt files; what may run and the deadlines are as before.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:5af3507075a54623381e94fde11af764af9ba2a6738cd9a693fc48bcf5356cb4",
+  "codeHash": "sha256:6d6884409b3cf1ef110b7131a5ed533fc69b77496883815953e865d6b81ae73d",
   "startLine": 3,
-  "endLine": 120,
-  "recordedAt": "2026-12-25T12:36:39.556Z"
+  "endLine": 126,
+  "recordedAt": "2026-12-25T16:28:25.994Z"
 }
