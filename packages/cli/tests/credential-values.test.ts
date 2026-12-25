@@ -2091,3 +2091,50 @@ describe("the mark that ends a value", () => {
     expect(retried(text)).toBe(expected);
   });
 });
+
+describe("the edges of where a value and its copy end", () => {
+  const V = PASSWORD;
+  const retried = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "values");
+  const copyOf = (first: string, second: string) =>
+    (
+      redactCredentialValues(
+        [first, second],
+        "<redacted>",
+        "values",
+      ) as string[]
+    )[1];
+
+  // Where the quote's end cannot be told, the whole of what it opened is
+  // still what a copy is looked for by.
+  test.each([`${V} tail`, "Zx9v.Q2;wE77 tail"])(
+    "a quoted value is copied as written: %s",
+    (value) => {
+      expect(copyOf(`password="${value}"x`, `use ${value} here`)).toBe(
+        "use <redacted> here",
+      );
+    },
+  );
+
+  test("an @ behind the path is not read for a query further on", () => {
+    expect(retried(`https://ci:${V}@h/me@x.org and @db?x=1`)).toBe(
+      "<redacted> and @db?x=1",
+    );
+  });
+
+  test.each([
+    [`(PGPASSWORD=${V}) (a`, "(PGPASSWORD=<redacted>) (a"],
+    [`password=${V}) (a`, "password=<redacted> (a"],
+  ])("a bracket is judged by what stands before it: %s", (text, expected) => {
+    expect(retried(text)).toBe(expected);
+  });
+
+  test.each([`password=««${V}»»`, `password=${V}…abc`])(
+    "the marks around a copy's value are no part of it: %s",
+    (first) => {
+      expect(copyOf(first, `Rotate ${V} monthly.`)).toBe(
+        "Rotate <redacted> monthly.",
+      );
+    },
+  );
+});

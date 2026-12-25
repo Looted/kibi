@@ -743,13 +743,13 @@ function opensMore(text: string): boolean {
 
 /**
  * A value without what is glued to it, when what is left has the letters and
- * digits of a value: fewer would be a word of the text.
+ * digits of a value: fewer would be a word of the text, and the value stays.
  */
 function valueCore(value: string): string {
   const [core] = value.replace(/^\P{ASCII}+/u, "").split(GLUED_RE, 1);
   return /[a-z]/i.test(core as string) && /\d/.test(core as string)
     ? (core as string)
-    : "";
+    : value;
 }
 
 /**
