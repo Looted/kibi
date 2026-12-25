@@ -320,15 +320,21 @@ describe("a knowledge write that holds a secret value", () => {
     return (output.nextActions as Json[])[0]?.input as Json;
   };
 
-  test("the retry keeps the host in front of a query", () => {
-    const input = retried(
-      `The job must open https://ci:${PASSWORD}@db?to=me@x.org once.`,
-      "Reason not stated",
-    );
+  test("the retry leaves no part of a password that reads as a host and query", () => {
+    for (const [password, host] of [
+      [["s3cr3t@h#f=", "Q9zLm2Kp"].join(""), "db.internal:5432/app"],
+      [["Kd8@local?q=", "9xQ"].join(""), "db:5432/app"],
+      [["@db?x=", "Zx9vQ2wE77k"].join(""), "db.internal:5432/app"],
+    ] as const) {
+      const input = retried(
+        `The job must connect to postgres://app:${password}@${host}.`,
+        "Reason not stated",
+      );
 
-    expect(input.statement).toBe(
-      "The job must open https://ci:<redacted>@db?to=me@x.org once.",
-    );
+      expect(input.statement).toBe(
+        `The job must connect to postgres://app:<redacted>@${host}.`,
+      );
+    }
   }, 120_000);
 
   test("the retry keeps the mark that ends the value", () => {

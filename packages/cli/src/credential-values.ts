@@ -60,18 +60,16 @@ const PUBLISHED_KEY_RES = [
   /^(?:AKIA|ASIA)[0-9A-Z]*EXAMPLE$/,
   /^(?:AKIA|ASIA|AIza|(?:[a-z]+[_-])+)[Xx0*_-]+$/,
 ];
-// Where the userinfo of an address ends although an "@" follows: the host,
-// then a query or a fragment that names a parameter, "@host?to=me@x.org".
-const HOST_QUERY = String.raw`@(?:\[[^\]\s/]*\]|[\w.-]*)(?::\d+)?[?#][\w.-]+=`;
+// What behind a placeholder's "@" shows that the address goes on: the host, then
+// a query or a fragment that names a parameter, "@host?to=me@x.org".
+const HOST_QUERY = String.raw`(?=@(?:\[[^\]\s/]*\]|[\w.-]*)(?::\d+)?[?#][\w.-]+=)`;
 // A password written into a URL, to the last "@" before the host; a
 // placeholder in its place is none, also when a later "@" stands in the query.
+// Any other password is read to the last "@", whatever it holds.
 const URL_PASSWORD_RE = new RegExp(
-  String.raw`:\/\/[^/\s:@"'\x60]*:(?![.…<$\{*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@(?![^/\s"'\x60?#]*@))((?:(?!${HOST_QUERY})[^/\s"'\x60])+)@`,
+  String.raw`:\/\/[^/\s:@"'\x60]*:(?![.…<$\{*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})(?:@(?![^/\s"'\x60]*@)|${HOST_QUERY}))([^/\s"'\x60]+)@`,
   "dgi",
 );
-// What of a userinfo can stand behind a value, and the host that ends it.
-const USERINFO_REST_RE = new RegExp(`(?:(?!${HOST_QUERY})[^/\\s])*(?=@)`, "y");
-const HOST_QUERY_RE = new RegExp(HOST_QUERY, "y");
 // A secret given to a query parameter of an address.
 const QUERY_SECRET_RE =
   /[?&#](?:(?:access|refresh|id|auth)[_-]?token|token|api[_-]?key|client[_-]?secret|secret|password|passwd|sig|signature|x-amz-signature)=([^&#\s"'`<>]{8,})/dgi;
@@ -677,15 +675,11 @@ const GLUED_RE = /\P{ASCII}|&[\w.-]+=/u;
  */
 function userinfoSpan(text: string, [start, end]: Span): Span | undefined {
   const before = /:\/\/[^/\s]*$/.exec(text.slice(0, start));
-  USERINFO_REST_RE.lastIndex = end;
-  const behind = USERINFO_REST_RE.exec(text);
+  const behind = /^[^/\s]*(?=@)/.exec(text.slice(end));
   if (before === null || behind === null) return undefined;
   const to = end + behind[0].length;
-  // A second "@" further on leaves where the host starts untold, unless the
-  // host and its query are already read.
-  HOST_QUERY_RE.lastIndex = to;
-  if (!HOST_QUERY_RE.test(text) && /^\S*@/.test(text.slice(to + 1)))
-    return undefined;
+  // A second "@" further on leaves where the host starts untold.
+  if (/^\S*@/.test(text.slice(to + 1))) return undefined;
   const from = before.index + 3;
   const password = text.indexOf(":", from) + 1;
   const userKept = password > 0 && password <= start;

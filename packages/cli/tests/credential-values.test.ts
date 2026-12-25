@@ -1978,21 +1978,30 @@ describe("an address whose query holds a second @", () => {
     expect(holdsCredentialValue(text)).toBe(true);
   });
 
+  // Only a placeholder's "@" may end the userinfo early: a password can hold
+  // what reads as a host and its query.
   test.each([
-    ["@h?to=me@x.org"],
-    ["@db.internal:5432?sslmode=require&user=me@x"],
-    ["@[::1]#to=me@x.org"],
-  ])("keeps the host in front of %s", (rest) => {
-    const text = `https://x:${V}${rest}`;
+    [j("s3cr3t@h#f=", "Q9zLm2Kp"), "db.internal:5432/app"],
+    [j("Kd8@local?q=", "9xQ"), "db:5432/app"],
+    [j("@db?x=", "Zx9vQ2wE77k"), "db.internal:5432/app"],
+    [j("Zx9v", "Q2wE77"), "db?to=me@x.org"],
+  ])("a password is replaced to the last @: %s", (password, host) => {
+    const text = `postgres://app:${password}@${host}`;
+    // The last "@" of the address ends what is replaced.
+    const expected = `postgres://app:<redacted>@${text.split("@").at(-1)}`;
 
-    expect(retried(text)).toBe(`https://x:<redacted>${rest}`);
-    expect(printed(text)).toBe(`https://x:<redacted>${rest}`);
+    expect(holdsCredentialValue(text)).toBe(true);
+    expect(retried(text)).toBe(expected);
+    expect(printed(text)).toBe(expected);
+    expect(holdsCredentialValue(expected)).toBe(false);
   });
 
-  test("a password keeps its @ and ? where no parameter follows", () => {
-    expect(retried(`https://x:${V}@ab?cd@h/x`)).toBe(
-      "https://x:<redacted>@h/x",
-    );
+  test.each([
+    "https://user:pass@P@ssw0rd@host",
+    "https://user:pass@host:x?to=me@x.org",
+    "https://user:pass@host?me@x.org",
+  ])("a placeholder needs a named query to be one: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
   });
 });
 
