@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -28,6 +29,24 @@ function writeStub(binDir: string, name: string, body: string): void {
 }
 
 describe("CI apt/SWI bootstrap", () => {
+  test("every workflow download retries and lands in a file before it runs", () => {
+    const directory = join(ROOT, ".github/workflows");
+    const downloads = readdirSync(directory).flatMap((name) =>
+      readFileSync(join(directory, name), "utf8")
+        .replace(/\\\n\s*/g, " ")
+        .split("\n")
+        .filter((line) => /\bcurl\s+-/.test(line)),
+    );
+    expect(downloads.length).toBeGreaterThan(0);
+    for (const line of downloads) {
+      expect(line).toContain("--retry 5 --retry-all-errors --retry-delay 3");
+      // A retried transfer into a pipe could feed the reader the start twice.
+      expect(line).toContain("--output");
+      // A `$(...)` in the address may pipe; the download itself must not.
+      expect(line.replace(/\$\([^()]*\)/g, "")).not.toContain("|");
+    }
+  });
+
   test("bootstrap refreshes Ubuntu indexes before installing extras", () => {
     const root = mkdtempSync(join(tmpdir(), "kibi-apt-boot-"));
     try {

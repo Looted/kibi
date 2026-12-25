@@ -611,7 +611,9 @@ jobs:
       - name: Install MCP Registry publisher
         run: |
           mkdir -p "$RUNNER_TEMP/mcp-publisher"
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar -xz -C "$RUNNER_TEMP/mcp-publisher" mcp-publisher
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$RUNNER_TEMP/mcp-publisher.tar.gz" "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz"
+          tar -xzf "$RUNNER_TEMP/mcp-publisher.tar.gz" -C "$RUNNER_TEMP/mcp-publisher" mcp-publisher
           echo "$RUNNER_TEMP/mcp-publisher" >> "$GITHUB_PATH"
       - name: Prepare registry manifest from the released npm package
         run: |

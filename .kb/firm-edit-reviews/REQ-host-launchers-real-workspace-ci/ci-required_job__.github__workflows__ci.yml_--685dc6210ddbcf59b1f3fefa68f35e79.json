@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only the subprocess suites change, from two shards to three; the step that runs host-launchers-real-workspace.test.ts and the jobs ci-required waits for are untouched.",
+  "note": "Only downloads gained a bounded retry and land in a file before running; the launcher contract test and its prerequisites are unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:40eddce5e27b880806c485215a04d1fa3176c1c432b74501695ccd37be63b0c5",
+  "codeHash": "sha256:9dd2ed24dd0e8328930ee53994958a8b778252154bbf46a6e2fa2dcf3c3f573b",
   "startLine": 1,
-  "endLine": 1462,
-  "stripFrom": 1462,
-  "recordedAt": "2026-12-25T13:12:15.422Z"
+  "endLine": 1466,
+  "stripFrom": 1466,
+  "recordedAt": "2026-12-25T15:49:23.434Z"
 }
