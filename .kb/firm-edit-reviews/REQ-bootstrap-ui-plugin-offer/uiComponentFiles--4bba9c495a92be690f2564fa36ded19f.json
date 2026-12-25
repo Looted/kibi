@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-ui-plugin-offer",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "uiComponentFiles",
+  "verdict": "keeps",
+  "note": "Selects .tsx, .jsx and .component.ts files outside test, build and vendored paths with the same patterns the bootstrap plan used before the move, so production React and Angular components still trigger the offer; it reads no configuration.",
+  "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
+  "codeHash": "sha256:b94d9f7262da532f210098d1151aec8191dc95c1bf2ce2a6e92bda65faa1a3bc",
+  "startLine": 148,
+  "endLine": 153,
+  "recordedAt": "2026-12-25T14:38:15.658Z"
+}
