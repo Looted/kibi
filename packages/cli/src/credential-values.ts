@@ -348,6 +348,9 @@ export function stagedCredentialViolations(
       ...(holdsIssuedValue(file.path)
         ? [{ entityId: undefined, field: "the file's path" }]
         : []),
+      // rationale: a file listed without content parses to no string, so
+      // there is nothing for any pattern to find either way.
+      // Stryker disable next-line ConditionalExpression
       ...(file.content === undefined
         ? []
         : credentialValueFields(knowledgeDocument(file.path, file.content))),

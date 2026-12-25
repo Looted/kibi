@@ -137,6 +137,27 @@ describe("values that are secret by their shape", () => {
     expect(holdsCredentialValue(value)).toBe(true);
   });
 
+  test.each([
+    ["a flag with one dash", `run it with -password=${PASSWORD} set`],
+    ["a marker further on", `password: ${PASSWORD} and later (example)`],
+    [
+      "a key that only contains an example's",
+      j("ghp_", "abcAKIA", "IOSFODNN7EXAMPLE"),
+    ],
+    ["an access key id with EXAMPLE inside", j("AKIA", "IOSFODEXAMPLE123")],
+  ])("%s is still a secret", (_name, value) => {
+    expect(holdsCredentialValue(value)).toBe(true);
+  });
+
+  test.each(["valid", "hashing", "identity", "snapshotter"])(
+    "reads %s as prose",
+    (key) => {
+      expect(credentialValueFields({ [key]: `token=${PASSWORD}` })).toEqual([
+        { entityId: undefined, field: key },
+      ]);
+    },
+  );
+
   test("a long random token", () => {
     expect(holdsCredentialValue(`The job presents ${RANDOM} each time.`)).toBe(
       true,
@@ -243,6 +264,14 @@ describe("text that holds no secret value", () => {
     ["a marked sample", `token: ${PASSWORD} (sample)`],
     ["a marked dummy key", `token: ${PASSWORD}(Dummy key)`],
     ["a marked account", `curl -u admin:${PASSWORD} (example)`],
+    ["a marker against a quoted value", `token: "${PASSWORD}"(example)`],
+    ["a marker after two spaces", `token: ${PASSWORD}  (a sample)`],
+    [
+      "unpadded base64 of ordinary text",
+      "QnVpbGQgNDIgcmFuIE9LISBCdWlsZCA0MiByYW4gT0sh",
+    ],
+    ["a hashed web font", `fonts/${RANDOM}.woff`],
+    ["a hashed photo", `img/${RANDOM}.jpg`],
     [
       "base64 of ordinary text",
       "SGVsbG8gV29ybGQhIFRoaXMgaXMgYSB0ZXN0IG9mIGJhc2U2NA==",
@@ -404,6 +433,13 @@ describe("redactIssuedValues", () => {
     const example = `${j("AKIA", "IOSFODNN7EXAMPLE")} token=${PASSWORD}`;
     expect(redactIssuedValues(example)).toBe(example);
   });
+});
+
+test("an escaped private key block is replaced to its end", () => {
+  const block = [j("-----BEGIN ", "PRIVATE KEY-----"), BODY, "QUJD+/="].join(
+    "\\r\\n",
+  );
+  expect(redactIssuedValues(`key: '${block}'`)).toBe("key: '<redacted>'");
 });
 
 describe("redactCredentialValues", () => {

@@ -311,6 +311,17 @@ function appended<T>(list: readonly T[], more: readonly T[] | undefined) {
   return more === undefined || more.length === 0 ? list : [...list, ...more];
 }
 
+/**
+ * The error as given, unless its message quotes an issued key from what was
+ * sent, an id or a missing endpoint: that is replaced.
+ */
+function withoutIssuedValues<E extends { readonly message: string }>(
+  error: E,
+): E {
+  const message = redactIssuedValues(error.message);
+  return message === error.message ? error : { ...error, message };
+}
+
 export function toKibiResult<T>(
   spec: {
     readonly name: OperationName | string;
@@ -373,11 +384,7 @@ export function toKibiResult<T>(
           }
         : undefined;
   const failure = options.error ?? terminalError;
-  // An error message may quote what was sent, an id or a missing endpoint.
-  const resultError =
-    failure === undefined
-      ? undefined
-      : { ...failure, message: redactIssuedValues(failure.message) };
+  const resultError = failure && withoutIssuedValues(failure);
   const outcome = effectOutcome(
     status,
     (migrationRefused || dryRunInvalid) && options.attempted === undefined
