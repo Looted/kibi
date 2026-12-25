@@ -48,13 +48,13 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/rust.scm":
         "f22867fdebde5cb091861c08d34690dc2540f4318068bf81be9f6b0d348ab8c1",
       "assets/queries/scala.scm":
-        "4e4b3d400de52371ba6f4a5b6b8aab7c689f48b783e6f7daa6688b134e11decf",
+        "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb",
       "assets/queries/swift.scm":
         "14b54f26588114ca2a664ceb7f4173b8ce1f72e5ed57fa62890cada132d995cc",
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "0f94461ace35c92568210b4b5547fff559fa2394dbe396f1c6d53248dfc8ac4e",
+        "4064d39204f8eedaaa3fa08f7db01f8db315e4d336fccef6d698046ebbab0e67",
       "dist/analysis-worker.js":
         "171dd37ddedff74d859eee5240ae9d0f45d4c8604effc76c6b34317fdf172102",
       "dist/catalog.js":
@@ -86,7 +86,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
       "integrity.json":
-        "6c1364702c843d3348c081b9ac46e165d3d43646127f80f39ebcc02bfd1d3d1a",
+        "8750ae227208bd26a3d64d362185cd9073e8948315406381c6cadf96df3a0322",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

@@ -131,8 +131,8 @@
     },
     {
       "path": "assets/queries/scala.scm",
-      "bytes": 1904,
-      "sha256": "4e4b3d400de52371ba6f4a5b6b8aab7c689f48b783e6f7daa6688b134e11decf"
+      "bytes": 2306,
+      "sha256": "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb"
     },
     {
       "path": "assets/queries/swift.scm",
@@ -147,7 +147,7 @@
     {
       "path": "catalog.json",
       "bytes": 26135,
-      "sha256": "0f94461ace35c92568210b4b5547fff559fa2394dbe396f1c6d53248dfc8ac4e"
+      "sha256": "4064d39204f8eedaaa3fa08f7db01f8db315e4d336fccef6d698046ebbab0e67"
     },
     {
       "path": "dist/analysis-worker.d.ts",

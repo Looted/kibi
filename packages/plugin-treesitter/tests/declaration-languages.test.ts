@@ -351,6 +351,47 @@ describe("Scala declarations in unusual places", () => {
     assert.deepEqual(findings(result), [], content);
   }
 
+  it("reads declarations named with operator characters", async () => {
+    await declares(
+      "class =!=[A]\nobject =!=\ntrait :: {\n  def size = 0\n}\nenum +++ { case ::(** : Int) }\npackage object ++ {}\n",
+      [
+        "class =!=",
+        "class =!=$",
+        "interface ::",
+        "method ::.size",
+        "enum +++",
+        "class +++.::",
+        "property +++.::.**",
+        "class ++",
+      ],
+    );
+    await declares(
+      "object O {\n  val ++ = 1\n  var -- = 2\n  val :: : Int\n  var ** : Int\n  val a, +- = 1\n  val -+, b = 1\n  type & = Int\n  object ~\n  class C(val ^ : Int)\n}\n",
+      [
+        "class O",
+        "property O.++",
+        "property O.--",
+        "property O.::",
+        "property O.**",
+        "property O.a",
+        "property O.+-",
+        "property O.-+",
+        "property O.b",
+        "type O.&",
+        "class O.~",
+        "class O.C",
+        "property O.C.^",
+      ],
+    );
+  });
+
+  it("keeps a backquoted name with a dot or a dollar in one piece", async () => {
+    await declares(
+      "object `a.b` {\n  val `c$d` = 1\n}\nobject a {\n  object b\n}\n",
+      ["class `a.b`", "property `a.b`.`c$d`", "class a", "class a.b"],
+    );
+  });
+
   it("takes the receiver of an extension from the list without using", async () => {
     await declares("extension (using Ord)(x: Int)\n  def f = x\n", [
       "method Int.f",

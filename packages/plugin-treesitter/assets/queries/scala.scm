@@ -1,24 +1,25 @@
 ; Declarations from upstream tags.scm without its references, packages and
 ; plain enum cases, plus abstract defs and names bound by patterns. The analyzer scopes them and drops locals
-; (declarations.ts).
+; (declarations.ts). A declared name may be made of operator characters, as
+; `::` is.
 (class_definition
-  name: (identifier) @name) @definition.class
+  name: [(identifier) (operator_identifier)] @name) @definition.class
 
 (object_definition
-  name: (identifier) @name) @definition.class
+  name: [(identifier) (operator_identifier)] @name) @definition.class
 
 (trait_definition
-  name: (identifier) @name) @definition.interface
+  name: [(identifier) (operator_identifier)] @name) @definition.interface
 
 (enum_definition
-  name: (identifier) @name) @definition.type
+  name: [(identifier) (operator_identifier)] @name) @definition.type
 
 ; An enum case with parameters declares a class; a plain case is a value.
 (full_enum_case
-  name: (identifier) @name) @definition.class
+  name: [(identifier) (operator_identifier)] @name) @definition.class
 
 (package_object
-  name: (identifier) @name) @definition.class
+  name: [(identifier) (operator_identifier)] @name) @definition.class
 
 (function_definition
   name: (_) @name) @definition.function
@@ -27,33 +28,33 @@
   name: (_) @name) @definition.function
 
 (given_definition
-  name: (identifier) @name) @definition.property
+  name: [(identifier) (operator_identifier)] @name) @definition.property
 
 (val_definition
-  pattern: (identifier) @name) @definition.property
+  pattern: [(identifier) (operator_identifier)] @name) @definition.property
 
 (val_definition
   pattern: (identifiers
-    (identifier) @name)) @definition.property
+    [(identifier) (operator_identifier)] @name)) @definition.property
 
 (var_definition
-  pattern: (identifier) @name) @definition.property
+  pattern: [(identifier) (operator_identifier)] @name) @definition.property
 
 (var_definition
   pattern: (identifiers
-    (identifier) @name)) @definition.property
+    [(identifier) (operator_identifier)] @name)) @definition.property
 
 (val_declaration
-  name: (identifier) @name) @definition.property
+  name: [(identifier) (operator_identifier)] @name) @definition.property
 
 (var_declaration
-  name: (identifier) @name) @definition.property
+  name: [(identifier) (operator_identifier)] @name) @definition.property
 
 (type_definition
   name: (type_identifier) @name) @definition.type
 
 (class_parameter
-  name: (identifier) @name) @definition.property
+  name: [(identifier) (operator_identifier)] @name) @definition.property
 
 ; Names bound inside a `val` or `var` pattern, at any depth.
 (tuple_pattern (identifier) @name @definition.property)
