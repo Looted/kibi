@@ -1236,27 +1236,27 @@ describe("Lua table paths and Elixir generated code", () => {
         "class P.Map",
       ],
     );
+  });
+});
 
-    describe("valid Zig and PowerShell the upstream grammars refuse", () => {
-      it("reads Zig and PowerShell that the upstream grammars refuse", async () => {
-        for (const [path, content, expected] of [
-          [
-            "a.zig",
-            "const E = struct {};\nfn async(await: u8) void {}\nconst S = struct {\n    e: error{Bad},\n};\n",
-            ["class E", "function async", "class S"],
-          ],
-          [
-            "a.ps1",
-            "[Flags()]\nenum F { A }\nfunction go {\n  $x -band 1\n  & { }\n  break outer\n}\n",
-            ["enum F", "function go"],
-          ],
-        ] as const) {
-          const result = await analyze(path, content);
-          assert.deepEqual(declared(result), expected, path);
-          assert.deepEqual(findings(result), [], path);
-        }
-      });
-    });
+describe("valid Zig and PowerShell the upstream grammars refuse", () => {
+  it("reads Zig and PowerShell that the upstream grammars refuse", async () => {
+    for (const [path, content, expected] of [
+      [
+        "a.zig",
+        "const E = struct {};\nfn async(await: u8) void {}\nconst S = struct {\n    e: error{Bad},\n};\n",
+        ["class E", "function async", "class S"],
+      ],
+      [
+        "a.ps1",
+        "[Flags()]\nenum F { A }\nfunction go {\n  $x -band 1\n  & { }\n  break outer\n}\n",
+        ["enum F", "function go"],
+      ],
+    ] as const) {
+      const result = await analyze(path, content);
+      assert.deepEqual(declared(result), expected, path);
+      assert.deepEqual(findings(result), [], path);
+    }
   });
 });
 
