@@ -14,7 +14,8 @@ tags:
 origin:
   kind: agent
   ref: 'Request to add GDScript support, 2026-12-25: "Can we add gdscript support to kibi?"'
-  recorded_at: '2026-12-25T01:05:16.028Z'
+  approved_by: maintainer
+  recorded_at: '2026-12-25T04:17:46.949Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: a65fd4ff1b1b05e48001fbf07a7f6ba583afa41206d80dac5a5e6b949bc7cbf0
