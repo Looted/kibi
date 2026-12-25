@@ -10,8 +10,9 @@ tags:
   - agent-hosts
 origin:
   kind: agent
-  ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
-  recorded_at: '2026-12-25T01:36:43.226Z'
+  ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s. Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".'
+  approved_by: maintainer
+  recorded_at: '2026-12-25T04:46:01.693Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 310c957324c34baca258de2c57cb244c102e273ea47e03c011903b1ba5f8572b
@@ -35,6 +36,7 @@ logic_claims:
   - CLAIM-3F8B8E6BBCD501F0
 id: REQ-dsh-plugin-package
 type: req
+approved_by: maintainer
 ---
 The @getkibi/dsh package must ship a dsh bundle patch that adds the Kibi plugin. The @getkibi/dsh package must declare the dsh releases it supports.
 
@@ -44,4 +46,4 @@ DeepSeek Harness installs a plugin from an npm package that carries a bundle pat
 
 ## Source
 
-> Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent's.
+> Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent's. Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".

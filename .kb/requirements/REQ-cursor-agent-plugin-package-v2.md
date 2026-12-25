@@ -5,8 +5,9 @@ firmness: firm
 priority: must
 origin:
   kind: human
-  ref: 'Maintainer approval, 2026-12-25, of the proposal to move Kibi''s portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do."'
-  recorded_at: '2026-12-25T01:27:26.312Z'
+  ref: 'Maintainer approval, 2026-12-25, of the proposal to move Kibi''s portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do." Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".'
+  approved_by: maintainer
+  recorded_at: '2026-12-25T04:46:19.288Z'
 tags: []
 rationale: 'The maintainer approved moving the portable plugin to Agent Plugins 1.1 with hooks: version 1.0.0 had no portable hooks, so clients without their own Kibi plugin got skills and MCP but no requirement context. The Agent Plugins 1.0.0 standard defines a root plugin.json and an mcp.json, each with its own JSON schema. These claims pin the layout and fields of the artifact kibi-cursor publishes, so each one is proved by reading the artifact files. The field lists are the fields the two schemas define.'
 semantic_text: The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin manifest directory. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 plugin schema. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema, name, version, description, author, homepage, repository, license, keywords and extensions fields. The kibi-cursor portable Agent Plugin artifact must package the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others under its skills directory. The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 MCP schema. The mcp.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema and mcpServers fields. The hooks.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 hooks schema. The hooks.json of the kibi-cursor portable Agent Plugin artifact must register exactly the SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and Stop events.
@@ -81,6 +82,7 @@ logic_claims:
   - CLAIM-85FAC420FAF88C84
 id: REQ-cursor-agent-plugin-package-v2
 type: req
+approved_by: maintainer
 ---
 The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin manifest directory. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 plugin schema. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema, name, version, description, author, homepage, repository, license, keywords and extensions fields. The kibi-cursor portable Agent Plugin artifact must package the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others under its skills directory. The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 MCP schema. The mcp.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema and mcpServers fields. The hooks.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 hooks schema. The hooks.json of the kibi-cursor portable Agent Plugin artifact must register exactly the SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and Stop events.
 
@@ -94,4 +96,4 @@ The maintainer approved moving the portable plugin to Agent Plugins 1.1 with hoo
 
 ## Source
 
-> Maintainer approval, 2026-12-25, of the proposal to move Kibi's portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do."
+> Maintainer approval, 2026-12-25, of the proposal to move Kibi's portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do." Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".

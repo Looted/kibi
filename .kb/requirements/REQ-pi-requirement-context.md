@@ -8,8 +8,9 @@ semantic_text: In a Kibi workspace the Pi extension must give the agent the sess
 rationale: An agent that does not see the recorded requirement for the code in view cannot keep it.
 origin:
   kind: agent
-  ref: Maintainer decision on 2026-12-25, choosing "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?".
-  recorded_at: '2026-12-25T02:34:22.456Z'
+  ref: Maintainer decision on 2026-12-25, choosing "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".
+  approved_by: maintainer
+  recorded_at: '2026-12-25T04:45:49.055Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: b3e0e4de090a8d19d207c1a59449bfc104b5da8ec1a48153b2899a8c69cef494
@@ -27,6 +28,7 @@ logic_claims:
   - CLAIM-94700060CC09A325
 id: REQ-pi-requirement-context
 type: req
+approved_by: maintainer
 ---
 In a Kibi workspace the Pi extension must give the agent the session brief and the requirements linked to the code its tool calls read or change.
 
@@ -36,4 +38,4 @@ An agent that does not see the recorded requirement for the code in view cannot 
 
 ## Source
 
-> Maintainer decision on 2026-12-25, choosing "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?".
+> Maintainer decision on 2026-12-25, choosing "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".

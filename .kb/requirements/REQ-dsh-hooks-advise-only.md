@@ -10,8 +10,9 @@ tags:
   - agent-hosts
 origin:
   kind: agent
-  ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
-  recorded_at: '2026-12-25T01:36:52.768Z'
+  ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s. Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".'
+  approved_by: maintainer
+  recorded_at: '2026-12-25T04:46:08.889Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee
@@ -43,6 +44,7 @@ logic_claims:
   - CLAIM-FA375417802261E2
 id: REQ-dsh-hooks-advise-only
 type: req
+approved_by: maintainer
 ---
 In a knowledge base that the installed Kibi can read the dsh plugin must add Kibi context to prompts and tool results. The dsh plugin must remind an agent at most once per session before a turn ends. The dsh plugin must never deny a tool call or reject a step.
 
@@ -52,4 +54,4 @@ Only the commit gate blocks: Kibi hooks warn during work. AGENTS.md requires eac
 
 ## Source
 
-> Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent's.
+> Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent's. Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".
