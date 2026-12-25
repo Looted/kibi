@@ -54,17 +54,17 @@ proof_contract:
   version: kibi.proof-contract.v1
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-0a848efe0dcaa505106165b4
+    receipt_id: PR-4e5a5431968cfd26c22bf5a4
     test_id: TEST-zcode-kibi-plugin-v1
     scope: end_to_end
     outcome: passed
-    code_snapshot: 584517195e20496dbf64acfe6ebc1129083328fc1ad25f00ece7407612d9bb5b
+    code_snapshot: 3967c66514170e4b4957b2c5bfadbee951ba7703c4cff012897f14bb9783ce16
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-25T17:42:40.761Z'
-    finished_at: '2026-12-25T17:43:17.284Z'
-    artifact_digest: 839ad3ff87ac5b8636ce3433fc5a04f74ece6905cd0fa3bb5365c05a657f5376
+    started_at: '2026-12-25T19:33:40.003Z'
+    finished_at: '2026-12-25T19:34:16.166Z'
+    artifact_digest: c21fa2c58dc957c17261327018a228072d9999c72a6de5156341f235731f45d3
     contract_hash: 1fd5caba9b52d20ca0ea38ddac95f539e151d42f079957a95332e0af30fae592
-    binding_hash: ccc8585faa0595dfedb03fec5e50f369744d8e2ba0255fe947ef8e5003ec50f4
+    binding_hash: 098ec3179eb39a5aec349693c880ee0eb0c7d9f41c41140b6fe528ac561770b2
     fingerprint: 8c87a38e1d24a3250944d7eefef5c7d41082c2250bb8cd58a3f2fd3796941002
     fingerprint_components:
       contract: 1fd5caba9b52d20ca0ea38ddac95f539e151d42f079957a95332e0af30fae592
@@ -140,7 +140,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 31392
+              duration_ms: 31105
       - symbol_id: SYM-zcode-case-optional-package-contract
         target: default
         outcome: passed
@@ -200,7 +200,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 3021
+              duration_ms: 3009
       - symbol_id: SYM-zcode-case-tracked-hook-targets
         target: default
         outcome: passed
@@ -220,7 +220,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 121
+              duration_ms: 124
       - symbol_id: SYM-zcode-case-kb-call-without-workspace
         target: default
         outcome: passed
