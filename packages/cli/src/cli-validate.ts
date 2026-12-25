@@ -161,12 +161,6 @@ export function prepareOperationInput(
         : [`Read as the canonical input: ${normalized.applied.join("; ")}.`]),
     ];
     const held = { ...normalized.input, ...normalized.discarded };
-    // A value the message already names is still one the retry does not send.
-    const lossy =
-      retryInput !== undefined &&
-      // rationale: no message names a value as this line would.
-      // Stryker disable next-line StringLiteral
-      leftOutLine(held, retryInput, "") !== undefined;
     const leftOut = leftOutOfRetry(held, retryInput, said.join("\n"));
     return {
       valid: false,
@@ -182,7 +176,13 @@ export function prepareOperationInput(
         ? {}
         : {
             retryInput,
-            ...(lossy ? { retryLossy: true } : {}),
+            // A value the message already names is still one the retry does
+            // not send.
+            // rationale: no message names a value as this line would.
+            // Stryker disable next-line StringLiteral
+            ...(leftOutLine(held, retryInput, "") === undefined
+              ? {}
+              : { retryLossy: true }),
           }),
     };
   }
