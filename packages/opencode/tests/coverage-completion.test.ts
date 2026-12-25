@@ -295,6 +295,7 @@ describe("coverage completion for auto-update", () => {
         isPinned: true,
         requestedVersion: null,
         configPath: path.join(fileDir, "opencode.jsonc"),
+        host: "opencode",
       });
     } finally {
       fs.rmSync(malformedDir, { recursive: true, force: true });

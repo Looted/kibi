@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-compatible-host-tool-names",
+  "sourceFile": "packages/claude/src/hook-runner.ts",
+  "symbol": "relayPreToolContext",
+  "verdict": "not_applicable",
+  "note": "It relays context text and does not read tool or field names.",
+  "statementHash": "sha256:abcfa751e22b2fcc964a335200c42de4dce54ec17bd5ea371c197fda964e6d91",
+  "codeHash": "sha256:6b2fc4c84b3dd72a40250386ec3f76fd2d20bd829cda72717a02989b4808620b",
+  "recordedAt": "2026-12-25T02:08:46.830Z"
+}

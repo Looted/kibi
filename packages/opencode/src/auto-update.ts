@@ -26,6 +26,8 @@ export interface KibiOpencodePluginEntry {
   isPinned: boolean;
   requestedVersion: string | null;
   configPath: string;
+  /** The host whose configuration names the entry. */
+  host: "opencode" | "kilo";
 }
 
 export type AutoUpdateStatus =
@@ -35,6 +37,7 @@ export type AutoUpdateStatus =
   | "latest-version-unknown"
   | "up-to-date"
   | "pinned"
+  | "update-available"
   | "updated"
   | "install-failed";
 
@@ -98,9 +101,11 @@ function stripJsonComments(raw: string): string {
   return raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*/gm, "");
 }
 
-function configPaths(directory: string): string[] {
+type ConfigPath = { file: string; host: KibiOpencodePluginEntry["host"] };
+
+export function configPaths(directory: string): ConfigPath[] {
   const home = os.homedir();
-  return [
+  const opencode = [
     path.join(directory, "opencode.json"),
     path.join(directory, "opencode.jsonc"),
     path.join(directory, ".opencode", "opencode.json"),
@@ -108,13 +113,26 @@ function configPaths(directory: string): string[] {
     path.join(home, ".config", "opencode", "opencode.json"),
     path.join(home, ".config", "opencode", "opencode.jsonc"),
   ];
+  // Kilo Code CLI loads this plugin too, from its own configuration files.
+  const kilo = [
+    path.join(directory, "kilo.json"),
+    path.join(directory, "kilo.jsonc"),
+    path.join(directory, ".kilo", "kilo.json"),
+    path.join(directory, ".kilo", "kilo.jsonc"),
+    path.join(home, ".config", "kilo", "kilo.json"),
+    path.join(home, ".config", "kilo", "kilo.jsonc"),
+  ];
+  return [
+    ...opencode.map((file): ConfigPath => ({ file, host: "opencode" })),
+    ...kilo.map((file): ConfigPath => ({ file, host: "kilo" })),
+  ];
 }
 
 function pluginEntryFor(
   candidate: string,
   packageName: KibiOpencodePackageName,
   configPath: string,
-): KibiOpencodePluginEntry | null {
+): Omit<KibiOpencodePluginEntry, "host"> | null {
   if (candidate === packageName) {
     return {
       entry: candidate,
@@ -149,7 +167,7 @@ function pluginEntryFor(
 export function findKibiOpencodePluginEntry(
   directory: string,
 ): KibiOpencodePluginEntry | null {
-  for (const configPath of configPaths(directory)) {
+  for (const { file: configPath, host } of configPaths(directory)) {
     if (!fs.existsSync(configPath)) {
       continue;
     }
@@ -168,7 +186,7 @@ export function findKibiOpencodePluginEntry(
       }
       for (const packageName of PACKAGE_NAMES) {
         const entry = pluginEntryFor(candidate, packageName, configPath);
-        if (entry) return entry;
+        if (entry) return { ...entry, host };
       }
     }
   }
@@ -538,6 +556,14 @@ export function createAutoUpdateRunner(deps: AutoUpdateRunnerDeps) {
         entry: pluginEntry.entry,
       });
       return { status: "pinned", currentVersion, latestVersion };
+    }
+
+    // The updater only knows OpenCode's cache; a Kilo user is told instead.
+    if (pluginEntry.host === "kilo") {
+      await deps.notify(
+        `${pluginEntry.packageName} ${latestVersion} is available; this Kilo runs ${currentVersion}. Delete the ${pluginEntry.packageName}* folders under Kilo's package cache (~/.cache/kilo/packages) and restart Kilo.`,
+      );
+      return { status: "update-available", currentVersion, latestVersion };
     }
 
     deps.invalidatePackage();

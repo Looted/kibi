@@ -449,3 +449,18 @@ describe("CLI and host operations", () => {
     expect(hostKbOperation("Bash", "kibi status")).toBeUndefined();
   });
 });
+
+describe("Factory Droid's MCP tool names, without the mcp__ prefix", () => {
+  test("name the Kibi operation and the Kibi server", () => {
+    for (const name of [
+      "kibi__kb_search",
+      "kibi___kb_search",
+      "plugin_kibi-claude_kibi___kb_search",
+    ]) {
+      expect(canonicalKbToolName(name), name).toBe("kb_search");
+      expect(isKibiMcpToolName(name), name).toBe(true);
+    }
+    expect(isKibiMcpToolName("other__kb_search")).toBe(false);
+    expect(isKibiMcpToolName("kibi__xkb_search")).toBe(false);
+  });
+});

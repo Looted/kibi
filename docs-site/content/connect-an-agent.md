@@ -42,6 +42,28 @@ claude mcp add --scope project kibi -- npx --no-install kibi-mcp
 
 See [Claude Code plugin](install.md#optional-claude-code-plugin).
 
+## Factory Droid
+
+Droid installs Claude Code plugins, so `kibi-claude` brings the server, the skills and the hooks there. Droid shows no hook output before a tool call, so requirement snippets arrive right after the read, search or edit:
+
+```bash
+droid plugin marketplace add https://github.com/Looted/kibi
+droid plugin install kibi-claude@kibi
+```
+
+See [Factory Droid](install.md#optional-factory-droid-plugin).
+
+## Kilo Code
+
+Kilo Code CLI loads the OpenCode plugin. Run `npm install --save-dev @getkibi/opencode`, add the file below, and add the MCP server to `kilo.json` in the shape shown under OpenCode:
+
+```js
+// .kilo/plugin/kibi.js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+See [Kilo Code](install.md#optional-kilo-code-plugin).
+
 ## Cursor, Codex, and most other clients
 
 Add this server to the client's MCP config. The working directory must be the repository where you ran `kibi init`, so the server attaches to that project's `.kb/`.

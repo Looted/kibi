@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-warns-agent-commit-gate-blocks",
+  "sourceFile": "packages/claude/src/session-state.ts",
+  "symbol": "applyEvent",
+  "verdict": "keeps",
+  "note": "PreToolUse still warns and never asks; the new held events only let PostToolUse deliver that same call's text on a host that drops it.",
+  "statementHash": "sha256:fe341d51ae044b40b303de67a333a63032fc4ca3d38132cb6408aa25b290c7d3",
+  "codeHash": "sha256:6e497f53e06485f5a69dd7c3f4d28b63b34c19a114151cdcf280e849ba3f62b4",
+  "startLine": 190,
+  "endLine": 302,
+  "codeLines": 103,
+  "recordedAt": "2026-12-25T02:09:00.022Z"
+}

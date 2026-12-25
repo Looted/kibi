@@ -222,6 +222,61 @@ Add Kibi to `.vscode/mcp.json`:
 </details>
 
 <details>
+<summary>Factory Droid</summary>
+
+Droid installs Claude Code plugins, so the `kibi-claude` plugin runs there too, with the MCP server, the bundled skills and the hooks. Droid shows no hook output before a tool call, so the requirement snippets arrive right after the read, search or edit, and the stop reminder sends the agent back for one more turn. Droid also warns that it skips the plugin's `MessageDisplay` hook, which only redraws signoff views:
+
+```bash
+droid plugin marketplace add https://github.com/Looted/kibi
+```
+
+```bash
+droid plugin install kibi-claude@kibi
+```
+
+Without the plugin, register the server:
+
+```bash
+droid mcp add kibi "npx --no-install kibi-mcp"
+```
+
+</details>
+
+<details>
+<summary>Kilo Code</summary>
+
+Kilo Code CLI loads the `@getkibi/opencode` plugin. Install it in the project:
+
+```bash
+npm install --save-dev @getkibi/opencode
+```
+
+Load it from `.kilo/plugin/` (Kilo does not read `.opencode/plugins/`):
+
+```js
+// .kilo/plugin/kibi.js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+Then add the server to `kilo.json`:
+
+```json
+{
+  "mcp": {
+    "kibi": {
+      "type": "local",
+      "enabled": true,
+      "command": ["npx", "--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
+
+A `"plugin": ["@getkibi/opencode"]` entry also loads the hooks, but Kilo refuses skill files outside the project, so the bundled skills are then reachable only through `kb_skills`.
+
+</details>
+
+<details>
 <summary>Mistral Vibe</summary>
 
 Install the optional `kibi-vibe` plugin (Agent Plugins 1.0 format) from a local checkout into the project's `.vibe/plugins/kibi` (the project must be a trusted folder), then restart Vibe or run `/reload`. It brings the MCP server, the bundled skills, and fail-open hooks that show KB status at session start, the rule note for a prompt that states a rule, the entities linked to a file after it is read or edited, and that hold an edit of a firm requirement's code once, before it lands, until the agent records its review:

@@ -97,6 +97,7 @@ describe("findKibiOpencodePluginEntry", () => {
       isPinned: false,
       requestedVersion: null,
       configPath: path.join(dir, "opencode.json"),
+      host: "opencode",
     });
   });
 
@@ -821,6 +822,59 @@ describe("the default runner", () => {
         level: "info",
         message: "hello",
       },
+    ]);
+  });
+});
+
+describe("a Kilo Code configuration", () => {
+  test.each([
+    "kilo.json",
+    "kilo.jsonc",
+    path.join(".kilo", "kilo.json"),
+    path.join(".kilo", "kilo.jsonc"),
+  ])("names the plugin in %s", (relative) => {
+    const dir = tmp();
+    const file = path.join(dir, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{ "plugin": ["@getkibi/opencode"] } // kilo\n');
+    expect(findKibiOpencodePluginEntry(dir)).toMatchObject({
+      configPath: file,
+      host: "kilo",
+    });
+  });
+
+  test("is told about a newer version; OpenCode's cache is left alone", async () => {
+    const dir = tmp();
+    fs.writeFileSync(
+      path.join(dir, "kilo.json"),
+      '{ "plugin": ["@getkibi/opencode"] }',
+    );
+    const notices: string[] = [];
+    let touched = false;
+    const run = createAutoUpdateRunner({
+      getCurrentVersion: () => "1.0.0",
+      getLatestVersion: async () => "2.0.0",
+      invalidatePackage: () => {
+        touched = true;
+        return true;
+      },
+      runInstall: async () => {
+        touched = true;
+        return true;
+      },
+      notify: async (message) => {
+        notices.push(message);
+      },
+      log: () => {},
+    });
+    expect(await run({ directory: dir, enabled: true })).toEqual({
+      status: "update-available",
+      currentVersion: "1.0.0",
+      latestVersion: "2.0.0",
+    });
+    expect(touched).toBe(false);
+    expect(notices).toEqual([
+      "@getkibi/opencode 2.0.0 is available; this Kilo runs 1.0.0. Delete the @getkibi/opencode* folders under Kilo's package cache (~/.cache/kilo/packages) and restart Kilo.",
     ]);
   });
 });

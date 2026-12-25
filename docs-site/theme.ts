@@ -14,6 +14,10 @@
  */
 
 import {
+  benchmarksChartSvg,
+  benchmarksOutcomesChartSvg,
+} from "./benchmarks-chart.js";
+import {
   AGENT_SETUP_PROMPT,
   OG_IMAGE,
   SITE_TAGLINE,
@@ -22,10 +26,6 @@ import {
   publishedLlmsIndexHref,
   publishedOgImageHref,
 } from "./catalog.js";
-import {
-  benchmarksChartSvg,
-  benchmarksOutcomesChartSvg,
-} from "./benchmarks-chart.js";
 import { terminalDemoHtml } from "./terminal-demo.js";
 
 export type Section = "guide" | "reference";
@@ -105,6 +105,8 @@ const HARNESSES: ReadonlyArray<{ id: string; name: string }> = [
   { id: "claude-code", name: "Claude Code" },
   { id: "codex", name: "Codex" },
   { id: "cursor", name: "Cursor" },
+  { id: "factory-droid", name: "Factory Droid" },
+  { id: "kilo-code", name: "Kilo Code" },
   { id: "opencode", name: "OpenCode" },
   { id: "vibe", name: "Mistral Vibe" },
   { id: "zcode", name: "ZCode" },

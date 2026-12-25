@@ -33,10 +33,11 @@ import {
 } from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type GuardedChange,
-  guardedChangeOf,
   guardedChangeNotice,
+  guardedChangeOf,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
+import { extractEditedPaths } from "@getkibi/agent-core/path-policy";
 import {
   globFilter,
   hookReadRows,
@@ -122,6 +123,9 @@ export type ContextEvent =
 
 /** Claude Code hook stdout. An empty object means "no opinion". */
 export type HookOutput = {
+  /** Stop only, for a host that shows a Stop hook's block reason alone. */
+  decision?: "block";
+  reason?: string;
   hookSpecificOutput?: {
     hookEventName: ContextEvent;
     additionalContext?: string;
@@ -157,6 +161,7 @@ const editTools: ToolNames = new Set([
   "MultiEdit",
   "Write",
   "NotebookEdit",
+  "ApplyPatch",
 ]);
 const searchTools: ToolNames = new Set(["Grep", "Glob"]);
 
@@ -178,6 +183,37 @@ function toolPath(toolInput: unknown): string | undefined {
   const fields = fieldsOf(toolInput);
   const candidate = fields.file_path ?? fields.notebook_path;
   return typeof candidate === "string" ? candidate : undefined;
+}
+
+/**
+ * The files an edit call targets: its path field, or every file an
+ * `ApplyPatch` envelope names.
+ */
+export function editPaths(input: HookInput): string[] {
+  if (input.toolName === "ApplyPatch")
+    return extractEditedPaths(input.toolInput);
+  const single = toolPath(input.toolInput);
+  return single ? [single] : [];
+}
+
+function editTargets(input: HookInput, workspace: Workspace) {
+  return editPaths(input).flatMap((rawPath) => {
+    const target = toWorkspacePath(workspace.root, rawPath, input.cwd);
+    return target ? [target] : [];
+  });
+}
+
+/**
+ * What tells one edited file of a call from another: a patch edits several
+ * under one tool input.
+ */
+function editOf(input: HookInput, relativePath: string): string {
+  return editFingerprint(
+    input.toolName,
+    input.toolName === "ApplyPatch"
+      ? [relativePath, input.toolInput]
+      : input.toolInput,
+  );
 }
 
 /**
@@ -410,17 +446,16 @@ function guardedChangeOfCall(
       input.cwd ?? workspace.root,
     );
   if (!editTools.has(toolName)) return undefined;
-  const rawPath = toolPath(input.toolInput);
-  const target = rawPath
-    ? toWorkspacePath(workspace.root, rawPath, input.cwd)
-    : undefined;
-  if (!target) return undefined;
-  return guardedChangeOf({
-    workspaceRoot: workspace.root,
-    toolName,
-    toolInput: input.toolInput,
-    relativePath: target.relative,
-  });
+  for (const target of editTargets(input, workspace)) {
+    const change = guardedChangeOf({
+      workspaceRoot: workspace.root,
+      toolName,
+      toolInput: input.toolInput,
+      relativePath: target.relative,
+    });
+    if (change) return change;
+  }
+  return undefined;
 }
 
 function preToolUse(
@@ -488,14 +523,42 @@ function preToolUseFlow(
   }
 
   const isRead = readTools.has(toolName);
-  const isEdit = editTools.has(toolName);
-  if (!isRead && !isEdit) return {};
+  if (!isRead && !editTools.has(toolName)) return {};
 
-  const rawPath = toolPath(input.toolInput);
-  const target = rawPath
-    ? toWorkspacePath(workspace.root, rawPath, input.cwd)
-    : undefined;
-  if (!target) return {};
+  if (isRead) {
+    const rawPath = toolPath(input.toolInput);
+    const target = rawPath
+      ? toWorkspacePath(workspace.root, rawPath, input.cwd)
+      : undefined;
+    if (!target) return {};
+    return fileCall(input, workspace, state, trace, events, emit, target);
+  }
+  // A patch names several files; each gets what an edit of it alone would.
+  const outputs: HookOutput[] = [];
+  for (const target of editTargets(input, workspace)) {
+    outputs.push(
+      fileCall(input, workspace, state, trace, events, emit, target),
+    );
+    events.length = 0;
+  }
+  const texts = outputs.flatMap(
+    (output) => output.hookSpecificOutput?.additionalContext ?? [],
+  );
+  return texts.length > 0 ? context("PreToolUse", texts.join("\n\n")) : {};
+}
+
+/** Context before a read or an edit of one file. */
+function fileCall(
+  input: HookInput,
+  workspace: Workspace,
+  state: SessionState,
+  trace: HookTrace,
+  events: SessionEvent[],
+  emit: (text: string, action: string) => HookOutput,
+  target: NonNullable<ReturnType<typeof toWorkspacePath>>,
+): HookOutput {
+  const toolName = input.toolName;
+  const isRead = readTools.has(toolName);
   const kind = classifyPath(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
@@ -538,15 +601,19 @@ function preToolUseFlow(
   const focus =
     toolName === "Edit" || toolName === "MultiEdit"
       ? editFocus(target.absolute, input.toolInput)
-      : undefined;
+      : toolName === "ApplyPatch"
+        ? sharedEditFocus(
+            target.absolute,
+            input.toolInput,
+            input.cwd ?? workspace.root,
+          )
+        : undefined;
   // Deleting `implements` comments Kibi no longer reads keeps every
   // requirement, so it is never put to the person.
   const firm = removesOnlyDeadImplementsComments(
     target.absolute,
     input.toolInput,
-    // rationale: Claude's edit tools carry no apply_patch envelope, and the
-    // base only resolves patch paths.
-    // Stryker disable next-line LogicalOperator
+    // The base resolves the paths of a patch envelope.
     input.cwd ?? workspace.root,
   )
     ? undefined
@@ -557,7 +624,7 @@ function preToolUseFlow(
         toolName === "Write",
         state,
         workspace,
-        editFingerprint(toolName, input.toolInput),
+        editOf(input, relativePath),
       );
   const output = editPreToolUse(
     relativePath,
@@ -1028,17 +1095,13 @@ function postToolUse(
   };
 
   if (editTools.has(toolName)) {
-    const rawPath = toolPath(input.toolInput);
-    const target = rawPath
-      ? toWorkspacePath(workspace.root, rawPath, input.cwd)
-      : undefined;
-    if (target) {
+    for (const target of editTargets(input, workspace)) {
       const pathKind = classifyPath(target.relative);
       events.push({
         kind: "edited",
         path: target.relative,
         pathKind,
-        edit: editFingerprint(toolName, input.toolInput),
+        edit: editOf(input, target.relative),
       });
       if (pathKind !== "other") {
         trace.kbUsedBefore = kbUsedBefore();
@@ -1142,7 +1205,49 @@ function stop(
       ? "stop_signoff_reminder"
       : "stop_reminder";
   trace.kbUsedBefore = state.kbUsed;
-  return context("Stop", parts.join("\n"));
+  const reminder = parts.join("\n");
+  // A host that names no tool calls is given the reminder the one way it is
+  // sure to show: as the reason to continue. The stop_hook_active guard above
+  // keeps that to once.
+  return state.unnamedCalls
+    ? { decision: "block", reason: reminder }
+    : context("Stop", reminder);
+}
+
+/**
+ * For a host that names no tool calls (see HookInput.callId), what a
+ * PreToolUse says may never reach the model, so it is kept and said again by
+ * the next PostToolUse. Snippets stay once per session: the pre-tool flow has
+ * already counted them as shown.
+ */
+export function relayPreToolContext(
+  input: HookInput,
+  workspace: Workspace,
+  output: HookOutput,
+): HookOutput {
+  const event = input.event;
+  if (
+    input.callId !== undefined ||
+    (event !== "PreToolUse" && event !== "PostToolUse")
+  )
+    return output;
+  const state = loadSessionState(workspace.stateDir);
+  const events: SessionEvent[] = state.unnamedCalls
+    ? []
+    : [{ kind: "unnamed_call" }];
+  const own = output.hookSpecificOutput?.additionalContext;
+  let relayed = output;
+  if (event === "PreToolUse") {
+    if (own !== undefined) events.push({ kind: "held", text: own });
+  } else if (state.held.length > 0) {
+    events.push({ kind: "held_said" });
+    relayed = context(
+      "PostToolUse",
+      [...state.held, ...(own === undefined ? [] : [own])].join("\n\n"),
+    );
+  }
+  appendSessionEvents(workspace.stateDir, events);
+  return relayed;
 }
 
 /**
@@ -1187,6 +1292,14 @@ export async function runHook(
 ): Promise<HookOutput> {
   const startedAt = new Date();
   const input = parseHookInput(rawInput);
+  // Reads and searches have a PostToolUse only to relay held context, which a
+  // host that names its calls never needs.
+  if (
+    input.event === "PostToolUse" &&
+    input.callId !== undefined &&
+    (readTools.has(input.toolName) || searchTools.has(input.toolName))
+  )
+    return {};
   // Without session memory every read would repeat its snippet, so hosts that
   // predate CLAUDE_PLUGIN_DATA fall back to a per-user temp directory.
   const pluginData =
@@ -1235,7 +1348,11 @@ export async function runHook(
   };
 
   const trace: HookTrace = {};
-  const output = dispatchHook(input, workspace, trace);
+  const output = relayPreToolContext(
+    input,
+    workspace,
+    dispatchHook(input, workspace, trace),
+  );
   appendHookUsage(
     {
       workspaceRoot: resolved.root,

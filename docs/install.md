@@ -978,6 +978,70 @@ for `Looted/kibi` and `"enabledPlugins": {"kibi-claude@kibi": true}` to the
 repository's `.claude/settings.json` (the exact snippet is in
 `packages/claude/README.md`).
 
+### Optional: Factory Droid plugin
+
+Factory Droid installs Claude Code plugins, so `kibi-claude` is its Kibi plugin:
+
+```bash
+droid plugin marketplace add https://github.com/Looted/kibi
+```
+
+```bash
+droid plugin install kibi-claude@kibi
+```
+
+It brings the workspace-gated MCP server, the bundled skills (`kibi-usage` and
+the rest) and the same hooks as in Claude Code. Three things differ, because
+Droid does:
+
+- Droid does not give the model what a hook says before a tool call, so the
+  requirement snippets and the firm-requirement warning arrive right after the
+  read, search, shell command or edit. The commit gate still blocks.
+- Droid does not give the model a Stop hook's added context, so the stop
+  reminder is a `block` decision that continues the turn once.
+- Droid reports that it skips the plugin's `MessageDisplay` hook, which only
+  redraws signoff views. Run `kibi signoff` to see one.
+
+The hooks apply these to any host whose tool calls carry no `tool_use_id`.
+Without the plugin, register the server with
+`droid mcp add kibi "npx --no-install kibi-mcp"`.
+
+### Optional: Kilo Code plugin
+
+Kilo Code CLI loads `@getkibi/opencode`, the OpenCode plugin. Install it in the
+project and load it from `.kilo/plugin/`; Kilo does not read `.opencode/plugins/`
+or `.opencode/plugin/`:
+
+```bash
+npm install --save-dev @getkibi/opencode
+```
+
+```js
+// .kilo/plugin/kibi.js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+Add the MCP server to `kilo.json`:
+
+```json
+{
+  "mcp": {
+    "kibi": {
+      "type": "local",
+      "enabled": true,
+      "command": ["npx", "--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
+
+A `"plugin": ["@getkibi/opencode"]` entry in `kilo.json` also loads the plugin
+and its hooks. Kilo then installs it outside the project and refuses skill files
+there (`blocked file reference outside project config scope`), so the bundled
+skills do not show in Kilo's skill list; `kb_skills` still loads them. For such
+an entry the plugin says when a newer version is published and leaves Kilo's
+package cache to you.
+
 ### Optional: Antigravity plugin
 
 `kibi-antigravity` is an optional Google Antigravity plugin (`packages/antigravity`). It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them. It contributes:
