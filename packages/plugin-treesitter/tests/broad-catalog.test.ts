@@ -772,6 +772,87 @@ describe("qualified offline Tree-sitter catalog", () => {
     assert.equal(symbol(result, "Inventory.Item.use")?.containerName, "Item");
   });
 
+  it("reads GDScript names written with any Unicode letters, and statements after `;`", async () => {
+    const source = await fixture("gdscript/Unicode.gd");
+    // LF and CRLF files give the same locators.
+    for (const content of [source, source.replaceAll("\n", "\r\n")]) {
+      const input = { path: "orken.gd", content };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "ok", JSON.stringify(result.diagnostics));
+      assertValid(result, input);
+      assertUniqueLocators(result);
+      assert.deepEqual(
+        result.symbols.map((item) =>
+          [item.kind, item.qualifiedName, item.signature]
+            .filter((part) => part !== undefined)
+            .join(" "),
+        ),
+        [
+          "class Ørken",
+          "property éclair",
+          "variable Écran",
+          "enum Étape",
+          "function ødelegg (int)",
+          "function hopp_høyt ()",
+          "function 移动 ()",
+          "class Énemy",
+          "method Énemy.hit ()",
+          "class Ωmega",
+          "variable Ωmega.PÅ",
+          "property Ωmega.død",
+          "class Ωmega.Item",
+          "enum Ωmega.Slot",
+        ],
+      );
+    }
+  });
+
+  it("reads a GDScript declaration that follows `;` on the same line", async () => {
+    for (const [content, names] of [
+      ["var a = 1; func f():\n\tpass\n", ["f"]],
+      ["extends Node;class_name Zed; enum Q {A};\n", ["Zed", "Q"]],
+      ["var a;; class K:\n\tvar b;; func g(): pass\n", ["K", "K.g"]],
+      [
+        "func f():\n\tvar p; if p: p; if p: pass\n\telse: pass\n\tp; match p:\n\t\t1: pass\n",
+        ["f"],
+      ],
+    ] as const) {
+      const input = { path: "semi.gd", content };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "ok", content);
+      assertValid(result, input);
+      assert.deepEqual(
+        result.symbols.map((item) => item.qualifiedName),
+        names,
+        content,
+      );
+    }
+  });
+
+  it("never lists part of a GDScript name it cannot read whole", async () => {
+    // Godot refuses each of these names too.
+    for (const [content, names] of [
+      ["func a😀b():\n\tpass\n", []],
+      ["func 2abc():\n\tpass\n", []],
+      ["class_name Foo😀\n", []],
+      ["class_name 😀Foo\n", []],
+      ["const X½ = 1\n", []],
+      ["enum E😀 {A}\n", []],
+      ["class A😀:\n\tfunc f():\n\t\tpass\n", []],
+      ["signal ab😀cd\nfunc ok():\n\tpass\n", ["ok"]],
+    ] as const) {
+      const input = { path: "cut.gd", content };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "partial", content);
+      assertValid(result, input);
+      assert.deepEqual(
+        result.symbols.map((item) => item.qualifiedName),
+        names,
+        content,
+      );
+    }
+  });
+
   it("leaves an inferred GDScript parameter type out of the signature", async () => {
     const result = await extractor.analyze({
       path: "typed.gd",

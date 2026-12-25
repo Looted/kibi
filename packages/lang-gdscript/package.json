@@ -16,6 +16,7 @@
   "keywords": ["kibi", "tree-sitter", "gdscript", "godot"],
   "files": [
     "tree-sitter-gdscript.wasm",
+    "tree-sitter-gdscript-6.1.0-godot4.patch",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

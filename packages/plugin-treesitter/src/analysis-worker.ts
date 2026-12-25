@@ -1437,6 +1437,22 @@ function errorRanges(root: Node): Node[] {
   return result;
 }
 
+/**
+ * Whether a GDScript declaration's name, or that of a class around it, is only
+ * a piece of what the source spells. Where the parser stops inside a word it
+ * cannot read, the rest of the word touches the name.
+ */
+function gdscriptNameCutShort(content: string, definitionNode: Node): boolean {
+  return [definitionNode, ...ancestorsOf(definitionNode)].some((node) => {
+    const name = node.childForFieldName("name");
+    if (name === null) return false;
+    return !(
+      /^[\s\u2060\u200B]?$/.test(content.charAt(name.startIndex - 1)) &&
+      /^[\s\u2060\u200B(:={,;#\\]?$/.test(content.charAt(name.endIndex))
+    );
+  });
+}
+
 /** `add_user_signal(...)` or `self.add_user_signal(...)`; another object's signals are not this file's. */
 function addsUserSignalToSelf(node: Node): boolean {
   if (namedChildren(node)[0]?.text !== "add_user_signal") return false;
@@ -1807,7 +1823,9 @@ function analyzeInput(
   for (const candidate of candidates) {
     if (
       candidate.definitionNode.hasError ||
-      candidate.definitionNode.isMissing
+      candidate.definitionNode.isMissing ||
+      (language === "gdscript" &&
+        gdscriptNameCutShort(content, candidate.definitionNode))
     ) {
       omissions.push({
         node: candidate.definitionNode,

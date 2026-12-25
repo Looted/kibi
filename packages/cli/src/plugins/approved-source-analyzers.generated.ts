@@ -8,7 +8,7 @@ export const qualifiedSourceAnalyzers = [
       "SBOM.spdx.json":
         "61870efb1409a579c3079c1f442347dd9b54072b0dbac8a4e457017967cb99fc",
       "THIRD_PARTY_NOTICES.md":
-        "b491ff1aaed4b3ab827df859b94628668386ca2bf6c250804f9d066b60662aa4",
+        "e82f602bfe2a901b5f42ddb6c2fb84f79e0eb92356879113965cdf33e4e62e3e",
       "assets/queries/bash.scm":
         "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
       "assets/queries/c.scm":
@@ -46,9 +46,9 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "d13a4b35577c584156ed00aa224d88e32538722d103e5ab558f873079fac1ae5",
+        "726857714daaaba17076ccce3e4e8150a81b747597df00a65d5e3806e37617c5",
       "dist/analysis-worker.js":
-        "6bb886c7b1e7d32c0cd1294e0ad573ccc39696ed4d0c96d1104fbe90bda02690",
+        "20fbad6c07d971b65112a085a697aa34ba7613b9580049c41b35c5e62b9b8faa",
       "dist/catalog.js":
         "ab9ca4f2582907455361f0620a686b9cff408fcb23e080b0101e52f08226778d",
       "dist/extractor.js":
@@ -74,7 +74,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "integrity.json":
-        "5a7cb28aa05330f7116a13b15f5023d24ace7222e410403b87d4a4ab7587bd22",
+        "3b7bd092530f7016b6118368d1a33f3e0d01f2a59c46526baaadaffe43b1c548",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

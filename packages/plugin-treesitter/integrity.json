@@ -31,8 +31,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 2848,
-      "sha256": "b491ff1aaed4b3ab827df859b94628668386ca2bf6c250804f9d066b60662aa4"
+      "bytes": 3212,
+      "sha256": "e82f602bfe2a901b5f42ddb6c2fb84f79e0eb92356879113965cdf33e4e62e3e"
     },
     {
       "path": "assets/queries/bash.scm",
@@ -126,8 +126,8 @@
     },
     {
       "path": "catalog.json",
-      "bytes": 19889,
-      "sha256": "d13a4b35577c584156ed00aa224d88e32538722d103e5ab558f873079fac1ae5"
+      "bytes": 20155,
+      "sha256": "726857714daaaba17076ccce3e4e8150a81b747597df00a65d5e3806e37617c5"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -136,8 +136,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 73731,
-      "sha256": "6bb886c7b1e7d32c0cd1294e0ad573ccc39696ed4d0c96d1104fbe90bda02690"
+      "bytes": 74483,
+      "sha256": "20fbad6c07d971b65112a085a697aa34ba7613b9580049c41b35c5e62b9b8faa"
     },
     {
       "path": "dist/catalog.d.ts",
