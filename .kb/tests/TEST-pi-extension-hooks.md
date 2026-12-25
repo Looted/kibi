@@ -18,15 +18,15 @@ id: TEST-pi-extension-hooks
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-9cf016bbce80ecd82960a23b
+    receipt_id: PR-1579f556e01f7fa840854936
     test_id: TEST-pi-extension-hooks
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4f9f25240a8b5158f124d60b4fb3571db39f21c5e02712a9891ce8c11b89fb13
+    code_snapshot: cc2d608c4c929544caef01896474a55f3f252f67e9b7af84f1878549c81b081a
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T02:50:26.465Z'
-    finished_at: '2026-12-25T02:50:26.925Z'
-    artifact_digest: 0e2739aaef9e412c3a05c66533b4580aa36f9b8a336e337598ebe6fd44fc343b
+    started_at: '2026-12-25T03:53:46.113Z'
+    finished_at: '2026-12-25T03:53:46.487Z'
+    artifact_digest: 731c20c39a3d04d5262b6f7264e52366f1163bb7e0a0107b321817cc7e113a23
     contract_hash: f947111d54e6c70bceb8e9c6953fc75e6c0683a076cb6873930c15674013309d
     binding_hash: 8f2bf270ebcfc1c844415b2e2197a3047a86f1abf10d8fb9898b6fca225a11d8
     fingerprint: d6b68373107323956b6e7b87796242c7f4b3147bed2418a2f4ca2fda7b59ee10

@@ -19,15 +19,15 @@ id: TEST-agent-plugin-portable-hooks
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d1a0c9134db750c75d36745b
+    receipt_id: PR-d3ee0dac9743aef1ea55990a
     test_id: TEST-agent-plugin-portable-hooks
     scope: end_to_end
     outcome: passed
-    code_snapshot: afd06b93a2ed4f8a3f744cbb0e670949c470894c11ad5ea36a97332256202e9a
+    code_snapshot: cc2d608c4c929544caef01896474a55f3f252f67e9b7af84f1878549c81b081a
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T02:44:47.584Z'
-    finished_at: '2026-12-25T02:45:56.161Z'
-    artifact_digest: 16302869dd8c8259db00f27abf8c1c5c26c2413140f080bbdb5898ca4606b73a
+    started_at: '2026-12-25T03:54:45.838Z'
+    finished_at: '2026-12-25T03:55:49.007Z'
+    artifact_digest: e5e304d649c65bb5d8eff101b3e7270e468bd275fa8bc7a3efddfd4a42271cef
     contract_hash: 1200aafaf3a6b8a4016a6ae693d375bba304443d7554acf6cef1a260563729a4
     binding_hash: fe4d6997549e8d107cb285691db126b875488b4ba2b0bcd5d1b3f10588cc90d2
     fingerprint: 44f1ad94104c332766e9f922aae4469fc540bb125d7078224a4301715d7566c8
