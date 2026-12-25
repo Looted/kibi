@@ -2,7 +2,7 @@
 title: dsh plugin on a booted Cordis kernel
 status: passing
 priority: must
-verification_scope: integration
+verification_scope: end_to_end
 verification_perspective: consumer
 tags:
   - dsh
