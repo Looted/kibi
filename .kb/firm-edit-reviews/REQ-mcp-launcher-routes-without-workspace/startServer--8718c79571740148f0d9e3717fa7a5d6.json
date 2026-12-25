@@ -4,11 +4,11 @@
   "sourceFile": "packages/mcp/src/server.ts",
   "symbol": "startServer",
   "verdict": "keeps",
-  "note": "The offer line is null while unattached; tool listing and workspaceRoot routing are unchanged.",
+  "note": "Only reads the server release earlier and passes it to the offer; tool listing and workspace routing are unchanged.",
   "statementHash": "sha256:55d2dbc063b06df095c6ed9b8048edcd8758c86826025bbd111f6aee4298fdc9",
-  "codeHash": "sha256:20fa190948b1905a831a4748f0b19462c5ba306565adbe91456b1d73d717199e",
+  "codeHash": "sha256:ee01e79fafca50eba8b23e0907a817f594ac79cae8bce13546f6fdcedbfa7bf1",
   "startLine": 117,
-  "endLine": 180,
-  "codeLines": 54,
-  "recordedAt": "2026-12-25T05:06:27.194Z"
+  "endLine": 183,
+  "codeLines": 56,
+  "recordedAt": "2026-12-25T20:29:43.396Z"
 }

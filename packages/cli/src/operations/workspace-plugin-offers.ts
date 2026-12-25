@@ -32,6 +32,7 @@ async function workspacePluginOffers(
         fs: { readFile: (file: string) => readFile(file, "utf8") },
       } as unknown as OperationContext,
       files,
+      { activationAnswers: true },
     );
   } catch {
     return [];

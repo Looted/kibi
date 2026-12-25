@@ -136,11 +136,14 @@ export async function startServer(): Promise<void> {
     hasImpactPolicy(workspaceRoot),
   );
 
+  // This server's own release, which a workspace without Kibi cannot say.
+  const release = kibiReleaseForMcp(VERSION);
+
   // Create MCP server
   const server = new McpServer(
     {
       name: "kibi-mcp",
-      title: mcpServerTitle(kibiReleaseForMcp(VERSION)),
+      title: mcpServerTitle(release),
       description:
         "Requirements framework for AI coding agents: branch-local knowledge base for requirements, scenarios, tests, facts, and code-symbol traceability.",
       websiteUrl: "https://github.com/Looted/kibi",
@@ -157,7 +160,7 @@ export async function startServer(): Promise<void> {
         // A Kibi plugin's launcher says its session-start hook carries the offer.
         unattached || process.env[PLUGIN_OFFER_HOOK_ENV] === "1"
           ? null
-          : pluginOfferSessionNote(workspaceRoot),
+          : pluginOfferSessionNote(workspaceRoot, release),
       ),
     },
   );

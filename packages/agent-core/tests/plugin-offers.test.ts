@@ -55,7 +55,7 @@ function kibiProject(files: readonly string[] = [UI]): void {
 
 /** The packages offered for these files under this kibi block. */
 function offered(files: readonly string[], kibi?: unknown): string[] {
-  const configured = configuredPlugins(kibi);
+  const configured = configuredPlugins(JSON.stringify({ kibi }));
   if (configured === null) throw new Error("malformed block");
   return optionalPluginOffers(files, configured).map((offer) => offer.package);
 }
@@ -85,28 +85,60 @@ describe("plugin fit rules", () => {
       "x-kibi-plugin-ui",
       "kibi-plugin-ui/sub",
     ])
-      expect([...(configuredPlugins(decline(name))?.names ?? [])]).toEqual([
-        canonicalKibiPackageName(name),
-      ]);
+      expect([
+        ...(configuredPlugins(JSON.stringify({ kibi: decline(name) }))?.names ??
+          []),
+      ]).toEqual([canonicalKibiPackageName(name)]);
   });
 
-  test("names what a kibi block activates and declines", () => {
-    const none = { names: new Set<string>(), activated: new Set<string>() };
-    expect(configuredPlugins(undefined)).toEqual(none);
+  const read = (kibi: unknown) => configuredPlugins(JSON.stringify({ kibi }));
+
+  test("names what a package.json activates and declines", () => {
+    for (const nothing of [undefined, "{}", '{"name":"x"}', '{"kibi":{}}'])
+      expect([...(configuredPlugins(nothing)?.names ?? ["x"])]).toEqual([]);
     expect(
-      configuredPlugins({
-        plugins: [{ package: "kibi-plugin-ui" }, null, 3, { package: 4 }],
-        declinedPlugins: [JEV, 5],
+      read({
+        plugins: [{ package: "kibi-plugin-ui" }],
+        declinedPlugins: [JEV],
+        declinedLanguagePacks: ["@getkibi/lang-go"],
+        generatedPaths: ["gen/**"],
       }),
-    ).toEqual({
+    ).toMatchObject({
       names: new Set(["@getkibi/plugin-ui", JEV]),
       activated: new Set(["@getkibi/plugin-ui"]),
     });
-    expect(configuredPlugins({ plugins: "x", declinedPlugins: "y" })).toEqual(
-      none,
-    );
-    for (const malformed of [null, [], "kibi", 1])
-      expect(configuredPlugins(malformed)).toBeNull();
+  });
+
+  test("reads no configuration from a package.json it cannot trust", () => {
+    for (const text of [
+      "",
+      "{,",
+      "\uFEFF{}",
+      "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> other\n",
+      "null",
+      "5",
+      "[]",
+    ])
+      expect(configuredPlugins(text)).toBeNull();
+    for (const kibi of [
+      null,
+      [],
+      "kibi",
+      1,
+      { plugins: "x" },
+      { plugins: {} },
+      { plugins: [null] },
+      { plugins: ["@getkibi/plugin-ui"] },
+      { plugins: [{ package: 4 }] },
+      { declinedPlugins: "@getkibi/plugin-ui" },
+      { declinedPlugins: [5] },
+      { declinedPlugins: [JEV, 5] },
+      { plugins: [{ package: JEV }, {}] },
+      { declinedLanguagePacks: "@getkibi/lang-go" },
+      { declinedLanguagePacks: [null] },
+      { generatedPaths: "gen/**" },
+    ])
+      expect(read(kibi)).toBeNull();
   });
 
   test("needs five prose documents", () => {
@@ -307,8 +339,28 @@ describe("plugin offer of a workspace", () => {
     expect(currentPluginOfferNote(root)).toBeNull();
     write("package.json", '{"kibi":[]}');
     expect(currentPluginOfferNote(root)).toBeNull();
-    write("package.json", "null");
+    write("package.json", "{}");
     expect(currentPluginOfferNote(root)).not.toBeNull();
+  });
+
+  test("offers and records nothing while package.json cannot be read", () => {
+    kibiProject();
+    for (const text of [
+      "{,",
+      '\uFEFF{"kibi":{}}',
+      '{"kibi":{"declinedPlugins":"@getkibi/plugin-ui"}}',
+    ]) {
+      write("package.json", text);
+      expect(currentPluginOfferNote(root)).toBeNull();
+      expect(pluginOfferSessionNote(root, "2026.12.3")).toBeNull();
+    }
+    // Present but not readable as a file.
+    rmSync(path.join(root, "package.json"));
+    mkdirSync(path.join(root, "package.json"));
+    expect(currentPluginOfferNote(root)).toBeNull();
+    expect(existsSync(path.join(root, ".git", "kibi"))).toBe(false);
+    rmSync(path.join(root, "package.json"), { recursive: true });
+    expect(pluginOfferSessionNote(root, "2026.12.3")).not.toBeNull();
   });
 
   test("says it once for each release and leaves the worktree clean", () => {
@@ -401,7 +453,33 @@ describe("the installed Kibi release", () => {
   const manifest = (release: string) => JSON.stringify({ release });
   const CORE = "node_modules/@getkibi/core/release.json";
 
-  beforeEach(() => kibiProject());
+  let bin: string;
+  let previousPath: string | undefined;
+
+  // Only Git on PATH, so no Kibi installed on this machine is found there.
+  beforeEach(() => {
+    kibiProject();
+    bin = `${root}.bin`;
+    mkdirSync(bin);
+    symlinkSync(Bun.which("git") as string, path.join(bin, "git"));
+    previousPath = process.env.PATH;
+    process.env.PATH = bin;
+  });
+
+  afterEach(() => {
+    process.env.PATH = previousPath;
+    rmSync(bin, { recursive: true, force: true });
+  });
+
+  /** A global installation whose command is linked into PATH. */
+  function installGlobally(command: string, release: string): void {
+    const cli = "global/lib/node_modules/@getkibi/cli";
+    write(`${cli}/bin/${command}`);
+    write(`${cli}/node_modules/@getkibi/core/release.json`, manifest(release));
+    symlinkSync(path.join(root, cli, "bin", command), path.join(bin, command));
+  }
+
+  const records = () => path.join(root, ".git", "kibi", "plugin-offer");
 
   /** The release a session's note is recorded under. */
   function releaseOf(directory = root, repository = root): string | undefined {
@@ -475,6 +553,79 @@ describe("the installed Kibi release", () => {
     }
   });
 
+  test("is read beside a core installed under the workspace's Kibi", () => {
+    write(
+      "node_modules/@getkibi/cli/node_modules/@getkibi/core/release.json",
+      manifest("2026.3.5"),
+    );
+    expect(releaseOf()).toBe("2026.3.5");
+  });
+
+  test("is read through a Windows shim on PATH, past one that says nothing", () => {
+    write("empty/kibi");
+    write("npm/kibi.cmd");
+    write("npm/node_modules/@getkibi/core/release.json", manifest("2026.9.5"));
+    process.env.PATH = [
+      path.join(root, "empty"),
+      path.join(root, "npm"),
+      bin,
+    ].join(path.delimiter);
+    expect(releaseOf()).toBe("2026.9.5");
+    renameSync(
+      path.join(root, "npm", "kibi.cmd"),
+      path.join(root, "npm", "kibi-mcp.cmd"),
+    );
+    expect(releaseOf()).toBe("2026.9.5");
+  });
+
+  test("is silent where only another workspace's folder sits beside its record", () => {
+    const app = nested("packages/app");
+    expect(pluginOfferSessionNote(app, "2026.11.0")).not.toBeNull();
+    expect(pluginOfferSessionNote(root, "2026.11.0")).not.toBeNull();
+    // The root's records are a release and the folder of the nested ones.
+    expect(pluginOfferSessionNote(root)).toBeNull();
+  });
+
+  test("is read from an installation in a member folder", () => {
+    write("tools/kibi/package.json", "{}");
+    write(`tools/kibi/${CORE}`, manifest("2026.7.0"));
+    git("add", "tools/kibi/package.json");
+    expect(releaseOf()).toBe("2026.7.0");
+    write(CORE, manifest("2026.8.0"));
+    expect(releaseOf()).toBe("2026.8.0");
+  });
+
+  for (const command of ["kibi", "kibi-mcp"])
+    test(`is read from the global ${command} on PATH`, () => {
+      installGlobally(command, "2026.9.0");
+      expect(releaseOf()).toBe("2026.9.0");
+    });
+
+  test("is the asking server's where the workspace has none", () => {
+    installGlobally("kibi", "2026.9.0");
+    expect(pluginOfferSessionNote(root, "2026.10.0")).not.toBeNull();
+    expect(readdirSync(records())).toEqual(["2026.10.0"]);
+    write(CORE, manifest("2026.11.0"));
+    expect(pluginOfferSessionNote(root, "2026.10.0")).not.toBeNull();
+    expect(readdirSync(records()).sort()).toEqual(["2026.10.0", "2026.11.0"]);
+  });
+
+  test("shown before Kibi was installed, counts for the release installed", () => {
+    expect(pluginOfferSessionNote(root)).not.toBeNull();
+    expect(readdirSync(records())).toEqual(["unknown"]);
+    write(CORE, manifest("2026.11.0"));
+    expect(pluginOfferSessionNote(root)).toBeNull();
+    expect(readdirSync(records())).toEqual(["2026.11.0"]);
+    write(CORE, manifest("2026.12.0"));
+    expect(pluginOfferSessionNote(root)).not.toBeNull();
+  });
+
+  test("is not repeated by a surface that cannot name the release", () => {
+    expect(pluginOfferSessionNote(root, "2026.11.0")).not.toBeNull();
+    expect(pluginOfferSessionNote(root)).toBeNull();
+    expect(readdirSync(records())).toEqual(["2026.11.0"]);
+  });
+
   test("ignores a manifest that names no release", () => {
     for (const release of [
       "../x",
@@ -536,7 +687,7 @@ describe("the tree-sitter offer", () => {
     for (const kibi of [
       { plugins: [{ package: TREESITTER }] },
       { declinedPlugins: ["kibi-plugin-treesitter"] },
-      { declinedLanguagePacks: ["kibi-lang-go"], generatedPaths: "x" },
+      { declinedLanguagePacks: ["kibi-lang-go"], generatedPaths: ["x"] },
       { generatedPaths: ["main.go"] },
     ]) {
       write("package.json", JSON.stringify({ kibi }));

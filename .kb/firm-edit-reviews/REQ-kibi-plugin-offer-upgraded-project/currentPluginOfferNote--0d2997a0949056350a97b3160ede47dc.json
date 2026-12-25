@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/plugin-offers.ts",
   "symbol": "currentPluginOfferNote",
   "verdict": "keeps",
-  "note": "Same fit rules and same note; only the type of what it collects was narrowed to what the note says.",
+  "note": "Same fit rules; offers only what package.json neither activates nor lists, and nothing when what it records cannot be read.",
   "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
-  "codeHash": "sha256:732f61089e37a9319868b1a47955a9e65e765d29f843b08d335e1e7e4aedf8f8",
-  "startLine": 407,
-  "endLine": 432,
-  "codeLines": 24,
-  "recordedAt": "2026-12-25T06:33:16.289Z"
+  "codeHash": "sha256:f307e51703d2e7839c75104efc27c546ce99fab7e40050ceb989168a884fe60c",
+  "startLine": 517,
+  "endLine": 545,
+  "codeLines": 28,
+  "recordedAt": "2026-12-25T20:29:43.396Z"
 }

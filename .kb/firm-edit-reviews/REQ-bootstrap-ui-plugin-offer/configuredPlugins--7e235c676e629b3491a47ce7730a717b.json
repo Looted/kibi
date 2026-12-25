@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/plugin-offers.ts",
   "symbol": "configuredPlugins",
   "verdict": "keeps",
-  "note": "Collects activated and declined package names, so a plugin in either list is never offered.",
+  "note": "Reads activated and declined names as before; a package.json it cannot read as configuration yields null, so no listed plugin can be offered.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:16b886514c691a3a0cb3e51bfc9dfdb976a307129649e7b6fb58adb77665ce95",
-  "startLine": 95,
-  "endLine": 117,
-  "codeLines": 22,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "codeHash": "sha256:53af992665150792a7e8df4fbe05f65e4cf1b9b5500713af15f0ea9a49dd67e4",
+  "startLine": 123,
+  "endLine": 166,
+  "codeLines": 43,
+  "recordedAt": "2026-12-25T20:29:43.396Z"
 }

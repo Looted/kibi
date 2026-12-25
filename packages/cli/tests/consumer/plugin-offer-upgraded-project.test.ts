@@ -1,5 +1,6 @@
 // executable_for TEST-kibi-plugin-offer-upgraded-project
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "../helpers/isolated-env.js";
 import {
@@ -161,6 +162,29 @@ describe("a project that never plans a bootstrap again", () => {
     expect(openClawBrief()).not.toContain(UI);
   });
 
+  test("a package.json that cannot be read offers nothing and records nothing", () => {
+    ws.write(
+      "node_modules/@getkibi/core/release.json",
+      '{"release":"2099.1.7"}',
+    );
+    for (const text of [
+      "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> other\n",
+      `\uFEFF{"kibi":{"declinedPlugins":["${UI}"]}}\n`,
+      `{"kibi":{"declinedPlugins":"${UI}"}}\n`,
+    ]) {
+      ws.write("package.json", text);
+      expect(status().pluginOffers).toBeUndefined();
+      expect(doctorRow().warning).toBeUndefined();
+      expect(sessionStart()).not.toContain(UI);
+      expect(initializeInstructions()).not.toContain(UI);
+    }
+    expect(
+      existsSync(path.join(ws.root, ".git/kibi/plugin-offer/2099.1.7")),
+    ).toBe(false);
+    ws.write("package.json", "{}\n");
+    expect(sessionStart()).toContain(`- ${UI} (`);
+  }, 120_000);
+
   test("an answered offer is not shown again", () => {
     ws.write("package.json", `{"kibi":{"declinedPlugins":["${UI}"]}}\n`);
     ws.write(
@@ -211,6 +235,18 @@ describe("a project the tree-sitter plugin fits", () => {
       instructions.indexOf("Either answer stops this offer."),
     ).toBeLessThan(2000);
     expect(sessionStart(go.root)).not.toContain(TREESITTER);
+  });
+
+  test("the server records its own release where the workspace has none", () => {
+    for (const made of ["node_modules", ".git/kibi/plugin-offer"])
+      rmSync(path.join(go.root, made), { recursive: true, force: true });
+    expect(initializeInstructions(go.root)).toContain(offered);
+    const own = JSON.parse(
+      readFileSync(path.join(REPOSITORY, "packages/core/release.json"), "utf8"),
+    ) as { release: string };
+    expect(readdirSync(path.join(go.root, ".git/kibi/plugin-offer"))).toEqual([
+      own.release,
+    ]);
   });
 
   test("status lists the grammar pack to install", () => {

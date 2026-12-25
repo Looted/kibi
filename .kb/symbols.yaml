@@ -72260,3 +72260,16 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-proof-search-meaning-list-floor
+  - id: SYM-generated-sources-kb-referenced-files
+    title: kbReferencedFiles
+    sourceFile: packages/agent-core/src/generated-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T20:21:12.830Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs

@@ -95,38 +95,74 @@ export type ConfiguredPlugins = {
   /** Activated or declined, by their @getkibi names. */
   readonly names: ReadonlySet<string>;
   readonly activated: ReadonlySet<string>;
+  /** The parsed package.json, an empty object when there is none. */
+  readonly manifest: Readonly<Record<string, unknown>>;
+  /** Its `kibi` block, empty when there is none; its lists are lists. */
+  readonly kibi: {
+    readonly plugins?: ReadonlyArray<{
+      readonly package: string;
+      readonly capabilities?: unknown;
+    }>;
+    readonly declinedPlugins?: readonly string[];
+    readonly declinedLanguagePacks?: readonly string[];
+    readonly generatedPaths?: readonly string[];
+  };
 };
 
-function packageNames(values: readonly unknown[]): Set<string> {
-  return new Set(
-    values
-      .filter((name): name is string => typeof name === "string")
-      .map(canonicalPluginName),
-  );
+function isMapping(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Whether a field is absent, or a list whose every entry passes. */
+function isListOf(value: unknown, entry: (item: unknown) => boolean): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(entry));
+}
+
+const isText = (value: unknown) => typeof value === "string";
+
 /**
- * What a package.json `kibi` block activates and declines. Null when the block
- * is malformed: every other operation reports that, and offering a plugin into
- * it would only add noise.
+ * What the text of a package.json activates and declines; undefined text means
+ * there is no package.json. Null when there is one that cannot be read as
+ * configuration (not JSON, or a `kibi` block or list of the wrong type): an
+ * answer recorded in it cannot be seen, so nothing may be offered.
  */
-export function configuredPlugins(kibi: unknown): ConfiguredPlugins | null {
-  if (kibi !== undefined && (typeof kibi !== "object" || kibi === null))
+export function configuredPlugins(
+  text: string | undefined,
+): ConfiguredPlugins | null {
+  let manifest: unknown;
+  // rationale: an emptied catch block leaves manifest undefined, which is no
+  // mapping either, so no test can tell.
+  // Stryker disable BlockStatement
+  try {
+    manifest = JSON.parse(text ?? "{}");
+  } catch {
     return null;
-  if (Array.isArray(kibi)) return null;
-  const { plugins, declinedPlugins } = (kibi ?? {}) as Record<string, unknown>;
-  const activated = packageNames(
-    Array.isArray(plugins)
-      ? plugins.map(
-          // Scalar entries have no fields, so only null needs care.
-          (entry) => (entry as { package?: unknown } | null)?.package,
-        )
-      : [],
+  }
+  // Stryker restore BlockStatement
+  if (!isMapping(manifest)) return null;
+  const kibi = manifest.kibi === undefined ? {} : manifest.kibi;
+  if (
+    !isMapping(kibi) ||
+    !isListOf(
+      kibi.plugins,
+      (item) => isMapping(item) && isText(item.package),
+    ) ||
+    !isListOf(kibi.declinedPlugins, isText) ||
+    !isListOf(kibi.declinedLanguagePacks, isText) ||
+    !isListOf(kibi.generatedPaths, isText)
+  )
+    return null;
+  const block = kibi as ConfiguredPlugins["kibi"];
+  const activated = new Set(
+    (block.plugins ?? []).map((entry) => canonicalPluginName(entry.package)),
   );
-  const declined = packageNames(
-    Array.isArray(declinedPlugins) ? declinedPlugins : [],
-  );
-  return { names: new Set([...activated, ...declined]), activated };
+  const declined = (block.declinedPlugins ?? []).map(canonicalPluginName);
+  return {
+    names: new Set([...activated, ...declined]),
+    activated,
+    manifest,
+    kibi: block,
+  };
 }
 
 /**
@@ -165,7 +201,10 @@ export function uiComponentFiles(files: readonly string[]): readonly string[] {
  */
 export function optionalPluginOffers(
   files: readonly string[],
-  { names: configured, activated }: ConfiguredPlugins,
+  {
+    names: configured,
+    activated,
+  }: Pick<ConfiguredPlugins, "names" | "activated">,
 ): readonly OptionalPluginOffer[] {
   const uiFiles = uiComponentFiles(files);
   const proseDocFiles = documentsToEnrich(files);
@@ -329,53 +368,124 @@ export function trackedFiles(workspaceRoot: string): string[] | null {
   return result.status === 0 ? result.stdout.split("\0").filter(Boolean) : null;
 }
 
-function readJson(file: string): unknown {
+/**
+ * The text of a package.json for `configuredPlugins`: undefined when there is
+ * no file, and text no parser takes when there is one that cannot be read.
+ */
+function manifestText(file: string): string | undefined {
   try {
-    return JSON.parse(String(fs.readFileSync(file)));
+    return String(fs.readFileSync(file));
   } catch {
-    // Missing or malformed: nothing is recorded.
+    // rationale: any text no parser takes says the same as the empty one.
+    // Stryker disable next-line StringLiteral
+    return fs.existsSync(file) ? "" : undefined;
   }
-  return undefined;
 }
 
 const RELEASE = /^\d{4}\.\d{1,2}\.\d+$/;
+
+/** Where a release manifest can sit next to the Kibi installed in a directory. */
+function releaseManifests(directory: string): string[] {
+  const scope = path.join(directory, "node_modules", "@getkibi");
+  const found = [path.join(scope, "core", "release.json")];
+  for (const name of ["cli", "mcp"]) {
+    try {
+      const real = fs.realpathSync(path.join(scope, name));
+      found.push(
+        path.join(path.dirname(real), "core", "release.json"),
+        path.join(real, "node_modules", "@getkibi", "core", "release.json"),
+      );
+    } catch {
+      // Not installed here.
+    }
+  }
+  return found;
+}
+
+function firstRelease(manifests: readonly string[]): string | null {
+  for (const file of manifests) {
+    try {
+      const { release } = JSON.parse(String(fs.readFileSync(file)));
+      if (typeof release === "string" && RELEASE.test(release)) return release;
+    } catch {
+      // No manifest here.
+    }
+  }
+  return null;
+}
+
+/** A directory and every directory above it, up to `top`. */
+function upTo(directory: string, top: string): string[] {
+  const directories = [directory];
+  for (
+    let current = directory;
+    current !== top;
+    current = path.dirname(current)
+  )
+    directories.push(path.dirname(current));
+  return directories;
+}
+
+/** The folders of the tracked package.json files: a repository's members. */
+function memberDirectories(root: string): string[] {
+  const listed = spawnSync("git", ["ls-files", "-z", "--", "*/package.json"], {
+    cwd: root,
+    timeout: 2000,
+  });
+  // The empty entry after the last NUL names the root, which is read anyway.
+  return String(listed.stdout)
+    .split("\0")
+    .map((file) => path.join(root, path.dirname(file)));
+}
+
+/** The commands, and npm's Windows shims, that a Kibi installation puts on PATH. */
+const KIBI_COMMANDS = ["kibi", "kibi.cmd", "kibi-mcp", "kibi-mcp.cmd"];
+
+/** The release of the Kibi found on PATH, as a launcher finds it. */
+function releaseOnPath(): string | null {
+  // rationale: with PATH unset there is nothing to find, whatever stands in.
+  // Stryker disable next-line StringLiteral
+  for (const entry of (process.env.PATH ?? "").split(path.delimiter)) {
+    for (const name of KIBI_COMMANDS) {
+      let real: string;
+      try {
+        real = fs.realpathSync(path.resolve(entry, name));
+      } catch {
+        continue;
+      }
+      const release = firstRelease(
+        upTo(path.dirname(real), path.parse(real).root).flatMap(
+          releaseManifests,
+        ),
+      );
+      if (release !== null) return release;
+    }
+  }
+  return null;
+}
 
 /**
  * The Kibi release installed for the workspace: the `release.json` of the
  * nearest installed @getkibi/core, from the workspace up to its Git root, also
  * where only @getkibi/cli or @getkibi/mcp is hoisted (pnpm), or that of a
- * checkout of Kibi itself. "unknown" when none is found.
+ * checkout of Kibi itself; else of an installation in a member folder, else
+ * `own`, the release of the Kibi that asks, else that of the one on PATH.
+ * "unknown" when none is found.
  */
-function workspaceKibiRelease(workspaceRoot: string): string {
+function workspaceKibiRelease(workspaceRoot: string, own?: string): string {
   const root = path.resolve(workspaceRoot);
   const marker = findRepositoryMarker(root);
   const top = marker === null ? root : path.dirname(marker);
-  const manifests = (directory: string): string[] => {
-    const scope = path.join(directory, "node_modules", "@getkibi");
-    const found = [path.join(scope, "core", "release.json")];
-    for (const name of ["cli", "mcp"]) {
-      try {
-        const real = fs.realpathSync(path.join(scope, name));
-        found.push(path.join(path.dirname(real), "core", "release.json"));
-      } catch {
-        // Not installed here.
-      }
-    }
-    return found;
-  };
-  const directories = [root];
-  for (let current = root; current !== top; current = path.dirname(current))
-    directories.push(path.dirname(current));
-  const candidates = [
-    ...directories.flatMap(manifests),
-    path.join(root, "packages", "core", "release.json"),
-  ];
-  for (const file of candidates) {
-    const release = (readJson(file) as { release?: unknown } | undefined)
-      ?.release;
-    if (typeof release === "string" && RELEASE.test(release)) return release;
-  }
-  return "unknown";
+  return (
+    firstRelease([
+      ...upTo(root, top).flatMap(releaseManifests),
+      path.join(root, "packages", "core", "release.json"),
+    ]) ??
+    firstRelease(memberDirectories(root).flatMap(releaseManifests)) ??
+    own ??
+    releaseOnPath() ??
+    "unknown"
+  );
 }
 
 /**
@@ -396,24 +506,21 @@ function shownDirectory(workspaceRoot: string): string {
   return path.resolve(workspaceRoot, records, prefix);
 }
 
-/** The list in a `kibi` block field, or none when it is not a list. */
-function list(block: unknown, field: string): readonly string[] {
-  // Scalar blocks have no fields, so only undefined needs care.
-  const value = (block as Record<string, unknown> | undefined)?.[field];
-  // rationale: a placeholder entry names no language pack and no generated
-  // path, so it reads as the empty list does.
-  // Stryker disable next-line ArrayDeclaration
-  return Array.isArray(value) ? value : [];
+/** Whether an offer was recorded here under any release. */
+function hasRecord(directory: string): boolean {
+  return (
+    fs.existsSync(directory) &&
+    fs.readdirSync(directory).some((name) => RELEASE.test(name))
+  );
 }
 
 /** The offers that fit the workspace now, as one note, or null. */
 export function currentPluginOfferNote(workspaceRoot: string): string | null {
   const files = trackedFiles(workspaceRoot);
   if (files === null) return null;
-  const manifest = readJson(path.join(workspaceRoot, "package.json"));
-  // Scalar manifests have no fields, so only null needs care.
-  const kibi = (manifest as { kibi?: unknown } | null | undefined)?.kibi;
-  const configured = configuredPlugins(kibi);
+  const configured = configuredPlugins(
+    manifestText(path.join(workspaceRoot, "package.json")),
+  );
   if (configured === null) return null;
   const offers: NotedOffer[] = [...optionalPluginOffers(files, configured)];
   // Reading which sources are generated costs git and file reads: only for a
@@ -422,10 +529,14 @@ export function currentPluginOfferNote(workspaceRoot: string): string | null {
     const treesitter = treesitterOffer(
       sourceFit(
         files,
-        new Set(list(kibi, "declinedLanguagePacks").map(canonicalPluginName)),
-        workspacePackRelevance(workspaceRoot, files, {
-          generatedPaths: list(kibi, "generatedPaths"),
-        }),
+        new Set(
+          // rationale: a placeholder name is no pack's, as none declined is.
+          // Stryker disable next-line ArrayDeclaration
+          (configured.kibi.declinedLanguagePacks ?? []).map(
+            canonicalPluginName,
+          ),
+        ),
+        workspacePackRelevance(workspaceRoot, files, configured.kibi),
       ),
     );
     if (treesitter !== null) offers.unshift(treesitter);
@@ -436,25 +547,33 @@ export function currentPluginOfferNote(workspaceRoot: string): string | null {
 /**
  * The plugin offer for a session's opening context, at most once per
  * workspace for each Kibi release, or null. Returning it records the release;
- * once recorded, nothing is listed. Advisory only: any failure, including no
- * Git or a Git directory that cannot be written, is silence.
+ * once recorded, nothing is listed. `own` is the release of the Kibi that asks,
+ * for a workspace that has none installed. Advisory only: any failure, including
+ * no Git or a Git directory that cannot be written, is silence.
  */
 export function pluginOfferSessionNote(
   workspaceRoot: string,
-  release?: string,
+  own?: string,
 ): string | null {
   try {
     if (!fs.existsSync(path.join(workspaceRoot, ".kb", "manifest.json")))
       return null;
     const directory = shownDirectory(workspaceRoot);
-    const shown = path.join(
-      directory,
-      release ?? workspaceKibiRelease(workspaceRoot),
-    );
+    const release = workspaceKibiRelease(workspaceRoot, own);
+    const shown = path.join(directory, release);
     // rationale: without this check the exclusive write below still returns
     // null for a recorded release; it only saves listing the files again.
     // Stryker disable next-line ConditionalExpression
     if (fs.existsSync(shown)) return null;
+    // One offer may not be heard twice because only one of two surfaces can
+    // name the release: whichever could not, shown before Kibi was installed
+    // or after, counts for this one.
+    const unnamed = path.join(directory, "unknown");
+    if (fs.existsSync(unnamed)) {
+      fs.renameSync(unnamed, shown);
+      return null;
+    }
+    if (release === "unknown" && hasRecord(directory)) return null;
     const note = currentPluginOfferNote(workspaceRoot);
     if (note === null) return null;
     fs.mkdirSync(directory, { recursive: true });

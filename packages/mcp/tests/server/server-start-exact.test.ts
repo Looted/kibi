@@ -322,9 +322,16 @@ describe("the plugin offer in the instructions", () => {
   }
 
   test("a server configured directly carries its workspace's offer", async () => {
+    const { release } = JSON.parse(
+      readFileSync(
+        path.join(import.meta.dir, "..", "..", "..", "core", "release.json"),
+        "utf8",
+      ),
+    ) as { release: string };
     const { instructions, asked } = await started({});
     expect(instructions.split("\n")).toContain("THE OFFER");
-    expect(asked).toEqual([[realpathSync(resolveWorkspaceRoot())]]);
+    // With its own release, for a workspace that has no Kibi installed.
+    expect(asked).toEqual([[realpathSync(resolveWorkspaceRoot()), release]]);
   });
 
   test("a server whose launcher's hook carries it neither asks for it nor says it", async () => {

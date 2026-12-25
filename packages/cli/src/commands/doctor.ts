@@ -54,7 +54,6 @@ import {
   describeConfiguredCapabilityPlugins,
   readProjectKibiConfig,
 } from "../plugins/project-config.js";
-import { REFERENCE_PLUGIN_PACKAGE } from "../plugins/proof-reference-extractors.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";
 import {
   type ResolvedSwipl,
@@ -800,17 +799,10 @@ async function checkPluginOffers(): Promise<DoctorCheckResult> {
   }
   if (notices.length === 0)
     return { passed: true, message: "No optional plugin to offer" };
-  const lines = notices.map((notice) => {
-    return notice.package === REFERENCE_PLUGIN_PACKAGE
-      ? {
-          message: `${notice.package} fits (see Capability plugins)`,
-          remediation: `To decline ${notice.package}: ${notice.decline}`,
-        }
-      : {
-          message: `${notice.package} fits (${notice.reason})`,
-          remediation: `To enable ${notice.package}: ${notice.enable} To decline: ${notice.decline}`,
-        };
-  });
+  const lines = notices.map((notice) => ({
+    message: `${notice.package} fits (${notice.reason})`,
+    remediation: `To enable ${notice.package}: ${notice.enable} To decline: ${notice.decline}`,
+  }));
   return {
     passed: true,
     warning: true,

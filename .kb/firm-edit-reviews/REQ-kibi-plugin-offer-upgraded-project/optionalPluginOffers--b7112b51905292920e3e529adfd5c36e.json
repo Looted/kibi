@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/plugin-offers.ts",
   "symbol": "optionalPluginOffers",
   "verdict": "keeps",
-  "note": "The shared fit rules now count GDScript sources as code, as the bootstrap offers do; naming, once-per-release notes and the recorded answer are unchanged, and bootstrap still calls this same function.",
+  "note": "Only its parameter type narrowed; the fit rules and texts are unchanged.",
   "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
-  "codeHash": "sha256:d9eb2db32691a8ab0864200438b9739f7118bccc21e307170d5dfde6cc2dc6b0",
-  "startLine": 155,
-  "endLine": 235,
-  "codeLines": 78,
-  "recordedAt": "2026-12-25T11:45:41.485Z"
+  "codeHash": "sha256:4ee93955aa3003282470a5e4050148ee36cfcb9053d9233d45d67f7e11a6fa29",
+  "startLine": 191,
+  "endLine": 274,
+  "codeLines": 81,
+  "recordedAt": "2026-12-25T20:29:43.396Z"
 }

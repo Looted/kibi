@@ -3095,8 +3095,8 @@ describe("plugin offers check", () => {
       passed: true,
       warning: true,
       message:
-        "@getkibi/plugin-treesitter fits (see Capability plugins); @getkibi/plugin-ui fits (2 UI component file(s) found)",
-      remediation: `Ask the person once, then record the answer. To decline @getkibi/plugin-treesitter: Add "@getkibi/plugin-treesitter" to package.json kibi.declinedPlugins. To enable @getkibi/plugin-ui: Install @getkibi/plugin-ui as dev dependencies with the project's package manager and add @getkibi/plugin-ui to package.json kibi.plugins with ${activation}. To decline: Add "@getkibi/plugin-ui" to package.json kibi.declinedPlugins.`,
+        "@getkibi/plugin-treesitter fits (2 UI component file(s) found); @getkibi/plugin-ui fits (2 UI component file(s) found)",
+      remediation: `Ask the person once, then record the answer. To enable @getkibi/plugin-treesitter: Install @getkibi/plugin-treesitter as dev dependencies with the project's package manager and add @getkibi/plugin-treesitter to package.json kibi.plugins with ${activation}. To decline: Add "@getkibi/plugin-treesitter" to package.json kibi.declinedPlugins. To enable @getkibi/plugin-ui: Install @getkibi/plugin-ui as dev dependencies with the project's package manager and add @getkibi/plugin-ui to package.json kibi.plugins with ${activation}. To decline: Add "@getkibi/plugin-ui" to package.json kibi.declinedPlugins.`,
     });
   });
 

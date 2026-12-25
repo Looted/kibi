@@ -135,7 +135,7 @@ describe("kibi status and kibi doctor", () => {
     expect(json.pluginOffers[0].package).toBe("@getkibi/plugin-ui");
   }, 60_000);
 
-  test("doctor leaves why tree-sitter fits to the Capability plugins row", async () => {
+  test("doctor says why tree-sitter fits and how to enable it", async () => {
     const root = project({
       ...KIBI,
       "main.go": "package main\n",
@@ -149,11 +149,37 @@ describe("kibi status and kibi doctor", () => {
     }>;
     const row = checks.find((check) => check.name === "Plugin offers");
     expect(row?.message).toContain(
-      "@getkibi/plugin-treesitter fits (see Capability plugins)",
+      "@getkibi/plugin-treesitter fits (1 Go source file(s))",
+    );
+    expect(row?.remediation).toContain(
+      "To enable @getkibi/plugin-treesitter: Install @getkibi/plugin-treesitter, @getkibi/lang-go",
     );
     expect(row?.remediation).toContain(
       'Add "@getkibi/plugin-treesitter" to package.json kibi.declinedPlugins.',
     );
     expect(row?.remediation).toContain("To enable @getkibi/plugin-ui:");
   }, 60_000);
+
+  test("leave out a tree-sitter plugin active for symbols only", async () => {
+    const root = project({
+      ...KIBI,
+      "main.go": "package main\n",
+      "package.json": JSON.stringify({
+        kibi: {
+          plugins: [
+            {
+              package: "@getkibi/plugin-treesitter",
+              capabilities: {
+                "kibi.symbol-extractor.v2": { mode: "augment" },
+              },
+            },
+          ],
+        },
+      }),
+    });
+    expect(await workspacePluginOfferReport(root)).toEqual({
+      notices: [],
+      note: null,
+    });
+  });
 });

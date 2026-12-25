@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/plugin-offers.ts",
   "symbol": "configuredPlugins",
   "verdict": "not_applicable",
-  "note": "It only reads activated and declined package names, not the document count.",
+  "note": "It only reads package.json; the five-document threshold lives in documentsToEnrich, which is unchanged.",
   "statementHash": "sha256:a40ddfa71b9921586dffdedf86849e5f927a49f91fc4bb2c5ab0095df0353dd8",
-  "codeHash": "sha256:16b886514c691a3a0cb3e51bfc9dfdb976a307129649e7b6fb58adb77665ce95",
-  "recordedAt": "2026-12-25T01:22:52.439Z"
+  "codeHash": "sha256:53af992665150792a7e8df4fbe05f65e4cf1b9b5500713af15f0ea9a49dd67e4",
+  "recordedAt": "2026-12-25T20:29:39.926Z"
 }

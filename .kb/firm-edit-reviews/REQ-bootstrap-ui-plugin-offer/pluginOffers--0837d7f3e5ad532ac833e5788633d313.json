@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "Bootstrap still offers UI for production components through the shared rules and honours activation and decline.",
+  "note": "UI is offered for component files and never when activated or declined; as for a malformed kibi block before, nothing is offered into a manifest that cannot be read.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:37e9642746f6a3adfd18ac23f84d54ab05de9a00f1fe7ac4bfdd278fb2246449",
-  "startLine": 91,
-  "endLine": 166,
-  "codeLines": 73,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "codeHash": "sha256:469f000769f874e41f644912b152b796924c5a1f9f52c3012461112fdbc6881f",
+  "startLine": 77,
+  "endLine": 157,
+  "codeLines": 77,
+  "recordedAt": "2026-12-25T20:29:43.396Z"
 }

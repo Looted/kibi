@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import {
+  type ConfiguredPlugins,
   type OptionalPluginOffer,
   configuredPlugins,
   documentsToEnrich,
@@ -30,62 +32,46 @@ import {
 /** An optional plugin bootstrap offers because the workspace looks like it fits. */
 export type PluginOffer = OptionalPluginOffer;
 
-/**
- * The project's kibi block as written, for offers that look at capabilities.
- * `kibi` is the block itself, already known to be a mapping.
- */
-function kibiConfigOf(
-  kibi: Record<string, unknown>,
-): ProjectKibiConfig &
+/** The project's kibi block, for offers that look at capabilities. */
+function kibiConfigOf({
+  plugins = [],
+  declinedPlugins = [],
+  declinedLanguagePacks,
+  generatedPaths,
+}: ConfiguredPlugins["kibi"]): ProjectKibiConfig &
   Required<Pick<ProjectKibiConfig, "plugins" | "declinedPlugins">> {
-  const { plugins, declinedPlugins, declinedLanguagePacks, generatedPaths } =
-    kibi;
   return {
-    plugins: Array.isArray(plugins)
-      ? plugins.flatMap((entry) => {
-          // Scalar entries have no fields, so only null needs care.
-          const { package: name, capabilities } = (entry ?? {}) as Record<
-            string,
-            unknown
-          >;
-          return typeof name === "string"
-            ? [
-                {
-                  package: canonicalKibiPackageName(name),
-                  capabilities:
-                    typeof capabilities === "object" && capabilities !== null
-                      ? (capabilities as ProjectPluginEntry["capabilities"])
-                      : {},
-                },
-              ]
-            : [];
-        })
-      : [],
-    declinedPlugins: Array.isArray(declinedPlugins)
-      ? declinedPlugins
-          .filter((name): name is string => typeof name === "string")
-          .map(canonicalKibiPackageName)
-      : [],
-    // A non-string entry names no pack and matches no path, so these lists
-    // are passed on as written; a value that is not a list is ignored.
-    ...(Array.isArray(declinedLanguagePacks) ? { declinedLanguagePacks } : {}),
-    ...(Array.isArray(generatedPaths) ? { generatedPaths } : {}),
+    plugins: plugins.map(({ package: name, capabilities }) => ({
+      package: canonicalKibiPackageName(name),
+      capabilities:
+        typeof capabilities === "object" && capabilities !== null
+          ? (capabilities as ProjectPluginEntry["capabilities"])
+          : {},
+    })),
+    declinedPlugins: declinedPlugins.map(canonicalKibiPackageName),
+    ...(declinedLanguagePacks ? { declinedLanguagePacks } : {}),
+    ...(generatedPaths ? { generatedPaths } : {}),
   };
 }
 
-/** The workspace's package.json, or undefined when it cannot be read. */
-async function readManifest(context: OperationContext): Promise<unknown> {
+/**
+ * The text of the workspace's package.json: undefined when there is none, and
+ * text no parser takes when there is one that cannot be read.
+ */
+async function manifestText(
+  context: OperationContext,
+): Promise<string | undefined> {
+  const file = path.join(context.workspaceRoot, "package.json");
   try {
     // A context without file access throws here, as a missing file does.
-    return JSON.parse(
-      await (context.fs as NonNullable<OperationContext["fs"]>).readFile(
-        path.join(context.workspaceRoot, "package.json"),
-      ),
+    return await (context.fs as NonNullable<OperationContext["fs"]>).readFile(
+      file,
     );
   } catch {
-    // No readable package.json.
+    // rationale: any text no parser takes says the same as the empty one.
+    // Stryker disable next-line StringLiteral
+    return existsSync(file) ? "" : undefined;
   }
-  return undefined;
 }
 
 /**
@@ -99,11 +85,15 @@ async function readManifest(context: OperationContext): Promise<unknown> {
  * kibi-plugin-onboarding when two code or test files exist next to them.
  * kibi-plugin-treesitter is offered for sources in any language it reads until
  * it is listed, and for Go, Java, C#, Rust, PHP, C, Bash and Terraform sources
- * until it is active for source proofs.
+ * until it is active for source proofs. Nothing is offered when package.json
+ * exists but cannot be read as configuration.
  */
 export async function pluginOffers(
   context: OperationContext,
   files: readonly string[],
+  // Status and doctor take an activated plugin as answered, as session start
+  // does; bootstrap still completes a tree-sitter activation for proofs.
+  { activationAnswers = false } = {},
 ): Promise<readonly PluginOffer[]> {
   // Any language the plugin reads (for symbols, or for proofs too).
   const wantsReferences = files.some(
@@ -117,25 +107,26 @@ export async function pluginOffers(
     documentsToEnrich(files).length === 0
   )
     return [];
-  const manifest = await readManifest(context);
-  // Scalar manifests have no fields, so only null needs care.
-  const kibi = (manifest as { kibi?: unknown } | null | undefined)?.kibi;
   // Plugins the project activated or declined.
-  const configured = configuredPlugins(kibi);
+  const configured = configuredPlugins(await manifestText(context));
   if (configured === null) return [];
-  const config = kibiConfigOf((kibi ?? {}) as Record<string, unknown>);
+  const { manifest } = configured;
+  const config = kibiConfigOf(configured.kibi);
   const offers: PluginOffer[] = [];
-  const references = wantsReferences
-    ? referenceLanguageSuggestion(
-        files,
-        config,
-        workspaceInstalledVersion(context.workspaceRoot),
-        pinnedPackVersions(context.workspaceRoot),
-        undefined,
-        manifestDeclares(manifest, REFERENCE_PLUGIN_PACKAGE),
-        workspacePackRelevance(context.workspaceRoot, files, config),
-      )
-    : null;
+  const answered =
+    activationAnswers && configured.activated.has(REFERENCE_PLUGIN_PACKAGE);
+  const references =
+    wantsReferences && !answered
+      ? referenceLanguageSuggestion(
+          files,
+          config,
+          workspaceInstalledVersion(context.workspaceRoot),
+          pinnedPackVersions(context.workspaceRoot),
+          undefined,
+          manifestDeclares(manifest, REFERENCE_PLUGIN_PACKAGE),
+          workspacePackRelevance(context.workspaceRoot, files, config),
+        )
+      : null;
   if (references !== null && references.capabilities.length > 0) {
     const [capability, ...more] = references.capabilities;
     offers.push({

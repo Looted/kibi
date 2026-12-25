@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { pluginOffers } from "../../../src/operations/bootstrap/plugin-offers.js";
 import * as suggestion from "../../../src/plugins/reference-language-suggestion.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
@@ -146,21 +149,60 @@ describe("UI plugin offer", () => {
       { declinedPlugins: ["@getkibi/plugin-ui"] },
     ])
       expect(await pluginOffers(context({ kibi }), UI)).toStrictEqual([]);
-    for (const kibi of [
-      { plugins: [null, 5, "@getkibi/plugin-ui", { package: 3 }] },
-      { declinedPlugins: [5], plugins: "x" },
-      { declinedPlugins: "@getkibi/plugin-ui" },
-      {},
-    ])
-      expect(await pluginOffers(context({ kibi }), UI)).toHaveLength(1);
+    expect(await pluginOffers(context({ kibi: {} }), UI)).toHaveLength(1);
   });
 
-  test("is offered when package.json is absent, unreadable or not an object", async () => {
-    for (const manifest of [new Error("ENOENT"), "not json", null, 5, '"text"'])
-      expect(await pluginOffers(context(manifest), UI)).toHaveLength(1);
+  test("is not offered into a list of the wrong type", async () => {
+    for (const kibi of [
+      { plugins: [null, 5, "@getkibi/plugin-ui", { package: 3 }] },
+      { plugins: "x" },
+      { declinedPlugins: [5] },
+      { declinedPlugins: "@getkibi/plugin-ui" },
+      { declinedLanguagePacks: "@getkibi/lang-go" },
+    ])
+      expect(await pluginOffers(context({ kibi }), UI)).toStrictEqual([]);
+  });
+
+  test("is offered when there is no package.json", async () => {
+    expect(await pluginOffers(context(new Error("ENOENT")), UI)).toHaveLength(
+      1,
+    );
     expect(await pluginOffers(context({}, 0, { fs: false }), UI)).toHaveLength(
       1,
     );
+  });
+
+  test("is not offered while package.json cannot be parsed", async () => {
+    for (const manifest of ["not json", "\uFEFF{}", "{,", null, 5, '"text"'])
+      expect(await pluginOffers(context(manifest), UI)).toStrictEqual([]);
+  });
+
+  test("is not offered over a package.json that is there but unreadable", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-offer-manifest-"));
+    try {
+      mkdirSync(path.join(root, "package.json"));
+      const unreadable = {
+        ...context(new Error("EISDIR")),
+        workspaceRoot: root,
+      } as OperationContext;
+      expect(await pluginOffers(unreadable, UI)).toStrictEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("takes an activated tree-sitter plugin as answered when asked to", async () => {
+    const activated = context({
+      kibi: { plugins: [{ package: "@getkibi/plugin-treesitter" }] },
+    });
+    await pluginOffers(activated, ["cmd/a.go"]);
+    expect(suggest).toHaveBeenCalledTimes(1);
+    expect(
+      await pluginOffers(activated, ["cmd/a.go"], { activationAnswers: true }),
+    ).toStrictEqual([]);
+    expect(suggest).toHaveBeenCalledTimes(1);
+    await pluginOffers(context({}), ["cmd/a.go"], { activationAnswers: true });
+    expect(suggest).toHaveBeenCalledTimes(2);
   });
 
   test("reads the package.json at the workspace root", async () => {
@@ -199,11 +241,9 @@ describe("reference plugin offer", () => {
           { package: "q", capabilities: "x" },
           { package: "r", capabilities: null },
           { package: "s" },
-          { package: 3 },
-          null,
         ],
-        declinedPlugins: ["d", 1],
-        declinedLanguagePacks: ["@getkibi/lang-ruby", 7],
+        declinedPlugins: ["d"],
+        declinedLanguagePacks: ["@getkibi/lang-ruby"],
         generatedPaths: ["gen/**"],
       },
     };
@@ -216,7 +256,7 @@ describe("reference plugin offer", () => {
         { package: "s", capabilities: {} },
       ],
       declinedPlugins: ["d"],
-      declinedLanguagePacks: ["@getkibi/lang-ruby", 7],
+      declinedLanguagePacks: ["@getkibi/lang-ruby"],
       generatedPaths: ["gen/**"],
     };
     expect(suggest.mock.calls).toStrictEqual([
@@ -238,17 +278,9 @@ describe("reference plugin offer", () => {
     ]);
   });
 
-  test("reads lists that are not lists as empty", async () => {
-    await pluginOffers(
-      context({ kibi: { declinedLanguagePacks: 5, generatedPaths: "x" } }),
-      ["cmd/a.go"],
-    );
-    expect(suggest.mock.calls[0]?.[1]).toStrictEqual({
-      plugins: [],
-      declinedPlugins: [],
-    });
+  test("reads absent lists as empty", async () => {
     await pluginOffers(context({}), ["cmd/a.go"]);
-    expect(suggest.mock.calls[1]?.[1]).toStrictEqual({
+    expect(suggest.mock.calls[0]?.[1]).toStrictEqual({
       plugins: [],
       declinedPlugins: [],
     });

@@ -278,9 +278,14 @@ other questions, and Kibi never edits `package.json` itself.
 | `@getkibi/plugin-local-semantic` | at least five Markdown documents exist besides README, changelog, license, community and agent-instruction files, and `@getkibi/plugin-jev` is not activated |
 | `@getkibi/plugin-jev` | the same documents exist and `@getkibi/plugin-local-semantic` is neither activated nor declined. It is an alternative to the local plugin, so enable at most one. It calls the TypeSafe service: where `TYPESAFE_API_KEY` is not set, the agent declines it without asking |
 | `@getkibi/plugin-onboarding` | the same documents and at least two code or test files exist |
-| `@getkibi/plugin-treesitter` | sources in a language it reads exist and it is not listed, or sources whose proofs need it exist and it is not active for them |
+| `@getkibi/plugin-treesitter` | sources in a language it reads exist. Bootstrap planning also offers it while it is listed but not active for sources whose proofs need it |
 
-A plugin that `package.json` activates or declines is never offered.
+A plugin that `package.json` activates or declines is never offered, except for
+that one bootstrap case. Nothing is offered while `package.json` exists but
+cannot be read as configuration (not JSON, such as with conflict markers or a
+byte order mark, or a `kibi` block or list of the wrong type): an answer
+recorded in it would be missed. `kibi doctor`'s "Capability plugins" row says
+when a listed tree-sitter plugin is not active for proofs.
 `@getkibi/plugin-search-hints` is never offered: it ships with Kibi and is on
 unless the project lists it in `kibi.declinedPlugins`.
 
@@ -292,7 +297,9 @@ it elsewhere:
 - `kibi doctor` warns under "Plugin offers", without failing;
 - every host's session start and the server's `initialize` instructions carry
   the offer once per workspace for each Kibi release, recorded in Git's own
-  directory (`.git/kibi/plugin-offer/`), never in `.kb/`. They name the
+  directory (`.git/kibi/plugin-offer/`), never in `.kb/`. The release is that of
+  the MCP server, or for a hook that of the Kibi installed in the project, a
+  member folder or on `PATH`. They name the
   languages the tree-sitter plugin would read; `kibi status` also lists the
   grammar packs to install.
 

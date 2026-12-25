@@ -14572,6 +14572,7 @@ function generatedSourceFiles(workspaceRoot, files, options = {}) {
 }
 function kbReferencedFiles(workspaceRoot, kbFiles, candidates) {
   const referenced = new Set;
+  const paths = pathTrie(candidates);
   for (const kbFile of kbFiles) {
     if (referenced.size === candidates.length)
       break;
@@ -14581,22 +14582,40 @@ function kbReferencedFiles(workspaceRoot, kbFiles, candidates) {
     } catch {
       continue;
     }
-    for (const candidate of candidates)
-      if (mentions(text, candidate))
-        referenced.add(candidate);
+    collectMentions(text, paths, referenced);
   }
   return referenced;
 }
 var CONTINUES_PATH = /[\w/-]|\.\w/y;
-function mentions(text, path) {
-  let from = text.indexOf(path);
-  while (from !== -1) {
-    CONTINUES_PATH.lastIndex = from + path.length;
-    if (!/[\w./-]/.test(text.charAt(from - 1)) && !CONTINUES_PATH.test(text))
-      return true;
-    from = text.indexOf(path, from + 1);
+function pathTrie(paths) {
+  const root = { next: new Map };
+  for (const path of paths) {
+    let node = root;
+    for (let index = 0;index < path.length; index++) {
+      const character = path.charAt(index);
+      let child = node.next.get(character);
+      if (child === undefined) {
+        child = { next: new Map };
+        node.next.set(character, child);
+      }
+      node = child;
+    }
+    node.path = path;
   }
-  return false;
+  return root;
+}
+function collectMentions(text, paths, found) {
+  for (let start = 0;start < text.length; start++) {
+    if (/[\w./-]/.test(text.charAt(start - 1)))
+      continue;
+    let node = paths;
+    for (let end = start;node !== undefined; end++) {
+      CONTINUES_PATH.lastIndex = end;
+      if (node.path !== undefined && !CONTINUES_PATH.test(text))
+        found.add(node.path);
+      node = node.next.get(text.charAt(end));
+    }
+  }
 }
 
 // ../agent-core/dist/source-languages.js
@@ -14697,18 +14716,34 @@ function canonicalPluginName(name) {
   const legacy = /^kibi-((?:plugin|lang)-[a-z0-9][a-z0-9-]*)$/.exec(name);
   return legacy ? `@getkibi/${legacy[1]}` : name;
 }
-function packageNames(values) {
-  return new Set(values.filter((name) => typeof name === "string").map(canonicalPluginName));
+function isMapping(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function configuredPlugins(kibi) {
-  if (kibi !== undefined && (typeof kibi !== "object" || kibi === null))
+function isListOf(value, entry) {
+  return value === undefined || Array.isArray(value) && value.every(entry);
+}
+var isText2 = (value) => typeof value === "string";
+function configuredPlugins(text) {
+  let manifest;
+  try {
+    manifest = JSON.parse(text ?? "{}");
+  } catch {
     return null;
-  if (Array.isArray(kibi))
+  }
+  if (!isMapping(manifest))
     return null;
-  const { plugins, declinedPlugins } = kibi ?? {};
-  const activated = packageNames(Array.isArray(plugins) ? plugins.map((entry) => entry?.package) : []);
-  const declined = packageNames(Array.isArray(declinedPlugins) ? declinedPlugins : []);
-  return { names: new Set([...activated, ...declined]), activated };
+  const kibi = manifest.kibi === undefined ? {} : manifest.kibi;
+  if (!isMapping(kibi) || !isListOf(kibi.plugins, (item) => isMapping(item) && isText2(item.package)) || !isListOf(kibi.declinedPlugins, isText2) || !isListOf(kibi.declinedLanguagePacks, isText2) || !isListOf(kibi.generatedPaths, isText2))
+    return null;
+  const block = kibi;
+  const activated = new Set((block.plugins ?? []).map((entry) => canonicalPluginName(entry.package)));
+  const declined = (block.declinedPlugins ?? []).map(canonicalPluginName);
+  return {
+    names: new Set([...activated, ...declined]),
+    activated,
+    manifest,
+    kibi: block
+  };
 }
 function documentsToEnrich(files) {
   const documents = files.filter((file) => REPO_MARKDOWN_SOURCE.test(file) && !BOILERPLATE_MARKDOWN.test(file) && !TYPED_KB_DIR.test(file) && !IGNORED_ARTIFACT_DIR.test(file));
@@ -14809,41 +14844,73 @@ function trackedFiles(workspaceRoot) {
   });
   return result.status === 0 ? result.stdout.split("\x00").filter(Boolean) : null;
 }
-function readJson(file) {
+function manifestText(file) {
   try {
-    return JSON.parse(String(fs17.readFileSync(file)));
-  } catch {}
-  return;
+    return String(fs17.readFileSync(file));
+  } catch {
+    return fs17.existsSync(file) ? "" : undefined;
+  }
 }
 var RELEASE = /^\d{4}\.\d{1,2}\.\d+$/;
-function workspaceKibiRelease(workspaceRoot) {
+function releaseManifests(directory) {
+  const scope = path21.join(directory, "node_modules", "@getkibi");
+  const found = [path21.join(scope, "core", "release.json")];
+  for (const name of ["cli", "mcp"]) {
+    try {
+      const real = fs17.realpathSync(path21.join(scope, name));
+      found.push(path21.join(path21.dirname(real), "core", "release.json"), path21.join(real, "node_modules", "@getkibi", "core", "release.json"));
+    } catch {}
+  }
+  return found;
+}
+function firstRelease(manifests) {
+  for (const file of manifests) {
+    try {
+      const { release } = JSON.parse(String(fs17.readFileSync(file)));
+      if (typeof release === "string" && RELEASE.test(release))
+        return release;
+    } catch {}
+  }
+  return null;
+}
+function upTo(directory, top) {
+  const directories = [directory];
+  for (let current = directory;current !== top; current = path21.dirname(current))
+    directories.push(path21.dirname(current));
+  return directories;
+}
+function memberDirectories(root) {
+  const listed = spawnSync3("git", ["ls-files", "-z", "--", "*/package.json"], {
+    cwd: root,
+    timeout: 2000
+  });
+  return String(listed.stdout).split("\x00").map((file) => path21.join(root, path21.dirname(file)));
+}
+var KIBI_COMMANDS = ["kibi", "kibi.cmd", "kibi-mcp", "kibi-mcp.cmd"];
+function releaseOnPath() {
+  for (const entry of (process.env.PATH ?? "").split(path21.delimiter)) {
+    for (const name of KIBI_COMMANDS) {
+      let real;
+      try {
+        real = fs17.realpathSync(path21.resolve(entry, name));
+      } catch {
+        continue;
+      }
+      const release = firstRelease(upTo(path21.dirname(real), path21.parse(real).root).flatMap(releaseManifests));
+      if (release !== null)
+        return release;
+    }
+  }
+  return null;
+}
+function workspaceKibiRelease(workspaceRoot, own) {
   const root = path21.resolve(workspaceRoot);
   const marker = findRepositoryMarker(root);
   const top = marker === null ? root : path21.dirname(marker);
-  const manifests = (directory) => {
-    const scope = path21.join(directory, "node_modules", "@getkibi");
-    const found = [path21.join(scope, "core", "release.json")];
-    for (const name of ["cli", "mcp"]) {
-      try {
-        const real = fs17.realpathSync(path21.join(scope, name));
-        found.push(path21.join(path21.dirname(real), "core", "release.json"));
-      } catch {}
-    }
-    return found;
-  };
-  const directories = [root];
-  for (let current = root;current !== top; current = path21.dirname(current))
-    directories.push(path21.dirname(current));
-  const candidates = [
-    ...directories.flatMap(manifests),
+  return firstRelease([
+    ...upTo(root, top).flatMap(releaseManifests),
     path21.join(root, "packages", "core", "release.json")
-  ];
-  for (const file of candidates) {
-    const release = readJson(file)?.release;
-    if (typeof release === "string" && RELEASE.test(release))
-      return release;
-  }
-  return "unknown";
+  ]) ?? firstRelease(memberDirectories(root).flatMap(releaseManifests)) ?? own ?? releaseOnPath() ?? "unknown";
 }
 function shownDirectory(workspaceRoot) {
   const result = spawnSync3("git", ["rev-parse", "--show-prefix", "--git-path", "kibi/plugin-offer"], { cwd: workspaceRoot, encoding: "utf8", timeout: 2000 });
@@ -14851,36 +14918,39 @@ function shownDirectory(workspaceRoot) {
 `);
   return path21.resolve(workspaceRoot, records, prefix);
 }
-function list(block, field) {
-  const value = block?.[field];
-  return Array.isArray(value) ? value : [];
+function hasRecord(directory) {
+  return fs17.existsSync(directory) && fs17.readdirSync(directory).some((name) => RELEASE.test(name));
 }
 function currentPluginOfferNote(workspaceRoot) {
   const files = trackedFiles(workspaceRoot);
   if (files === null)
     return null;
-  const manifest = readJson(path21.join(workspaceRoot, "package.json"));
-  const kibi = manifest?.kibi;
-  const configured = configuredPlugins(kibi);
+  const configured = configuredPlugins(manifestText(path21.join(workspaceRoot, "package.json")));
   if (configured === null)
     return null;
   const offers = [...optionalPluginOffers(files, configured)];
   if (!configured.names.has(TREESITTER_PLUGIN)) {
-    const treesitter = treesitterOffer(sourceFit(files, new Set(list(kibi, "declinedLanguagePacks").map(canonicalPluginName)), workspacePackRelevance(workspaceRoot, files, {
-      generatedPaths: list(kibi, "generatedPaths")
-    })));
+    const treesitter = treesitterOffer(sourceFit(files, new Set((configured.kibi.declinedLanguagePacks ?? []).map(canonicalPluginName)), workspacePackRelevance(workspaceRoot, files, configured.kibi)));
     if (treesitter !== null)
       offers.unshift(treesitter);
   }
   return pluginOfferNote(offers);
 }
-function pluginOfferSessionNote(workspaceRoot, release) {
+function pluginOfferSessionNote(workspaceRoot, own) {
   try {
     if (!fs17.existsSync(path21.join(workspaceRoot, ".kb", "manifest.json")))
       return null;
     const directory = shownDirectory(workspaceRoot);
-    const shown = path21.join(directory, release ?? workspaceKibiRelease(workspaceRoot));
+    const release = workspaceKibiRelease(workspaceRoot, own);
+    const shown = path21.join(directory, release);
     if (fs17.existsSync(shown))
+      return null;
+    const unnamed = path21.join(directory, "unknown");
+    if (fs17.existsSync(unnamed)) {
+      fs17.renameSync(unnamed, shown);
+      return null;
+    }
+    if (release === "unknown" && hasRecord(directory))
       return null;
     const note = currentPluginOfferNote(workspaceRoot);
     if (note === null)
