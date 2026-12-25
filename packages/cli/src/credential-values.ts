@@ -176,17 +176,15 @@ function holdsRandomToken(text: string): boolean {
  * string, also in an id or a path.
  */
 function holdsIssuedValue(text: string): boolean {
-  return redactIssuedValues(text) !== text;
+  return redactIssued(text, "<redacted>") !== text;
 }
 
 /** The text with every value of an issued shape replaced. */
-export function redactIssuedValues(text: string): string {
+function redactIssued(text: string, mark: string): string {
   return text
-    .replace(ISSUED_KEY_RE, (key) =>
-      EXAMPLE_KEY_RE.test(key) ? key : "<redacted>",
-    )
-    .replace(URL_PASSWORD_RE, "://<redacted>@")
-    .replace(PRIVATE_KEY_RE, "<redacted>");
+    .replace(ISSUED_KEY_RE, (key) => (EXAMPLE_KEY_RE.test(key) ? key : mark))
+    .replace(URL_PASSWORD_RE, `://${mark}@`)
+    .replace(PRIVATE_KEY_RE, mark);
 }
 
 /** True when the text holds a recognizable secret value. */
@@ -207,14 +205,25 @@ export type CredentialValueField = Readonly<{
 
 /**
  * A copy of a logged record with every string that holds a secret value
- * replaced, so a refused write does not leave its value in a log.
+ * replaced, so a refused write does not leave its value in a log. A message to
+ * be read, `within` "text", keeps its words: only the issued values in it are
+ * replaced.
  */
+export function redactCredentialValues(
+  value: string,
+  mark: string,
+  within: "text",
+): string;
+export function redactCredentialValues(value: unknown, mark?: string): unknown;
 export function redactCredentialValues(
   value: unknown,
   mark = "[REDACTED]",
+  within?: "text",
 ): unknown {
-  if (typeof value === "string")
+  if (typeof value === "string") {
+    if (within === "text") return redactIssued(value, mark);
     return holdsCredentialValue(value) ? mark : value;
+  }
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => redactCredentialValues(item, mark));
@@ -360,7 +369,7 @@ export function stagedCredentialViolations(
       : [
           {
             rule: CREDENTIAL_VALUE_CODE,
-            message: `${CREDENTIAL_VALUE_CODE}: ${redactIssuedValues(file.path)}: a secret value is written in ${describeCredentialFields(fields)}. ${REMEDY}, then stage the file again.`,
+            message: `${CREDENTIAL_VALUE_CODE}: ${redactCredentialValues(file.path, "<redacted>", "text")}: a secret value is written in ${describeCredentialFields(fields)}. ${REMEDY}, then stage the file again.`,
           },
         ];
   });

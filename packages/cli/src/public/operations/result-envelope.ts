@@ -1,4 +1,4 @@
-import { redactIssuedValues } from "../../credential-values.js";
+import { redactCredentialValues } from "../../credential-values.js";
 import { MIGRATION_PLAN_REFUSED } from "../../operations/planning/migration-refusal.js";
 import {
   BRANCH_STORE_STALE,
@@ -15,10 +15,7 @@ export {
   publicRejectionCode,
   retryOf,
 } from "../../cli-errors.js";
-export {
-  redactCredentialValues,
-  redactIssuedValues,
-} from "../../credential-values.js";
+export { redactCredentialValues } from "../../credential-values.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export { RETRY_REASON, retryAction } from "./input-recovery.js";
@@ -318,7 +315,7 @@ function appended<T>(list: readonly T[], more: readonly T[] | undefined) {
 function withoutIssuedValues<E extends { readonly message: string }>(
   error: E,
 ): E {
-  const message = redactIssuedValues(error.message);
+  const message = redactCredentialValues(error.message, "<redacted>", "text");
   return message === error.message ? error : { ...error, message };
 }
 

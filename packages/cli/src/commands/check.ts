@@ -24,7 +24,7 @@ import {
 } from "@getkibi/agent-core/kibi-level";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import {
-  redactIssuedValues,
+  redactCredentialValues,
   stagedCredentialViolations,
 } from "../credential-values.js";
 import { EngineClient } from "../engine.js";
@@ -592,6 +592,11 @@ export function tagStagedFindings(
   };
 }
 
+/** Text to print, with any issued key it quotes replaced. */
+function withoutKeys(text: string): string {
+  return redactCredentialValues(text, "<redacted>", "text");
+}
+
 export function printStagedResult(input: {
   format: "text" | "json" | undefined;
   coverage: StagedFileCoverageResult | null;
@@ -610,7 +615,7 @@ export function printStagedResult(input: {
     const coverageDiagnostics = input.coverage?.diagnostics ?? [];
     // A staged file's path can hold an issued key; no line of this repeats it.
     console.log(
-      redactIssuedValues(
+      withoutKeys(
         JSON.stringify({
           structuredContent: {
             ...tagStagedFindings(
@@ -645,11 +650,10 @@ export function printStagedResult(input: {
     return;
   }
   if (input.coverage)
-    console.log(redactIssuedValues(formatStagedCoverage(input.coverage)));
-  for (const message of input.messages ?? [])
-    console.log(redactIssuedValues(message));
+    console.log(withoutKeys(formatStagedCoverage(input.coverage)));
+  for (const message of input.messages ?? []) console.log(withoutKeys(message));
   if (input.operationalError)
-    console.error(redactIssuedValues(input.operationalError));
+    console.error(withoutKeys(input.operationalError));
 }
 
 export function clearResolvedImpactReviewAdvisories(
@@ -2308,7 +2312,7 @@ export async function checkCommand(
     return { exitCode: 1 };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(redactIssuedValues(`Error: ${message}`));
+    console.error(withoutKeys(`Error: ${message}`));
     return { exitCode: 1 };
   } finally {
     await engine?.terminate();

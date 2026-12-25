@@ -10,7 +10,6 @@ import {
   isPlainValue,
   isStrongSecret,
   redactCredentialValues,
-  redactIssuedValues,
   shannonEntropy,
   stagedCredentialViolations,
 } from "../src/credential-values.js";
@@ -420,18 +419,20 @@ describe("the refusal", () => {
   });
 });
 
-describe("redactIssuedValues", () => {
+describe("redactCredentialValues within text", () => {
   test("replaces each issued shape and leaves the rest of the text", () => {
     const pem = `${j("-----BEGIN ", "PRIVATE KEY-----")}\n${BODY}\nMIIE+/=\n`;
     expect(
-      redactIssuedValues(
+      redactCredentialValues(
         `'${KEY}' and ${KEY} at https://ci:${PASSWORD}@host/x\n${pem}`,
+        "<redacted>",
+        "text",
       ),
     ).toBe(
       "'<redacted>' and <redacted> at https://<redacted>@host/x\n<redacted>",
     );
     const example = `${j("AKIA", "IOSFODNN7EXAMPLE")} token=${PASSWORD}`;
-    expect(redactIssuedValues(example)).toBe(example);
+    expect(redactCredentialValues(example, "<redacted>", "text")).toBe(example);
   });
 });
 
@@ -439,7 +440,9 @@ test("an escaped private key block is replaced to its end", () => {
   const block = [j("-----BEGIN ", "PRIVATE KEY-----"), BODY, "QUJD+/="].join(
     "\\r\\n",
   );
-  expect(redactIssuedValues(`key: '${block}'`)).toBe("key: '<redacted>'");
+  expect(redactCredentialValues(`key: '${block}'`, "<redacted>", "text")).toBe(
+    "key: '<redacted>'",
+  );
 });
 
 describe("redactCredentialValues", () => {

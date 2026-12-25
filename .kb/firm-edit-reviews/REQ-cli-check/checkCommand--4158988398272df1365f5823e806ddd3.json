@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "The check runs the same rules and exits non-zero with the same violation logs; only issued key values are replaced by <redacted> in what it prints.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:054b3dfa5ebfe642d4e6574283961da9f8ef8de741f3f93efecdc4c8cdb2cd2a",
-  "startLine": 1004,
-  "endLine": 2317,
+  "codeHash": "sha256:a683be2be5c7c6c441347349946bdb94f57a7aa757d7bc3a516217f056d8b7a9",
+  "startLine": 1008,
+  "endLine": 2321,
   "codeLines": 1227,
-  "recordedAt": "2026-12-25T06:31:27.511Z"
+  "recordedAt": "2026-12-25T08:47:05.178Z"
 }
