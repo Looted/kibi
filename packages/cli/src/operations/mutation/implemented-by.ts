@@ -22,19 +22,19 @@ import {
   withReadings,
 } from "../../public/operations/input-forms.js";
 import {
-  redactedInput,
   RETRY_REASON,
   type RetryAction,
   placeholder,
+  redactedInput,
   retryAction,
 } from "../../public/operations/input-recovery.js";
-import { quotable } from "../../public/operations/secret-echo.js";
 import { distinctActions } from "../../public/operations/result-envelope.js";
 import type {
   FilesystemPort,
   OperationContext,
 } from "../../public/operations/runtime-types.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import {
   type GranularSymbolCandidate,
@@ -1089,7 +1089,7 @@ async function executeLinkedUpsert(
       const remaining = steps.slice(written.length).map((left) => left.input);
       throw partialFailure(
         input.id,
-        `${String(quotable(input.id, ["id"]))} was written, and ${written.length} of ${steps.length} implementedBy link(s) with it; linking ${step.link.symbol} in ${step.link.sourceFile} failed: ${error instanceof Error ? error.message : String(error)}. Upsert the remaining symbol payloads to finish: ${JSON.stringify(redactedInput(remaining))}`,
+        `${String(quotable(input.id))} was written, and ${written.length} of ${steps.length} implementedBy link(s) with it; linking ${step.link.symbol} in ${step.link.sourceFile} failed: ${error instanceof Error ? error.message : String(error)}. Upsert the remaining symbol payloads to finish: ${JSON.stringify(redactedInput(remaining))}`,
         error,
       );
     }

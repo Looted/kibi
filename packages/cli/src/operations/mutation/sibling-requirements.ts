@@ -16,9 +16,9 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { redactedInput } from "../../public/operations/input-recovery.js";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import type { AuthoredEntity } from "../../public/operations/entity-context.js";
+import { redactedInput } from "../../public/operations/input-recovery.js";
 import {
   type QuantityInputs,
   type ValueFactEntry,

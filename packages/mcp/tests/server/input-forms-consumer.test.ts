@@ -1239,6 +1239,26 @@ describe("a value that is secret because of its field's name", () => {
   );
 });
 
+describe("a secret a refused write was sent", () => {
+  test("shows <redacted> on both routes, the words beside it kept", async () => {
+    // Made here, so the file itself holds no secret.
+    const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+    const input = {
+      statement: `Sign in with password: "${value}" before the job starts.`,
+      why: "Audit.",
+      saidBy: "agent",
+      surplus: 1,
+    };
+    const first = cli(canonical, "record", input);
+    const second = await mcp("kb_record", input);
+    for (const answered of [JSON.stringify(first), JSON.stringify(second)]) {
+      expect(answered).not.toContain(value);
+      expect(answered).toContain("<redacted>");
+      expect(answered).toContain("before the job starts.");
+    }
+  });
+});
+
 describe("a refused write's retry", () => {
   test("for a field given two values is never marked ready", async () => {
     const before = authored(canonical);

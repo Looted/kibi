@@ -1,10 +1,10 @@
-import { shownValue } from "../../public/operations/input-forms.js";
-import { quotable } from "../../public/operations/secret-echo.js";
 import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
 import { KbRejection } from "../../cli-errors.js";
 import { unstorableNumber } from "../../prolog/codec.js";
+import { shownValue } from "../../public/operations/input-forms.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -339,7 +339,7 @@ export function validateUpsertInput(
   if (/[\s\p{Cc}/\\]/u.test(input.id) || /^\.+$/.test(input.id)) {
     throw new KbRejection(
       "VALIDATION_FAILED",
-      `'id' must not contain whitespace, control characters or path separators, or be only dots: ${shownValue(input.id, ["id"])}`,
+      `'id' must not contain whitespace, control characters or path separators, or be only dots: ${shownValue(input.id)}`,
       [{ rule: "id_format", field: "id" }],
     );
   }
@@ -347,7 +347,7 @@ export function validateUpsertInput(
     throw new KbRejection(
       "VALIDATION_FAILED",
       `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(
-        String(quotable(input.id, ["id"])).slice(0, 40),
+        String(quotable(input.id)).slice(0, 40),
       )}...`,
       [{ rule: "id_length", field: "id" }],
     );

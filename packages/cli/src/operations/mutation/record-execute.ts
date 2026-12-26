@@ -1,5 +1,4 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { quotable } from "../../public/operations/secret-echo.js";
 import path from "node:path";
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import {
@@ -37,6 +36,7 @@ import type {
   OperationContext,
   PrologPort,
 } from "../../public/operations/runtime-types.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { checkSpec } from "../../public/operations/specs/check.js";
 import { upsertSpec } from "../../public/operations/specs/upsert.js";
 import type { OperationResult } from "../../public/operations/types.js";
@@ -607,9 +607,9 @@ async function testProblem(
   const found = await deps.tests(value, input, context);
   if (found.exists) return undefined;
   // A test value written as a path is itself the file looked in.
-  const files = String(quotable(found.files.join(", "), ["test"]));
+  const files = String(quotable(found.files.join(", ")));
   return {
-    message: `kb_record: test takes the id of an existing TEST entity, and ${JSON.stringify(quotable(value, ["test"]))} is none. ${
+    message: `kb_record: test takes the id of an existing TEST entity, and ${JSON.stringify(quotable(value))} is none. ${
       found.tests.length > 0
         ? `TEST entities linked to ${files}: ${listed(found.tests)}; name the one that verifies this rule.`
         : `No TEST entity is linked to ${files}. Create one first with kb_upsert {type: "test", id: "TEST-<area>-<behavior>", properties: {title, status: "pending"}, document: {body}}, then record with test set to that id.`

@@ -32,8 +32,8 @@ import type {
   UpsertPayload,
 } from "../../src/operations/mutation/types.js";
 import { appendCliDiagnosticUsage } from "../../src/public/diagnostic-usage.js";
-import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
 import { OPERATION_DATA_SCHEMAS } from "../../src/public/operations/contracts.js";
+import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
 import type { FilesystemPort } from "../../src/public/operations/runtime-types.js";
 import type {
   OperationName,

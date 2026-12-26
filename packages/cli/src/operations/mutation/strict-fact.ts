@@ -1,6 +1,6 @@
 import { KbRejection } from "../../cli-errors.js";
-import { quotable } from "../../public/operations/secret-echo.js";
 import { validateLogicIr } from "../../logic/ir.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { predicateVocabularyErrors } from "../modeling/predicate-vocabulary.js";
 
 const PROPERTY_VALUE_FIELDS = [
@@ -12,7 +12,7 @@ const PROPERTY_VALUE_FIELDS = [
 ] as const;
 
 export function valueFieldHint(value: unknown): string {
-  const said = () => JSON.stringify(quotable(value, ["value"]));
+  const said = () => JSON.stringify(quotable(value));
   if (typeof value === "boolean") {
     return `Use value_type: "bool" plus value_bool: ${String(value)}.`;
   }

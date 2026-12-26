@@ -92,9 +92,9 @@ import {
   placeholder,
   retryAction,
 } from "./input-recovery.js";
-import { quotable } from "./secret-echo.js";
 import { otherRulesOf } from "./other-rules.js";
 import { normalizeReviewInput } from "./review-input.js";
+import { quotable } from "./secret-echo.js";
 import {
   type PlannedSiblingReview,
   SIBLING_REVIEW_ISSUE,
