@@ -54,8 +54,9 @@ jobs:
         env:
           UV_VERSION: "0.9.26"
         run: |
-          curl --fail --silent --show-error --location \
-            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$RUNNER_TEMP/uv-install.sh" "https://astral.sh/uv/${UV_VERSION}/install.sh"
+          sh "$RUNNER_TEMP/uv-install.sh"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/uv" sync --project tools/skillopt --frozen
 

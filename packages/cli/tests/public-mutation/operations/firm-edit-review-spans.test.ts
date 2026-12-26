@@ -609,6 +609,28 @@ describe("what a receipt says about how its code was read", () => {
     expect(plain?.stripFrom).toBeUndefined();
   });
 
+  test("lines of another declaration are left out, and each run is recorded", async () => {
+    const source = "count(1).\nother(a).\ncount(9).\n";
+    const root = workspace(source);
+    const deps = {
+      ...baseDeps,
+      symbolsOf: async () => [
+        {
+          ...symbol("expireKey", 1, 3, ["REQ-key-expiry"]),
+          otherLines: () => new Set([2]),
+        },
+      ],
+    };
+    const [receipt] = await receipts(root, [entry()], deps);
+    expect(receipt).toMatchObject({ startLine: 1, endLine: 3, codeLines: 2 });
+    expect(receipt?.codeBlocks).toEqual([
+      { lines: 1, hash: expect.stringMatching(/^sha256:/) },
+      { lines: 1, hash: expect.stringMatching(/^sha256:/) },
+    ]);
+    const [whole] = await receipts(workspace(), [entry()]);
+    expect(whole).not.toHaveProperty("codeBlocks");
+  });
+
   test("a whole-file record says from which line its comments are left out", async () => {
     const source = [
       "// header",

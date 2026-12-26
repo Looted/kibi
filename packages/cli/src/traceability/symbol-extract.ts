@@ -16,6 +16,11 @@ import {
 } from "../public/symbol-granularity.js";
 import { afterAnalysisObligation } from "./analysis-gate.js";
 import type { HunkRange, StagedFile } from "./git-staged.js";
+import {
+  type LineHolder,
+  type LineRange,
+  lineOwnership,
+} from "./line-ownership.js";
 
 type SourceAnalysisResult = SdkSourceAnalysisResult & {
   providerId?: string | null;
@@ -47,6 +52,13 @@ export interface ExtractedSymbol {
   relationships?: TraceabilityRelationship[];
   /** A variable whose value is a function: it needs a link like one. */
   callable?: true;
+  /** The lines of each clause, when the declaration is made of several. */
+  clauses?: readonly LineRange[];
+  /**
+   * Of a declaration with clauses, the lines of its span that others own,
+   * such as their clauses standing between its own: not part of its code.
+   */
+  otherLines?: () => ReadonlySet<number>;
 }
 
 export interface ManifestLookupEntry {
@@ -181,8 +193,10 @@ function buildSymbolResult(
   kind: ExtractedSymbol["kind"],
   span: { startLine: number; endLine: number },
   manifestLookup: ManifestLookup | undefined,
-  nestedSpans: readonly HunkLineRange[],
+  owns: (from: number, to: number) => boolean,
   callable: boolean,
+  clauses: readonly LineRange[] | undefined,
+  ownedLines: () => readonly number[],
 ): ExtractedSymbol {
   const { id, relationships } = resolveSymbolTraceability(
     stagedFile.path,
@@ -203,11 +217,27 @@ function buildSymbolResult(
       startLine: span.startLine,
       endLine: span.endLine,
     },
-    hunkRanges: ownedHunks(span, nestedSpans, stagedFile.hunkRanges),
+    hunkRanges: stagedFile.hunkRanges.filter((hunk) =>
+      owns(hunk.start, hunk.end),
+    ),
     reqLinks,
     ...(relationships !== undefined ? { relationships } : {}),
     ...(callable ? { callable: true as const } : {}),
+    ...(clauses === undefined
+      ? {}
+      : { clauses, otherLines: () => linesNotIn(span, ownedLines()) }),
   };
+}
+
+function linesNotIn(
+  span: LineRange,
+  owned: readonly number[],
+): ReadonlySet<number> {
+  const own = new Set(owned);
+  const others = new Set<number>();
+  for (let line = span.startLine; line <= span.endLine; line += 1)
+    if (!own.has(line)) others.add(line);
+  return others;
 }
 
 // Simple in-memory caches keyed by blob sha with 30s TTL: one for injected
@@ -329,7 +359,7 @@ export async function extractSymbolsFromStagedFileAsync(
   return symbolsFromAnalysis(stagedFile, analysis, manifestLookup);
 }
 
-type HunkLineRange = { startLine: number; endLine: number };
+type HunkLineRange = LineRange;
 
 /**
  * Whether a partial result still places its declarations: every gap is local
@@ -397,7 +427,8 @@ function symbolsFromAnalysis(
 
   const results: ExtractedSymbol[] = [];
 
-  for (const symbol of analysis.symbols) {
+  const ownership = lineOwnership(analysis.symbols.map(declarationLines));
+  for (const [index, symbol] of analysis.symbols.entries()) {
     results.push(
       buildSymbolResult(
         stagedFile,
@@ -410,8 +441,10 @@ function symbolsFromAnalysis(
         symbol.kind as ExtractedSymbol["kind"],
         { startLine: symbol.startLine, endLine: symbol.endLine },
         manifestLookup,
-        nestedSpans(symbol, analysis.symbols),
+        (from, to) => ownership.owns(index, from, to),
         (symbol as { callable?: boolean }).callable === true,
+        declarationLines(symbol).clauses,
+        () => ownership.linesOf(index),
       ),
     );
   }
@@ -430,44 +463,14 @@ function symbolsFromAnalysis(
 
 export { isPrivateClassMember };
 
-/** Spans of the other declarations strictly inside a declaration's span. */
-function nestedSpans(
-  symbol: HunkLineRange,
-  symbols: readonly HunkLineRange[],
-): HunkLineRange[] {
-  return symbols
-    .filter(
-      (other) =>
-        symbol.startLine <= other.startLine &&
-        other.endLine <= symbol.endLine &&
-        (other.startLine !== symbol.startLine ||
-          other.endLine !== symbol.endLine),
-    )
-    .sort((left, right) => left.startLine - right.startLine);
-}
-
-/**
- * Hunks with a changed line inside the span that no nested declaration
- * contains: a line inside a member changes the member, not its class.
- */
-function ownedHunks(
-  span: HunkLineRange,
-  nested: readonly HunkLineRange[],
-  hunks: readonly HunkRange[],
-): HunkRange[] {
-  return hunks.filter((hunk) => {
-    const end = Math.min(span.endLine, hunk.end);
-    let line = Math.max(span.startLine, hunk.start);
-    // No changed line inside the span.
-    if (line > end) return false;
-    for (const child of nested) {
-      if (child.endLine < line) continue;
-      if (child.startLine > line) return true;
-      line = child.endLine + 1;
-      if (line > end) return false;
-    }
-    return true;
-  });
+/** The lines an analyzed declaration covers, for `lineOwnership`. */
+export function declarationLines(symbol: LineRange): LineHolder {
+  const { startLine, endLine } = symbol;
+  const { clauses } = symbol as { clauses?: readonly LineRange[] };
+  return {
+    spans: [{ startLine, endLine }],
+    ...(clauses === undefined ? {} : { clauses }),
+  };
 }
 
 function sourceSymbolLocator(

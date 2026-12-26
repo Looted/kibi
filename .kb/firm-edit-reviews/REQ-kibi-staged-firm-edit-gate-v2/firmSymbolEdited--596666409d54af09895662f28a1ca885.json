@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "firmSymbolEdited",
   "verdict": "keeps",
-  "note": "Checking disjoint spans for non-adjacent value+type pairs still blocks every staged edit inside firm symbols while keeping plain-comment skipping and kept-only pass rules intact.",
+  "note": "It is now built once per file: hunks still count as edits, and removed lines count when the symbol owned them.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:4e376f6eb1c500cbd01f34fe9b5dfa3072b8e761adcc56ce8f7891ec78e45e9b",
-  "startLine": 162,
-  "endLine": 199,
-  "recordedAt": "2026-12-21T00:06:57.980Z"
+  "codeHash": "sha256:96bdd66e1b1456703c7ff736e85b765599b21e3640df74f8beab42b25ebfe212",
+  "startLine": 166,
+  "endLine": 190,
+  "recordedAt": "2026-12-26T02:25:58.601Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-AUTO-941B0CE68BAF3331",
+  "sourceFile": "packages/cli/src/traceability/line-ownership.ts",
+  "symbol": "lineOwnership",
+  "verdict": "not_applicable",
+  "note": "Works on the lines of one already inventoried file; it neither lists nor filters the paths in the Git index.",
+  "statementHash": "sha256:91babd85dd93f107c085d81f4c490a41fff6e01cf6ccf2c77fbc7dd8c25efbfb",
+  "codeHash": "sha256:622bd590667ad1103e9f7945f45ce298ae1bce04ae799f634265e2600d1b9674",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

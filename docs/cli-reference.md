@@ -1069,7 +1069,10 @@ code as they are when it is recorded. It stops matching when the statement
 changes, when the requirement is superseded or retired, or when the symbol's
 code changes, so record it after the edit and again after a later edit.
 Stage it with the change: `kibi check --staged` reads receipts from the
-index.
+index. Where clauses of another predicate or function stand between
+those of the reviewed one, the hash covers only its own lines, and the receipt
+also lists each run of them (`codeBlocks`), so the agent hooks find the code
+however far apart the runs have moved.
 
 - `keeps` clears `firm_edit_unreviewed` for that symbol.
 - `changes` turns the finding into `firm_edit_breaks_rule`, which stays
