@@ -25,6 +25,7 @@ import type {
 import { OPERATION_DATA_SCHEMAS } from "../../src/public/operations/contracts.js";
 import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
 import type { FilesystemPort } from "../../src/public/operations/runtime-types.js";
+import { refusalWithoutCopies } from "../../src/public/operations/secret-echo.js";
 import type {
   OperationName,
   OperationResult,
@@ -467,6 +468,14 @@ describe("a copy of a secret in another place of a refused call", () => {
  * Kibi's own next steps and recovery payloads, printed for hosts that show
  * only text. A write that stops halfway prints them in its refusal.
  */
+describe("an envelope with no error", () => {
+  test("is answered as it stands", () => {
+    const envelope = { status: "rejected", error: undefined };
+
+    expect(refusalWithoutCopies(envelope)).toBe(envelope);
+  });
+});
+
 describe("a payload Kibi prints to be sent", () => {
   const written = () =>
     ({
