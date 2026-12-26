@@ -433,3 +433,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5d10342912f2
+  - type: covered_by
+    from: SYM-analysis-worker-cfamily-reconcile
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T06:56:48.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b193f35f1f3a
+  - type: covered_by
+    from: SYM-analysis-worker-cfamily-reconcile
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T16:59:49.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f615941e434
+  - type: implements
+    from: SYM-analysis-worker-cfamily-reconcile
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T18:30:09.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f870e771025

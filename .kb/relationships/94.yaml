@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-614434451dbc
+  - type: executable_for
+    from: SYM-e2e-cfamily-declarations
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T07:33:13.244Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3533eaa45ffd

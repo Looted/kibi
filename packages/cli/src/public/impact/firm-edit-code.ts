@@ -99,7 +99,10 @@ export function mergeValueTypePairs(
 
 /**
  * The code of a declaration, from its span(s) in `content`, less the lines of
- * a declaration with clauses that others own.
+ * a declaration with clauses that others own. A declaration of several spans
+ * is hashed span by span in file order, and each span is a block the hooks
+ * look for in that order: two parts that swap places are a change to both
+ * the gate and the hooks.
  */
 export function symbolCode(
   content: string,
@@ -127,6 +130,7 @@ export function symbolCode(
       .digest("hex")}`,
     lines: parts.reduce((sum, part) => sum + part.lines, 0),
     stripFrom: 0,
+    blocks: parts.map(({ hash, lines }) => ({ lines, hash })),
   };
 }
 
