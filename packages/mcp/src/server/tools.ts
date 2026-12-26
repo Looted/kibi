@@ -534,11 +534,6 @@ export function addTool<TProlog>(
     let workspaceNotice: WorkspaceMismatchDiagnostic | undefined;
     let businessArgs: Record<string, unknown> = rawArgs;
     let telemetry: Record<string, unknown> | null = null;
-    // What a write was sent, whose secrets no refusal of it repeats.
-    const sentByWrite = () =>
-      spec?.effects.some((effect) => effect.endsWith("-write"))
-        ? businessArgs
-        : undefined;
 
     try {
       // Validate that args is a valid object
@@ -733,7 +728,7 @@ export function addTool<TProlog>(
           noGitStoreAdoptedDiagnostic(),
         );
 
-        const envelope = refusalWithoutCopies(answered, sentByWrite());
+        const envelope = refusalWithoutCopies(answered);
 
         recordMcpToolTelemetry({
           operation: routedOperationName(name, businessArgs),
@@ -926,12 +921,12 @@ export function addTool<TProlog>(
             ),
             observed.notice(),
           );
-          const envelope = refusalWithoutCopies(refused, sentByWrite());
+          const envelope = refusalWithoutCopies(refused);
           return {
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message), sentByWrite())}`,
+                text: `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message))}`,
               },
             ],
             structuredContent: envelope,
@@ -946,7 +941,7 @@ export function addTool<TProlog>(
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
       // The SDK answers with this message, which may quote what was sent.
-      err.message = withoutCopies(withoutKeys(err.message), sentByWrite());
+      err.message = withoutCopies(withoutKeys(err.message));
       console.error(`[KIBI-MCP] Error in tool ${name}:`, err.message);
       if (err.stack) {
         debugLog(`[KIBI-MCP] Tool ${name} stack:`, withoutKeys(err.stack));

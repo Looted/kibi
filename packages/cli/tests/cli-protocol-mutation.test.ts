@@ -592,6 +592,18 @@ describe("a refusal of a write call", () => {
     );
   });
 
+  test("repeats none in the text an operation's own error holds", async () => {
+    stubSpec({
+      effects: ["kb-write"],
+      execute: async () => {
+        throw new OperationError("BROKE", `use ${value} now`);
+      },
+    });
+    const input = { q: `password: "${value}"` };
+    const result = await executeOperation("kb_status", input, context());
+    expect(json(result.stdout).error.message).toBe("use <redacted> now");
+  });
+
   test("leaves a refused read's words alone", async () => {
     expect(await said({ effects: ["kb-read"] })).toBe(`use ${value} now`);
   });

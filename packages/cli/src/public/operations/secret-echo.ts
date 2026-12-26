@@ -220,9 +220,9 @@ function copyRemover(input: unknown): (text: string) => string {
  * sent as a secret: for an input Kibi prints to be sent, and for text it did
  * not quote from the call, as an engine's error or a usage record.
  */
-export function withoutCopies(value: string, input: unknown): string;
-export function withoutCopies(value: unknown, input: unknown): unknown;
-export function withoutCopies(value: unknown, input: unknown): unknown {
+export function withoutCopies(value: string, input?: unknown): string;
+export function withoutCopies(value: unknown, input?: unknown): unknown;
+export function withoutCopies(value: unknown, input?: unknown): unknown {
   const remove = copyRemover(input);
   return rewritten(
     value,
@@ -232,15 +232,15 @@ export function withoutCopies(value: unknown, input: unknown): unknown {
   );
 }
 
-/** `envelope` of a refused write, its message without the copies sent. */
+/** `envelope` of a refusal, its message without the answered call's copies. */
 export function refusalWithoutCopies<
   E extends { readonly error?: { readonly message: string } | undefined },
->(envelope: E, sent: unknown): E {
+>(envelope: E): E {
   const { error } = envelope;
   return error === undefined
     ? envelope
     : {
         ...envelope,
-        error: { ...error, message: withoutCopies(error.message, sent) },
+        error: { ...error, message: withoutCopies(error.message) },
       };
 }

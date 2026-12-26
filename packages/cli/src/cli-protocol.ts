@@ -28,6 +28,7 @@ import {
   refusalWithoutCopies,
   toKibiResult,
   withCallSecrets,
+  withoutCopies,
 } from "./public/operations/result-envelope.js";
 import type { OperationContext } from "./public/operations/runtime-types.js";
 import type { KibiResult, OperationSpec } from "./public/operations/types.js";
@@ -101,8 +102,8 @@ function errorResult(
   retry: RetryAction | undefined = error instanceof InputError
     ? error.retry
     : undefined,
-  /** What a refused write sent: its message repeats no secret of it. */
-  sent?: unknown,
+  /** The message as printed, where it is not the error's own. */
+  message: string = error.detail,
 ): CliProtocolResult {
   const envelope = toKibiResult(
     spec ?? {
@@ -118,7 +119,7 @@ function errorResult(
       ...(retry !== undefined ? { nextActions: [retryStep(retry)] } : {}),
       error: {
         code: error.code,
-        message: error.detail,
+        message,
         retryable: error.retryable,
         // Serialized right below, where an undefined `details` disappears.
         details,
@@ -127,7 +128,7 @@ function errorResult(
   );
   return {
     exitCode: error.exitCode,
-    stdout: `${JSON.stringify(refusalWithoutCopies(envelope, sent))}\n`,
+    stdout: `${JSON.stringify(envelope)}\n`,
     stderr: envelopeErrorLine(error.code),
   };
 }
@@ -279,7 +280,7 @@ export async function executeOperation(
         const error = envelope.error as NonNullable<typeof envelope.error>;
         return {
           exitCode: 1,
-          stdout: `${JSON.stringify(refusalWithoutCopies(envelope, sent))}\n`,
+          stdout: `${JSON.stringify(refusalWithoutCopies(envelope))}\n`,
           stderr: envelopeErrorLine(error.code),
         };
       }
@@ -293,7 +294,8 @@ export async function executeOperation(
           true,
           undefined,
           undefined,
-          sent,
+          // Kibi did not build all of a running operation's text from the call.
+          withoutCopies(error.detail),
         );
       }
       // A read stopped at its engine limit reports the limit, not a failure
@@ -329,7 +331,7 @@ export async function executeOperation(
           true,
           undefined,
           retryOf(error),
-          sent,
+          withoutCopies(error.message),
         );
       }
       return errorResult(

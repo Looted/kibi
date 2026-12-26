@@ -7,6 +7,6 @@
   "testId": "TEST-answers-never-repeat-sent-secrets",
   "note": "Changes only the message of a refusal, never whether it refuses.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:ad5d384053d3f6325ce10a82c3237b8993313f2593ae7edaae27d4b4c0082ce4",
-  "recordedAt": "2026-12-26T17:13:15.354Z"
+  "codeHash": "sha256:5ad857f82e9db389d622dc15bf61c1d82dfbd8e8cae937778816e01d6680aae7",
+  "recordedAt": "2026-12-26T19:04:17.053Z"
 }
