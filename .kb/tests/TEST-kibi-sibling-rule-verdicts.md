@@ -21,15 +21,15 @@ id: TEST-kibi-sibling-rule-verdicts
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-629208d3d7a87cf8e255b32b
+    receipt_id: PR-6f1b7c9a238072d1557eab0b
     test_id: TEST-kibi-sibling-rule-verdicts
     scope: end_to_end
     outcome: passed
-    code_snapshot: 5b4587bb35ec889712579520fb4650ad8ab5e700a83a295abe0e882bea5e0338
+    code_snapshot: 647ac4268a31562ad1fbd92d7191150e070447aaa37cec9057150854d3ad168f
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T15:35:03.739Z'
-    finished_at: '2026-12-26T15:44:28.506Z'
-    artifact_digest: 9cecd51fe384bd0249a55018515a87b021d2742b9a0027ff05dd8dbf246e72c7
+    started_at: '2026-12-26T17:34:57.068Z'
+    finished_at: '2026-12-26T17:46:15.712Z'
+    artifact_digest: 304e60a24caf0083b9eba62654c498d1945ede5d591dce6ee62715c2722988cb
     contract_hash: d0bfa81493007bba8541bef48b37d8a7bf704963d0718bd1e94888275f3c8408
     binding_hash: 44caae96dd1af2e173c96e7ee3ab91592ffa3322b81a9e2b94572ae09fe1b1ba
     fingerprint: f9d7199b8f64cb428bf91f65acb6a50df55d651796741d369742ab93d8ef8ad3
