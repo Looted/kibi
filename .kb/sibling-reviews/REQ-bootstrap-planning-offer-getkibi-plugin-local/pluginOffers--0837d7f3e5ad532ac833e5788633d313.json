@@ -7,6 +7,6 @@
   "testId": "TEST-bootstrap-local-semantic-offer",
   "note": "The offer is still made only from five prose documents on, leaving out the boilerplate files.",
   "statementHash": "sha256:a40ddfa71b9921586dffdedf86849e5f927a49f91fc4bb2c5ab0095df0353dd8",
-  "codeHash": "sha256:b10c688bf89ef0f884ffd819c465b73bd7e4a4847d85878e61515de82db70075",
-  "recordedAt": "2026-12-25T17:48:53.387Z"
+  "codeHash": "sha256:469f000769f874e41f644912b152b796924c5a1f9f52c3012461112fdbc6881f",
+  "recordedAt": "2026-12-26T02:32:55.380Z"
 }

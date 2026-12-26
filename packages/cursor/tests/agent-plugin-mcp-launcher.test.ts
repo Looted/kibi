@@ -53,7 +53,7 @@ const projectWithServer = () =>
         buffer += chunk;
         for (let end; (end = buffer.indexOf("\\n")) >= 0; buffer = buffer.slice(end + 1)) {
           const { id } = JSON.parse(buffer.slice(0, end));
-          const result = { cwd: process.cwd(), attach: process.env.KIBI_MCP_ATTACH_ROOT, host: process.env.KIBI_MCP_HOST ?? null };
+          const result = { cwd: process.cwd(), attach: process.env.KIBI_MCP_ATTACH_ROOT, host: process.env.KIBI_MCP_HOST ?? null, offerAtSessionStart: process.env.KIBI_OFFER_IN_SESSION_START ?? null };
           process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\\n");
         }
       });
@@ -408,6 +408,8 @@ describe("the built launcher, started in the plugin folder", () => {
       cwd: project,
       attach: project,
       host: null,
+      // A client may run no hooks, so the server carries the plugin offer.
+      offerAtSessionStart: null,
     });
   });
 

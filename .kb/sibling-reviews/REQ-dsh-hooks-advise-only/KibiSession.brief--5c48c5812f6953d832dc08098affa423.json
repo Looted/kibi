@@ -4,8 +4,8 @@
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession.brief",
   "verdict": "not_applicable",
-  "note": "This declaration takes part in no hook and decides no tool call, step or reminder.",
+  "note": "The brief takes part in no hook and decides no tool call, step or reminder.",
   "statementHash": "sha256:aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee",
-  "codeHash": "sha256:2347f867fef895413865bfc9639ee2d62a728cce0978f5c8269be17e43c3095d",
-  "recordedAt": "2026-12-25T02:27:14.755Z"
+  "codeHash": "sha256:85cf069d9a8be0235079083267259a3b91c4eb8f5499151d431d9bb45f762ccf",
+  "recordedAt": "2026-12-26T00:31:49.974Z"
 }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only the unused hasDecisionFlag import is removed; no statement in the hook runner changes, so deny, reminder and write behaviour are as before.",
+  "note": "Only adds session-start context; it denies nothing and its once-per-release record lives under .git, not .kb.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:5fb0f414a5385697c513b84d090681fd69457edb4664d155bc8a54545c2ad44c",
+  "codeHash": "sha256:1183e8629eb7968d2c6a7037a43f368d9f23999aef026b361afe77d493486289",
   "startLine": 1,
-  "endLine": 1030,
-  "stripFrom": 1030,
-  "recordedAt": "2026-12-22T20:23:41.265Z"
+  "endLine": 1032,
+  "stripFrom": 1032,
+  "recordedAt": "2026-12-25T01:22:55.823Z"
 }

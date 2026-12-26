@@ -42,10 +42,10 @@ function context(root: string): OperationContext {
 const SOURCES = { "cmd/a.go": "package main\n", "lib/b.rb": "puts 1\n" };
 
 describe("the reference plugin offer reads the kibi block's pack lists", () => {
-  it("leaves out a declined pack's files and ignores a declined list that is not a list", async () => {
+  it("leaves out a declined pack's files and offers nothing into a list of the wrong type", async () => {
     const files = Object.keys(SOURCES);
     const declined = workspace(
-      { declinedLanguagePacks: ["@getkibi/lang-ruby", 7] },
+      { declinedLanguagePacks: ["@getkibi/lang-ruby"] },
       SOURCES,
     );
     const [offer] = await pluginOffers(context(declined), files);
@@ -53,22 +53,47 @@ describe("the reference plugin offer reads the kibi block's pack lists", () => {
     expect(offer?.evidence).toEqual(["cmd/a.go"]);
 
     const notAList = workspace({ declinedLanguagePacks: 5 }, SOURCES);
-    const [full] = await pluginOffers(context(notAList), files);
-    expect(full?.alsoInstall).toEqual([
-      "@getkibi/lang-go",
-      "@getkibi/lang-ruby",
-    ]);
+    expect(await pluginOffers(context(notAList), files)).toEqual([]);
   });
 
-  it("leaves out files the project lists as generated, and ignores generatedPaths that is not a list", async () => {
+  it("leaves out files the project lists as generated, and offers nothing when generatedPaths is not a list", async () => {
     const files = ["gen/a.go", "lib/b.rb"];
     const sources = { "gen/a.go": "package gen\n", "lib/b.rb": "puts 1\n" };
-    const listed = workspace({ generatedPaths: ["gen/**", 3] }, sources);
+    const listed = workspace({ generatedPaths: ["gen/**"] }, sources);
     const [offer] = await pluginOffers(context(listed), files);
     expect(offer?.evidence).toEqual(["lib/b.rb"]);
 
     const notAList = workspace({ generatedPaths: "gen/**" }, sources);
-    const [full] = await pluginOffers(context(notAList), files);
-    expect(full?.evidence).toEqual(["gen/a.go", "lib/b.rb"]);
+    expect(await pluginOffers(context(notAList), files)).toEqual([]);
+  });
+});
+
+describe("an activated reference plugin", () => {
+  const symbolsOnly = {
+    plugins: [
+      {
+        package: "@getkibi/plugin-treesitter",
+        capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
+      },
+    ],
+  };
+
+  it("is completed by bootstrap and is an answer for status and doctor", async () => {
+    const root = workspace(symbolsOnly, SOURCES);
+    const files = Object.keys(SOURCES);
+    const planned = await pluginOffers(context(root), files);
+    expect(planned.map((offer) => offer.package)).toEqual([
+      "@getkibi/plugin-treesitter",
+    ]);
+    expect(
+      await pluginOffers(context(root), files, { activationAnswers: true }),
+    ).toEqual([]);
+  });
+
+  it("is not offered over a package.json that cannot be read", async () => {
+    const root = workspace(undefined, SOURCES);
+    fs.rmSync(path.join(root, "package.json"));
+    fs.mkdirSync(path.join(root, "package.json"));
+    expect(await pluginOffers(context(root), Object.keys(SOURCES))).toEqual([]);
   });
 });

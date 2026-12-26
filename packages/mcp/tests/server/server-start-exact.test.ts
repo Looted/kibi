@@ -1,13 +1,14 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import * as kibiLevel from "@getkibi/agent-core/kibi-level";
+import * as pluginOffers from "@getkibi/agent-core/plugin-offers";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import { operationInputShapeLines } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import * as diagnostics from "../../src/diagnostics.js";
-import * as env from "../../src/env.js";
+import * as environment from "../../src/env.js";
 import { serverInstructions, startServer } from "../../src/server.js";
 import * as docs from "../../src/server/docs.js";
 import { KIBI_ICONS } from "../../src/server/icons.js";
@@ -19,6 +20,12 @@ import * as telemetry from "../../src/usage-telemetry.js";
 import { resolveWorkspaceRoot } from "../../src/workspace.js";
 
 const spies: { mockRestore: () => void }[] = [];
+// The checkout's own plugin offer depends on what was already shown in it.
+beforeEach(() => {
+  spies.push(
+    spyOn(pluginOffers, "pluginOfferSessionNote").mockReturnValue(null),
+  );
+});
 afterEach(() => {
   for (const spy of spies.splice(0)) spy.mockRestore();
   router.setWorkspaceRouter(undefined);
@@ -35,7 +42,7 @@ describe("startServer", () => {
         }) as never),
       );
     track(transport, "keepStdoutForProtocol");
-    track(env, "loadDefaultEnvFile");
+    track(environment, "loadDefaultEnvFile");
     track(diagnostics, "initializeDiagnosticMode");
     track(telemetry, "startMcpTelemetry");
     track(docs, "setupDocsAndPrompts");
@@ -150,7 +157,7 @@ describe("a server at Kibi level remember", () => {
   test("does not name the tools that level leaves out as reachable through the CLI", async () => {
     for (const [target, key] of [
       [transport, "keepStdoutForProtocol"],
-      [env, "loadDefaultEnvFile"],
+      [environment, "loadDefaultEnvFile"],
       [diagnostics, "initializeDiagnosticMode"],
       [telemetry, "startMcpTelemetry"],
       [docs, "setupDocsAndPrompts"],
@@ -200,7 +207,7 @@ describe("a server started with no workspace", () => {
   function stubStart() {
     for (const [target, key] of [
       [transport, "keepStdoutForProtocol"],
-      [env, "loadDefaultEnvFile"],
+      [environment, "loadDefaultEnvFile"],
       [diagnostics, "initializeDiagnosticMode"],
       [telemetry, "startMcpTelemetry"],
       [docs, "setupDocsAndPrompts"],
@@ -263,5 +270,83 @@ describe("a server started with no workspace", () => {
     expect(unattached).toContain(
       "This server is not attached to a project: pass workspaceRoot (the absolute path of the Kibi project) on every call; a call without it is refused.",
     );
+  });
+});
+
+describe("the plugin offer in the instructions", () => {
+  async function started(
+    env: Readonly<Record<string, string>>,
+  ): Promise<{ instructions: string; asked: unknown[][] }> {
+    for (const [target, key] of [
+      [transport, "keepStdoutForProtocol"],
+      [environment, "loadDefaultEnvFile"],
+      [diagnostics, "initializeDiagnosticMode"],
+      [telemetry, "startMcpTelemetry"],
+      [docs, "setupDocsAndPrompts"],
+      [tools, "registerAllTools"],
+      [transport, "setupTransportHandlers"],
+    ] as const) {
+      spies.push(
+        spyOn(target as never, key as never).mockImplementation(
+          (() => undefined) as never,
+        ),
+      );
+    }
+    const connect = spyOn(transport, "connectTransport").mockImplementation(
+      async () => undefined,
+    );
+    const offer = spyOn(pluginOffers, "pluginOfferSessionNote").mockReturnValue(
+      "THE OFFER",
+    );
+    spies.push(connect, offer);
+    const saved = new Map(
+      [pluginOffers.PLUGIN_OFFER_HOOK_ENV, router.NO_WORKSPACE_ENV].map(
+        (name) => [name, process.env[name]],
+      ),
+    );
+    for (const name of saved.keys()) Reflect.deleteProperty(process.env, name);
+    Object.assign(process.env, env);
+    try {
+      await startServer();
+    } finally {
+      for (const [name, value] of saved)
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
+        else process.env[name] = value;
+    }
+    const server = connect.mock.calls[0]?.[0] as McpServer;
+    return {
+      instructions: (server.server as unknown as { _instructions: string })
+        ._instructions,
+      asked: offer.mock.calls,
+    };
+  }
+
+  test("a server configured directly carries its workspace's offer", async () => {
+    const { release } = JSON.parse(
+      readFileSync(
+        path.join(import.meta.dir, "..", "..", "..", "core", "release.json"),
+        "utf8",
+      ),
+    ) as { release: string };
+    const { instructions, asked } = await started({});
+    expect(instructions.split("\n")).toContain("THE OFFER");
+    // With its own release, for a workspace that has no Kibi installed.
+    expect(asked).toEqual([[realpathSync(resolveWorkspaceRoot()), release]]);
+  });
+
+  test("a server whose launcher's hook carries it neither asks for it nor says it", async () => {
+    const { instructions, asked } = await started({
+      [pluginOffers.PLUGIN_OFFER_HOOK_ENV]: "1",
+    });
+    expect(instructions).not.toContain("THE OFFER");
+    expect(asked).toEqual([]);
+  });
+
+  test("a server with no workspace has none to ask about", async () => {
+    const { instructions, asked } = await started({
+      [router.NO_WORKSPACE_ENV]: "1",
+    });
+    expect(instructions).not.toContain("THE OFFER");
+    expect(asked).toEqual([]);
   });
 });

@@ -162,6 +162,9 @@ export function kbSchemaGate(
   );
 }
 
+/** The optional plugins that fit, once per Kibi release, for session_start. */
+export { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
+
 /** session_start: start the session's markers; name missing git hooks. */
 export function sessionStartNote(
   workspaceRoot: string,

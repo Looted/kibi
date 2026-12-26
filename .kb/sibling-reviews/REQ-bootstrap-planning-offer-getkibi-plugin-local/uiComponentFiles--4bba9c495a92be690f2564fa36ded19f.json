@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "uiComponentFiles",
+  "verdict": "not_applicable",
+  "note": "This requirement is about when local semantics is offered; uiComponentFiles only selects UI component files.",
+  "statementHash": "sha256:a40ddfa71b9921586dffdedf86849e5f927a49f91fc4bb2c5ab0095df0353dd8",
+  "codeHash": "sha256:b94d9f7262da532f210098d1151aec8191dc95c1bf2ce2a6e92bda65faa1a3bc",
+  "recordedAt": "2026-12-25T05:06:24.049Z"
+}

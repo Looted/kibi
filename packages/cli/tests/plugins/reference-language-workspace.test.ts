@@ -619,13 +619,11 @@ describe("the bootstrap offer for reference languages", () => {
     expect(await pluginOffers(context(declined), ["cmd/a.go"])).toEqual([]);
   });
 
-  it("reads the kibi block leniently and offers nothing for sources it does not read", async () => {
-    // Entries that are not plugin objects are skipped; one without
-    // capabilities is listed but active for nothing yet.
+  it("completes a listed plugin and offers nothing into a package.json it cannot read", async () => {
+    // An entry without capabilities is listed but active for nothing yet.
     const lenient = workspace({
       "package.json": manifest({
-        plugins: ["junk", { package: 3 }, { package: TREESITTER }],
-        declinedPlugins: [5],
+        plugins: [{ package: TREESITTER }],
       }),
     });
     const [listed] = await pluginOffers(context(lenient), ["cmd/a.go"]);
@@ -633,10 +631,9 @@ describe("the bootstrap offer for reference languages", () => {
     expect(listed?.alsoActivate).toBeUndefined();
     expect(listed?.reason).toContain("is active for symbols but not for");
 
-    // An unreadable package.json declines nothing, so the full offer stands.
+    // What an unreadable package.json declines cannot be seen.
     const unreadable = workspace({ "package.json": "{ not json" });
-    const [full] = await pluginOffers(context(unreadable), ["cmd/a.go"]);
-    expect(full?.alsoActivate).toEqual({ [SYMBOLS]: "augment" });
+    expect(await pluginOffers(context(unreadable), ["cmd/a.go"])).toEqual([]);
 
     // A malformed kibi block is reported elsewhere; no offer is made into it.
     const malformed = workspace({

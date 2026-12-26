@@ -39,7 +39,9 @@ import {
   resolveWorkspace,
   serveDeferredMcpServer,
   spawnKibiCli,
+  spawnKibiMcp,
   toWslPath,
+  wslEnv,
 } from "../bin/kibi-runtime.mjs";
 
 interface FakeSpawnResult {
@@ -942,4 +944,42 @@ test("the deferred launcher answers for a root without Kibi, then hands the sess
     rmSync(plain, { recursive: true, force: true });
   }
   assert.equal(await served, 0);
+});
+
+test("the MCP server it launches leaves the plugin offer to the session-start hook", () => {
+  const tmp = makeTmp();
+  try {
+    const packageDir = join(tmp, "node_modules", "@getkibi", "mcp");
+    mkdirSync(packageDir, { recursive: true });
+    writeFileSync(
+      join(packageDir, "package.json"),
+      JSON.stringify({ name: "@getkibi/mcp", bin: { "kibi-mcp": "mcp.js" } }),
+    );
+    writeFileSync(join(packageDir, "mcp.js"), "");
+    const environments: (NodeJS.ProcessEnv | undefined)[] = [];
+    const spawnImpl = ((_command: string, _args: string[], options: object) => {
+      environments.push((options as { env?: NodeJS.ProcessEnv }).env);
+      return new EventEmitter();
+    }) as unknown as typeof spawn;
+
+    spawnKibiMcp({ mode: "direct", workspace: tmp }, { env: {}, spawnImpl });
+
+    assert.equal(environments[0]?.KIBI_OFFER_IN_SESSION_START, "1");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("the variable that leaves the plugin offer to the hook crosses into WSL", () => {
+  assert.deepEqual(
+    wslEnv({ WSLENV: "FOO/u" }, { workspace: "C:\\work" }, "vibe"),
+    {
+      KIBI_MCP_HOST: "vibe",
+      KIBI_MCP_ATTACH_ROOT: "C:\\work",
+      KIBI_WORKSPACE: "C:\\work",
+      KIBI_OFFER_IN_SESSION_START: "1",
+      WSLENV:
+        "FOO/u:KIBI_MCP_HOST:KIBI_MCP_ATTACH_ROOT/p:KIBI_WORKSPACE/p:KIBI_OFFER_IN_SESSION_START",
+    },
+  );
 });

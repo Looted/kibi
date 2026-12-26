@@ -16,7 +16,7 @@ That adds the package to your personal Pi settings; it stays silent in directori
 
 In a workspace with `.kb/`:
 
-- **Session brief.** Added to the conversation before the first run, and again if compaction drops it.
+- **Session brief.** Added to the conversation before the first run, and again if compaction drops it. Once per Kibi release it names the optional plugins that fit the project.
 - **Stated rules.** A prompt that states a rule or decision is noted, and the first source edit that follows gets a `kb_record` capture template.
 - **Linked requirements.** After `read`, `grep`, `edit`, `write` and shell commands, the call's result also shows the requirements linked to the code, what they must keep true and why.
 - **Warnings, never blocks.** An edit of code that implements a firm requirement, a change of the Kibi level or a lowered `required_evidence`, and a direct write under `.kb/` are pointed out to the agent. No tool call is blocked and nobody is prompted; the commit gate (`kibi check --staged`) is what refuses a change. Pi delivers these notes with the call's result, so the agent reads them after the call has run. `KIBI_CONFIRM_FIRM_EDITS=0` turns the firm-requirement notice off.

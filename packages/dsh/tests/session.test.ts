@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { KibiSession, defaultStateDir } from "../src/session.js";
@@ -105,6 +106,16 @@ describe("normalizeToolCall", () => {
 });
 
 describe("KibiSession", () => {
+  test("carries the plugin offer in the first brief, once per release", () => {
+    const root = createKibiWorkspace();
+    fs.rmSync(path.join(root, ".git"), { recursive: true, force: true });
+    write(root, "src/Button.tsx", [""]);
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    expect(open(root).brief()).toContain("- @getkibi/plugin-ui (");
+    expect(open(root).brief()).not.toContain("@getkibi/plugin-ui");
+  });
+
   test("opens with the shared brief and names a newer knowledge base instead", () => {
     const root = createKibiWorkspace();
     expect(open(root).brief()).toContain(

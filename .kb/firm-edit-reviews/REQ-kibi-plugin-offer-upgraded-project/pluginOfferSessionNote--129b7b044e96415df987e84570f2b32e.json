@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plugin-offer-upgraded-project",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "pluginOfferSessionNote",
+  "verdict": "keeps",
+  "note": "Carries the offer at most once per release; an offer recorded before the release could be named counts for it.",
+  "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
+  "codeHash": "sha256:ed88a376fedf9cd64862fbd67091f80ea683f33ef288247a392e72505d4a4e91",
+  "startLine": 547,
+  "endLine": 586,
+  "codeLines": 37,
+  "recordedAt": "2026-12-25T20:29:43.396Z"
+}
