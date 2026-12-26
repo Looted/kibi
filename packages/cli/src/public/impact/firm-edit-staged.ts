@@ -191,14 +191,13 @@ async function plainCommentOnlySymbols(
     const symbols = symbolsByFile.get(file.path) ?? [];
     const content = input.readContent(file.path);
     if (content === undefined) continue;
+    const touched = firmSymbolEdited(
+      symbols,
+      deletedAfterByFile.get(file.path),
+    );
     const edited = symbols.filter(
       (symbol) =>
-        implementedRequirementIds(symbol).length > 0 &&
-        firmSymbolEdited(
-          symbol,
-          symbols,
-          deletedAfterByFile.get(file.path) ?? [],
-        ),
+        implementedRequirementIds(symbol).length > 0 && touched(symbol),
     );
     if (edited.length === 0) continue;
     const baseSymbols = await input.extractBase(file);

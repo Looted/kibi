@@ -1,6 +1,6 @@
 import { normalizeDeclarationText } from "@getkibi/agent-core/declaration-text";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
-import { type LineOwnership, lineOwnership } from "./line-ownership.js";
+import { lineOwnership } from "./line-ownership.js";
 import {
   declarationLines,
   partialAnalysisSymbolsUsable,
@@ -53,39 +53,25 @@ export function baseAnalysisUsable(analysis: SourceAnalysisResult): boolean {
 
 export { normalizeDeclarationText };
 
-// The ownership of one analysis's lines, worked out once for its symbols.
-const ownerships = new WeakMap<
-  readonly AnalyzedSymbol[],
-  { ownership: LineOwnership; indexes: Map<AnalyzedSymbol, number> }
->();
-
 /**
- * A declaration's own text, normalized: the lines it owns, so neither those of
- * declarations nested in it nor of clauses that stand between its own.
+ * Reads the declarations of one analysis: a declaration's own text,
+ * normalized, is the lines it owns, so neither those of declarations nested in
+ * it nor of clauses that stand between its own. Ask only for members of
+ * `symbols`.
  */
-export function declarationOwnText(
+export function declarationTexts(
   content: string,
-  symbol: AnalyzedSymbol,
   symbols: readonly AnalyzedSymbol[],
   language?: string,
-): string {
-  let known = ownerships.get(symbols);
-  if (known === undefined || !known.indexes.has(symbol)) {
-    const among = symbols.includes(symbol) ? symbols : [...symbols, symbol];
-    known = {
-      ownership: lineOwnership(among.map(declarationLines)),
-      indexes: new Map(among.map((item, index) => [item, index])),
-    };
-    ownerships.set(symbols, known);
-  }
-  const index = known.indexes.get(symbol) as number;
+): (symbol: AnalyzedSymbol) => string {
+  const ownership = lineOwnership(symbols.map(declarationLines));
+  const indexes = new Map(symbols.map((symbol, index) => [symbol, index]));
   const lines = content.split(/\r?\n/);
-  const own: string[] = [];
-  for (let line = symbol.startLine; line <= symbol.endLine; line++) {
-    if (known.ownership.owns(index, line, line))
-      own.push(lines[line - 1] ?? "");
-  }
-  return normalizeDeclarationText(own.join("\n"), language);
+  return (symbol) => {
+    const index = indexes.get(symbol) as number;
+    const own = ownership.linesOf(index).map((line) => lines[line - 1] ?? "");
+    return normalizeDeclarationText(own.join("\n"), language);
+  };
 }
 
 /**
@@ -100,34 +86,27 @@ export function declarationsInChange(
   if (!before || !baseAnalysisUsable(before.analysis)) {
     return new Set(afterSymbols);
   }
+  const beforeText = declarationTexts(
+    before.content,
+    before.analysis.symbols,
+    before.analysis.language,
+  );
+  const afterText = declarationTexts(
+    after.content,
+    afterSymbols,
+    after.analysis.language,
+  );
   const baseTexts = new Map<string, Set<string>>();
   for (const symbol of before.analysis.symbols) {
     const locator = declarationLocator(symbol);
     const texts = baseTexts.get(locator) ?? new Set<string>();
-    texts.add(
-      declarationOwnText(
-        before.content,
-        symbol,
-        before.analysis.symbols,
-        before.analysis.language,
-      ),
-    );
+    texts.add(beforeText(symbol));
     baseTexts.set(locator, texts);
   }
   const changed = new Set<AnalyzedSymbol>();
   for (const symbol of afterSymbols) {
     const texts = baseTexts.get(declarationLocator(symbol));
-    if (
-      !texts ||
-      !texts.has(
-        declarationOwnText(
-          after.content,
-          symbol,
-          afterSymbols,
-          after.analysis.language,
-        ),
-      )
-    ) {
+    if (!texts?.has(afterText(symbol))) {
       changed.add(symbol);
     }
   }

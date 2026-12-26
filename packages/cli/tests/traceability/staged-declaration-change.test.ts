@@ -3,8 +3,8 @@ import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import {
   baseAnalysisUsable,
   declarationLocator,
-  declarationOwnText,
   declarationSpanKey,
+  declarationTexts,
   declarationsInChange,
   judgedByCommit,
   normalizeDeclarationText,
@@ -54,11 +54,11 @@ describe("declarationLocator and declarationSpanKey", () => {
   });
 });
 
-describe("declarationOwnText of declarations made of clauses", () => {
+describe("declarationTexts of declarations made of clauses", () => {
   const lines = (...at: number[]) =>
     at.map((line) => ({ startLine: line, endLine: line }));
   const own = (content: string, symbol: Sym, symbols: Sym[]) =>
-    declarationOwnText(content, symbol, symbols, "prolog").split(/\s+/);
+    declarationTexts(content, symbols, "prolog")(symbol).split(/\s+/);
 
   test("leaves out clauses that stand between its own", () => {
     const content = "a1.\nb1.\na2.\nb2.";
@@ -163,7 +163,7 @@ describe("normalizeDeclarationText", () => {
   });
 });
 
-describe("declarationOwnText", () => {
+describe("declarationTexts", () => {
   test("drops blank and comment lines, whitespace and nested declarations", () => {
     const content = [
       "class C {", // 1
@@ -179,44 +179,27 @@ describe("declarationOwnText", () => {
     ].join("\n");
     const outer = sym("C", 1, 10);
     const inner = sym("m", 3, 5);
-    expect(
-      declarationOwnText(content, outer, [outer, inner], "typescript"),
-    ).toBe("class C{x=2;}");
-    expect(
-      declarationOwnText(content, inner, [outer, inner], "typescript"),
-    ).toBe("m(){return 1;}");
+    expect(declarationTexts(content, [outer, inner], "typescript")(outer)).toBe(
+      "class C{x=2;}",
+    );
+    expect(declarationTexts(content, [outer, inner], "typescript")(inner)).toBe(
+      "m(){return 1;}",
+    );
     // A span past the end of the file reads as empty lines.
-    expect(declarationOwnText("a", sym("a", 1, 3), [])).toBe("a");
+    const past = sym("a", 1, 3);
+    expect(declarationTexts("a", [past])(past)).toBe("a");
     // Only a declaration wholly inside the span is nested in it.
     const three = ["a", "b", "c"].join("\n");
-    expect(
-      declarationOwnText(three, sym("o", 1, 3), [
-        sym("o", 1, 3),
-        sym("i", 1, 2),
-      ]),
-    ).toBe("c");
-    expect(
-      declarationOwnText(three, sym("o", 1, 3), [
-        sym("o", 1, 3),
-        sym("i", 2, 3),
-      ]),
-    ).toBe("a");
+    const o = sym("o", 1, 3);
+    expect(declarationTexts(three, [o, sym("i", 1, 2)])(o)).toBe("c");
+    expect(declarationTexts(three, [o, sym("i", 2, 3)])(o)).toBe("a");
     const five = ["a", "b", "c", "d", "e", "f"].join("\n");
-    expect(
-      declarationOwnText(five, sym("s", 3, 5), [
-        sym("s", 3, 5),
-        sym("x", 1, 4),
-      ]),
-    ).toBe("c\nd\ne");
-    expect(
-      declarationOwnText(five, sym("s", 3, 5), [
-        sym("s", 3, 5),
-        sym("x", 4, 6),
-      ]),
-    ).toBe("c\nd\ne");
+    const s = sym("s", 3, 5);
+    expect(declarationTexts(five, [s, sym("x", 1, 4)])(s)).toBe("c\nd\ne");
+    expect(declarationTexts(five, [s, sym("x", 4, 6)])(s)).toBe("c\nd\ne");
     // A twin with the same span is not nested inside it.
-    const twin = sym("t", 1, 1);
-    expect(declarationOwnText("a=1", sym("a", 1, 1), [twin])).toBe("a=1");
+    const a = sym("a", 1, 1);
+    expect(declarationTexts("a=1", [a, sym("t", 1, 1)])(a)).toBe("a=1");
   });
 });
 

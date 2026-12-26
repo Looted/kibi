@@ -1476,7 +1476,8 @@ function validateV2ClauseRanges(
       `${field} exceeds the ${SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES} range limit`,
     );
   let previousEnd = 0;
-  return value.map((range, index) => {
+  // `Array.from` visits the holes of a sparse array, which `map` would keep.
+  return Array.from(value, (range: unknown, index) => {
     const at = `${field}[${index}]`;
     if (!isRecord(range)) return fail(`${at} must be a line range object`);
     const { startLine, endLine } = range;

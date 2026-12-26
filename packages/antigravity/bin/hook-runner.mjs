@@ -8588,6 +8588,8 @@ function firmEditCodeSpanLines(content, startLine, endLine, options) {
   const model = language === undefined ? undefined : codeLines(content, language);
   const out = [];
   for (let line = startLine;line <= endLine; line++) {
+    if (options.except?.has(line))
+      continue;
     const text = model !== undefined && line >= stripFrom ? model.stripped[line - 1] : lines[line - 1];
     if (text !== null)
       out.push(text.trimEnd());

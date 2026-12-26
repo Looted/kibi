@@ -9,6 +9,7 @@ import {
   type ExtractedSymbol,
   type ManifestLookup,
   createManifestLookupSentinelKey,
+  declarationLines,
   extractSymbolsFromStagedFile,
   extractSymbolsFromStagedFileAsync,
   partialAnalysisSymbolsUsable,
@@ -908,5 +909,96 @@ describe("changed declarations", () => {
       { start: 1, end: 1 },
       { start: 5, end: 6 },
     ]);
+  });
+});
+
+describe("the clauses of a declaration", () => {
+  const clauses = [
+    { startLine: 1, endLine: 1 },
+    { startLine: 3, endLine: 3 },
+  ];
+
+  test("are carried with the lines it covers only when it has them", () => {
+    expect(
+      declarationLines({ startLine: 1, endLine: 3, clauses } as never),
+    ).toStrictEqual({ spans: [{ startLine: 1, endLine: 3 }], clauses });
+    expect(declarationLines({ startLine: 1, endLine: 3 })).toStrictEqual({
+      spans: [{ startLine: 1, endLine: 3 }],
+    });
+  });
+
+  test("reach the extracted symbol, which is judged by their lines", async () => {
+    const found = await extractSymbolsFromStagedFileAsync(
+      {
+        path: "src/p.pl",
+        status: "M",
+        hunkRanges: [
+          { start: 2, end: 2 },
+          { start: 3, end: 3 },
+        ],
+        content: "p(a).\nq(a).\np(b).\n",
+      } as StagedFile,
+      undefined,
+      {
+        analyzeText: (async () => ({
+          status: "ok",
+          language: "prolog",
+          diagnostics: [],
+          uncoveredRanges: [],
+          symbols: [
+            {
+              name: "p/1",
+              kind: "function",
+              startLine: 1,
+              endLine: 3,
+              clauses,
+            },
+            { name: "q/1", kind: "function", startLine: 2, endLine: 2 },
+          ],
+        })) as never,
+      },
+    );
+    expect(found.map((symbol) => [symbol.name, symbol.hunkRanges])).toEqual([
+      ["p/1", [{ start: 3, end: 3 }]],
+      ["q/1", [{ start: 2, end: 2 }]],
+    ]);
+    expect(found[0]?.clauses).toStrictEqual(clauses);
+    // q's line is not part of p's code.
+    expect([...(found[0]?.otherLines?.() ?? [])]).toEqual([2]);
+    expect(Object.keys(found[1] as object)).not.toContain("clauses");
+  });
+
+  test("count a nested declaration on the last line as others' code", async () => {
+    const found = await extractSymbolsFromStagedFileAsync(
+      {
+        path: "src/p.ex",
+        status: "A",
+        hunkRanges: [{ start: 1, end: 5 }],
+        content: "a\nb\nc\nd\ne\n",
+      } as StagedFile,
+      undefined,
+      {
+        analyzeText: (async () => ({
+          status: "ok",
+          language: "elixir",
+          diagnostics: [],
+          uncoveredRanges: [],
+          symbols: [
+            {
+              name: "p/1",
+              kind: "function",
+              startLine: 1,
+              endLine: 5,
+              clauses: [
+                { startLine: 1, endLine: 1 },
+                { startLine: 3, endLine: 5 },
+              ],
+            },
+            { name: "q/0", kind: "function", startLine: 5, endLine: 5 },
+          ],
+        })) as never,
+      },
+    );
+    expect([...(found[0]?.otherLines?.() ?? [])]).toEqual([5]);
   });
 });

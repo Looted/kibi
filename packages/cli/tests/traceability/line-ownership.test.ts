@@ -86,3 +86,38 @@ describe("lineOwnership", () => {
     expect(ownership.owns(1, 4, 9)).toBe(false);
   });
 });
+
+describe("lineOwnership on large files", () => {
+  const clauseAt = (line: number) => ({ startLine: line, endLine: line });
+  const interleaved = (predicates: number, lines: number) =>
+    Array.from({ length: predicates }, (_, index) => {
+      const clauses = [];
+      for (let line = index + 1; line <= lines; line += predicates)
+        clauses.push(clauseAt(line));
+      return {
+        spans: [
+          {
+            startLine: index + 1,
+            endLine: (clauses.at(-1) as { endLine: number }).endLine,
+          },
+        ],
+        clauses,
+      };
+    });
+
+  // Generous: each shape takes well under a second, and a cost that grows with
+  // holders times lines takes minutes.
+  test.each([
+    [50, 20_000],
+    [4000, 8000],
+    [1, 20_000],
+  ])("reads %i predicates over %i lines", (predicates, lines) => {
+    const started = performance.now();
+    const ownership = lineOwnership(interleaved(predicates, lines));
+    let owned = 0;
+    for (let index = 0; index < predicates; index += 1)
+      owned += ownership.linesOf(index).length;
+    expect(owned).toBe(lines);
+    expect(performance.now() - started).toBeLessThan(10_000);
+  });
+});

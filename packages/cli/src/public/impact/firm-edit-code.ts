@@ -97,16 +97,20 @@ export function mergeValueTypePairs(
   });
 }
 
-/** The code of a declaration, from its span(s) in `content`. */
+/**
+ * The code of a declaration, from its span(s) in `content`, less the lines of
+ * a declaration with clauses that others own.
+ */
 export function symbolCode(
   content: string,
-  symbol: Pick<PairedSymbol, "location" | "spans">,
+  symbol: Pick<PairedSymbol, "location" | "spans" | "otherLines">,
 ): FirmEditCode | undefined {
   const spans = symbolSpans(symbol);
   if (spans.length === 1) {
     const [only] = spans as [SymbolSpan];
     return firmEditCode(content, only.startLine, only.endLine, {
       path: only.file,
+      except: symbol.otherLines?.(),
     });
   }
   const parts: FirmEditCode[] = [];

@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Works on the lines of one already inventoried file; it neither lists nor filters the paths in the Git index.",
   "statementHash": "sha256:91babd85dd93f107c085d81f4c490a41fff6e01cf6ccf2c77fbc7dd8c25efbfb",
-  "codeHash": "sha256:26022730aff9362226c4276f41cff32c788cc442759ac4dc649d9f9835e3c8c1",
-  "recordedAt": "2026-12-25T22:40:56.395Z"
+  "codeHash": "sha256:622bd590667ad1103e9f7945f45ce298ae1bce04ae799f634265e2600d1b9674",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
 }

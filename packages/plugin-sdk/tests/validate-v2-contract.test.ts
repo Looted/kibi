@@ -485,6 +485,33 @@ describe("validateSourceAnalysisResultV2 rejects", () => {
         check(clauses),
         "symbols[0].clauses must be a non-empty array when provided",
       );
+    // Exactly the limit is accepted.
+    const long = "a\n".repeat(20_000);
+    const most = Array.from({ length: 10_000 }, (_, index) => ({
+      startLine: index + 1,
+      endLine: index + 1,
+    }));
+    expect(
+      validateSourceAnalysisResultV2(
+        result({
+          symbols: [
+            symbol({
+              startLine: 1,
+              endLine: 10_000,
+              endColumn: 1,
+              clauses: most,
+            }),
+          ],
+        }),
+        { ...input, content: long },
+      ).symbols[0]?.clauses,
+    ).toHaveLength(10_000);
+    const sparse = new Array(2);
+    sparse[1] = range(4, 4);
+    expectFailure(
+      check(sparse),
+      "symbols[0].clauses[0] must be a line range object",
+    );
     expectFailure(
       check(Array.from({ length: 10_001 }, () => range(2, 2))),
       "symbols[0].clauses exceeds the 10000 range limit",

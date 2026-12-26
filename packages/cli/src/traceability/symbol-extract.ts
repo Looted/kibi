@@ -54,6 +54,11 @@ export interface ExtractedSymbol {
   callable?: true;
   /** The lines of each clause, when the declaration is made of several. */
   clauses?: readonly LineRange[];
+  /**
+   * Of a declaration with clauses, the lines of its span that others own,
+   * such as their clauses standing between its own: not part of its code.
+   */
+  otherLines?: () => ReadonlySet<number>;
 }
 
 export interface ManifestLookupEntry {
@@ -191,6 +196,7 @@ function buildSymbolResult(
   owns: (from: number, to: number) => boolean,
   callable: boolean,
   clauses: readonly LineRange[] | undefined,
+  ownedLines: () => readonly number[],
 ): ExtractedSymbol {
   const { id, relationships } = resolveSymbolTraceability(
     stagedFile.path,
@@ -217,8 +223,21 @@ function buildSymbolResult(
     reqLinks,
     ...(relationships !== undefined ? { relationships } : {}),
     ...(callable ? { callable: true as const } : {}),
-    ...(clauses === undefined ? {} : { clauses }),
+    ...(clauses === undefined
+      ? {}
+      : { clauses, otherLines: () => linesNotIn(span, ownedLines()) }),
   };
+}
+
+function linesNotIn(
+  span: LineRange,
+  owned: readonly number[],
+): ReadonlySet<number> {
+  const own = new Set(owned);
+  const others = new Set<number>();
+  for (let line = span.startLine; line <= span.endLine; line += 1)
+    if (!own.has(line)) others.add(line);
+  return others;
 }
 
 // Simple in-memory caches keyed by blob sha with 30s TTL: one for injected
@@ -425,6 +444,7 @@ function symbolsFromAnalysis(
         (from, to) => ownership.owns(index, from, to),
         (symbol as { callable?: boolean }).callable === true,
         declarationLines(symbol).clauses,
+        () => ownership.linesOf(index),
       ),
     );
   }

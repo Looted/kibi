@@ -125,6 +125,20 @@ describe("hashes", () => {
   });
 });
 
+describe("lines that are another declaration's code", () => {
+  test("are left out of the hash and of its line count", () => {
+    const content = "count(1).\nother(a).\ncount(9).";
+    const code = firmEditCode(content, 1, 3, { except: new Set([2]) });
+    expect(code).toStrictEqual(
+      firmEditCode("count(1).\ncount(9).", 1, 2) as never,
+    );
+    expect(code?.lines).toBe(2);
+    expect(firmEditCode(content, 1, 3, { except: new Set() })).toStrictEqual(
+      firmEditCode(content, 1, 3) as never,
+    );
+  });
+});
+
 describe("receipt paths", () => {
   const digest = (text: string) =>
     createHash("sha256").update(text).digest("hex").slice(0, 32);

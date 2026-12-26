@@ -249,4 +249,59 @@ describe("kibi check --staged on declarations made of several clauses", () => {
     write(FILE, long(""));
     expect(review()).toEqual(["count/1 in", "token/0 in"]);
   }, 90000);
+
+  test("keeps a review through an edit of a clause standing between a predicate's own", () => {
+    const source = (between: string, own: string) =>
+      interleaved("count(1).", `other(${between}).`, `count(${own}).`);
+    commitInterleaved(source("a", "9"));
+    write(FILE, source("a", "8"));
+    git(`add ${FILE}`);
+    const asked = spawnSync("bun", [kibiBin, "check", "--staged"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const statementVersion = /version ([0-9a-f]{8})/.exec(
+      String(asked.stdout),
+    )?.[1];
+    const recorded = spawnSync(
+      "bun",
+      [kibiBin, "review-firm-edit", "--input", "-"],
+      {
+        cwd: root,
+        encoding: "utf8",
+        input: JSON.stringify({
+          staged: true,
+          reviews: [
+            {
+              requirementId: "REQ-count",
+              sourceFile: FILE,
+              symbol: "count/1",
+              verdict: "keeps",
+              statementVersion,
+              note: "The count clauses still raise the count by one.",
+            },
+          ],
+        }),
+      },
+    );
+    expect(recorded.status).toBe(0);
+    git("add .kb");
+    expect(review()).toEqual([]);
+    // Another predicate's clause, inside the lines count/1 is spread over.
+    write(FILE, source("b", "8"));
+    expect(review()).toEqual([]);
+    // The range check reads the same code once it is committed.
+    git('commit -m "reviewed"');
+    const range = spawnSync(
+      "bun",
+      [kibiBin, "check", "--changed", "--base", "HEAD~1"],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect(`${range.stdout}${range.stderr}`).not.toMatch(
+      /firm_edit_unreviewed[\s\S]*count\/1 in/,
+    );
+    // Its own clause makes the review stale.
+    write(FILE, source("b", "7"));
+    expect(review()).toEqual(["count/1 in"]);
+  }, 180000);
 });

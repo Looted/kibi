@@ -93,6 +93,11 @@ export type FirmEditCodeOptions = {
    * declaration, so a header comment above it stays part of the code.
    */
   stripFrom?: number | undefined;
+  /**
+   * Lines of the span (1-based) that are another declaration's code, such as
+   * its clauses standing between those of the hashed one. Left out.
+   */
+  except?: ReadonlySet<number> | undefined;
 };
 
 /** What a span of code hashes to, and how many lines went into the hash. */
@@ -131,6 +136,7 @@ function firmEditCodeSpanLines(
     language === undefined ? undefined : codeLines(content, language);
   const out: string[] = [];
   for (let line = startLine; line <= endLine; line++) {
+    if (options.except?.has(line)) continue;
     const text =
       model !== undefined && line >= stripFrom
         ? model.stripped[line - 1]

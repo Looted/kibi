@@ -41005,19 +41005,6 @@ symbols:
         target: TEST-staged-gate-inherited-symbol-gaps
       - type: implements
         target: REQ-staged-gate-changed-declaration-definition
-  - id: SYM-staged-declaration-declarationOwnText
-    title: declarationOwnText
-    status: active
-    sourceFile: packages/cli/src/traceability/staged-declaration-change.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-11-16T09:00:00.000Z
-    relationships:
-      - type: covered_by
-        target: TEST-staged-gate-inherited-symbol-gaps
-      - type: implements
-        target: REQ-staged-gate-changed-declaration-definition
   - id: SYM-staged-declaration-stripCommentsAndWhitespace
     title: normalizeDeclarationText
     status: active
@@ -73197,3 +73184,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T22:37:35.986Z
+  - id: SYM-staged-declaration-change-declaration-texts
+    title: declarationTexts
+    sourceFile: packages/cli/src/traceability/staged-declaration-change.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:24:36.422Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-gate-inherited-symbol-gaps
+      - type: implements
+        target: REQ-staged-gate-changed-declaration-definition
