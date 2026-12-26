@@ -3,7 +3,7 @@ title: A workspace hears the plugin offer at session start at most once for each
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin_offer.upgraded_project
-property_key: session_start_offers_per_workspace_and_release
+property_key: offers_per_workspace_and_release
 operator: lte
 value_type: int
 value_int: 1

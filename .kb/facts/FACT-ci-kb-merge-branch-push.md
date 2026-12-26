@@ -3,7 +3,7 @@ title: When a branch other than develop is pushed, the Kibi KB merge workflow mu
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.kb_merge_workflow
-property_key: other_branch_pushes_checking_other_pull_requests
+property_key: pushes_checking_other_pull_requests
 operator: eq
 value_type: int
 value_int: 0

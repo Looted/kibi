@@ -3,7 +3,7 @@ title: The full description of every operation input field must be readable thro
 status: active
 fact_kind: property_value
 subject_key: kibi.mcp.tool_input_schemas
-property_key: fields_without_full_description_in_kb_skills
+property_key: input_fields_without_full_description
 operator: eq
 value_type: int
 value_int: 0

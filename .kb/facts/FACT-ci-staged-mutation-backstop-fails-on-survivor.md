@@ -7,7 +7,7 @@ tags:
   - mutation
 fact_kind: property_value
 subject_key: kibi.repository.ci_staged_mutation_backstop
-property_key: fails_pull_request_on_survivor_or_uncovered
+property_key: surviving_changed_mutants_fail_pull_request
 operator: eq
 value_type: bool
 value_bool: true

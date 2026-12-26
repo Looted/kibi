@@ -3,7 +3,7 @@ title: kibi check --staged must block on a missing symbol record only for a decl
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.check.staged
-property_key: judges_symbol_records_only_for_touched_declarations
+property_key: symbol_records_judged_only_when_touched
 operator: eq
 value_type: bool
 value_bool: true

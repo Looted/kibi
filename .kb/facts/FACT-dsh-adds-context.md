@@ -3,7 +3,7 @@ title: Kibi context is added to prompts and tool results
 status: active
 fact_kind: property_value
 subject_key: kibi.dsh_plugin
-property_key: adds_context_to_prompts_and_tool_results
+property_key: adds_context_to_prompts_and_results
 operator: eq
 value_type: bool
 value_bool: true
@@ -17,4 +17,4 @@ origin:
 id: FACT-dsh-adds-context
 type: fact
 ---
-The property kibi.dsh_plugin.adds_context_to_prompts_and_tool_results that REQ-dsh-hooks-advise-only states, in its words: In a knowledge base that the installed Kibi can read the dsh plugin must add Kibi context to prompts and tool results.
+The property kibi.dsh_plugin.adds_context_to_prompts_and_results that REQ-dsh-hooks-advise-only states, in its words: In a knowledge base that the installed Kibi can read the dsh plugin must add Kibi context to prompts and tool results.

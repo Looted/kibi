@@ -11,8 +11,8 @@ tags:
   - fact:property_value
 fact_kind: property_value
 subject_key: kibi.upsert.batch
-property_key: batches_written_without_a_joint_contradiction_check
-canonical_key: mcp-kibi-model-requirement:kibi.upsert.batch:batches_written_without_a_joint_contradiction_check:eq:0
+property_key: batches_without_joint_contradiction_check
+canonical_key: mcp-kibi-model-requirement:kibi.upsert.batch:batches_without_joint_contradiction_check:eq:0
 operator: eq
 value_type: int
 value_int: 0

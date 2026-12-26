@@ -3,7 +3,7 @@ title: An agent in a Kibi workspace gets the brief, server and skills
 status: active
 fact_kind: property_value
 subject_key: kibi.dsh_plugin
-property_key: wires_brief_server_and_skills_in_kibi_workspace
+property_key: wires_brief_server_and_skills
 operator: eq
 value_type: bool
 value_bool: true
@@ -17,4 +17,4 @@ origin:
 id: FACT-dsh-agent-wired
 type: fact
 ---
-The property kibi.dsh_plugin.wires_brief_server_and_skills_in_kibi_workspace that REQ-dsh-agent-wiring states, in its words: In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.
+The property kibi.dsh_plugin.wires_brief_server_and_skills that REQ-dsh-agent-wiring states, in its words: In a knowledge base that the installed Kibi can read the dsh plugin must give an agent of that workspace the Kibi session brief, the project-local kibi-mcp server and the bundled Kibi skills.

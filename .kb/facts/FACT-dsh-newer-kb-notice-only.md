@@ -3,7 +3,7 @@ title: A newer knowledge base yields only the upgrade notice
 status: active
 fact_kind: property_value
 subject_key: kibi.dsh_plugin
-property_key: gives_only_upgrade_notice_for_newer_kb
+property_key: newer_kb_gets_upgrade_notice_only
 operator: eq
 value_type: bool
 value_bool: true
@@ -17,4 +17,4 @@ origin:
 id: FACT-dsh-newer-kb-notice-only
 type: fact
 ---
-The property kibi.dsh_plugin.gives_only_upgrade_notice_for_newer_kb that REQ-dsh-session-upkeep states, in its words: In a knowledge base that a newer Kibi wrote the dsh plugin must give an agent only the upgrade notice.
+The property kibi.dsh_plugin.newer_kb_gets_upgrade_notice_only that REQ-dsh-session-upkeep states, in its words: In a knowledge base that a newer Kibi wrote the dsh plugin must give an agent only the upgrade notice.

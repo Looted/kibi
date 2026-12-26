@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-26T07:18:26.513Z'
+  ref: 'Maintainer decision, 2026-12-26, approving schema 24, which reports claims grounded on undefined or archived subjects, and the subject hygiene requirements: "Approve schema 24 and the 4 rules"'
+  approved_by: maintainer
+  recorded_at: '2026-12-26T18:20:53.000Z'
 rationale: A key that spells out one claim is never reused by another requirement, so the two claims are never compared.
 semantic_text: Kibi must report a property key of seven or more words on a grounded fact as a non-blocking property-key-restates-claim diagnostic.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -3,7 +3,7 @@ title: The merge train admits no pull request that misses a boarding condition
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: pull_requests_admitted_without_label_ready_same_repo_passing_checks
+property_key: ineligible_pull_requests_admitted
 operator: eq
 value_type: int
 value_int: 0

@@ -11,7 +11,7 @@ tags:
   - fact:property_value
 fact_kind: property_value
 subject_key: kibi.prolog.build_pipeline_validation
-property_key: triggers_on_pins_scripts_patches_workflow_and_dispatch
+property_key: triggers_on_build_inputs_and_dispatch
 canonical_key: scripts-swipl-spike-py:kibi.prolog.build_pipeline_validation:triggers_pinned_build_updates_and_dispatch:eq:true
 operator: eq
 value_type: bool

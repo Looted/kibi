@@ -3,7 +3,7 @@ title: The Jev offer must say that the plugin calls the TypeSafe service and nee
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin_offer.jev
-property_key: jev_offer_states_service_key_and_self_decline
+property_key: offer_states_key_and_self_decline
 operator: eq
 value_type: bool
 value_bool: true

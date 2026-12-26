@@ -3,7 +3,7 @@ title: A receipt whose absent file no local branch has committed must be quarant
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: pending_receipt_uncommitted_missing_file_is_quarantined
+property_key: uncommitted_missing_file_receipt_quarantined
 operator: eq
 value_type: bool
 value_bool: true

@@ -3,7 +3,7 @@ title: An absolute-path or backslash-separated file named in a question is not r
 status: active
 fact_kind: property_value
 subject_key: kibi.search.path_anchor
-property_key: named_path_forms_not_read_as_repository_file
+property_key: path_forms_not_resolved_to_file
 operator: gt
 value_type: int
 value_int: 0

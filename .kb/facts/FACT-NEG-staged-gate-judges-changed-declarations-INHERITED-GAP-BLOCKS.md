@@ -3,7 +3,7 @@ title: The staged gate blocks a commit over unrecorded declarations it did not a
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.check.staged
-property_key: judges_symbol_records_only_for_touched_declarations
+property_key: symbol_records_judged_only_when_touched
 operator: neq
 value_type: bool
 value_bool: true

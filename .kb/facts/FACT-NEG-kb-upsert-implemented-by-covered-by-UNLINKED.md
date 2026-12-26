@@ -3,7 +3,7 @@ title: A coveredBy test of an implementedBy entry is left without a covered_by l
 status: active
 fact_kind: property_value
 subject_key: kibi.mcp.kb_upsert
-property_key: implemented_by_covered_by_tests_left_unlinked
+property_key: covered_by_tests_left_unlinked
 operator: gt
 value_type: int
 value_int: 0

@@ -3,7 +3,7 @@ title: The merge train tells a held pull request why once and keeps its label
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: held_pull_requests_without_one_note_per_reason_set_or_without_label
+property_key: held_pull_requests_without_label_note
 operator: eq
 value_type: int
 value_int: 0

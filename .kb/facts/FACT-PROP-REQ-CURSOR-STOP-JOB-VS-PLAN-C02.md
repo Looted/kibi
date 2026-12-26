@@ -5,12 +5,12 @@ tags:
   - strict-lane
 fact_kind: property_value
 subject_key: kibi.cursor.kibi_plugin
-property_key: stop_hook_silent_after_plan_only_turn
+property_key: silent_after_plan_only_turn
 operator: eq
 value_type: bool
 value_bool: true
 polarity: require
-canonical_key: req.req_cursor_stop_job_vs_plan.stop_hook_silent_after_plan_only_turn.eq.true
+canonical_key: req.req_cursor_stop_job_vs_plan.silent_after_plan_only_turn.eq.true
 claim_key: CLAIM-206C1108783A0F3C
 claim_text: After a turn that observed CreatePlan and did not edit source files or mutate the knowledge base, the stop hook must not emit a followup_message
 id: FACT-PROP-REQ-CURSOR-STOP-JOB-VS-PLAN-C02

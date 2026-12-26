@@ -3,7 +3,7 @@ title: A requirement write lists the kb_model and pair-review steps up front
 status: active
 fact_kind: property_value
 subject_key: kibi.mcp.kb_upsert
-property_key: later_check_steps_missing_from_next_actions
+property_key: missing_later_check_next_actions
 operator: eq
 value_type: int
 value_int: 0

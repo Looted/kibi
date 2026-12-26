@@ -3,7 +3,7 @@ title: A firm-edit review finds a requirement document under any file name
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: finds_requirement_document_under_any_file_name
+property_key: requirement_found_under_any_file_name
 operator: eq
 value_type: bool
 claim_key: CLAIM-DD16E5DED2A02643

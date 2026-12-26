@@ -2,8 +2,8 @@
 title: 'Refused: One of the Claude Code and Antigravity hooks still prompts the person, denies th'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: claude_antigravity_hooks_that_ask_deny_or_stop_the_call
+subject_key: kibi.agent_hooks.guarded_change.claude_antigravity
+property_key: hooks_that_block_the_call
 operator: eq
 value_type: int
 tags:

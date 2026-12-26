@@ -3,7 +3,7 @@ title: An approval is recorded without the person's name or words
 status: active
 fact_kind: property_value
 subject_key: kibi.decision_approval
-property_key: approvals_recorded_without_person_name_or_words
+property_key: unsigned_approvals_recorded
 operator: eq
 value_type: int
 value_int: 1

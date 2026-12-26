@@ -10,7 +10,7 @@ tags:
   - e2e
 fact_kind: property_value
 subject_key: kibi.proof.verification
-property_key: proof_obligations_without_snapshot_bound_case_proof
+property_key: obligations_without_snapshot_bound_proof
 operator: eq
 value_type: int
 value_int: 0

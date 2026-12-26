@@ -3,7 +3,7 @@ title: A monitored process runs 300 tasks at once
 status: active
 fact_kind: property_value
 subject_key: kibi.testing.native_cli_diagnostics
-property_key: max_sampled_processes_or_tasks_per_process
+property_key: sampled_processes_or_tasks_per_process
 operator: eq
 value_type: int
 value_int: 300

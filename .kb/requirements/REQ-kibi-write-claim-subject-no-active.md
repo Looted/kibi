@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-26T07:19:14.552Z'
+  ref: 'Maintainer decision, 2026-12-26, approving schema 24, which reports claims grounded on undefined or archived subjects, and the subject hygiene requirements: "Approve schema 24 and the 4 rules"'
+  approved_by: maintainer
+  recorded_at: '2026-12-26T18:20:53.000Z'
 rationale: The write is where the author can still choose a defined subject, and Kibi does not stop work before the commit gate.
 semantic_text: A Kibi write of a claim on a subject that no active subject fact defines must warn without refusing the write.
 semantic_inventory_version: kibi.semantic-inventory.v1

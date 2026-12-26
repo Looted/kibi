@@ -3,7 +3,7 @@ title: The CLI apply creates an empty hashed store beside the legacy one and fai
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: cli_apply_safe_migrates_previewed_legacy_store
+property_key: apply_safe_migrates_previewed_store
 operator: neq
 value_type: bool
 value_bool: true

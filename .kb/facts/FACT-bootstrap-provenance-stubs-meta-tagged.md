@@ -9,7 +9,7 @@ tags:
 text_ref: REQ-bootstrap-provenance-stubs
 fact_kind: property_value
 subject_key: kibi.bootstrap.provenance_stubs
-property_key: claimless_provider_candidate_is_tagged_meta_fact
+property_key: claimless_candidate_tagged_as_stub
 operator: eq
 value_type: bool
 value_bool: true

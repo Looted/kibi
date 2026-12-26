@@ -3,7 +3,7 @@ title: The proof reuse check runs the full proof at once when the committed snap
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.proof_reuse_wait
-property_key: runs_full_proof_at_once_when_committed_snapshots_differ
+property_key: full_proof_runs_without_waiting
 operator: eq
 value_type: bool
 value_bool: true

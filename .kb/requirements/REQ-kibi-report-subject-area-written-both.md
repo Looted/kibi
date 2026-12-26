@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-26T07:17:26.020Z'
+  ref: 'Maintainer decision, 2026-12-26, approving schema 24, which reports claims grounded on undefined or archived subjects, and the subject hygiene requirements: "Approve schema 24 and the 4 rules"'
+  approved_by: maintainer
+  recorded_at: '2026-12-26T18:20:53.000Z'
 rationale: Requirements written under the two forms never share a subject, so they are never compared.
 semantic_text: Kibi must report a subject area written both with and without the common subject prefix as a non-blocking subject-namespace-split diagnostic.
 semantic_inventory_version: kibi.semantic-inventory.v1

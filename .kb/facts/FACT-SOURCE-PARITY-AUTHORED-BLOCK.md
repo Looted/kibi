@@ -7,7 +7,7 @@ tags:
   - relationship-parity
 fact_kind: property_value
 subject_key: kibi.source_relationship_parity
-property_key: authored_relationships_missing_from_compiled_rdf_unblocked
+property_key: missing_compiled_edges_left_unblocked
 operator: eq
 value_type: int
 value_int: 0

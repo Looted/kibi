@@ -19,9 +19,12 @@ logic_claims:
   - CLAIM-8B9462D800E23E95
 origin:
   kind: agent
-  recorded_at: '2026-12-26T09:06:48.073Z'
+  ref: 'Maintainer decision, 2026-12-26, approving schema 24, which reports claims grounded on undefined or archived subjects, and the subject hygiene requirements: "Approve schema 24 and the 4 rules"'
+  approved_by: maintainer
+  recorded_at: '2026-12-26T18:20:53.000Z'
 id: REQ-kibi-schema-24-grounded-subjects
 type: req
+firmness: default
 ---
 Kibi must not report a claim grounded on an undefined subject on a knowledge base older than schema 24.
 

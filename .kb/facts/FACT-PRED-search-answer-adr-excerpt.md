@@ -11,7 +11,7 @@ claim_text: Each rationale ADR in the search answer layer must carry its source 
 text_ref: .kb/requirements/REQ-kibi-search-answer-layer-v2.md
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: rationale_adrs_without_source_or_decision_excerpt
+property_key: rationale_adrs_without_source_excerpt
 operator: eq
 value_type: int
 value_int: 0

@@ -3,7 +3,7 @@ title: Requirements of symbols the code in view calls, and of settings it reads,
 status: active
 fact_kind: property_value
 subject_key: kibi.host.read_rows
-property_key: called_symbol_requirements_shown_after_in_view_rows
+property_key: shows_requirements_of_called_symbols
 operator: eq
 value_type: bool
 value_bool: true

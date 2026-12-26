@@ -3,7 +3,7 @@ title: The README has no quick start section, or its quick start holds no comman
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_quickstart
-property_key: launch_platforms_where_readme_quickstart_misses_bootstrap_without_swipl
+property_key: platforms_where_quickstart_misses_bootstrap
 operator: gte
 value_type: int
 value_int: 1

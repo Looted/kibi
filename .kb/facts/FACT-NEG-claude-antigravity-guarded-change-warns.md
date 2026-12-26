@@ -2,8 +2,8 @@
 title: 'Refused: At least one of the Claude Code and Antigravity hooks lets a guarded change thro'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: claude_antigravity_hooks_without_agent_warning
+subject_key: kibi.agent_hooks.guarded_change.claude_antigravity
+property_key: hooks_without_agent_warning
 operator: eq
 value_type: int
 tags:

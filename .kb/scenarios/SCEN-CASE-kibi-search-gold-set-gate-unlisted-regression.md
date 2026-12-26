@@ -13,4 +13,4 @@ type: scenario
 ---
 Given a consumer KB where the requirement a gold question expects has been superseded, when the repository search gate runs, then it fails, lists the question under falseAbstentions and prints the missed abstention precision threshold, so the regression is not left out of its output.
 
-scripts/tests/repo-search-gold-gate.test.ts "superseding a requirement the gold set expects fails the gate and lists the false abstention" exercises this edge case. It covers one regression missing from the gate output, `gold_set_regressions_missing_from_gate_output gt 0`.
+scripts/tests/repo-search-gold-gate.test.ts "superseding a requirement the gold set expects fails the gate and lists the false abstention" exercises this edge case. It covers one regression missing from the gate output, `gate_output_omits_regressions gt 0`.

@@ -3,7 +3,7 @@ title: A discovery tool result sent to Cursor or Gemini CLI must carry the data 
 status: active
 fact_kind: property_value
 subject_key: kibi.mcp.discovery
-property_key: cursor_and_gemini_get_data_json_copy
+property_key: data_json_precedes_text_summary
 operator: eq
 value_type: bool
 value_bool: true

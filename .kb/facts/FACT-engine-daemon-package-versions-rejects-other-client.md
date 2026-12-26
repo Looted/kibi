@@ -9,7 +9,7 @@ tags:
   - provenance:req-engine-daemon-package-versions
 fact_kind: property_value
 subject_key: kibi.engine.daemon_package_versions
-property_key: served_requests_from_other_package_versions_beyond_handshake_and_stop
+property_key: cross_version_requests_served
 operator: eq
 value_type: int
 value_int: 0

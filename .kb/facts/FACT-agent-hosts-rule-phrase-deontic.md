@@ -3,7 +3,7 @@ title: A prompt reads as a rule when one of its sentences uses a deontic phrase 
 status: active
 fact_kind: property_value
 subject_key: kibi.claude_decision_capture
-property_key: deontic_or_instructing_phrase_reads_as_rule
+property_key: deontic_phrase_reads_as_rule
 operator: eq
 value_type: bool
 value_bool: true

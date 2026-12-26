@@ -3,7 +3,7 @@ title: One host session that edited requirement-linked code gets no lookup befor
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.acceptance
-property_key: host_sessions_without_lookup_before_first_edit_result
+property_key: sessions_without_lookup_before_edit
 operator: eq
 value_type: int
 value_int: 1

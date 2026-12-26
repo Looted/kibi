@@ -3,7 +3,7 @@ title: An unchecked edit goes unreported or is reminded again
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.stop_reminder
-property_key: unchecked_edited_files_not_reminded_exactly_once
+property_key: unchecked_edits_not_reminded_once
 operator: eq
 value_type: int
 value_int: 1

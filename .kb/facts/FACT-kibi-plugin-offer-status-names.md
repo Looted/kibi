@@ -3,7 +3,7 @@ title: kb_status and kibi status name the fitting plugins that are neither activ
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin_offer.upgraded_project
-property_key: kb_status_and_kibi_status_name_fitting_plugins
+property_key: status_names_fitting_plugins
 operator: eq
 value_type: bool
 value_bool: true

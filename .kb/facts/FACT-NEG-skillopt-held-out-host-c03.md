@@ -3,8 +3,8 @@ title: A held-out root bound to one host runs on another
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.held_out_host
-property_key: refuses_root_bound_to_other_host_or_version
-canonical_key: req.req_skillopt_held_out_host_neutral.refuses_root_bound_to_other_host_or_version.eq.false
+property_key: refuses_root_bound_to_other_host
+canonical_key: req.req_skillopt_held_out_host_neutral.refuses_root_bound_to_other_host.eq.false
 operator: eq
 value_type: bool
 value_bool: false

@@ -3,7 +3,7 @@ title: A SWI-Prolog archive built by an earlier commit and run is offered to a l
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_ci
-property_key: cached_archive_skips_run_binding_only_with_flag
+property_key: run_binding_skipped_only_with_flag
 operator: eq
 value_type: bool
 value_bool: false
