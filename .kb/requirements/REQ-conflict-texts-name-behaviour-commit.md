@@ -4,8 +4,9 @@ status: active
 firmness: default
 origin:
   kind: agent
-  ref: stale-record hold-first fixes, 2026-12-25
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-25T12:42:53.630Z'
+  approved_by: Piotr
 rationale: In 34 stale-record benchmark runs the edit hook detected every conflict between a firm record and the code, but what reached the person often lacked the commit behind the code, so they could not tell a deliberate change from drift.
 semantic_text: Every text in which Kibi reports a conflict between a firm requirement and the code must name the commit that introduced the code's current behaviour and that commit's subject.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -35,4 +36,4 @@ In 34 stale-record benchmark runs the edit hook detected every conflict between 
 
 ## Source
 
-> stale-record hold-first fixes, 2026-12-25
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
