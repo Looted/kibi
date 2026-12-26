@@ -524,17 +524,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-120c9cb651d6
-  - type: implements
-    from: SYM-preprocessor-idioms-blank-header-idioms
-    to: REQ-c-c-c-files-kibi-report
-    created_at: 2026-12-26T13:27:04.973Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f05386e47b7f
-  - type: covered_by
-    from: SYM-preprocessor-idioms-blank-header-idioms
-    to: TEST-cfamily-declaration-symbols
-    created_at: 2026-12-26T13:27:04.995Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e1f9eafb0b72

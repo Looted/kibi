@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-257187840717
+  - type: covered_by
+    from: SYM-preprocessor-idioms-blank-for-parsing
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T17:16:09.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c769e7202c3

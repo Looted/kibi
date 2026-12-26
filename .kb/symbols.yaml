@@ -73617,32 +73617,6 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
-  - id: SYM-cfamily-blankexterntemplates
-    title: blankExternTemplates
-    status: active
-    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-26T11:02:40.991Z
-    relationships:
-      - type: covered_by
-        target: TEST-cfamily-declaration-symbols
-      - type: implements
-        target: REQ-c-c-c-files-kibi-report
-  - id: SYM-preprocessor-idioms-blank-header-idioms
-    title: blankHeaderIdioms
-    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-26T13:27:03.727Z
-    relationships:
-      - type: covered_by
-        target: TEST-cfamily-declaration-symbols
-      - type: implements
-        target: REQ-c-c-c-files-kibi-report
   - id: SYM-preprocessor-idioms-read-source
     title: readSource
     sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
@@ -73654,6 +73628,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
   - id: SYM-preprocessor-idioms-blank-for-parsing
@@ -73667,5 +73643,22 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-preprocessor-idioms-blank-idioms
+    title: blankIdioms
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T17:15:58.753Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report

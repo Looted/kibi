@@ -2,9 +2,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-const { blankExternTemplates, blankHeaderIdioms } = await import(
-  "../dist/preprocessor-idioms.js"
-);
+const { blankIdioms } = await import("../dist/preprocessor-idioms.js");
+
+/** Only the extern template statements blanked. */
+const blankExternTemplates = (content: string): string =>
+  blankIdioms(content, { header: false, externTemplates: true });
+
+/** A C file as the grammar is given it: only the header idioms blanked. */
+const blankHeaderIdioms = (content: string): string =>
+  blankIdioms(content, { header: true, externTemplates: false });
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
 
 const extractor = createTreeSitterSymbolExtractor();

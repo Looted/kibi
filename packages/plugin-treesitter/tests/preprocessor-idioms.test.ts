@@ -5,8 +5,17 @@ import type { SourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
-const { blankExternTemplates, blankForParsing, blankHeaderIdioms, readSource } =
-  await import("../dist/preprocessor-idioms.js");
+const { blankIdioms, blankForParsing, readSource } = await import(
+  "../dist/preprocessor-idioms.js"
+);
+
+/** Only the extern template statements blanked. */
+const blankExternTemplates = (content: string): string =>
+  blankIdioms(content, { header: false, externTemplates: true });
+
+/** A C file as the grammar is given it: only the header idioms blanked. */
+const blankHeaderIdioms = (content: string): string =>
+  blankIdioms(content, { header: true, externTemplates: false });
 // Loaded before the first analysis, like the idioms above: see
 // stryker.treesitter.conf.mjs.
 await import("../dist/declarations-cfamily.js");

@@ -461,3 +461,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-562172d40cb9
+  - type: implements
+    from: SYM-preprocessor-idioms-blank-idioms
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T17:16:00.108Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e209012e9e3f
+  - type: covered_by
+    from: SYM-preprocessor-idioms-blank-idioms
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T17:16:00.135Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-294adc9db42a
+  - type: covered_by
+    from: SYM-preprocessor-idioms-blank-idioms
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T17:16:00.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-780dd463941d

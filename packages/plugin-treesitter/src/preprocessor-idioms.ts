@@ -457,7 +457,7 @@ function withoutHeaderIdioms(
 const IDIOM_WORDS = /ifndef|defined|__cplusplus|if[ \t]*(?:0|\/\*)/;
 
 /** Blanks what is asked for, reading the file once. */
-function blankIdioms(
+export function blankIdioms(
   content: string,
   wanted: { readonly header: boolean; readonly externTemplates: boolean },
 ): string {
@@ -475,14 +475,6 @@ function blankIdioms(
   let out = header ? withoutHeaderIdioms(content, source) : content;
   if (externTemplates) out = withoutExternTemplates(out, source.statements);
   return keepComments(out, content, source.comments);
-}
-
-export function blankHeaderIdioms(content: string): string {
-  return blankIdioms(content, { header: true, externTemplates: false });
-}
-
-export function blankExternTemplates(content: string): string {
-  return blankIdioms(content, { header: false, externTemplates: true });
 }
 
 /** A C or C++ file as the grammar is given it. */

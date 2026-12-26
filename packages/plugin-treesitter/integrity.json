@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 96048,
-      "sha256": "422a96a764f37bd59450addf9a5fbd5d3ad332f0774e8e6fa01f3913e3db9595"
+      "bytes": 96056,
+      "sha256": "59ee293aa9b10cf1ea553394c6b27a708d383c405932fb80e172bcd3018c1523"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -261,13 +261,13 @@
     },
     {
       "path": "dist/preprocessor-idioms.d.ts",
-      "bytes": 1918,
-      "sha256": "8540acee12d475d11d684b1fc8acf4defa682ce282408cc08308d53b3dbc12f2"
+      "bytes": 1979,
+      "sha256": "c4e1a37a4dd0e2a8870f14f634a455249f928d5e5b3fc3d30ec9012a3af42ae6"
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 19049,
-      "sha256": "1bc9ae8326d9fde6f0921b90c3bf6dcf12e66cdc9059c3dc485722862a7f31b3"
+      "bytes": 18809,
+      "sha256": "95ac9d2bf05208994c507671a348fe40a3678583d31767a4d5a60c88e6462c5f"
     },
     {
       "path": "dist/reference-nodes.d.ts",
