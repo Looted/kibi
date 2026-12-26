@@ -145,6 +145,8 @@ describe("the code history read for a record", () => {
 
   test("says nothing of code committed together with its record", () => {
     const root = repository();
+    // An earlier commit, so the record's commit has a parent to be read from.
+    commit(root, "chore: start");
     write(root, "src/two.ts", two("one", "one"));
     record(root);
     commit(root, "feat: code and rule at once");
