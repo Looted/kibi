@@ -5,7 +5,8 @@ import type { SourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
-const { blankHeaderIdioms } = await import("../dist/preprocessor-idioms.js");
+const { blankExternTemplates, blankForParsing, blankHeaderIdioms, readSource } =
+  await import("../dist/preprocessor-idioms.js");
 // Loaded before the first analysis, like the idioms above: see
 // stryker.treesitter.conf.mjs.
 await import("../dist/declarations-cfamily.js");
@@ -282,7 +283,12 @@ function blanks(text: string, ...indices: number[]): void {
   const want = text
     .split("\n")
     .map((line, index) =>
-      indices.includes(index) ? line.replace(/[^\r]/g, " ") : line,
+      indices.includes(index)
+        ? // Comments stay as they are written.
+          line.replace(/\/\*.*?\*\/|\/\/.*|[^\r]/g, (text) =>
+            text.length > 1 ? text : " ",
+          )
+        : line,
     )
     .join("\n");
   assert.equal(blankHeaderIdioms(text), want, JSON.stringify(text));
@@ -382,5 +388,362 @@ describe("C and C++ header idioms: exact reads", () => {
     blanks("#ifdef X\n}\n#endif\n");
     blanks("#ifdef __cplusplus_x\n}\n#endif\n");
     blanks('#ifdef __cplusplus\nextern "C" {\nint a;\n#endif\n');
+  });
+});
+
+/** What may be blanked of each line, for a file given by its lines. */
+function statements(...lines: string[]): string[] {
+  return readSource(lines.join("\n")).statements.split("\n");
+}
+
+function code(...lines: string[]): string[] {
+  return readSource(lines.join("\n")).code;
+}
+
+describe("reading the file before blanking", () => {
+  it("makes comments spaces and literals zeros, line by line", () => {
+    const lines = ["a /* b", "c */ d // e", "f \"g\" 'h';"];
+    assert.deepEqual(statements(...lines), [
+      "a     ",
+      "     d     ",
+      "f 000 000;",
+    ]);
+    assert.deepEqual(code(...lines), ["a     ", "     d ", "f \"g\" 'h';"]);
+    assert.deepEqual(statements("a /* b"), ["a     "]);
+    // The comment goes on, and so does the line.
+    assert.deepEqual(statements("a // b \\", "c", "d"), ["a       ", "#", "d"]);
+  });
+
+  it("tells apart what only looks like a comment or a literal", () => {
+    assert.deepEqual(code("a // e"), ["a "]);
+    assert.deepEqual(statements('f(")"R"(a)" b) c'), ["f(000R00000 b) c"]);
+    // The close is looked for after the opening, not over it.
+    assert.deepEqual(statements('f()R"R(a)R" b'), ["f()R0000000 b"]);
+    assert.deepEqual(statements('1"a" b'), ["1000 b"]);
+    assert.deepEqual(statements(`1'000 /* c */ ${"x".repeat(100)}`), [
+      `1'000         ${"x".repeat(100)}`,
+    ]);
+    assert.deepEqual(statements('R="(a" b'), ["R=0000 b"]);
+    assert.deepEqual(statements('R" "(x" y'), ["R000(x000"]);
+    assert.deepEqual(statements("1 + 'a' b"), ["1 + 000 b"]);
+    assert.deepEqual(statements("V#x"), ["V#x"]);
+    assert.deepEqual(statements("#define A \\", "b /* c", "d */ e", "f"), [
+      "###########",
+      "######",
+      "######",
+      "f",
+    ]);
+    assert.deepEqual(statements("x", "#define A /* b", "c */ d", "e"), [
+      "x",
+      "##############",
+      "######",
+      "e",
+    ]);
+  });
+
+  it("keeps a carriage return where it was", () => {
+    assert.deepEqual(statements("a // b\r", '"c\r', "d /* e\r", "*/"), [
+      "a     \r",
+      "00\r",
+      "d     \r",
+      "  ",
+    ]);
+  });
+
+  it("ends a literal at its quote, its line or a splice", () => {
+    assert.deepEqual(statements('"a\\"b" c', "'d", "e"), [
+      "000000 c",
+      "00",
+      "e",
+    ]);
+    assert.deepEqual(statements('"a \\', 'b" c'), ["0000", "####"]);
+    assert.deepEqual(statements('"a \\  ', 'b" c'), ["000000", "####"]);
+    assert.deepEqual(statements('"a'), ["00"]);
+  });
+
+  it("blanks a raw string whole, whatever it holds", () => {
+    for (const prefix of ["R", "u8R", "uR", "UR", "LR"]) {
+      const [first, second, third] = code(
+        `${prefix}"(one`,
+        '#if 0 "',
+        ')" two',
+      );
+      assert.equal(first?.trim(), prefix);
+      assert.equal(second?.trim(), "");
+      assert.equal(third?.trim(), "two");
+    }
+    assert.deepEqual(statements('x = R"ab(c)a" d)ab" e;'), [
+      "x = R00000000000000 e;",
+    ]);
+    assert.deepEqual(statements('R"(a', "b"), ["R000", "0"]);
+    // `xR` is a name, and a delimiter is at most sixteen characters.
+    assert.deepEqual(statements('xR"(a)" b'), ["xR00000 b"]);
+    assert.deepEqual(statements('R"a b(" c'), ["R000000 c"]);
+    const long = "d".repeat(16);
+    assert.deepEqual(code(`R"${long}(a`, `)${long}" b`)[0]?.trim(), "R");
+    const longer = "d".repeat(17);
+    assert.equal(code(`R"${longer}(a"`)[0], `R"${longer}(a"`);
+  });
+
+  it("reads a digit separator as part of its number", () => {
+    for (const number of ["1'000", "0x1F'FF", ".5'5", "n = 12.5e1'0"]) {
+      assert.deepEqual(statements(`${number} /* c */`), [`${number}        `]);
+    }
+    assert.deepEqual(statements("a1'b' c"), ["a1000 c"]);
+    assert.deepEqual(statements("u8'a' c"), ["u8000 c"]);
+    assert.deepEqual(statements("x.y'b' c"), ["x.y000 c"]);
+    assert.deepEqual(statements("f(a, 'b') c"), ["f(a, 000) c"]);
+  });
+
+  it("marks every line of a directive or a continuation", () => {
+    assert.deepEqual(statements("#define A \\", "b", "c"), [
+      "###########",
+      "#",
+      "c",
+    ]);
+    assert.deepEqual(statements("  #if x", "y"), ["#######", "y"]);
+    assert.deepEqual(statements("%:define A", "??=define B", "z # w"), [
+      "##########",
+      "###########",
+      "z # w",
+    ]);
+    assert.deepEqual(statements("a \\ ", "b", "c"), ["a \\ ", "#", "c"]);
+    assert.deepEqual(statements("#define A /* b", "c */ d", "e"), [
+      "##############",
+      "######",
+      "e",
+    ]);
+    assert.deepEqual(statements("/* b", "c */ #if x", "d"), [
+      "    ",
+      "##########",
+      "d",
+    ]);
+    // A comment in plain code carries no continuation.
+    assert.deepEqual(statements("a /* b", "c */ d", "e"), [
+      "a     ",
+      "     d",
+      "e",
+    ]);
+    // An unfinished literal ends with its line, and its directive with it.
+    assert.deepEqual(statements("#error don't", "a"), ["############", "a"]);
+  });
+
+  it("opens no directive on a line that goes on from another", () => {
+    assert.deepEqual(code("#define S(x) \\", "  #x", "#if 1"), [
+      "#define S(x) \\",
+      "x",
+      "#if 1",
+    ]);
+  });
+});
+
+/** The statement is blanked whole, or the text is left as written. */
+function blanked(statement: string): boolean {
+  const out = blankExternTemplates(statement);
+  if (out === statement) return false;
+  assert.equal(out, statement.replace(/[^\r\n]/g, " "), statement);
+  return true;
+}
+
+describe("what counts as one explicit instantiation", () => {
+  it("takes a class named with its template arguments", () => {
+    for (const statement of [
+      "extern template class V<int>;",
+      "  extern  template  struct  V <int> ;",
+      "extern template union V<int>;",
+      "extern template class ::ns::V<int>;",
+      "extern template class ns :: V<int>;",
+      "extern template class A<T>::B<U>;",
+      "extern template class A<T>::template B<U>;",
+      "extern template class API V<int>;",
+      "extern template class API_2 EXPORT(x) V<int>;",
+      "extern template class EXPORT (x) V<int>;",
+      "extern template class [[deprecated]] V<int>;",
+      "extern template class V<(a > b)>;",
+      "extern template class V<'a'>;",
+      "extern template class V<(a < b)>;",
+      "extern template class API  V<int>;",
+      "extern template class :: V<int>;",
+      "extern template class A <T>::B<U>;",
+      "extern template class A<T>:: B<U>;",
+      "extern template class A<T>::template  B<U>;",
+      "extern template class V<int>\n ::W<int>;",
+      "extern template class V<a[1 > 0]>;",
+      "extern template class V<A<B<int>>>;",
+      "extern template\nclass V<int>;",
+      "extern template class V<int,\n  int>;",
+      "extern template class V<int>\n::W<int>;",
+      "extern template class V<int>\n;",
+    ])
+      assert.ok(blanked(statement), statement);
+  });
+
+  it("leaves a class statement of any other shape", () => {
+    for (const statement of [
+      "extern template class V;",
+      "extern template class V<int> x;",
+      "extern template class V<int> class W<int>;",
+      "extern template class V<int>\nint x;",
+      "extern template class V<int> \r\n  W<int>;",
+      "extern template class V<int;",
+      "extern template class V<int>);",
+      "extern template class V<int> f(int);",
+      "extern template classes V<int>;",
+    ])
+      assert.ok(!blanked(statement), statement);
+  });
+
+  it("takes a function with one parameter list and its qualifiers", () => {
+    for (const statement of [
+      "extern template void f<int>(int);",
+      "extern template void f(int);",
+      "extern template void Box<int>::put(int) const;",
+      "extern template void Box<int>::put(int) volatile & noexcept;",
+      "extern template void Box<int>::put(int) && noexcept(true);",
+      "extern template void f<int>(int) throw();",
+      "extern template void f<int>(int) override final;",
+      "extern template void f<int>(int) AB X2_Y GUARDED(mu);",
+      'extern template void f<int>(const char* = R"(a)");',
+      "extern template decltype(a) f<int>(int);",
+      "extern template decltype (a) f<int>(int);",
+      "extern template __declspec (dllexport) void f<int>(int);",
+      "extern template __attribute__((weak)) void f<int>(int);",
+      "extern template alignas(8) int f<int>(int);",
+      "extern template void\nf<int>(int);",
+      "extern template void f<int>\n(int);",
+      "extern template classy f<int>(int);",
+      "extern template const struct S* f<int>(int);",
+      "extern template void f<int>(int)noexcept(true);",
+      "extern template void f<int>(int,\n  int);",
+    ])
+      assert.ok(blanked(statement), statement);
+  });
+
+  it("leaves a function statement that may be two", () => {
+    for (const statement of [
+      "extern template void\nint real(int);",
+      "extern template\nint real(int);",
+      "extern template void f<int>\nint real(int);",
+      "extern template void f<int>\r\nint real(int);",
+      "extern template void f<int>(int)\nint real(int);",
+      "extern template void f<int>(int)\nINT real(int);",
+      "extern template void f<int>(int) X;",
+      "extern template void f<int>(int) Xy;",
+      "extern template void f<int>(int) x(int);",
+      "extern template int value<int>;",
+    ])
+      assert.ok(!blanked(statement), statement);
+  });
+
+  it("leaves operators and whatever a brace or a label breaks", () => {
+    for (const statement of [
+      "extern template A& A::operator<<(const char& v);",
+      "extern template class V<decltype(X{})>;",
+      "extern template class V<int>\npublic:\n;",
+      "xx extern template class V<int>;",
+    ])
+      assert.equal(blankExternTemplates(statement), statement);
+  });
+
+  it("leaves a trigraph file as written", () => {
+    const content = "??=define A 1\nextern template class V<int>;\n";
+    assert.equal(blankExternTemplates(content), content);
+  });
+
+  it("blanks each statement and keeps what stands between", () => {
+    assert.equal(
+      blankExternTemplates(
+        "a;\nextern template class V<int>;\nb;\nextern template class W<int>;\nc;\n",
+      ),
+      `a;\n${" ".repeat(29)}\nb;\n${" ".repeat(29)}\nc;\n`,
+    );
+  });
+});
+
+describe("blanking leaves comments as they are", () => {
+  it("blanks around a comment that crosses what is blanked", () => {
+    assert.equal(
+      blankExternTemplates("/* a\n b */ extern template class V<int>;\nx;"),
+      `/* a\n b */ ${" ".repeat(29)}\nx;`,
+    );
+    assert.equal(
+      blankExternTemplates("extern template class V</* a */int>; // b"),
+      `${" ".repeat(24)}/* a */${" ".repeat(5)} // b`,
+    );
+    assert.equal(
+      blankHeaderIdioms("#if 0\nx\n#endif /* t\n */\ny;"),
+      "     \n \n       /* t\n */\ny;",
+    );
+    assert.equal(
+      blankHeaderIdioms("#ifndef G\n#define G /* h\n i */\ny;\n#endif"),
+      "         \n          /* h\n i */\ny;\n      ",
+    );
+  });
+
+  it("leaves a directive a comment carries on to more code", () => {
+    for (const content of [
+      "#ifndef G\n#define G /* h\n i */ 5\ny;\n#endif",
+      "#ifndef G /* h\n i */ && X\n#define G\ny;\n#endif",
+      "#if 0 // a\n#endif /* t\n */ junk\ny;",
+      "#ifdef __cplusplus /* a\n\n b */ x\n}\n#endif",
+    ])
+      assert.equal(blankHeaderIdioms(content), content, content);
+  });
+});
+
+describe("where blanking stops", () => {
+  it("reads a splice behind a carriage return or at the very start", () => {
+    assert.deepEqual(statements("a \\\r", "b"), ["a \\\r", "#"]);
+    assert.deepEqual(statements("\\", "b"), ["\\", "#"]);
+  });
+
+  it("opens a comment only at a slash and a literal only at a quote", () => {
+    assert.deepEqual(statements('"*x" y'), ["0000 y"]);
+    assert.deepEqual(statements('"/x" y'), ["0000 y"]);
+    assert.deepEqual(statements("a / b c"), ["a / b c"]);
+    assert.deepEqual(code("a / b c"), ["a / b c"]);
+  });
+
+  it("leaves a statement that never ends or ends in a brace", () => {
+    for (const content of [
+      "extern template class V<int>",
+      "extern template class V<int> {};",
+      "extern template class V<int>};",
+    ])
+      assert.equal(blankExternTemplates(content), content);
+  });
+
+  it("leaves a statement of 2,000 characters or more", () => {
+    // The `;` stands this many characters after the start.
+    const long = (end: number) =>
+      `extern template class V<${"a".repeat(end - 25)}>;`;
+    assert.equal(long(1999).indexOf(";"), 1999);
+    assert.ok(blanked(long(1999)));
+    assert.ok(!blanked(long(2000)));
+    const after = `${" ".repeat(3000)}\nextern template class V<int>;`;
+    assert.notEqual(blankExternTemplates(after), after);
+  });
+
+  it("keeps a directive whose comment carries code two lines down", () => {
+    const content = "#ifndef G\n#define G /* h\n\n i */ 5\ny;\n#endif";
+    assert.equal(blankHeaderIdioms(content), content);
+    const condition = "#if 0 /*\n*/ || 1\nx\n#endif";
+    assert.equal(blankHeaderIdioms(condition), condition);
+    assert.equal(
+      blankHeaderIdioms("#if 0 /*\n */\nx\n#endif"),
+      "      /*\n */\n \n      ",
+    );
+    // A lone carriage return ends no line.
+    blanks("#if \r0\nb\n#endif\n// defined\n");
+  });
+
+  it("blanks only what each function is for", () => {
+    const template = "extern template class V<int>;";
+    const disabled = "#if 0\nx\n#endif";
+    assert.equal(blankHeaderIdioms(template), template);
+    assert.equal(blankExternTemplates(disabled), disabled);
+    const both = `${disabled}\n${template}`;
+    assert.equal(blankForParsing(both, "c"), `     \n \n      \n${template}`);
+    assert.equal(blankForParsing(both, "cpp").trim(), "");
   });
 });

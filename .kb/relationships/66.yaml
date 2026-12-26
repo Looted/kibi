@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-11bd65ce28a5
+  - type: implements
+    from: SYM-cfamily-blankexterntemplates
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T11:02:42.240Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ac279709ab2
+  - type: covered_by
+    from: SYM-cfamily-blankexterntemplates
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T11:02:42.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aabbed4a359f

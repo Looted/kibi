@@ -73594,3 +73594,55 @@ symbols:
         target: TEST-cfamily-declaration-symbols
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+  - id: SYM-cfamily-blankexterntemplates
+    title: blankExternTemplates
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T11:02:40.991Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-preprocessor-idioms-blank-header-idioms
+    title: blankHeaderIdioms
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:27:03.727Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-preprocessor-idioms-read-source
+    title: readSource
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T14:21:20.166Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-preprocessor-idioms-blank-for-parsing
+    title: blankForParsing
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T15:00:30.692Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report

@@ -25,7 +25,7 @@ import {
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
-import { blankHeaderIdioms } from "./preprocessor-idioms.js";
+import { blankForParsing, blankHeaderIdioms } from "./preprocessor-idioms.js";
 import {
   type ReferenceRead,
   type ReferenceRequest,
@@ -2763,8 +2763,8 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
     const parseStartedAt = timingEnabled ? performance.now() : 0;
     parser.reset();
     const tree = parser.parse(
-      input.language === "c" || input.language === "cpp"
-        ? blankHeaderIdioms(input.content)
+      input.language === "cpp" || input.language === "c"
+        ? blankForParsing(input.content, input.language)
         : input.content,
     );
     const parseWallMs = timingEnabled ? performance.now() - parseStartedAt : 0;

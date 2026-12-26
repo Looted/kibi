@@ -581,6 +581,40 @@ describe("one spelling for a locator", () => {
     );
   });
 
+  it("reads past an extern template, which declares nothing", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "extern template void g<char>(char);",
+        "  extern  template class Box<int>;",
+        "extern template void",
+        "  Box<int>::put(int);",
+        "using X = int;",
+      ]),
+      ["type typedef.X"],
+    );
+    const kept = await analyze(
+      "a.cpp",
+      "extern template A& A::operator<<(const char& v);\n",
+    );
+    assert.deepEqual(
+      kept.symbols.map((item) => item.qualifiedName),
+      ["A.operator<<(const char&)"],
+    );
+  });
+
+  it("blanks only a statement that starts its line, in place", async () => {
+    const after = await analyze(
+      "a.cpp",
+      "extern template void g<char>(char); using X = int;\n",
+    );
+    assert.equal(after.symbols[0]?.nameRange?.startColumn, 42);
+    const inside = await analyze(
+      "a.cpp",
+      "using Y = int; extern template void g<char>(char);\n",
+    );
+    assert.equal(inside.status, "partial");
+  });
+
   it("reads a parenthesized qualified name", async () => {
     assert.deepEqual(
       await locators([
