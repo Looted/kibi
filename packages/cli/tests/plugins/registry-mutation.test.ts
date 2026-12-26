@@ -13,6 +13,7 @@ import {
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
   type ProjectKibiConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
+  SCHEMA_OBJECTS_CAPABILITY_ID,
   SEARCH_HINTS_CAPABILITY_ID,
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_CAPABILITY_ID,
@@ -813,5 +814,38 @@ describe("registry caches", () => {
     expect(ensureCapabilityRegistry({ workspaceRoot: "/opts", cache })).toBe(
       cachedOptions,
     );
+  });
+});
+
+describe("the schema objects capability", () => {
+  test("resolves the activated provider beside a builtin that has one", async () => {
+    const reader = (id: string) => ({
+      schemaObjects: { id, snapshot: () => 1 },
+    });
+    const { loadPlugin } = loader({
+      "plugin-sql": {
+        ...classifierPlugin("plugin-sql"),
+        capabilities: reader("plugin-sql.schema-objects"),
+      } as unknown as KibiPluginV1,
+    });
+    const stub = createStubBuiltinPlugin();
+    const registry = new CapabilityRegistry({
+      workspaceRoot: ROOT,
+      builtinFactory: () =>
+        ({
+          ...stub,
+          capabilities: { ...stub.capabilities, ...reader("builtin.reader") },
+        }) as unknown as KibiPluginV1,
+      projectConfig: config([
+        "plugin-sql",
+        { [SCHEMA_OBJECTS_CAPABILITY_ID]: "augment" },
+      ]),
+      loadPlugin,
+      loadPluginOptions: { importModule: async () => ({}) },
+    });
+    const resolved = await registry.resolveCapability(
+      SCHEMA_OBJECTS_CAPABILITY_ID,
+    );
+    expect(JSON.stringify(resolved)).toContain("plugin-sql.schema-objects");
   });
 });

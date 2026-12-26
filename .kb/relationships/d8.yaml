@@ -860,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2278e8118238
+  - type: assumes
+    from: SCEN-kibi-schema-objects-capability-dialect
+    to: FACT-kibi-schema-capability-postgresql-only-broken
+    created_at: 2026-12-25T21:37:50.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3aebff0bb27

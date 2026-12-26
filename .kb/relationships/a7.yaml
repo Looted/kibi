@@ -465,3 +465,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-96439a056bb3
+  - type: validates
+    from: TEST-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability
+    created_at: 2026-12-25T21:38:00.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1d50ab48879
+  - type: validates
+    from: TEST-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability-mode
+    created_at: 2026-12-25T21:38:00.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5419dc54d573
+  - type: validates
+    from: TEST-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability-dialect
+    created_at: 2026-12-25T21:38:00.446Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32ac568ec338
+  - type: validates
+    from: TEST-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability-result
+    created_at: 2026-12-25T21:38:00.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd0c3e84e872
+  - type: validates
+    from: TEST-kibi-schema-objects-capability
+    to: SCEN-capability-method-receiver
+    created_at: 2026-12-26T00:12:50.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fc059cbe72c
