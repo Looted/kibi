@@ -680,17 +680,20 @@ export function codeOriginOf(
   spans: readonly LineSpan[],
   statement: string,
 ): CodeOrigin | undefined {
-  if (sourceFile.trim() === "") return undefined;
+  // Git refuses an empty or unknown path, which leaves nothing to cite.
   const found = lastTouching(
     workspaceRoot,
     sourceFile,
     spans,
     new Set(termsOf(statement)),
   );
-  const [commit, date, ...subject] = found?.cited.split("\x1f") ?? [];
-  return commit && date
-    ? { commit, date, subject: subject.join("\x1f").trim() }
-    : undefined;
+  if (found === undefined) return undefined;
+  const [commit, date, ...subject] = found.cited.split("\x1f") as [
+    string,
+    string,
+    ...string[],
+  ];
+  return { commit, date, subject: subject.join("\x1f") };
 }
 
 /**

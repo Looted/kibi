@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only the landing page text changed in the merge; publishing paths, rendering from docs/ and link checking are unchanged.",
+  "note": "The merge changes only landing page wording; publication from master, rendering from docs/, the report path and the link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:2097f2e637822fe2f406ad25339d00656a8b893153d904f7f79e0a55e66c7ff1",
+  "codeHash": "sha256:8d97ef9925a56fc5d6852d056787d0efe38521554ba9d22054da50860702bf80",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-26T01:42:18.154Z"
+  "recordedAt": "2026-12-26T08:50:23.834Z"
 }

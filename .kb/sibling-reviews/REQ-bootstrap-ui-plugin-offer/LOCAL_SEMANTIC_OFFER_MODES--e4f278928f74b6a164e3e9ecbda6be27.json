@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-ui-plugin-offer",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "LOCAL_SEMANTIC_OFFER_MODES",
+  "verdict": "not_applicable",
+  "note": "The constant only names local semantics activation modes, nothing about the UI offer.",
+  "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
+  "codeHash": "sha256:86a43110151c28397dec492d0922ea92cfc4f4f234d470d1b941ad5d9c43ddb6",
+  "recordedAt": "2026-12-26T00:26:28.783Z"
+}

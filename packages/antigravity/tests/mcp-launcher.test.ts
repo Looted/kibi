@@ -216,6 +216,7 @@ describe("kibi-antigravity mcp-launcher", () => {
       { jsonrpc: "2.0", id: 1, result: { ok: true } },
     ]);
     expect(spawnedEnv?.KIBI_MCP_HOST).toBe("antigravity");
+    expect(spawnedEnv?.KIBI_OFFER_IN_SESSION_START).toBe("1");
     expect(spawnedEnv?.KIBI_MCP_ATTACH_ROOT).toBe(repo);
   });
 
@@ -476,7 +477,10 @@ describe("kibi-antigravity mcp-launcher", () => {
       spawnImpl: () => fakeChild,
     });
 
-    stdout.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+    stdout.emit(
+      "error",
+      Object.assign(new Error("write EPIPE"), { code: "EPIPE" }),
+    );
     const code = await runPromise;
     expect(code).toBe(0);
     expect(killed).toBe(true);

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import assert from "node:assert/strict";
 // hooks.test.ts — the shipped hook scripts (bin/hooks/*.mjs, with the built
 // bin/hooks/kibi-guard.mjs bundle) run as Vibe runs them: a child process
 // whose cwd is the plugin root, a JSON payload on stdin, the session folder
 // in the payload's `cwd`. The kibi CLI behind them is a stub installed in the
 // throwaway workspace's node_modules, so these tests need no SWI-Prolog.
-import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { spawn } from "node:child_process";
 import {
   mkdirSync,
@@ -410,6 +411,32 @@ test("the prompt hook gives the rule note and runs no KB search, as on the other
     assert.equal(short.code, 0);
     assert.doesNotMatch(short.context ?? "", /Kibi KB hits/);
     assert.throws(() => readFileSync(log), /ENOENT/, "no kibi search ran");
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("session start offers a fitting plugin, and a failed run does not use the offer up", async () => {
+  const ws = workspace();
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: ws.root });
+    writeFileSync(join(ws.root, "src", "Button.tsx"), "");
+    execFileSync("git", ["add", "."], { cwd: ws.root });
+    const payload = {
+      hook_event_name: "session_start",
+      session_id: "offer",
+      cwd: ws.root,
+      source: "startup",
+    };
+    const failed = await runHook("kibi-session-context.mjs", payload, {
+      ...ws.env,
+      FAKE_KIBI_FAIL: "1",
+    });
+    assert.equal(failed.stdout, "");
+    const first = await runHook("kibi-session-context.mjs", payload, ws.env);
+    assert.match(String(first.context), /\n- @getkibi\/plugin-ui \(/);
+    const next = await runHook("kibi-session-context.mjs", payload, ws.env);
+    assert.doesNotMatch(String(next.context), /plugin-ui/);
   } finally {
     ws.cleanup();
   }

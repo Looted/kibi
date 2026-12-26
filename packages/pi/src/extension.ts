@@ -20,6 +20,7 @@ import {
   readPackageVersion,
 } from "@getkibi/agent-core/hook-usage-log";
 import { resolveMcpLaunchPlan } from "@getkibi/agent-core/mcp-launcher";
+import { PLUGIN_OFFER_HOOK_ENV } from "@getkibi/agent-core/plugin-offers";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import { type KibiAccess, KibiSession } from "./session.js";
@@ -69,7 +70,8 @@ function registerKibiMcp(
     command: process.versions.bun === undefined ? plan.command : "node",
     args: [...plan.args],
     cwd: plan.cwd,
-    env: { ...plan.extraEnv },
+    // The session brief carries the plugin offer, not the server.
+    env: { ...plan.extraEnv, [PLUGIN_OFFER_HOOK_ENV]: "1" },
     // Declared to the model like built-in tools, as on the other hosts.
     exposure: "direct",
     description: "Kibi: this repository's requirements and decisions.",

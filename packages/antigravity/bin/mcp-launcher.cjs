@@ -45,9 +45,12 @@ const KIBI_WORKSPACE_ENV_KEYS = [
 ];
 // How the launcher names itself; a host that reuses it passes its own.
 // `mcpHost` null leaves KIBI_MCP_HOST as the environment has it.
+// `offerAtSessionStart` keeps the plugin offer out of the server's
+// instructions; a host that may run no session-start hook leaves it unset.
 const ANTIGRAVITY_IDENTITY = {
   label: "kibi-antigravity",
   mcpHost: "antigravity",
+  offerAtSessionStart: true,
 };
 const SERVER_VERSION = "0.1.0";
 const PROBE_TIMEOUT_MS = 8000;
@@ -536,6 +539,10 @@ function proxyKibiMcp(options = {}) {
     ...env,
     KIBI_MCP_ATTACH_ROOT: workspaceRoot,
     ...(identity.mcpHost ? { KIBI_MCP_HOST: identity.mcpHost } : {}),
+    // A host whose plugin shows the offer at session start says so here.
+    ...(identity.offerAtSessionStart
+      ? { KIBI_OFFER_IN_SESSION_START: "1" }
+      : {}),
   };
   return new Promise((resolveExit) => {
     let child;
@@ -759,6 +766,10 @@ function serveDeferred(options = {}) {
               ? { [NO_WORKSPACE_ENV]: "1" }
               : { KIBI_MCP_ATTACH_ROOT: workspaceRoot }),
             ...(identity.mcpHost ? { KIBI_MCP_HOST: identity.mcpHost } : {}),
+            // A host whose plugin shows the offer at session start says so here.
+            ...(identity.offerAtSessionStart
+              ? { KIBI_OFFER_IN_SESSION_START: "1" }
+              : {}),
           },
           stdio: ["pipe", "pipe", "pipe"],
         });

@@ -762,6 +762,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8cd3c1f919b2
+  - type: implements
+    from: SYM-plugin-offers-ui-component-files
+    to: REQ-bootstrap-ui-plugin-offer
+    created_at: 2026-12-25T05:02:31.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acceb2201ffd
+  - type: covered_by
+    from: SYM-plugin-offers-ui-component-files
+    to: TEST-bootstrap-ui-plugin-offer
+    created_at: 2026-12-25T05:02:31.455Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03da967ae73b
+  - type: covered_by
+    from: SYM-plugin-offers-ui-component-files
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T05:02:31.480Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71108d866baf
   - type: specified_by
     from: REQ-claude-compatible-host-tool-names
     to: SCEN-claude-compatible-host-tool-names

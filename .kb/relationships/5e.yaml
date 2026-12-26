@@ -525,6 +525,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-3c978923f20b
   - type: executable_for
+    from: SYM-test-kibi-plugin-offer-jev
+    to: TEST-kibi-plugin-offer-jev
+    created_at: 2026-12-25T01:11:48.274Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2a4135ae295
+  - type: executable_for
     from: SYM-openclaw-fixture-write
     to: TEST-openclaw-plugin-project-routing
     created_at: 2026-12-25T02:15:14.376Z

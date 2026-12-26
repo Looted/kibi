@@ -9,8 +9,12 @@ import * as untracked from "../../../src/commands/sync/untracked-targets.js";
 import * as engine from "../../../src/engine.js";
 import * as activation from "../../../src/operations/bootstrap/activation.js";
 import * as schema6 from "../../../src/operations/migration/schema6.js";
+import * as workspaceOffers from "../../../src/operations/workspace-plugin-offers.js";
 import { SwiplResolutionError } from "../../../src/prolog/swipl-resolver.js";
-import { executeStatus } from "../../../src/public/operations/discovery-executors.js";
+import {
+  executeStatus,
+  executeStatusWithPluginOffers,
+} from "../../../src/public/operations/discovery-executors.js";
 import * as plans from "../../../src/public/operations/migration-plan.js";
 import * as prologJson from "../../../src/public/operations/prolog-json.js";
 import * as snapshots from "../../../src/public/operations/workspace-snapshot.js";
@@ -742,5 +746,45 @@ describe("executeStatus bootstrap", () => {
       false,
       step("continue-kibi-workflow", false),
     ]);
+  });
+});
+
+describe("executeStatusWithPluginOffers", () => {
+  test("adds the offer to the text and the payload", async () => {
+    harness();
+    const plain = await executeStatus({}, context());
+    const notice = {
+      package: "@getkibi/plugin-ui",
+      reason: "r",
+      enable: "e",
+      decline: "d",
+    };
+    const report = spy(
+      workspaceOffers,
+      "workspacePluginOfferReport",
+    ).mockResolvedValue({ notices: [notice], note: "the offer" });
+
+    const offered = await executeStatusWithPluginOffers({}, context());
+
+    expect(report.mock.calls).toEqual([["/ws"]]);
+    expect(offered).toEqual({
+      content: [{ type: "text", text: `${plain.content[0]?.text}\nthe offer` }],
+      structuredContent: {
+        ...(plain.structuredContent as object),
+        pluginOffers: [notice],
+      },
+    } as never);
+  });
+
+  test("leaves the status as it is when nothing is offered", async () => {
+    harness();
+    const plain = await executeStatus({}, context());
+    spy(workspaceOffers, "workspacePluginOfferReport").mockResolvedValue({
+      notices: [],
+      note: null,
+    });
+    expect(await executeStatusWithPluginOffers({}, context())).toStrictEqual(
+      plain,
+    );
   });
 });

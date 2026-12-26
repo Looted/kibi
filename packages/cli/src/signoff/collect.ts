@@ -898,9 +898,8 @@ export function conflictRef(
   const origin = codeOriginOf(
     workspaceRoot,
     code.sourceFile,
-    code.line === undefined || code.endLine === undefined
-      ? []
-      : [{ line: code.line, endLine: code.endLine }],
+    // A symbol with no stored span gives line 0, which is no span.
+    [{ line: code.line ?? 0, endLine: code.endLine ?? 0 }],
     ref.statement,
   );
   return origin === undefined

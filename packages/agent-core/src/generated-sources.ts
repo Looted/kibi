@@ -237,6 +237,7 @@ export function kbReferencedFiles(
   candidates: readonly string[],
 ): ReadonlySet<string> {
   const referenced = new Set<string>();
+  const paths = pathTrie(candidates);
   for (const kbFile of kbFiles) {
     // rationale: once every candidate is found the rest of the KB is not read; the result is the same either way
     // Stryker disable next-line ConditionalExpression
@@ -247,23 +248,56 @@ export function kbReferencedFiles(
     } catch {
       continue;
     }
-    for (const candidate of candidates)
-      if (mentions(text, candidate)) referenced.add(candidate);
+    collectMentions(text, paths, referenced);
   }
   return referenced;
 }
 
 const CONTINUES_PATH = /[\w/-]|\.\w/y;
 
-/** Whether `text` names `path` as a whole path, not inside a longer one. */
-function mentions(text: string, path: string): boolean {
-  let from = text.indexOf(path);
-  while (from !== -1) {
-    // A word character, `/`, `-` or `.word` after the path continues it.
-    CONTINUES_PATH.lastIndex = from + path.length;
-    if (!/[\w./-]/.test(text.charAt(from - 1)) && !CONTINUES_PATH.test(text))
-      return true;
-    from = text.indexOf(path, from + 1);
+/** The paths to look for, one character per level. */
+type PathTrie = { readonly next: Map<string, PathTrie>; path?: string };
+
+function pathTrie(paths: readonly string[]): PathTrie {
+  const root: PathTrie = { next: new Map() };
+  for (const path of paths) {
+    let node = root;
+    for (let index = 0; index < path.length; index++) {
+      const character = path.charAt(index);
+      let child = node.next.get(character);
+      if (child === undefined) {
+        child = { next: new Map() };
+        node.next.set(character, child);
+      }
+      node = child;
+    }
+    node.path = path;
   }
-  return false;
+  return root;
+}
+
+/**
+ * Add the paths `text` names as whole paths, not inside longer ones. One pass
+ * over the text, however many paths are looked for: a repository can hold tens
+ * of thousands of generated files.
+ */
+function collectMentions(
+  text: string,
+  paths: PathTrie,
+  found: Set<string>,
+): void {
+  // rationale: a start at the end of the text matches no path, so <= finds the
+  // same ones.
+  // Stryker disable next-line EqualityOperator
+  for (let start = 0; start < text.length; start++) {
+    if (/[\w./-]/.test(text.charAt(start - 1))) continue;
+    let node: PathTrie | undefined = paths;
+    for (let end = start; node !== undefined; end++) {
+      // A word character, `/`, `-` or `.word` after the path continues it.
+      CONTINUES_PATH.lastIndex = end;
+      if (node.path !== undefined && !CONTINUES_PATH.test(text))
+        found.add(node.path);
+      node = node.next.get(text.charAt(end));
+    }
+  }
 }

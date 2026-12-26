@@ -19,6 +19,7 @@ import {
 import * as nodeModule from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { describePluginOffer } from "@getkibi/agent-core/plugin-offers";
 import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import * as agentInstructions from "../src/commands/agent-instructions.js";
 import {
@@ -40,6 +41,7 @@ import * as setupChoices from "../src/commands/setup-choices.js";
 import { EngineClient } from "../src/engine.js";
 import * as envBootstrap from "../src/env/bootstrap.js";
 import * as kibiRelease from "../src/kibi-release.js";
+import * as workspaceOffers from "../src/operations/workspace-plugin-offers.js";
 import * as packageVersions from "../src/package-versions.js";
 import type { HostPluginInstall } from "../src/plugins/host-plugin-install.js";
 import * as installCheck from "../src/plugins/plugin-install-check.js";
@@ -819,6 +821,7 @@ describe("doctor report", () => {
       "Fresh-clone setup",
       "Manifest merge driver",
       "Capability plugins",
+      "Plugin offers",
       "Engine daemon",
     ]);
     expect(result.version).toBe("kibi.doctor.v1");
@@ -964,6 +967,7 @@ describe("doctor report", () => {
       "✓ Fresh-clone setup: Skipped: Kibi is not initialized here",
       "✓ Manifest merge driver: Configured",
       "✓ Capability plugins: None configured; builtin providers only",
+      "✓ Plugin offers: No optional plugin to offer",
       `✓ Engine daemon: Running old, not this CLI's ${VERSIONS}; the next Kibi command replaces it`,
       "",
       "All required checks passed, with 1 warning(s) above (marked !).",
@@ -3050,5 +3054,60 @@ describe("AGENTS.md mention detection", () => {
     const directory = path.join(tempDir(), "AGENTS.md");
     mkdirSync(directory);
     expect(fileMentionsKibi(directory)).toBe(false);
+  });
+});
+
+describe("plugin offers check", () => {
+  const offer = (name: string) =>
+    describePluginOffer({
+      package: name,
+      capability: "kibi.check-policy.v1",
+      mode: "augment",
+      reason: "2 UI component file(s) found",
+      fileCount: 2,
+      evidence: ["a.tsx"],
+    });
+  const report = (...names: string[]) => ({
+    notices: names.map(offer),
+    note: null,
+  });
+
+  test("pass when nothing is offered, for the bootstrapped workspace", async () => {
+    const offers = spyOn(
+      workspaceOffers,
+      "workspacePluginOfferReport",
+    ).mockResolvedValue(report());
+    expect(await check("Plugin offers")).toStrictEqual({
+      name: "Plugin offers",
+      passed: true,
+      message: "No optional plugin to offer",
+    });
+    expect(offers).toHaveBeenCalledWith("/ws");
+  });
+
+  test("warn with the reason and both answers for each offer", async () => {
+    spyOn(workspaceOffers, "workspacePluginOfferReport").mockResolvedValue(
+      report("@getkibi/plugin-treesitter", "@getkibi/plugin-ui"),
+    );
+    const activation = '"kibi.check-policy.v1": { "mode": "augment" }';
+    expect(await check("Plugin offers")).toStrictEqual({
+      name: "Plugin offers",
+      passed: true,
+      warning: true,
+      message:
+        "@getkibi/plugin-treesitter fits (2 UI component file(s) found); @getkibi/plugin-ui fits (2 UI component file(s) found)",
+      remediation: `Ask the person once, then record the answer. To enable @getkibi/plugin-treesitter: Install @getkibi/plugin-treesitter as dev dependencies with the project's package manager and add @getkibi/plugin-treesitter to package.json kibi.plugins with ${activation}. To decline: Add "@getkibi/plugin-treesitter" to package.json kibi.declinedPlugins. To enable @getkibi/plugin-ui: Install @getkibi/plugin-ui as dev dependencies with the project's package manager and add @getkibi/plugin-ui to package.json kibi.plugins with ${activation}. To decline: Add "@getkibi/plugin-ui" to package.json kibi.declinedPlugins.`,
+    });
+  });
+
+  test("pass when the offers cannot be read", async () => {
+    spyOn(workspaceOffers, "workspacePluginOfferReport").mockRejectedValue(
+      new Error("broken"),
+    );
+    expect(await check("Plugin offers")).toStrictEqual({
+      name: "Plugin offers",
+      passed: true,
+      message: "No optional plugin to offer",
+    });
   });
 });

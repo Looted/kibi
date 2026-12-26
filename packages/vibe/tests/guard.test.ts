@@ -22,6 +22,7 @@ import {
   isEditTool,
   isReadTool,
   kbSchemaGate,
+  pluginOfferSessionNote,
   postEditNote,
   promptNote,
   readRowsNote,
@@ -1110,6 +1111,22 @@ test("firmEditBeforeReason lets the retry through once an assumption is recorded
       String(firmEditBeforeReason(ws.root, pre("later"), ws.env)),
       /Kibi held this edit/,
     );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("the session offer names a plugin that fits, once per release", () => {
+  const ws = workspace();
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: ws.root });
+    writeFileSync(join(ws.root, "src", "Button.tsx"), "");
+    execFileSync("git", ["add", "."], { cwd: ws.root });
+    assert.match(
+      String(pluginOfferSessionNote(ws.root)),
+      /\n- @getkibi\/plugin-ui \(/,
+    );
+    assert.equal(pluginOfferSessionNote(ws.root), null);
   } finally {
     ws.cleanup();
   }

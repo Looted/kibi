@@ -5,8 +5,8 @@
   "symbol": "KibiSession.brief",
   "verdict": "holds",
   "testId": "TEST-dsh-plugin",
-  "note": "It returns only the upgrade notice when the knowledge base was written by a newer Kibi.",
+  "note": "It returns only the upgrade notice for a newer knowledge base, before the plugin offer is read.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:2347f867fef895413865bfc9639ee2d62a728cce0978f5c8269be17e43c3095d",
-  "recordedAt": "2026-12-25T02:21:57.845Z"
+  "codeHash": "sha256:85cf069d9a8be0235079083267259a3b91c4eb8f5499151d431d9bb45f762ccf",
+  "recordedAt": "2026-12-26T00:33:15.559Z"
 }

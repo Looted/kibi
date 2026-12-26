@@ -5,6 +5,7 @@
  * never reaches the model.
  */
 import { afterEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -55,6 +56,22 @@ const textOf = (output: HookOutput) =>
   output.hookSpecificOutput?.additionalContext ?? "";
 
 describe("a host that names no tool calls", () => {
+  test("is offered a plugin that fits at session start, once", async () => {
+    const fixture = createKibiWorkspace();
+    fs.rmSync(path.join(fixture.root, ".git"), {
+      recursive: true,
+      force: true,
+    });
+    write(fixture.root, "src/Button.tsx", "");
+    execFileSync("git", ["init", "-q"], { cwd: fixture.root });
+    execFileSync("git", ["add", "."], { cwd: fixture.root });
+    const h = host(fixture);
+    const start = async () =>
+      textOf(await h.call({ hook_event_name: "SessionStart" }));
+    expect(await start()).toContain("- @getkibi/plugin-ui (");
+    expect(await start()).not.toContain("@getkibi/plugin-ui");
+  });
+
   test("says a read snippet again after the read, once", async () => {
     const h = host(createKibiWorkspace());
     const input = { file_path: h.at("src/checkout.ts") };

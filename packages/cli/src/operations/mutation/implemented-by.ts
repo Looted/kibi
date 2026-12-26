@@ -892,6 +892,9 @@ function implementedRequirementsOfInput(
   workspaceRoot: string,
   input: UpsertInput,
 ): string[] {
+  // rationale: the ids read here only choose which records to check, so an
+  // id that names no requirement adds no warning.
+  // Stryker disable ArrayDeclaration
   const named = Array.isArray(input.implementedBy)
     ? (input.implementedBy as { sourceFile?: unknown; symbol?: unknown }[])
     : [];
@@ -900,12 +903,17 @@ function implementedRequirementsOfInput(
       workspaceRoot,
       String(entry.sourceFile),
     );
-    return !relative
-      ? []
-      : (workspaceKnowledgeIndex(workspaceRoot)?.files[relative] ?? [])
-          .filter((symbol) => symbol.title === String(entry.symbol))
-          .flatMap((symbol) => symbol.implements);
+    // rationale: a path outside the workspace names no indexed file, so
+    // looking it up finds nothing either.
+    // Stryker disable next-line ConditionalExpression
+    if (!relative) return [];
+    const symbols =
+      workspaceKnowledgeIndex(workspaceRoot)?.files[relative] ?? [];
+    return symbols
+      .filter((symbol) => symbol.title === String(entry.symbol))
+      .flatMap((symbol) => symbol.implements);
   });
+  // Stryker restore ArrayDeclaration
 }
 
 /**

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-launcher-win32-workspace-routing",
+  "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
+  "symbol": "wslEnv",
+  "verdict": "keeps",
+  "note": "Only the export is new: wslEnv still gives a WSL process the workspace the runtime plan routed to it. planRuntime decides native or WSL runs and throws on an unconvertible path, and buildWslArgs passes literal argv, both unchanged.",
+  "statementHash": "sha256:30313b675da3c49cbb60f99a2227468cbaf584fe83287fa1fbfbc787286a9388",
+  "codeHash": "sha256:7459e4d71a009afa666c887ebbbcb2a781b856fc719dbb69d4113068e6db3535",
+  "startLine": 627,
+  "endLine": 650,
+  "codeLines": 22,
+  "recordedAt": "2026-12-25T15:24:32.095Z"
+}

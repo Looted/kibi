@@ -1,4 +1,12 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  mock,
+  onTestFinished,
+  test,
+} from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -135,6 +143,16 @@ describe("DEFAULT_TOOLS_RUNTIME session wiring", () => {
   });
 
   test("adaptProlog forwards AbortSignal to underlying PrologPort methods", async () => {
+    // The session is a fake: opening it must not compile the checkout's own
+    // knowledge base, which takes longer than the test may where no branch
+    // store exists yet.
+    const autoSync = process.env.KIBI_AUTO_SYNC;
+    process.env.KIBI_AUTO_SYNC = "0";
+    onTestFinished(() => {
+      if (autoSync === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_AUTO_SYNC");
+      else process.env.KIBI_AUTO_SYNC = autoSync;
+    });
     const { session, spies } = createSession();
     _setToolsServerDepsForTests(
       { getSessionModule: async () => session as never },

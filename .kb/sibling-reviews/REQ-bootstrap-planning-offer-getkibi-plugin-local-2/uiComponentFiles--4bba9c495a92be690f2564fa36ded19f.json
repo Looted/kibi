@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local-2",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "uiComponentFiles",
+  "verdict": "not_applicable",
+  "note": "It only lists production UI component files and sets no activation mode.",
+  "statementHash": "sha256:5a422561c2f38c68a7b8a3213857cb0d5414cdc2627b15d9cfe954c18c2f11e1",
+  "codeHash": "sha256:b94d9f7262da532f210098d1151aec8191dc95c1bf2ce2a6e92bda65faa1a3bc",
+  "recordedAt": "2026-12-26T02:32:55.380Z"
+}

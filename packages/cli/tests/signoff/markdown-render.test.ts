@@ -371,7 +371,7 @@ describe("renderQuestionsMarkdownBody", () => {
               quote: "do it",
               governs: ["a.ts", "b.ts"],
               conflicts: [
-                { ...ref, firmness: "firm" },
+                { ...ref, firmness: "firm", codeOrigin: "a.ts: abc fix" },
                 { id: "REQ-8", title: "T", statement: "Other." },
               ],
               question: "Record this?",
@@ -402,6 +402,7 @@ describe("renderQuestionsMarkdownBody", () => {
         '- Your words: "do it"',
         "- Governs: a.ts, b.ts",
         "- Conflicts with REQ-9 (firm): Old rule. Kept.",
+        "  - Its code now: a.ts: abc fix",
         "- Conflicts with REQ-8 (default): Other.",
         "- Question: Record this?",
         "",

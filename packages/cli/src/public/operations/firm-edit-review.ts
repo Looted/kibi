@@ -835,6 +835,9 @@ function sliceLines(
   text: string | undefined,
   span: Pick<ReviewedCode, "startLine" | "endLine">,
 ): string {
+  // rationale: a file that cannot be read has no lines, and any stand-in text
+  // without a word of the statement is judged the same as none.
+  // Stryker disable next-line StringLiteral
   const lines = (text ?? "").split("\n");
   return span.startLine >= 1
     ? lines.slice(span.startLine - 1, span.endLine).join("\n")

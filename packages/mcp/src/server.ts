@@ -18,6 +18,10 @@
 
 import { readFileSync } from "node:fs";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
+import {
+  PLUGIN_OFFER_HOOK_ENV,
+  pluginOfferSessionNote,
+} from "@getkibi/agent-core/plugin-offers";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import { operationInputShapeLines } from "@getkibi/runtime";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -71,9 +75,14 @@ export function serverInstructions(
   level?: "test" | "remember",
   // The server has no workspace of its own: every call names one.
   unattached = false,
+  // The plugin offer for this workspace, when it has not been shown yet.
+  pluginOffer: string | null = null,
 ): string {
   return sessionBriefWith(
     [
+      // First after the brief: some clients cut server instructions at about
+      // 2 KB, and an offer counts as shown once it is here.
+      ...(pluginOffer === null ? [] : [pluginOffer]),
       ...(unattached
         ? [
             "This server is not attached to a project: pass workspaceRoot (the absolute path of the Kibi project) on every call; a call without it is refused.",
@@ -127,11 +136,14 @@ export async function startServer(): Promise<void> {
     hasImpactPolicy(workspaceRoot),
   );
 
+  // This server's own release, which a workspace without Kibi cannot say.
+  const release = kibiReleaseForMcp(VERSION);
+
   // Create MCP server
   const server = new McpServer(
     {
       name: "kibi-mcp",
-      title: mcpServerTitle(kibiReleaseForMcp(VERSION)),
+      title: mcpServerTitle(release),
       description:
         "Requirements framework for AI coding agents: branch-local knowledge base for requirements, scenarios, tests, facts, and code-symbol traceability.",
       websiteUrl: "https://github.com/Looted/kibi",
@@ -145,6 +157,10 @@ export async function startServer(): Promise<void> {
         level === "remember" ? REMEMBER_UNLISTED_TOOLS : new Set(),
         level,
         unattached,
+        // A Kibi plugin's launcher says its session-start hook carries the offer.
+        unattached || process.env[PLUGIN_OFFER_HOOK_ENV] === "1"
+          ? null
+          : pluginOfferSessionNote(workspaceRoot, release),
       ),
     },
   );
