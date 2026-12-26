@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-262fdba0c2f6
+  - type: assumes
+    from: SCEN-NEG-dsh-newer-kb-used
+    to: FACT-NEG-dsh-newer-kb-used
+    created_at: 2026-12-25T02:45:32.662Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2df1a60e2efc
+  - type: verified_by
+    from: SCEN-NEG-dsh-newer-kb-used
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:45:32.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2281cf2e4ec3

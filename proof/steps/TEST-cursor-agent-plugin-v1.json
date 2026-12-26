@@ -5,6 +5,13 @@
       "node",
       "scripts/run-proof-packed-e2e.mjs",
       "documentation/tests/e2e/packed/cursor-plugin-launcher.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/cursor/tests/agent-plugin-mcp-launcher.test.ts"
     ]
   ]
 }

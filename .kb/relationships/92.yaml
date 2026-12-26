@@ -615,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e781a8213f8
+  - type: executable_for
+    from: SYM-e2e-agent-plugin-hooks
+    to: TEST-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:21.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b32c67c64df0

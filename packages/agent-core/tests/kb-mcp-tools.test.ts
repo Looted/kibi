@@ -492,3 +492,26 @@ describe("a flat firm-edit review", () => {
     expect(reviewedSourceFiles("kb_review_firm_edit", {})).toEqual([]);
   });
 });
+
+describe("Factory Droid's MCP tool names, without the mcp__ prefix", () => {
+  test("name the Kibi operation and the Kibi server", () => {
+    for (const name of [
+      "kibi__kb_search",
+      "kibi___kb_search",
+      "plugin_kibi-claude_kibi___kb_search",
+    ]) {
+      expect(canonicalKbToolName(name), name).toBe("kb_search");
+      expect(isKibiMcpToolName(name), name).toBe(true);
+    }
+    expect(isKibiMcpToolName("other__kb_search")).toBe(false);
+    expect(isKibiMcpToolName("kibi__xkb_search")).toBe(false);
+  });
+
+  test("the server segment may use - and single _, and the name ends at the operation", () => {
+    expect(isKibiMcpToolName("kibi-mcp__kb_search")).toBe(true);
+    expect(isKibiMcpToolName("kibi_local__kb_search")).toBe(true);
+    expect(isKibiMcpToolName("kibi__kb_search1")).toBe(false);
+    expect(isKibiMcpToolName("kibi__kb_search.json")).toBe(false);
+    expect(isKibiMcpToolName("kibi__other__kb_search")).toBe(false);
+  });
+});

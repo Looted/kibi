@@ -242,17 +242,21 @@ function writable(
 /** A value's JSON past this is named by its start and its length. */
 const SHOWN_CHARS = 300;
 const SHOWN_START = 200;
+const JUDGED_CHARS = 16_000;
 
 /**
  * A value's JSON as a message names it, however long it is. A secret value is
  * never repeated: the field's name says which one is meant. It is judged with
  * the names on `path`, where it sits, since some values are secret only by
- * the name they are given.
+ * the name they are given. Only the start of a long value is printed, and
+ * reading a whole one for secrets takes seconds, so its head is read: enough
+ * that a secret the printed part cuts through is read whole.
  */
 export function shownValue(json: string, path: readonly string[] = []): string {
+  const head = json.slice(0, JUDGED_CHARS);
   if (
-    holdsCredentialValue(json) ||
-    path.some((name) => holdsCredentialValue(`${name}=${json}`))
+    holdsCredentialValue(head) ||
+    path.some((name) => holdsCredentialValue(`${name}=${head}`))
   )
     return "<redacted>";
   return json.length <= SHOWN_CHARS

@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f02e0a81c33c
+  - type: implements
+    from: SYM-dsh-plugin-name
+    to: REQ-dsh-plugin-package
+    created_at: 2026-12-25T01:37:40.266Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fdff732e3a9
+  - type: covered_by
+    from: SYM-dsh-plugin-name
+    to: TEST-dsh-plugin-package
+    created_at: 2026-12-25T01:39:17.879Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3ded43fb506

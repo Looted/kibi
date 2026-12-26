@@ -882,6 +882,34 @@ export function firmEditNotice(
   ].join("\n");
 }
 
+/**
+ * The firm-requirement notice for an edit the host has already applied, for a
+ * host whose hook cannot add context before a tool call: the agent is told to
+ * check the edit against the rule and undo it, unless the person agrees, when
+ * it does not keep the rule.
+ */
+export function firmEditAfterNotice(
+  where: string,
+  requirements: readonly EntitySummary[],
+  reviewInput?: string,
+): string {
+  const shown = requirements
+    .slice(0, 2)
+    .map((summary) =>
+      summary.title ? `${summary.id}: ${summary.title}` : summary.id,
+    );
+  const more =
+    requirements.length > shown.length
+      ? ` (+${requirements.length - shown.length} more)`
+      : "";
+  const one = requirements.length === 1;
+  return [
+    `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
+  ].join("\n");
+}
+
 /** Where one host session's decision-guard markers live. */
 export type DecisionSession = {
   stateDir: string | undefined;

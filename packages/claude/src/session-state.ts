@@ -75,7 +75,16 @@ export type SessionEvent =
    * requirements, not because the person allowed it, so landing it confirms
    * nothing.
    */
-  | { kind: "firm_reviewed"; path: string; ids: string[] };
+  | { kind: "firm_reviewed"; path: string; ids: string[] }
+  /** A tool call arrived without an id (see HookInput.callId). */
+  | { kind: "unnamed_call" }
+  /**
+   * PreToolUse context the host may not have shown, kept until a PostToolUse
+   * can say it.
+   */
+  | { kind: "held"; text: string }
+  /** The held context was said. */
+  | { kind: "held_said" };
 
 export type SessionState = {
   shownRead: Set<string>;
@@ -119,6 +128,10 @@ export type SessionState = {
    * shown before a reset may be shown again after it.
    */
   contextResets: number;
+  /** True once a tool call of this session arrived without an id. */
+  unnamedCalls: boolean;
+  /** PreToolUse context still to be said by a PostToolUse. */
+  held: string[];
 };
 
 const JOURNAL = "session.jsonl";
@@ -169,6 +182,8 @@ export function emptySessionState(): SessionState {
     sourceEdited: false,
     kbRecorded: false,
     contextResets: 0,
+    unnamedCalls: false,
+    held: [],
   };
 }
 
@@ -272,6 +287,16 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       state.notices.clear();
       state.exploredPaths.clear();
       state.exploredIds.clear();
+      state.held = [];
+      return;
+    case "unnamed_call":
+      state.unnamedCalls = true;
+      return;
+    case "held":
+      state.held.push(event.text);
+      return;
+    case "held_said":
+      state.held = [];
       return;
   }
 }

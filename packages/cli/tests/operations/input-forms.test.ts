@@ -2418,6 +2418,18 @@ describe("a refusal never repeats a secret value", () => {
     ).toBeUndefined();
   });
 
+  // Only the start of a long value is printed, so only its head is read.
+  test("never prints a long value that starts with a secret", () => {
+    const long = ["Zx9v", "Q2wE77"].join("").repeat(2000);
+    expect(shownValue(JSON.stringify(long), ["password"])).toBe("<redacted>");
+    const issued = ["ghp", "_", "a1B2c3D4".repeat(4)].join("");
+    const late = JSON.stringify(`${"a ".repeat(100)}${issued}`);
+    expect(shownValue(late)).toBe("<redacted>");
+    const past = JSON.stringify(`${"a ".repeat(10_000)}${issued}`);
+    expect(shownValue(past)).toStartWith('"a a ');
+    expect(shownValue(past)).not.toContain("ghp");
+  });
+
   // Made here, so the file itself holds no key.
   const secret = `ghp_${"a1B2c3D4".repeat(4)}`;
 

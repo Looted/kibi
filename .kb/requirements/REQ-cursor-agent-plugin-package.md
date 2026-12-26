@@ -1,6 +1,6 @@
 ---
 title: The kibi-cursor portable Agent Plugin artifact has the Agent Plugins 1.0.0 layout
-status: open
+status: closed
 semantic_text: The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin manifest directory. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 plugin schema. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema, name, version, description, author, homepage, repository, license, keywords and extensions fields. The kibi-cursor portable Agent Plugin artifact must package the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others under its skills directory. The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 MCP schema. The mcp.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema and mcpServers fields.
 semantic_source_field: semantic_text
 origin:
@@ -71,6 +71,8 @@ logic_claims:
   - CLAIM-55DF8815B6C4466A
 id: REQ-cursor-agent-plugin-package
 type: req
+tags:
+  - historical-status:superseded
 ---
 The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin manifest directory. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 plugin schema. The root plugin.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema, name, version, description, author, homepage, repository, license, keywords and extensions fields. The kibi-cursor portable Agent Plugin artifact must package the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others under its skills directory. The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 MCP schema. The mcp.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema and mcpServers fields.
 

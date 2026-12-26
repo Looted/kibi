@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveMcpLaunchPlan } from "../src/mcp-launcher";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..", "..");
@@ -35,7 +36,22 @@ const HOST_LAUNCHERS: ReadonlyArray<{
   readonly launcher: string;
   readonly args?: readonly string[];
   readonly cwd?: string;
+  readonly env?: Readonly<Record<string, string>>;
 }> = [
+  {
+    // The portable plugin's client starts it in the plugin's own folder.
+    host: "agent-plugin",
+    launcher: path.join(
+      REPO_ROOT,
+      "packages",
+      "cursor",
+      "agent-plugin",
+      "bin",
+      "mcp-launcher.mjs",
+    ),
+    cwd: path.join(REPO_ROOT, "packages", "cursor", "agent-plugin"),
+    env: { PWD: REPO_ROOT },
+  },
   {
     host: "antigravity",
     launcher: path.join(
@@ -78,6 +94,12 @@ const HOST_LAUNCHERS: ReadonlyArray<{
     args: [REPO_ROOT],
   },
   {
+    // Pi has no launcher script: its extension registers this launch plan.
+    host: "pi",
+    launcher:
+      resolveMcpLaunchPlan(REPO_ROOT)?.args[0] ?? "pi: no Kibi MCP launch plan",
+  },
+  {
     host: "vibe",
     launcher: path.join(
       REPO_ROOT,
@@ -103,13 +125,14 @@ function handshakeToolsList(
   launcherPath: string,
   extraArgs: readonly string[],
   cwd: string,
+  env: Readonly<Record<string, string>> = {},
   timeoutMs = 30_000,
 ): Promise<string[]> {
   return new Promise((resolve, reject) => {
     const nodeBin = Bun.which("node") ?? "node";
     const child = spawn(nodeBin, [launcherPath, ...extraArgs], {
       cwd,
-      env: { ...process.env },
+      env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let buffer = "";
@@ -204,6 +227,7 @@ describe("real-workspace host MCP launchers", () => {
           entry.launcher,
           entry.args ?? [],
           entry.cwd ?? REPO_ROOT,
+          entry.env,
         );
         expect(tools).toEqual(EXPECTED_KB_TOOLS);
       },

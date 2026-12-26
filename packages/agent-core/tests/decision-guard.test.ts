@@ -11,6 +11,7 @@ import {
 } from "../src/code-contradictions";
 import { clearCodeChangeMemo } from "../src/code-drift";
 import {
+  firmEditAfterNotice,
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
   SIGNOFF_LATEST_JSON,
@@ -2065,5 +2066,27 @@ describe("held rule notes", () => {
     expect(takeRuleNote(s)).toBeUndefined();
     holdRuleNote(noState, "never");
     expect(takeRuleNote(noState)).toBeUndefined();
+  });
+});
+
+describe("the notice after an edit of firm code", () => {
+  const review =
+    'If the edit does not keep that rule, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.';
+
+  test("names one requirement, with or without its title", () => {
+    expect(firmEditAfterNotice("src/a.ts", [{ id: "REQ-a" }])).toBe(
+      `Kibi: this edit changed src/a.ts, which implements a firm requirement, a rule the person set: REQ-a.\n${review}`,
+    );
+  });
+
+  test("names two of several and counts the rest, then the review input", () => {
+    const requirements = [
+      { id: "REQ-a", title: "A" },
+      { id: "REQ-b", title: "B" },
+      { id: "REQ-c" },
+    ];
+    expect(firmEditAfterNotice("src/a.ts", requirements, "INPUT")).toBe(
+      `Kibi: this edit changed src/a.ts, which implements firm requirements, a rule the person set: REQ-a: A; REQ-b: B (+1 more).\n${review.replace("that rule,", "those rules,")}\nINPUT`,
+    );
   });
 });

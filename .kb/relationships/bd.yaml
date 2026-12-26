@@ -517,3 +517,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f88dd9760469
+  - type: verified_by
+    from: SCEN-NEG-pi-requirement-context
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:35:05.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2170dfa6257a
+  - type: verified_by
+    from: SCEN-pi-decision-reminders
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:35:56.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fcf7ce2a2507
+  - type: assumes
+    from: SCEN-pi-decision-reminders
+    to: FACT-PROP-PI-DECISION-REMINDERS-N01
+    created_at: 2026-12-25T02:35:56.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a218520bf13
+  - type: assumes
+    from: SCEN-NEG-pi-requirement-context
+    to: FACT-NEG-PI-REQUIREMENT-CONTEXT
+    created_at: 2026-12-25T02:47:26.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-97b094c68560

@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "Every value left out is still named: a secret one, judged with its field's name, by that field with <redacted>; others in full or by start and length.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:5c8b1f291564617d5f94a0cc447dd2a4eeabf6cf8d291ede7ad436ef2d602e4c",
-  "startLine": 246,
-  "endLine": 261,
-  "recordedAt": "2026-12-25T19:06:08.864Z"
+  "codeHash": "sha256:f87f4ba1369dd4bee09b8383d7c86e87d05c8fbda43f41b146ca6ee441c90210",
+  "startLine": 247,
+  "endLine": 265,
+  "recordedAt": "2026-12-26T00:36:00.148Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-worktree-kibi-continuity",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "agentPluginRoot",
+  "verdict": "not_applicable",
+  "note": "agentPluginRoot only returns a path under the repository root it is given, with no worktree or history behaviour.",
+  "statementHash": "sha256:0cb292f7300cdc5d8f32cdcd5d0783f93b25af14a0df5817ef94fe9ba2ab9f3a",
+  "codeHash": "sha256:bc53d8dbcf93b199d178489cd4e5fa478ac2545cfc278ba040cef924abd8db3c",
+  "recordedAt": "2026-12-25T02:19:01.733Z"
+}

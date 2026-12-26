@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-opencode-kilo-code",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/opencode/tests/load-state.test.ts",
+      "./packages/opencode/tests/auto-update.mutation.test.ts"
+    ]
+  ]
+}

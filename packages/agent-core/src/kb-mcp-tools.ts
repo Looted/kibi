@@ -151,8 +151,9 @@ export function canonicalKbToolName(
   // `String(undefined)` is "undefined", which is no kb_ operation either.
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
+  // Factory Droid names an MCP tool `<server>__kb_x` or `<server>___kb_x`.
   const lastSegment = trimmed.includes("__")
-    ? (trimmed.split("__").at(-1) as string)
+    ? (trimmed.split(/_{2,}/).at(-1) as string)
     : vibeDot !== undefined
       ? vibeDot
       : trimmed.replace(/^MCP:/i, "");
@@ -171,7 +172,8 @@ export const KIBI_WORKSPACE_ARGUMENT = "workspaceRoot";
 
 /**
  * True for a Kibi MCP tool as hosts name it in pre-tool hooks:
- * `mcp__<server>__kb_*` from a server whose name mentions kibi, Vibe's
+ * `mcp__<server>__kb_*` from a server whose name mentions kibi, Factory
+ * Droid's `<server>__kb_*` (or `___`), Vibe's
  * `mcp_<server>.kb_*` from a kibi server, or Cursor's `MCP:kb_*` (Cursor
  * does not name the server there).
  */
@@ -179,6 +181,13 @@ export function isKibiMcpToolName(toolName: string | undefined): boolean {
   const name = String(toolName).trim();
   if (/^MCP:kb_[a-z_]+$/i.test(name)) return true;
   if (/^mcp_[^.]*kibi[^.]*\.(?:kibi_)?kb_[a-z_]+$/i.test(name)) return true;
+  // The server part holds no `__`, which separates the segments.
+  if (
+    /^(?!mcp_)(?:[a-z0-9-]|_(?!_))*kibi(?:[a-z0-9-]|_(?!_))*_{2,3}kb_[a-z_]+$/i.test(
+      name,
+    )
+  )
+    return true;
   const segments = name.split("__");
   if (segments[0] !== "mcp") return false;
   // Fewer than three segments leave the server empty, which never matches.

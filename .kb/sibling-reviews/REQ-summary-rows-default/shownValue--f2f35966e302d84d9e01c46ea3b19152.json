@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "shownValue shortens one value's JSON for a refusal message: it is not part of kb_coverage or kb_query and lists no rows",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:5c8b1f291564617d5f94a0cc447dd2a4eeabf6cf8d291ede7ad436ef2d602e4c",
-  "recordedAt": "2026-12-25T19:05:45.395Z"
+  "codeHash": "sha256:f87f4ba1369dd4bee09b8383d7c86e87d05c8fbda43f41b146ca6ee441c90210",
+  "recordedAt": "2026-12-26T00:35:54.111Z"
 }

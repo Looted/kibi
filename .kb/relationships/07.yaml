@@ -860,3 +860,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3d1636bb4e0d
+  - type: assumes
+    from: SCEN-rejects-unnamed-context-not-repeated
+    to: FACT-unnamed-context-not-repeated
+    created_at: 2026-12-25T02:14:45.031Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a22336e4934b
+  - type: verified_by
+    from: SCEN-rejects-unnamed-context-not-repeated
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T02:14:45.145Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-342a1f7196d4

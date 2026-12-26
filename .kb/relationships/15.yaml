@@ -594,3 +594,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-960ef37df736
+  - type: implements
+    from: SYM-declarations-powershell-omission
+    to: REQ-declaration-symbol-names
+    created_at: 2026-12-25T14:27:40.339Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-054ec92aa1d9
+  - type: covered_by
+    from: SYM-declarations-powershell-omission
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T14:27:40.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec308066d35c
+  - type: implements
+    from: SYM-session-default-state-root
+    to: REQ-pi-advisory-only
+    created_at: 2026-12-25T02:36:52.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd76c02cf96f
+  - type: covered_by
+    from: SYM-session-default-state-root
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:36:52.450Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17acbba09508

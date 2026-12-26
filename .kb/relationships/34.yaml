@@ -776,3 +776,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-70a83f962476
+  - type: implements
+    from: SYM-dsh-apply
+    to: REQ-dsh-agent-wiring
+    created_at: 2026-12-25T01:37:45.779Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6bd17ee2ac5
+  - type: implements
+    from: SYM-dsh-apply
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:37:45.843Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61ed3c334c79
+  - type: covered_by
+    from: SYM-dsh-apply
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:39:22.681Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e1a838d85dc

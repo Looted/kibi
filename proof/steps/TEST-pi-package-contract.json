@@ -1,0 +1,4 @@
+{
+  "test_id": "TEST-pi-package-contract",
+  "steps": [["bun", "test", "./packages/pi/tests/package-contract.test.ts"]]
+}

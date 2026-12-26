@@ -742,6 +742,76 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-59933b47a5b1
   - type: executable_for
+    from: SYM-proof-cursor-agent-plugin-hook-events
+    to: TEST-proof-cursor-agent-plugin-hook-events
+    created_at: 2026-12-25T01:30:12.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-970670153e1c
+  - type: specified_by
+    from: REQ-dsh-hooks-advise-only
+    to: SCEN-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:38:55.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67a3e80711bd
+  - type: verified_by
+    from: REQ-dsh-hooks-advise-only
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:38:55.243Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-608453451c8e
+  - type: constrains
+    from: REQ-dsh-hooks-advise-only
+    to: FACT-SUBJECT-dsh-plugin
+    created_at: 2026-12-25T01:43:00.301Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f5356db000d
+  - type: requires_property
+    from: REQ-dsh-hooks-advise-only
+    to: FACT-dsh-adds-context
+    created_at: 2026-12-25T01:43:00.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b84f633c2592
+  - type: requires_property
+    from: REQ-dsh-hooks-advise-only
+    to: FACT-dsh-never-blocks
+    created_at: 2026-12-25T01:43:00.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-692c0f9698ce
+  - type: specified_by
+    from: REQ-dsh-hooks-advise-only
+    to: SCEN-NEG-dsh-no-context
+    created_at: 2026-12-25T02:44:52.304Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9817d286701
+  - type: specified_by
+    from: REQ-dsh-hooks-advise-only
+    to: SCEN-NEG-dsh-second-reminder
+    created_at: 2026-12-25T02:45:03.658Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9ce98724a11
+  - type: specified_by
+    from: REQ-dsh-hooks-advise-only
+    to: SCEN-NEG-dsh-denied-call
+    created_at: 2026-12-25T02:45:15.222Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23755f90471e
+  - type: requires_property
+    from: REQ-dsh-hooks-advise-only
+    to: FACT-dsh-reminder-bound
+    created_at: 2026-12-25T02:46:59.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55456de93343
+  - type: executable_for
     from: SYM-test-provider-consultation
     to: TEST-capability-provider-not-consulted
     created_at: 2026-12-25T09:23:32.607Z

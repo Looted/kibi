@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "shownValue shortens one value's JSON for a refusal message: it serves write inputs and write results, which are never paged or cut to rows",
   "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
-  "codeHash": "sha256:5c8b1f291564617d5f94a0cc447dd2a4eeabf6cf8d291ede7ad436ef2d602e4c",
-  "recordedAt": "2026-12-25T19:05:45.395Z"
+  "codeHash": "sha256:f87f4ba1369dd4bee09b8383d7c86e87d05c8fbda43f41b146ca6ee441c90210",
+  "recordedAt": "2026-12-26T00:35:54.111Z"
 }

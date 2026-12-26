@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-plugin-package",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "agentPluginRoot",
+  "verdict": "not_applicable",
+  "note": "agentPluginRoot names the portable artifact directory, not the Cursor Plugin manifest or its directories.",
+  "statementHash": "sha256:763cb63d1518a49fe3c72a4fbd0f68e7e49a56fe49996637a0fddbb02689f7d2",
+  "codeHash": "sha256:bc53d8dbcf93b199d178489cd4e5fa478ac2545cfc278ba040cef924abd8db3c",
+  "recordedAt": "2026-12-25T02:19:01.733Z"
+}

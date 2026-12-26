@@ -18,6 +18,8 @@ const SOURCES = [
   ["Game.scala", "scala", "object Game", "object AddedScala"],
   ["game.lua", "lua", "function hop() end", "function addedLua() end"],
   ["game.ex", "elixir", "defmodule Hop do end", "defmodule AddedElixir do end"],
+  ["game.ps1", "powershell", "function hop {}", "function addedShell {}"],
+  ["game.zig", "zig", "fn hop() void {}", "fn addedZig() void {}"],
 ] as const;
 const FILES = SOURCES.map(([file]) => file).join(" ");
 const pack = (language: string) => `@getkibi/lang-${language}`;
@@ -57,7 +59,7 @@ function pluginProject(root: string): void {
   fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n");
 }
 
-describe("kibi check --staged on Kotlin, Swift, Dart, Scala, Lua and Elixir files", () => {
+describe("kibi check --staged on files of each language a pack adds", () => {
   let root: string;
   const git = (command: string) =>
     execSync(`git ${command}`, { cwd: root, stdio: "pipe" });
@@ -65,7 +67,7 @@ describe("kibi check --staged on Kotlin, Swift, Dart, Scala, Lua and Elixir file
     for (const [file, , first, added] of SOURCES)
       fs.writeFileSync(
         path.join(root, file),
-        `${/\.lua$/.test(file) ? "--" : /\.ex$/.test(file) ? "#" : "//"} ${note}\n${first}\n${withAdded ? `${added}\n` : ""}`,
+        `${/\.lua$/.test(file) ? "--" : /\.(ex|ps1)$/.test(file) ? "#" : "//"} ${note}\n${first}\n${withAdded ? `${added}\n` : ""}`,
       );
     git(`add ${FILES}`);
   };

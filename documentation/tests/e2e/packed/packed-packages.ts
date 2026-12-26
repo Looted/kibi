@@ -16,6 +16,8 @@ export const languagePackDirs = [
   "lang-lua",
   "lang-scala",
   "lang-elixir",
+  "lang-powershell",
+  "lang-zig",
   "lang-hcl",
   "lang-python",
   "lang-prolog",
@@ -44,6 +46,8 @@ export const packagesForPack = [
   "codex",
   "cursor",
   "openclaw",
+  "pi",
+  "dsh",
 ] as const;
 
 export type PackedPackageName = (typeof packagesForPack)[number];
