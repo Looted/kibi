@@ -57,9 +57,9 @@ const fixtures = [
   },
   {
     // An explicit instantiation declares nothing of its own, so nothing here
-    // is named; read as a declaration it would be a constructor of `Box`.
+    // is named; read as a declaration it would be a conversion of `Box`.
     path: "src/instantiate.cpp",
-    source: "extern template Box<int>::Box();\n",
+    source: "extern template Box<int>::operator const char*() const;\n",
     names: [],
   },
 ] as const;
