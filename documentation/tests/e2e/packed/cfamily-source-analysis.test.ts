@@ -30,7 +30,7 @@ const fixtures = [
     // A member declared and defined is one declaration, and a specialization
     // is named with its arguments.
     source:
-      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\n",
+      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\ntemplate <class T> concept Small = sizeof(T) < 8;\nFlag::operator int() const { return 0; }\n",
     names: [
       "typedef.Items",
       "struct.Outer.Inner",
@@ -38,13 +38,29 @@ const fixtures = [
       "struct.Box",
       "Box.shut()",
       "struct.Slot<int>",
+      "Small",
+      "Flag.operator int() const",
     ],
   },
   {
     path: "src/sample.cs",
     source:
-      "enum Colour { Red }\nclass Money {\n  public static Money operator +(Money a, Money b) => a;\n}\n",
-    names: ["Colour", "Money", "Money.operator+(Money,Money)"],
+      "enum Colour { Red }\nclass Money {\n  public static Money operator +(Money a, Money b) => a;\n  public event System.Action Changed;\n  public int this[int i] => i;\n}\ndelegate void Handler();\n",
+    names: [
+      "Colour",
+      "Money",
+      "Money.operator+(Money,Money)",
+      "Money.Changed",
+      "Money.this[int]",
+      "Handler",
+    ],
+  },
+  {
+    // An explicit instantiation declares nothing of its own, so nothing here
+    // is named; read as a declaration it would be a constructor of `Box`.
+    path: "src/instantiate.cpp",
+    source: "extern template Box<int>::Box();\n",
+    names: [],
   },
 ] as const;
 

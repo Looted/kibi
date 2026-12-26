@@ -309,20 +309,32 @@ function csharpDeclarations(node: Node): CFamilyDeclaration[] {
 }
 
 // As much of the file before a name as its statement is looked for in.
-const STATEMENT_REACH = 2_000;
-// The end of a statement, a brace or a directive: what comes after is another.
-const BOUNDARY = /[;{}]|^[ \t]*#[^\n]*/gm;
+// A comment, a raw string, a number (whose `'` opens no literal) or a literal.
+const LEXEME =
+  /\/\*[\s\S]*?(?:\*\/|$)|\/\/(?:\\[ \t\f\v]*\r?\n|[^\n])*|(?<!\w)(?:u8|[uUL])?R"([^\s()\\]{0,16})\([\s\S]*?(?:\)\1"|$)|(?<![\w.])\.?\d(?:'?[\w.])*|"(?:\\(?:[ \t\f\v]*\r?\n|[^\n])|[^"\\\n])*"?|'(?:\\(?:[ \t\f\v]*\r?\n|[^\n])|[^'\\\n])*'?/g;
+// A directive, with every line a backslash continues it on.
+const DIRECTIVE = /^[ \t\f\v]*(?:#|%:|\?\?=)(?:\\[ \t\f\v]*\r?\n|[^\n])*/gm;
+// The words, and the rest of their statement: up to its end, a brace or a
+// directive.
+const INSTANTIATION = /\bextern(?:\s|\\)+template\b[^;{}#]*/g;
+
+/** Text of the same length in which nothing of `match` reads as code. */
+const hidden = (match: string): string => {
+  if (match.startsWith("/")) return " ".repeat(match.length);
+  return /^\.?\d/.test(match) ? match : "0".repeat(match.length);
+};
 
 /**
- * Whether the statement holding `index` of a C or C++ file is an
- * `extern template` one, which declares nothing of its own. Judged by the text
- * before it, with comments and line breaks allowed between the words.
+ * Whether a place in a C or C++ file stands in an `extern template` statement,
+ * which declares nothing of its own. Comments, literals and directives are not
+ * read as code. The file is read once, whatever is asked of it afterwards.
  */
-export function inExternTemplate(content: string, index: number): boolean {
-  const before = content
-    .slice(Math.max(0, index - STATEMENT_REACH), index)
-    .replace(COMMENT, " ");
-  return /\bextern\s+template\b/.test(before.split(BOUNDARY).at(-1) as string);
+export function inExternTemplate(content: string): (index: number) => boolean {
+  const marked = content
+    .replace(LEXEME, hidden)
+    .replace(DIRECTIVE, (line) => "#".repeat(line.length))
+    .replace(INSTANTIATION, (statement) => "\u0001".repeat(statement.length));
+  return (index) => marked[index] === "\u0001";
 }
 
 export function cFamilyDeclarations(
