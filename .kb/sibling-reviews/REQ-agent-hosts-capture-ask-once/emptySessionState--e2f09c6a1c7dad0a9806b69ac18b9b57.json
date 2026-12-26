@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-capture-ask-once",
+  "sourceFile": "packages/claude/src/session-state.ts",
+  "symbol": "emptySessionState",
+  "verdict": "not_applicable",
+  "note": "It concerns warning about firm code edits, not capture reminders, rule prompts or recording.",
+  "statementHash": "sha256:f501be2e41605f088e4440fd5ce8fa1c36348a7d3d0c774f48106f206610b58d",
+  "codeHash": "sha256:0d22a0804277d158fa580f5f87517a9fed68f60e1398ffee6e41d75845a52379",
+  "recordedAt": "2026-12-26T17:01:17.649Z"
+}

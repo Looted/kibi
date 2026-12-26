@@ -8,7 +8,7 @@ operator: eq
 value_type: int
 claim_key: CLAIM-A299F0013020978C
 claim_text: The Codex, Cursor, ZCode and OpenCode hooks must warn the agent when a tool call changes the Kibi level or lowers a requirement's required_evidence
-text_ref: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+text_ref: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2
 tags:
   - levels
 value_int: 0

@@ -2745,7 +2745,7 @@ describe("Codex Kibi level and required evidence notices", () => {
       { pluginData },
     );
     expect(contextOf(result)).toContain(
-      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change.",
     );
   });
 

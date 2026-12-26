@@ -184,3 +184,35 @@ describe("open assumptions in the whole-KB check", () => {
     );
   });
 });
+
+describe("an unapproved requirement of the branch", () => {
+  const unapproved = () => {
+    write(".kb/manifest.json", JSON.stringify({ schemaVersion: 23 }));
+    commit("manifest");
+    git("checkout", "-q", "-b", "work");
+    write(
+      ".kb/requirements/REQ-new.md",
+      "---\nid: REQ-new\ntitle: New\nstatus: open\npriority: must\norigin: {kind: agent}\n---\n\nNew.\n",
+    );
+    write(
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-a\n    title: a\n    sourceFile: src/a.ts\n    relationships:\n      - type: implements\n        target: REQ-new\n",
+    );
+    return commit("record");
+  };
+
+  test("refuses a push of its commit to the default branch, once", () => {
+    const sha = unapproved();
+    expect(push(sha)).toContain("an assumption this change");
+    git("checkout", "-q", "main");
+    expect(push(sha)).toContain("Do you approve REQ-new");
+    expect(push(git("rev-parse", "HEAD"))).toBeUndefined();
+  });
+
+  test("is a finding of the whole-KB check", () => {
+    unapproved();
+    expect(
+      collectOpenAssumptionViolations(new Set(["open-assumption"]), root),
+    ).toMatchObject([{ rule: "open-assumption", entityId: "REQ-new" }]);
+  });
+});

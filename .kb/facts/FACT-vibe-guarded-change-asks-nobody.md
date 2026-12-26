@@ -8,7 +8,7 @@ operator: eq
 value_type: int
 claim_key: CLAIM-BC28145BA21D98A7
 claim_text: The Vibe hook must not ask the person, deny the call or stop it
-text_ref: REQ-vibe-guarded-change-warns-agent
+text_ref: REQ-vibe-guarded-change-warns-agent-v2
 tags:
   - levels
 value_int: 0

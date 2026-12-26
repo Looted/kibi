@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/default-branch.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "It only names the default branch and decides nothing about an assumption.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:49aa2d911b809403f53ed3da7f7d695e71e1ffeb14f98fc84d8083198d6c3add",
+  "recordedAt": "2026-12-26T16:53:54.031Z"
+}

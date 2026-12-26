@@ -762,3 +762,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-70a83f962476
+  - type: constrains
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: FACT-SUBJ-kibi-agent-hooks-guarded-change
+    created_at: 2026-12-26T16:32:36.706Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4123e17ab0bc
+  - type: requires_property
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: FACT-vibe-guarded-change-warns
+    created_at: 2026-12-26T16:32:36.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ddd02bb120a
+  - type: requires_property
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: FACT-vibe-guarded-change-asks-nobody
+    created_at: 2026-12-26T16:32:36.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b343e4f3d34
+  - type: specified_by
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: SCEN-vibe-guarded-change-warns-agent
+    created_at: 2026-12-26T16:32:36.808Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19cd3dfb443f
+  - type: specified_by
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: SCEN-NEG-vibe-guarded-change-names-commit-gate
+    created_at: 2026-12-26T16:32:36.823Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-59360998745b
+  - type: specified_by
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: SCEN-NEG-vibe-guarded-change-warns
+    created_at: 2026-12-26T16:32:36.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-660cac7b5d1e
+  - type: specified_by
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: SCEN-NEG-vibe-guarded-change-asks-nobody
+    created_at: 2026-12-26T16:32:36.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe45ff6819ee
+  - type: verified_by
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-26T16:32:36.864Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-494859226582
+  - type: supersedes
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: REQ-vibe-guarded-change-warns-agent
+    created_at: 2026-12-26T16:32:36.879Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ca3caff33f8
+  - type: requires_property
+    from: REQ-vibe-guarded-change-warns-agent-v2
+    to: FACT-vibe-guarded-change-names-commit-gate-v2
+    created_at: 2026-12-26T16:34:43.312Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4934739b545

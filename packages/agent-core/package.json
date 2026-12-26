@@ -22,6 +22,18 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./approval-clock": {
+      "types": "./dist/approval-clock.d.ts",
+      "default": "./dist/approval-clock.js"
+    },
+    "./unapproved-requirements": {
+      "types": "./dist/unapproved-requirements.d.ts",
+      "default": "./dist/unapproved-requirements.js"
+    },
+    "./default-branch": {
+      "types": "./dist/default-branch.d.ts",
+      "default": "./dist/default-branch.js"
+    },
     "./assumptions": {
       "types": "./dist/assumptions.d.ts",
       "default": "./dist/assumptions.js"

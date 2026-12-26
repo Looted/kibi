@@ -594,13 +594,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-24ba678d8d6c
-  - type: covered_by
-    from: SYM-collect-git-runner
-    to: TEST-decision-approval-commit-gate
-    created_at: 2026-12-18T18:34:19.112Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e849931237a9
   - type: implements
     from: SYM-check-no-new-coverage-tests-parse-arguments
     to: REQ-coverage-only-test-ratchet
@@ -685,10 +678,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-995e29906fe7
-  - type: implements
-    from: SYM-collect-git-runner
-    to: REQ-decision-approval-commit-gate-v2
-    created_at: 2026-12-26T06:48:33.112Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2df390168ef9

@@ -6948,15 +6948,15 @@ var require_public_api = __commonJS(function(exports) {
 
 // src/guard.ts
 import { createHash as createHash7 } from "node:crypto";
-import fs16 from "node:fs";
+import fs17 from "node:fs";
 import os from "node:os";
-import path21 from "node:path";
+import path22 from "node:path";
 
 // ../agent-core/dist/assumptions.js
-import { execFileSync } from "node:child_process";
+import { execFileSync as execFileSync2 } from "node:child_process";
 import { createHash as createHash3 } from "node:crypto";
-import fs8 from "node:fs";
-import path11 from "node:path";
+import fs10 from "node:fs";
+import path13 from "node:path";
 
 // ../agent-core/dist/bash-command.js
 import fs2 from "node:fs";
@@ -11147,8 +11147,255 @@ function describe(change) {
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
 function guardedChangeNotice(change) {
-  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change. Record that assumption with kibi signoff --assume - and carry on, then put it to them at the end, before the pull request (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
+
+// ../agent-core/dist/unapproved-requirements.js
+import fs9 from "node:fs";
+import path12 from "node:path";
+
+// ../agent-core/dist/approval-clock.js
+var UNAPPROVED_IMPLEMENTED_GRACE_DAYS = 14;
+var DAY_MS = 24 * 60 * 60 * 1000;
+var APPROVAL_CLOCK_SKEW_MS = DAY_MS;
+var ISO_TIMESTAMP_PATTERN = "^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$";
+var ISO_DATE_TIME = new RegExp(ISO_TIMESTAMP_PATTERN);
+function isoDateTime(value) {
+  if (!ISO_DATE_TIME.test(value))
+    return Number.NaN;
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  if (new Date(Date.UTC(year, month - 1, day)).getUTCDate() !== day)
+    return Number.NaN;
+  return Date.parse(value);
+}
+function approvalDateProblem(value, checkedAt) {
+  const started = isoDateTime(value);
+  if (Number.isNaN(started))
+    return "not-a-date";
+  return started - Date.parse(checkedAt) > APPROVAL_CLOCK_SKEW_MS ? "future" : undefined;
+}
+function pastApprovalGrace(since, checkedAt) {
+  const checked = Date.parse(checkedAt);
+  if (Number.isNaN(checked) || approvalDateProblem(since, checkedAt))
+    return true;
+  return checked - isoDateTime(since) > UNAPPROVED_IMPLEMENTED_GRACE_DAYS * DAY_MS;
+}
+
+// ../agent-core/dist/default-branch.js
+import { execFileSync } from "node:child_process";
+function gitText(root, args) {
+  let text;
+  try {
+    text = execFileSync("git", [...args], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"]
+    }).trim();
+  } catch {}
+  return text;
+}
+function defaultBranches(root, remote = "origin") {
+  const head = gitText(root, [
+    "symbolic-ref",
+    "--short",
+    "-q",
+    `refs/remotes/${remote}/HEAD`
+  ]);
+  return head ? [head.slice(remote.length + 1)] : ["main", "master"];
+}
+function branchBase(root, head = "HEAD", env = process.env) {
+  const names = defaultBranches(root);
+  const candidates = [
+    `origin/${env.GITHUB_BASE_REF}`,
+    ...names.map((name) => `origin/${name}`),
+    ...names
+  ];
+  for (const candidate of candidates) {
+    const base = gitText(root, ["merge-base", head, candidate]);
+    if (base !== undefined)
+      return base;
+  }
+  return head;
+}
+
+// ../agent-core/dist/kb-schema.js
+import fs8 from "node:fs";
+import path11 from "node:path";
+var SUPPORTED_KB_SCHEMA_VERSION = 23;
+var SUPPORTED_KB_MANIFEST_VERSION = 1;
+var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VERSION) {
+  const used = schemaVersion === null ? "a newer Kibi manifest format" : `Kibi schema ${schemaVersion}`;
+  return `This knowledge base uses ${used}, but this Kibi supports schema ${supported} at most. ${UPGRADE_ADVICE}`;
+}
+function readManifest(workspaceRoot) {
+  let parsed;
+  try {
+    parsed = JSON.parse(fs8.readFileSync(path11.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
+  } catch {
+    return null;
+  }
+  return parsed !== null && typeof parsed === "object" ? parsed : null;
+}
+function kbSchemaVersion(workspaceRoot) {
+  const version = readManifest(workspaceRoot)?.schemaVersion;
+  return typeof version === "number" ? version : 0;
+}
+function newerKbSchemaRefusal(workspaceRoot, supported = SUPPORTED_KB_SCHEMA_VERSION) {
+  const manifest = readManifest(workspaceRoot);
+  if (manifest === null)
+    return null;
+  const { schemaVersion, manifestVersion } = manifest;
+  if (Number.isInteger(schemaVersion) && schemaVersion > supported) {
+    return {
+      schemaVersion,
+      supported,
+      message: newerKbSchemaMessage(schemaVersion, supported)
+    };
+  }
+  if (Number.isInteger(manifestVersion) && manifestVersion > SUPPORTED_KB_MANIFEST_VERSION) {
+    return {
+      schemaVersion: null,
+      supported,
+      message: newerKbSchemaMessage(null, supported)
+    };
+  }
+  return null;
+}
+var NOTICE_MARKER = "kb-schema-newer.noted";
+function markNoticed(stateDir) {
+  try {
+    fs8.mkdirSync(stateDir, { recursive: true });
+    fs8.writeFileSync(path11.join(stateDir, NOTICE_MARKER), "");
+  } catch {}
+}
+function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_KB_SCHEMA_VERSION) {
+  const refusal = newerKbSchemaRefusal(workspaceRoot, supported);
+  if (refusal === null)
+    return { refused: false };
+  if (event === "session-start") {
+    if (stateDir !== undefined)
+      markNoticed(stateDir);
+    return { refused: true, notice: refusal.message };
+  }
+  if (event === "prompt" && stateDir !== undefined) {
+    if (fs8.existsSync(path11.join(stateDir, NOTICE_MARKER))) {
+      return { refused: true, notice: null };
+    }
+    markNoticed(stateDir);
+    return { refused: true, notice: refusal.message };
+  }
+  return { refused: true, notice: null };
+}
+
+// ../agent-core/dist/unapproved-requirements.js
+var UNAPPROVED_REQUIREMENT_KIND = "unapproved_requirement";
+var RULE_SCHEMA_VERSION = 15;
+var REQUIREMENTS_DIR = ".kb/requirements";
+var SYMBOLS_FILE = ".kb/symbols.yaml";
+var FLOOR_FIELDS = [
+  "status",
+  "priority",
+  "firmness",
+  "required_evidence",
+  "origin"
+];
+var CURRENT_STATUSES = new Set([
+  "open",
+  "in_progress",
+  "closed",
+  "active",
+  "approved"
+]);
+function fields(value) {
+  return value !== null && typeof value === "object" ? value : {};
+}
+var FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+function frontMatter(text) {
+  let data;
+  try {
+    const [, block] = FRONT_MATTER.exec(String(text));
+    data = fields($parse(block));
+  } catch {}
+  return data;
+}
+var filled = (value) => typeof value === "string" && value.trim() !== "";
+function waitsForApproval(data) {
+  const origin = fields(data.origin);
+  const exempt = /^(?:true|yes|on|1)$/.test(String(data.proof_exempt)) && filled(data.proof_exempt_reason);
+  return !exempt && CURRENT_STATUSES.has(String(data.status)) && String(data.priority).endsWith("must") && origin.kind === "agent" && !filled(origin.approved_by);
+}
+function since(data) {
+  const recorded = fields(data.origin).recorded_at;
+  if (filled(recorded))
+    return recorded;
+  return filled(data.created_at) ? data.created_at : "";
+}
+var lines = (text) => (text ?? "").split(`
+`).filter(Boolean);
+function readWorkTree(root, file) {
+  let text;
+  try {
+    text = fs9.readFileSync(path12.join(root, file)).toString();
+  } catch {}
+  return text;
+}
+function unapprovedRequirements(workspaceRoot, options = {}) {
+  if (kbSchemaVersion(workspaceRoot) < RULE_SCHEMA_VERSION)
+    return [];
+  const { commit } = options;
+  const head = commit ?? "HEAD";
+  const base = branchBase(workspaceRoot, head, options.env);
+  const range = commit === undefined ? [base] : [base, commit];
+  const changed = lines(gitText(workspaceRoot, [
+    "diff",
+    "--name-only",
+    "--no-renames",
+    ...range,
+    "--",
+    REQUIREMENTS_DIR
+  ]));
+  if (commit === undefined)
+    changed.push(...lines(gitText(workspaceRoot, [
+      "ls-files",
+      "--others",
+      "--exclude-standard",
+      "--",
+      REQUIREMENTS_DIR
+    ])));
+  const read = (file) => commit === undefined ? readWorkTree(workspaceRoot, file) : gitText(workspaceRoot, ["show", `${commit}:${file}`]);
+  const now = (options.now ?? new Date).toISOString();
+  const moved = (file, data) => {
+    const before = frontMatter(gitText(workspaceRoot, ["show", `${base}:${file}`]));
+    return before === undefined || FLOOR_FIELDS.some((field) => JSON.stringify(data[field]) !== JSON.stringify(before[field]));
+  };
+  const symbols = Object.entries(buildKnowledgeIndex(scanSymbolsManifest(String(read(SYMBOLS_FILE)))).files).flatMap(([sourceFile, found]) => found.filter((symbol) => symbol.executableFor.length === 0).map((symbol) => ({ sourceFile, implements: symbol.implements })));
+  const implementing = (id) => [
+    ...new Set(symbols.filter((symbol) => symbol.implements.includes(id)).map((symbol) => symbol.sourceFile))
+  ];
+  return changed.filter((file) => file.endsWith(".md")).map((file) => {
+    const data = frontMatter(read(file)) ?? {};
+    const id = filled(data.id) ? data.id : path12.basename(file, ".md");
+    return { id, file, data, sources: implementing(id) };
+  }).filter(({ id, file, data, sources }) => sources.length > 0 && waitsForApproval(data) && moved(file, data) && pastApprovalGrace(since(data), now) && supersedingRequirement(workspaceRoot, id) === undefined).map(({ id, file, data, sources }) => ({
+    requirementId: id,
+    title: filled(data.title) ? data.title : id,
+    statementHash: firmEditStatementHash(readRequirementStatement(workspaceRoot, id) ?? ""),
+    since: since(data),
+    rollback: lines(gitText(workspaceRoot, [
+      "log",
+      "--format=%h",
+      `${base}..${head}`,
+      "--",
+      file,
+      ...sources
+    ]))
+  })).sort((a, b) => a.requirementId.localeCompare(b.requirementId));
+}
+function unapprovedQuestion(item) {
+  return `Do you approve ${item.requirementId} ("${item.title}") as written? An agent wrote it, code implements it and no person has approved it in ${UNAPPROVED_IMPLEMENTED_GRACE_DAYS} days.`;
+}
+var UNAPPROVED_RECOMMENDATION = "Approve it if it states the intended behaviour, and record origin.approved_by with those words; otherwise fix it, or lower its priority from must.";
 
 // ../agent-core/dist/assumptions.js
 var ASSUMPTIONS_DIR = ".kb/assumptions";
@@ -11174,7 +11421,7 @@ function assumptionPath(requirementId, kind, sourceFile = "", symbol = "", chang
   }
   const file = sourceFile !== "" && kind !== CODE_CONTRADICTION_KIND ? `${kind}:${sourceFile}` : sourceFile;
   const receipt = firmEditReceiptPath(requirementId ?? "", file || kind, symbol || kind);
-  return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path11.basename(receipt)}`;
+  return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path13.basename(receipt)}`;
 }
 function assumptionFile(record) {
   return assumptionPath(record.requirementId, record.kind, record.sourceFile, record.symbol, record.change);
@@ -11196,18 +11443,18 @@ function parseAssumption(text) {
   return record;
 }
 function readAssumptions(workspaceRoot) {
-  const root = path11.join(workspaceRoot, ASSUMPTIONS_DIR);
+  const root = path13.join(workspaceRoot, ASSUMPTIONS_DIR);
   const list = (dir) => {
     try {
-      return fs8.readdirSync(dir).sort();
+      return fs10.readdirSync(dir).sort();
     } catch {
       return [];
     }
   };
-  return list(root).flatMap((id) => list(path11.join(root, id)).filter((name) => name.endsWith(".json")).flatMap((name) => {
+  return list(root).flatMap((id) => list(path13.join(root, id)).filter((name) => name.endsWith(".json")).flatMap((name) => {
     let text;
     try {
-      text = fs8.readFileSync(path11.join(root, id, name), "utf8");
+      text = fs10.readFileSync(path13.join(root, id, name), "utf8");
     } catch {}
     const record = parseAssumption(text);
     return record === undefined ? [] : [record];
@@ -11218,7 +11465,7 @@ function assumptionFileHash(text) {
 }
 function git2(workspaceRoot, args) {
   try {
-    return execFileSync("git", ["-C", workspaceRoot, ...args], {
+    return execFileSync2("git", ["-C", workspaceRoot, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"]
     });
@@ -11229,7 +11476,7 @@ function git2(workspaceRoot, args) {
 function assumptionReversed(workspaceRoot, record) {
   if (record.sourceFile !== undefined && record.baseFileHash !== undefined && record.baseFileHash !== record.workFileHash) {
     try {
-      const text = fs8.readFileSync(path11.join(workspaceRoot, record.sourceFile), "utf8");
+      const text = fs10.readFileSync(path13.join(workspaceRoot, record.sourceFile), "utf8");
       if (assumptionFileHash(text) === record.baseFileHash)
         return true;
     } catch {}
@@ -11304,9 +11551,21 @@ function carryingCommits(workspaceRoot, record) {
 `).filter(Boolean);
   return [...new Set([...record.rollback, ...added])];
 }
+function derivedAssumptions(workspaceRoot, options = {}) {
+  return unapprovedRequirements(workspaceRoot, options).map((item) => ({
+    version: ASSUMPTION_VERSION,
+    kind: UNAPPROVED_REQUIREMENT_KIND,
+    requirementId: item.requirementId,
+    statementHash: item.statementHash,
+    question: unapprovedQuestion(item),
+    recommendation: UNAPPROVED_RECOMMENDATION,
+    rollback: item.rollback,
+    recordedAt: item.since
+  }));
+}
 function openAssumptions(workspaceRoot) {
   const approvals = readWorkspaceApprovals(workspaceRoot);
-  return readAssumptions(workspaceRoot).filter((record) => {
+  const recorded = readAssumptions(workspaceRoot).filter((record) => {
     const id = record.requirementId;
     const status = id === undefined ? undefined : readEntitySummary(workspaceRoot, id, { doubt: false }).status;
     return status !== "rejected" && status !== "deprecated" && assumptionWaiting(workspaceRoot, record, approvals) && !assumedMoveUndone(workspaceRoot, record) && !assumptionReversed(workspaceRoot, record);
@@ -11314,6 +11573,7 @@ function openAssumptions(workspaceRoot) {
     ...record,
     rollback: carryingCommits(workspaceRoot, record)
   }));
+  return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 function firmEditAssumed(workspaceRoot, sourceFile, askedAt) {
   return (requirementId, symbol) => {
@@ -11342,7 +11602,7 @@ function describeAssumption(record) {
   return `${assumptionSubject(record)}${where}${behind}. Question: ${record.question} Recommendation: ${record.recommendation} Roll back: ${assumptionRollbackText(record)}.`;
 }
 var ASSUME_AND_CARRY_ON = 'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
-var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; to reverse one, roll its work back.`;
+var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.`;
 function record(value) {
   return value !== null && typeof value === "object" ? value : undefined;
 }
@@ -11376,20 +11636,20 @@ function pullRequestRefusal(workspaceRoot, toolName, toolInput) {
 
 // ../agent-core/dist/checkout-hooks.js
 import { spawnSync as spawnSync3 } from "node:child_process";
-import * as fs9 from "node:fs";
-import * as path13 from "node:path";
+import * as fs11 from "node:fs";
+import * as path15 from "node:path";
 
 // ../agent-core/dist/version-control.js
 import { lstatSync } from "node:fs";
-import * as path12 from "node:path";
+import * as path14 from "node:path";
 function ceilingDirectories(env) {
-  return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path12.delimiter).filter((entry) => entry.length > 0).map((entry) => path12.resolve(entry)));
+  return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path14.delimiter).filter((entry) => entry.length > 0).map((entry) => path14.resolve(entry)));
 }
 function findRepositoryMarker(start, env = process.env) {
   const ceilings = ceilingDirectories(env);
-  let current = path12.resolve(start);
+  let current = path14.resolve(start);
   for (;; ) {
-    const entry = path12.join(current, ".git");
+    const entry = path14.join(current, ".git");
     try {
       lstatSync(entry);
       return entry;
@@ -11398,7 +11658,7 @@ function findRepositoryMarker(start, env = process.env) {
       if (code !== "ENOENT" && code !== "ENOTDIR")
         return entry;
     }
-    const parent = path12.dirname(current);
+    const parent = path14.dirname(current);
     if (parent === current || ceilings.has(parent))
       return null;
     current = parent;
@@ -11443,20 +11703,20 @@ function hasKibiPreCommitGate(workspaceRoot) {
     "--git-path",
     "hooks/pre-commit"
   ]);
-  const hookPath = resolved !== null ? path13.resolve(workspaceRoot, resolved) : path13.join(workspaceRoot, ".git", "hooks", "pre-commit");
+  const hookPath = resolved !== null ? path15.resolve(workspaceRoot, resolved) : path15.join(workspaceRoot, ".git", "hooks", "pre-commit");
   try {
-    return /kibi[^\n]*\bcheck\b/i.test(String(fs9.readFileSync(hookPath)));
+    return /kibi[^\n]*\bcheck\b/i.test(String(fs11.readFileSync(hookPath)));
   } catch {}
   return false;
 }
 function kibiHooksMissing(workspaceRoot) {
-  if (!fs9.existsSync(path13.join(workspaceRoot, ".kb", "manifest.json")))
+  if (!fs11.existsSync(path15.join(workspaceRoot, ".kb", "manifest.json")))
     return false;
   if (git3(workspaceRoot, ["rev-parse", "--is-inside-work-tree"]) !== "true")
     return false;
   if (git3(workspaceRoot, ["config", "--get", "core.hooksPath"]) !== null)
     return false;
-  if (HOOK_MANAGER_FILES.some((file) => fs9.existsSync(path13.join(workspaceRoot, file))))
+  if (HOOK_MANAGER_FILES.some((file) => fs11.existsSync(path15.join(workspaceRoot, file))))
     return false;
   return !hasKibiPreCommitGate(workspaceRoot);
 }
@@ -11477,7 +11737,7 @@ function workspaceWithoutGit(workspaceRoot) {
   return probe.error === undefined ? "not_a_repository" : "git_unavailable";
 }
 function checkoutSessionNote(workspaceRoot) {
-  if (!fs9.existsSync(path13.join(workspaceRoot, ".kb", "manifest.json")))
+  if (!fs11.existsSync(path15.join(workspaceRoot, ".kb", "manifest.json")))
     return null;
   const noGit = workspaceWithoutGit(workspaceRoot);
   if (noGit !== null) {
@@ -11489,13 +11749,13 @@ function checkoutSessionNote(workspaceRoot) {
 
 // ../agent-core/dist/decision-guard.js
 import { createHash as createHash5 } from "node:crypto";
-import fs13 from "node:fs";
-import path17 from "node:path";
+import fs15 from "node:fs";
+import path19 from "node:path";
 
 // ../agent-core/dist/requirement-candidates.js
-import fs10 from "node:fs";
-import path14 from "node:path";
-var REQUIREMENTS_DIR = path14.join(".kb", "requirements");
+import fs12 from "node:fs";
+import path16 from "node:path";
+var REQUIREMENTS_DIR2 = path16.join(".kb", "requirements");
 var HEAD_BYTES = 4096;
 var MAX_SCANNED = 2000;
 var LAYOUT_WORDS = stems([
@@ -11589,13 +11849,13 @@ function unquote3(value) {
 function readHead(file) {
   let head;
   try {
-    const descriptor = fs10.openSync(file, "r");
+    const descriptor = fs12.openSync(file, "r");
     try {
       const buffer = Buffer.alloc(HEAD_BYTES);
-      const bytes = fs10.readSync(descriptor, buffer, 0, buffer.length, 0);
+      const bytes = fs12.readSync(descriptor, buffer, 0, buffer.length, 0);
       head = buffer.subarray(0, bytes).toString("utf8");
     } finally {
-      fs10.closeSync(descriptor);
+      fs12.closeSync(descriptor);
     }
   } catch {
     return;
@@ -11705,17 +11965,17 @@ function restatedRequirement(workspaceRoot, sentence) {
   if (asked.size < MIN_RESTATED_WORDS)
     return;
   const negated = NEGATION.test(sentence);
-  const directory = path14.join(workspaceRoot, REQUIREMENTS_DIR);
+  const directory = path16.join(workspaceRoot, REQUIREMENTS_DIR2);
   let names;
   try {
-    names = fs10.readdirSync(directory).filter((name) => name.endsWith(".md"));
+    names = fs12.readdirSync(directory).filter((name) => name.endsWith(".md"));
   } catch {
     return;
   }
   if (names.length > MAX_SCANNED)
     return;
   for (const name of names.sort()) {
-    const head = readHead(path14.join(directory, name));
+    const head = readHead(path16.join(directory, name));
     if (head === undefined || isClosed(head))
       continue;
     if (RETIRED_STATUS2.test(String(head.status)))
@@ -11738,12 +11998,12 @@ function restatedRequirement(workspaceRoot, sentence) {
 
 // ../agent-core/dist/snippets.js
 import { createHash as createHash4 } from "node:crypto";
-import fs12 from "node:fs";
-import path16 from "node:path";
+import fs14 from "node:fs";
+import path18 from "node:path";
 
 // ../agent-core/dist/downstream-consumers.js
-import fs11 from "node:fs";
-import path15 from "node:path";
+import fs13 from "node:fs";
+import path17 from "node:path";
 var MAX_SCAN_FILES = 1500;
 var MAX_SCAN_MS = 120;
 var MAX_HEADER_BYTES = 12 * 1024;
@@ -11907,34 +12167,34 @@ function moduleStem(posixPath) {
   return withoutExt.endsWith("/index") ? withoutExt.slice(0, -"/index".length) : withoutExt;
 }
 function isGenericDirectory(posixDir) {
-  const leaf = path15.posix.basename(posixDir).toLowerCase();
+  const leaf = path17.posix.basename(posixDir).toLowerCase();
   return leaf === "" || GENERIC_DIR.has(leaf);
 }
 function readHeader(absolutePath) {
   let fd;
   try {
-    fd = fs11.openSync(absolutePath, "r");
+    fd = fs13.openSync(absolutePath, "r");
     const buf = Buffer.alloc(MAX_HEADER_BYTES);
-    const bytes = fs11.readSync(fd, buf, 0, MAX_HEADER_BYTES, 0);
+    const bytes = fs13.readSync(fd, buf, 0, MAX_HEADER_BYTES, 0);
     return buf.toString("utf8", 0, bytes);
   } catch {
     return;
   } finally {
     if (fd !== undefined) {
       try {
-        fs11.closeSync(fd);
+        fs13.closeSync(fd);
       } catch {}
     }
   }
 }
 function resolvedRelativeImports(candidatePath, header) {
-  const dir = path15.posix.dirname(candidatePath);
+  const dir = path17.posix.dirname(candidatePath);
   const stems = [];
   for (const match of header.matchAll(IMPORT_SPEC_RE)) {
     const spec = match[1] ?? match[2];
     if (!spec || !spec.startsWith("./") && !spec.startsWith("../"))
       continue;
-    const joined = path15.posix.normalize(path15.posix.join(dir, spec));
+    const joined = path17.posix.normalize(path17.posix.join(dir, spec));
     if (joined.startsWith(".."))
       continue;
     stems.push(moduleStem(joined));
@@ -11961,7 +12221,7 @@ function downstreamFirmRequirements(input) {
   if (TEST_FILE.test(targetPath))
     return [];
   const targetStem = moduleStem(targetPath);
-  const targetDir = path15.posix.dirname(targetPath);
+  const targetDir = path17.posix.dirname(targetPath);
   const allowModuleTier = !isGenericDirectory(targetDir);
   const maxResults = input.maxResults ?? 2;
   if (maxResults <= 0)
@@ -12016,7 +12276,7 @@ function downstreamFirmRequirements(input) {
       localIds.add(id);
   };
   for (const { candidatePath, firm } of gathered)
-    if (path15.posix.dirname(candidatePath) === targetDir)
+    if (path17.posix.dirname(candidatePath) === targetDir)
       addLocal(firm);
   const directFiles = new Set;
   const moduleDirs = new Set;
@@ -12028,14 +12288,14 @@ function downstreamFirmRequirements(input) {
     if (scanned >= MAX_SCAN_FILES || Date.now() > deadline)
       break;
     scanned++;
-    const header = readHeader(path15.join(input.workspaceRoot, candidatePath));
+    const header = readHeader(path17.join(input.workspaceRoot, candidatePath));
     if (!header)
       continue;
     const imports = resolvedRelativeImports(candidatePath, header);
     if (imports.length === 0)
       continue;
     const isDirect = imports.some((stem) => stem === targetStem || stem === targetDir);
-    const importsTargetModule = !isDirect && allowModuleTier && path15.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path15.posix.dirname(stem) === targetDir);
+    const importsTargetModule = !isDirect && allowModuleTier && path17.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path17.posix.dirname(stem) === targetDir);
     if (!isDirect && !importsTargetModule)
       continue;
     if (isDirect)
@@ -12048,7 +12308,7 @@ function downstreamFirmRequirements(input) {
     if (isDirect)
       directFiles.add(candidatePath);
     else
-      moduleDirs.add(path15.posix.dirname(candidatePath));
+      moduleDirs.add(path17.posix.dirname(candidatePath));
     for (const item of shared) {
       hits.push({
         id: item.id,
@@ -12129,9 +12389,9 @@ function symbolNamesInView(symbols, focus) {
 }
 function readFocusLines(absolutePath) {
   try {
-    if (fs12.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
+    if (fs14.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
       return;
-    return fs12.readFileSync(absolutePath, "utf8").split(/\r?\n/);
+    return fs14.readFileSync(absolutePath, "utf8").split(/\r?\n/);
   } catch {
     return;
   }
@@ -12206,9 +12466,9 @@ function patchFocus(absolutePath, toolInput, base) {
   const patches = extractPatchTexts(toolInput);
   if (patches.length === 0)
     return;
-  const target = path16.resolve(absolutePath);
+  const target = path18.resolve(absolutePath);
   const sections = patches.flatMap((patch) => parsePatchSections(patch) ?? []);
-  const own = sections.filter((section) => base === undefined ? target === path16.resolve(section.path) || target.endsWith(`${path16.sep}${path16.normalize(section.path)}`) : path16.resolve(base, section.path) === target);
+  const own = sections.filter((section) => base === undefined ? target === path18.resolve(section.path) || target.endsWith(`${path18.sep}${path18.normalize(section.path)}`) : path18.resolve(base, section.path) === target);
   if (own.length === 0 || own.some((section) => section.kind !== "Update" || section.lines.some((line) => line.startsWith("*** Move to:"))))
     return;
   const lines = readFocusLines(absolutePath);
@@ -12259,9 +12519,9 @@ function editFocus(absolutePath, toolInput, base) {
     return patchFocus(absolutePath, toolInput, base) ?? writeFocus(absolutePath, toolInput);
   let content;
   try {
-    if (fs12.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
+    if (fs14.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
       return;
-    content = fs12.readFileSync(absolutePath, "utf8");
+    content = fs14.readFileSync(absolutePath, "utf8");
   } catch {
     return;
   }
@@ -12355,7 +12615,7 @@ function downstreamEditNote(input) {
     summarize: input.summarize,
     maxResults: MAX_DOWNSTREAM_EDIT_ROWS,
     inView: symbolNamesInView(input.files[input.relativePath] ?? [], input.focus),
-    contextTerms: [path16.posix.basename(input.relativePath)]
+    contextTerms: [path18.posix.basename(input.relativePath)]
   })) {
     if (snippetSlotTaken(input.stateDir, readRowSlot(input.sessionKey, hit.id)))
       continue;
@@ -12383,15 +12643,15 @@ function downstreamEditText(input) {
 function snippetSlotTaken(stateDir, key) {
   if (!stateDir)
     return false;
-  return fs12.existsSync(path16.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32)));
+  return fs14.existsSync(path18.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32)));
 }
 function claimSnippetSlot(stateDir, key) {
   if (!stateDir)
     return true;
-  const marker = path16.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32));
+  const marker = path18.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32));
   try {
-    fs12.mkdirSync(path16.dirname(marker), { recursive: true });
-    fs12.writeFileSync(marker, "", { flag: "wx" });
+    fs14.mkdirSync(path18.dirname(marker), { recursive: true });
+    fs14.writeFileSync(marker, "", { flag: "wx" });
     return true;
   } catch {
     return false;
@@ -12409,9 +12669,9 @@ var CODE_NAME = /^[A-Za-z_$][\w$]*(?:[.#:][A-Za-z_$][\w$]*)*$/;
 var NAME_LOOKAHEAD_LINES = 5;
 function readSmallText(absolutePath) {
   try {
-    if (fs13.statSync(absolutePath).size > MAX_LOCATE_BYTES)
+    if (fs15.statSync(absolutePath).size > MAX_LOCATE_BYTES)
       return;
-    return fs13.readFileSync(absolutePath, "utf8");
+    return fs15.readFileSync(absolutePath, "utf8");
   } catch {
     return;
   }
@@ -12670,7 +12930,7 @@ function firmEditAfterNotice(where, requirements, reviewInput) {
   const one = requirements.length === 1;
   return [
     `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `If the edit does not keep ${one ? "that rule" : "those rules"}, keep it only if you recommend the change and record it as an assumption (kb_review_firm_edit), else undo it: the person settles it before the pull request. Change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `If the edit does not keep ${one ? "that rule" : "those rules"}, keep it only if you recommend the change and record it as an assumption (kb_review_firm_edit), else undo it: the person settles it before the pull request. Change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt, unless an open assumption covers that requirement and symbol. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
@@ -12684,16 +12944,16 @@ function sessionKey(session) {
 function guardRoot(session) {
   if (!session.stateDir)
     throw new Error;
-  return path17.join(session.stateDir, "decision-guard");
+  return path19.join(session.stateDir, "decision-guard");
 }
 function sessionPath(session, name) {
-  return path17.join(guardRoot(session), sessionKey(session), name);
+  return path19.join(guardRoot(session), sessionKey(session), name);
 }
 function newestOf(files) {
   let newest = Number.NaN;
   for (const file of files) {
     try {
-      const time = fs13.statSync(file).mtimeMs;
+      const time = fs15.statSync(file).mtimeMs;
       if (!(time <= newest))
         newest = time;
     } catch {}
@@ -12702,14 +12962,14 @@ function newestOf(files) {
 }
 function markerFiles(dir) {
   try {
-    return fs13.readdirSync(dir).map((name) => path17.join(dir, name));
+    return fs15.readdirSync(dir).map((name) => path19.join(dir, name));
   } catch {
     return [];
   }
 }
 function removeQuietly(target) {
   try {
-    fs13.rmSync(target, { recursive: true, force: true });
+    fs15.rmSync(target, { recursive: true, force: true });
   } catch {}
 }
 function startDecisionSession(session, cause, options = {}) {
@@ -12724,7 +12984,7 @@ function startDecisionSession(session, cause, options = {}) {
   const own = sessionKey(session);
   let dropped = false;
   if (!session.sessionId?.trim() && cause !== "resume") {
-    const files = [...markerFiles(path17.join(root, own)), ...hostFiles];
+    const files = [...markerFiles(path19.join(root, own)), ...hostFiles];
     dropped = cause === "startup" || newestOf(files) < now - UNATTRIBUTED_IDLE_MS;
     if (dropped) {
       for (const file of files)
@@ -12735,12 +12995,12 @@ function startDecisionSession(session, cause, options = {}) {
     return dropped;
   let keys = [];
   try {
-    keys = fs13.readdirSync(root);
+    keys = fs15.readdirSync(root);
   } catch {}
   for (const key of keys) {
     if (key === own)
       continue;
-    const dir = path17.join(root, key);
+    const dir = path19.join(root, key);
     if (!(newestOf(markerFiles(dir)) >= now - STALE_SESSION_MS)) {
       removeQuietly(dir);
     }
@@ -12748,15 +13008,15 @@ function startDecisionSession(session, cause, options = {}) {
   return dropped;
 }
 function writeMarker(file, content) {
-  fs13.mkdirSync(path17.dirname(file), { recursive: true });
-  fs13.writeFileSync(file, content);
+  fs15.mkdirSync(path19.dirname(file), { recursive: true });
+  fs15.writeFileSync(file, content);
 }
 function touchMarker(file, flag) {
-  fs13.mkdirSync(path17.dirname(file), { recursive: true });
-  fs13.closeSync(fs13.openSync(file, flag));
+  fs15.mkdirSync(path19.dirname(file), { recursive: true });
+  fs15.closeSync(fs15.openSync(file, flag));
 }
 function readMarker(session, name) {
-  return JSON.parse(String(fs13.readFileSync(sessionPath(session, name))));
+  return JSON.parse(String(fs15.readFileSync(sessionPath(session, name))));
 }
 function stringList(value) {
   return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
@@ -12768,7 +13028,7 @@ function markDecisionFlag(session, flag) {
 }
 function hasDecisionFlag(session, flag) {
   try {
-    return fs13.existsSync(sessionPath(session, flag));
+    return fs15.existsSync(sessionPath(session, flag));
   } catch {
     return false;
   }
@@ -12810,14 +13070,14 @@ function recordRequest(session, prompt, options = {}) {
 function sessionRuleReason(session) {
   let reason = "";
   try {
-    reason = String(fs13.readFileSync(sessionPath(session, "rule-reason")));
+    reason = String(fs15.readFileSync(sessionPath(session, "rule-reason")));
   } catch {}
   return reason || undefined;
 }
 function sessionRulePhrase(session) {
   let phrase = "";
   try {
-    phrase = String(fs13.readFileSync(sessionPath(session, "rule-phrase")));
+    phrase = String(fs15.readFileSync(sessionPath(session, "rule-phrase")));
   } catch {}
   return phrase || undefined;
 }
@@ -12827,7 +13087,7 @@ function claimRuleCaptureTemplate(session, editingSource = false) {
     return;
   return ruleCaptureTemplate(phrase, sessionRuleReason(session));
 }
-var SIGNOFF_LATEST_JSON = path17.join(".kb", "briefs", "signoff", "latest.json");
+var SIGNOFF_LATEST_JSON = path19.join(".kb", "briefs", "signoff", "latest.json");
 function readSettled(session) {
   try {
     return stringList(readMarker(session, "firm-settled.json"));
@@ -12902,76 +13162,10 @@ function parseHookInput(input) {
   return parsed;
 }
 
-// ../agent-core/dist/kb-schema.js
-import fs14 from "node:fs";
-import path18 from "node:path";
-var SUPPORTED_KB_SCHEMA_VERSION = 23;
-var SUPPORTED_KB_MANIFEST_VERSION = 1;
-var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
-function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VERSION) {
-  const used = schemaVersion === null ? "a newer Kibi manifest format" : `Kibi schema ${schemaVersion}`;
-  return `This knowledge base uses ${used}, but this Kibi supports schema ${supported} at most. ${UPGRADE_ADVICE}`;
-}
-function readManifest(workspaceRoot) {
-  let parsed;
-  try {
-    parsed = JSON.parse(fs14.readFileSync(path18.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
-  } catch {
-    return null;
-  }
-  return parsed !== null && typeof parsed === "object" ? parsed : null;
-}
-function newerKbSchemaRefusal(workspaceRoot, supported = SUPPORTED_KB_SCHEMA_VERSION) {
-  const manifest = readManifest(workspaceRoot);
-  if (manifest === null)
-    return null;
-  const { schemaVersion, manifestVersion } = manifest;
-  if (Number.isInteger(schemaVersion) && schemaVersion > supported) {
-    return {
-      schemaVersion,
-      supported,
-      message: newerKbSchemaMessage(schemaVersion, supported)
-    };
-  }
-  if (Number.isInteger(manifestVersion) && manifestVersion > SUPPORTED_KB_MANIFEST_VERSION) {
-    return {
-      schemaVersion: null,
-      supported,
-      message: newerKbSchemaMessage(null, supported)
-    };
-  }
-  return null;
-}
-var NOTICE_MARKER = "kb-schema-newer.noted";
-function markNoticed(stateDir) {
-  try {
-    fs14.mkdirSync(stateDir, { recursive: true });
-    fs14.writeFileSync(path18.join(stateDir, NOTICE_MARKER), "");
-  } catch {}
-}
-function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_KB_SCHEMA_VERSION) {
-  const refusal = newerKbSchemaRefusal(workspaceRoot, supported);
-  if (refusal === null)
-    return { refused: false };
-  if (event === "session-start") {
-    if (stateDir !== undefined)
-      markNoticed(stateDir);
-    return { refused: true, notice: refusal.message };
-  }
-  if (event === "prompt" && stateDir !== undefined) {
-    if (fs14.existsSync(path18.join(stateDir, NOTICE_MARKER))) {
-      return { refused: true, notice: null };
-    }
-    markNoticed(stateDir);
-    return { refused: true, notice: refusal.message };
-  }
-  return { refused: true, notice: null };
-}
-
 // ../agent-core/dist/read-context.js
 import { createHash as createHash6 } from "node:crypto";
-import fs15 from "node:fs";
-import path19 from "node:path";
+import fs16 from "node:fs";
+import path20 from "node:path";
 
 // ../agent-core/dist/config-settings.js
 var MIN_SETTING_KEY = 6;
@@ -13180,7 +13374,7 @@ function firstSentence(summary) {
 }
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash6("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
-  return path19.join(stateDir, "read-rows", `${key}.jsonl`);
+  return path20.join(stateDir, "read-rows", `${key}.jsonl`);
 }
 function readLedger(stateDir, sessionKey) {
   const total = { rows: 0, chars: 0 };
@@ -13188,7 +13382,7 @@ function readLedger(stateDir, sessionKey) {
     return total;
   let text;
   try {
-    text = fs15.readFileSync(ledgerFile(stateDir, sessionKey), "utf8");
+    text = fs16.readFileSync(ledgerFile(stateDir, sessionKey), "utf8");
   } catch {
     return total;
   }
@@ -13207,8 +13401,8 @@ function appendLedger(stateDir, sessionKey, entry) {
     return;
   const file = ledgerFile(stateDir, sessionKey);
   try {
-    fs15.mkdirSync(path19.dirname(file), { recursive: true });
-    fs15.appendFileSync(file, `${JSON.stringify(entry)}
+    fs16.mkdirSync(path20.dirname(file), { recursive: true });
+    fs16.appendFileSync(file, `${JSON.stringify(entry)}
 `);
   } catch {}
 }
@@ -13218,8 +13412,8 @@ function slotKey(sessionKey, ...parts) {
 function slotTaken(stateDir, key) {
   if (!stateDir)
     return false;
-  const marker = path19.join(stateDir, "shown-snippets", createHash6("sha256").update(key).digest("hex").slice(0, 32));
-  return fs15.existsSync(marker);
+  const marker = path20.join(stateDir, "shown-snippets", createHash6("sha256").update(key).digest("hex").slice(0, 32));
+  return fs16.existsSync(marker);
 }
 function calledMarker(summary) {
   if (summary.firmness === "firm")
@@ -13238,11 +13432,11 @@ function withoutAssumptions(summary) {
 function rowHead(candidate, summary, withPath, maxTitle) {
   if (candidate.downstream) {
     const title = displayTitle(summary);
-    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — used by ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path19.basename(candidate.relativePath)})`;
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — used by ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path20.basename(candidate.relativePath)})`;
   }
   if (candidate.via) {
     const title = displayTitle(summary);
-    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path19.basename(candidate.relativePath)})`;
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path20.basename(candidate.relativePath)})`;
   }
   const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
   return `- ${describeEntity(withoutAssumptions(summary), undefined, maxTitle, true)} — ${where}`;
@@ -13578,8 +13772,8 @@ function linkedFilesUnder(files, relativeDirectory) {
   return Object.keys(files).filter((file) => file.startsWith(prefix) && implementedRequirementIds(files[file] ?? []).length > 0).sort().slice(0, MAX_SEARCH_FILES);
 }
 function relativeTo(root, absolute) {
-  const relative = path19.relative(root, absolute).split(path19.sep).join("/");
-  if (relative.startsWith("..") || path19.isAbsolute(relative))
+  const relative = path20.relative(root, absolute).split(path20.sep).join("/");
+  if (relative.startsWith("..") || path20.isAbsolute(relative))
     return;
   return relative;
 }
@@ -13598,7 +13792,7 @@ function calledIndex(files, workspaceRoot) {
         add(symbol.title, file, symbol.implements, "call");
       if (!config)
         continue;
-      content ??= viewText(path19.join(workspaceRoot, file)) ?? "";
+      content ??= viewText(path20.join(workspaceRoot, file)) ?? "";
       const lines = content.split(`
 `);
       const first = Number(symbol.line);
@@ -13664,11 +13858,11 @@ function resolveReadViews(reads, input) {
         const linked = implementedRequirementIds(symbols).length > 0;
         if (!linked && index.size === 0)
           continue;
-        const matches = matchingLines(path19.join(input.workspaceRoot, file), read.grep, deadlineMs);
+        const matches = matchingLines(path20.join(input.workspaceRoot, file), read.grep, deadlineMs);
         if (matches.length === 0)
           continue;
         const hit = new Set(matches);
-        const called = calledSymbols(index, file, symbols, viewText(path19.join(input.workspaceRoot, file)), (line) => hit.has(line));
+        const called = calledSymbols(index, file, symbols, viewText(path20.join(input.workspaceRoot, file)), (line) => hit.has(line));
         if (!linked && called.length === 0)
           continue;
         views.set(file, {
@@ -13689,7 +13883,7 @@ function resolveReadViews(reads, input) {
     if (views.has(relative))
       continue;
     const focus = read.focus;
-    const called = calledSymbols(index, relative, symbols, viewText(path19.join(input.workspaceRoot, relative)), (line) => focus === undefined || focus.some((range) => range.start <= line && line <= range.end));
+    const called = calledSymbols(index, relative, symbols, viewText(path20.join(input.workspaceRoot, relative)), (line) => focus === undefined || focus.some((range) => range.start <= line && line <= range.end));
     if (!linked && called.length === 0)
       continue;
     views.set(relative, {
@@ -13755,10 +13949,10 @@ function downstreamForReads(reads, input) {
 function searchToolRead(search) {
   if (typeof search.pattern !== "string" || search.pattern.length === 0)
     return;
-  const absolute = typeof search.path === "string" && search.path.trim().length > 0 ? path19.resolve(search.cwd, search.path) : search.cwd;
+  const absolute = typeof search.path === "string" && search.path.trim().length > 0 ? path20.resolve(search.cwd, search.path) : search.cwd;
   let directory;
   try {
-    directory = fs15.statSync(absolute).isDirectory();
+    directory = fs16.statSync(absolute).isDirectory();
   } catch {
     return;
   }
@@ -13777,21 +13971,21 @@ function searchToolRead(search) {
 
 // ../agent-core/dist/route-trace.js
 import { appendFileSync, readFileSync as readFileSync4, readdirSync as readdirSync2 } from "node:fs";
-import path20 from "node:path";
+import path21 from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 var CURRENT_TEST_FILE = "current-test";
 function recordRoute(route, name, env = process.env, pid = process.pid) {
   const raw = env[ROUTE_TRACE_ENV];
   if (raw === undefined || raw.trim() === "")
     return;
-  const directory = path20.resolve(raw);
+  const directory = path21.resolve(raw);
   try {
     let test = "";
     try {
-      test = readFileSync4(path20.join(directory, CURRENT_TEST_FILE), "utf8");
+      test = readFileSync4(path21.join(directory, CURRENT_TEST_FILE), "utf8");
     } catch {}
     const entry = test === "" ? { route, name, pid } : { route, name, pid, test };
-    appendFileSync(path20.join(directory, `${pid}.jsonl`), `${JSON.stringify(entry)}
+    appendFileSync(path21.join(directory, `${pid}.jsonl`), `${JSON.stringify(entry)}
 `);
   } catch {}
 }
@@ -13801,22 +13995,22 @@ function isEditTool(toolName) {
   return EDIT_TOOLS.has(String(toolName ?? "").replace(/^file_system\./, ""));
 }
 function privateFallbackBase() {
-  const candidate = path21.join(os.tmpdir(), `kibi-vibe-${process.getuid?.() ?? "user"}`);
+  const candidate = path22.join(os.tmpdir(), `kibi-vibe-${process.getuid?.() ?? "user"}`);
   try {
-    fs16.mkdirSync(candidate, { recursive: true, mode: 448 });
-    const stat = fs16.lstatSync(candidate);
+    fs17.mkdirSync(candidate, { recursive: true, mode: 448 });
+    const stat = fs17.lstatSync(candidate);
     if (stat.isDirectory() && (typeof process.getuid !== "function" || stat.uid === process.getuid())) {
       return candidate;
     }
   } catch {}
-  return fs16.mkdtempSync(path21.join(os.tmpdir(), "kibi-vibe-priv-"));
+  return fs17.mkdtempSync(path22.join(os.tmpdir(), "kibi-vibe-priv-"));
 }
 function sessionStateDir(workspaceRoot, sessionId, env = process.env) {
   const base = env.KIBI_VIBE_STATE_DIR?.trim() || env.PLUGIN_DATA?.trim() || privateFallbackBase();
-  const workspaceKey = createHash7("sha256").update(path21.resolve(workspaceRoot)).digest("hex").slice(0, 32);
+  const workspaceKey = createHash7("sha256").update(path22.resolve(workspaceRoot)).digest("hex").slice(0, 32);
   const trimmed = sessionId?.trim();
   const sessionKey = trimmed ? createHash7("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
-  return path21.join(base, workspaceKey, "sessions", sessionKey);
+  return path22.join(base, workspaceKey, "sessions", sessionKey);
 }
 function session(workspaceRoot, input, env) {
   return {
@@ -13869,25 +14063,25 @@ function searchReplaceEdits(toolInput) {
 }
 function findRequirementFileById(workspaceRoot, id) {
   const direct = `.kb/requirements/${id}.md`;
-  if (fs16.existsSync(path21.join(workspaceRoot, direct)))
+  if (fs17.existsSync(path22.join(workspaceRoot, direct)))
     return direct;
-  const reqDir = path21.join(workspaceRoot, ".kb", "requirements");
+  const reqDir = path22.join(workspaceRoot, ".kb", "requirements");
   const stack = [reqDir];
   while (stack.length > 0) {
     const dir = stack.pop();
     let entries;
     try {
-      entries = fs16.readdirSync(dir, { withFileTypes: true });
+      entries = fs17.readdirSync(dir, { withFileTypes: true });
     } catch {
       continue;
     }
     for (const entry of entries) {
-      const full = path21.join(dir, entry.name);
+      const full = path22.join(dir, entry.name);
       if (entry.isDirectory())
         stack.push(full);
       else if (entry.isFile() && entry.name.endsWith(".md")) {
         try {
-          const text = fs16.readFileSync(full, "utf8");
+          const text = fs17.readFileSync(full, "utf8");
           if (new RegExp(`^id:\\s*["']?${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']?\\s*$`, "m").test(text)) {
             const rel = workspaceRelative(workspaceRoot, full);
             if (rel)
@@ -13953,8 +14147,8 @@ function guardedRequirementIdsOfKbOp(kbOp, fields) {
   return typeof fields.id === "string" && fields.id.trim() !== "" ? [fields.id.trim()] : [];
 }
 function committedKibiLevel(workspaceRoot) {
-  const pkgPath = path21.join(workspaceRoot, "package.json");
-  if (fs16.existsSync(pkgPath)) {
+  const pkgPath = path22.join(workspaceRoot, "package.json");
+  if (fs17.existsSync(pkgPath)) {
     const before = committedContent(workspaceRoot, "package.json");
     if (before !== undefined) {
       try {
@@ -14021,7 +14215,7 @@ function postEditNote(workspaceRoot, payload, env = process.env) {
     return;
   const base = input.cwd ?? workspaceRoot;
   const bashCommand = isBash ? shellToolCommand("Bash", input.toolInput) : undefined;
-  const rawPaths = kbWrite ? [] : isBash ? bashCommand !== undefined ? commandEditPaths(bashCommand, base) : [] : extractEditedPaths(input.toolInput).map((raw) => path21.resolve(base, raw));
+  const rawPaths = kbWrite ? [] : isBash ? bashCommand !== undefined ? commandEditPaths(bashCommand, base) : [] : extractEditedPaths(input.toolInput).map((raw) => path22.resolve(base, raw));
   const edited = rawPaths.map((absolute) => ({
     absolute,
     relative: workspaceRelative(workspaceRoot, absolute)
@@ -14071,7 +14265,7 @@ function readFirmAsked(stateDir) {
   if (stateDir === undefined)
     return {};
   try {
-    const value = JSON.parse(fs16.readFileSync(path21.join(stateDir, FIRM_ASKED_FILE), "utf8"));
+    const value = JSON.parse(fs17.readFileSync(path22.join(stateDir, FIRM_ASKED_FILE), "utf8"));
     return typeof value === "object" && value !== null ? value : {};
   } catch {
     return {};
@@ -14081,8 +14275,8 @@ function writeFirmAsked(stateDir, asked) {
   if (stateDir === undefined)
     return;
   try {
-    fs16.mkdirSync(stateDir, { recursive: true, mode: 448 });
-    fs16.writeFileSync(path21.join(stateDir, FIRM_ASKED_FILE), JSON.stringify(asked), {
+    fs17.mkdirSync(stateDir, { recursive: true, mode: 448 });
+    fs17.writeFileSync(path22.join(stateDir, FIRM_ASKED_FILE), JSON.stringify(asked), {
       mode: 384
     });
   } catch {}
@@ -14110,7 +14304,7 @@ function firmEditBeforeReason(workspaceRoot, payload, env = process.env) {
   const summarize = createEntitySummarizer(workspaceRoot);
   const focusInput = searchReplaceEdits(input.toolInput);
   for (const raw of extractEditedPaths(input.toolInput)) {
-    const absolute = path21.resolve(base, raw);
+    const absolute = path22.resolve(base, raw);
     const relative = workspaceRelative(workspaceRoot, absolute);
     if (relative === undefined || relative.startsWith(".kb/"))
       continue;
@@ -14194,7 +14388,7 @@ function toolReads(toolName, toolInput, cwd) {
     ] : undefined;
     return [
       {
-        absolute: path21.resolve(cwd, fields.path),
+        absolute: path22.resolve(cwd, fields.path),
         directory: false,
         ...focus ? { focus } : {}
       }

@@ -8,7 +8,7 @@ operator: eq
 value_type: int
 claim_key: CLAIM-23CCB320B5D4838D
 claim_text: The Claude Code and Antigravity hooks must not ask the person, deny the call or stop it
-text_ref: REQ-claude-antigravity-guarded-change-warns-agent
+text_ref: REQ-claude-antigravity-guarded-change-warns-agent-v2
 tags:
   - levels
 value_int: 0

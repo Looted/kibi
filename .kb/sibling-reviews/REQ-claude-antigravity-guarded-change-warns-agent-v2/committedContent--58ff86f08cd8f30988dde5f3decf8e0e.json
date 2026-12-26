@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-antigravity-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/agent-core/src/level-guard.ts",
+  "symbol": "committedContent",
+  "verdict": "holds",
+  "testId": "TEST-vibe-guarded-change-warns",
+  "note": "Shared code every host runs: it warns that the change waits for the person, names the open assumption route, and asks or stops nothing.",
+  "statementHash": "sha256:9f03a652a7211b863f5f3445d8d20df700fbbf3f245ea5c0535f601a67d472dd",
+  "codeHash": "sha256:1eb1fdffe2100ba618f54d9c021da5ec4c0b867d2c49554dc0ed9bce92e7a48c",
+  "recordedAt": "2026-12-26T16:56:28.732Z"
+}

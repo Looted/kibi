@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "ASSUMPTIONS_DIR",
   "verdict": "not_applicable",
-  "note": "ASSUMPTIONS_DIR names the directory assumption records live in; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "note": "The directory constant is unchanged; only the module comment above it was extended.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:be8fe8fede9cd87f53e610b055ea10010d1f035a5ed6e490c6ea197466f94e1a",
-  "recordedAt": "2026-12-26T07:10:38.255Z"
+  "codeHash": "sha256:b2bc56127e44f3747d615f09e30e662cf5ec92b60485e4622b8dc9ea83315bb5",
+  "recordedAt": "2026-12-26T15:04:41.375Z"
 }

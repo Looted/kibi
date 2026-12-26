@@ -60,6 +60,12 @@ function readManifest(workspaceRoot: string): Record<string, unknown> | null {
     : null;
 }
 
+/** The schema the workspace's manifest records; 0 when it records none. */
+export function kbSchemaVersion(workspaceRoot: string): number {
+  const version = readManifest(workspaceRoot)?.schemaVersion;
+  return typeof version === "number" ? version : 0;
+}
+
 /**
  * The refusal for a workspace whose KB was written by a newer Kibi, or null
  * when there is no manifest, it cannot be read, or it is not newer.

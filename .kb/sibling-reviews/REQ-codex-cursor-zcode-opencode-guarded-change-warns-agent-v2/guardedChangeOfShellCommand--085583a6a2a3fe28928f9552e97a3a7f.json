@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/agent-core/src/level-guard.ts",
+  "symbol": "guardedChangeOfShellCommand",
+  "verdict": "holds",
+  "testId": "TEST-claude-antigravity-guarded-change-warns",
+  "note": "Shared code every host runs: it warns that the change waits for the person, names the open assumption route, and asks or stops nothing.",
+  "statementHash": "sha256:f43092ff5e2e569e536ae578c74b0144146df29d2db22b19000eb2e168cae293",
+  "codeHash": "sha256:6a1cc80a0957d80389b66fe988b46845e6febaf82aac46129b1b163f6da7c486",
+  "recordedAt": "2026-12-26T16:58:54.490Z"
+}

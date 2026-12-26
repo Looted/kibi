@@ -680,13 +680,6 @@ relationships:
     id: rel-bce072e1480d
   - type: specified_by
     from: REQ-kibi-staged-firm-edit-gate-v3
-    to: SCEN-staged-firm-edit-assumed
-    created_at: 2026-12-26T05:55:39.330Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-14fe0be9fca6
-  - type: specified_by
-    from: REQ-kibi-staged-firm-edit-gate-v3
     to: SCEN-NEG-staged-firm-edit-assumed
     created_at: 2026-12-26T05:55:39.343Z
     created_by: kibi/upsert
@@ -744,7 +737,7 @@ relationships:
   - type: specified_by
     from: REQ-kibi-staged-firm-edit-gate-v3
     to: SCEN-kibi-staged-firm-edit-gate
-    created_at: 2026-12-26T14:31:18.958Z
+    created_at: 2026-12-26T17:22:09.293Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c18132cb37c6

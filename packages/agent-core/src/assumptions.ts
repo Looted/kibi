@@ -23,6 +23,12 @@ import {
   type EvidenceLevel,
   currentEvidenceFloor,
 } from "./level-guard.js";
+import {
+  UNAPPROVED_RECOMMENDATION,
+  UNAPPROVED_REQUIREMENT_KIND,
+  unapprovedQuestion,
+  unapprovedRequirements,
+} from "./unapproved-requirements.js";
 
 /**
  * Assumptions: a choice the agent made for itself where only the person can
@@ -36,7 +42,9 @@ import {
  * One file per requirement, kind and symbol under `.kb/assumptions/`, and
  * one per Kibi level change under `.kb/assumptions/_level/`, which names no
  * requirement. A reader keeps records of kinds it does not know, so later
- * kinds show up in the same places.
+ * kinds show up in the same places. `openAssumptions` also lists, without a
+ * file, each unapproved requirement the branch's change touches (see
+ * `unapproved-requirements`).
  */
 
 /** Workspace-relative directory of the assumption records. */
@@ -410,14 +418,32 @@ function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
   return [...new Set([...record.rollback, ...added])];
 }
 
+/** The derived items, in the shape of a record. */
+export function derivedAssumptions(
+  workspaceRoot: string,
+  options: Readonly<{ commit?: string }> = {},
+): Assumption[] {
+  return unapprovedRequirements(workspaceRoot, options).map((item) => ({
+    version: ASSUMPTION_VERSION,
+    kind: UNAPPROVED_REQUIREMENT_KIND,
+    requirementId: item.requirementId,
+    statementHash: item.statementHash,
+    question: unapprovedQuestion(item),
+    recommendation: UNAPPROVED_RECOMMENDATION,
+    rollback: item.rollback,
+    recordedAt: item.since,
+  }));
+}
+
 /**
  * Every open assumption of the workspace, of every kind, with the commits
- * that carry its work in `rollback`. The one reading the pull request gate,
- * the git hooks, `kibi check`, the stop hooks and signoff all share.
+ * that carry its work in `rollback`: the recorded ones, then the derived
+ * ones. The one reading the pull request gate, the git hooks, `kibi check`,
+ * the stop hooks and signoff all share.
  */
 export function openAssumptions(workspaceRoot: string): Assumption[] {
   const approvals = readWorkspaceApprovals(workspaceRoot);
-  return readAssumptions(workspaceRoot)
+  const recorded = readAssumptions(workspaceRoot)
     .filter((record) => {
       const id = record.requirementId;
       const status =
@@ -436,6 +462,7 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
       ...record,
       rollback: carryingCommits(workspaceRoot, record),
     }));
+  return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 
 /**
@@ -513,7 +540,7 @@ export const ASSUME_AND_CARRY_ON =
 
 /** How the person answers an open assumption. */
 export const ASSUMPTION_ANSWER_STEPS =
-  'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; to reverse one, roll its work back.';
+  'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.';
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object"

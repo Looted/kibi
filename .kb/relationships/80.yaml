@@ -384,13 +384,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-902d67bb5a22
-  - type: implements
-    from: SYM-claude-applyEvent
-    to: REQ-firm-edit-warns-agent-commit-gate-blocks
-    created_at: 2026-12-18T16:31:54.713Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-33f97689590c
   - type: covered_by
     from: SYM-decision-approvals-approval-for
     to: TEST-decision-approval-commit-gate
@@ -447,3 +440,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb5149be0dd3
+  - type: covered_by
+    from: SYM-approval-clock-skew
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T14:52:32.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d9a4fd01043
+  - type: implements
+    from: SYM-claude-applyEvent
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    created_at: 2026-12-26T16:39:45.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72467dc0f9a5

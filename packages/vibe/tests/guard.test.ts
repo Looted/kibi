@@ -480,7 +480,7 @@ test("postEditNote tells the agent once that a level change is the person's deci
     const note = postEditNote(ws.root, change, ws.env);
     assert.ok(
       note?.startsWith(
-        "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+        "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change.",
       ),
     );
     assert.equal(postEditNote(ws.root, change, ws.env), undefined);

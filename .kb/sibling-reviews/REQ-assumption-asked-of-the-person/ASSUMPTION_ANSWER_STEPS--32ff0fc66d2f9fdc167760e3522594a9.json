@@ -5,8 +5,8 @@
   "symbol": "ASSUMPTION_ANSWER_STEPS",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "The text still gives a way to confirm and a way to reverse an assumption.",
+  "note": "The steps say how to confirm or reverse each item, now including an unapproved requirement.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:f80b7b85732a74a7f385857b72fb6b4716360e35b1a4056a36087d3505a0079b",
-  "recordedAt": "2026-12-26T07:10:38.255Z"
+  "codeHash": "sha256:07802e9687d8b1b0eb0b3d1e398c5434070323e3f56d5607e8c8bd4b6844b3a8",
+  "recordedAt": "2026-12-26T15:03:09.899Z"
 }

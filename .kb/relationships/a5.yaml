@@ -293,13 +293,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1448c830e28e
-  - type: assumes
-    from: SCEN-decision-approval-commit-gate
-    to: FACT-decision-approval-unapproved-change-allowed
-    created_at: 2026-12-18T18:32:33.386Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-daf72f0b8b41
   - type: covered_by
     from: SYM-decision-approvals-parse-decision-approvals-input
     to: TEST-decision-approval-commit-gate
@@ -314,3 +307,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cd00a0db1730
+  - type: assumes
+    from: SCEN-decision-approval-commit-gate
+    to: FACT-decision-approval-assumed-blocks
+    created_at: 2026-12-26T17:22:23.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4aec0cf04831

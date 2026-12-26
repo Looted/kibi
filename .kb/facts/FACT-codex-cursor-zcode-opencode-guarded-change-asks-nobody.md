@@ -8,7 +8,7 @@ operator: eq
 value_type: int
 claim_key: CLAIM-DEE248B78447C046
 claim_text: The Codex, Cursor, ZCode and OpenCode hooks must not ask the person, deny the call or stop it
-text_ref: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+text_ref: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2
 tags:
   - levels
 value_int: 0

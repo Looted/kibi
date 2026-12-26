@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-first-write-record",
+  "sourceFile": "packages/claude/src/session-state.ts",
+  "symbol": "emptySessionState",
+  "verdict": "not_applicable",
+  "note": "It concerns warning about firm code edits, not capture reminders, rule prompts or recording.",
+  "statementHash": "sha256:e93307691a92b50b6f233df08de92f5e658a079d64c08e58b4b642b3d7b42fb2",
+  "codeHash": "sha256:0d22a0804277d158fa580f5f87517a9fed68f60e1398ffee6e41d75845a52379",
+  "recordedAt": "2026-12-26T17:01:17.649Z"
+}

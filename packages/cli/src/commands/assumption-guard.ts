@@ -3,9 +3,11 @@ import {
   ASSUMPTION_ANSWER_STEPS,
   type Assumption,
   assumptionWaiting,
+  derivedAssumptions,
   describeAssumption,
   openAssumptions,
 } from "@getkibi/agent-core/assumptions";
+import { defaultBranches, gitText } from "@getkibi/agent-core/default-branch";
 import { treeAssumptions } from "../public/impact/firm-edit-gate.js";
 
 /**
@@ -19,33 +21,7 @@ export type AssumptionGuardHook = (typeof ASSUMPTION_GUARD_HOOKS)[number];
 
 const NO_COMMIT = /^0+$/;
 
-function gitText(root: string, args: readonly string[]): string | undefined {
-  try {
-    return execFileSync("git", [...args], {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The remote's default branch as this clone records it, or `main` and
- * `master` where it records none.
- */
-export function defaultBranches(root: string, remote = "origin"): string[] {
-  const head = gitText(root, [
-    "symbolic-ref",
-    "--short",
-    "-q",
-    `refs/remotes/${remote}/HEAD`,
-  ]);
-  return head === undefined || head === ""
-    ? ["main", "master"]
-    : [head.slice(remote.length + 1)];
-}
+export { defaultBranches };
 
 /** The assumptions the commit being pushed carries that nothing has answered. */
 function assumptionsInCommit(root: string, commit: string): Assumption[] {
@@ -116,6 +92,7 @@ export function assumptionGuardRefusal(
     const found = toDefault.flatMap((push) => [
       ...(push.commit === head ? openAssumptions(root) : []),
       ...assumptionsInCommit(root, push.commit),
+      ...derivedAssumptions(root, { commit: push.commit }),
     ]);
     // The work tree's reading comes first: it names the commits to roll back.
     const byRecord = new Map<string, Assumption>();

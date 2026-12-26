@@ -493,7 +493,7 @@ describe("OpenCode Kibi level and required evidence guard", () => {
     expect(() => decisions.beforeTool("write", "s1", args)).not.toThrow();
     const notice = decisions.afterTool("write", "s1", args);
     expect(notice).toContain(
-      "changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+      "changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change.",
     );
     // The same change again in the session is not repeated.
     expect(() => decisions.beforeTool("write", "s1", args)).not.toThrow();

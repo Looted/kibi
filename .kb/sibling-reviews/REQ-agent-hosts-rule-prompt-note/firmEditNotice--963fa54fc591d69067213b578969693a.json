@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-rule-prompt-note",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmEditNotice",
+  "verdict": "not_applicable",
+  "note": "It concerns warning about firm code edits, not capture reminders, rule prompts or recording.",
+  "statementHash": "sha256:f4a54562f28d3d138650c0a14e8bb55aa30c6837841de23f964c9e48104e61a7",
+  "codeHash": "sha256:50f4ec8dd54217b621d16eb55de06b8794a023b51f1249cc354f4393186b34d4",
+  "recordedAt": "2026-12-26T16:49:19.242Z"
+}

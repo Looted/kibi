@@ -699,10 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e853ae7f6824
-  - type: implements
-    from: SYM-agent-core-read-requirement-statement
-    to: REQ-firm-edit-warns-agent-commit-gate-blocks
-    created_at: 2026-12-18T16:31:54.713Z
+  - type: covered_by
+    from: SYM-unapproved-type
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T14:52:56.892Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-816fbef98d20
+    id: rel-3a4ba6cb3ff2
+  - type: implements
+    from: SYM-agent-core-read-requirement-statement
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    created_at: 2026-12-26T16:39:41.578Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c32f2718a46a

@@ -790,13 +790,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b5aa22d84d43
-  - type: implements
-    from: SYM-assumption-supersede-kind
-    to: REQ-assumption-person-only-decisions
-    created_at: 2026-12-26T06:46:43.180Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fedee6989c45
   - type: covered_by
     from: SYM-assumption-supersede-kind
     to: TEST-assumption-waits-before-merge

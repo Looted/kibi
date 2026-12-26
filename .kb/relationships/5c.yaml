@@ -692,13 +692,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b9c2257c399
-  - type: implements
-    from: SYM-signoff-unapproved-type
-    to: REQ-kibi-unapproved-implemented-commit-warns
-    created_at: 2026-12-26T06:47:24.697Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7074eaf87702
   - type: covered_by
     from: SYM-signoff-unapproved-type
     to: TEST-kibi-approval-evidence-floor

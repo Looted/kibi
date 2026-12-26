@@ -9,7 +9,7 @@ value_type: bool
 value_bool: true
 claim_key: CLAIM-2772F0D991A0644C
 claim_text: Before an edit tool call or an in-place shell write changes a symbol that implements a current firm requirement, the kibi-claude PreToolUse hook must warn the agent, naming the symbol
-text_ref: REQ-firm-edit-warns-agent-commit-gate-blocks
+text_ref: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
 tags:
   - strict-modeling
   - lane:strict

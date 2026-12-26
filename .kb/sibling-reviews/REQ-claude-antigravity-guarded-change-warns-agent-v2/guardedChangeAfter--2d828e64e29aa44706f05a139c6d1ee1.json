@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-antigravity-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "guardedChangeAfter",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:9f03a652a7211b863f5f3445d8d20df700fbbf3f245ea5c0535f601a67d472dd",
+  "codeHash": "sha256:7ec9e895be145ddccc3b15f869081b4382fe1f01ccbf3b3ffed53b4bc3976d3f",
+  "recordedAt": "2026-12-26T16:53:54.031Z"
+}

@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "openAssumptions",
   "verdict": "keeps",
-  "note": "The shared reading of open assumptions still covers the contradiction and older-code cases as before, and adds the other kinds.",
+  "note": "Recorded assumptions are read and listed exactly as before; unapproved requirements are only appended after them.",
   "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:b1af739d2ccd8313e8a31b3d3d9dc836f9fbd651df989f4f93aee3a915a2d104",
-  "startLine": 413,
-  "endLine": 439,
-  "recordedAt": "2026-12-26T06:58:54.856Z"
+  "codeHash": "sha256:2e40bdce1f8bb3e952370880fd1afbc046d09fe05fb9629e97abc5deadf5d919",
+  "startLine": 438,
+  "endLine": 466,
+  "recordedAt": "2026-12-26T14:59:58.500Z"
 }

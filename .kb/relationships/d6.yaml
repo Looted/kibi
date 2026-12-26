@@ -801,13 +801,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c792ca715d59
-  - type: implements
-    from: SYM-assumption-rule-change-kind
-    to: REQ-assumption-person-only-decisions
-    created_at: 2026-12-26T06:46:33.757Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ea1e4e89b169
   - type: covered_by
     from: SYM-assumption-rule-change-kind
     to: TEST-assumption-waits-before-merge

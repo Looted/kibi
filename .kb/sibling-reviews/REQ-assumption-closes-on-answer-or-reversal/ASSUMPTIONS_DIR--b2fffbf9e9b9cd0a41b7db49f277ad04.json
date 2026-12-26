@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "ASSUMPTIONS_DIR",
   "verdict": "not_applicable",
-  "note": "ASSUMPTIONS_DIR names the directory assumption records live in; it does not decide when an assumption closes.",
+  "note": "The directory constant is unchanged; only the module comment above it was extended.",
   "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
-  "codeHash": "sha256:be8fe8fede9cd87f53e610b055ea10010d1f035a5ed6e490c6ea197466f94e1a",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "codeHash": "sha256:b2bc56127e44f3747d615f09e30e662cf5ec92b60485e4622b8dc9ea83315bb5",
+  "recordedAt": "2026-12-26T15:06:15.427Z"
 }

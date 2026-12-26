@@ -444,7 +444,8 @@ export function guardedChangeAfter(
 /**
  * post_tool after an edit, bash write, or kb_upsert/kb_record: the notice that
  * a change of the Kibi level or a lowered required_evidence is the person's
- * decision, held by the commit gate until they approve it (once per change
+ * decision, held by the commit gate until they approve it or an open
+ * assumption records it (once per change
  * per session), the firm-requirement notice
  * (once per requirement per session), then the rule-capture template on the
  * first source edit of a session whose prompt stated a rule.

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-commit-warns",
+  "sourceFile": "packages/cli/src/signoff/model.ts",
+  "symbol": "SignoffUnapproved",
+  "verdict": "keeps",
+  "note": "The row type is unchanged; signoff still lists an unapproved implemented requirement as open.",
+  "statementHash": "sha256:68e0e217f13a9b78d4dc301c411fdc61320e494854ba51c76841fafaeb324b66",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-26T17:50:49.707Z"
+}

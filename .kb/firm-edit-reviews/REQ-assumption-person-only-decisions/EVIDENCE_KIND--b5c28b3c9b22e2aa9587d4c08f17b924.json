@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-person-only-decisions",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "EVIDENCE_KIND",
+  "verdict": "keeps",
+  "note": "The code is unchanged; an assumption about a person-only decision is still recorded and waits the same way.",
+  "statementHash": "sha256:a1fe51d78b31a52c1a771e8ff16d4c196c0a73cc16ebca9a2151d95ef6b6710d",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-26T17:50:49.707Z"
+}

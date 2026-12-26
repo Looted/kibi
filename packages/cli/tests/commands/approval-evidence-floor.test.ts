@@ -451,4 +451,42 @@ describe("approved requirements and implemented unapproved requirements", () => 
     },
     TIMEOUT_MS,
   );
+
+  test(
+    "a branch's unapproved requirement is an open assumption until a person approves it",
+    () => {
+      write(
+        root,
+        "src/canvas.ts",
+        "export function openCanvas() { return 1; }\n",
+      );
+      git(root, "add", "-A");
+      git(root, "commit", "-m", "base", "--no-verify");
+      git(root, "checkout", "-q", "-b", "work");
+      const record = (origin: string) =>
+        write(
+          root,
+          ".kb/requirements/REQ-unapproved-old.md",
+          requirement("REQ-unapproved-old", { origin }),
+        );
+      record(`  kind: agent\n  recorded_at: '${OLD}'\n`);
+      write(
+        root,
+        ".kb/symbols.yaml",
+        "symbols:\n  - id: SYM-open-canvas\n    title: openCanvas\n    sourceFile: src/canvas.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-unapproved-old\n",
+      );
+      git(root, "add", "-A");
+      git(root, "commit", "-m", "record", "--no-verify");
+      expect(runKibi(["sync"], root).status).toBe(0);
+
+      expect(
+        findings(root, "open-assumption").map(({ entityId }) => entityId),
+      ).toEqual(["REQ-unapproved-old"]);
+
+      record(`  kind: agent\n  approved_by: Owner\n  recorded_at: '${OLD}'\n`);
+      expect(runKibi(["sync"], root).status).toBe(0);
+      expect(findings(root, "open-assumption")).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
 });

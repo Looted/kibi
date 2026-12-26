@@ -30,6 +30,7 @@ import {
   evidenceFloor,
 } from "@getkibi/agent-core/level-guard";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
+import { UNAPPROVED_REQUIREMENT_KIND } from "@getkibi/agent-core/unapproved-requirements";
 import { InputError } from "../cli-errors.js";
 import { effectiveFirmness } from "../decision-firmness.js";
 import {
@@ -83,7 +84,7 @@ export type SignoffCollectDeps = Readonly<{
   now?: () => Date;
 }>;
 
-export function gitRunner(workspaceRoot: string) {
+function gitRunner(workspaceRoot: string) {
   return (args: readonly string[]): string =>
     execFileSync("git", [...args], {
       cwd: workspaceRoot,
@@ -507,8 +508,7 @@ export function collectChangeDecisions(
   workspaceRoot: string,
 ): SignoffDecision[] {
   const git = gitRunner(workspaceRoot);
-  const uncommitted = collectDecisions(workspaceRoot, "working", { git });
-  if (uncommitted.length > 0 || !headExists(git)) return uncommitted;
+  // The base is HEAD while anything is uncommitted.
   return collectDecisions(workspaceRoot, "working", {
     git,
     base: resolveWorkingBase(git),
@@ -573,6 +573,8 @@ function assumptionConfirmation(record: Assumption): string {
     return "say so: your words are recorded with kibi signoff --approve";
   if (record.kind === RULE_CHANGE_KIND || record.kind === SUPERSEDE_KIND)
     return `say so: a requirement that supersedes ${record.requirementId} with your words`;
+  if (record.kind === UNAPPROVED_REQUIREMENT_KIND)
+    return `say so: your approval is recorded in the origin of ${record.requirementId}`;
   return `say so: a "holds" verdict with your words, or a requirement that supersedes ${record.requirementId}`;
 }
 
@@ -588,7 +590,6 @@ function unapprovedRows(
   const schema = readKbManifest(workspaceRoot)?.schemaVersion;
   if (schema === undefined || schema < APPROVAL_FLOOR_SCHEMA_VERSION) return {};
   const waiting = planUnapprovedAgentMusts(workspaceRoot, now.toISOString());
-  if (waiting.length === 0) return {};
   const symbols = Object.values(loadKnowledgeIndex(workspaceRoot).files).flat();
   const read = workspaceRequirements(workspaceRoot);
   const rows = waiting.flatMap(({ id }) => {
@@ -966,9 +967,8 @@ export function conflictRef(
   const origin = codeOriginOf(
     workspaceRoot,
     code.sourceFile,
-    code.line === undefined || code.endLine === undefined
-      ? []
-      : [{ line: code.line, endLine: code.endLine }],
+    // Without both line numbers Git's reader takes the whole file.
+    [code as Parameters<typeof codeOriginOf>[2][number]],
     ref.statement,
   );
   return origin === undefined

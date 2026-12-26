@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-firm-edit-ask",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmRequirementsTouched",
+  "verdict": "holds",
+  "testId": "TEST-codex-kibi-plugin-v1",
+  "note": "It still returns each firm requirement once per session, which is what the host hooks tell the agent about.",
+  "statementHash": "sha256:4947f8abb6fa6966da735876d1aa24261aa7cabc0cdf020df9364509b2c7fa0a",
+  "codeHash": "sha256:14495b7fe5df3b9c4da14dae671d43bb7b09589d51e456f90da85f11c0bb4eb9",
+  "recordedAt": "2026-12-26T16:49:19.242Z"
+}

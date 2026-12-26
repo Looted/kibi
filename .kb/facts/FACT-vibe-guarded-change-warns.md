@@ -8,7 +8,7 @@ operator: eq
 value_type: int
 claim_key: CLAIM-23F3199C60B207BA
 claim_text: After an edit or Kibi write that changes the Kibi level or lowers a requirement's required_evidence, the Vibe hook must warn the agent
-text_ref: REQ-vibe-guarded-change-warns-agent
+text_ref: REQ-vibe-guarded-change-warns-agent-v2
 tags:
   - levels
 value_int: 0
