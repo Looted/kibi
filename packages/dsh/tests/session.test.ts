@@ -109,7 +109,7 @@ describe("KibiSession", () => {
   test("opens with the shared brief and names a newer knowledge base instead", () => {
     const root = createKibiWorkspace();
     expect(open(root).brief()).toContain(
-      "Kibi records this repository's requirements",
+      "Kibi records requirements, decisions and their reasons.",
     );
     expect(open(root).brief()).toContain("mcp__kibi__kb_*");
 

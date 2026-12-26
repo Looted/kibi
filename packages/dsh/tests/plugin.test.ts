@@ -25,7 +25,7 @@ describe("dsh plugin", () => {
       "skill-filesystem",
       "mcp-client",
     ]);
-    expect(sections[0]?.text).toContain("Kibi records this repository");
+    expect(sections[0]?.text).toContain("Kibi records requirements, decisions");
     expect(mounted[1]?.config.customSkillDirs).toEqual([plugin.SKILLS_DIR]);
     expect(
       fs.existsSync(path.join(plugin.SKILLS_DIR, "kibi-usage", "SKILL.md")),
