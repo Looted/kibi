@@ -3,10 +3,9 @@
   "requirementId": "REQ-staged-gate-reports-inherited-symbol-gaps",
   "sourceFile": "packages/cli/src/traceability/symbol-extract.ts",
   "symbol": "declarationLines",
-  "verdict": "holds",
-  "testId": "TEST-staged-gate-inherited-symbol-gaps",
-  "note": "Declarations whose parts were not touched still count as inherited gaps and are only reported.",
+  "verdict": "not_applicable",
+  "note": "declarationLines changes only the lines held by a two-part declaration, which only C-family analysis produces. The inherited-gap report is built for TypeScript and JavaScript files alone, so this change does not alter it; C, C++ and C# files get no such report, before or after.",
   "statementHash": "sha256:5371ab476b7103d02779b0fe92dfd878b9ca7f78ad6779c569d53be58d205a75",
   "codeHash": "sha256:28ded502efa8133c87a44d1ac590f951f15ae5a111f97e8156c4ac07d2bb9e03",
-  "recordedAt": "2026-12-26T09:04:21.515Z"
+  "recordedAt": "2026-12-26T22:03:11.017Z"
 }
