@@ -40,7 +40,7 @@ semantic_inventory:
       start: 219
       end: 362
     subjects:
-      - kibi_claude_adapter
+      - kibi.claude_adapter
 logic_claims:
   - CLAIM-94B3A133D10BFB98
   - CLAIM-33E4D5BB01AD55FF
