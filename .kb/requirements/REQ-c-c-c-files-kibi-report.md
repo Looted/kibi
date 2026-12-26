@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-31CA578D04BE38C9
 id: REQ-c-c-c-files-kibi-report
 type: req
+required_evidence: tested
 ---
 In C, C++ and C# files, Kibi must report unions, type aliases, typedef names, concepts, conversion functions, out-of-line and specialized types and functions, and C# enums, operators, conversions, indexers, delegates and events, and must keep the locator of a declaration it already reported.
 
