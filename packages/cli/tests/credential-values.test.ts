@@ -2204,3 +2204,27 @@ describe("the copies of a value in a retry", () => {
     expect(retried(head + tail).surplus).toBe("use <redacted> now");
   });
 });
+
+describe("a value with text glued to it", () => {
+  // Made of halves, so the file itself holds no secret.
+  const retried = (value: string) =>
+    redactCredentialValues(
+      {
+        link: `https://admin:${value}…@h.local/`,
+        surplus: `use ${value} now`,
+      },
+      "<redacted>",
+      "values",
+    ) as { surplus: string };
+
+  test("is looked for without it when what is left has letters and digits", () => {
+    expect(retried(["Deploy", "Key42x"].join("")).surplus).toBe(
+      "use <redacted> now",
+    );
+  });
+
+  test("leaves the word in front of it when that has no digit", () => {
+    const word = ["Deploy", "Keyword"].join("");
+    expect(retried(word).surplus).toBe(`use ${word} now`);
+  });
+});
