@@ -1,5 +1,5 @@
 ---
-title: 'Property: source_file_query(kibi.mcp.public_surface.query) = accepted_and_returns_source_linked_entities'
+title: 'Property: source_file_query(mcp.public_surface.query) = accepted_and_returns_source_linked_entities'
 status: active
 tags:
   - lane:strict

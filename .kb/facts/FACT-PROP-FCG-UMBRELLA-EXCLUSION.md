@@ -1,5 +1,5 @@
 ---
-title: 'Property: package_umbrella_evidence(kibi.opencode.kibi_plugin.e2e_reminder) = insufficient_for_exact_file_or_symbol_evidence'
+title: 'Property: package_umbrella_evidence(opencode.kibi_plugin.e2e_reminder) = insufficient_for_exact_file_or_symbol_evidence'
 status: archived
 tags:
   - lane:strict

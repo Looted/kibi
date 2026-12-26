@@ -1,5 +1,5 @@
 ---
-title: 'Property: heuristic_cue_policy(kibi.opencode.kibi_plugin.e2e_reminder) = advisory_soft_worded_clearly_labeled'
+title: 'Property: heuristic_cue_policy(opencode.kibi_plugin.e2e_reminder) = advisory_soft_worded_clearly_labeled'
 status: archived
 tags:
   - lane:strict

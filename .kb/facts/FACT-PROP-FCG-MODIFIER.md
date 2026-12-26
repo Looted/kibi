@@ -1,5 +1,5 @@
 ---
-title: 'Property: lifecycle_modifier_pattern(kibi.opencode.kibi_plugin) = risk_modifiers_not_standalone_risk_class'
+title: 'Property: lifecycle_modifier_pattern(opencode.kibi_plugin) = risk_modifiers_not_standalone_risk_class'
 status: archived
 tags:
   - lane:strict

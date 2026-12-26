@@ -1,5 +1,5 @@
 ---
-title: 'Property: file_access_policy(kibi.opencode.kibi_plugin) = monitor_only_no_interception_or_content_modification'
+title: 'Property: file_access_policy(opencode.kibi_plugin) = monitor_only_no_interception_or_content_modification'
 status: archived
 tags:
   - lane:strict

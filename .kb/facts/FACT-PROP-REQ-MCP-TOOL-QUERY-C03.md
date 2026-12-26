@@ -1,5 +1,5 @@
 ---
-title: kibi.mcp.kb_query clause 3
+title: mcp.kb_query clause 3
 status: active
 tags:
   - strict-lane

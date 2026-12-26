@@ -1,5 +1,5 @@
 ---
-title: 'Property: guidance_source_policy(kibi.opencode.kibi_plugin) = file_lifecycle_events_plus_e2e_evidence'
+title: 'Property: guidance_source_policy(opencode.kibi_plugin) = file_lifecycle_events_plus_e2e_evidence'
 status: archived
 tags:
   - lane:strict

@@ -24,4 +24,4 @@ type: fact
 ---
 Predicate suggestions must route UI pattern prose to the UI predicates instead of coding standard rules.
 
-Recorded as a strict boolean semantic fact about `kibi.predicate_catalog.ui_patterns` so REQ-ui-pattern-vocabulary can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `predicate_catalog.ui_patterns` so REQ-ui-pattern-vocabulary can be checked for contradictions.

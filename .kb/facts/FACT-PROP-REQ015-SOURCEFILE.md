@@ -1,5 +1,5 @@
 ---
-title: 'Property: source_file_filter(kibi.mcp.public_surface.query) = kb_query_sourcefile_supported'
+title: 'Property: source_file_filter(mcp.public_surface.query) = kb_query_sourcefile_supported'
 status: active
 tags:
   - lane:strict

@@ -1,5 +1,5 @@
 ---
-title: kibi.opencode.kibi_plugin clause 7
+title: opencode.kibi_plugin clause 7
 status: active
 tags:
   - strict-lane

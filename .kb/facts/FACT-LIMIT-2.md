@@ -19,4 +19,4 @@ type: fact
 ---
 A strict upper bound of at most 2 items.
 As a `property_value` fact in the strict lane, it provides machine-interpretable
-semantics for requirements that must enforce specific limits on the `kibi.user.role_assignment` subject.
+semantics for requirements that must enforce specific limits on the `user.role_assignment` subject.

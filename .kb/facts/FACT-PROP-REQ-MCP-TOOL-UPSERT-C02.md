@@ -1,5 +1,5 @@
 ---
-title: kibi.mcp.kb_upsert clause 2
+title: mcp.kb_upsert clause 2
 status: active
 tags:
   - strict-lane

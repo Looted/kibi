@@ -1,5 +1,5 @@
 ---
-title: kibi.opencode.plugin.onboarding_routing clause 3
+title: opencode.plugin.onboarding_routing clause 3
 status: active
 tags:
   - strict-lane

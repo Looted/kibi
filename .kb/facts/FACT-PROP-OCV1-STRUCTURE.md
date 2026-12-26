@@ -1,5 +1,5 @@
 ---
-title: 'Property: document_structure(kibi.opencode.kibi_plugin.v1.document) = umbrella_with_granular_child_requirements'
+title: 'Property: document_structure(opencode.kibi_plugin.v1.document) = umbrella_with_granular_child_requirements'
 status: active
 tags:
   - lane:strict

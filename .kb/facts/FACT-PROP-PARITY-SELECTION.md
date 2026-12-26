@@ -1,5 +1,5 @@
 ---
-title: 'Property: surface_selection_policy(kibi.agent.host) = capability_selected_visible_surface'
+title: 'Property: surface_selection_policy(agent.host) = capability_selected_visible_surface'
 status: active
 tags:
   - lane:strict

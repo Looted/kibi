@@ -23,4 +23,4 @@ type: fact
 ---
 The bootstrap planner must select provenance stubs after every discovered candidate that states a claim.
 
-Recorded as a strict count fact about `kibi.bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.
+Recorded as a strict count fact about `bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.

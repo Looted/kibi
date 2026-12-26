@@ -1,5 +1,5 @@
 ---
-title: kibi.vscode.kibi_extension clause 4
+title: vscode.kibi_extension clause 4
 status: active
 tags:
   - strict-lane

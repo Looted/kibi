@@ -1,5 +1,5 @@
 ---
-title: 'Property: rendering_policy(kibi.opencode.kibi_plugin.guidance_rendering) = folded_single_block_per_plugin_v1'
+title: 'Property: rendering_policy(opencode.kibi_plugin.guidance_rendering) = folded_single_block_per_plugin_v1'
 status: archived
 tags:
   - lane:strict

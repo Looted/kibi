@@ -1,5 +1,5 @@
 ---
-title: kibi.mcp.discovery clause 6
+title: mcp.discovery clause 6
 status: active
 tags:
   - strict-lane

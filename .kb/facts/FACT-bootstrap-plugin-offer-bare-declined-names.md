@@ -24,4 +24,4 @@ type: fact
 ---
 Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name.
 
-Recorded as a strict boolean semantic fact about `kibi.bootstrap.plugin_offer` so REQ-bootstrap-ui-plugin-offer can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `bootstrap.plugin_offer` so REQ-bootstrap-ui-plugin-offer can be checked for contradictions.

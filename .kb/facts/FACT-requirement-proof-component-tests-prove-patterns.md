@@ -24,4 +24,4 @@ type: fact
 ---
 A scenario whose specifying requirements are grounded only in ui_pattern, same_pattern and pattern_marker predicates must accept unit and integration tests with fresh passing receipts as proof.
 
-Recorded as a strict boolean semantic fact about `kibi.requirement_proof.component_scope` so REQ-ui-pattern-component-proof can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `requirement_proof.component_scope` so REQ-ui-pattern-component-proof can be checked for contradictions.

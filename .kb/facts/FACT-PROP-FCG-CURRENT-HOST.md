@@ -1,5 +1,5 @@
 ---
-title: 'Property: monitoring_scope(kibi.opencode.kibi_plugin) = host_side_events_only'
+title: 'Property: monitoring_scope(opencode.kibi_plugin) = host_side_events_only'
 status: archived
 tags:
   - lane:strict

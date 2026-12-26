@@ -1,5 +1,5 @@
 ---
-title: kibi.cursor.kibi_plugin clause 2
+title: cursor.kibi_plugin clause 2
 status: active
 tags:
   - strict-lane

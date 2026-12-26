@@ -25,4 +25,4 @@ type: fact
 ---
 Every other scenario must accept only end-to-end tests as proof.
 
-Recorded as a typed semantic fact about `kibi.requirement_proof.component_scope` so REQ-ui-pattern-component-proof can be checked for contradictions.
+Recorded as a typed semantic fact about `requirement_proof.component_scope` so REQ-ui-pattern-component-proof can be checked for contradictions.

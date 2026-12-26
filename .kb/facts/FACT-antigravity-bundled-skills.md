@@ -26,4 +26,4 @@ distinct_from:
   - kibi.claude.kibi_plugin.bundled_skills
   - kibi.zcode.kibi_adapter.bundled_skills
 ---
-Names the seven canonical Kibi skills mirrored into `packages/antigravity/skills/`. Distinct from `kibi.claude.kibi_plugin.bundled_skills` (`packages/claude/skills/`) and `kibi.zcode.kibi_adapter.bundled_skills` (`packages/zcode/skills/`), which govern separate host plugin packages with their own mirror directories and host-specific frontmatter rules.
+Names the seven canonical Kibi skills mirrored into `packages/antigravity/skills/`. Distinct from `claude.kibi_plugin.bundled_skills` (`packages/claude/skills/`) and `zcode.kibi_adapter.bundled_skills` (`packages/zcode/skills/`), which govern separate host plugin packages with their own mirror directories and host-specific frontmatter rules.

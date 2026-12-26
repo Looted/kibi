@@ -1,5 +1,5 @@
 ---
-title: 'Property: capability_scope(kibi.opencode.kibi_plugin.v1) = kibi_context_and_synchronization'
+title: 'Property: capability_scope(opencode.kibi_plugin.v1) = kibi_context_and_synchronization'
 status: active
 tags:
   - lane:strict
