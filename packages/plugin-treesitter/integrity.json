@@ -196,8 +196,8 @@
     },
     {
       "path": "dist/declarations-cfamily.js",
-      "bytes": 10484,
-      "sha256": "fb426040a2cc52830f84c875ec1f10735ff929c4ec14fe52279199aec5c99e43"
+      "bytes": 11614,
+      "sha256": "7b93b3c958d05d340208279817f1d8ad816ebd768553cad2eb8b15f24caab889"
     },
     {
       "path": "dist/declarations-elixir.d.ts",

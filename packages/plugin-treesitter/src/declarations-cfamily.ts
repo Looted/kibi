@@ -308,15 +308,18 @@ function csharpDeclarations(node: Node): CFamilyDeclaration[] {
   }
 }
 
-// As much of the file before a name as its statement is looked for in.
 // A comment, a raw string, a number (whose `'` opens no literal) or a literal.
 const LEXEME =
   /\/\*[\s\S]*?(?:\*\/|$)|\/\/(?:\\[ \t\f\v]*\r?\n|[^\n])*|(?<!\w)(?:u8|[uUL])?R"([^\s()\\]{0,16})\([\s\S]*?(?:\)\1"|$)|(?<![\w.])\.?\d(?:'?[\w.])*|"(?:\\(?:[ \t\f\v]*\r?\n|[^\n])|[^"\\\n])*"?|'(?:\\(?:[ \t\f\v]*\r?\n|[^\n])|[^'\\\n])*'?/g;
 // A directive, with every line a backslash continues it on.
 const DIRECTIVE = /^[ \t\f\v]*(?:#|%:|\?\?=)(?:\\[ \t\f\v]*\r?\n|[^\n])*/gm;
-// The words, and the rest of their statement: up to its end, a brace or a
-// directive.
-const INSTANTIATION = /\bextern(?:\s|\\)+template\b[^;{}#]*/g;
+// The words where a statement starts: after the end of one, a brace or a
+// directive, or first on their line, as after a macro written with no `;`.
+// `__extension__` may stand before them. The look back stands behind `extern`,
+// so only that word is looked back from: ahead of it, every place in a long
+// run of spaces would read the whole run again.
+const INSTANTIATION =
+  /extern(?<=(?:^|[;{}#\n])[^\S\n]*(?:__extension__[^\S\n]+)?extern)(?:\s|\\)+template\b/g;
 
 /** Text of the same length in which nothing of `match` reads as code. */
 const hidden = (match: string): string =>
@@ -328,11 +331,36 @@ const hidden = (match: string): string =>
  * read as code. The file is read once, whatever is asked of it afterwards.
  */
 export function inExternTemplate(content: string): (index: number) => boolean {
-  const marked = content
+  const statements = content
     .replace(LEXEME, hidden)
-    .replace(DIRECTIVE, (line) => "#".repeat(line.length))
-    .replace(INSTANTIATION, (statement) => "\u0001".repeat(statement.length));
-  return (index) => marked[index] === "\u0001";
+    .replace(DIRECTIVE, (line) => "#".repeat(line.length));
+  const marked = new Uint8Array(content.length);
+  const marks = /[;{}#()]/g;
+  let end = 0;
+  for (const found of statements.matchAll(INSTANTIATION)) {
+    // Words inside a statement already marked end no later than it does, and
+    // reading on from each of many would read the file once for each.
+    if (found.index < end) continue;
+    // The statement ends at its `;`, a brace, a directive, or the `)` of
+    // parentheses it was written inside.
+    let depth = 0;
+    end = content.length;
+    marks.lastIndex = found.index;
+    for (
+      let mark = marks.exec(statements);
+      mark !== null;
+      mark = marks.exec(statements)
+    ) {
+      if (mark[0] === "(") depth += 1;
+      else if (mark[0] === ")" && depth > 0) depth -= 1;
+      else {
+        end = mark.index;
+        break;
+      }
+    }
+    marked.fill(1, found.index, end);
+  }
+  return (index) => marked[index] === 1;
 }
 
 export function cFamilyDeclarations(
