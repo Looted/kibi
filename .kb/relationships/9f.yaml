@@ -549,3 +549,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad4c12d4d54a
+  - type: implements
+    from: SYM-declarations-cfamily-in-extern-template
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T16:36:18.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8aa41b43b169
+  - type: covered_by
+    from: SYM-declarations-cfamily-in-extern-template
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T16:36:18.149Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b45de3ae72d
+  - type: covered_by
+    from: SYM-declarations-cfamily-in-extern-template
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T17:00:00.545Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fadac995a400

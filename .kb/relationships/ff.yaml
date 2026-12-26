@@ -762,3 +762,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-81d454b269ee
+  - type: covered_by
+    from: SYM-declarations-cfamily-c-family-declarations
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T16:59:56.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e206e1a72b6

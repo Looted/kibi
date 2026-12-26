@@ -14,6 +14,7 @@ import type { TreeSitterLanguage } from "./catalog.js";
 import {
   type CFamilyDeclaration,
   cFamilyDeclarations,
+  inExternTemplate,
   locatorText,
 } from "./declarations-cfamily.js";
 import { collectElixirCandidates } from "./declarations-elixir.js";
@@ -2402,6 +2403,12 @@ function analyzeInput(
     if (language === "c" || language === "cpp" || language === "csharp") {
       // Queried declarations come first, so they keep their ranges.
       for (const found of cFamilyDeclarations(language, root)) {
+        // What a queried declaration reads there stays; nothing is added.
+        if (
+          language !== "csharp" &&
+          inExternTemplate(content, found.nameNode.startIndex)
+        )
+          continue;
         const candidate = cFamilyCandidate(language, root, context, found);
         if (candidate !== undefined) candidates.push(candidate);
       }

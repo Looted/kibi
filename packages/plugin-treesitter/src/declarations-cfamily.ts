@@ -308,6 +308,23 @@ function csharpDeclarations(node: Node): CFamilyDeclaration[] {
   }
 }
 
+// As much of the file before a name as its statement is looked for in.
+const STATEMENT_REACH = 2_000;
+// The end of a statement, a brace or a directive: what comes after is another.
+const BOUNDARY = /[;{}]|^[ \t]*#[^\n]*/gm;
+
+/**
+ * Whether the statement holding `index` of a C or C++ file is an
+ * `extern template` one, which declares nothing of its own. Judged by the text
+ * before it, with comments and line breaks allowed between the words.
+ */
+export function inExternTemplate(content: string, index: number): boolean {
+  const before = content
+    .slice(Math.max(0, index - STATEMENT_REACH), index)
+    .replace(COMMENT, " ");
+  return /\bextern\s+template\b/.test(before.split(BOUNDARY).at(-1) as string);
+}
+
 export function cFamilyDeclarations(
   language: CFamilyLanguage,
   root: Node,

@@ -27,9 +27,18 @@ const fixtures = [
   },
   {
     path: "src/sample.cpp",
+    // A member declared and defined is one declaration, and a specialization
+    // is named with its arguments.
     source:
-      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\n",
-    names: ["typedef.Items", "struct.Outer.Inner", "Outer.Store.open()"],
+      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\n",
+    names: [
+      "typedef.Items",
+      "struct.Outer.Inner",
+      "Outer.Store.open()",
+      "struct.Box",
+      "Box.shut()",
+      "struct.Slot<int>",
+    ],
   },
   {
     path: "src/sample.cs",
