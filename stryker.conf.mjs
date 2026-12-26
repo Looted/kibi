@@ -1576,6 +1576,24 @@ export const CLI_MUTATION_MODULES = {
 // its own package.
 export const PLUGIN_MUTATION_MODULES = {
   "packages/swipl/index.js": ["packages/swipl/tests/index.test.ts"],
+  "packages/plugin-sql/src/extensions.ts": [
+    "packages/plugin-sql/tests/extensions.test.ts",
+  ],
+  "packages/plugin-sql/src/index.ts": [
+    "packages/plugin-sql/tests/snapshot.test.ts",
+  ],
+  "packages/plugin-sql/src/run.ts": [
+    "packages/plugin-sql/tests/session.test.ts",
+    "packages/plugin-sql/tests/shapes.test.ts",
+    "packages/plugin-sql/tests/snapshot.test.ts",
+    "packages/plugin-sql/tests/tool-refusal.test.ts",
+  ],
+  "packages/plugin-sql/src/split.ts": [
+    "packages/plugin-sql/tests/split.test.ts",
+  ],
+  "packages/plugin-sql/src/worker.ts": [
+    "packages/plugin-sql/tests/snapshot.test.ts",
+  ],
 };
 
 // Every *.test.ts file under the tests/ directories of the whole packages in

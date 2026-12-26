@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca62b7dc3ef9
+  - type: assumes
+    from: SCEN-kibi-schema-object-data-incomplete
+    to: FACT-kibi-schema-object-data-complete-broken
+    created_at: 2026-12-26T07:17:09.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4d4f4b22eca

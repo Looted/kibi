@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ffab227ab3d5
+  - type: implements
+    from: SYM-split-split-statements
+    to: REQ-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:17:57.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e70b2589ffc8
+  - type: covered_by
+    from: SYM-split-split-statements
+    to: TEST-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:17:57.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebd5b3e3ba10
