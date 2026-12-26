@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
+const { inExternTemplate } = await import("../dist/declarations-cfamily.js");
 const extractor = createTreeSitterSymbolExtractor();
 
 async function analyze(path: string, content: string) {
@@ -579,6 +580,42 @@ describe("one spelling for a locator", () => {
         "a.b.Deep<A>.g()",
       ],
     );
+  });
+
+  it("adds nothing for a declaration of an extern template statement", async () => {
+    for (const statement of [
+      "extern template void* make<long>(void*);",
+      "extern template void* make<int>(void*)\nnoexcept;",
+      "extern /* why */ template\n  // and\n  void* make<char>(void*);",
+      "namespace n {\nextern template void* make<long>(void*);\n}",
+    ])
+      assert.deepEqual(await locators([statement]), [], statement);
+  });
+
+  it("judges a statement by the text since the one before it", () => {
+    const at = (before: string) =>
+      inExternTemplate(`${before} name`, before.length + 1);
+    for (const inside of [
+      "extern template void*",
+      "extern template void f(int)\nnoexcept",
+      "int a;\nextern /* ; */ template // }\n  void*",
+      "#define A 1\nextern template",
+    ])
+      assert.ok(at(inside), inside);
+    for (const outside of [
+      "extern template class V<int>;",
+      "extern template class V<int> {",
+      "namespace n { extern template class V<int>; }",
+      "#define D extern template",
+      "  #define D extern template\nvoid",
+      "// extern template\nvoid",
+      "/* extern template */ void",
+      "int externtemplate",
+      "extern templates",
+      "xextern template",
+      `extern template ${" ".repeat(2_000)}`,
+    ])
+      assert.ok(!at(outside), outside);
   });
 
   it("reads a parenthesized qualified name", async () => {

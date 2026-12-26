@@ -73594,3 +73594,16 @@ symbols:
         target: TEST-cfamily-declaration-symbols
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+  - id: SYM-declarations-cfamily-in-extern-template
+    title: inExternTemplate
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T16:36:16.712Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
