@@ -8471,6 +8471,19 @@ function jsonSourceFiles(text) {
     return [];
   }
 }
+function judgesElsewhere(word) {
+  return /^--(?:staged|base)(?:=|$)/.test(word);
+}
+function requestChecksWorkingTree(request) {
+  return request.staged !== true && request.base === undefined;
+}
+function inputChecksElsewhere(text) {
+  let elsewhere = false;
+  try {
+    elsewhere = !requestChecksWorkingTree(jsonRequest(text));
+  } catch {}
+  return elsewhere;
+}
 function kibiCheckArgs(words) {
   let [program, ...args] = words;
   if (["npx", "bunx", "bun", "pnpm", "yarn", "npm"].includes(String(program))) {
@@ -8526,8 +8539,8 @@ function shellKibiChecks(command, cwd = ".", root = cwd) {
       found.push(...shellKibiChecks(unquote(script), dir, root));
     }
     const args = kibiCheckArgs(words);
-    const inert = ["--help", "-h", "--schema", "--certificates", "--staged"];
-    if (args && !args.some((arg) => inert.includes(arg))) {
+    const inert = ["--help", "-h", "--schema", "--certificates"];
+    if (args && !args.some((arg) => inert.includes(arg) || judgesElsewhere(arg))) {
       const sourceFiles = [];
       const changed = args.indexOf("--changed");
       let probe = changed === -1 && args.some((arg) => /^--rules(?:=|$)/.test(arg));
@@ -8540,7 +8553,7 @@ function shellKibiChecks(command, cwd = ".", root = cwd) {
       }
       if (args.includes("--input")) {
         sourceFiles.push(...jsonSourceFiles(fed));
-        probe ||= isRuleProbe(fed);
+        probe ||= isRuleProbe(fed) || inputChecksElsewhere(fed);
       }
       if (!probe)
         found.push({ sourceFiles, editedAfter: [] });
@@ -13011,6 +13024,8 @@ function createHookEngine(options = {}) {
     const input = event.toolInput ?? {};
     const payload = input.arguments ?? input.args ?? input;
     if (operation === "kb_check") {
+      if (!requestChecksWorkingTree(payload))
+        return;
       const files = [payload.sourceFiles, payload.sourceFile].flat().filter((file) => typeof file === "string");
       if (files.length > 0 || payload.changed === true || payload.includeWorkingTreeDiff === true) {
         acknowledge(files, cwd);
