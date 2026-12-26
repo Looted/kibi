@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a298baf489b5
+  - type: verified_by
+    from: SCEN-answer-never-repeats-sent-secret
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T03:09:12.086Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79e21aef6314
+  - type: assumes
+    from: SCEN-answer-never-repeats-sent-secret
+    to: FACT-NEG-knowledge-write-answer-repeats-a-secret
+    created_at: 2026-12-26T03:09:12.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-311b0f95242e

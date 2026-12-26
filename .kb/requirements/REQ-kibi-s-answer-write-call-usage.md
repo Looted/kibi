@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-B5D9E178F1E53199
 id: REQ-kibi-s-answer-write-call-usage
 type: req
+required_evidence: tested
 ---
 Kibi's answer to a write call, and its usage record of the call, must not repeat a secret value the call sent.
 

@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-49d555881684
+  - type: specified_by
+    from: REQ-kibi-s-answer-write-call-usage
+    to: SCEN-answer-never-repeats-sent-secret
+    created_at: 2026-12-26T03:09:13.500Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23da094cf159
