@@ -713,9 +713,7 @@ describe("qualified offline Tree-sitter catalog", () => {
       return Object.fromEntries(
         source.symbols.map((item) => [
           item.qualifiedName,
-          (
-            item as { clauses?: { startLine: number; endLine: number }[] }
-          ).clauses
+          item.clauses
             ?.map((range) => `${range.startLine}-${range.endLine}`)
             .join(" "),
         ]),
