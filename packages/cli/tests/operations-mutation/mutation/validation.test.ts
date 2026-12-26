@@ -703,4 +703,16 @@ describe("a number the store cannot hold", () => {
     const { entity } = validateUpsertInput(fact(field, type, value), NOW);
     expect((entity as Record<string, unknown>)[field]).toBe(value);
   });
+
+  test("a refused long id keeps its words and drops a secret among them", () => {
+    const token = `ghp_${"a1B2c3D4".repeat(5).slice(0, 36)}`;
+    const id = `REQ-long,${token},${"e".repeat(200)}`;
+    expect(
+      outcome({ type: "req", id, properties: { title: "T" } } as UpsertInput),
+    ).toMatchObject({
+      message: `'id' must be at most 200 bytes, since it names the entity's file: ${JSON.stringify(
+        `REQ-long,<redacted>,${"e".repeat(200)}`.slice(0, 40),
+      )}...`,
+    });
+  });
 });
