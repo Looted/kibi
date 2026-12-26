@@ -73504,3 +73504,93 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T04:05:25.851Z
+  - id: SYM-cfamily-declaration-symbols-tests
+    title: declared
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/cfamily-declarations.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:56:09.428Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-declaration-symbols
+  - id: SYM-declarations-cfamily-c-family-declarations
+    title: cFamilyDeclarations
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:56:16.214Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-analysis-worker-cfamily-candidate
+    title: cFamilyCandidate
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:56:43.856Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-analysis-worker-cfamily-reconcile
+    title: reconcileDeclarations
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:56:47.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report
+  - id: SYM-declarations-cfamily-c-family-declaration
+    title: CFamilyDeclaration
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:37.683Z
+  - id: SYM-stryker-treesitter-mutation-modules
+    title: TREESITTER_MUTATION_MODULES
+    status: active
+    sourceFile: stryker.treesitter.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:40.865Z
+  - id: SYM-e2e-cfamily-declarations
+    title: runInstalledCFamilyDeclarations
+    status: active
+    sourceFile: documentation/tests/e2e/packed/cfamily-source-analysis.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:33:12.257Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-declarations-installed
+  - id: SYM-cfamily-locatortext
+    title: locatorText
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T11:02:36.246Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: implements
+        target: REQ-c-c-c-files-kibi-report

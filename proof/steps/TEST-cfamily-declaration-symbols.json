@@ -1,0 +1,8 @@
+{
+  "test_id": "TEST-cfamily-declaration-symbols",
+  "steps": [
+    ["bun", "run", "build:plugin-sdk"],
+    ["bun", "run", "build:plugin-treesitter"],
+    ["bun", "test", "./packages/plugin-treesitter/tests/cfamily-declarations.test.ts"]
+  ]
+}

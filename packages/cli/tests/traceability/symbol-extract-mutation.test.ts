@@ -1002,3 +1002,53 @@ describe("the clauses of a declaration", () => {
     expect([...(found[0]?.otherLines?.() ?? [])]).toEqual([5]);
   });
 });
+
+describe("a declaration written apart from its definition", () => {
+  const range = { startLine: 2, endLine: 7 };
+  const clauses = [
+    { startLine: 2, endLine: 2 },
+    { startLine: 5, endLine: 7 },
+  ];
+  const extract = (patch: Record<string, unknown>) => {
+    const path = freshPath("a.cpp");
+    const found = extractSymbolsFromStagedFile(
+      {
+        path,
+        content: "written apart\n",
+        hunkRanges: [{ start: 1, end: 20 }],
+        status: "M",
+      },
+      undefined,
+      {
+        analyzeText: () =>
+          analysis([
+            sym("run", 2, 7, patch as Partial<Symbol>),
+          ]) as unknown as Analysis,
+      },
+    )[0];
+    return { path, found };
+  };
+
+  test("has a span for each part and no clauses", () => {
+    const { path, found } = extract({ clauses, apart: true });
+    expect(found?.spans).toStrictEqual(
+      clauses.map((part) => ({ file: path, ...part })),
+    );
+    expect(found).not.toHaveProperty("clauses");
+    expect(found).not.toHaveProperty("otherLines");
+  });
+
+  test("keeps one span when its clauses are not apart", () => {
+    const { found } = extract({ clauses });
+    expect(found).not.toHaveProperty("spans");
+    expect(found?.clauses).toStrictEqual(clauses);
+  });
+
+  test("covers the lines of its parts only when apart", () => {
+    const held = (patch: object) => declarationLines({ ...range, ...patch });
+    expect(held({ clauses, apart: true })).toStrictEqual({ spans: clauses });
+    expect(held({ apart: true })).toStrictEqual({ spans: [range] });
+    expect(held({ clauses })).toStrictEqual({ spans: [range], clauses });
+    expect(held({})).toStrictEqual({ spans: [range] });
+  });
+});

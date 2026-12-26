@@ -748,3 +748,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8d00a4c774f
+  - type: implements
+    from: SYM-declarations-cfamily-c-family-declarations
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T06:56:17.193Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64bc2aa95432
+  - type: covered_by
+    from: SYM-declarations-cfamily-c-family-declarations
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T06:56:17.210Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81d454b269ee

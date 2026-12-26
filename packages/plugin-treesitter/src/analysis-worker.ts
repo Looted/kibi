@@ -11,6 +11,11 @@ import type {
 import { Language, Parser, Query } from "web-tree-sitter";
 import type { Node } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";
+import {
+  type CFamilyDeclaration,
+  cFamilyDeclarations,
+  locatorText,
+} from "./declarations-cfamily.js";
 import { collectElixirCandidates } from "./declarations-elixir.js";
 import {
   type DeclarationLanguage,
@@ -284,8 +289,146 @@ function rustContainer(node: Node): string | undefined {
   return undefined;
 }
 
-function cppOutOfLineSegments(node: Node): string[] {
-  const declarator = node.childForFieldName("declarator");
+/** The parameter names of each template around a node, outermost first. */
+function templateParameterLists(node: Node): string[][] {
+  return ancestorsOf(node)
+    .filter((ancestor) => ancestor.type === "template_declaration")
+    .map((template) =>
+      namedChildren(
+        template.childForFieldName("parameters") as Node,
+        "code",
+      ).map((parameter) => {
+        // `class T`, `int N` and `const char *name` all end in the name.
+        const named =
+          parameter.childForFieldName("name") ??
+          parameter.childForFieldName("declarator") ??
+          namedChildren(parameter, "code").at(-1);
+        return /[A-Za-z_]\w*$/.exec(named?.text ?? "")?.[0];
+      }),
+    )
+    .map((names) => names.filter((name) => name !== undefined));
+}
+
+/** Reads the parts of a scope's name, written there or out of line. */
+type ScopeParts = (
+  name: Node,
+  outOfLine?: true,
+  before?: readonly string[],
+) => string[];
+
+/** `#0,#1...` for the arguments that give a template's own parameters back. */
+function ownArguments(
+  type: Node,
+  lists: readonly string[],
+): string | undefined {
+  const written = locatorText(
+    type.childForFieldName("arguments") as Node,
+  ).slice(1, -1);
+  if (!lists.includes(written.replaceAll("...", ""))) return undefined;
+  return written
+    .split(",")
+    .map((one, index) => `#${index}${one.endsWith("...") ? "..." : ""}`)
+    .join(",");
+}
+
+const joinedParameters = (node: Node): string[] =>
+  templateParameterLists(node).map((list) => list.join(","));
+
+const SPECIALIZED = new WeakMap<Node["tree"], ReadonlySet<string>>();
+
+/** A scope's name without template arguments and spacing. */
+const bareScope = (name: string): string =>
+  name.replace(/<.*$/s, "").replace(/\s+/g, "");
+
+/** A name's full scope as one key: enclosing namespaces and classes first. */
+function scopeKey(
+  declaration: Node,
+  written: readonly string[],
+  name: string,
+): string {
+  const enclosing = ancestorsOf(declaration)
+    .filter((ancestor) =>
+      [
+        "namespace_definition",
+        "class_specifier",
+        "struct_specifier",
+        "union_specifier",
+      ].includes(ancestor.type),
+    )
+    .map((ancestor) => ancestor.childForFieldName("name")?.text ?? "");
+  return [...[...enclosing, ...written].map(bareScope), name].join("::");
+}
+
+/**
+ * The templates a file specializes by their own parameter names, which a
+ * variadic primary template allows: `template <class A> struct S<A>`.
+ */
+function specializedByName(root: Node): ReadonlySet<string> {
+  const known = SPECIALIZED.get(root.tree);
+  if (known !== undefined) return known;
+  const found = new Set<string>();
+  for (const node of root.descendantsOfType([
+    "class_specifier",
+    "struct_specifier",
+    "union_specifier",
+  ]) as Node[]) {
+    let name = node.childForFieldName("name");
+    const scopes: string[] = [];
+    while (name?.type === "qualified_identifier") {
+      const scope = name.childForFieldName("scope");
+      if (scope !== null) scopes.push(scope.text);
+      name = name.childForFieldName("name");
+    }
+    if (name?.type !== "template_type") continue;
+    const given = ownArguments(name, joinedParameters(node));
+    if (given === undefined) continue;
+    const bare = (name.childForFieldName("name") as Node).text;
+    found.add(scopeKey(node, scopes, `${bare}<${given}>`));
+  }
+  SPECIALIZED.set(root.tree, found);
+  return found;
+}
+
+/**
+ * The parts of a C++ scope's name as one locator writes them, whatever the
+ * spacing and comments. Out of line, a template that gives its own parameters
+ * back, as `Box<T>` does in `template <class T> void Box<T>::put(T)`, is
+ * `Box`, unless the file specializes the template that way.
+ */
+function writtenScope(declaration: Node): ScopeParts {
+  const lists = joinedParameters(declaration);
+  const parts: ScopeParts = (name, outOfLine, before = []) => {
+    if (name.type === "qualified_identifier") {
+      const scope = name.childForFieldName("scope");
+      const inner = name.childForFieldName("name") as Node;
+      const head = scope === null ? [] : parts(scope, outOfLine, before);
+      return [...head, ...parts(inner, outOfLine, [...before, ...head])];
+    }
+    if (name.type === "nested_namespace_specifier")
+      return namedChildren(name, "code").flatMap((part) => parts(part));
+    if (name.type === "template_type" && outOfLine) {
+      const own = ownArguments(name, lists);
+      const bare = (name.childForFieldName("name") as Node).text;
+      if (
+        own !== undefined &&
+        !specializedByName(declaration.tree.rootNode).has(
+          scopeKey(declaration, before, `${bare}<${own}>`),
+        )
+      )
+        return [bare];
+    }
+    return [locatorText(name)];
+  };
+  return parts;
+}
+
+function cppOutOfLineSegments(node: Node, written?: ScopeParts): string[] {
+  // A function names its scopes in its declarator, a type in its name.
+  let declarator =
+    node.childForFieldName("declarator") ?? node.childForFieldName("name");
+  // `void (A::f)()` names its scopes inside the parentheses.
+  if (declarator?.type === "parenthesized_declarator")
+    declarator = namedChildren(declarator, "code").at(-1) ?? null;
   if (declarator === null || declarator.type !== "qualified_identifier")
     return [];
   const visit = (current: Node): string[] => {
@@ -299,7 +442,7 @@ function cppOutOfLineSegments(node: Node): string[] {
       /* node:coverage enable */
     ];
   };
-  const parts = visit(declarator);
+  const parts = written ? written(declarator, true) : visit(declarator);
   /* node:coverage disable */
   return parts.length > 1 ? parts.slice(0, -1) : [];
   /* node:coverage enable */
@@ -310,6 +453,7 @@ function scopeSegments(
   root: Node,
   definitionNode: Node,
   context: CandidateContext,
+  written?: ScopeParts,
 ): string[] {
   const ancestors = ancestorsOf(definitionNode);
   const scopes: string[] = [];
@@ -338,8 +482,9 @@ function scopeSegments(
   } else {
     for (const ancestor of ancestors) {
       if (!CONTAINER_NODE_TYPES[language]?.has(ancestor.type)) continue;
-      const name = nodeName(ancestor);
-      if (name !== undefined) scopes.push(...splitQualified(name));
+      const name = ancestor.childForFieldName("name");
+      if (name !== null)
+        scopes.push(...(written?.(name) ?? splitQualified(name.text)));
     }
     if (language === "java") scopes.unshift(...context.javaPackageSegments);
     if (language === "csharp")
@@ -347,7 +492,7 @@ function scopeSegments(
     if (language === "php")
       scopes.unshift(...phpFileNamespace(root, definitionNode));
     if (language === "cpp") {
-      const outOfLine = cppOutOfLineSegments(definitionNode);
+      const outOfLine = cppOutOfLineSegments(definitionNode, written);
       if (outOfLine.length > 0) {
         const current = scopes.join(".");
         const prefix = outOfLine.join(".");
@@ -402,6 +547,8 @@ function typeDeclaratorSuffix(node: Node): string | undefined {
 function signatureFor(
   language: TreeSitterLanguage,
   definitionNode: Node,
+  // Leaves the comments of a parameter's type out of it.
+  uncommented = false,
 ): string | undefined {
   const parameters = definitionNode.childForFieldName("parameters");
   if (parameters === null) return undefined;
@@ -450,7 +597,7 @@ function signatureFor(
       const qualifierPrefix =
         qualifiers.length > 0 ? `${qualifiers.join(" ")} ` : "";
       parameterTypes.push(
-        `${qualifierPrefix}${normalizeTypeText(typeNode.text)}${suffix}`,
+        `${qualifierPrefix}${normalizeTypeText(uncommented ? typeNode : typeNode.text)}${suffix}`,
       );
       continue;
     }
@@ -711,6 +858,164 @@ function sourceDefinitionNode(
   /* node:coverage disable */
   return declaration ?? queryNode;
   /* node:coverage enable */
+}
+
+/** A declaration `declarations-cfamily.ts` reads, placed like a queried one. */
+function cFamilyCandidate(
+  language: TreeSitterLanguage,
+  root: Node,
+  context: CandidateContext,
+  found: CFamilyDeclaration,
+): DefinitionCandidate | undefined {
+  const scopes = scopeSegments(
+    language,
+    root,
+    found.node,
+    context,
+    language === "cpp" ? writtenScope(found.node) : undefined,
+  );
+  const kind =
+    found.kind === "callable"
+      ? classifyDefinition(
+          language,
+          "definition.function",
+          found.node,
+          scopes,
+          context,
+        )
+      : found.kind;
+  if (kind === undefined) return undefined;
+  const signature =
+    found.signatureNode === undefined
+      ? undefined
+      : signatureFor(language, found.signatureNode, true);
+  const locatorName = found.indexer
+    ? `${found.locatorName}[${signature?.slice(1, -1)}]`
+    : (found.locatorName ?? found.name);
+  const baseQualifiedName = `${found.prefix ?? ""}${[...scopes, locatorName].join(".")}`;
+  const containerName = scopes.at(-1);
+  const definitionNode = sourceDefinitionNode(language, found.node);
+  return {
+    name: found.name,
+    kind,
+    nativeKind: found.node.type,
+    definitionNode,
+    nameNode: found.nameNode,
+    ...(found.nameStart === undefined
+      ? {}
+      : {
+          nameRange: {
+            ...rangeForNode(found.nameStart),
+            endLine: found.nameNode.endPosition.row + 1,
+            endColumn: found.nameNode.endPosition.column,
+          },
+        }),
+    baseQualifiedName,
+    qualifiedName: baseQualifiedName,
+    ...(signature === undefined ? {} : { signature }),
+    ...(containerName === undefined ? {} : { containerName }),
+    isDefinition: definitionNode.type === "function_definition",
+    supplementary: true,
+  };
+}
+
+const CALLABLE_KINDS: readonly SourceSymbolKind[] = ["function", "method"];
+
+/**
+ * A declaration read beside the queries can name what a queried one names. A
+ * definition takes the place of the one queried declaration that only announces
+ * it (`class B;`, or a member declared in its class and defined out of line),
+ * so the locator stays and points at the definition.
+ */
+/** A range's lines, as a clause range has them. */
+function linesOf(candidate: DefinitionCandidate): SourceAnalysisRangeV2 {
+  return candidate.range ?? rangeForNode(candidate.definitionNode);
+}
+
+/**
+ * A definition with the declarations of it written elsewhere in the file: the
+ * one symbol has the lines of each, and none of the lines between them.
+ */
+function joined(
+  definition: DefinitionCandidate,
+  declarations: readonly DefinitionCandidate[],
+): DefinitionCandidate {
+  const ranges = [definition, ...declarations]
+    .map(linesOf)
+    .sort((a, b) => a.startLine - b.startLine);
+  const { clauses } = clauseRanges(
+    ranges.map(({ startLine, endLine }) => ({ startLine, endLine })),
+  );
+  return {
+    ...definition,
+    range: spanOf(ranges),
+    ...(clauses === undefined ? {} : { clauses, apart: true as const }),
+  };
+}
+
+function reconcileDeclarations(
+  candidates: readonly DefinitionCandidate[],
+): DefinitionCandidate[] {
+  // One member's two locators differ only in comments, in spacing and in what its
+  // template parameters are called. A queried locator keeps what was written.
+  const plain = (text: string) =>
+    normalizeTypeText(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ")).replace(
+      / ?\. ?/g,
+      ".",
+    );
+  const identity = (candidate: DefinitionCandidate) => {
+    const name = plain(candidate.baseQualifiedName);
+    if (!CALLABLE_KINDS.includes(candidate.kind)) return name;
+    const parameters = templateParameterLists(candidate.definitionNode).flat();
+    return parameters.reduce(
+      (signature, parameter, index) =>
+        signature.replace(new RegExp(`\\b${parameter}\\b`, "g"), `#${index}`),
+      `${name}${plain(candidate.signature ?? "")}`,
+    );
+  };
+  const queried = new Map<string, DefinitionCandidate[]>();
+  for (const candidate of candidates) {
+    if (candidate.supplementary) continue;
+    const key = identity(candidate);
+    const group = queried.get(key);
+    if (group === undefined) queried.set(key, [candidate]);
+    else group.push(candidate);
+  }
+  const announced = (candidate: DefinitionCandidate) =>
+    CALLABLE_KINDS.includes(candidate.kind)
+      ? !candidate.isDefinition
+      : candidate.definitionNode.type === "class_specifier" &&
+        candidate.definitionNode.childForFieldName("body") === null;
+  const replaced = new Map<DefinitionCandidate, DefinitionCandidate>();
+  const read = candidates.map((candidate) => {
+    if (!candidate.supplementary) return candidate;
+    const group = queried.get(identity(candidate));
+    const first = group?.[0];
+    if (
+      first === undefined ||
+      CALLABLE_KINDS.includes(first.kind) !==
+        CALLABLE_KINDS.includes(candidate.kind)
+    )
+      return candidate;
+    const defines =
+      !CALLABLE_KINDS.includes(candidate.kind) || candidate.isDefinition;
+    // Declaration and definition are one member, whatever each was taken for,
+    // and it keeps the locator it had.
+    const same = {
+      ...candidate,
+      kind: first.kind,
+      baseQualifiedName: first.baseQualifiedName,
+      ...(first.signature === undefined ? {} : { signature: first.signature }),
+      ...(first.containerName === undefined
+        ? {}
+        : { containerName: first.containerName }),
+    };
+    if (group?.length !== 1 || !defines || !announced(first)) return same;
+    const both = joined(same, [first]);
+    replaced.set(first, both);
+    return both;
+  });
+  return read.filter((candidate) => !replaced.has(candidate));
 }
 
 function uniqueByNameRange(
@@ -1953,16 +2258,22 @@ function collapseExactCDeclarations(
     groups.set(key, group);
   }
   const removed = new Set<DefinitionCandidate>();
+  const both = new Map<DefinitionCandidate, DefinitionCandidate>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const definitions = group.filter((candidate) => candidate.isDefinition);
-    if (definitions.length === 1) {
-      for (const candidate of group) {
-        if (candidate !== definitions[0]) removed.add(candidate);
-      }
+    const [definition] = definitions;
+    if (definitions.length === 1 && definition !== undefined) {
+      const declarations = group.filter(
+        (candidate) => candidate !== definition,
+      );
+      for (const candidate of declarations) removed.add(candidate);
+      both.set(definition, joined(definition, declarations));
     }
   }
-  return candidates.filter((candidate) => !removed.has(candidate));
+  return candidates
+    .filter((candidate) => !removed.has(candidate))
+    .map((candidate) => both.get(candidate) ?? candidate);
 }
 
 function appendPartialCollisionLocators(
@@ -2011,7 +2322,10 @@ function appendPartialCollisionLocators(
   );
   for (const [, group] of collisions) {
     const locator = (group[0] as DefinitionCandidate).qualifiedName;
+    // One queried declaration keeps the name it had before others were read.
+    const queried = group.filter((candidate) => !candidate.supplementary);
     for (const candidate of group) {
+      if (queried.length === 1 && candidate === queried[0]) continue;
       const range = rangeForNode(candidate.nameNode);
       const sourceLocalIdentity = `@${range.startLine}:${range.startColumn}`;
       result = result.map((item) =>
@@ -2045,6 +2359,7 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
     nativeKind: candidate.nativeKind,
     nameRange: candidate.nameRange ?? rangeForNode(candidate.nameNode),
     ...(candidate.clauses === undefined ? {} : { clauses: candidate.clauses }),
+    ...(candidate.apart === undefined ? {} : { apart: candidate.apart }),
     ...(candidate.signature === undefined
       ? {}
       : { signature: candidate.signature }),
@@ -2084,6 +2399,13 @@ function analyzeInput(
       );
       if (candidate !== undefined) candidates.push(candidate);
     }
+    if (language === "c" || language === "cpp" || language === "csharp") {
+      // Queried declarations come first, so they keep their ranges.
+      for (const found of cFamilyDeclarations(language, root)) {
+        const candidate = cFamilyCandidate(language, root, context, found);
+        if (candidate !== undefined) candidates.push(candidate);
+      }
+    }
   }
   // One `defimpl ... for: [A, B]` defines each function once per target.
   if (language !== "elixir") candidates = uniqueByNameRange(candidates);
@@ -2107,7 +2429,10 @@ function analyzeInput(
     }
     cleanCandidates.push(candidate);
   }
-  candidates = collapseExactCDeclarations(language, cleanCandidates);
+  candidates = collapseExactCDeclarations(
+    language,
+    reconcileDeclarations(cleanCandidates),
+  );
 
   if (root.hasError) {
     const damaged = errorRanges(root);

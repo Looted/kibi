@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef234c24c944
+  - type: executable_for
+    from: SYM-cfamily-declaration-symbols-tests
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T06:56:10.380Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-597ad09ada6c
+  - type: validates
+    from: TEST-cfamily-declarations-installed
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T07:33:10.721Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c3e4ff85ec5
