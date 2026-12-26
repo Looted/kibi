@@ -11,7 +11,12 @@ import type {
 } from "../../extractors/markdown.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
-import { fileCode, symbolCode } from "./firm-edit-code.js";
+import {
+  type PairedSymbol,
+  fileCode,
+  symbolCode,
+  symbolSpans,
+} from "./firm-edit-code.js";
 import { requirementStatement } from "./firm-edit-gate.js";
 
 /**
@@ -354,11 +359,11 @@ const swapIdentifier = (text: string, from: string, to: string): string =>
 /** The lines of a declaration, as written but for trailing whitespace. */
 function declarationText(
   content: string,
-  symbol: Pick<ExtractedSymbol, "location">,
+  symbol: Pick<PairedSymbol, "location" | "spans">,
 ): string {
-  return content
-    .split(/\r?\n/)
-    .slice(symbol.location.startLine - 1, symbol.location.endLine)
+  const lines = content.split(/\r?\n/);
+  return symbolSpans(symbol)
+    .flatMap((span) => lines.slice(span.startLine - 1, span.endLine))
     .map((line) => line.trimEnd())
     .join("\n");
 }

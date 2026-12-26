@@ -54,6 +54,8 @@ export interface ExtractedSymbol {
   callable?: true;
   /** The lines of each clause, when the declaration is made of several. */
   clauses?: readonly LineRange[];
+  /** The parts of a declaration written in two places of the file. */
+  spans?: readonly (LineRange & { file: string })[];
   /**
    * Of a declaration with clauses, the lines of its span that others own,
    * such as their clauses standing between its own: not part of its code.
@@ -195,7 +197,7 @@ function buildSymbolResult(
   manifestLookup: ManifestLookup | undefined,
   owns: (from: number, to: number) => boolean,
   callable: boolean,
-  clauses: readonly LineRange[] | undefined,
+  lines: LineHolder,
   ownedLines: () => readonly number[],
 ): ExtractedSymbol {
   const { id, relationships } = resolveSymbolTraceability(
@@ -223,9 +225,21 @@ function buildSymbolResult(
     reqLinks,
     ...(relationships !== undefined ? { relationships } : {}),
     ...(callable ? { callable: true as const } : {}),
-    ...(clauses === undefined
+    // A declaration written in two places has a span for each.
+    ...(lines.spans.length > 1
+      ? {
+          spans: lines.spans.map((part) => ({
+            file: stagedFile.path,
+            ...part,
+          })),
+        }
+      : {}),
+    ...(lines.clauses === undefined
       ? {}
-      : { clauses, otherLines: () => linesNotIn(span, ownedLines()) }),
+      : {
+          clauses: lines.clauses,
+          otherLines: () => linesNotIn(span, ownedLines()),
+        }),
   };
 }
 
@@ -443,7 +457,7 @@ function symbolsFromAnalysis(
         manifestLookup,
         (from, to) => ownership.owns(index, from, to),
         (symbol as { callable?: boolean }).callable === true,
-        declarationLines(symbol).clauses,
+        declarationLines(symbol),
         () => ownership.linesOf(index),
       ),
     );
@@ -466,7 +480,11 @@ export { isPrivateClassMember };
 /** The lines an analyzed declaration covers, for `lineOwnership`. */
 export function declarationLines(symbol: LineRange): LineHolder {
   const { startLine, endLine } = symbol;
-  const { clauses } = symbol as { clauses?: readonly LineRange[] };
+  const { clauses, apart } = symbol as {
+    clauses?: readonly LineRange[];
+    apart?: true;
+  };
+  if (apart === true && clauses !== undefined) return { spans: clauses };
   return {
     spans: [{ startLine, endLine }],
     ...(clauses === undefined ? {} : { clauses }),

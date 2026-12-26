@@ -11,9 +11,11 @@ import type { CodeContradiction } from "@getkibi/agent-core/code-contradictions"
 import type { CodeHistory } from "@getkibi/agent-core/code-drift";
 import {
   FIRM_EDIT_REMOVED_CODE_HASH,
+  type FirmEditReceipt,
   firmEditCodeHash,
   firmEditFileHash,
   firmEditLegacyReceiptPath,
+  firmEditReceiptMismatch,
   firmEditReceiptPath,
   firmEditStatementHash,
   firmEditStatementVersion,
@@ -629,6 +631,43 @@ describe("what a receipt says about how its code was read", () => {
     ]);
     const [whole] = await receipts(workspace(), [entry()]);
     expect(whole).not.toHaveProperty("codeBlocks");
+  });
+
+  test("each part of a declaration written in two places is a block", async () => {
+    const declaration = "int limit(void);";
+    const definition = "int limit(void) { return 90; }";
+    const source = `${declaration}\nint other;\n${definition}\n`;
+    const part = (line: number) => ({
+      file: "src/keys.ts",
+      startLine: line,
+      endLine: line,
+    });
+    const deps = {
+      ...baseDeps,
+      symbolsOf: async () => [
+        {
+          ...symbol("expireKey", 1, 3, ["REQ-key-expiry"]),
+          spans: [part(1), part(3)],
+        },
+      ],
+    };
+    const [receipt] = await receipts(workspace(source), [entry()], deps);
+    expect(receipt?.codeBlocks).toEqual([
+      { lines: 1, hash: expect.stringMatching(/^sha256:/) },
+      { lines: 1, hash: expect.stringMatching(/^sha256:/) },
+    ]);
+    const found = (content: string) =>
+      firmEditReceiptMismatch(receipt as FirmEditReceipt, {
+        statement: STATEMENT,
+        content,
+      });
+    expect(found(source)).toBeUndefined();
+    // Lines between the two parts are not the declaration's.
+    expect(found(`${declaration}\nint a;\nint b;\n${definition}\n`)).toBe(
+      undefined,
+    );
+    // The parts are kept in file order, so swapping them is a change.
+    expect(found(`${definition}\n${declaration}\n`)).toBe("code-changed");
   });
 
   test("a whole-file record says from which line its comments are left out", async () => {

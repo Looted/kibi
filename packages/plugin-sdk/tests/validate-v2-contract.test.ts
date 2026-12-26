@@ -457,6 +457,19 @@ describe("validateSourceAnalysisResultV2 rejects", () => {
     );
   });
 
+  test("apart is kept only as true and only beside clauses", () => {
+    const clauses = [{ startLine: 1, endLine: 1 }];
+    const read = (patch: Record<string, unknown>) =>
+      validateSourceAnalysisResultV2(
+        result({ symbols: [symbol(patch)] }),
+        input,
+      ).symbols[0];
+    expect(read({ clauses, apart: true })?.apart).toBe(true);
+    expect(read({ clauses })).not.toHaveProperty("apart");
+    expect(read({ clauses, apart: "yes" })).not.toHaveProperty("apart");
+    expect(read({ apart: true })).not.toHaveProperty("apart");
+  });
+
   test("clause ranges are sorted, apart, inside the symbol and bounded", () => {
     const lines = "a\nb\nc\nd\ne";
     const check = (clauses: unknown) => () =>

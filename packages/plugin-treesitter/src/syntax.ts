@@ -17,11 +17,15 @@ export interface DefinitionCandidate {
   readonly range?: SourceAnalysisRangeV2;
   /** The lines of each clause, when the declaration is made of several. */
   readonly clauses?: readonly SourceAnalysisClauseRangeV2[];
+  /** The lines between the clauses are not part of the declaration. */
+  readonly apart?: true;
   readonly baseQualifiedName: string;
   readonly qualifiedName: string;
   readonly signature?: string;
   readonly containerName?: string;
   readonly isDefinition: boolean;
+  /** Read beside the queries, so it never renames a queried declaration. */
+  readonly supplementary?: true;
 }
 
 export interface Omission {

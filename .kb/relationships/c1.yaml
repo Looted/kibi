@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1433c03e4a0
+  - type: implements
+    from: SYM-analysis-worker-cfamily-reconcile
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T06:56:48.144Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49cefefc917e
+  - type: covered_by
+    from: SYM-analysis-worker-cfamily-reconcile
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T06:56:48.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b193f35f1f3a

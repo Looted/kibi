@@ -1742,6 +1742,9 @@ export function validateSourceAnalysisResultV2(
         ...(nameRange !== undefined ? { nameRange } : {}),
         ...(sourceSymbol.callable === true ? { callable: true } : {}),
         ...(clauses !== undefined ? { clauses } : {}),
+        ...(clauses !== undefined && sourceSymbol.apart === true
+          ? { apart: true as const }
+          : {}),
       };
     },
   );

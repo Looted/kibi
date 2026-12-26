@@ -1,0 +1,694 @@
+// executable_for TEST-source-analysis-v2-contract
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
+
+const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
+const extractor = createTreeSitterSymbolExtractor();
+
+async function analyze(path: string, content: string) {
+  const input = { path, content };
+  const result = await extractor.analyze(input);
+  assert.deepEqual(validateSourceAnalysisResultV2(result, input), result);
+  return result;
+}
+
+/** `kind locator` of every symbol, of a file read without a finding. */
+async function declared(path: string, lines: readonly string[]) {
+  const result = await analyze(path, `${lines.join("\n")}\n`);
+  assert.deepEqual(result.diagnostics, []);
+  return result.symbols.map((item) => `${item.kind} ${item.qualifiedName}`);
+}
+
+/** Where each symbol and its name stand. */
+async function placed(path: string, content: string) {
+  const result = await analyze(path, content);
+  return result.symbols.map((item) => [
+    item.name,
+    item.startLine,
+    item.endLine,
+    `${item.nameRange?.startLine}:${item.nameRange?.startColumn}`,
+    `${item.nameRange?.endLine}:${item.nameRange?.endColumn}`,
+  ]);
+}
+
+describe("C++ declarations beside the tag queries", () => {
+  it("reads types defined out of line, specialized, and unions", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "namespace n {",
+        "struct A::B { int x; };",
+        "class A::C : public D {};",
+        "enum A::E { x };",
+        "union A::U { int i; };",
+        "union V { int i; };",
+        "struct A::B::Deep {};",
+        "template <> struct S<int> {};",
+        "template <class T> struct S<T*> {};",
+        "template <> class N::R<int> {};",
+        "struct A::Forward;",
+        "struct { int y; } anonymous;",
+        "}",
+      ]),
+      [
+        "class struct.n.A.B",
+        "class n.A.C",
+        "enum enum.n.A.E",
+        "class union.n.A.U",
+        "class union.n.V",
+        "class struct.n.A.B.Deep",
+        "class struct.n.S<int>",
+        "class struct.n.S<T*>",
+        "class n.N.R<int>",
+      ],
+    );
+  });
+
+  it("reads a union once, wherever it is written", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "union U { int i; } value;",
+        "typedef union W { int i; } T;",
+        "struct H { union Inner { int i; } field; };",
+      ]),
+      [
+        "class union.U",
+        "class union.W",
+        "type typedef.T",
+        "class struct.H",
+        "class union.H.Inner",
+      ],
+    );
+  });
+
+  it("reads aliases, concepts and every typedef shape", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "using X = int;",
+        "template <class T> using V = T*;",
+        "class K { using Item = int; typedef Item* Ptr; };",
+        "template <class T> concept Small = true;",
+        "typedef void (*Callback)(int);",
+        "typedef int Table[4];",
+        "typedef int (Signature)(int);",
+        "typedef unsigned long uint64_t;",
+        "typedef struct s *One, Two[2];",
+        "using B::inherited;",
+      ]),
+      [
+        "type typedef.X",
+        "type typedef.V",
+        "class K",
+        "type typedef.K.Item",
+        "type typedef.K.Ptr",
+        "type Small",
+        "type typedef.Callback",
+        "type typedef.Table",
+        "type typedef.Signature",
+        "type typedef.uint64_t",
+        "type typedef.One",
+        "type typedef.Two",
+      ],
+    );
+  });
+
+  it("reads functions defined out of line, specialized or parenthesized", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "void A::B::C::f() {}",
+        "void A::B::C::D::g(int x) const {}",
+        "A::B::~B() {}",
+        "template <> void h<1>() {}",
+        "template <> void A::i<int>(int) {}",
+        "template <typename T> void A<T>::j() {}",
+        "int (max)(int a) { return a; }",
+        "int (*pointer)(int);",
+      ]),
+      [
+        "function A.B.C.f()",
+        "function A.B.C.D.g(int) const",
+        "function A.B.~B()",
+        "function h<1>()",
+        "function A.i<int>(int)",
+        "function A.j()",
+        "function max(int)",
+      ],
+    );
+  });
+
+  it("reads names behind a calling convention or an array", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "typedef void (__stdcall *Hook)(int);",
+        "typedef int (__cdecl Sig)(int);",
+        "typedef int size_t[4];",
+        "int (__stdcall g)(int a) { return a; }",
+        "typedef int *const Fixed;",
+        "struct A { operator int*; };",
+      ]),
+      [
+        "type typedef.Hook",
+        "type typedef.Sig",
+        "type typedef.size_t",
+        "function g(int)",
+        "type typedef.Fixed",
+        "class struct.A",
+      ],
+    );
+  });
+
+  it("names a specialization by its template's name", async () => {
+    const result = await analyze("a.cpp", "template <> void h<1>() {}\n");
+    assert.deepEqual(
+      result.symbols.map((item) => [item.name, item.qualifiedName]),
+      [["h", "h<1>()"]],
+    );
+  });
+
+  it("gives no alias for a declarator it cannot read", async () => {
+    const result = await analyze("a.cpp", "typedef int (A::*Member)(int);\n");
+    assert.deepEqual(result.symbols, []);
+    assert.notDeepEqual(result.diagnostics, []);
+  });
+
+  it("reads conversion functions", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "struct A {",
+        "  operator int() const;",
+        "  explicit operator bool() const { return true; }",
+        "  operator const char*();",
+        "  operator T<int>&();",
+        "};",
+        "B::operator bool() const { return true; }",
+        "n::B::operator int*() {}",
+      ]),
+      [
+        "class struct.A",
+        "method A.operator int() const",
+        "method A.operator bool() const",
+        "method A.operator const char*()",
+        "method A.operator T<int>&()",
+        "function B.operator bool() const",
+        "function n.B.operator int*()",
+      ],
+    );
+  });
+
+  it("leaves names declared inside a function body to the queries", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "void f() {",
+        "  using X = int;",
+        "  typedef int (*P)(int);",
+        "  union L { int i; };",
+        "  struct A::B { int x; };",
+        "}",
+      ]),
+      ["function f()"],
+    );
+  });
+
+  it("places each name, and the whole declaration", async () => {
+    assert.deepEqual(
+      await placed(
+        "a.cpp",
+        "struct A {\n  operator bool() const;\n};\ntemplate <> struct S<int> {};\nusing X =\n  int;\n",
+      ),
+      [
+        ["A", 1, 3, "1:7", "1:8"],
+        ["operator bool", 2, 2, "2:2", "2:15"],
+        ["S", 4, 4, "4:19", "4:20"],
+        ["X", 5, 6, "5:6", "5:7"],
+      ],
+    );
+  });
+
+  it("reads the same declarations with comments between the tokens", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "struct /*a*/ A /*b*/ :: /*c*/ B /*d*/ { };",
+        "using /*e*/ X /*f*/ = /*g*/ int;",
+        "typedef /*h*/ void ( /*i*/ * /*j*/ Cb /*k*/ ) (int);",
+        "void /*l*/ P /*m*/ :: /*n*/ Q::R::f /*o*/ () {}",
+        "int ( /*p*/ g /*q*/ ) (void);",
+      ]),
+      [
+        "class struct.A.B",
+        "type typedef.X",
+        "type typedef.Cb",
+        "function P.Q.R.f()",
+        "function g(void)",
+      ],
+    );
+  });
+});
+
+describe("C declarations beside the tag queries", () => {
+  it("reads unions, typedef shapes and parenthesized names", async () => {
+    assert.deepEqual(
+      await declared("a.c", [
+        "union u { int i; };",
+        "typedef void (*callback)(int);",
+        "typedef struct s { int x; } S, *PS;",
+        "int *(f)(void) { return 0; }",
+        "void (g)(void);",
+      ]),
+      [
+        "class union.u",
+        "type typedef.callback",
+        "class struct.s",
+        "type typedef.S",
+        "type typedef.PS",
+        "function f",
+        "function g",
+      ],
+    );
+  });
+});
+
+describe("one locator for one declaration", () => {
+  it("points a forward declaration's locator at the definition", async () => {
+    const source =
+      "class A {\n  class B;\n  class Only;\n};\nclass A::B {\n  int x;\n};\n";
+    const result = await analyze("a.cpp", source);
+    assert.deepEqual(result.diagnostics, []);
+    assert.deepEqual(
+      result.symbols.map((item) => [
+        item.qualifiedName,
+        item.nameRange?.startLine,
+      ]),
+      [
+        ["A", 1],
+        ["A.Only", 3],
+        ["A.B", 5],
+      ],
+    );
+  });
+
+  it("points a member's locator at its definition out of line", async () => {
+    const result = await analyze(
+      "a.cpp",
+      "class O::P::I {\n  void f();\n  ~I();\n};\nvoid O::P::I::f() {}\nO::P::I::~I() {}\n",
+    );
+    assert.deepEqual(result.diagnostics, []);
+    assert.deepEqual(
+      result.symbols.map((item) => [
+        item.kind,
+        item.qualifiedName,
+        item.nameRange?.startLine,
+      ]),
+      [
+        ["class", "O.P.I", 1],
+        ["method", "O.P.I.f()", 5],
+        ["method", "O.P.I.~I()", 6],
+      ],
+    );
+  });
+
+  it("keeps the queried locator and suffixes only the added one", async () => {
+    const result = await analyze(
+      "a.cpp",
+      "typedef struct s X;\nusing X = int;\n",
+    );
+    assert.deepEqual(
+      result.symbols.map((item) => item.qualifiedName),
+      ["typedef.X", "typedef.X@2:6"],
+    );
+    assert.deepEqual(
+      result.diagnostics.map((item) => item.code),
+      ["TREESITTER_LOCATOR_COLLISION"],
+    );
+  });
+
+  it("suffixes every one of two added declarations", async () => {
+    const result = await analyze("a.cpp", "using X = int;\nusing X = long;\n");
+    assert.deepEqual(
+      result.symbols.map((item) => item.qualifiedName),
+      ["typedef.X@1:6", "typedef.X@2:6"],
+    );
+  });
+
+  it("does not take a definition's place for a second definition", async () => {
+    const result = await analyze(
+      "a.cpp",
+      "class A { class B {}; };\nclass A::B {};\n",
+    );
+    assert.deepEqual(
+      result.symbols.map((item) => item.qualifiedName),
+      ["A", "A.B", "A.B@2:9"],
+    );
+  });
+
+  it("does not replace two forward declarations", async () => {
+    const result = await analyze(
+      "a.cpp",
+      "class A { class B; class B; };\nclass A::B {};\n",
+    );
+    assert.deepEqual(
+      result.symbols.map((item) => item.qualifiedName),
+      ["A", "A.B@1:16", "A.B@1:25", "A.B@2:9"],
+    );
+  });
+});
+
+/** `locator: clause lines` of every symbol whose two parts are apart. */
+async function parted(path: string, content: string) {
+  const result = await analyze(path, content);
+  return result.symbols.flatMap((item) =>
+    item.apart
+      ? [
+          `${item.qualifiedName}: ${item.clauses
+            ?.map((part) => `${part.startLine}-${part.endLine}`)
+            .join(" ")}`,
+        ]
+      : [],
+  );
+}
+
+describe("one declaration written in two places", () => {
+  it("has the lines of the member's declaration and of its definition", async () => {
+    const source = [
+      "class A {",
+      "  void f(int v = 1);",
+      "  virtual void g();",
+      "  class B;",
+      "  int size;",
+      "};",
+      "class A::B {};",
+      "void A::f(int v) {}",
+      "void A::g() {}",
+      "",
+    ].join("\n");
+    assert.deepEqual(await parted("a.cpp", source), [
+      "A.B: 4-4 7-7",
+      "A.f(int): 2-2 8-8",
+      "A.g(): 3-3 9-9",
+    ]);
+  });
+
+  it("has every prototype of a function", async () => {
+    const source = "void g(void);\nint x;\nvoid g(void);\nvoid g(void) {}\n";
+    assert.deepEqual(await parted("a.c", source), ["g: 1-1 3-3 4-4"]);
+  });
+
+  it("is one span when the two share a line", async () => {
+    assert.deepEqual(
+      await parted("a.cpp", "class A { void f(); }; void A::f() {}\n"),
+      [],
+    );
+  });
+});
+
+describe("one spelling for a locator", () => {
+  const locators = async (lines: readonly string[]) =>
+    (await analyze("a.cpp", `${lines.join("\n")}\n`)).symbols.map(
+      (item) => item.qualifiedName,
+    );
+
+  it("leaves comments and spacing out of scopes and conversions", async () => {
+    assert.deepEqual(
+      await locators([
+        "void M<K *,  V>::g() {}",
+        "void M<K *,",
+        "  V>::h() {}",
+        "template <> struct S<T /* e */, Ts...> { using X = int; };",
+        "struct A { operator /*c*/ const char*() const; };",
+        "namespace p /*c*/ :: q { using Y = int; }",
+      ]),
+      [
+        "M<K*,V>.g()",
+        "M<K*,V>.h()",
+        "struct.S<T,Ts...>",
+        "typedef.S<T,Ts...>.X",
+        "struct.A",
+        "A.operator const char*() const",
+        "typedef.p.q.Y",
+      ],
+    );
+  });
+
+  it("leaves out the spaces only the layout put in an argument", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <class T> struct S<decltype(",
+        "  f( T{ } ) ), T> {};",
+        "template <class... Ts> void Q<Ts ...>::g() {}",
+      ]),
+      ["struct.S<decltype(f(T{})),T>", "Q.g()"],
+    );
+  });
+
+  it("gives a primary template's member the member's own locator", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <class T> struct Box { void put(T); void get(T*); };",
+        "template <class T> void Box<T>::put(T) {}",
+        "template <class U> void Box<U>::get(U *) {}",
+        "template <class T, int N> void Array<T, N>::fill(T) {}",
+        "template <class... Ts> void Pack<Ts...>::take() {}",
+      ]),
+      [
+        "struct.Box",
+        "Box.put(T)",
+        "Box.get(T*)",
+        "Array.fill(T)",
+        "Pack.take()",
+      ],
+    );
+  });
+
+  it("keeps a specialization apart", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <class T> void Box<T*>::put(T) {}",
+        "template <class T, class U> void Pair<U, T>::swap() {}",
+        "template <> void Box<int>::put(int) {}",
+      ]),
+      ["Box<T*>.put(T)", "Pair<U,T>.swap()", "Box<int>.put(int)"],
+    );
+  });
+
+  it("keeps the words that comments stand between", async () => {
+    assert.deepEqual(
+      await locators([
+        "struct A { operator /* a b */ const/* c */char*() const; };",
+        "struct B { operator // to a number",
+        "  int() const; };",
+        "struct C { friend void (helper)() {} };",
+      ]),
+      [
+        "struct.A",
+        "A.operator const char*() const",
+        "struct.B",
+        "B.operator int() const",
+        "struct.C",
+        "C.helper()",
+      ],
+    );
+  });
+
+  it("joins a definition to a declaration whose locator has a comment", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <class K> struct A { void f(std:: /*s*/ string, K); };",
+        "template <class K> void A<K>::f(std::string, K) {}",
+        "struct P::/*s*/",
+        "  I { template <class T> struct J { void g(T); }; };",
+        "template <class T> void P::I::J<T>::g(T) {}",
+      ]),
+      [
+        "struct.A",
+        "A.f(std::/*s*/ string,K)",
+        "struct.P.I",
+        "struct.P./*s*/\n  I.J",
+        "P./*s*/\n  I.J.g(T)",
+      ],
+    );
+  });
+
+  it("reads nothing from an instantiation or a friend's redeclaration", async () => {
+    assert.deepEqual(
+      await locators([
+        "template void g<int>(int);",
+        "template Box<long>::Box();",
+        "struct S {",
+        "  friend void swap<>(S&, S&);",
+        "  friend void helper() {}",
+        "};",
+      ]),
+      ["struct.S", "S.helper()"],
+    );
+  });
+
+  it("reads no function from a pointer to a member", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <void (C::*on)()> class N {};",
+        "template <class R, class C, R (C::*method)()> struct A {};",
+      ]),
+      ["N", "struct.A"],
+    );
+  });
+
+  it("keeps a variadic primary's specializations apart", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <class... Ts> struct S;",
+        "template <class A> struct S<A> { using X = int; void f(); };",
+        "template <class A, class B> struct S<A, B> { using X = long; };",
+        "template <class A> void S<A>::f() {}",
+        "template <class... Ts> struct P { void g(); };",
+        "template <class... Ts> void P<Ts...>::g() {}",
+      ]),
+      [
+        "struct.S<A>",
+        "typedef.S<A>.X",
+        "struct.S<A,B>",
+        "typedef.S<A,B>.X",
+        "S<A>.f()",
+        "struct.P",
+        "P.g()",
+      ],
+    );
+  });
+
+  it("finds a specialization written by a qualified name", async () => {
+    assert.deepEqual(
+      await locators([
+        "template <class T> struct n::Q<T> {};",
+        "template <class T> void n::Q<T>::g() {}",
+        "template <class T> void Q<T>::h() {}",
+      ]),
+      ["struct.n.Q<T>", "n.Q<T>.g()", "Q.h()"],
+    );
+  });
+
+  it("tells apart specializations of one name in two scopes", async () => {
+    assert.deepEqual(
+      await locators([
+        "namespace other { template <class A> struct Traits<A> {}; }",
+        "namespace a::b { template <class A> struct Deep<A> {}; }",
+        "template <class A> void Traits<A>::f() {}",
+        "template <class A> void a::b::Deep<A>::g() {}",
+      ]),
+      [
+        "struct.other.Traits<A>",
+        "struct.a.b.Deep<A>",
+        "Traits.f()",
+        "a.b.Deep<A>.g()",
+      ],
+    );
+  });
+
+  it("reads a parenthesized qualified name", async () => {
+    assert.deepEqual(
+      await locators([
+        "void (A::parenthesized)() {}",
+        "int (::max)(int a) { return a; }",
+      ]),
+      ["A.parenthesized()", "max(int)"],
+    );
+  });
+});
+
+describe("C# declarations beside the tag queries", () => {
+  it("reads enums, delegates, events and indexers", async () => {
+    assert.deepEqual(
+      await declared("a.cs", [
+        "namespace N {",
+        "  public enum E : byte { a }",
+        "  delegate void D(int x);",
+        "  class C {",
+        "    public enum Inner { a }",
+        "    public delegate int Make<T>(T x);",
+        "    public event System.EventHandler One, Two;",
+        "    public event System.EventHandler Added { add { } remove { } }",
+        "    public int this[int i] => i;",
+        "    public int this[ref string s, [A] int i] => i;",
+        "    public int this[params long[] xs] => 0;",
+        "  }",
+        "}",
+      ]),
+      [
+        "enum N.E",
+        "type N.D",
+        "class N.C",
+        "enum N.C.Inner",
+        "type N.C.Make<T>",
+        "property N.C.One",
+        "property N.C.Two",
+        "property N.C.Added",
+        "property N.C.this[int]",
+        "property N.C.this[ref string,int]",
+        "property N.C.this[params long[]]",
+      ],
+    );
+  });
+
+  it("tells a generic delegate and an explicit member apart by name", async () => {
+    assert.deepEqual(
+      await declared("a.cs", [
+        "delegate void Handler();",
+        "delegate void Handler<T>(T x);",
+        "class C : IFoo, IList {",
+        "  public event System.Action Done;",
+        "  event System.Action IFoo.Done { add {} remove {} }",
+        "  public int this[int i] => i;",
+        "  int IList.this[int i] => i;",
+        "}",
+      ]),
+      [
+        "type Handler",
+        "type Handler<T>",
+        "class C",
+        "property C.Done",
+        "property C.IFoo.Done",
+        "property C.this[int]",
+        "property C.IList.this[int]",
+      ],
+    );
+  });
+
+  it("reads operators and conversions, each by its parameters", async () => {
+    assert.deepEqual(
+      await declared("a.cs", [
+        "class C {",
+        "  public static bool operator ==(C a, C b) => true;",
+        "  public static C operator +(C a, C b) { return a; }",
+        "  public static C operator +(C a, int b) => a;",
+        "  public static C operator checked -(C a) => a;",
+        "  public static bool operator true(C a) => true;",
+        "  public static implicit operator int(C c) => 0;",
+        "  public static explicit operator C(int c) => null;",
+        "  public static explicit operator checked long(C c) => 0;",
+        "}",
+      ]),
+      [
+        "class C",
+        "method C.operator==(C,C)",
+        "method C.operator+(C,C)",
+        "method C.operator+(C,int)",
+        "method C.operator checked -(C)",
+        "method C.operator true(C)",
+        "method C.operator int(C)",
+        "method C.operator C(int)",
+        "method C.operator checked long(C)",
+      ],
+    );
+  });
+
+  it("places an operator's name from the word operator", async () => {
+    assert.deepEqual(
+      await placed(
+        "a.cs",
+        "class C {\n  public static C operator +(C a) => a;\n  public int this[int i] => i;\n}\n",
+      ),
+      [
+        ["C", 1, 4, "1:6", "1:7"],
+        ["operator+", 2, 2, "2:18", "2:28"],
+        ["this", 3, 3, "3:13", "3:17"],
+      ],
+    );
+  });
+});

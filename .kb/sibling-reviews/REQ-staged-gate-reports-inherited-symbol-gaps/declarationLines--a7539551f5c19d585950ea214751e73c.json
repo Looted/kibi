@@ -5,8 +5,8 @@
   "symbol": "declarationLines",
   "verdict": "holds",
   "testId": "TEST-staged-gate-inherited-symbol-gaps",
-  "note": "The packed gap test still gets the non-blocking count for untouched unrecorded declarations in the file.",
+  "note": "Declarations whose parts were not touched still count as inherited gaps and are only reported.",
   "statementHash": "sha256:5371ab476b7103d02779b0fe92dfd878b9ca7f78ad6779c569d53be58d205a75",
-  "codeHash": "sha256:e5bd9de44942a3341e0777cff98f89509530d07ad7980ea624e8f6a514a9b392",
-  "recordedAt": "2026-12-25T22:40:56.395Z"
+  "codeHash": "sha256:28ded502efa8133c87a44d1ac590f951f15ae5a111f97e8156c4ac07d2bb9e03",
+  "recordedAt": "2026-12-26T09:04:21.515Z"
 }

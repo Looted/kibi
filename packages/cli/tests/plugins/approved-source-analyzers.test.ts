@@ -66,6 +66,7 @@ describe("approved source analyzers", () => {
       "catalog.json",
       "dist/analysis-worker.js",
       "dist/catalog.js",
+      "dist/declarations-cfamily.js",
       "dist/declarations-elixir.js",
       "dist/declarations.js",
       "dist/extractor.js",

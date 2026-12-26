@@ -18,6 +18,10 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import type {
+  SourceAnalysisRangeV2,
+  SourceSymbolAnalysisV2,
+} from "@getkibi/plugin-sdk";
 import { createMaintenanceSourceAnalysisService } from "../plugins/maintenance-source-analysis.js";
 import type { CapabilityRegistry } from "../plugins/registry.js";
 import type { SourceAnalysisService } from "../plugins/source-analysis-service.js";
@@ -426,7 +430,7 @@ export async function enrichSymbolCoordinates(
       output[index] = { ...entry, coordinateRefreshFailure: match.failure };
       continue;
     }
-    const symbol = match.symbol;
+    const symbol = definitionPart(match.symbol, resolved.absolutePath);
     output[index] = {
       ...entry,
       sourceLine: symbol.startLine,
@@ -445,6 +449,33 @@ export async function enrichSymbolCoordinates(
   }
 
   return output;
+}
+
+/**
+ * Where a record points: a declaration written apart from its definition is
+ * placed at the definition, the part that holds its name, and any other
+ * declaration at its whole range.
+ */
+function definitionPart(
+  symbol: SourceSymbolAnalysisV2,
+  absolutePath: string,
+): SourceAnalysisRangeV2 {
+  if (symbol.apart !== true || symbol.clauses === undefined) return symbol;
+  // Parts are sorted and do not overlap, so the name is in the last one that
+  // starts no later than its line.
+  const named = (symbol.nameRange as SourceAnalysisRangeV2).startLine;
+  const part = symbol.clauses.findLast(
+    (clause) => clause.startLine <= named,
+  ) as NonNullable<SourceSymbolAnalysisV2["clauses"]>[number];
+  const last = fs.readFileSync(absolutePath, "utf8").split("\n")[
+    part.endLine - 1
+  ] as string;
+  return {
+    startLine: part.startLine,
+    startColumn: 0,
+    endLine: part.endLine,
+    endColumn: last.trimEnd().length,
+  };
 }
 
 function withoutGeneratedCoordinates(
