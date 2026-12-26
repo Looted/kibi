@@ -8571,34 +8571,34 @@ function firmEditCodeSpanLines(content, startLine, endLine, options) {
   const language = options.path === undefined ? undefined : plainCommentLanguage(options.path);
   const model = language === undefined ? undefined : codeLines(content, language);
   const blocks = [[]];
-  let left = false;
+  let leftOut = false;
   for (let line = startLine;line <= endLine; line++) {
     if (options.except?.has(line)) {
-      left = true;
-      if (blocks.at(-1).length > 0)
-        blocks.push([]);
+      leftOut = true;
+      blocks.push([]);
       continue;
     }
     const text = model !== undefined && line >= stripFrom ? model.stripped[line - 1] : lines[line - 1];
     if (text !== null)
       blocks.at(-1).push(text.trimEnd());
   }
-  const held = blocks.filter((block) => block.length > 0);
-  return { blocks: left ? held : [held.flat()], stripFrom };
+  return {
+    blocks: blocks.filter((block) => block.length > 0),
+    leftOut,
+    stripFrom
+  };
 }
 function firmEditCode(content, startLine, endLine, options = {}) {
   const span = firmEditCodeSpanLines(content, startLine, endLine, options);
   if (span === undefined)
     return;
   const lines = span.blocks.flat();
-  const except = options.except;
-  const leftOut = except !== undefined && [...except].some((line) => line >= startLine && line <= endLine);
   return {
     hash: sha256(lines.join(`
 `)),
     lines: lines.length,
     stripFrom: span.stripFrom - startLine,
-    ...leftOut ? {
+    ...span.leftOut ? {
       blocks: span.blocks.map((block) => ({
         lines: block.length,
         hash: sha256(block.join(`

@@ -144,6 +144,7 @@ describe("a receipt for a declaration with others' lines inside its span", () =>
   const source = "count(1).\nother(a).\ncount(9).";
   const code = firmEditCode(source, 1, 3, { except: new Set([2]) });
   const recorded = receipt({
+    sourceFile: "rules.pl",
     codeHash: code?.hash as string,
     codeLines: 2,
     startLine: 1,
@@ -171,6 +172,10 @@ describe("a receipt for a declaration with others' lines inside its span", () =>
   });
 
   test("records no runs when no line of the span was left out", () => {
+    for (const outside of [1, 4])
+      expect(
+        firmEditCode("x.\na.\nb.\ny.", 2, 3, { except: new Set([outside]) }),
+      ).not.toHaveProperty("blocks");
     for (const except of [undefined, new Set<number>(), new Set([4])])
       expect(
         firmEditCode(`${source}\nx.`, 1, 3, { except }),
@@ -203,6 +208,33 @@ describe("a receipt for a declaration with others' lines inside its span", () =>
         receipt({ codeHash: firmEditCodeHash(source, 1, 3) as string }),
         { statement: STATEMENT, codeHash: code?.hash },
       ),
+    ).toBe("code-changed");
+  });
+
+  test("finds a run of several lines", () => {
+    const code = firmEditCode("a.\nb.\nx.\nc.", 1, 4, { except: new Set([3]) });
+    const two = receipt({ sourceFile: "rules.pl", codeBlocks: code?.blocks });
+    expect(
+      firmEditReceiptMismatch(two, {
+        statement: STATEMENT,
+        content: "a.\nb.\ny.\ny.\nc.",
+      }),
+    ).toBeUndefined();
+    expect(
+      firmEditReceiptMismatch(two, {
+        statement: STATEMENT,
+        content: "a.\ny.\nb.\nc.",
+      }),
+    ).toBe("code-changed");
+  });
+
+  test("looks for no run past the end of the file", () => {
+    const blank = receipt({
+      sourceFile: "rules.pl",
+      codeBlocks: [{ lines: 1, hash: sha("") }],
+    });
+    expect(
+      firmEditReceiptMismatch(blank, { statement: STATEMENT, content: "a." }),
     ).toBe("code-changed");
   });
 

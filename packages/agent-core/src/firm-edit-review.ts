@@ -130,7 +130,7 @@ function firmEditCodeSpanLines(
   startLine: number,
   endLine: number,
   options: FirmEditCodeOptions,
-): { blocks: string[][]; stripFrom: number } | undefined {
+): { blocks: string[][]; leftOut: boolean; stripFrom: number } | undefined {
   const lines = content.split(/\r?\n/);
   if (
     !Number.isInteger(startLine) ||
@@ -147,11 +147,11 @@ function firmEditCodeSpanLines(
     language === undefined ? undefined : codeLines(content, language);
   // A left-out line ends a block; a comment taken out does not.
   const blocks: string[][] = [[]];
-  let left = false;
+  let leftOut = false;
   for (let line = startLine; line <= endLine; line++) {
     if (options.except?.has(line)) {
-      left = true;
-      if ((blocks.at(-1) as string[]).length > 0) blocks.push([]);
+      leftOut = true;
+      blocks.push([]);
       continue;
     }
     const text =
@@ -161,9 +161,11 @@ function firmEditCodeSpanLines(
     if (text !== null)
       (blocks.at(-1) as string[]).push((text as string).trimEnd());
   }
-  const held = blocks.filter((block) => block.length > 0);
-  // With nothing left out, the span is one block.
-  return { blocks: left ? held : [held.flat()], stripFrom };
+  return {
+    blocks: blocks.filter((block) => block.length > 0),
+    leftOut,
+    stripFrom,
+  };
 }
 
 /**
@@ -181,15 +183,11 @@ export function firmEditCode(
   const span = firmEditCodeSpanLines(content, startLine, endLine, options);
   if (span === undefined) return undefined;
   const lines = span.blocks.flat();
-  const except = options.except;
-  const leftOut =
-    except !== undefined &&
-    [...except].some((line) => line >= startLine && line <= endLine);
   return {
     hash: sha256(lines.join("\n")),
     lines: lines.length,
     stripFrom: span.stripFrom - startLine,
-    ...(leftOut
+    ...(span.leftOut
       ? {
           blocks: span.blocks.map((block) => ({
             lines: block.length,
