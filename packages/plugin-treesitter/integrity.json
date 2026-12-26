@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 96056,
-      "sha256": "59ee293aa9b10cf1ea553394c6b27a708d383c405932fb80e172bcd3018c1523"
+      "bytes": 96139,
+      "sha256": "f9203954986315da7d2f19f467c5acafd4e38035fb89cc1bc199512364c3f3dd"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -191,13 +191,13 @@
     },
     {
       "path": "dist/declarations-cfamily.d.ts",
-      "bytes": 1937,
-      "sha256": "921c47040d91abec754ecfe6dab0f22404631775323efd27d91d9495bbbfa203"
+      "bytes": 1648,
+      "sha256": "2f8ac44f753f4c971cba8fc32b722418230acee8d57b574c74b67c0097eefd3f"
     },
     {
       "path": "dist/declarations-cfamily.js",
-      "bytes": 9779,
-      "sha256": "c4dc093a66dae722e02711a775346c1fcd2ab063a42b1aaec515e8989326a2f2"
+      "bytes": 10132,
+      "sha256": "c31257806adf8b34c56558f2e45b2ebb6c1d7690fbff0e0c43bc122a131068dc"
     },
     {
       "path": "dist/declarations-elixir.d.ts",

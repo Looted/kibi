@@ -30,7 +30,7 @@ const fixtures = [
     // A member declared and defined is one declaration, a specialization is
     // named with its arguments, and an extern template declares nothing.
     source:
-      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\nextern template void* make<long>(void*);\n",
+      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\ntemplate <class T> concept Small = sizeof(T) < 8;\nFlag::operator int() const { return 0; }\nextern template void* make<long>(void*);\n",
     names: [
       "typedef.Items",
       "struct.Outer.Inner",
@@ -38,13 +38,29 @@ const fixtures = [
       "struct.Box",
       "Box.shut()",
       "struct.Slot<int>",
+      "Small",
+      "Flag.operator int() const",
     ],
   },
   {
     path: "src/sample.cs",
     source:
-      "enum Colour { Red }\nclass Money {\n  public static Money operator +(Money a, Money b) => a;\n}\n",
-    names: ["Colour", "Money", "Money.operator+(Money,Money)"],
+      "enum Colour { Red }\nclass Money {\n  public static Money operator +(Money a, Money b) => a;\n  public event System.Action Changed;\n  public int this[int i] => i;\n}\ndelegate void Handler();\n",
+    names: [
+      "Colour",
+      "Money",
+      "Money.operator+(Money,Money)",
+      "Money.Changed",
+      "Money.this[int]",
+      "Handler",
+    ],
+  },
+  {
+    // An explicit instantiation declares nothing of its own, so nothing here
+    // is named; read as a declaration it would be a conversion of `Box`.
+    path: "src/instantiate.cpp",
+    source: "extern template Box<int>::operator const char*() const;\n",
+    names: [],
   },
 ] as const;
 

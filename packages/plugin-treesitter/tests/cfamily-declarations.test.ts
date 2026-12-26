@@ -626,9 +626,92 @@ describe("one spelling for a locator", () => {
       assert.deepEqual(await locators([statement]), [], statement);
   });
 
+  it("keeps what follows a macro, a comment or a literal naming the words", async () => {
+    const macro = ["#define EXTERN_V(T) \\", "  extern template class V<T>"];
+    const comment = [
+      `/* ${"x".repeat(100)}`,
+      " extern template",
+      `${"x".repeat(3_000)} */`,
+    ];
+    for (const before of [
+      macro,
+      macro.map((line) => `${line}\r`),
+      comment,
+      ['static const char* S = "extern template";'],
+      ['static const char* R_ = R"(', "extern template", ')";'],
+    ])
+      for (const [path, declaration, locator] of [
+        ["a.cpp", "using Items = int;", "type typedef.Items"],
+        [
+          "a.cpp",
+          "struct Outer::Inner { int n; };",
+          "class struct.Outer.Inner",
+        ],
+        ["a.cpp", "template <class T> concept C = true;", "type C"],
+        ["a.cpp", "typedef void (*Callback)(int);", "type typedef.Callback"],
+        ["a.cpp", "union U { int i; };", "class union.U"],
+        ["a.cpp", "template <> struct Slot<int> {};", "class struct.Slot<int>"],
+        ["a.c", "typedef int *ptr_t;", "type typedef.ptr_t"],
+      ] as const) {
+        const result = await analyze(
+          path,
+          `${[...before, declaration].join("\n")}\n`,
+        );
+        assert.ok(
+          result.symbols.some(
+            (item) => `${item.kind} ${item.qualifiedName}` === locator,
+          ),
+          `${before.join("\n")} before ${declaration}`,
+        );
+      }
+  });
+
+  it("reads no comment, literal or directive as the words", () => {
+    const stands = (content: string) => {
+      const inside = inExternTemplate(content);
+      return [...content].some((_, index) => inside(index));
+    };
+    const blanks = " \t\f\v";
+    for (const content of [
+      `// \\${blanks}\r\nextern template x`,
+      `s = "a \\${blanks}\nextern template x"`,
+      `s = 'a \\${blanks}\nextern template x'`,
+      's = "a \\\nextern template x"',
+      "s = 'a \\\nextern template x'",
+      `#define A \\${blanks}\n  extern template x`,
+      's = "\\t extern template x"',
+      "s = '\\t extern template x'",
+      's = "extern template x',
+      "s = 'extern template x",
+      "s = 'x extern template x'",
+      's = uR"(a " extern template x)"',
+      's = UR"(a " extern template x)"',
+      's = LR"(a " extern template x)"',
+      's = R"(\nextern template x',
+      'extern "C" template',
+      "\v#define A extern template x",
+    ])
+      assert.ok(!stands(content), JSON.stringify(content));
+    for (const content of [
+      "extern // why\ntemplate x",
+      "#define A 1\nextern template x",
+      "n = 1'000'000; extern template x",
+      "n = 10'000; extern template x",
+      "x %: extern template y",
+    ])
+      assert.ok(stands(content), JSON.stringify(content));
+    // Places are those of the file, whatever stood before them.
+    const content = "#define LONG_NAME 1\nint a; extern template x;\nint b;";
+    const inside = inExternTemplate(content);
+    assert.equal(
+      [...content].map((one, index) => (inside(index) ? "~" : one)).join(""),
+      "#define LONG_NAME 1\nint a; ~~~~~~~~~~~~~~~~~;\nint b;",
+    );
+  });
+
   it("judges a statement by the text since the one before it", () => {
     const at = (before: string) =>
-      inExternTemplate(`${before} name`, before.length + 1);
+      inExternTemplate(`${before} name`)(before.length + 1);
     for (const inside of [
       "extern template void*",
       "extern template void f(int)\nnoexcept",
@@ -636,6 +719,12 @@ describe("one spelling for a locator", () => {
       "#define A 1\nextern template",
       "extern/* */template void",
       "extern template void f(char c = '#',",
+      `extern template ${" ".repeat(2_000)}`,
+      "int n = 1'000; extern template void f(char c = ';',",
+      "extern template void f(int n = 1'000, char c = ';',",
+      'extern template void f(const char* s = "a;\\"b}",',
+      'extern template void f(const char* s = R"x(;)")x",',
+      "// '\nextern template void",
     ])
       assert.ok(at(inside), inside);
     for (const outside of [
@@ -649,7 +738,23 @@ describe("one spelling for a locator", () => {
       "int externtemplate",
       "extern templates",
       "xextern template",
-      `extern template ${" ".repeat(2_000)}`,
+      "#define A \\\n  extern template",
+      "#define A \\\r\n  extern template",
+      "#define A \\ \n  extern template",
+      "#define A \\\n \\\n  extern template",
+      "#define A /* one\ntwo */ extern template",
+      "  %: define A extern template",
+      `/* ${"x".repeat(2_000)} extern template ${"x".repeat(3_000)} */`,
+      "// \\\nextern template",
+      "// \\\r\nextern template",
+      "/* extern template",
+      'const char* s = "extern template",',
+      "const char c = 'extern template',",
+      'auto s = R"(extern template)",',
+      'auto s = u8R"d(x)" extern template )d",',
+      'auto s = R"(\nextern template\n)",',
+      'auto s = "a \\\nextern template",',
+      'auto s = "a \\ \r\nextern template",',
     ])
       assert.ok(!at(outside), outside);
   });

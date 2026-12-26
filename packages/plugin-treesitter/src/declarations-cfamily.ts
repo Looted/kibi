@@ -1,11 +1,12 @@
+import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
+import type { Node } from "web-tree-sitter";
 /**
  * The C, C++ and C# declarations the tag queries do not name: unions, aliases,
  * the typedef shapes behind a pointer, array or function declarator, types and
  * functions defined out of line or specialized, conversion functions, and C#
  * enums, operators, conversions, indexers, delegates and events.
  */
-import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
-import type { Node } from "web-tree-sitter";
+import { readSource } from "./preprocessor-idioms.js";
 import { namedChildren, normalizeTypeText } from "./syntax.js";
 
 type CFamilyLanguage = "c" | "cpp" | "csharp";
@@ -309,20 +310,21 @@ function csharpDeclarations(node: Node): CFamilyDeclaration[] {
 }
 
 // As much of the file before a name as its statement is looked for in.
-const STATEMENT_REACH = 2_000;
-// The end of a statement, a brace or a directive: what comes after is another.
-const BOUNDARY = /[;{}]|^[ \t]*#[^\n]*/gm;
+// The words, and the rest of their statement: up to its end, a brace or a
+// directive.
+const INSTANTIATION = /\bextern\s+template\b[^;{}#]*/g;
 
 /**
- * Whether the statement holding `index` of a C or C++ file is an
- * `extern template` one, which declares nothing of its own. Judged by the text
- * before it, with comments and line breaks allowed between the words.
+ * Whether a place in a C or C++ file stands in an `extern template` statement,
+ * which declares nothing of its own. Comments, literals and directives are not
+ * read as code. The file is read once, whatever is asked of it afterwards.
  */
-export function inExternTemplate(content: string, index: number): boolean {
-  const before = content
-    .slice(Math.max(0, index - STATEMENT_REACH), index)
-    .replace(COMMENT, " ");
-  return /\bextern\s+template\b/.test(before.split(BOUNDARY).at(-1) as string);
+export function inExternTemplate(content: string): (index: number) => boolean {
+  const marked = readSource(content).statements.replace(
+    INSTANTIATION,
+    (statement) => "\u0001".repeat(statement.length),
+  );
+  return (index) => marked[index] === "\u0001";
 }
 
 export function cFamilyDeclarations(

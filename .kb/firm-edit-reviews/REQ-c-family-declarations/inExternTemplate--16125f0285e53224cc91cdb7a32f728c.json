@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "inExternTemplate",
+  "verdict": "keeps",
+  "note": "Only explicit instantiation statements, which declare nothing of their own, are skipped; comments, literals and directives are no longer read as such a statement.",
+  "statementHash": "sha256:2a5021706f42649cfcd27f501a157391375e093a23a1b1a6d02883bd07655692",
+  "codeHash": "sha256:987b89ee214b20ceb39d26bd9687a094477771a2eec787f89b852f406303e6d8",
+  "startLine": 317,
+  "endLine": 328,
+  "recordedAt": "2026-12-26T19:43:08.331Z"
+}
