@@ -663,8 +663,25 @@ describe("one spelling for a locator", () => {
       's = R"(\nextern template x',
       'extern "C" template',
       "\v#define A extern template x",
+      // Unclosed at the end of the file, or carried on by a backslash, with
+      // the words first on their line.
+      "/*\nextern template x",
+      's = "a \\\nextern template x',
+      "s = 'a \\\nextern template x",
+      's = "\\t\\\nextern template x"',
+      "s = '\\t\\\nextern template x'",
+      "\v#define A \\\nextern template x",
     ])
       assert.ok(!stands(content), JSON.stringify(content));
+    // A raw string ends at its own closing form, and the statement after it
+    // is read.
+    for (const prefix of ["", "u", "U", "L", "u8"])
+      for (const delimiter of ["", "d"]) {
+        const raw = `s = ${prefix}R"${delimiter}(a"\nextern template x\n)${delimiter}";\n`;
+        const inside = inExternTemplate(`${raw}extern template y;`);
+        assert.ok(![...raw].some((_, index) => inside(index)), raw);
+        assert.ok(inside(raw.length), raw);
+      }
     for (const content of [
       "extern // why\ntemplate x",
       "#define A 1\nextern template x",
