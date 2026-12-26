@@ -9475,6 +9475,9 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   if (anchor === undefined)
     return;
+  const [recorded, parents] = git(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])?.trim().split("\x1F") ?? [];
+  if (!recorded || !parents)
+    return;
   const since = git(workspaceRoot, [
     "rev-list",
     "--count",
@@ -9489,12 +9492,6 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
     return;
   const [commit, date, ...subject] = found.cited.split("\x1F");
   const [lastCommit, , ...lastSubject] = found.last.split("\x1F");
-  const recorded = git(workspaceRoot, [
-    "show",
-    "-s",
-    "--format=%cs",
-    anchor.commit
-  ])?.trim();
   if (!commit || !date || !recorded)
     return;
   if (!strictlyBefore(workspaceRoot, commit, anchor.commit))
