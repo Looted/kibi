@@ -26,6 +26,8 @@ export const SEARCH_HINTS_CAPABILITY_ID = "kibi.search-hints.v1" as const;
 export const REFERENCE_EXTRACTOR_CAPABILITY_ID =
   "kibi.reference-extractor.v1" as const;
 
+export const SCHEMA_OBJECTS_CAPABILITY_ID = "kibi.schema-objects.v1" as const;
+
 export const ONBOARDING_HARVESTER_CAPABILITY_ID =
   "kibi.onboarding-harvester.v1" as const;
 
@@ -39,6 +41,7 @@ export type CapabilityId =
   | typeof CHECK_POLICY_CAPABILITY_ID
   | typeof SEARCH_HINTS_CAPABILITY_ID
   | typeof REFERENCE_EXTRACTOR_CAPABILITY_ID
+  | typeof SCHEMA_OBJECTS_CAPABILITY_ID
   | typeof ONBOARDING_HARVESTER_CAPABILITY_ID;
 
 export const PLUGIN_MODES = ["replace", "augment", "shadow"] as const;
@@ -68,6 +71,7 @@ import type { OnboardingHarvesterV1 } from "./capabilities/onboarding-harvester.
 import type { OntologyPackV1 } from "./capabilities/ontology-pack.js";
 import type { PropertyAlignmentV1 } from "./capabilities/property-alignment.js";
 import type { ReferenceExtractorV1 } from "./capabilities/reference-extractor.js";
+import type { SchemaObjectsV1 } from "./capabilities/schema-objects.js";
 import type { SearchHintsV1 } from "./capabilities/search-hints.js";
 import type { SemanticClassifierV1 } from "./capabilities/semantic-classifier.js";
 import type {
@@ -91,6 +95,8 @@ export interface KibiPluginCapabilities {
   readonly searchHints?: SearchHintsV1;
   /** What a source file references, read without running it (source proofs). */
   readonly referenceExtractor?: ReferenceExtractorV1;
+  /** The objects a schema's migrations leave behind. */
+  readonly schemaObjects?: SchemaObjectsV1;
   /** Optional offline bootstrap doc harvesting and code/test traceability advice. */
   readonly onboardingHarvester?: OnboardingHarvesterV1;
 }
@@ -114,7 +120,19 @@ export type ProjectPluginEntry = Readonly<{
   >;
 }>;
 
+/** One schema whose migrations a kibi.schema-objects.v1 provider runs. */
+export type ProjectSchemaConfig = Readonly<{
+  /** Gitignore-style globs of its migration files; they run in path order. */
+  files: readonly string[];
+  /** The SQL dialect of the files; only PostgreSQL is read. */
+  dialect: "postgresql";
+  extensions?: readonly string[];
+  /** Globs of files among them that never run, such as down migrations. */
+  exclude?: readonly string[];
+}>;
+
 export type ProjectKibiConfig = Readonly<{
+  schemas?: readonly ProjectSchemaConfig[];
   plugins?: readonly ProjectPluginEntry[];
   /** Plugins the project declined when bootstrap offered them. */
   declinedPlugins?: readonly string[];

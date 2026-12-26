@@ -699,3 +699,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b475de6d39fe
+  - type: executable_for
+    from: SYM-test-plugin-sdk-schema-objects
+    to: TEST-kibi-schema-objects-capability
+    created_at: 2026-12-25T21:38:04.198Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5658897dbed

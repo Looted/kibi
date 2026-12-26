@@ -73391,6 +73391,124 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-test-plugin-sdk-schema-objects
+    title: schema-objects.test.ts
+    status: active
+    sourceFile: packages/plugin-sdk/tests/schema-objects.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:02.746Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-objects-capability
+  - id: SYM-plugin-sdk-schema-objects-schema-file-v1
+    title: SchemaFileV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:19.494Z
+  - id: SYM-plugin-sdk-schema-objects-schema-snapshot-input
+    title: SchemaSnapshotInput
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:24.131Z
+  - id: SYM-plugin-sdk-schema-objects-schema-object-v1
+    title: SchemaObjectV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:28.769Z
+  - id: SYM-plugin-sdk-schema-objects-schema-snapshot-result-v1
+    title: SchemaSnapshotResultV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:33.023Z
+  - id: SYM-plugin-sdk-schema-objects-schema-objects-v1
+    title: SchemaObjectsV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:37.151Z
+  - id: SYM-plugin-sdk-schema-objects-schema-table-ref-v1
+    title: SchemaTableRefV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:41.551Z
+  - id: SYM-plugin-sdk-schema-objects-schema-shape-v1
+    title: SchemaShapeV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:46.279Z
+  - id: SYM-plugin-sdk-protocol-schema-objects-capability-id
+    title: SCHEMA_OBJECTS_CAPABILITY_ID
+    status: active
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:51.088Z
+  - id: SYM-plugin-sdk-protocol-project-schema-config
+    title: ProjectSchemaConfig
+    status: active
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:38:56.058Z
+  - id: SYM-plugin-sdk-protocol-project-kibi-config
+    title: ProjectKibiConfig
+    status: active
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:39:00.723Z
+  - id: SYM-validate-schema-objects-validate-schema-snapshot-result
+    title: validateSchemaSnapshotResult
+    sourceFile: packages/plugin-sdk/src/validate-schema-objects.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:39:08.667Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-objects-capability
+      - type: implements
+        target: REQ-kibi-schema-objects-capability
+  - id: SYM-validate-schema-objects-validate-schema-objects
+    title: validateSchemaObjects
+    sourceFile: packages/plugin-sdk/src/validate-schema-objects.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:39:16.895Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-objects-capability
+      - type: implements
+        target: REQ-every-capability-method-validated-plugin-run
   - id: SYM-line-ownership-line-ownership
     title: lineOwnership
     sourceFile: packages/cli/src/traceability/line-ownership.ts
