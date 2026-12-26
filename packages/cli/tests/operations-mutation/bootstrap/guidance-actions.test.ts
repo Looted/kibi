@@ -369,7 +369,7 @@ describe("buildActions", () => {
       mode: "augment",
       evidence: ["a.tsx", "b.tsx", "c.tsx", "d.tsx"],
       description:
-        'UI sources found (a.tsx, b.tsx, c.tsx +1 more). Ask the operator whether to enable the experimental kibi-plugin-ui; on yes, install it as a dev dependency and add it to package.json kibi.plugins with "kibi.check-policy.v1": { "mode": "augment" }; on no, add "kibi-plugin-ui" to kibi.declinedPlugins so bootstrap stops offering it.',
+        'UI sources found (a.tsx, b.tsx, c.tsx +1 more). Ask the person once, together with your other questions, whether to enable the experimental kibi-plugin-ui; on yes, install it as a dev dependency and add it to package.json kibi.plugins with "kibi.check-policy.v1": { "mode": "augment" }; on no, add "kibi-plugin-ui" to kibi.declinedPlugins so it is not offered again.',
     });
     expect(actions[2]).toStrictEqual({
       order: 3,
@@ -381,7 +381,7 @@ describe("buildActions", () => {
       alsoActivate: { "kibi.extra.v1": "augment", "kibi.more.v1": "replace" },
       alsoInstall: ["kibi-lang-python", "kibi-lang-rust"],
       description:
-        'Code found (workspace evidence). Ask the operator whether to enable the experimental kibi-plugin-treesitter; on yes, install it and kibi-lang-python, kibi-lang-rust as dev dependencies and add it to package.json kibi.plugins with "kibi.symbols.v1": { "mode": "replace" }, "kibi.extra.v1": { "mode": "augment" }, "kibi.more.v1": { "mode": "replace" }; on no, add "kibi-plugin-treesitter" to kibi.declinedPlugins so bootstrap stops offering it. The operator may also decline single grammar packs: list each unwanted @getkibi/lang-* pack in package.json kibi.declinedLanguagePacks instead of installing it.',
+        'Code found (workspace evidence). Ask the person once, together with your other questions, whether to enable the experimental kibi-plugin-treesitter; on yes, install it and kibi-lang-python, kibi-lang-rust as dev dependencies and add it to package.json kibi.plugins with "kibi.symbols.v1": { "mode": "replace" }, "kibi.extra.v1": { "mode": "augment" }, "kibi.more.v1": { "mode": "replace" }; on no, add "kibi-plugin-treesitter" to kibi.declinedPlugins so it is not offered again. The person may also decline single grammar packs: list each unwanted @getkibi/lang-* pack in package.json kibi.declinedLanguagePacks instead of installing it.',
     });
     expect(actions[3]).toStrictEqual(CHECK_DEFAULT(4));
   });

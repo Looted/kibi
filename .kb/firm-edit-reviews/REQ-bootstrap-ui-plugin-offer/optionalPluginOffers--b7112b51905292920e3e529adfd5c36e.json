@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-ui-plugin-offer",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "optionalPluginOffers",
+  "verdict": "keeps",
+  "note": "Code is unchanged here: the UI plugin is offered for production component files and never when activated or declined.",
+  "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
+}

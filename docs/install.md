@@ -883,7 +883,8 @@ targets (hook events, output schema, skill frontmatter rules).
 `@getkibi/openclaw` is a native [OpenClaw](https://docs.openclaw.ai) plugin,
 verified with OpenClaw 2026.12.20. One Gateway serves an agent that works across
 many repositories, so the plugin finds the Kibi project of each tool call. It
-fills `workspaceRoot` on `kibi__kb_*` calls, adds the session brief, edit
+fills `workspaceRoot` on `kibi__kb_*` calls, adds the session brief (which once
+per Kibi release names the optional plugins that fit the project), edit
 requirement context and warnings to tool results, and reminds once about edits no
 impact check covered. It warns and does not block; the commit gate blocks.
 
@@ -967,7 +968,7 @@ A client that runs the standard's hooks gets:
 
 | Hook event | What Kibi adds |
 | --- | --- |
-| `SessionStart` | The session brief. |
+| `SessionStart` | The session brief and, once per Kibi release, the optional plugins that fit the project. |
 | `UserPromptSubmit` | The rule note, for a prompt that states a rule or decision. |
 | `PostToolUse` | The requirements behind the lines read or the file edited, the notice about an edit of firm code, and warnings about `.kb` edits and a changed Kibi level. |
 | `Stop` | One continuation when a stated decision was not recorded or edited source files were not checked. |

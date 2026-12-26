@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/bin/mcp-launcher.cjs",
   "symbol": "Codex MCP launcher (workspace-gated kibi-mcp proxy)",
   "verdict": "keeps",
-  "note": "Keeps Codex plugin package manifest, .mcp.json inline launcher, hooks, skills, and peers intact; only fixes EPIPE disconnect cleanup in proxyKibiMcp.",
+  "note": "Only adds one environment variable to the spawned server; publishing, bundled skills and how kibi-mcp is found and started are unchanged.",
   "statementHash": "sha256:bcf60767800d85267e506e129df3ea48427be07a80d47371b07247f839db69e3",
-  "codeHash": "sha256:f87d43ded0fc61763e63767dfc730e9f8fba914cee96c0cea3a74b63eef18f86",
+  "codeHash": "sha256:9bc93cea6716e457f454524e3287f99779d93f6cc540307c8980b4f8511dbc69",
   "startLine": 1,
-  "endLine": 475,
-  "stripFrom": 475,
-  "recordedAt": "2026-12-21T11:58:21.862Z"
+  "endLine": 477,
+  "stripFrom": 477,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
 }

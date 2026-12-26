@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "spawnKibiMcp",
   "verdict": "keeps",
-  "note": "WSL calls still use --exec with literal argv and -d; the change only adds package names to resolve the bins from.",
+  "note": "wsl.exe is still called with --exec and literal argv; the change only adds a variable to env and WSLENV.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:bc8aa40063211159fb65db7d44028cdbf3b955ee405b32eac0b4b84529dfa88d",
-  "startLine": 599,
-  "endLine": 633,
-  "recordedAt": "2026-12-08T09:08:10.431Z"
+  "codeHash": "sha256:6d564919f606e2584dfcdfffacf6f911cf3dbd2e4b8cddd8aaa66c8a078c321c",
+  "startLine": 651,
+  "endLine": 696,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
 }

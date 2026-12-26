@@ -76,6 +76,7 @@ import {
   guardedChangeSince,
 } from "@getkibi/agent-core/level-guard";
 import { classifyPath, toWorkspacePath } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import { hookReadRows } from "@getkibi/agent-core/read-context";
 import { requirementCandidatesForPath } from "@getkibi/agent-core/requirement-candidates";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
@@ -773,6 +774,7 @@ export async function runHook(
           sessionBriefWith([
             AGENT_PLUGIN_SESSION_NOTE,
             checkoutSessionNote(root) ?? "",
+            pluginOfferSessionNote(root) ?? "",
           ]),
         );
       case "UserPromptSubmit": {

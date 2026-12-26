@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-tree-sitter-language-packs",
+  "sourceFile": "packages/agent-core/src/generated-sources.ts",
+  "symbol": "hasGeneratedHeader",
+  "verdict": "holds",
+  "testId": "TEST-kibi-tree-sitter-language-packs",
+  "note": "Only tells a generator header apart, which the staged block's generated-file exception consults; hand-written files still block without their pack.",
+  "statementHash": "sha256:f89316b44f90b1b4b3d97c56158e8760f66f0fa09d0d4b57853134eb723c2a4b",
+  "codeHash": "sha256:4911b9d8997497eda25cf478b79c64fbc8d301a464f678c414fcaba52991e876",
+  "recordedAt": "2026-12-26T03:08:27.343Z"
+}

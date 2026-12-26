@@ -99,10 +99,6 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/telemetry-details.ts": [
     "packages/cli/tests/telemetry-details.test.ts",
   ],
-  "packages/cli/src/plugins/generated-sources.ts": [
-    "packages/cli/tests/plugins/generated-sources-mutation.test.ts",
-    "packages/cli/tests/plugins/language-pack-relevance.test.ts",
-  ],
   "packages/cli/src/utils/canonical-path.ts": [
     "packages/cli/tests/utils/canonical-path.test.ts",
   ],
@@ -1758,7 +1754,6 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/firm-decision-edit.ts",
     "packages/cli/src/diagnostics.ts",
     "packages/cli/src/decision-firmness.ts",
-    "packages/cli/src/plugins/generated-sources.ts",
     "packages/cli/src/utils/first-sentence.ts",
     "packages/cli/src/utils/prolog-query-plan-safety.ts",
     "packages/cli/src/utils/repo-relative-path.ts",

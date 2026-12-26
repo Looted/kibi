@@ -84,10 +84,9 @@ const MAX_LINK_HOPS = 40;
 function linkTargetOf(entry: string): string | undefined {
   try {
     return fs.readlinkSync(entry);
-  }
-  // rationale: an empty handler also returns undefined.
-  // Stryker disable next-line BlockStatement
-  catch {
+  } catch {
+    // rationale: an empty handler also returns undefined.
+    // Stryker disable next-line BlockStatement
     return undefined;
   }
 }

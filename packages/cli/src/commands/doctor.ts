@@ -39,6 +39,7 @@ import {
   readKibiRelease,
   releaseMismatches,
 } from "../kibi-release.js";
+import { workspacePluginOfferReport } from "../operations/workspace-plugin-offers.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
 import {
   CHECKED_PLUGIN_HOSTS,
@@ -254,6 +255,10 @@ export async function doctorCommand(
     {
       name: "Capability plugins",
       check: checkCapabilityPlugins,
+    },
+    {
+      name: "Plugin offers",
+      check: checkPluginOffers,
     },
     {
       name: "Engine daemon",
@@ -772,6 +777,38 @@ function checkCapabilityPlugins(): {
         "Fix package.json kibi.plugins, then restart long-running Kibi MCP or client processes.",
     };
   }
+}
+
+/**
+ * The optional plugins that fit the project and are neither activated nor
+ * declined. Advice only, never a failure. Why the tree-sitter plugin fits and
+ * how to enable it is said by the Capability plugins row, so this row only
+ * adds how to decline it.
+ */
+async function checkPluginOffers(): Promise<DoctorCheckResult> {
+  let notices: Awaited<
+    ReturnType<typeof workspacePluginOfferReport>
+  >["notices"];
+  try {
+    ({ notices } = await workspacePluginOfferReport(
+      bootstrapKibiEnvironment().workspaceRoot,
+    ));
+  } catch {
+    // The Capability plugins row reports the broken configuration.
+    notices = [];
+  }
+  if (notices.length === 0)
+    return { passed: true, message: "No optional plugin to offer" };
+  const lines = notices.map((notice) => ({
+    message: `${notice.package} fits (${notice.reason})`,
+    remediation: `To enable ${notice.package}: ${notice.enable} To decline: ${notice.decline}`,
+  }));
+  return {
+    passed: true,
+    warning: true,
+    message: lines.map((line) => line.message).join("; "),
+    remediation: `Ask the person once, then record the answer. ${lines.map((line) => line.remediation).join(" ")}`,
+  };
 }
 
 function formatSecretSourcePart(

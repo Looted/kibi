@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -69,6 +70,26 @@ describe("the session brief", () => {
   });
 });
 
+describe("the plugin offer", () => {
+  test("comes with the first brief, once per release", async () => {
+    const root = workspace();
+    fs.rmSync(path.join(root, ".git"), { recursive: true, force: true });
+    fs.writeFileSync(path.join(root, "src", "Button.tsx"), "");
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root });
+    const first = harness(root);
+    await first.start();
+    expect((await first.beforeRun())?.content).toContain(
+      "- @getkibi/plugin-ui (",
+    );
+    const next = harness(root, { sessionId: "pi-next" });
+    await next.start();
+    expect((await next.beforeRun())?.content).not.toContain(
+      "@getkibi/plugin-ui",
+    );
+  });
+});
+
 describe("the Kibi MCP server", () => {
   test("is the project's own kibi-mcp, its tools declared to the model", async () => {
     const root = workspace();
@@ -80,7 +101,11 @@ describe("the Kibi MCP server", () => {
     expect(server?.command).toBe("node");
     expect(server?.exposure).toBe("direct");
     expect(server?.cwd).toBe(root);
-    expect(server?.env).toEqual({ KIBI_MCP_ATTACH_ROOT: root });
+    // The brief carries the plugin offer, so the server leaves it out.
+    expect(server?.env).toEqual({
+      KIBI_MCP_ATTACH_ROOT: root,
+      KIBI_OFFER_IN_SESSION_START: "1",
+    });
     expect((await pi.beforeRun())?.content).toContain("mcp__kibi__kb_search");
   });
 

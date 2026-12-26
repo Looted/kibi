@@ -21,6 +21,7 @@ import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import * as McpClient from "@deepseek-ai/dsh-mcp-client";
 import * as SkillFilesystem from "@deepseek-ai/dsh-skill-filesystem";
 import { resolveMcpLaunchPlan } from "@getkibi/agent-core/mcp-launcher";
+import { PLUGIN_OFFER_HOOK_ENV } from "@getkibi/agent-core/plugin-offers";
 import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 import type { DshAgent, DshEvents, DshUserMessage } from "./dsh-types.js";
 import { KibiSession, MCP_SERVER_NAME } from "./session.js";
@@ -130,7 +131,12 @@ export function apply(context: Context, config: Config = {}): void {
         command: plan.command,
         args: [...plan.args],
         cwd: plan.cwd,
-        env: { ...gitConfigKeys(process.env), ...plan.extraEnv },
+        // The system prompt brief carries the plugin offer, not the server.
+        env: {
+          ...gitConfigKeys(process.env),
+          ...plan.extraEnv,
+          [PLUGIN_OFFER_HOOK_ENV]: "1",
+        },
         startupTimeoutMs: 30_000,
       })
       .then(undefined, warn);

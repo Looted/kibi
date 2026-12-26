@@ -311,6 +311,17 @@ describe("portable events", () => {
     );
   });
 
+  test("offers a plugin that fits at session start, once per release", async () => {
+    const root = createWorkspace();
+    fs.rmSync(path.join(root, ".git"), { recursive: true, force: true });
+    fs.writeFileSync(path.join(root, "src", "Button.tsx"), "");
+    spawnSync("git", ["init", "-q"], { cwd: root });
+    spawnSync("git", ["add", "."], { cwd: root });
+    const s = session(root);
+    expect(await s.send("SessionStart")).toContain("- @getkibi/plugin-ui (");
+    expect(await s.send("SessionStart")).not.toContain("@getkibi/plugin-ui");
+  });
+
   test("notes a prompt that states a rule, and only that", async () => {
     const s = session();
     expect(await s.send("UserPromptSubmit", { prompt: "Rename it." })).toBe("");

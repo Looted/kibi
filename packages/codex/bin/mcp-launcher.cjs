@@ -308,6 +308,8 @@ function proxyKibiMcp(options = {}) {
     // this checkout. An operator-set KIBI_WORKSPACE still passes through.
     KIBI_MCP_ATTACH_ROOT: workspaceRoot,
     KIBI_MCP_HOST: "codex",
+    // This plugin's session-start hook shows the plugin offer.
+    KIBI_OFFER_IN_SESSION_START: "1",
   };
   return new Promise((resolveExit) => {
     let child;
