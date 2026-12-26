@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-skills-core-arc",
   "note": "Only wording inside an existing skill changed; no skill was added, removed or renamed.",
   "statementHash": "sha256:bb669e1036e156f9c43d3b496f967e6cb50007bbcb92221172928c749a47d6a8",
-  "codeHash": "sha256:3265cfb41b1168f7a134bd8b4ad6bfb901b0206878beaa43fc1a67f20e727e74",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:a37c6e3639054089352f3c1d2f7e700b25a797ead81dca2b35321f670d125425",
+  "recordedAt": "2026-12-26T11:24:05.015Z"
 }

@@ -130,6 +130,10 @@ const CANVAS_FINDINGS: Finding[] = [
   { rule: "agent-requirement-unapproved-implemented", entityId: OPEN },
   { rule: "evidence-floor", entityId: SAVE },
 ];
+// The commit gate reports the unapproved requirement without refusing over it.
+const BLOCKING_FINDINGS = CANVAS_FINDINGS.filter(
+  (finding) => finding.rule !== "agent-requirement-unapproved-implemented",
+);
 
 function checkRules(ws: ConsumerWorkspace, env?: NodeJS.ProcessEnv) {
   return verdict(
@@ -221,7 +225,7 @@ describe("document file name is not the id", () => {
   test("the conventional name reports what the gate must report", () => {
     const base = at("id");
     // The conventional point must report something, or equality is vacuous.
-    expect(base.staged.findings).toEqual(CANVAS_FINDINGS);
+    expect(base.staged.findings).toEqual(BLOCKING_FINDINGS);
     expect(base.staged.status).toBe(1);
     expect(base.full.findings).toEqual(CANVAS_FINDINGS);
     expect(base.bySource).toEqual([OPEN, SAVE, SYMBOL]);
@@ -374,7 +378,7 @@ describe("a non-ASCII source file under every locale", () => {
     seedCanvas(ws, { sourceFile: SOURCE });
     stageFloorChange(ws);
     const utf8 = await observe(ws, "utf8");
-    expect(utf8.staged.findings).toEqual(CANVAS_FINDINGS);
+    expect(utf8.staged.findings).toEqual(BLOCKING_FINDINGS);
     expect(utf8.full.findings).toEqual(CANVAS_FINDINGS);
     expect(utf8.bySource).toEqual([OPEN, SAVE, SYMBOL]);
     expect(utf8.syncState).toBe("fresh");

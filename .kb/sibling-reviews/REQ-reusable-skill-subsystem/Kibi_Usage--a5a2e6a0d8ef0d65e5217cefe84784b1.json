@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Kibi Usage is the kibi-usage skill text whose guidance wording changed; it does not decide how the CLI exposes and validates bundled skills.",
   "statementHash": "sha256:6a468431c2bae361bf6c0104ae37d795425800a4cfaf1e826082ef8f70fa472a",
-  "codeHash": "sha256:3265cfb41b1168f7a134bd8b4ad6bfb901b0206878beaa43fc1a67f20e727e74",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:a37c6e3639054089352f3c1d2f7e700b25a797ead81dca2b35321f670d125425",
+  "recordedAt": "2026-12-26T11:24:05.015Z"
 }

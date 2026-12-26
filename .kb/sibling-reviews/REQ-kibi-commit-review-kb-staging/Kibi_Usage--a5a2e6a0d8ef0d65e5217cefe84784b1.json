@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Kibi Usage is the kibi-usage skill text whose guidance wording changed; it does not decide what the kibi-commit-review skill says about .kb files.",
   "statementHash": "sha256:90e9332e070ba8ddcc6b585375e9896e2ecf7746faf8d81bbc80ffcdda27b634",
-  "codeHash": "sha256:3265cfb41b1168f7a134bd8b4ad6bfb901b0206878beaa43fc1a67f20e727e74",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:a37c6e3639054089352f3c1d2f7e700b25a797ead81dca2b35321f670d125425",
+  "recordedAt": "2026-12-26T11:24:05.015Z"
 }
