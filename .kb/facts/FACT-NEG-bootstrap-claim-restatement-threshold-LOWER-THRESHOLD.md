@@ -2,7 +2,7 @@
 title: A declared intent claim with token overlap 0.78 against a current requirement is flagged as a close restatement
 status: active
 fact_kind: property_value
-subject_key: bootstrap.claim_restatement
+subject_key: kibi.bootstrap.claim_restatement
 property_key: near_restatement_jaccard
 operator: eq
 value_type: number

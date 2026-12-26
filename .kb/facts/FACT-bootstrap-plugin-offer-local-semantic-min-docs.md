@@ -2,7 +2,7 @@
 title: Bootstrap planning must offer @getkibi/plugin-local-semantic only when the repository holds at least five Markdown documents besides README, changelog, license, contributing, code of conduct and security files
 status: active
 fact_kind: property_value
-subject_key: bootstrap.plugin_offer
+subject_key: kibi.bootstrap.plugin_offer
 property_key: local_semantic_min_prose_documents
 operator: gte
 value_type: int

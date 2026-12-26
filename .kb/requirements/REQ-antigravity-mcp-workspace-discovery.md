@@ -26,7 +26,7 @@ semantic_inventory:
       start: 0
       end: 135
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
   - claim_key: CLAIM-2E816637DF28AE4A
     claim_text: When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot
     role: condition

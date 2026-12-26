@@ -8,7 +8,7 @@ tags:
   - provenance:req-bootstrap-provenance-stubs
 text_ref: REQ-bootstrap-provenance-stubs
 fact_kind: property_value
-subject_key: bootstrap.provenance_stubs
+subject_key: kibi.bootstrap.provenance_stubs
 property_key: answer_layer_excludes_stubs
 operator: eq
 value_type: bool
@@ -23,4 +23,4 @@ type: fact
 ---
 The search answer layer must not list a provenance stub as a note.
 
-Recorded as a strict boolean semantic fact about `bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.

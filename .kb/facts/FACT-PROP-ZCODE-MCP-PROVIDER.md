@@ -9,7 +9,7 @@ claim_key: CLAIM-1182DD7040B54B44
 claim_text: Project-local Kibi MCP operations used through kibi-zcode must remain provided by @getkibi/mcp
 claim_span_start: 308
 claim_span_end: 398
-subject_key: zcode.kibi_adapter.local_operations
+subject_key: kibi.zcode.kibi_adapter.local_operations
 property_key: mcp_operations_provider
 canonical_key: project_local_kibi_operations:mcp_operations_provider:eq:kibi_mcp
 operator: eq

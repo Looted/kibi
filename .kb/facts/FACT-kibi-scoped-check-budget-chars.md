@@ -2,7 +2,7 @@
 title: The scoped kb_check output budget shall be 24,000 characters
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: scoped_check_budget_chars
 operator: eq
 value_type: int

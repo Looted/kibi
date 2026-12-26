@@ -2,7 +2,7 @@
 title: The documentation site is built without an Umami website ID and would load analytics anyway
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: analytics_default
 operator: eq
 value_type: string

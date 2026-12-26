@@ -2,7 +2,7 @@
 title: A requirement write lists at most five related current requirements
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: related_current_requirements_listed_max
 operator: lte
 value_type: int

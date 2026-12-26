@@ -2,7 +2,7 @@
 title: An assertive claim that neither classifies must be recorded as missing
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: unclassified_claim_recorded_missing
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: The bootstrap planner must suppress a candidate that would rewrite an entity another planned candidate writes with different content
 status: active
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: conflicting_entity_suppression
 operator: eq
 value_type: bool

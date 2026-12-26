@@ -4,7 +4,7 @@ status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.binary.help
+subject_key: kibi.mcp.binary.help
 property_key: supports_help_flags
 operator: eq
 value_type: bool

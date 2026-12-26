@@ -1,10 +1,10 @@
 ---
-title: vscode.kibi_extension clause 3
+title: kibi.vscode.kibi_extension clause 3
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: vscode.kibi_extension
+subject_key: kibi.vscode.kibi_extension
 property_key: symbol_node_expandable
 operator: eq
 value_type: bool

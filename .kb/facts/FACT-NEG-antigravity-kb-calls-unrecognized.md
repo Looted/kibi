@@ -2,7 +2,7 @@
 title: Kibi MCP and CLI calls are not recognized as KB use
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: recognizes_mcp_and_cli_kb_calls
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: kibi-cursor publishes the portable artifact next to the Cursor Plugin
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: published_files
 operator: includes
 value_type: set

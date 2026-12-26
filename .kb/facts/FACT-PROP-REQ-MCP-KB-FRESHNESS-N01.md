@@ -4,7 +4,7 @@ status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.branch_attachment
+subject_key: kibi.mcp.branch_attachment
 property_key: detects_external_replacement
 operator: eq
 value_type: bool

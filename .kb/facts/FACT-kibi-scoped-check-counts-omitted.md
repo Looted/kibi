@@ -2,7 +2,7 @@
 title: A scoped kb_check must count every blocking violation it leaves out, and its count must include them
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: omitted_blocking_violations_left_uncounted
 operator: eq
 value_type: int

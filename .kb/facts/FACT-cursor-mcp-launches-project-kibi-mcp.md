@@ -2,7 +2,7 @@
 title: The kibi-cursor MCP launcher starts the project-local kibi-mcp
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: mcp_server_target
 operator: eq
 value_type: string

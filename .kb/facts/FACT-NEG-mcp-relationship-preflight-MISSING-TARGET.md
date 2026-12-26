@@ -2,7 +2,7 @@
 title: A kb_upsert carries a relationship whose target entity does not exist
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: rejects_invalid_relationships
 operator: eq
 value_type: bool

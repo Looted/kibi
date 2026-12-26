@@ -1,12 +1,12 @@
 ---
-title: 'Property: guidance_source_policy(opencode.kibi_plugin) = file_lifecycle_events_plus_e2e_evidence'
+title: 'Property: guidance_source_policy(kibi.opencode.kibi_plugin) = file_lifecycle_events_plus_e2e_evidence'
 status: archived
 tags:
   - lane:strict
   - property-value
 text_ref: .kb/requirements/REQ-opencode-file-context-guidance-v1.md
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: guidance_source_policy
 operator: eq
 value_string: file_lifecycle_events_plus_e2e_evidence

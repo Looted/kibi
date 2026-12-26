@@ -2,7 +2,7 @@
 title: The portable mcp.json declares the Agent Plugins 1.0.0 MCP schema
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: mcp_manifest_schema
 operator: eq
 value_type: set

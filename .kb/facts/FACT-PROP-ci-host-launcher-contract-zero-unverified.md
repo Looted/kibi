@@ -2,7 +2,7 @@
 title: Zero shipped host MCP launchers are unverified or silently skipped in CI
 status: active
 fact_kind: property_value
-subject_key: ci.host_launcher_contract
+subject_key: kibi.ci.host_launcher_contract
 property_key: unverified_or_skipped_shipped_host_launchers
 operator: eq
 value_type: int

@@ -14,7 +14,7 @@ operator: eq
 fact_kind: property_value
 text_ref: REQ-cursor-agent-plugin-package-v2
 property_key: agent_plugin_bundled_skills
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 value_type: set
 claim_text: The kibi-cursor portable Agent Plugin artifact must package the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others under its skills directory
 origin:

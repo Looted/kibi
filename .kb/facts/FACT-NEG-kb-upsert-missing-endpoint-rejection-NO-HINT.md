@@ -2,7 +2,7 @@
 title: A missing-endpoint refusal omits the missing entity, its role or the way to fix the payload
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: missing_endpoint_refusals_without_fix_hint
 operator: eq
 value_type: int

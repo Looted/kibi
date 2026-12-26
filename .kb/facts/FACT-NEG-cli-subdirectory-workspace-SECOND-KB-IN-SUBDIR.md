@@ -2,7 +2,7 @@
 title: A kibi command typed in a subdirectory would compile and answer from a second, empty knowledge base there
 status: active
 fact_kind: property_value
-subject_key: cli.subdirectory_workspace
+subject_key: kibi.cli.subdirectory_workspace
 property_key: nearest_enclosing_kb
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: Agent Plugins clients can load the kibi-cursor portable artifact
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: loadable_by_agent_plugin_clients
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: Assumed non-provider VS Code MCP registration
 status: active
 fact_kind: property_value
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 property_key: registration_api
 operator: neq
 value_type: string

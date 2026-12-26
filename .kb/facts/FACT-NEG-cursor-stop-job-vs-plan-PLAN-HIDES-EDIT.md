@@ -2,7 +2,7 @@
 title: A Cursor turn delivers a plan and also edits a source file, and the plan delivery would silence the stop follow-up
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: followup_kept_when_plan_has_edits
 operator: eq
 value_type: bool

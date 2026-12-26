@@ -25,7 +25,7 @@ semantic_inventory:
       start: 0
       end: 161
     subjects:
-      - opencode.plugin_auto_update
+      - kibi.opencode.plugin_auto_update
   - claim_key: CLAIM-0E228440B6738F89
     claim_text: The plugin must update OpenCode's cached install of the entry's package to a newer version named by the npm dist-tag of the entry's channel, unless auto-update is turned off
     role: exception
@@ -34,7 +34,7 @@ semantic_inventory:
       start: 163
       end: 336
     subjects:
-      - opencode.plugin_auto_update
+      - kibi.opencode.plugin_auto_update
   - claim_key: CLAIM-952EE75571830C33
     claim_text: An exact semver pin must only get a notice that a newer version exists
     role: normative
@@ -43,7 +43,7 @@ semantic_inventory:
       start: 338
       end: 408
     subjects:
-      - opencode.plugin_auto_update
+      - kibi.opencode.plugin_auto_update
   - claim_key: CLAIM-0369618210F53E9F
     claim_text: An entry that still names kibi-opencode must get a notice to replace it with @getkibi/opencode
     role: normative
@@ -52,7 +52,7 @@ semantic_inventory:
       start: 410
       end: 504
     subjects:
-      - opencode.plugin_auto_update
+      - kibi.opencode.plugin_auto_update
   - claim_key: CLAIM-4F7FDEA109560BE9
     claim_text: A file:// entry must not get that notice
     role: normative
@@ -61,7 +61,7 @@ semantic_inventory:
       start: 506
       end: 546
     subjects:
-      - opencode.plugin_auto_update
+      - kibi.opencode.plugin_auto_update
 logic_claims:
   - CLAIM-DA59287B66AC1CE8
   - CLAIM-0E228440B6738F89

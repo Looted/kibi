@@ -2,7 +2,7 @@
 title: kb_upsert must derive a requirement's ledger from its prose when the inventory check would refuse the write and the write sends none of semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: derives_ledger_when_contract_omitted
 operator: eq
 value_type: bool

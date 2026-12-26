@@ -10,9 +10,9 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: opencode.plugin.package_root
+subject_key: kibi.opencode.plugin.package_root
 property_key: exported_functions
-canonical_key: opencode.plugin.package_root:exported_functions:eq:0
+canonical_key: kibi.opencode.plugin.package_root:exported_functions:eq:0
 operator: eq
 value_type: int
 value_int: 0

@@ -1,12 +1,12 @@
 ---
-canonical_key: mcp-kibi-model-requirement:zcode.kibi_adapter:hook_runner_artifact:eq:repository_tracked_bundle
+canonical_key: mcp-kibi-model-requirement:kibi.zcode.kibi_adapter:hook_runner_artifact:eq:repository_tracked_bundle
 claim_key: CLAIM-0FFDED12A302E870
 claim_text: The kibi-zcode hooks must invoke a hook runner that ships as a repository-tracked file, so a ZCode marketplace install that copies the repository without building starts every declared hook.
 fact_kind: property_value
 operator: eq
 property_key: hook_runner_artifact
 status: active
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 tags:
   - strict-modeling
   - confidence:0.90

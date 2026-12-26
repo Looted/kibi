@@ -3,7 +3,7 @@ title: An entry that still names kibi-opencode must get a notice to replace it w
 status: active
 text_ref: REQ-opencode-plugin-auto-update
 fact_kind: property_value
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 property_key: legacy_entry_gets_rename_notice
 operator: eq
 value_type: bool

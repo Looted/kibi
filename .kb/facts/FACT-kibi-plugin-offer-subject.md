@@ -2,7 +2,7 @@
 title: Kibi optional plugin offer to a set-up project
 status: active
 fact_kind: subject
-subject_key: plugin_offer.upgraded_project
+subject_key: kibi.plugin_offer.upgraded_project
 origin:
   kind: agent
   recorded_at: '2026-12-25T01:10:51.572Z'

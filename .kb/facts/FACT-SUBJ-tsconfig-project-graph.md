@@ -2,7 +2,7 @@
 title: Repository TypeScript configuration and project-reference graph
 status: active
 fact_kind: subject
-subject_key: build.tsconfig_graph
+subject_key: kibi.build.tsconfig_graph
 origin:
   kind: agent
   ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'

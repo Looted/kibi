@@ -2,7 +2,7 @@
 title: A bootstrap apply fails terminally after one action has already been committed
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: committed_actions_unreported_on_terminal_failure
 operator: eq
 value_type: int

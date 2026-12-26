@@ -1,12 +1,12 @@
 ---
-title: 'Property: capability_scope(opencode.kibi_plugin.v1) = kibi_context_and_synchronization'
+title: 'Property: capability_scope(kibi.opencode.kibi_plugin.v1) = kibi_context_and_synchronization'
 status: active
 tags:
   - lane:strict
   - property-value
 text_ref: .kb/requirements/REQ-opencode-kibi-plugin-v1.md
 fact_kind: property_value
-subject_key: opencode.kibi_plugin.v1
+subject_key: kibi.opencode.kibi_plugin.v1
 property_key: capability_scope
 operator: eq
 value_string: kibi_context_and_synchronization

@@ -10,9 +10,9 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: claude.kibi_plugin
+subject_key: kibi.claude.kibi_plugin
 property_key: max_stop_reminders_per_unchecked_source_file
-canonical_key: mcp-kibi-model-requirement:claude.kibi_plugin:max_stop_reminders_per_unchecked_source_file:lte:1
+canonical_key: mcp-kibi-model-requirement:kibi.claude.kibi_plugin:max_stop_reminders_per_unchecked_source_file:lte:1
 operator: lte
 value_type: int
 value_int: 1

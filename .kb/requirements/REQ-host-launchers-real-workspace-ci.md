@@ -22,7 +22,7 @@ semantic_inventory:
       start: 0
       end: 201
     subjects:
-      - ci.host_launcher_contract
+      - kibi.ci.host_launcher_contract
 logic_claims:
   - CLAIM-D11009A76E6F564F
 id: REQ-host-launchers-real-workspace-ci

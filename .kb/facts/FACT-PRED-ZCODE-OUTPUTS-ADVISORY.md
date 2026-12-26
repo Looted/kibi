@@ -5,7 +5,7 @@ tags:
   - zcode
   - ontology
 fact_kind: property_value
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 property_key: non_advisory_outputs_when_installed_and_enabled
 operator: eq
 value_type: int

@@ -2,7 +2,7 @@
 title: kibi-codex hooks do not write to .kb
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: hooks_write_kb
 operator: eq
 value_type: bool

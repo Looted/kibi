@@ -24,7 +24,7 @@ semantic_inventory:
       start: 0
       end: 225
     subjects:
-      - mcp.discovery
+      - kibi.mcp.discovery
 logic_claims:
   - CLAIM-0B237AAFED1CBE4D
 id: REQ-search-full-typed-ranking-pool

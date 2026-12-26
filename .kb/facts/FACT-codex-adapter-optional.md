@@ -2,7 +2,7 @@
 title: kibi-codex is an optional adapter
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: adapter_role
 operator: eq
 value_type: string

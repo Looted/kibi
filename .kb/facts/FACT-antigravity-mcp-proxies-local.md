@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:12:06.694Z'
 property_key: mcp_proxies_project_local_server
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-mcp-workspace-discovery
 title: kibi-antigravity MCP launcher proxies project-local kibi-mcp in Kibi repos
 value_bool: true

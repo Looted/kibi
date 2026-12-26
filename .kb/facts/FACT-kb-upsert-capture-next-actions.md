@@ -2,7 +2,7 @@
 title: Each blocking step a requirement write leaves comes back as a nextActions entry
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: blocking_steps_left_as_warnings_only
 operator: eq
 value_type: int

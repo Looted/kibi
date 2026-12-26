@@ -2,7 +2,7 @@
 title: How the Kibi VS Code extension executes external commands
 status: active
 fact_kind: subject
-subject_key: vscode.command_execution
+subject_key: kibi.vscode.command_execution
 origin:
   kind: agent
   recorded_at: '2026-12-24T14:36:46.271Z'

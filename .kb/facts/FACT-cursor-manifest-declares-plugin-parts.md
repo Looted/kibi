@@ -2,7 +2,7 @@
 title: The kibi-cursor manifest declares its plugin parts
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: manifest_fields
 operator: includes
 value_type: set

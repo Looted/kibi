@@ -6,8 +6,8 @@ tags:
   - mcp
   - check
 fact_kind: subject
-subject_key: mcp.kb_check
-canonical_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
+canonical_key: kibi.mcp.kb_check
 id: FACT-SUBJ-MCP-KB-CHECK
 type: fact
 origin:

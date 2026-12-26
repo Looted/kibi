@@ -2,7 +2,7 @@
 title: The offer shall tell the agent to ask the person once, together with its other questions, and to record the answer in ki
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.upgraded_project
+subject_key: kibi.plugin_offer.upgraded_project
 property_key: asks_once_and_records_the_answer
 operator: eq
 value_type: bool

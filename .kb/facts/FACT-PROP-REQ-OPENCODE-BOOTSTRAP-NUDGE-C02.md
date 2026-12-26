@@ -1,10 +1,10 @@
 ---
-title: opencode.plugin.onboarding_routing clause 3
+title: kibi.opencode.plugin.onboarding_routing clause 3
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: opencode.plugin.onboarding_routing
+subject_key: kibi.opencode.plugin.onboarding_routing
 property_key: escalates_setup_repair
 operator: eq
 value_type: bool

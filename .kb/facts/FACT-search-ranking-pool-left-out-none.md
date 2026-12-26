@@ -2,7 +2,7 @@
 title: No Markdown entity of the requested type is left out of the ranking pool
 status: active
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: markdown_entities_left_out_of_ranking_pool
 operator: eq
 value_type: int

@@ -2,7 +2,7 @@
 title: verification steps in next actions at remember is above 0
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: verification_steps_in_next_actions_at_remember
 operator: gt
 value_type: int

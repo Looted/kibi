@@ -7,7 +7,7 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: readme_terminal_generated_from_scenes
 operator: eq
 value_type: bool

@@ -3,7 +3,7 @@ fact_kind: property_value
 operator: eq
 property_key: hook_runner_artifact
 status: active
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 tags:
   - negative-path
   - zcode

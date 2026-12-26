@@ -2,7 +2,7 @@
 title: 'kibi in a subdirectory: A kibi command run in a subdirectory of a Kibi workspace must use the '
 status: active
 fact_kind: property_value
-subject_key: cli.subdirectory_workspace
+subject_key: kibi.cli.subdirectory_workspace
 property_key: nearest_enclosing_kb
 operator: eq
 value_type: bool

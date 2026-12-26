@@ -1,10 +1,10 @@
 ---
-title: opencode.kibi_plugin clause 5
+title: kibi.opencode.kibi_plugin clause 5
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: classifies_comment_entity_type
 operator: eq
 value_type: bool

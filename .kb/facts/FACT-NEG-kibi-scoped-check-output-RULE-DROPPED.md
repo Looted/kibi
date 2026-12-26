@@ -4,7 +4,7 @@ status: active
 tags:
   - negative-path
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: blocking_rules_dropped_by_budget
 operator: eq
 value_type: int

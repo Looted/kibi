@@ -2,7 +2,7 @@
 title: The bootstrap planner must validate candidate entity fields, relationships and semantic inventories before offering write actions
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: candidate_validation
 operator: eq
 value_type: bool

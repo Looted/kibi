@@ -2,7 +2,7 @@
 title: A background kibi sync run fails with an exception
 status: active
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: degrades_on_sync_failure
 operator: eq
 value_type: bool

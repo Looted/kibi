@@ -10,8 +10,8 @@ tags:
   - lane:strict
   - fact:subject
 fact_kind: subject
-subject_key: typed.entities
-canonical_key: typed.entities
+subject_key: kibi.typed.entities
+canonical_key: kibi.typed.entities
 claim_key: CLAIM-CEF6FA16BAA4B3D3
 claim_text: The KB schema supports exactly eight typed entities
 claim_span_start: 0

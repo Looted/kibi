@@ -2,7 +2,7 @@
 title: A semantic_inventory entry whose claim key the prose does not state must be refused
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: unstated_inventory_entry_refused
 operator: eq
 value_type: bool

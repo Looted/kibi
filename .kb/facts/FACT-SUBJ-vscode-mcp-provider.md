@@ -2,7 +2,7 @@
 title: VS Code Kibi MCP server definition provider
 status: active
 fact_kind: subject
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 origin:
   kind: human
   ref: VS Code MCP server definition provider contribution and activation

@@ -8,7 +8,7 @@ tags:
   - provenance:req-bootstrap-ui-plugin-offer
 text_ref: REQ-bootstrap-ui-plugin-offer
 fact_kind: property_value
-subject_key: bootstrap.plugin_offer
+subject_key: kibi.bootstrap.plugin_offer
 property_key: offers_ui_plugin_for_components
 operator: eq
 value_type: bool
@@ -24,4 +24,4 @@ type: fact
 ---
 The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist.
 
-Recorded as a strict boolean semantic fact about `bootstrap.plugin_offer` so REQ-bootstrap-ui-plugin-offer can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.bootstrap.plugin_offer` so REQ-bootstrap-ui-plugin-offer can be checked for contradictions.

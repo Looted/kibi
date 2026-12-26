@@ -20,7 +20,7 @@ semantic_inventory:
       start: 0
       end: 180
     subjects:
-      - docs.site
+      - kibi.docs.site
     reason: Grounded by the strict property fact FACT-docs-site-landing-benchmarks-charts.
   - claim_key: CLAIM-EA735725EE1BBCF8
     claim_text: the README must display the outcomes chart (not the scatter chart) and the DolphinBench action-accuracy versus run-cost chart (assets/benchmarks-dolphinbench.png) with a note that Kibi's run is not like for like with the leaderboard runs
@@ -30,7 +30,7 @@ semantic_inventory:
       start: 182
       end: 419
     subjects:
-      - docs.site
+      - kibi.docs.site
     reason: Grounded by the strict property fact FACT-docs-site-readme-benchmarks-charts.
   - claim_key: CLAIM-70893F8D57A0F748
     claim_text: and assets/benchmarks-fencebench.{svg,png} and assets/benchmarks-fencebench-outcomes.{svg,png} (1200x630) must be generated from the same data with resolved hex colors
@@ -40,7 +40,7 @@ semantic_inventory:
       start: 421
       end: 588
     subjects:
-      - docs.site
+      - kibi.docs.site
     reason: Grounded by the strict property fact FACT-docs-site-benchmarks-shared-assets.
 logic_claims:
   - CLAIM-1EDF58717EA64FDF

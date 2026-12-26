@@ -2,7 +2,7 @@
 title: VS Code MCP provider skips registration when vscode.lm API is unavailable
 status: active
 fact_kind: property_value
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 property_key: missing_api_behavior
 operator: eq
 value_type: string

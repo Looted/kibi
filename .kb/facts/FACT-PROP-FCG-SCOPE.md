@@ -1,11 +1,11 @@
 ---
-title: 'Property: reminder_scope_postures(opencode.kibi_plugin) = root_active_and_hybrid_root_plus_vendored'
+title: 'Property: reminder_scope_postures(kibi.opencode.kibi_plugin) = root_active_and_hybrid_root_plus_vendored'
 status: archived
 tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: reminder_scope_postures
 operator: eq
 value_type: string

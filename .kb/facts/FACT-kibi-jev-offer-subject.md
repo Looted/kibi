@@ -2,7 +2,7 @@
 title: Offer of the hosted Jev classifier plugin
 status: active
 fact_kind: subject
-subject_key: plugin_offer.jev
+subject_key: kibi.plugin_offer.jev
 origin:
   kind: agent
   recorded_at: '2026-12-25T01:12:08.624Z'

@@ -2,7 +2,7 @@
 title: 'Forbidden: later check steps missing from next actions'
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: later_check_steps_missing_from_next_actions
 operator: eq
 value_type: int

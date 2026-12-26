@@ -2,7 +2,7 @@
 title: The kibi-codex manifest declares its skills, hooks and MCP servers
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: manifest_fields
 operator: includes
 value_type: set

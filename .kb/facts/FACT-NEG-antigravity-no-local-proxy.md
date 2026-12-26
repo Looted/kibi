@@ -2,7 +2,7 @@
 title: The MCP launcher does not proxy the project-local kibi-mcp
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: mcp_proxies_project_local_server
 operator: eq
 value_type: bool

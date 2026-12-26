@@ -2,7 +2,7 @@
 title: At level test a write below its floor lists the failure-side scenario
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: failure_side_scenario_step_below_floor_at_test
 operator: eq
 value_type: bool

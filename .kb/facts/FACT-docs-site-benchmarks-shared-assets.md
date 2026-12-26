@@ -2,7 +2,7 @@
 title: FenceBench scatter and outcomes share images are generated from the same data with resolved hex colors
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: benchmarks_shared_assets_same_data
 operator: eq
 value_type: bool

@@ -1,10 +1,10 @@
 ---
-title: vscode.kibi_extension clause 1
+title: kibi.vscode.kibi_extension clause 1
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: vscode.kibi_extension
+subject_key: kibi.vscode.kibi_extension
 property_key: tree_opens_symbol_source
 operator: eq
 value_type: bool

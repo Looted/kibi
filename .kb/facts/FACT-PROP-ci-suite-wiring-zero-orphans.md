@@ -2,7 +2,7 @@
 title: Zero repository test files lack an automatic pull-request CI owner
 status: active
 fact_kind: property_value
-subject_key: ci.suite_wiring
+subject_key: kibi.ci.suite_wiring
 property_key: orphaned_repository_test_suites
 operator: eq
 value_type: int

@@ -2,7 +2,7 @@
 title: A requirement write stores the requirement but leaves one resolved implementedBy entry without its implements link
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: implemented_by_entries_left_unlinked
 operator: eq
 value_type: int

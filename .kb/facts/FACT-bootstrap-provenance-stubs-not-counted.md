@@ -8,7 +8,7 @@ tags:
   - provenance:req-bootstrap-provenance-stubs
 text_ref: REQ-bootstrap-provenance-stubs
 fact_kind: property_value
-subject_key: bootstrap.provenance_stubs
+subject_key: kibi.bootstrap.provenance_stubs
 property_key: gap_and_coverage_reports_exclude_stubs
 operator: eq
 value_type: bool
@@ -23,4 +23,4 @@ type: fact
 ---
 Gap and type coverage reports must not count a provenance stub as a fact.
 
-Recorded as a strict boolean semantic fact about `bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.

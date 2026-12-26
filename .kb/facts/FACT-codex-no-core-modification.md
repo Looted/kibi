@@ -2,7 +2,7 @@
 title: kibi-codex does not modify core Kibi runtime components
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: modifies_core_runtime
 operator: eq
 value_type: bool

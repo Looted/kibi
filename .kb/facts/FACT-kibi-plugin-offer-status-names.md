@@ -2,7 +2,7 @@
 title: kb_status and kibi status name the fitting plugins that are neither activated nor declined
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.upgraded_project
+subject_key: kibi.plugin_offer.upgraded_project
 property_key: kb_status_and_kibi_status_name_fitting_plugins
 operator: eq
 value_type: bool

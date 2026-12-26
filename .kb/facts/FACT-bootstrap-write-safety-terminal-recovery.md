@@ -2,7 +2,7 @@
 title: The bootstrap recovery operation must refuse to replay a terminally rejected journal
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: terminal_recovery
 operator: eq
 value_type: bool

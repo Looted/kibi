@@ -7,7 +7,7 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: terminal_demo_scenes_shared_with_readme
 operator: eq
 value_type: bool

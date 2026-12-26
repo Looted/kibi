@@ -2,7 +2,7 @@
 title: A file:// entry gets the rename notice
 status: active
 fact_kind: property_value
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 property_key: file_entry_gets_no_rename_notice
 operator: eq
 value_type: bool

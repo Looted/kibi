@@ -2,7 +2,7 @@
 title: Three declared intent claims are left unplanned with no candidate row to explain them
 status: active
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: unplanned_intent_claims_without_reason
 operator: eq
 value_type: int

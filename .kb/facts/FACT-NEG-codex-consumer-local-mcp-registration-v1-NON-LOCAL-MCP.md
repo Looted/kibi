@@ -2,7 +2,7 @@
 title: A Codex workspace without a project-local kibi-mcp would have a kibi-mcp fetched from the registry and started instead
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: mcp_registration_mode
 operator: eq
 value_type: string

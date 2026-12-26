@@ -2,7 +2,7 @@
 title: The bootstrap planner must report declared, planned and existing intent claims for each knowledge source
 status: active
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: knowledge_sources_without_intent_claim_report
 operator: eq
 value_type: int

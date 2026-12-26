@@ -1,10 +1,10 @@
 ---
-title: mcp.discovery clause 7
+title: kibi.mcp.discovery clause 7
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: query_exact_not_fuzzy
 operator: eq
 value_type: bool

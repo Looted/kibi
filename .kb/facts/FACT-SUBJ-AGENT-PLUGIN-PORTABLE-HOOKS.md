@@ -2,8 +2,8 @@
 title: The portable Agent Plugin hooks
 status: active
 fact_kind: subject
-subject_key: cursor.kibi_plugin.portable_hooks
-canonical_key: cursor.kibi_plugin.portable_hooks
+subject_key: kibi.cursor.kibi_plugin.portable_hooks
+canonical_key: kibi.cursor.kibi_plugin.portable_hooks
 origin:
   kind: agent
   recorded_at: '2026-12-25T01:34:17.370Z'

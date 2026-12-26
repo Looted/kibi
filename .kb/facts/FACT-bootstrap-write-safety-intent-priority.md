@@ -2,7 +2,7 @@
 title: The bootstrap planner must prioritize cited intent and typed requirements before provider observations after deduplication and existing entity suppression
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: intent_priority
 operator: eq
 value_type: bool

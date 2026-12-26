@@ -2,7 +2,7 @@
 title: A requirement write does not ask the person to sign off a rule they stated
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: stated_rule_statement_signoff_asked
 operator: eq
 value_type: bool

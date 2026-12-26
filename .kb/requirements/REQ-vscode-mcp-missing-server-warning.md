@@ -21,7 +21,7 @@ semantic_inventory:
       start: 0
       end: 183
     subjects:
-      - vscode.mcp_provider
+      - kibi.vscode.mcp_provider
 logic_claims:
   - CLAIM-B67914BD3196F802
 id: REQ-vscode-mcp-missing-server-warning

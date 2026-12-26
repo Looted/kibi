@@ -6,7 +6,7 @@ tags:
   - llms
   - lane:strict
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: llm_index.pages
 operator: eq
 value_type: string

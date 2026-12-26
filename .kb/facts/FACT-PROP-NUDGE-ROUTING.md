@@ -1,11 +1,11 @@
 ---
-title: 'Property: routing_policy(opencode.plugin.onboarding_routing) = canonical_kibi_bootstrap_skill_and_plan_apply'
+title: 'Property: routing_policy(kibi.opencode.plugin.onboarding_routing) = canonical_kibi_bootstrap_skill_and_plan_apply'
 status: active
 tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: opencode.plugin.onboarding_routing
+subject_key: kibi.opencode.plugin.onboarding_routing
 property_key: routing_policy
 operator: eq
 value_type: string

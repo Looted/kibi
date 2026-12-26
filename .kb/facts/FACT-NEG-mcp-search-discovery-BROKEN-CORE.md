@@ -2,7 +2,7 @@
 title: The discovery surface is asked to answer from a core install that lacks its discovery module
 status: active
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: read_only_discovery_surface
 operator: eq
 value_type: bool

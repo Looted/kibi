@@ -1,10 +1,10 @@
 ---
-title: cursor.kibi_plugin clause 3
+title: kibi.cursor.kibi_plugin clause 3
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: continuity_survives_worktree_movement
 operator: eq
 value_type: bool

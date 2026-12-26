@@ -10,7 +10,7 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: discovered_budget_independent_of_claims
 operator: eq
 value_type: bool

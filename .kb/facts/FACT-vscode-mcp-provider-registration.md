@@ -2,7 +2,7 @@
 title: VS Code registers Kibi MCP via mcpServerDefinitionProviders
 status: active
 fact_kind: property_value
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 property_key: registration_api
 operator: eq
 value_type: string

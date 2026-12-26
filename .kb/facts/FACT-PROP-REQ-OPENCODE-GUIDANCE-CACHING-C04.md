@@ -1,10 +1,10 @@
 ---
-title: opencode.kibi_plugin clause 4
+title: kibi.opencode.kibi_plugin clause 4
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: cache_invalidated_on_posture_change
 operator: eq
 value_type: bool

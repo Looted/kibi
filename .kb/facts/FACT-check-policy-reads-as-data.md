@@ -8,7 +8,7 @@ tags:
   - provenance:req-capability-check-policy
 text_ref: REQ-capability-check-policy
 fact_kind: property_value
-subject_key: check_policy.evaluation
+subject_key: kibi.check_policy.evaluation
 property_key: reads_policy_as_data
 operator: eq
 value_type: bool
@@ -24,4 +24,4 @@ type: fact
 ---
 The kb_check operation must read an activated check policy as JSON data without importing plugin code.
 
-Recorded as a strict boolean semantic fact about `check_policy.evaluation` so REQ-capability-check-policy can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.check_policy.evaluation` so REQ-capability-check-policy can be checked for contradictions.

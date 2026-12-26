@@ -2,7 +2,7 @@
 status: active
 title: A tag-filtered kb_query meets entities that carry none of the requested tags
 fact_kind: property_value
-subject_key: mcp.kb_query
+subject_key: kibi.mcp.kb_query
 property_key: tag_filter_matches_any
 operator: eq
 value_type: bool

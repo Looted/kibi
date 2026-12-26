@@ -2,7 +2,7 @@
 title: A write that sends any of those four fields must have its value replaced by the one derived from the prose
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: sent_contract_fields_kept_as_sent
 operator: eq
 value_type: int

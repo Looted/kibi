@@ -21,7 +21,7 @@ semantic_inventory:
       start: 0
       end: 251
     subjects:
-      - docs.site
+      - kibi.docs.site
 logic_claims:
   - CLAIM-D429ADC4E5C215D0
 id: REQ-documentation-site-build-publish-json-ld

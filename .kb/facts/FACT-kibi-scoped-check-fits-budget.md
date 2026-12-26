@@ -2,7 +2,7 @@
 title: A scoped kb_check result larger than that budget must be cut to it and marked truncated, and must keep every blocking violation's rule and every impact diagnostic
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: blocking_rules_dropped_by_budget
 operator: eq
 value_type: int

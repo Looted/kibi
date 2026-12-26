@@ -27,7 +27,7 @@ semantic_inventory:
       start: 0
       end: 226
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
 logic_claims:
   - CLAIM-843314B3F314A2CA
 id: REQ-kb-upsert-capture-proof-setup-named

@@ -2,7 +2,7 @@
 title: The bootstrap apply operation must validate every remaining payload before creating a journal or writing an entity
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: payloads_unvalidated_before_first_write
 operator: eq
 value_type: int

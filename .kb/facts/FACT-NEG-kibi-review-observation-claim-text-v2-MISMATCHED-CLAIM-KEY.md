@@ -1,7 +1,7 @@
 ---
 title: A grounding fact is upserted with a claim_key that does not equal the key derived from its claim_text
 status: active
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: mismatched_claim_key_rejected
 operator: eq
 value_type: bool

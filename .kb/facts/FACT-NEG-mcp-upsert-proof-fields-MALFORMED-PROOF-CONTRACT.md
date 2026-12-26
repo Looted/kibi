@@ -2,7 +2,7 @@
 title: A kb_upsert over MCP sends a proof_contract that breaks the full contract the advertised stub leaves out
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: input_validated_against_full_contract
 operator: eq
 value_type: bool

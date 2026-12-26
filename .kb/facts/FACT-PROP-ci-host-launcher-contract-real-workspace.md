@@ -2,7 +2,7 @@
 title: CI verifies every shipped host MCP launcher against the real workspace without silent skips
 status: active
 fact_kind: property_value
-subject_key: ci.host_launcher_contract
+subject_key: kibi.ci.host_launcher_contract
 property_key: verifies_every_host_mcp_launcher_against_real_workspace
 operator: eq
 value_type: bool

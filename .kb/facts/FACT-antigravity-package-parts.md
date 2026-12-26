@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:11:37.391Z'
 property_key: shipped_parts
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-plugin-package
 title: The kibi-antigravity package ships exactly its plugin parts
 value_set:

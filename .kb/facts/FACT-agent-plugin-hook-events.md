@@ -2,7 +2,7 @@
 title: The portable hooks.json registers five events
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: hook_events
 operator: eq
 value_type: set

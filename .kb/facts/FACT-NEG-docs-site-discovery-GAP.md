@@ -2,7 +2,7 @@
 title: A published documentation page lacks its JSON-LD, or llms-full.txt, llms-reference.txt or the noindex 404 page is missing
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: published_pages_missing_discovery_metadata
 operator: eq
 value_type: int

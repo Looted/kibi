@@ -8,7 +8,7 @@ tags:
   - provenance:req-ui-pattern-component-proof
 text_ref: REQ-ui-pattern-component-proof
 fact_kind: property_value
-subject_key: requirement_proof.component_scope
+subject_key: kibi.requirement_proof.component_scope
 property_key: accepts_component_tests_for_pattern_scenarios
 operator: eq
 value_type: bool
@@ -24,4 +24,4 @@ type: fact
 ---
 A scenario whose specifying requirements are grounded only in ui_pattern, same_pattern and pattern_marker predicates must accept unit and integration tests with fresh passing receipts as proof.
 
-Recorded as a strict boolean semantic fact about `requirement_proof.component_scope` so REQ-ui-pattern-component-proof can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.requirement_proof.component_scope` so REQ-ui-pattern-component-proof can be checked for contradictions.

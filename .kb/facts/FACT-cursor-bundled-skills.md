@@ -2,7 +2,7 @@
 title: The kibi-cursor plugin bundles the seven Kibi skills
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: bundled_skills
 operator: eq
 value_type: set

@@ -4,7 +4,7 @@ status: active
 fact_kind: property_value
 operator: eq
 property_key: requires_component_design_ownership
-subject_key: ui_plugin.design_policy
+subject_key: kibi.ui_plugin.design_policy
 value_type: bool
 value_bool: false
 origin:

@@ -2,7 +2,7 @@
 title: kibi-cursor does not modify core Kibi runtime components
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: modifies_core_runtime
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: An implementedBy entry must resolve to exactly one declaration in that file that kb_upsert accepts as a granular symbol link
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: implemented_by_matching_declarations
 operator: eq
 value_type: int

@@ -33,7 +33,7 @@ semantic_inventory:
       start: 0
       end: 86
     subjects:
-      - zcode.kibi_adapter
+      - kibi.zcode.kibi_adapter
   - claim_key: CLAIM-57A92DF403F17ADF
     claim_text: The kibi-zcode plugin must ship a kibi-bootstrap command
     role: normative
@@ -42,7 +42,7 @@ semantic_inventory:
       start: 88
       end: 144
     subjects:
-      - zcode.kibi_adapter
+      - kibi.zcode.kibi_adapter
   - claim_key: CLAIM-5982BDE99889016F
     claim_text: The kibi-zcode plugin must bundle the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others
     role: normative
@@ -51,7 +51,7 @@ semantic_inventory:
       start: 146
       end: 326
     subjects:
-      - zcode.kibi_adapter
+      - kibi.zcode.kibi_adapter
   - claim_key: CLAIM-DA997A6FCF6F4FF1
     claim_text: The kibi MCP server in the kibi-zcode manifest must run only the bundled MCP launcher
     role: normative
@@ -60,7 +60,7 @@ semantic_inventory:
       start: 328
       end: 413
     subjects:
-      - zcode.kibi_adapter
+      - kibi.zcode.kibi_adapter
   - claim_key: CLAIM-AE2131CEB3BC5794
     claim_text: The kibi-zcode hooks configuration must register the SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and Stop lifecycle hooks
     role: normative
@@ -69,7 +69,7 @@ semantic_inventory:
       start: 415
       end: 548
     subjects:
-      - zcode.kibi_adapter
+      - kibi.zcode.kibi_adapter
 logic_claims:
   - CLAIM-60DC86D3C7A20F0D
   - CLAIM-57A92DF403F17ADF

@@ -2,7 +2,7 @@
 title: A declared intent claim restates a sentence of a current requirement
 status: active
 fact_kind: property_value
-subject_key: bootstrap.claim_restatement
+subject_key: kibi.bootstrap.claim_restatement
 property_key: exact_restatement_counted_existing
 operator: eq
 value_type: bool

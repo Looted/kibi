@@ -1,11 +1,11 @@
 ---
-title: 'Property: bootstrap_guidance_routing(opencode.kibi_plugin.v1) = canonical_kibi_bootstrap_skill_and_kb_plan_bootstrap'
+title: 'Property: bootstrap_guidance_routing(kibi.opencode.kibi_plugin.v1) = canonical_kibi_bootstrap_skill_and_kb_plan_bootstrap'
 status: active
 tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: opencode.kibi_plugin.v1
+subject_key: kibi.opencode.kibi_plugin.v1
 property_key: bootstrap_guidance_routing
 operator: eq
 value_type: string

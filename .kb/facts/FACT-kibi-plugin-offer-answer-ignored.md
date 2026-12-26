@@ -2,7 +2,7 @@
 title: An answered plugin offer is offered again
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.upgraded_project
+subject_key: kibi.plugin_offer.upgraded_project
 property_key: asks_once_and_records_the_answer
 operator: eq
 value_type: bool

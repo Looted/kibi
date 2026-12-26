@@ -2,7 +2,7 @@
 title: The close restatement threshold is raised to a token overlap of 0.85
 status: active
 fact_kind: property_value
-subject_key: bootstrap.claim_restatement
+subject_key: kibi.bootstrap.claim_restatement
 property_key: near_restatement_jaccard
 operator: eq
 value_type: number

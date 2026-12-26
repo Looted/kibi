@@ -2,7 +2,7 @@
 title: A requirement write names a claim key its prose does not state in semantic_inventory and is recorded
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: unstated_inventory_entry_refused
 operator: eq
 value_type: bool

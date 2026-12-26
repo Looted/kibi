@@ -2,7 +2,7 @@
 title: 'Forbidden: missing proof setups left unnamed'
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: missing_proof_setups_left_unnamed
 operator: eq
 value_type: int

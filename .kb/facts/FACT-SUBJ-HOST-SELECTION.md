@@ -5,7 +5,7 @@ tags:
   - strict-lane
   - hosts
 fact_kind: subject
-subject_key: agent.host
+subject_key: kibi.agent.host
 id: FACT-SUBJ-HOST-SELECTION
 type: fact
 origin:

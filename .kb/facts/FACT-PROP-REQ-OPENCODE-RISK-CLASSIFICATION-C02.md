@@ -1,10 +1,10 @@
 ---
-title: opencode.kibi_plugin clause 2
+title: kibi.opencode.kibi_plugin clause 2
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: risk_safe_docs_only
 operator: eq
 value_type: bool

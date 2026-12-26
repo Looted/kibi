@@ -2,7 +2,7 @@
 title: The portable plugin.json declares the Agent Plugins 1.0.0 plugin schema
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: plugin_manifest_schema
 operator: eq
 value_type: set

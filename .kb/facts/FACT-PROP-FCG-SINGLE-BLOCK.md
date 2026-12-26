@@ -1,12 +1,12 @@
 ---
-title: 'Property: rendering_policy(opencode.kibi_plugin.guidance_rendering) = folded_single_block_per_plugin_v1'
+title: 'Property: rendering_policy(kibi.opencode.kibi_plugin.guidance_rendering) = folded_single_block_per_plugin_v1'
 status: archived
 tags:
   - lane:strict
   - property-value
 text_ref: .kb/requirements/REQ-opencode-file-context-guidance-v1.md
 fact_kind: property_value
-subject_key: opencode.kibi_plugin.guidance_rendering
+subject_key: kibi.opencode.kibi_plugin.guidance_rendering
 property_key: rendering_policy
 operator: eq
 value_string: folded_single_block_per_plugin_v1

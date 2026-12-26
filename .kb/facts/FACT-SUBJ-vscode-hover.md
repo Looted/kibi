@@ -2,7 +2,7 @@
 title: The hover the Kibi VS Code extension shows over a symbol
 status: active
 fact_kind: subject
-subject_key: vscode.hover
+subject_key: kibi.vscode.hover
 origin:
   kind: agent
   recorded_at: '2026-12-24T14:37:26.447Z'

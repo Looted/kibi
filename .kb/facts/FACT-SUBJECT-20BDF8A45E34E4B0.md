@@ -11,8 +11,8 @@ tags:
   - fact:subject
   - vocabulary:new-subject
 fact_kind: subject
-subject_key: opencode.plugin.package_root
-canonical_key: opencode.plugin.package_root
+subject_key: kibi.opencode.plugin.package_root
+canonical_key: kibi.opencode.plugin.package_root
 claim_key: CLAIM-733DF122ABFEFA77
 claim_text: The package root must not export any function.
 origin:

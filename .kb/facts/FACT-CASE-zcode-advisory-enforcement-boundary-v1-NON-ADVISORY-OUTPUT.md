@@ -2,7 +2,7 @@
 title: One kibi-zcode hook output carries a hard deny or permission decision
 status: active
 fact_kind: property_value
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 property_key: non_advisory_outputs_when_installed_and_enabled
 operator: eq
 value_type: int

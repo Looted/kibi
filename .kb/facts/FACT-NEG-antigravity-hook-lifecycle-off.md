@@ -2,7 +2,7 @@
 title: The lifecycle hooks do nothing inside a Kibi workspace
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: in_kibi_hook_lifecycle_enabled
 operator: eq
 value_type: bool

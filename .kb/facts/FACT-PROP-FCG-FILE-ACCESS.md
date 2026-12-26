@@ -1,12 +1,12 @@
 ---
-title: 'Property: file_access_policy(opencode.kibi_plugin) = monitor_only_no_interception_or_content_modification'
+title: 'Property: file_access_policy(kibi.opencode.kibi_plugin) = monitor_only_no_interception_or_content_modification'
 status: archived
 tags:
   - lane:strict
   - property-value
 text_ref: .kb/requirements/REQ-opencode-file-context-guidance-v1.md
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: file_access_policy
 operator: eq
 value_string: monitor_only_no_interception_or_content_modification

@@ -2,7 +2,7 @@
 title: kibi-cursor hooks only remind and warn
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: hook_output_kinds
 operator: subset_of
 value_type: set

@@ -1,11 +1,11 @@
 ---
-canonical_key: antigravity.kibi_plugin
+canonical_key: kibi.antigravity.kibi_plugin
 fact_kind: subject
 origin:
   kind: agent
   recorded_at: '2026-11-22T05:02:55.350Z'
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 tags:
   - antigravity
   - plugin

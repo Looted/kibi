@@ -21,7 +21,7 @@ semantic_inventory:
       start: 0
       end: 207
     subjects:
-      - docs.site
+      - kibi.docs.site
 logic_claims:
   - CLAIM-1DB2F42A6A0641EE
 id: REQ-documentation-site-build-publish-sitemap-xml

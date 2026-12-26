@@ -6,7 +6,7 @@ tags:
   - mcp
   - check
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: supports_specific_rule_filtering
 operator: eq
 value_type: bool

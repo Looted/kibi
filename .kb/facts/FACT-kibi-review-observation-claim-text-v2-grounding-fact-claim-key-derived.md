@@ -2,7 +2,7 @@
 title: Kibi must derive claim_key from claim_text for any other fact that carries claim_text without claim_key
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: grounding_fact_claim_key_derived
 operator: eq
 value_type: bool

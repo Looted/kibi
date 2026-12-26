@@ -1,10 +1,10 @@
 ---
-title: mcp.discovery clause 4
+title: kibi.mcp.discovery clause 4
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: offers_gap_analysis
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: A documentation source links an internal page that does not exist and the site build would publish it anyway
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: broken_internal_links.policy
 operator: eq
 value_type: string

@@ -2,7 +2,7 @@
 title: The kibi-cursor kibi MCP server runs the bundled launcher
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: kibi_mcp_server_args
 operator: eq
 value_type: set

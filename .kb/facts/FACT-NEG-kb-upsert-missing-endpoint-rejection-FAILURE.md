@@ -2,7 +2,7 @@
 title: A write that links to a missing entity is reported as an operation failure instead of a rejection
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: missing_endpoint_writes_reported_as_failures
 operator: eq
 value_type: int

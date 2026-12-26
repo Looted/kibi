@@ -26,7 +26,7 @@ semantic_inventory:
       start: 0
       end: 137
     subjects:
-      - mcp.kb_query
+      - kibi.mcp.kb_query
 logic_claims:
   - CLAIM-19B3D3C4D96A396C
 id: REQ-kb-query-source-file-requirements

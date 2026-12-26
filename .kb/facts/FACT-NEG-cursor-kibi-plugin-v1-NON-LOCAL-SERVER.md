@@ -2,7 +2,7 @@
 title: A Cursor workspace lacks a project-local kibi-mcp and the kibi-cursor launcher would start a registry or global kibi-mcp instead
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: mcp_server_target
 operator: eq
 value_type: string

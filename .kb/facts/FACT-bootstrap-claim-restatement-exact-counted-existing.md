@@ -6,7 +6,7 @@ origin:
   ref: Onboarding test finding on bootstrap claim deduplication (2026-10-14)
   recorded_at: '2026-10-14T08:55:31.257Z'
 fact_kind: property_value
-subject_key: bootstrap.claim_restatement
+subject_key: kibi.bootstrap.claim_restatement
 property_key: exact_restatement_counted_existing
 operator: eq
 value_type: bool

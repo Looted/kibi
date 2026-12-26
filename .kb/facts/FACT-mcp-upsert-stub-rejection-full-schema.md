@@ -2,7 +2,7 @@
 title: A kb_upsert input rejected under a stubbed field must return that field's full schema in the error message
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: stub_rejection_returns_full_schema
 operator: eq
 value_type: bool

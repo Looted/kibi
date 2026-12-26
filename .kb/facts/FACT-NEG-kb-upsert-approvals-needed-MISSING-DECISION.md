@@ -2,7 +2,7 @@
 title: 'Forbidden: person decisions missing from approvals needed'
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: person_decisions_missing_from_approvals_needed
 operator: eq
 value_type: int

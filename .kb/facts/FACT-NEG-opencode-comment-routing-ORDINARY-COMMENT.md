@@ -2,7 +2,7 @@
 title: An agent saves a Python file whose long comment block carries no durable knowledge cue
 status: active
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: extracts_only_prose_blocks
 operator: eq
 value_type: bool

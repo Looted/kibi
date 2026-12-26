@@ -1,10 +1,10 @@
 ---
-title: mcp.kb_upsert clause 4
+title: kibi.mcp.kb_upsert clause 4
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: rejects_unsuperseded_contradiction
 operator: eq
 value_type: bool

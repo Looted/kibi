@@ -2,7 +2,7 @@
 title: The bootstrap apply operation must reject deterministic failures terminally and report every previously committed action
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: committed_actions_unreported_on_terminal_failure
 operator: eq
 value_type: int

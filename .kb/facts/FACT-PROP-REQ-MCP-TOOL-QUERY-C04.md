@@ -1,10 +1,10 @@
 ---
-title: mcp.kb_query clause 4
+title: kibi.mcp.kb_query clause 4
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.kb_query
+subject_key: kibi.mcp.kb_query
 property_key: empty_result_on_no_match
 operator: eq
 value_type: bool

@@ -2,7 +2,7 @@
 title: Diagnostic mode writes no hook usage log
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: diagnostic_mode_writes_usage_log
 operator: eq
 value_type: bool

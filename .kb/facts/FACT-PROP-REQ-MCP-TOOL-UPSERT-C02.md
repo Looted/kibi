@@ -1,10 +1,10 @@
 ---
-title: mcp.kb_upsert clause 2
+title: kibi.mcp.kb_upsert clause 2
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: creates_relationships_in_call
 operator: eq
 value_type: bool

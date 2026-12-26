@@ -2,7 +2,7 @@
 title: A kb_check call selects a rule name that is not in the rule registry
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: supports_specific_rule_filtering
 operator: eq
 value_type: bool

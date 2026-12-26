@@ -2,7 +2,7 @@
 title: Documentation site publishes at /docs/ on project Pages
 status: archived
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: publish.path
 operator: eq
 value_type: string

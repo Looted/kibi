@@ -6,7 +6,7 @@ tags:
   - opencode
   - e2e
 fact_kind: subject
-subject_key: opencode.kibi_plugin.e2e_reminder
+subject_key: kibi.opencode.kibi_plugin.e2e_reminder
 id: FACT-SUBJ-PLUGIN-E2E-REMINDER
 type: fact
 origin:

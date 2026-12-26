@@ -2,7 +2,7 @@
 title: A test update that omits its proof receipts keeps them
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: omitted_proof_receipts_kept
 operator: eq
 value_type: bool

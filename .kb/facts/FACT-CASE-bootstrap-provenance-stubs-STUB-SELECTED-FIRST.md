@@ -2,7 +2,7 @@
 title: Provenance stub candidates come before candidates with claims in the discovered list
 status: active
 fact_kind: property_value
-subject_key: bootstrap.provenance_stubs
+subject_key: kibi.bootstrap.provenance_stubs
 property_key: provenance_stubs_selected_before_claim_candidates
 operator: eq
 value_type: int

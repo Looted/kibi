@@ -2,7 +2,7 @@
 title: The plugin bundles a skill outside the seven Kibi skills
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: bundled_skills
 operator: includes
 value_type: set

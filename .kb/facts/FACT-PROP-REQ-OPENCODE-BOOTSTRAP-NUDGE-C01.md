@@ -1,10 +1,10 @@
 ---
-title: opencode.plugin.onboarding_routing clause 1
+title: kibi.opencode.plugin.onboarding_routing clause 1
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: opencode.plugin.onboarding_routing
+subject_key: kibi.opencode.plugin.onboarding_routing
 property_key: detects_unseeded_with_intent
 operator: eq
 value_type: bool

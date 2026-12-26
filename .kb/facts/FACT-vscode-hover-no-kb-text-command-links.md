@@ -1,7 +1,7 @@
 ---
 status: active
 fact_kind: property_value
-subject_key: vscode.hover
+subject_key: kibi.vscode.hover
 property_key: kb_text_command_link_count
 operator: eq
 value_type: int

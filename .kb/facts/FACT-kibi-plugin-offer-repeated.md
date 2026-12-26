@@ -2,7 +2,7 @@
 title: A session start repeats the plugin offer within one Kibi release
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.upgraded_project
+subject_key: kibi.plugin_offer.upgraded_project
 property_key: session_start_offers_per_workspace_and_release
 operator: gt
 value_type: int

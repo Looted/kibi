@@ -2,7 +2,7 @@
 title: The documentation site publishes a link-preview image whose size differs from the declared 1200x630
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: link_preview_image
 operator: eq
 value_type: string

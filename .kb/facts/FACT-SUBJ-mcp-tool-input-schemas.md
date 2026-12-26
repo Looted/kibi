@@ -2,7 +2,7 @@
 title: MCP tool input schemas
 status: active
 fact_kind: subject
-subject_key: mcp.tool_input_schemas
+subject_key: kibi.mcp.tool_input_schemas
 tags:
   - strict-lane
   - mcp

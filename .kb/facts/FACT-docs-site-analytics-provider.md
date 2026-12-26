@@ -8,7 +8,7 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: analytics_provider
 operator: eq
 value_type: string

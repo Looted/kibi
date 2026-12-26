@@ -2,7 +2,7 @@
 title: The MCP server must advertise the kb_upsert proof_contract, proof_bindings and proof_receipts fields as stubs that carry only a type and a one-line summary
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: proof_fields_advertised_as_stubs
 operator: eq
 value_type: bool

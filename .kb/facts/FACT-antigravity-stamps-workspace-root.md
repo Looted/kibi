@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:12:46.234Z'
 property_key: stamps_mcp_workspace_root
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-kb-tool-recognition
 title: kibi-antigravity stamps workspaceRoot onto Kibi MCP calls omitting it
 value_bool: true

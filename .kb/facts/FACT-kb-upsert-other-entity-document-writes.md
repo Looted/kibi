@@ -2,7 +2,7 @@
 title: kb_upsert writes into another entity's document
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: writes_into_other_entity_documents
 operator: eq
 value_type: int

@@ -2,7 +2,7 @@
 title: The cached install stays on an older version though the channel tag names a newer one
 status: active
 fact_kind: property_value
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 property_key: updates_cached_install_from_channel_tag
 operator: eq
 value_type: bool

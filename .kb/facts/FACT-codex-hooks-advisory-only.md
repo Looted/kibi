@@ -2,7 +2,7 @@
 title: kibi-codex hooks deny only the first edit of firm code
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: hook_outcome_kinds
 operator: subset_of
 value_type: set

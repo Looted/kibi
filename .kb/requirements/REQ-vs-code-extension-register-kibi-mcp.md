@@ -20,7 +20,7 @@ semantic_inventory:
       start: 0
       end: 286
     subjects:
-      - vscode.mcp_provider
+      - kibi.vscode.mcp_provider
 logic_claims:
   - CLAIM-A0E0F8C2FBBF7BF8
 id: REQ-vs-code-extension-register-kibi-mcp

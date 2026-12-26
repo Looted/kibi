@@ -2,7 +2,7 @@
 title: README displays the FenceBench outcomes chart and the DolphinBench chart with a not-like-for-like note
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: readme_benchmarks_outcomes_and_dolphinbench_charts
 operator: eq
 value_type: bool

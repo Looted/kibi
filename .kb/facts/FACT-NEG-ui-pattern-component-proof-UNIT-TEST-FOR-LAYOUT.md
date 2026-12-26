@@ -4,7 +4,7 @@ status: active
 fact_kind: property_value
 operator: includes
 property_key: other_scenario_proof_test_kinds
-subject_key: requirement_proof.component_scope
+subject_key: kibi.requirement_proof.component_scope
 value_type: set
 value_set:
   - unit

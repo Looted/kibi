@@ -2,7 +2,7 @@
 title: Declining Jev withdraws the local semantics offer
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.jev
+subject_key: kibi.plugin_offer.jev
 property_key: declined_jev_keeps_local_offer
 operator: eq
 value_type: bool

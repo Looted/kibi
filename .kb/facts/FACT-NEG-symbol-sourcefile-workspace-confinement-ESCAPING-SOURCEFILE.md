@@ -4,7 +4,7 @@ status: active
 fact_kind: property_value
 operator: eq
 property_key: workspace_confined
-subject_key: symbol.source_file
+subject_key: kibi.symbol.source_file
 value_type: bool
 value_bool: false
 origin:

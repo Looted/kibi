@@ -2,7 +2,7 @@
 title: The kibi-zcode manifest declares skills, commands, hooks and mcpServers
 status: active
 fact_kind: property_value
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 property_key: manifest_fields
 operator: includes
 value_type: set

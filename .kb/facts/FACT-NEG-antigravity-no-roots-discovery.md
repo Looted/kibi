@@ -2,7 +2,7 @@
 title: The MCP launcher neither discovers the workspace from roots nor from an explicit workspaceRoot
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: mcp_discovers_via_roots_or_workspace_root
 operator: eq
 value_type: bool

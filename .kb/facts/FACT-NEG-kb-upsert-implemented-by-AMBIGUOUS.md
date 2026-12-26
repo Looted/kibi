@@ -2,7 +2,7 @@
 title: An implementedBy entry names a method that two classes in the file declare
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: implemented_by_matching_declarations
 operator: eq
 value_type: int

@@ -6,7 +6,7 @@ tags:
   - mcp
   - check
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: callable_before_and_after_mutations
 operator: eq
 value_type: bool

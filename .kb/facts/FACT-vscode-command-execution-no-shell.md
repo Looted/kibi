@@ -1,7 +1,7 @@
 ---
 status: active
 fact_kind: property_value
-subject_key: vscode.command_execution
+subject_key: kibi.vscode.command_execution
 property_key: non_identifier_shell_argument_count
 operator: eq
 value_type: int

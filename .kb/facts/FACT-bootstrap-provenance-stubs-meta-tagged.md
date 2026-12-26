@@ -8,7 +8,7 @@ tags:
   - provenance:req-bootstrap-provenance-stubs
 text_ref: REQ-bootstrap-provenance-stubs
 fact_kind: property_value
-subject_key: bootstrap.provenance_stubs
+subject_key: kibi.bootstrap.provenance_stubs
 property_key: claimless_provider_candidate_is_tagged_meta_fact
 operator: eq
 value_type: bool
@@ -23,4 +23,4 @@ type: fact
 ---
 The bootstrap planner must write a discovered provider candidate that states no claim as a meta fact tagged bootstrap:provenance-stub.
 
-Recorded as a strict boolean semantic fact about `bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.

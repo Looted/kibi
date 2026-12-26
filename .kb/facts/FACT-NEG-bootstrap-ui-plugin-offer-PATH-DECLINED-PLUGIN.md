@@ -2,7 +2,7 @@
 title: A project configuration lists a declined plugin by a path instead of a bare package name
 status: active
 fact_kind: property_value
-subject_key: bootstrap.plugin_offer
+subject_key: kibi.bootstrap.plugin_offer
 property_key: rejects_non_bare_declined_names
 operator: eq
 value_type: bool

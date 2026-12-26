@@ -2,7 +2,7 @@
 title: VS Code MCP provider sets KIBI_MCP_ATTACH_ROOT
 status: active
 fact_kind: property_value
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 property_key: attach_env_var
 operator: eq
 value_type: string

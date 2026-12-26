@@ -4,7 +4,7 @@ status: active
 tags:
   - negative-path
 fact_kind: property_value
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 property_key: mcp_configuration_resolver
 operator: eq
 value_type: string

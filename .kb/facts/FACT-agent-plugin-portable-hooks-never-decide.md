@@ -2,7 +2,7 @@
 title: The portable hooks decide no tool call
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin.portable_hooks
+subject_key: kibi.cursor.kibi_plugin.portable_hooks
 property_key: decides_tool_calls
 operator: eq
 value_type: bool

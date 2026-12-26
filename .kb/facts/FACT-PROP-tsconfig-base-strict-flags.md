@@ -2,7 +2,7 @@
 title: Zero TypeScript configurations bypass tsconfig.base.json or root project references
 status: active
 fact_kind: property_value
-subject_key: build.tsconfig_graph
+subject_key: kibi.build.tsconfig_graph
 property_key: unreferenced_or_unextended_tsconfigs
 operator: eq
 value_type: int

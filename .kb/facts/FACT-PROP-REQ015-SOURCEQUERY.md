@@ -1,11 +1,11 @@
 ---
-title: 'Property: source_file_query(mcp.public_surface.query) = accepted_and_returns_source_linked_entities'
+title: 'Property: source_file_query(kibi.mcp.public_surface.query) = accepted_and_returns_source_linked_entities'
 status: active
 tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: mcp.public_surface.query
+subject_key: kibi.mcp.public_surface.query
 property_key: source_file_query
 operator: eq
 value_type: string

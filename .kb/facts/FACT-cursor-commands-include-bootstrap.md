@@ -2,7 +2,7 @@
 title: The kibi-cursor plugin ships the kibi-bootstrap command
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: bundled_commands
 operator: includes
 value_type: set

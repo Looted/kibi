@@ -2,7 +2,7 @@
 title: kb_upsert of a requirement must accept implementedBy entries that name a source file and a symbol, and record an implements link to the requirement from the symbol each entry resolves to
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: implemented_by_entries_left_unlinked
 operator: eq
 value_type: int

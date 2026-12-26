@@ -1,10 +1,10 @@
 ---
-title: mcp.discovery clause 1
+title: kibi.mcp.discovery clause 1
 status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: read_only_discovery_surface
 operator: eq
 value_type: bool

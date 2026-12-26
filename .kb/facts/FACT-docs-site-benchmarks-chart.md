@@ -2,7 +2,7 @@
 title: Landing page and README display FenceBench scatter and outcomes charts with matching standalone assets
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: benchmarks_scatter_chart_shared_assets
 operator: eq
 value_type: bool

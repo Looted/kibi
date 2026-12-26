@@ -2,7 +2,7 @@
 title: A kb_upsert schema rejection leaves no failing field unreported
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: unreported_failing_schema_fields
 operator: eq
 value_type: int

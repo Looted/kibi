@@ -2,7 +2,7 @@
 title: implementedBy leaves no coveredBy test unlinked
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: implemented_by_covered_by_tests_left_unlinked
 operator: eq
 value_type: int

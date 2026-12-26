@@ -2,7 +2,7 @@
 title: The bootstrap planner must block plan binding when existing entity identifiers cannot be read
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: binding_failures
 operator: eq
 value_type: bool

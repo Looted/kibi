@@ -2,7 +2,7 @@
 title: A derived claim must be modeled only when a grounding link of the write targets a fact with its claim key
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: derived_modeled_requires_grounding
 operator: eq
 value_type: bool
