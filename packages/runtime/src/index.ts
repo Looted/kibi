@@ -254,6 +254,7 @@ export {
   publicRejectionCode,
   redactCredentialValues,
   refusalWithoutCopies,
+  withCallSecrets,
   withoutCopies,
   withoutFieldSecrets,
   normalizeResultPayload,

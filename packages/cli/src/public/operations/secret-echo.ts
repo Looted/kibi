@@ -18,13 +18,14 @@
 
 /**
  * Keeps a secret a caller sent out of the text Kibi quotes it in: a refusal,
- * the retry it offers and the usage log. A value is judged where it is quoted,
- * as it was sent and with the names of the fields it sits under, never as the
- * JSON text around it, where an escape would hide it. A copy of it that another
- * field of the same call holds is left out too, where it stands as a whole
- * word. No property name changes, nor the answer of a read or of an accepted
- * write.
+ * the retry it offers and the usage log. Everything a refusal quotes is taken
+ * from the caller's values as they were sent: judged with the names of the
+ * fields they sit under, and without the copies of what the call's other fields
+ * hold as secrets, before any of it is written as JSON or cut short. No
+ * property name changes, nor the answer of a read or of an accepted write.
  */
+
+import { AsyncLocalStorage } from "node:async_hooks";
 
 import {
   ORDINARY_WORD_RE,
@@ -125,11 +126,35 @@ export function withoutFieldSecrets(value: unknown, mark: string): unknown {
   );
 }
 
+/** The call being answered, and its copies' remover once one is needed. */
+type Call = { readonly input: unknown; remove?: (text: string) => string };
+
+const calls = new AsyncLocalStorage<Call>();
+
+/**
+ * Run `run` for the write `input`: what it quotes holds no copy of a secret
+ * of `input`. Without an input, nothing is remembered.
+ */
+export function withCallSecrets<T>(input: unknown, run: () => T): T {
+  return calls.run({ input }, run);
+}
+
+/** `text` without the copies of the answered call's secrets. */
+function withoutCallCopies(text: string): string {
+  const call = calls.getStore();
+  if (call === undefined) return text;
+  call.remove ??= copyRemover(call.input);
+  return call.remove(text);
+}
+
 /** The head of `text` with each secret in it, and no other word, redacted. */
 function quoted(text: string, names: readonly string[]): string {
-  return secretAsRead(text, names)
-    ? REDACTED
-    : redactCredentialValues(text.slice(0, JUDGED_CHARS), REDACTED, "text");
+  if (secretAsRead(text, names)) return REDACTED;
+  const read = (part: string) => redactCredentialValues(part, REDACTED, "text");
+  // A long text loses the copies before it is cut, or a cut one would stay.
+  return text.length > JUDGED_CHARS
+    ? read(withoutCallCopies(text).slice(0, JUDGED_CHARS))
+    : withoutCallCopies(read(text));
 }
 
 /**
@@ -169,62 +194,53 @@ function sentSecrets(input: unknown): readonly string[] {
     (key) => key,
   );
   // A short value or one ordinary word is a part of what Kibi says itself.
-  const secrets = [...found, ...[...found].flatMap(keyLines)].filter(
-    (value) => value.length >= 6 && !ORDINARY_WORD_RE.test(value),
-  );
-  // A message may quote a value as JSON, which writes its escapes into it.
-  const quotedAsJson = secrets.map((value) =>
-    JSON.stringify(value).slice(1, -1),
-  );
-  return [...new Set([...secrets, ...quotedAsJson])].sort(
-    (one, other) => other.length - one.length,
-  );
+  return [...found, ...[...found].flatMap(keyLines)]
+    .filter((value) => value.length >= 6 && !ORDINARY_WORD_RE.test(value))
+    .sort((one, other) => other.length - one.length);
 }
 
 /**
- * `value`, a refusal's message, retry or usage record, without the copies of
- * what `input` sent as a secret. Only a whole word is replaced: no letter,
- * digit, "_" or "-" stands beside it.
+ * Replaces each copy of a secret of `input` in a text. A copy is a whole word:
+ * no ASCII letter, digit, "_" or "-" stands beside it.
+ */
+function copyRemover(input: unknown): (text: string) => string {
+  const words = sentSecrets(input).map((secret) =>
+    secret.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  if (words.length === 0) return (text) => text;
+  const copy = new RegExp(
+    `(?<![A-Za-z0-9_-])(?:${words.join("|")})(?![A-Za-z0-9_-])`,
+    "g",
+  );
+  return (text) => text.replace(copy, REDACTED);
+}
+
+/**
+ * `value` without the copies of what `input`, and the call being answered,
+ * sent as a secret: for an input Kibi prints to be sent, and for text it did
+ * not quote from the call, as an engine's error or a usage record.
  */
 export function withoutCopies(value: string, input: unknown): string;
 export function withoutCopies(value: unknown, input: unknown): unknown;
 export function withoutCopies(value: unknown, input: unknown): unknown {
-  const secrets = sentSecrets(input);
-  if (secrets.length === 0) return value;
-  const words = secrets.map((secret) =>
-    secret.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-  );
-  const copy = new RegExp(
-    `(?<![\\p{L}\\p{N}_-])(?:${words.join("|")})(?![\\p{L}\\p{N}_-])`,
-    "gu",
-  );
+  const remove = copyRemover(input);
   return rewritten(
     value,
     [],
-    (item) => item.replace(copy, REDACTED),
+    (item) => withoutCallCopies(remove(item)),
     (key) => key,
   );
 }
 
-/**
- * `envelope` of a refused write, its message and its retry without the copies
- * of what was sent.
- */
+/** `envelope` of a refused write, its message without the copies sent. */
 export function refusalWithoutCopies<
-  E extends {
-    readonly error?: { readonly message: string } | undefined;
-    readonly nextActions?: unknown;
-  },
+  E extends { readonly error?: { readonly message: string } | undefined },
 >(envelope: E, sent: unknown): E {
-  const { error, nextActions } = envelope;
-  if (error === undefined) return envelope;
-  const said = withoutCopies({ message: error.message, nextActions }, sent) as {
-    message: string;
-    nextActions: E["nextActions"];
-  };
-  return {
-    ...envelope,
-    error: { ...error, message: said.message },
-    nextActions: said.nextActions,
-  };
+  const { error } = envelope;
+  return error === undefined
+    ? envelope
+    : {
+        ...envelope,
+        error: { ...error, message: withoutCopies(error.message, sent) },
+      };
 }

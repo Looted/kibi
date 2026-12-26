@@ -7,6 +7,6 @@
   "testId": "TEST-answers-never-repeat-sent-secrets",
   "note": "Only removes copies of secret values from what a refused write shows; refusing is unchanged.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:487b4a82312fe8b55be4e1efed9af6f74694659cebda1358c87bc5abd0023dd3",
-  "recordedAt": "2026-12-26T10:43:57.117Z"
+  "codeHash": "sha256:e77c973592b91a20b1c4e98c553065ad177e30becd4ea26bdca5557389656b80",
+  "recordedAt": "2026-12-26T17:13:15.354Z"
 }

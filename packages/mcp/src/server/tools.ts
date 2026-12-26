@@ -47,6 +47,7 @@ import {
   refusalWithoutCopies,
   retryAction,
   retryOf,
+  withCallSecrets,
   withoutCopies,
 } from "@getkibi/runtime";
 import {
@@ -522,7 +523,7 @@ export function addTool<TProlog>(
   if (businessInputSchema !== undefined) {
     deferInputValidationToKibi(server, name);
   }
-  const wrappedHandler = async (
+  const answerCall = async (
     rawArgs: Record<string, unknown>,
     extra?: ToolRequestExtra,
   ): Promise<unknown> => {
@@ -956,6 +957,14 @@ export function addTool<TProlog>(
       );
     }
   };
+
+  // A write's refusal quotes no copy of a secret the call sent.
+  const writes = spec?.effects.some((effect) => effect.endsWith("-write"));
+  const wrappedHandler = (
+    args: Record<string, unknown>,
+    extra?: ToolRequestExtra,
+  ): Promise<unknown> =>
+    withCallSecrets(writes ? args : undefined, () => answerCall(args, extra));
 
   (
     server as McpServer & {

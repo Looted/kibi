@@ -18,6 +18,7 @@ export {
 export { redactCredentialValues } from "../../credential-values.js";
 export {
   refusalWithoutCopies,
+  withCallSecrets,
   withoutCopies,
   withoutFieldSecrets,
 } from "./secret-echo.js";

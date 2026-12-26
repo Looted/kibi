@@ -5,8 +5,8 @@
   "symbol": "refusalWithoutCopies",
   "verdict": "holds",
   "testId": "TEST-answers-never-repeat-sent-secrets",
-  "note": "Changes only the message and retry text of a refusal, never whether it refuses.",
+  "note": "Changes only the message of a refusal, never whether it refuses.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:e7b0adc170a64d5af238cef2ccf60fc65fd9b002d1b6dda5d11df2ddb68c3870",
-  "recordedAt": "2026-12-26T10:43:57.117Z"
+  "codeHash": "sha256:ad5d384053d3f6325ce10a82c3237b8993313f2593ae7edaae27d4b4c0082ce4",
+  "recordedAt": "2026-12-26T17:13:15.354Z"
 }

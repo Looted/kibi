@@ -21,6 +21,7 @@ import type {
   FilesystemPort,
   OperationContext,
 } from "../../public/operations/runtime-types.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import {
   type RelationshipSelector,
@@ -784,7 +785,7 @@ async function applyApprovedDeletionPlan(
   if (approvedPlanHash.toLowerCase() !== plan.planHash) {
     throw new InputError(
       "DELETE_PLAN_HASH_MISMATCH",
-      `kb_delete: approvedPlanHash ${approvedPlanHash.slice(0, 12)} does not match the current deletion plan ${plan.planHash.slice(0, 12)} for ${plan.entityIds.join(", ")}. The ids or their sources changed since that plan was returned. Call kb_delete without approvedPlanHash, review the new plan, and approve its planHash. Nothing was written.`,
+      `kb_delete: approvedPlanHash ${String(quotable(approvedPlanHash)).slice(0, 12)} does not match the current deletion plan ${plan.planHash.slice(0, 12)} for ${plan.entityIds.join(", ")}. The ids or their sources changed since that plan was returned. Call kb_delete without approvedPlanHash, review the new plan, and approve its planHash. Nothing was written.`,
     );
   }
   if (plan.supersessionRequired) {

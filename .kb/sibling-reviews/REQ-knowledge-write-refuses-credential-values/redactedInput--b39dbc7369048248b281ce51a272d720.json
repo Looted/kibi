@@ -3,9 +3,10 @@
   "requirementId": "REQ-knowledge-write-refuses-credential-values",
   "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
   "symbol": "redactedInput",
-  "verdict": "not_applicable",
-  "note": "redactedInput only words a refusal or a payload already decided on; the check that refuses a knowledge write holding a credential value is not touched",
+  "verdict": "holds",
+  "testId": "TEST-answers-never-repeat-sent-secrets",
+  "note": "Changes only what a printed payload shows; which writes are refused is unchanged.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:b8c6ec3a6a39a3a78cc2e25266eb474fbf669b9e2b353f665e7a0d092c7d13f6",
-  "recordedAt": "2026-12-26T07:33:39.329Z"
+  "codeHash": "sha256:b79ed954f3015ce61fa19d800cb4fd9b283e007cd16b1ab006060ac131d2cccc",
+  "recordedAt": "2026-12-26T17:13:15.354Z"
 }

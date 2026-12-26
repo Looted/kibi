@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7421ee8f1c4
+  - type: implements
+    from: SYM-secret-echo-with-call-secrets
+    to: REQ-kibi-s-answer-write-call-usage
+    created_at: 2026-12-26T17:13:13.464Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20194b8f5b1d
+  - type: covered_by
+    from: SYM-secret-echo-with-call-secrets
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T17:13:13.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1285569e9fbc

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Refusals keep their codes and retryable values; only secrets left in a refused write message and retry are replaced.",
+  "note": "Refusals keep their codes and retryable values; only secrets left in refusal text are replaced.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:7716161b7141a675c435d3d74858b57e590ce79a8fd7713d32d7dc5147172831",
-  "startLine": 195,
-  "endLine": 347,
-  "codeLines": 140,
-  "recordedAt": "2026-12-26T10:06:26.104Z"
+  "codeHash": "sha256:d623f4199bfab5ced763926d5c5e00b1814878745f6b78eef32b050b63a38399",
+  "startLine": 196,
+  "endLine": 346,
+  "codeLines": 138,
+  "recordedAt": "2026-12-26T17:13:20.497Z"
 }

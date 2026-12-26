@@ -163,6 +163,18 @@ async function answer(
 /** A secret value no run shares, of letters in both cases and digits. */
 const secret = () => `Zq7Kd${randomBytes(12).toString("hex")}xP`;
 
+/**
+ * Where `said` holds a run of 8 characters or more of `value`, what stands
+ * around it, and "" where it holds none.
+ */
+function shownRun(said: string, value: string): string {
+  for (let from = 0; from + 8 <= value.length; from += 1) {
+    const at = said.indexOf(value.slice(from, from + 8));
+    if (at !== -1) return said.slice(Math.max(0, at - 200), at + 60);
+  }
+  return "";
+}
+
 /** A way to write a secret: the value to look for, and the field's value. */
 type Written = Readonly<{
   value: string;
@@ -403,8 +415,8 @@ const cases = Object.keys(WRITES).flatMap((operation) =>
  */
 const PLACES: Readonly<Record<string, (place: string) => boolean>> = {
   "as an id": (place) => place.startsWith("an id"),
-  "as a field": (place) =>
-    !place.startsWith("an id") && !place.startsWith("a bare copy"),
+  "as a field": (place) => /^(a declared|an unknown|one side)/.test(place),
+  "inside another value": (place) => /^(inside|a nested)/.test(place),
   "as a copy in another field": (place) => place.startsWith("a bare copy"),
 };
 
@@ -418,9 +430,8 @@ async function repeatedIn(operation: string, form: string, group: string) {
   for (const [place, { value, input }] of Object.entries(places)) {
     if (!PLACES[group]?.(place)) continue;
     const said = await answer(operation as OperationName, input);
-    const at = said.indexOf(value);
-    if (at !== -1)
-      repeated.push(`${place}: ${said.slice(Math.max(0, at - 200), at + 60)}`);
+    const shown = shownRun(said, value);
+    if (shown !== "") repeated.push(`${place}: ${shown}`);
   }
   return repeated;
 }
@@ -530,6 +541,147 @@ describe("a refusal", () => {
     expect(at === -1 ? "" : said.slice(Math.max(0, at - 300), at + 80)).toBe(
       "",
     );
+  });
+});
+
+/** A refused call that holds `defined` where it is a secret, and `copy`. */
+const COPIED: Readonly<
+  Record<string, [OperationName, (defined: string, copy: string) => Input]>
+> = {
+  "in an unknown field": [
+    "kb_upsert",
+    (defined, copy) => ({
+      ...upsert,
+      properties: { ...upsert.properties, note: defined },
+      extra: copy,
+    }),
+  ],
+  "later in the field that defines it": [
+    "kb_upsert",
+    (defined, copy) => ({ ...upsert, note: `${defined}\n${copy}` }),
+  ],
+  "in one of two differing reasons": [
+    "kb_record",
+    (defined, copy) => ({
+      ...record,
+      statement: defined,
+      why: copy,
+      rationale: "other",
+    }),
+  ],
+  "in a review given twice": [
+    "kb_review_firm_edit",
+    (defined, copy) => ({
+      reviews: [{ ...review, note: copy }],
+      note: defined,
+    }),
+  ],
+  "naming what is not there": [
+    "kb_upsert",
+    (defined, copy) => ({
+      ...upsert,
+      why: defined,
+      relationships: [{ type: "relates_to", to: copy }],
+    }),
+  ],
+};
+
+/** What may stand beside a copy; "" leaves it at its field's start and end. */
+const BESIDE = {
+  nothing: "",
+  "a space": " ",
+  "a newline": "\n",
+  "a tab": "\t",
+  "a CRLF": "\r\n",
+  "a quote": '"',
+  "an apostrophe": "'",
+  "a backslash": "\\",
+  "a slash": "/",
+  "a comma": ",",
+  "a letter outside ASCII": "é",
+};
+
+/** Words up to `length` characters, then a space. */
+const filler = (length: number) => `${"w ".repeat(length / 2).trimEnd()} `;
+
+describe("a copy of a secret in another place of a refused call", () => {
+  /** The places of `copied` whose answer holds a run of a value. */
+  async function runsIn(
+    values: readonly string[],
+    defined: string,
+    copy: string,
+    places: readonly string[] = Object.keys(COPIED),
+  ): Promise<string[]> {
+    const shown: string[] = [];
+    for (const place of places) {
+      const [operation, input] = COPIED[place] as (typeof COPIED)[string];
+      const said = await answer(operation, input(defined, copy));
+      for (const value of values) {
+        const run = shownRun(said, value);
+        if (run !== "") shown.push(`${place}: ${run}`);
+      }
+    }
+    return shown;
+  }
+
+  test.each(Object.entries(BESIDE))(
+    "is redacted with %s before and after it",
+    async (_, beside) => {
+      const value = secret();
+      const defined = `DB_PASSWORD=${value}`;
+      for (const copy of [
+        `old${beside}${value}${beside}value`,
+        `${beside}${value}`,
+        `${value}${beside}`,
+      ])
+        expect(await runsIn([value], defined, copy)).toEqual([]);
+    },
+  );
+
+  // Where a message cuts a value, and where Kibi stops reading one.
+  test.each([
+    170, 180, 190, 196, 200, 280, 290, 300, 15_980, 15_990, 16_000, 17_000,
+  ])("is redacted %i characters into its field", async (length) => {
+    const value = secret();
+    const places = ["in an unknown field", "in one of two differing reasons"];
+    const copy = `${filler(length)}${value} tail ${"tail ".repeat(30)}`;
+    expect(await runsIn([value], `DB_PASSWORD=${value}`, copy, places)).toEqual(
+      [],
+    );
+    expect(
+      await runsIn(
+        [value],
+        `${filler(length)}DB_PASSWORD=${value}`,
+        `again ${value}`,
+        places,
+      ),
+    ).toEqual([]);
+  });
+
+  test("is redacted for each of two secrets", async () => {
+    const [one, two] = [secret(), secret()];
+    expect(
+      await runsIn(
+        [one, two],
+        `DB_PASSWORD=${one} API_TOKEN=${two}`,
+        `old:\n${two}\nand\t${one}`,
+      ),
+    ).toEqual([]);
+  });
+
+  test.each([
+    ["at its start", (inner: string) => `${inner}.Rt5vBq8nLw2x`],
+    ["in its middle", (inner: string) => `Rt5vBq8n.${inner}.Lw2xHd6mPz4c`],
+  ])("is redacted for a secret that holds another %s", async (_, around) => {
+    const inner = secret();
+    const outer = around(inner);
+    expect(
+      await runsIn(
+        [outer, inner],
+        `DB_PASSWORD=${inner} at postgres://admin:${outer}@db.local/app`,
+        `old:\n${outer}\nand:\n${inner}`,
+      ),
+    ).toEqual([]);
   });
 });
 

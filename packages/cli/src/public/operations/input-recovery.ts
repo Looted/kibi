@@ -4,7 +4,7 @@ import {
   credentialValueRefusal,
   redactCredentialValues,
 } from "../../credential-values.js";
-import { withoutFieldSecrets } from "./secret-echo.js";
+import { withoutCopies, withoutFieldSecrets } from "./secret-echo.js";
 
 /**
  * What an operation does to input its schema would refuse, so a refused call
@@ -92,11 +92,12 @@ export function placeholder(what: string): string {
  */
 export function redactedInput(input: unknown): unknown {
   const mark = placeholder("redacted");
-  return redactCredentialValues(
+  const read = redactCredentialValues(
     withoutFieldSecrets(input, mark),
     mark,
     "values",
   );
+  return withoutCopies(read, input);
 }
 
 /** The retry for `operation`, or undefined when it would be too large. */

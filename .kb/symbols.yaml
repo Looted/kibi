@@ -74115,3 +74115,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T04:05:25.851Z
+  - id: SYM-secret-echo-with-call-secrets
+    title: withCallSecrets
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T17:13:11.910Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
