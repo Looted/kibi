@@ -9938,6 +9938,8 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
 function reviewedSourceFiles(operation, payload) {

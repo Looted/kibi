@@ -9660,6 +9660,8 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
 function reviewedSourceFiles(operation, payload) {
@@ -9678,7 +9680,10 @@ function extractKbMcpToolCall(toolName, toolInput) {
     const nested = input.arguments ?? input.args;
     const nestedTool = isRecord2(nested) ? readString(nested, TOOL_NAME_KEYS) : undefined;
     return nestedTool?.startsWith("kb_") ? {
-      toolName: effectiveKbOperation(nestedTool, nested),
+      toolName: effectiveKbOperation(nestedTool, readRecord(nested, [
+        "arguments",
+        "args"
+      ]) ?? nested),
       effect: kbCallEffect(nestedTool, nested),
       impactCheckRun: false,
       sourceFiles: []
