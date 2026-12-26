@@ -119,14 +119,6 @@ export function noteAttachedStoreWrites(
   );
 }
 
-function noteNames(directory: string): string[] {
-  try {
-    return readdirSync(directory);
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Every noted write, settled or not. A note is consumable once the store has
  * answered its write, or once the process that noted it is gone.
@@ -136,14 +128,16 @@ export function readStoreWrites(
   alive: (pid: number) => boolean = isProcessAlive,
 ): StoreWrites {
   const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
-  const names = new Set(noteNames(directory));
+  const names = new Set<string>();
+  if (existsSync(directory))
+    for (const name of readdirSync(directory)) names.add(name);
   const writes: StoreWrite[] = [];
   const files: string[] = [];
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
     const file = path.join(directory, name);
     writes.push(...(JSON.parse(readFileSync(file, "utf8")) as StoreWrite[]));
-    const done = name.replace(/json$/, "done");
+    const done = `${path.parse(name).name}.done`;
     if (names.has(done)) files.push(file, path.join(directory, done));
     else if (!alive(Number.parseInt(name, 10))) files.push(file);
   }

@@ -74,6 +74,13 @@ describe("the notes of store writes", () => {
     const before = readStoreWrites(store);
     expect(before.writes).toStrictEqual([{ id: "REQ-slow" }]);
     settle();
+    // The marker is an empty file beside the note.
+    const marker = readdirSync(notes(store)).find((name) =>
+      name.endsWith(".done"),
+    );
+    expect(readFileSync(path.join(notes(store), String(marker)), "utf8")).toBe(
+      "",
+    );
     consumeStoreWrites(before);
     expect(ids(store)).toStrictEqual(["REQ-slow"]);
 
