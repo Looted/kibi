@@ -26,15 +26,15 @@ id: TEST-proof-signoff-change-names
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2ed47516c7a0542403f70f23
+    receipt_id: PR-a3ad56a533939e9e1077cef3
     test_id: TEST-proof-signoff-change-names
     scope: unit
     outcome: passed
-    code_snapshot: 3a46c8a9dade459def25c595af28a66e5ce87420ed112f2a392bbc44c541b1e1
+    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T00:25:20.039Z'
-    finished_at: '2026-12-26T00:26:28.395Z'
-    artifact_digest: a3eaf65d503352b7c788aa75bfe04b3bbe91055dbe622a938082993a647fb14b
+    started_at: '2026-12-26T02:13:07.971Z'
+    finished_at: '2026-12-26T02:14:34.419Z'
+    artifact_digest: 4e9cb2458d1aadc3efbdad4db43d523a825ebb15a066f6c95c56b58c42e11830
     contract_hash: d38962e5661b49911f05f04c4a14e97df1a73d5aecc1df173448f1d081011acf
     binding_hash: 73db85a218bfbfd7f875d7944195a6b7a28c692fd9b605900bb519b53dbadfd8
     fingerprint: 45e13fc932b1af4769078b47b44e8fcc6b0d1927ee011a8811ae9ea5d46a949e

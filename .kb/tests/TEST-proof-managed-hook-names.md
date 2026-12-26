@@ -26,15 +26,15 @@ id: TEST-proof-managed-hook-names
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-88da0b527d47dda38140a39e
+    receipt_id: PR-37d073995d8d52b76aefaaa2
     test_id: TEST-proof-managed-hook-names
     scope: unit
     outcome: passed
-    code_snapshot: 3a46c8a9dade459def25c595af28a66e5ce87420ed112f2a392bbc44c541b1e1
+    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T00:24:33.143Z'
-    finished_at: '2026-12-26T00:24:58.863Z'
-    artifact_digest: d28d77887b8b5d0cab32ce7871ffa9369d15aa14df7c166c133d90df4e00b2e8
+    started_at: '2026-12-26T02:12:08.775Z'
+    finished_at: '2026-12-26T02:12:41.789Z'
+    artifact_digest: 6cbff4784dbe5eec8e763a0452e5eef0b87850d15e02b041226ae945e3672aad
     contract_hash: dfe154dec796f2ddac4947aac656718c46538f8c365f26885bff6acd2036593f
     binding_hash: 682fb92056c811058976f34d6ad24b75db5f7e3c9ca421845a6eed4e29991c45
     fingerprint: f901d1fec0e49a0a88f3f5fd7cab03212082bd2dbd813afbe5027053f7ee92a9
