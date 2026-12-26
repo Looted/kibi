@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/traceability/symbol-extract.ts",
   "symbol": "declarationLines",
   "verdict": "not_applicable",
-  "note": "Attributes changed lines to declarations; whether a staged behaviour edit needs impact evidence is decided elsewhere and every owned line keeps an owner.",
+  "note": "It returns line ranges; whether impact evidence is required is decided elsewhere and is unchanged.",
   "statementHash": "sha256:f7370ae0ddcda1eb8f126ec719a36a117b997a432b40b8664dc684909c53501b",
-  "codeHash": "sha256:e5bd9de44942a3341e0777cff98f89509530d07ad7980ea624e8f6a514a9b392",
-  "recordedAt": "2026-12-25T22:40:56.395Z"
+  "codeHash": "sha256:28ded502efa8133c87a44d1ac590f951f15ae5a111f97e8156c4ac07d2bb9e03",
+  "recordedAt": "2026-12-26T09:04:21.515Z"
 }

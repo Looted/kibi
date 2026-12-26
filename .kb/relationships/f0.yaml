@@ -629,3 +629,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-895a6d5c5d0b
+  - type: constrains
+    from: REQ-c-family-declarations
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-26T18:33:29.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5fc860a94d1
+  - type: requires_property
+    from: REQ-c-family-declarations
+    to: FACT-PROP-CFAMILY-FILE-DECLARATIONS
+    created_at: 2026-12-26T18:33:29.702Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d97076e342fc
+  - type: specified_by
+    from: REQ-c-family-declarations
+    to: SCEN-cfamily-installed-names-declarations
+    created_at: 2026-12-26T18:33:29.722Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db88ca14a582
+  - type: specified_by
+    from: REQ-c-family-declarations
+    to: SCEN-cfamily-installed-left-out-declaration-rejected
+    created_at: 2026-12-26T18:33:29.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-959db26d06a1
+  - type: verified_by
+    from: REQ-c-family-declarations
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T18:33:29.755Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18bf80937c4e
+  - type: verified_by
+    from: REQ-c-family-declarations
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T18:33:29.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b72f85cb9aef
+  - type: supersedes
+    from: REQ-c-family-declarations
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T18:33:29.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-754d55b8e936
