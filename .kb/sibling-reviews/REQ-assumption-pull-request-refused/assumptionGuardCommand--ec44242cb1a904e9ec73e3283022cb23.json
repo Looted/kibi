@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardCommand",
+  "verdict": "not_applicable",
+  "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

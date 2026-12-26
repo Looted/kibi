@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "pullRequestRefusal",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "pullRequestRefusal words the shared pull request refusal; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:2761a1d41e2a407f997c18b8d7d8068b6e9324a5271172bd8441593c90c25134",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

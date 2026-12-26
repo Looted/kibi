@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUME_AND_CARRY_ON",
+  "verdict": "not_applicable",
+  "note": "ASSUME_AND_CARRY_ON is the instruction text given on a conflict; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:98acd50b4697cd7b3cad1d6787a029125b5c621195605dd71bb816ab4e316335",
+  "recordedAt": "2026-12-26T04:59:04.836Z"
+}

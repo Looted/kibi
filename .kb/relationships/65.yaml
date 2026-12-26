@@ -608,13 +608,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0319057a5773
-  - type: implements
-    from: SYM-assumption-describe-assumption
-    to: REQ-assumption-on-contested-firm-requirement
-    created_at: 2026-12-25T17:24:00.394Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-53ca136ccabf
   - type: covered_by
     from: SYM-assumption-describe-assumption
     to: TEST-assumption-waits-before-merge
@@ -636,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-21d3944a4819
+  - type: implements
+    from: SYM-assumption-describe-assumption
+    to: REQ-assumption-pull-request-refused
+    created_at: 2026-12-26T04:54:28.795Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68f8fc1a1311

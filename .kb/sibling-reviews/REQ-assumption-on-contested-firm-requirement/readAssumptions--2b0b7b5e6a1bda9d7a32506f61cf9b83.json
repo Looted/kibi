@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "readAssumptions",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "readAssumptions reads every record file whether open or closed; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:777e0dc564f9eda14c887c012c3edcbffd6260f135201eb519dd8a039f3de2fe",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

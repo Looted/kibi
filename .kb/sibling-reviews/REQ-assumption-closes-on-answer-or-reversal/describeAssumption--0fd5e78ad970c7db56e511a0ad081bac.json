@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "describeAssumption",
+  "verdict": "not_applicable",
+  "note": "describeAssumption words one open assumption on a line; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:f57c5c8537a892484f52ab5f02ad8e9d6f5ad33848639ab0256b68040f08e359",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

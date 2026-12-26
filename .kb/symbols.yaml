@@ -72757,7 +72757,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-parse-assumption
     title: parseAssumption
     status: active
@@ -72770,7 +72770,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-serialize-assumption
     title: serializeAssumption
     status: active
@@ -72783,7 +72783,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-read-assumptions
     title: readAssumptions
     status: active
@@ -72796,7 +72796,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-closes-on-answer-or-reversal
   - id: SYM-assumption-assumption-file-hash
     title: assumptionFileHash
     status: active
@@ -72809,7 +72809,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-closes-on-answer-or-reversal
   - id: SYM-assumption-assumption-reversed
     title: assumptionReversed
     status: active
@@ -72822,7 +72822,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-closes-on-answer-or-reversal
   - id: SYM-assumption-assumption-unanswered
     title: assumptionUnanswered
     status: active
@@ -72835,7 +72835,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-closes-on-answer-or-reversal
   - id: SYM-assumption-open-assumptions
     title: openAssumptions
     status: active
@@ -72861,7 +72861,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-assumption-describe-assumption
     title: describeAssumption
     status: active
@@ -72874,7 +72874,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-assumption-tool-opens-pull-request
     title: toolOpensPullRequest
     status: active
@@ -72887,7 +72887,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-assumption-pull-request-refusal
     title: pullRequestRefusal
     status: active
@@ -72900,7 +72900,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-assumption-assumptions-dir
     title: ASSUMPTIONS_DIR
     status: active
@@ -72913,7 +72913,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-assumption-version
     title: ASSUMPTION_VERSION
     status: active
@@ -72926,7 +72926,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-code-contradiction-kind
     title: CODE_CONTRADICTION_KIND
     status: active
@@ -72939,7 +72939,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-assumption-side
     title: AssumptionSide
     status: active
@@ -72952,7 +72952,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-assumption
     title: Assumption
     status: active
@@ -72965,7 +72965,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-records-choice
   - id: SYM-assumption-assume-and-carry-on
     title: ASSUME_AND_CARRY_ON
     status: active
@@ -72978,7 +72978,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-keeps-verdict-refused
   - id: SYM-assumption-assumption-answer-steps
     title: ASSUMPTION_ANSWER_STEPS
     status: active
@@ -72991,7 +72991,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-closes-on-answer-or-reversal
   - id: SYM-assumption-command-opens-pull-request
     title: commandOpensPullRequest
     status: active
@@ -73004,7 +73004,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-assumption-edit-touches-statement
     title: editTouchesStatement
     status: active
@@ -73017,7 +73017,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-keeps-verdict-refused
   - id: SYM-assumption-claim-stop-decision-note
     title: claimStopDecisionNote
     status: active
@@ -73030,7 +73030,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-asked-of-the-person
   - id: SYM-assumption-assumption-guard-hooks
     title: ASSUMPTION_GUARD_HOOKS
     status: active
@@ -73043,7 +73043,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-default-branch-guarded
   - id: SYM-assumption-assumption-guard-hook
     title: AssumptionGuardHook
     status: active
@@ -73056,7 +73056,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-default-branch-guarded
   - id: SYM-assumption-default-branches
     title: defaultBranches
     status: active
@@ -73069,7 +73069,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-default-branch-guarded
   - id: SYM-assumption-assumption-guard-refusal
     title: assumptionGuardRefusal
     status: active
@@ -73082,7 +73082,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-default-branch-guarded
   - id: SYM-assumption-assumption-guard-command
     title: assumptionGuardCommand
     status: active
@@ -73095,7 +73095,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-default-branch-guarded
   - id: SYM-assumption-tree-assumptions
     title: treeAssumptions
     status: active
@@ -73108,7 +73108,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-default-branch-guarded
   - id: SYM-assumption-open-assumption-rule
     title: OPEN_ASSUMPTION_RULE
     status: active
@@ -73121,7 +73121,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-asked-of-the-person
   - id: SYM-assumption-collect-open-assumption-violations
     title: collectOpenAssumptionViolations
     status: active
@@ -73134,7 +73134,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-asked-of-the-person
   - id: SYM-assumption-report-open-assumptions-to-ci
     title: reportOpenAssumptionsToCi
     status: active
@@ -73147,7 +73147,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-asked-of-the-person
   - id: SYM-assumption-assumption-instead-of-keeps
     title: assumptionInsteadOfKeeps
     status: active
@@ -73160,7 +73160,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-keeps-verdict-refused
   - id: SYM-assumption-signoff-assumption
     title: SignoffAssumption
     status: active
@@ -73173,7 +73173,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-asked-of-the-person
   - id: SYM-assumption-pull-request-before-reason
     title: pullRequestBeforeReason
     status: active
@@ -73186,7 +73186,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-test-assumption-flow
     title: Assumption flow consumer suite
     status: active
@@ -73243,7 +73243,7 @@ symbols:
       - type: covered_by
         target: TEST-assumption-waits-before-merge
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-input-recovery-retry-reason
     title: RETRY_REASON
     status: active
@@ -73788,7 +73788,7 @@ symbols:
       - type: covered_by
         target: TEST-dsh-plugin
       - type: implements
-        target: REQ-assumption-on-contested-firm-requirement
+        target: REQ-assumption-pull-request-refused
   - id: SYM-src-session-kibi-session-pull-request-refusal
     title: KibiSession.pullRequestRefusal
     sourceFile: packages/pi/src/session.ts

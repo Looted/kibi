@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "serializeAssumption",
+  "verdict": "not_applicable",
+  "note": "serializeAssumption writes a record as its file text; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:d03e5c1caeae684ed818465a913bd371a744b5b679d81a09bb0fb73a59b584de",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

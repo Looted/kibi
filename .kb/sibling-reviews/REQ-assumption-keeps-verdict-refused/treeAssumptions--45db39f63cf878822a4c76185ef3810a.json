@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "treeAssumptions",
+  "verdict": "not_applicable",
+  "note": "treeAssumptions reads the records a Git tree holds; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:a740f69bf3bd9e47d5c6d803df7b45b759baea6950c5422ca854a82f5b5568d8",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

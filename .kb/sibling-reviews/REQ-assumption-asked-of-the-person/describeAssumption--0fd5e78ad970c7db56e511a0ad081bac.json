@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "describeAssumption",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Each finding uses it, so the question is listed in plain words.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:f57c5c8537a892484f52ab5f02ad8e9d6f5ad33848639ab0256b68040f08e359",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

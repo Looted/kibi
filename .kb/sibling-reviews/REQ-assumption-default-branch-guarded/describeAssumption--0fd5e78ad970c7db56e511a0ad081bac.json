@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "describeAssumption",
+  "verdict": "not_applicable",
+  "note": "describeAssumption words one open assumption on a line; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:f57c5c8537a892484f52ab5f02ad8e9d6f5ad33848639ab0256b68040f08e359",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

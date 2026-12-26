@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "CODE_CONTRADICTION_KIND",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "CODE_CONTRADICTION_KIND names the record kind for contested firm code; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:f58397be2b47d6b516e7d7baa82f22f6414def9637af18c8628346016bdc4c74",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "editTouchesStatement",
+  "verdict": "not_applicable",
+  "note": "editTouchesStatement tells whether an edit changes lines the statement speaks about; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:d9beea119d5584dabe4b97d8a218cfcc7deb7c0bd7042501d3ce2f38de06a220",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

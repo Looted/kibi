@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "defaultBranches finds the default branch of the remote; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:186fe1de6bc615d42491b29025d36d49fb94dbbd596f265a67c7132734967284",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

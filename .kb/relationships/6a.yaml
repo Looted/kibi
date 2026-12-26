@@ -587,3 +587,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-33d2b6209b77
+  - type: depends_on
+    from: REQ-assumption-default-branch-guarded
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:53:03.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-727af1894f7b
+  - type: constrains
+    from: REQ-assumption-default-branch-guarded
+    to: FACT-SUBJECT-kibi-assumption
+    created_at: 2026-12-26T04:53:03.363Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15cdc4d09fec
+  - type: verified_by
+    from: REQ-assumption-default-branch-guarded
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T04:53:03.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9af2fce1eb14
+  - type: specified_by
+    from: REQ-assumption-default-branch-guarded
+    to: SCEN-assumption-waits-before-merge
+    created_at: 2026-12-26T04:53:03.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f79901f493f
+  - type: specified_by
+    from: REQ-assumption-default-branch-guarded
+    to: SCEN-NEG-assumption-flow-breaks
+    created_at: 2026-12-26T04:53:03.414Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-012aa1292ab0
+  - type: requires_property
+    from: REQ-assumption-default-branch-guarded
+    to: FACT-assumption-default-branch-updates-let-through
+    created_at: 2026-12-26T04:53:03.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2f932d2ce19
+  - type: restates
+    from: REQ-assumption-default-branch-guarded
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:56:39.044Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5057f18215dd

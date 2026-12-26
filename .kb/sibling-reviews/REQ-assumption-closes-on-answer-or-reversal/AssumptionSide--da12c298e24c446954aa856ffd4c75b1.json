@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "AssumptionSide",
+  "verdict": "not_applicable",
+  "note": "AssumptionSide is the type of the side the agent took; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:9975e00fe9ce86a9a91f9e278729cd16a4b8d2558214bac4bc3a171771b5a4d3",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

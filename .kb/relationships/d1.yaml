@@ -783,13 +783,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-af6de89fb442
-  - type: implements
-    from: SYM-assumption-assumption-path
-    to: REQ-assumption-on-contested-firm-requirement
-    created_at: 2026-12-25T17:23:19.197Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1d4a588095ae
   - type: covered_by
     from: SYM-assumption-assumption-path
     to: TEST-assumption-waits-before-merge
@@ -797,13 +790,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2614500555da
-  - type: implements
-    from: SYM-assumption-assumption
-    to: REQ-assumption-on-contested-firm-requirement
-    created_at: 2026-12-25T17:24:32.269Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-05471abc53ec
   - type: covered_by
     from: SYM-assumption-assumption
     to: TEST-assumption-waits-before-merge
@@ -811,3 +797,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e38912726dc9
+  - type: implements
+    from: SYM-assumption-assumption-path
+    to: REQ-assumption-records-choice
+    created_at: 2026-12-26T04:53:57.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-515df7dab82a
+  - type: implements
+    from: SYM-assumption-assumption
+    to: REQ-assumption-records-choice
+    created_at: 2026-12-26T04:54:08.790Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5e4ef61caae

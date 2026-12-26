@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionRollbackText",
+  "verdict": "not_applicable",
+  "note": "assumptionRollbackText words how to undo the work; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:da68965cf5b64851b49c34f9aea95cf8d9763d4627bd3b7751f24826084509ef",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUME_AND_CARRY_ON",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "The text tells the agent to take a side and record it as an assumption with the side, the question, the recommendation and the carrying commits.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:98acd50b4697cd7b3cad1d6787a029125b5c621195605dd71bb816ab4e316335",
+  "recordedAt": "2026-12-26T04:59:04.836Z"
+}

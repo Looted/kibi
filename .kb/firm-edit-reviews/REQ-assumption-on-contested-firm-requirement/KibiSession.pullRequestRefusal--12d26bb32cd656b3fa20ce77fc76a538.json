@@ -4,10 +4,10 @@
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession.pullRequestRefusal",
   "verdict": "keeps",
-  "note": "The method refuses a call that opens or readies a pull request with the shared refusal while an assumption is open and refuses nothing else.",
+  "note": "Code unchanged: KibiSession.pullRequestRefusal refuses a pull request call in the dsh session; only its implements link moved to the part requirement quoting that behaviour.",
   "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:43802453e679233d63e21ee8bdd971f562429e46b5b912bb5961fa5c62d5d53f",
-  "startLine": 209,
-  "endLine": 216,
-  "recordedAt": "2026-12-26T04:48:03.102Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-26T04:59:12.681Z"
 }

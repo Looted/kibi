@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "defaultBranches",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "defaultBranches finds the default branch of the remote; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:186fe1de6bc615d42491b29025d36d49fb94dbbd596f265a67c7132734967284",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

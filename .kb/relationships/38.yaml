@@ -395,3 +395,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4995882c19e8
+  - type: depends_on
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:53:11.363Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a25c73ca826b
+  - type: constrains
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: FACT-SUBJECT-kibi-assumption
+    created_at: 2026-12-26T04:53:11.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f7f59c15751
+  - type: verified_by
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T04:53:11.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7db7e8368222
+  - type: specified_by
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: SCEN-assumption-waits-before-merge
+    created_at: 2026-12-26T04:53:11.414Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0115d1797cf5
+  - type: specified_by
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: SCEN-NEG-assumption-flow-breaks
+    created_at: 2026-12-26T04:53:11.426Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e8de192e4dc
+  - type: requires_property
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: FACT-assumption-answered-assumptions-left-open
+    created_at: 2026-12-26T04:53:11.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ccc66dc76d29
+  - type: restates
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:56:45.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ba70ada6f1b

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "assumptionInsteadOfKeeps",
+  "verdict": "not_applicable",
+  "note": "assumptionInsteadOfKeeps words the refusal of a keeps verdict; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:6ab0f70787531dfbd206a0b1b3eb2f623d53bb7db57101ff671560d832345867",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTION_ANSWER_STEPS",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "ASSUMPTION_ANSWER_STEPS is the wording of how the person answers; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:e2e600807102a4b9612a3087a6a277e9955d94e035c832f8e0cf66838128cc37",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

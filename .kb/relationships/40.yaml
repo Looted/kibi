@@ -416,13 +416,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7279dcbda32
-  - type: implements
-    from: SYM-assumption-assumption-guard-hook
-    to: REQ-assumption-on-contested-firm-requirement
-    created_at: 2026-12-25T17:25:02.657Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b0426d6be5b0
   - type: covered_by
     from: SYM-assumption-assumption-guard-hook
     to: TEST-assumption-waits-before-merge
@@ -486,3 +479,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99e6aa6795c1
+  - type: implements
+    from: SYM-assumption-assumption-guard-hook
+    to: REQ-assumption-default-branch-guarded
+    created_at: 2026-12-26T04:54:42.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-955f3bcc2fa9

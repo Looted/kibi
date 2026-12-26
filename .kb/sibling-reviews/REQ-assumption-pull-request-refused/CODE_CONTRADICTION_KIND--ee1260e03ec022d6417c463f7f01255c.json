@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "CODE_CONTRADICTION_KIND",
+  "verdict": "not_applicable",
+  "note": "CODE_CONTRADICTION_KIND names the record kind for contested firm code; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:f58397be2b47d6b516e7d7baa82f22f6414def9637af18c8628346016bdc4c74",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

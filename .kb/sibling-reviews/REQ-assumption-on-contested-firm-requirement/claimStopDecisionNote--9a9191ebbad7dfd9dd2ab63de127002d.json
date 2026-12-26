@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "claimStopDecisionNote",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "claimStopDecisionNote picks what a stop says about decisions; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:71675c835b7ddc4488fe8e5e116cd72303fe999a30b1484f71e11a1cfcd8d0b1",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTION_ANSWER_STEPS",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_ANSWER_STEPS is the wording of how the person answers; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:e2e600807102a4b9612a3087a6a277e9955d94e035c832f8e0cf66838128cc37",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

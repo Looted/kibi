@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTIONS_DIR",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTIONS_DIR is the directory the records live in; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:9b794190bab0e19076b4411c192242e502a991b5e708324c6644ed0ff994f957",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

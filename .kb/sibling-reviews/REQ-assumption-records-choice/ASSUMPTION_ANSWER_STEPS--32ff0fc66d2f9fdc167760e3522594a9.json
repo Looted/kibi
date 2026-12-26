@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTION_ANSWER_STEPS",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_ANSWER_STEPS is the wording of how the person answers; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:e2e600807102a4b9612a3087a6a277e9955d94e035c832f8e0cf66838128cc37",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

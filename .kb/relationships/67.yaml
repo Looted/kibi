@@ -1021,13 +1021,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ab75f1cccd4f
-  - type: implements
-    from: SYM-assumption-assumption-rollback-text
-    to: REQ-assumption-on-contested-firm-requirement
-    created_at: 2026-12-25T17:23:55.853Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b63778a57750
   - type: covered_by
     from: SYM-assumption-assumption-rollback-text
     to: TEST-assumption-waits-before-merge
@@ -1035,13 +1028,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6dd0bcaa7343
-  - type: implements
-    from: SYM-assumption-tool-opens-pull-request
-    to: REQ-assumption-on-contested-firm-requirement
-    created_at: 2026-12-25T17:24:04.484Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-977e681a0be2
   - type: covered_by
     from: SYM-assumption-tool-opens-pull-request
     to: TEST-assumption-waits-before-merge
@@ -1049,3 +1035,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f3dcde7eede
+  - type: implements
+    from: SYM-assumption-tool-opens-pull-request
+    to: REQ-assumption-pull-request-refused
+    created_at: 2026-12-26T04:54:24.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32e4cf91a6ba
+  - type: implements
+    from: SYM-assumption-assumption-rollback-text
+    to: REQ-assumption-pull-request-refused
+    created_at: 2026-12-26T04:54:30.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-321dd0a31018

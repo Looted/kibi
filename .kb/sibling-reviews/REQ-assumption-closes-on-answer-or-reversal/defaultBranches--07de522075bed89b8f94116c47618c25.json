@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "defaultBranches finds the default branch of the remote; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:186fe1de6bc615d42491b29025d36d49fb94dbbd596f265a67c7132734967284",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

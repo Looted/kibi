@@ -687,88 +687,11 @@ relationships:
     id: rel-083b3ab1b533
   - type: requires_property
     from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-stops-asking-for-signoff
-    created_at: 2026-12-25T20:52:20.392Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7d91c15fcc52
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-answered-assumptions-left-open
-    created_at: 2026-12-25T20:52:20.435Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-474d94b3fece
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-keeps-accepted-on-older-code
-    created_at: 2026-12-25T20:52:20.467Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-935b56e5df3b
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-signoff-views-listing-it-later
-    created_at: 2026-12-25T20:52:20.487Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ae0c058278ec
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-assumptions-that-change-the-requirement
-    created_at: 2026-12-25T20:52:20.511Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0d938bdbbcb4
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-conflicts-that-stop-the-work
-    created_at: 2026-12-25T20:52:20.529Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c11cc7847f7f
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-ci-runs-without-summary-or-annotation
-    created_at: 2026-12-25T20:52:20.546Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-adc8c4e6d33f
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
     to: FACT-assumption-commit-passes
     created_at: 2026-12-25T20:52:20.564Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eee8ce5368ee
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-findings-without-the-question
-    created_at: 2026-12-25T20:52:20.587Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1c95f9c349a9
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-default-branch-updates-let-through
-    created_at: 2026-12-25T20:52:20.608Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-29c57031289e
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-hooks-that-let-the-pull-request-open
-    created_at: 2026-12-25T20:52:20.628Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-aaeb0c5a61be
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-records-missing-a-required-part
-    created_at: 2026-12-25T20:52:20.649Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7dde33906910
   - type: specified_by
     from: REQ-assumption-on-contested-firm-requirement
     to: SCEN-NEG-assumption-flow-breaks
@@ -776,3 +699,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-650c5dc41a30
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-conflicts-that-stop-the-work
+    created_at: 2026-12-26T04:56:25.336Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c11cc7847f7f
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-records-missing-a-required-part
+    created_at: 2026-12-26T04:56:25.364Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7dde33906910
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-assumptions-that-change-the-requirement
+    created_at: 2026-12-26T04:56:25.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d938bdbbcb4
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-keeps-accepted-on-older-code
+    created_at: 2026-12-26T04:56:25.402Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-935b56e5df3b
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-hooks-that-let-the-pull-request-open
+    created_at: 2026-12-26T04:56:25.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aaeb0c5a61be
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-default-branch-updates-let-through
+    created_at: 2026-12-26T04:56:25.430Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29c57031289e
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-stops-asking-for-signoff
+    created_at: 2026-12-26T04:56:25.442Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d91c15fcc52
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-signoff-views-listing-it-later
+    created_at: 2026-12-26T04:56:25.454Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae0c058278ec
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-findings-without-the-question
+    created_at: 2026-12-26T04:56:25.467Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c95f9c349a9
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-ci-runs-without-summary-or-annotation
+    created_at: 2026-12-26T04:56:25.481Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-adc8c4e6d33f
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-answered-assumptions-left-open
+    created_at: 2026-12-26T04:56:25.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-474d94b3fece

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "readAssumptions",
+  "verdict": "not_applicable",
+  "note": "readAssumptions reads every record file whether open or closed; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:777e0dc564f9eda14c887c012c3edcbffd6260f135201eb519dd8a039f3de2fe",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

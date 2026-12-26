@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "pullRequestBeforeReason",
+  "verdict": "not_applicable",
+  "note": "pullRequestBeforeReason is the Vibe hook entry that returns the shared refusal; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:4255b28d17969921fc66984bd98531f3b8b926a9c13a3e3d8e528b1274dee562",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}
