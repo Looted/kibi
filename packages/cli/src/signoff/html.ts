@@ -247,7 +247,7 @@ function questionCard(question: SignoffQuestion): string {
     details.push(
       row(
         "Conflicts with",
-        `<span class="id conflict">${escapeHtml(conflict.id)}</span> ${firmnessBadge(conflict.firmness)} ${escapeHtml(conflict.statement)}`,
+        `<span class="id conflict">${escapeHtml(conflict.id)}</span> ${firmnessBadge(conflict.firmness)} ${escapeHtml(conflict.statement)}${conflict.codeOrigin ? `<br>Its code now: ${escapeHtml(conflict.codeOrigin)}` : ""}`,
       ),
     );
   }

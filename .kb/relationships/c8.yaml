@@ -566,6 +566,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8d6c8f2decaa
+  - type: implements
+    from: SYM-code-drift-is-uncommitted-record
+    to: REQ-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T12:47:10.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b6637967ee0
+  - type: covered_by
+    from: SYM-code-drift-is-uncommitted-record
+    to: TEST-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T12:47:10.583Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2730d91ae1e1
   - type: validates
     from: TEST-proof-cursor-agent-plugin-hooks-schema
     to: SCEN-cursor-agent-plugin-v1

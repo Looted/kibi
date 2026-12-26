@@ -22,6 +22,7 @@ import {
   type CodeContradiction,
   workspaceCodeContradictions,
 } from "@getkibi/agent-core/code-contradictions";
+import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
 import type { Violation } from "../../utils/rule-registry.js";
 import { createCodeContradictionDiagnostics } from "../impact/firm-edit-gate.js";
@@ -58,6 +59,8 @@ export function collectFirmRequirementContradictedViolations(
   if (!rules.has(FIRM_REQUIREMENT_CONTRADICTED_RULE)) return [];
   return createCodeContradictionDiagnostics({
     readContradictions: () => readContradictions(workspaceRoot),
+    contradictedCodeNote: (record) =>
+      contradictedCodeNote(workspaceRoot, record),
     readRequirement: (id) => readWorkspaceRequirement(workspaceRoot, id),
     readRequirementText: (requirement) =>
       readDocumentText(path.resolve(workspaceRoot, requirement.source)),

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { workspaceCodeContradictions } from "@getkibi/agent-core/code-contradictions";
+import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
 import {
   createMaintenanceSourceAnalysisService,
@@ -374,6 +375,8 @@ export async function analyzeChangedFileImpact(
                     readTree(snapshot.headTree, receiptPath),
                   readContradictions: () =>
                     treeCodeContradictions(snapshot.readGit, snapshot.headTree),
+                  contradictedCodeNote: (record) =>
+                    contradictedCodeNote(workspaceRoot, record),
                   // rationale: the gate reads the answer only as `=== true`, so
                   // undefined is the same answer as false
                   // Stryker disable next-line ArrowFunction
@@ -409,6 +412,8 @@ export async function analyzeChangedFileImpact(
                   },
                   readContradictions: () =>
                     workspaceCodeContradictions(workspaceRoot),
+                  contradictedCodeNote: (record) =>
+                    contradictedCodeNote(workspaceRoot, record),
                 },
           ),
           ...createSymbolGranularityDiagnostics({

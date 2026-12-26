@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6a51d64f6733
+  - type: implements
+    from: SYM-discovery-executors-predating-note
+    to: REQ-search-notes-code-predating-record
+    created_at: 2026-12-25T12:43:10.206Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ac54aaeaf78
+  - type: covered_by
+    from: SYM-discovery-executors-predating-note
+    to: TEST-search-notes-code-predating-record
+    created_at: 2026-12-25T12:47:19.019Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-329e57db3639

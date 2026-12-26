@@ -517,7 +517,7 @@ describe("inDoubtMessage", () => {
     }) as CodeContradiction;
 
   test("lists every record with its day and its note on one line", () => {
-    const message = inDoubtMessage("REQ-key-expiry", [
+    const message = inDoubtMessage("/nonexistent", "REQ-key-expiry", [
       record({}),
       record({
         symbol: "renderKey",

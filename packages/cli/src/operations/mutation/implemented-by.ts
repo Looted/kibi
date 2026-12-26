@@ -1,3 +1,9 @@
+import { describeCodeOrigin } from "@getkibi/agent-core/code-drift";
+import {
+  codePredatingRecord,
+  readEntitySummary,
+  workspaceKnowledgeIndex,
+} from "@getkibi/agent-core/knowledge-index";
 import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
 import {
   InputError,
@@ -849,6 +855,67 @@ export async function executeUpsertRequest(
       };
 }
 
+/** The most predating-code warnings one write reports. */
+const MAX_PREDATING_WARNINGS = 3;
+
+/**
+ * A warning for each current firm requirement related to the written one
+ * (on its terms, or already implemented by a symbol it names) whose
+ * implementing code got its current behaviour before that requirement was
+ * recorded. The write's own contradiction outcome compares records, so two
+ * records that agree can both disagree with the code.
+ */
+export function predatingCodeWarnings(
+  workspaceRoot: string,
+  input: UpsertInput,
+  related: readonly string[],
+): string[] {
+  const linked = implementedRequirementsOfInput(workspaceRoot, input);
+  return [...new Set([...related, ...linked])]
+    .filter((id) => id !== input.id)
+    .flatMap((id) => {
+      const history = codePredatingRecord(
+        workspaceRoot,
+        readEntitySummary(workspaceRoot, id),
+      );
+      return history === undefined
+        ? []
+        : [
+            `${id} is firm, and ${history.file} got its current behaviour in ${describeCodeOrigin(history)} before ${id} was recorded. A no-conflict outcome compares records, not code: that ${input.id} agrees with ${id} does not show the code does what either says. Name ${history.commit} when you tell the person about ${id}.`,
+          ];
+    })
+    .slice(0, MAX_PREDATING_WARNINGS);
+}
+
+/** The requirements already implemented by the symbols a write names. */
+function implementedRequirementsOfInput(
+  workspaceRoot: string,
+  input: UpsertInput,
+): string[] {
+  // rationale: the ids read here only choose which records to check, so an
+  // id that names no requirement adds no warning.
+  // Stryker disable ArrayDeclaration
+  const named = Array.isArray(input.implementedBy)
+    ? (input.implementedBy as { sourceFile?: unknown; symbol?: unknown }[])
+    : [];
+  return named.flatMap((entry) => {
+    const relative = normalizeRepoRelativePath(
+      workspaceRoot,
+      String(entry.sourceFile),
+    );
+    // rationale: a path outside the workspace names no indexed file, so
+    // looking it up finds nothing either.
+    // Stryker disable next-line ConditionalExpression
+    if (!relative) return [];
+    const symbols =
+      workspaceKnowledgeIndex(workspaceRoot)?.files[relative] ?? [];
+    return symbols
+      .filter((symbol) => symbol.title === String(entry.symbol))
+      .flatMap((symbol) => symbol.implements);
+  });
+  // Stryker restore ArrayDeclaration
+}
+
 /**
  * The canonical kb_upsert: `why` and the statement applied to a requirement
  * (withRequirementCapture), its implementedBy links written with it, and a
@@ -891,6 +958,9 @@ async function writeUpsertRequest(
   const configNote = configurationOnlyNote(context.workspaceRoot, captured.id);
   const configActions =
     configNote === undefined ? [] : noteActions([configNote]);
+  const predating = predatingCodeWarnings(context.workspaceRoot, captured, [
+    ...related.map((requirement) => requirement.id),
+  ]);
   return {
     ...result,
     content: [
@@ -933,12 +1003,16 @@ async function writeUpsertRequest(
             },
           ]
         : []),
+      ...(predating.length > 0
+        ? [{ type: "text" as const, text: predating.join("\n") }]
+        : []),
     ],
     structuredContent: {
       ...payload,
       warnings: [
         ...followUp.warnings,
         ...(configNote === undefined ? [] : [configNote]),
+        ...predating,
       ],
       ...(followUp.nextActions.length +
         (payload.nextActions?.length ?? 0) +

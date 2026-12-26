@@ -122,7 +122,7 @@ export function pairReviewDoubtWarnings(
     const summary = summarize(partner);
     const reason =
       summary.contradicted !== undefined
-        ? `the code was recorded as contradicting it (${summary.contradicted.symbol} in ${summary.contradicted.sourceFile})`
+        ? `the code was recorded as contradicting it (${summary.contradicted.symbol} in ${summary.contradicted.sourceFile})${summary.contradicted.madeBy ?? ""}`
         : summary.codeChanged !== undefined
           ? describeCodeChange(summary.codeChanged)
           : undefined;

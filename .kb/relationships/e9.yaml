@@ -727,6 +727,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eadb625ccc22
+  - type: specified_by
+    from: REQ-search-notes-code-predating-record
+    to: SCEN-search-notes-code-predating-record
+    created_at: 2026-12-25T12:43:46.218Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86659e9f5c6d
+  - type: verified_by
+    from: REQ-search-notes-code-predating-record
+    to: TEST-search-notes-code-predating-record
+    created_at: 2026-12-25T12:43:46.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0549bcaf021b
+  - type: requires_property
+    from: REQ-search-notes-code-predating-record
+    to: FACT-search-attaches-code-age-note
+    created_at: 2026-12-25T19:04:50.896Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-324e23b54a41
+  - type: requires_property
+    from: REQ-search-notes-code-predating-record
+    to: FACT-code-age-note-raises-no-doubt
+    created_at: 2026-12-25T19:04:50.930Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6f86d0e5eb0
+  - type: constrains
+    from: REQ-search-notes-code-predating-record
+    to: FACT-SUBJECT-kibi-code-age-note
+    created_at: 2026-12-25T19:07:34.564Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d603af2d9cd7
+  - type: specified_by
+    from: REQ-search-notes-code-predating-record
+    to: SCEN-NEG-code-age-note-missing-or-doubting
+    created_at: 2026-12-25T19:08:08.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96edabb03cb0
   - type: constrains
     from: REQ-cursor-agent-plugin-package-v2
     to: FACT-SUBJ-REQ-CURSOR-AGENT-PLUGIN-STANDARD-V1

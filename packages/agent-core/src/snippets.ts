@@ -376,7 +376,7 @@ export function describeEntity(
         ? summary.contradicted
           ? shortDoubt
             ? " [firm, contradicted]"
-            : " [firm, but the code contradicts it: ask the person which holds]"
+            : ` [firm, but the code contradicts it${summary.contradicted.madeBy ?? ""}: ask the person which holds]`
           : summary.codeChanged && shortDoubt
             ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]`
             : summary.codeChanged

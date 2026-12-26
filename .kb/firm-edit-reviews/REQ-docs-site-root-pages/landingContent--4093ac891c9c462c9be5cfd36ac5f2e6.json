@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only the landing page's list of languages grew by two; publication, paths, rendering and the link check are unchanged.",
+  "note": "Merging the two sides changes only landing page wording and the language and harness lists; the site still publishes from master only, renders from docs/, ships the report under /kibi-report/ and fails on broken links.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:3c921545ef2c0afa5d9f45111ac14ae6d70f717b12490faa31550a30b67d960d",
+  "codeHash": "sha256:1c9669c6160ccb3146e01ad47c4343c8ce7fbb8262d58a3e29cb140c971c3132",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-26T03:08:31.088Z"
+  "recordedAt": "2026-12-26T05:18:01.910Z"
 }

@@ -34,6 +34,11 @@ export type SignoffStatementRef = Readonly<{
   title: string;
   statement: string;
   firmness?: SignoffFirmness;
+  /**
+   * On a conflicting requirement: the commit that introduced the current
+   * behaviour of the code implementing it, as `file: abc1234 "subject"`.
+   */
+  codeOrigin?: string;
 }>;
 
 export type SignoffProof = Readonly<{

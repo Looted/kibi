@@ -29,6 +29,9 @@ function firmWorkspace(): ConsumerWorkspace {
   const workspace = createConsumerWorkspace("kibi-code-contradiction-");
   ws = workspace;
   workspace.write("src/config.ts", SOURCE);
+  // The code is committed before the record, so its behaviour predates it.
+  workspace.git("add", "-A");
+  workspace.git("commit", "-q", "-m", "base");
   workspace.write(
     ".kb/requirements/REQ-webhook-secret.md",
     `---\nid: REQ-webhook-secret\ntitle: Webhook secret\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
@@ -47,7 +50,7 @@ function firmWorkspace(): ConsumerWorkspace {
     ].join("\n"),
   );
   workspace.git("add", "-A");
-  workspace.git("commit", "-q", "-m", "base");
+  workspace.git("commit", "-q", "-m", "record the rule");
   return workspace;
 }
 
@@ -155,10 +158,10 @@ describe("code contradictions through the real CLI", () => {
     expect(kept.status).toBe("error");
     expect(errorMessage(kept)).toContain("REQ-webhook-secret is in doubt");
 
-    // The file was committed with the requirement, so its behaviour predates
-    // the record: holds needs the question that named the commit and the
+    // The file was committed before the requirement, so its behaviour
+    // predates the record: holds needs the question that named the commit and the
     // person's reply to it, and the request that prompted the edit is not it.
-    const sha = workspace.git("rev-parse", "--short", "HEAD").trim();
+    const sha = workspace.git("rev-parse", "--short", "HEAD~1").trim();
     const unquoted = review(workspace, {
       verdict: "holds",
       note: "The person says the default stays.",

@@ -1839,6 +1839,55 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
     expect(text).not.toContain("confirm");
   });
 
+  test("names the commit behind each contradicted code, where Git has one", async () => {
+    const reviews = [
+      contradicted(),
+      contradicted({ symbol: "renderKey" }),
+      entry({
+        requirementId: "REQ-other",
+        symbol: "renderKey",
+        verdict: "changes",
+        statementVersion: undefined,
+      }),
+    ];
+    const run = async (root: string) => {
+      const result = await executeReviewFirmEdit(
+        { reviews },
+        context(root),
+        deps,
+      );
+      return {
+        text: (result.content[0] as { text: string }).text,
+        notes: (
+          result.structuredContent?.contradictions as Array<{
+            codeNote: string;
+          }>
+        ).map((row) => row.codeNote),
+      };
+    };
+    const bare = await run(workspace());
+    expect(bare.text).not.toContain("The contradicted code");
+    expect(bare.notes).toEqual(["", ""]);
+    const said = bare.text.split("\n");
+    const doubt = said.findIndex((line) => line.includes(" now in doubt: "));
+    expect(said[doubt < 0 ? 0 : doubt + 1]).toStartWith('A "changes" verdict');
+
+    const root = workspace();
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.com");
+    git("config", "user.name", "t");
+    git("add", "src/keys.ts");
+    git("commit", "-q", "-m", "feat: expire keys");
+    const note = `(current behaviour from ${git("rev-parse", "--short", "HEAD")} "feat: expire keys")`;
+    const found = await run(root);
+    expect(found.notes).toEqual([note, note]);
+    expect(found.text.split("\n")).toContain(
+      `The contradicted code: expireKey in src/keys.ts ${note}; renderKey in src/keys.ts ${note}.`,
+    );
+  });
+
   test("names several doubted requirements together, and a dry run writes nothing", async () => {
     const root = workspace();
     const result = await executeReviewFirmEdit(

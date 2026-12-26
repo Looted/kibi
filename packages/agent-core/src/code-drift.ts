@@ -575,15 +575,65 @@ function lastTouching(
   return last ? { cited: last, last, span: false } : undefined;
 }
 
+/** True when `commit` is an ancestor of `anchor` and not the same commit. */
+function strictlyBefore(
+  workspaceRoot: string,
+  commit: string,
+  anchor: string,
+): boolean {
+  const older = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${commit}..${anchor}`,
+  ])?.trim();
+  const newer = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor}..${commit}`,
+  ])?.trim();
+  return older !== undefined && older !== "0" && newer === "0";
+}
+
+/**
+ * True when the clone records a default branch of `origin` and `commit` is not
+ * on it, so the commit is work that is still unmerged. The branch is the one
+ * `origin/HEAD` names, or else `origin/main` or `origin/master`; a clone with
+ * none of them says nothing, and no commit counts as unmerged.
+ */
+function isUnmerged(workspaceRoot: string, commit: string): boolean {
+  const head = git(workspaceRoot, [
+    "symbolic-ref",
+    "-q",
+    "refs/remotes/origin/HEAD",
+  ])?.trim();
+  const branches = (
+    head ? [head] : ["refs/remotes/origin/main", "refs/remotes/origin/master"]
+  ).filter(
+    (ref) =>
+      git(workspaceRoot, ["rev-parse", "--verify", "-q", ref]) !== undefined,
+  );
+  return (
+    branches.length > 0 &&
+    branches.every(
+      (ref) =>
+        git(workspaceRoot, ["merge-base", "--is-ancestor", commit, ref]) ===
+        undefined,
+    )
+  );
+}
+
 /**
  * The commit that introduced the current behaviour of `spans` (the edited
  * code's lines in `sourceFile`; the whole file when none are given or they
- * cannot be followed; see `lastTouching`), when the file has not changed since
- * the change the requirement records: the code cannot have drifted from the
- * requirement, because the requirement was written after the code last
- * changed. The last commit that touched them is carried too when it differs.
+ * cannot be followed; see `lastTouching`), when that commit is strictly older
+ * than the change the requirement records and the file has not changed since
+ * that change: the code cannot have drifted from the requirement, because the
+ * requirement was written after the code last changed. The last commit that touched them is carried too when it differs.
+ * A commit that is not yet on the default branch (see `isUnmerged`) is part of
+ * the work in progress, not history the record can have missed.
  * Undefined when the file has no history, the anchor is unknown, any commit
- * changed the file after the anchor, or Git is unavailable. At most five `git`
+ * changed the file after the anchor, the commit is unmerged, or Git is
+ * unavailable. At most twelve `git`
  * calls beyond the shared anchor lookup; never throws.
  */
 export function codeHistoryBeforeRecord(
@@ -597,6 +647,18 @@ export function codeHistoryBeforeRecord(
     return undefined;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   if (anchor === undefined) return undefined;
+  // A record in a commit with no parent (every commit of a one-commit clone)
+  // has nothing strictly older, so the file's history is not read for it.
+  // rationale: with no parent no commit is strictly older, so the check below
+  // answers the same and this only spares Git calls; Git naming the commit
+  // above, it does not fail here.
+  // Stryker disable MethodExpression,StringLiteral,ConditionalExpression,LogicalOperator,ArrayDeclaration,OptionalChaining
+  const [recorded, parents] =
+    git(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])
+      ?.trim()
+      .split("\x1f") ?? [];
+  if (!recorded || !parents) return undefined;
+  // Stryker restore MethodExpression,StringLiteral,ConditionalExpression,LogicalOperator,ArrayDeclaration,OptionalChaining
   const since = git(workspaceRoot, [
     "rev-list",
     "--count",
@@ -618,13 +680,11 @@ export function codeHistoryBeforeRecord(
   if (!found) return undefined;
   const [commit, date, ...subject] = found.cited.split("\x1f");
   const [lastCommit, , ...lastSubject] = found.last.split("\x1f");
-  const recorded = git(workspaceRoot, [
-    "show",
-    "-s",
-    "--format=%cs",
-    anchor.commit,
-  ])?.trim();
   if (!commit || !date || !recorded) return undefined;
+  // Code committed together with the record (or with the restated statement)
+  // was not made before it, so only a strictly older commit is history.
+  if (!strictlyBefore(workspaceRoot, commit, anchor.commit)) return undefined;
+  if (isUnmerged(workspaceRoot, commit)) return undefined;
   return {
     file: sourceFile,
     span: found.span,
@@ -636,6 +696,83 @@ export function codeHistoryBeforeRecord(
       : {}),
     recordedDate: recorded,
   };
+}
+
+/** The commit that introduced the current behaviour of some code. */
+export type CodeOrigin = { commit: string; subject: string; date: string };
+
+/** How a conflict text names the commit behind the code: `abc1234 "subject"`. */
+export function describeCodeOrigin(origin: CodeOrigin): string {
+  return `${origin.commit} "${origin.subject}"`;
+}
+
+/**
+ * The commit that introduced the current behaviour of `spans` in `sourceFile`
+ * (the file when none are given), preferring one whose changed lines share a
+ * term with `statement`, whenever it was made; undefined when the file has no
+ * history or Git is unavailable.
+ */
+export function codeOriginOf(
+  workspaceRoot: string,
+  sourceFile: string,
+  spans: readonly LineSpan[],
+  statement: string,
+): CodeOrigin | undefined {
+  // Git refuses an empty or unknown path, which leaves nothing to cite.
+  const found = lastTouching(
+    workspaceRoot,
+    sourceFile,
+    spans,
+    new Set(termsOf(statement)),
+  );
+  if (found === undefined) return undefined;
+  const [commit, date, ...subject] = found.cited.split("\x1f") as [
+    string,
+    string,
+    ...string[],
+  ];
+  return { commit, date, subject: subject.join("\x1f") };
+}
+
+/**
+ * The words a conflict text adds after naming contradicted code: the commit
+ * that introduced its current behaviour and that commit's subject; empty when
+ * Git cannot say.
+ */
+export function contradictedCodeNote(
+  workspaceRoot: string,
+  record: {
+    requirementId: string;
+    sourceFile: string;
+    startLine: number;
+    endLine: number;
+  },
+): string {
+  const origin = codeOriginOf(
+    workspaceRoot,
+    record.sourceFile,
+    [{ line: record.startLine, endLine: record.endLine }],
+    readRequirementStatement(workspaceRoot, record.requirementId) ?? "",
+  );
+  return origin === undefined
+    ? ""
+    : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+}
+
+/**
+ * True when no commit holds the requirement's record yet (it was written in
+ * this work tree and not committed), so every commit of its code is older
+ * than it.
+ */
+export function isUncommittedRecord(
+  workspaceRoot: string,
+  requirementId: string,
+  documentText: string,
+): boolean {
+  return (
+    REQUIREMENT_ID.test(requirementId) &&
+    recordAnchor(workspaceRoot, requirementId, documentText) === undefined
+  );
 }
 
 /**

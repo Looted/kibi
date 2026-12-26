@@ -233,6 +233,8 @@ export function renderQuestionsMarkdownBody(view: SignoffQuestions): string {
       lines.push(
         `- Conflicts with ${conflict.id} (${firmnessTag(conflict.firmness)}): ${conflict.statement}`,
       );
+      if (conflict.codeOrigin)
+        lines.push(`  - Its code now: ${conflict.codeOrigin}`);
     }
     if (question.question) lines.push(`- Question: ${question.question}`);
   }

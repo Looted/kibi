@@ -878,3 +878,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-85faf67b1350
+  - type: specified_by
+    from: REQ-record-warns-code-predating-record
+    to: SCEN-record-warns-code-predating-record
+    created_at: 2026-12-25T12:44:00.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd8c307e349b
+  - type: verified_by
+    from: REQ-record-warns-code-predating-record
+    to: TEST-record-warns-code-predating-record
+    created_at: 2026-12-25T12:44:00.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e3cfe5e8b43
+  - type: requires_property
+    from: REQ-record-warns-code-predating-record
+    to: FACT-write-warns-code-predating-record
+    created_at: 2026-12-25T19:04:36.190Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c084772557da
+  - type: constrains
+    from: REQ-record-warns-code-predating-record
+    to: FACT-SUBJECT-kibi-predating-code-warning
+    created_at: 2026-12-25T19:07:27.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d4708b4762b2
+  - type: specified_by
+    from: REQ-record-warns-code-predating-record
+    to: SCEN-NEG-write-silent-about-older-code
+    created_at: 2026-12-25T19:07:56.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05ccf75e07bd

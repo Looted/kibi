@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "keeps",
-  "note": "Lines removed from a declaration of several clauses are found from the lines its clauses held before the change, so removing one of its clauses still asks for its review.",
+  "note": "The merged function only adds the code note to the options and counts removed clause lines; a staged change to firm code still passes only with a kept review.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:961a95924147a70760eede02db864b6190f3ce0005e7fab2be609a0f86b52a66",
+  "codeHash": "sha256:5e4e20d4ba26a88dd011de27735fd5e0bffcc4772e19f157c48e75c7bac95609",
   "startLine": 371,
-  "endLine": 480,
-  "codeLines": 106,
-  "recordedAt": "2026-12-25T22:41:07.578Z"
+  "endLine": 483,
+  "codeLines": 109,
+  "recordedAt": "2026-12-26T12:07:02.863Z"
 }
