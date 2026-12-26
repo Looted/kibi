@@ -228,6 +228,10 @@
       "name": "@getkibi/lang-php",
       "version": "1.1.0",
     },
+    "packages/lang-powershell": {
+      "name": "@getkibi/lang-powershell",
+      "version": "1.0.0",
+    },
     "packages/lang-prolog": {
       "name": "@getkibi/lang-prolog",
       "version": "1.2.0",
@@ -250,6 +254,10 @@
     },
     "packages/lang-swift": {
       "name": "@getkibi/lang-swift",
+      "version": "1.0.0",
+    },
+    "packages/lang-zig": {
+      "name": "@getkibi/lang-zig",
       "version": "1.0.0",
     },
     "packages/mcp": {
@@ -420,12 +428,14 @@
         "@getkibi/lang-kotlin": "1.0.0",
         "@getkibi/lang-lua": "1.0.0",
         "@getkibi/lang-php": "1.1.0",
+        "@getkibi/lang-powershell": "1.0.0",
         "@getkibi/lang-prolog": "1.2.0",
         "@getkibi/lang-python": "1.1.0",
         "@getkibi/lang-ruby": "1.1.0",
         "@getkibi/lang-rust": "1.1.0",
         "@getkibi/lang-scala": "1.0.0",
         "@getkibi/lang-swift": "1.0.0",
+        "@getkibi/lang-zig": "1.0.0",
         "@getkibi/plugin-sdk": "^0.10.1",
         "@types/node": "25.9.8",
         "typescript": "^5.7.0",
@@ -444,12 +454,14 @@
         "@getkibi/lang-kotlin": "^1.0.0",
         "@getkibi/lang-lua": "^1.0.0",
         "@getkibi/lang-php": "^1.0.0",
+        "@getkibi/lang-powershell": "^1.0.0",
         "@getkibi/lang-prolog": "^1.0.0",
         "@getkibi/lang-python": "^1.0.0",
         "@getkibi/lang-ruby": "^1.0.0",
         "@getkibi/lang-rust": "^1.0.0",
         "@getkibi/lang-scala": "^1.0.0",
         "@getkibi/lang-swift": "^1.0.0",
+        "@getkibi/lang-zig": "^1.0.0",
         "@getkibi/plugin-sdk": "^0.10.0",
       },
       "optionalPeers": [
@@ -466,12 +478,14 @@
         "@getkibi/lang-kotlin",
         "@getkibi/lang-lua",
         "@getkibi/lang-php",
+        "@getkibi/lang-powershell",
         "@getkibi/lang-prolog",
         "@getkibi/lang-python",
         "@getkibi/lang-ruby",
         "@getkibi/lang-rust",
         "@getkibi/lang-scala",
         "@getkibi/lang-swift",
+        "@getkibi/lang-zig",
       ],
     },
     "packages/plugin-ui": {
@@ -948,6 +962,8 @@
 
     "@getkibi/lang-php": ["@getkibi/lang-php@workspace:packages/lang-php"],
 
+    "@getkibi/lang-powershell": ["@getkibi/lang-powershell@workspace:packages/lang-powershell"],
+
     "@getkibi/lang-prolog": ["@getkibi/lang-prolog@workspace:packages/lang-prolog"],
 
     "@getkibi/lang-python": ["@getkibi/lang-python@workspace:packages/lang-python"],
@@ -959,6 +975,8 @@
     "@getkibi/lang-scala": ["@getkibi/lang-scala@workspace:packages/lang-scala"],
 
     "@getkibi/lang-swift": ["@getkibi/lang-swift@workspace:packages/lang-swift"],
+
+    "@getkibi/lang-zig": ["@getkibi/lang-zig@workspace:packages/lang-zig"],
 
     "@getkibi/mcp": ["@getkibi/mcp@workspace:packages/mcp"],
 

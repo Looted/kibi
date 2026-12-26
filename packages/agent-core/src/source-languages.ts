@@ -68,6 +68,12 @@ export const PLUGIN_LANGUAGE_PACKS = [
   { pack: "@getkibi/lang-scala", name: "Scala", pattern: /\.(?:scala|sc)$/i },
   { pack: "@getkibi/lang-elixir", name: "Elixir", pattern: /\.exs?$/i },
   {
+    pack: "@getkibi/lang-powershell",
+    name: "PowerShell",
+    pattern: /\.(?:ps1|psm1)$/i,
+  },
+  { pack: "@getkibi/lang-zig", name: "Zig", pattern: /\.zig$/i },
+  {
     pack: "@getkibi/lang-hcl",
     name: "Terraform/HCL",
     pattern: /\.(?:tf|hcl)$/i,

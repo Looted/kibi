@@ -60,10 +60,16 @@ const PUBLISHED_KEY_RES = [
   /^(?:AKIA|ASIA)[0-9A-Z]*EXAMPLE$/,
   /^(?:AKIA|ASIA|AIza|(?:[a-z]+[_-])+)[Xx0*_-]+$/,
 ];
+// What behind a placeholder's "@" shows that the address goes on: the host, then
+// a query or a fragment that names a parameter, "@host?to=me@x.org".
+const HOST_QUERY = String.raw`(?=@(?:\[[^\]\s/]*\]|[\w.-]*)(?::\d+)?[?#][\w.-]+=)`;
 // A password written into a URL, to the last "@" before the host; a
-// placeholder in its place is none.
-const URL_PASSWORD_RE =
-  /:\/\/[^/\s:@"'`]*:(?![.…<${*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})@(?![^/\s"'`]*@))([^/\s"'`]+)@/dgi;
+// placeholder in its place is none, also when a later "@" stands in the query.
+// Any other password is read to the last "@", whatever it holds.
+const URL_PASSWORD_RE = new RegExp(
+  String.raw`:\/\/[^/\s:@"'\x60]*:(?![.…<$\{*[]|(?:password|passwd|pass|secret|token|redacted|x{3,})(?:@(?![^/\s"'\x60]*@)|${HOST_QUERY}))([^/\s"'\x60]+)@`,
+  "dgi",
+);
 // A secret given to a query parameter of an address.
 const QUERY_SECRET_RE =
   /[?&#](?:(?:access|refresh|id|auth)[_-]?token|token|api[_-]?key|client[_-]?secret|secret|password|passwd|sig|signature|x-amz-signature)=([^&#\s"'`<>]{8,})/dgi;
@@ -314,7 +320,7 @@ function groupSpan(match: RegExpMatchArray, group: number): Span {
  */
 function wholeValue(text: string, start: number, end: number): Span {
   const before = text.slice(0, start);
-  const query = /[?&#][\w.-]*=$/.test(before);
+  const query = QUERY_BEFORE_RE.test(before);
   // A query's value is read again, to its "&".
   const read = query ? start : end;
   const rest = /["'`]$/.test(before)
@@ -520,6 +526,38 @@ function replaceSpans(
   return result + text.slice(done);
 }
 
+/**
+ * Where a message holds a secret value, each span widened to the whole of its
+ * word so that no part of a value is printed. An issued shape tells its own
+ * ends, so it is replaced as it is.
+ */
+function textSpans(text: string): Span[] {
+  const rest = withoutPublished(text);
+  // A long random run is looked for where no issued shape stands.
+  const unissued = issuedSpans(text).reduce(
+    (kept, [start, end]) =>
+      kept.slice(0, start) + blank(kept.slice(start, end)) + kept.slice(end),
+    rest,
+  );
+  const widened = [...assignedSpans(rest), ...randomSpans(unissued)].map(
+    ([start, end]): Span => {
+      if (QUERY_BEFORE_RE.test(text.slice(0, start))) {
+        QUERY_REST_RE.lastIndex = end;
+        // The pattern takes the empty run, so it always matches.
+        const run = QUERY_REST_RE.exec(text) as RegExpExecArray;
+        return [start, end + run[0].length];
+      }
+      const span: Span = [start, end];
+      const word = wordSpan(text, span);
+      if (word !== undefined) return word;
+      // Where a value ends cannot be told: the rest of its line goes.
+      const [line] = text.slice(end).split("\n", 1);
+      return [start, end + (line as string).length];
+    },
+  );
+  return [...secretSpans(text), ...widened];
+}
+
 /** True when the text holds a recognizable secret value. */
 export function holdsCredentialValue(text: string): boolean {
   return secretSpans(text).length > 0;
@@ -535,8 +573,9 @@ export type CredentialValueField = Readonly<{
 /**
  * A copy of a logged record with every string that holds a secret value
  * replaced, so a refused write does not leave its value in a log. A message to
- * be read, `within` "text", keeps its words: only the values in it are
- * replaced, those a name it quotes holds too. The input of a retry, `within`
+ * be read, `within` "text", or a report of messages keeps its other words:
+ * each word that holds a value is replaced, one a name it quotes holds too.
+ * The input of a retry, `within`
  * "values", loses each word that holds a value {@link credentialValueFields}
  * finds, and each copy of that value that stands as a word of its own.
  */
@@ -548,7 +587,7 @@ export function redactCredentialValues(
 export function redactCredentialValues(
   value: unknown,
   mark?: string,
-  within?: "values",
+  within?: "text" | "values",
 ): unknown;
 export function redactCredentialValues(
   value: unknown,
@@ -561,14 +600,14 @@ export function redactCredentialValues(
     return retryValue(value, secretSpans, values, mark);
   }
   if (typeof value === "string") {
-    if (within === "text") return replaceSpans(value, secretSpans(value), mark);
+    if (within === "text") return replaceSpans(value, textSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
   }
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
-    return value.map((item) => redactCredentialValues(item, mark));
+    return value.map((item) => redactCredentialValues(item, mark, within));
   return renamedEntries(value, shown, (_key, item) =>
-    redactCredentialValues(item, mark),
+    redactCredentialValues(item, mark, within),
   );
 }
 
@@ -619,6 +658,16 @@ const AFTER_QUOTE_RE =
 
 // The compact JSON a quoted value is written in, its words leaving no space.
 const JSON_BEFORE_RE = /[,{]"[\w.-]+":"$/;
+// A quoted argument of a call or a list, "login('…', 1)".
+const CALL_BEFORE_RE = /[([]["'`]$/;
+// The marks after a value that end what it stands in and are no part of it.
+const ENDING_RE = /^(?=.)\)?[;,]?$/;
+// A value given to a parameter of a query: it ends where the next one starts.
+const QUERY_BEFORE_RE = /[?&#][\w.-]*=$/;
+const QUERY_REST_RE = /[^\s&#]*/y;
+// Where text that is no part of a value is glued to it: a letter or a mark
+// outside ASCII, as "…" or "，", and the next parameter of a query.
+const GLUED_RE = /\P{ASCII}|&[\w.-]+=/u;
 
 /**
  * The userinfo of an address that a value is written in, to the last "@"
@@ -655,7 +704,7 @@ function wordSpan(text: string, span: Span): Span | undefined {
   const quote = before.at(-1);
   if (
     (quote === '"' || quote === "'" || quote === "`") &&
-    (opens || JSON_BEFORE_RE.test(before))
+    (opens || JSON_BEFORE_RE.test(before) || CALL_BEFORE_RE.test(before))
   ) {
     const close = new RegExp(`(?<!\\\\)${quote}`, "g");
     close.lastIndex = end;
@@ -668,8 +717,30 @@ function wordSpan(text: string, span: Span): Span | undefined {
     ? /^[^\s<]*(?=<\/)/.exec(behind)
     : null;
   if (element !== null) return [start, end + element[0].length];
-  const rest = /^\S*/.exec(behind) as RegExpExecArray;
-  return [opens ? start : start - before.length, end + rest[0].length];
+  const rest = (/^\S*/.exec(behind) as RegExpExecArray)[0];
+  const from = opens ? start : start - before.length;
+  // A ")" is no part of the value where it closes a bracket opened before it.
+  const kept =
+    ENDING_RE.test(rest) &&
+    (!rest.startsWith(")") ||
+      (opensMore(text.slice(0, from)) && !opensMore(text.slice(from, end))));
+  return [from, kept ? end : end + rest.length];
+}
+
+/** True when more brackets open in a text than close in it. */
+function opensMore(text: string): boolean {
+  return text.split("(").length > text.split(")").length;
+}
+
+/**
+ * A value without what is glued to it, when what is left has the letters and
+ * digits of a value: fewer would be a word of the text, and the value stays.
+ */
+function valueCore(value: string): string {
+  const [core] = value.replace(/^\P{ASCII}+/u, "").split(GLUED_RE, 1);
+  return /[a-z]/i.test(core as string) && /\d/.test(core as string)
+    ? (core as string)
+    : value;
 }
 
 /**
@@ -680,7 +751,11 @@ function addValues(text: string, spans: Spans, values: Set<string>): void {
   for (const span of spans(text)) {
     for (const [start, end] of [span, wordSpan(text, span) ?? span]) {
       const value = text.slice(start, end);
-      for (const written of [value, value.replace(/[*.,;:!?)\]}>|]+$/, "")])
+      for (const written of [
+        value,
+        value.replace(/[*.,;:!?)\]}>|]+$/, ""),
+        valueCore(value),
+      ])
         if (written.length >= 6) values.add(written);
     }
   }

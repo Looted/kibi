@@ -7,6 +7,6 @@ origin:
 id: SCEN-declaration-symbols-RUNTIME-names
 type: scenario
 ---
-Given Lua or Elixir code that declares something under a name computed at run time, when the file is analyzed, then the result is partial and a diagnostic names the line.
+Given Lua, Elixir or PowerShell code that declares something under a name computed at run time, when the file is analyzed, then the result is partial and a diagnostic names the line.
 
 packages/plugin-treesitter/tests/declaration-languages.test.ts exercises it.

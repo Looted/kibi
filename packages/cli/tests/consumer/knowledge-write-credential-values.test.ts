@@ -222,6 +222,9 @@ describe("a knowledge write that holds a secret value", () => {
     expect((retry?.input as Json).statement).toBe(
       "The job must call db_password=<redacted> once a day.",
     );
+    expect((output.error as Json).message).toContain(
+      "Write <redacted> in place of the value alone",
+    );
   });
 
   test("the retry replaces every copy of the value", () => {
@@ -242,7 +245,7 @@ describe("a knowledge write that holds a secret value", () => {
     expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
     const [retry] = output.nextActions as Json[];
     expect((retry?.input as Json).statement).toBe(
-      "The job must set PGPASSWORD=<redacted> the staging password <redacted> rotates monthly.",
+      "The job must set PGPASSWORD=<redacted>; the staging password <redacted> rotates monthly.",
     );
 
     const again = ws.kibi(["record"], { input: retry?.input as Json });
@@ -284,6 +287,103 @@ describe("a knowledge write that holds a secret value", () => {
     expect(result.status).toBe("success");
     expect(written("REQ-deploy-example")).toBe(true);
   });
+
+  test("an address with a second @ behind a placeholder is written", () => {
+    const result = ws.json(["upsert"], {
+      ...requirement("REQ-deploy-mail", "The guide must show the login link."),
+      document: {
+        body: [
+          "https://user:pass@host?redirect=mailto:a@b.com",
+          "https://user:TOKEN@gitlab.com?x=me@corp.com",
+          "postgres://user:secret@db?sslmode=require&user=me@x",
+          "",
+        ].join("\n"),
+      },
+    });
+
+    expect(result.status).toBe("success");
+    expect(written("REQ-deploy-mail")).toBe(true);
+  }, 120_000);
+
+  const retried = (statement: string, note: string): Json => {
+    const run = ws.kibi(["record"], {
+      input: {
+        statement,
+        why: note,
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+    expect(run.status).not.toBe(0);
+    const output = JSON.parse(run.stdout) as Json;
+    expect((output.error as Json).code).toBe(CODE);
+    return (output.nextActions as Json[])[0]?.input as Json;
+  };
+
+  test("the retry leaves no part of a password that reads as a host and query", () => {
+    for (const [password, host] of [
+      [["s3cr3t@h#f=", "Q9zLm2Kp"].join(""), "db.internal:5432/app"],
+      [["Kd8@local?q=", "9xQ"].join(""), "db:5432/app"],
+      [["@db?x=", "Zx9vQ2wE77k"].join(""), "db.internal:5432/app"],
+    ] as const) {
+      const input = retried(
+        `The job must connect to postgres://app:${password}@${host}.`,
+        "Reason not stated",
+      );
+
+      expect(input.statement).toBe(
+        `The job must connect to postgres://app:<redacted>@${host}.`,
+      );
+    }
+  }, 120_000);
+
+  test("the retry keeps the mark that ends the value", () => {
+    const input = retried(
+      `The job must set PGPASSWORD=${PASSWORD}; then call login('${KEY}', 1).`,
+      "Reason not stated",
+    );
+
+    expect(input.statement).toBe(
+      "The job must set PGPASSWORD=<redacted>; then call login('<redacted>', 1).",
+    );
+  }, 120_000);
+
+  test("the retry replaces a copy of a value that text was glued to", () => {
+    for (const tail of ["…", "，然后", "&next=1"]) {
+      const input = retried(
+        `The job must use password=${PASSWORD}${tail}`,
+        `Rotate ${PASSWORD} monthly.`,
+      );
+
+      expect(input.why).toBe("Rotate <redacted> monthly.");
+    }
+    expect(
+      retried(
+        `The job must use api_key=«${PASSWORD}»`,
+        `Rotate ${PASSWORD} monthly.`,
+      ).why,
+    ).toBe("Rotate <redacted> monthly.");
+  }, 120_000);
+
+  test("a field name loses the whole of the word that holds a value", () => {
+    for (const [name, value] of [
+      [["token=!Yak3X1aG|{=L", "'g+g+X7w"].join(""), "g+g+X7w"],
+      [["secret=Ab3dE5`gH7j", "K9mN1p"].join(""), "gH7jK9mN1p"],
+    ] as const) {
+      const run = ws.kibi(["upsert"], {
+        input: {
+          ...requirement("REQ-deploy-word", "The job must run."),
+          [name]: true,
+        },
+      });
+
+      expect(run.status).not.toBe(0);
+      expect(run.stdout + run.stderr).not.toContain(value);
+      expect((JSON.parse(run.stdout) as Json).error).toMatchObject({
+        message: expect.stringContaining("=<redacted>"),
+      });
+    }
+  }, 120_000);
 
   test("a table row is refused", () => {
     const error = refused(
@@ -625,5 +725,21 @@ describe("kibi check --staged and a knowledge file edited by hand", () => {
     const run = stagedCheck();
 
     expect(run.stdout + run.stderr).not.toContain(CODE);
+  }, 120_000);
+
+  test("a placeholder address with a second @ does not block", () => {
+    ws.write(
+      ".kb/facts/FACT-login-link.md",
+      doc(
+        "id: FACT-login-link\ntitle: Login link\ntype: fact\nstatus: active\nfact_kind: observation",
+        "The link is https://user:pass@host?redirect=mailto:a@b.com in the guide.\n",
+      ),
+    );
+    ws.git("add", ".kb/facts/FACT-login-link.md");
+
+    const run = stagedCheck();
+
+    expect(run.stdout + run.stderr).not.toContain(CODE);
+    ws.git("rm", "--cached", "-q", ".kb/facts/FACT-login-link.md");
   }, 120_000);
 });

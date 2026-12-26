@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only landing page text changed, merging the host list and shadow-mode wording with the plugin offer sentence; publication, paths, rendering and the link check are unchanged.",
+  "note": "Only the landing page's list of languages grew by two; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:d81eb8c7bfeb89f506a85dff0019327b65827eeb3af73b97539e062a21cdddb9",
+  "codeHash": "sha256:3c921545ef2c0afa5d9f45111ac14ae6d70f717b12490faa31550a30b67d960d",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-26T00:45:04.990Z"
+  "recordedAt": "2026-12-26T03:08:31.088Z"
 }

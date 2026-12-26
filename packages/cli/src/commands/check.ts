@@ -614,37 +614,42 @@ export function printStagedResult(input: {
   if (input.format === "json") {
     const coverageDiagnostics = input.coverage?.diagnostics ?? [];
     // A staged file's path can hold an issued key; no line of this repeats it.
+    const printed = {
+      structuredContent: {
+        ...tagStagedFindings(
+          violations,
+          coverageDiagnostics,
+          qualityDiagnostics,
+        ),
+        staged: input.coverage,
+        // JSON leaves the key out when no firm edit is unreviewed.
+        firmEditReviewPlan: firmEditReviewPlan([
+          ...coverageDiagnostics,
+          ...qualityDiagnostics,
+        ] as readonly object[]),
+        messages: input.messages ?? [],
+        ...(input.ownerFindings !== undefined && input.ownerFindings.length > 0
+          ? { ownerFindings: input.ownerFindings }
+          : {}),
+        ...(input.inheritedSymbolGaps
+          ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
+          : {}),
+        ...(input.advisories !== undefined && input.advisories.length > 0
+          ? { advisories: tagBlocks(input.advisories, "commit") }
+          : {}),
+        ...(input.operationalError
+          ? { operationalError: input.operationalError }
+          : {}),
+      },
+    };
     console.log(
-      withoutKeys(
-        JSON.stringify({
-          structuredContent: {
-            ...tagStagedFindings(
-              violations,
-              coverageDiagnostics,
-              qualityDiagnostics,
-            ),
-            staged: input.coverage,
-            // JSON leaves the key out when no firm edit is unreviewed.
-            firmEditReviewPlan: firmEditReviewPlan([
-              ...coverageDiagnostics,
-              ...qualityDiagnostics,
-            ] as readonly object[]),
-            messages: input.messages ?? [],
-            ...(input.ownerFindings !== undefined &&
-            input.ownerFindings.length > 0
-              ? { ownerFindings: input.ownerFindings }
-              : {}),
-            ...(input.inheritedSymbolGaps
-              ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
-              : {}),
-            ...(input.advisories !== undefined && input.advisories.length > 0
-              ? { advisories: tagBlocks(input.advisories, "commit") }
-              : {}),
-            ...(input.operationalError
-              ? { operationalError: input.operationalError }
-              : {}),
-          },
-        }),
+      JSON.stringify(
+        redactCredentialValues(
+          // What JSON leaves out stays out of what is walked.
+          JSON.parse(JSON.stringify(printed)),
+          "<redacted>",
+          "text",
+        ),
       ),
     );
     return;
