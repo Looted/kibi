@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36b314015d14
+  - type: implements
+    from: SYM-secret-echo-without-named-secrets
+    to: REQ-kibi-s-answer-write-call-usage
+    created_at: 2026-12-26T02:38:50.276Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8db50195be46
+  - type: covered_by
+    from: SYM-secret-echo-without-named-secrets
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T02:38:50.284Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-00b175fd505a

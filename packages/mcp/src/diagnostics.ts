@@ -17,6 +17,7 @@ import {
   appendPayloadCountField,
   normalizeResultPayload,
   redactCredentialValues,
+  withoutSentSecrets,
 } from "@getkibi/runtime";
 
 import { resolveWorkspaceRoot } from "./workspace.js";
@@ -116,7 +117,8 @@ export function appendUsageLogLine(entry: Record<string, unknown>): void {
   if (!diagnosticUsageLogPath) return;
   fs.mkdirSync(path.dirname(diagnosticUsageLogPath), { recursive: true });
   // A refused write is logged with its arguments; no secret value is kept.
-  const row = redactCredentialValues({ ...diagnosticOriginFields, ...entry });
+  const logged = { ...diagnosticOriginFields, ...entry };
+  const row = withoutSentSecrets(redactCredentialValues(logged), logged);
   // A string is appended as UTF-8.
   fs.appendFileSync(diagnosticUsageLogPath, `${JSON.stringify(row)}\n`);
 }

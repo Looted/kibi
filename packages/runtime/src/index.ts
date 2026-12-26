@@ -253,6 +253,7 @@ export {
   isKbRejection,
   publicRejectionCode,
   redactCredentialValues,
+  withoutSentSecrets,
   normalizeResultPayload,
   operationData,
   prepareOperationInput,

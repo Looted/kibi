@@ -1578,9 +1578,9 @@ describe("the edges of each reading", () => {
   });
 
   test("a value of 300 characters of JSON is shown whole", () => {
-    const whole = JSON.stringify("a".repeat(298));
-    expect(shownValue(whole)).toBe(whole);
-    expect(shownValue(`${whole} `)).toEndWith("(301 characters of JSON)");
+    const whole = "a".repeat(298);
+    expect(shownValue(whole)).toBe(JSON.stringify(whole));
+    expect(shownValue(`${whole}a`)).toEndWith("(301 characters of JSON)");
   });
 
   test("a conflicting list gets one typed placeholder", () => {
@@ -2403,9 +2403,12 @@ describe("a refusal never repeats a secret value", () => {
   test("names by its field a value secret only under that name", () => {
     const value = ["Zx9v", "Q2wE77"].join("");
     const json = JSON.stringify(value);
-    expect(shownValue(json)).toBe(json);
-    expect(shownValue(json, ["title"])).toBe(json);
-    expect(shownValue(json, ["password", "value"])).toBe("<redacted>");
+    expect(shownValue(value)).toBe(json);
+    expect(shownValue(value, ["title"])).toBe(json);
+    expect(shownValue(value, ["password", "value"])).toBe("<redacted>");
+    expect(shownValue([{ password: value }])).toBe("<redacted>");
+    // JSON's escapes would hide a quoted value: the value itself is judged.
+    expect(shownValue(`password: "${value}"`)).toBe("<redacted>");
     const line = leftOutLine({ properties: { password: value } }, {}, "");
     expect(line).toContain("properties.password = <redacted>");
     // A message that names it so already says it.
@@ -2421,11 +2424,10 @@ describe("a refusal never repeats a secret value", () => {
   // Only the start of a long value is printed, so only its head is read.
   test("never prints a long value that starts with a secret", () => {
     const long = ["Zx9v", "Q2wE77"].join("").repeat(2000);
-    expect(shownValue(JSON.stringify(long), ["password"])).toBe("<redacted>");
+    expect(shownValue(long, ["password"])).toBe("<redacted>");
     const issued = ["ghp", "_", "a1B2c3D4".repeat(4)].join("");
-    const late = JSON.stringify(`${"a ".repeat(100)}${issued}`);
-    expect(shownValue(late)).toBe("<redacted>");
-    const past = JSON.stringify(`${"a ".repeat(10_000)}${issued}`);
+    expect(shownValue(`${"a ".repeat(100)}${issued}`)).toBe("<redacted>");
+    const past = `${"a ".repeat(10_000)}${issued}`;
     expect(shownValue(past)).toStartWith('"a a ');
     expect(shownValue(past)).not.toContain("ghp");
   });
@@ -2444,5 +2446,35 @@ describe("a refusal never repeats a secret value", () => {
       expect(result.errors.join(" ")).not.toContain(secret);
       expect(result.errors.join(" ")).toContain("<redacted>");
     }
+  });
+});
+
+describe("staged in some reviews beside the call's", () => {
+  const one = { requirementId: "REQ-a", symbol: "one" };
+  const two = { requirementId: "REQ-a", symbol: "two" };
+
+  test("is a conflict when a review says otherwise", () => {
+    const read = normalizeReviewInput({
+      reviews: [{ ...one, staged: true }, two],
+      staged: false,
+    });
+    expect(read.conflicts?.map((conflict) => conflict.path)).toEqual([
+      ["staged"],
+    ]);
+  });
+
+  test("is read once when it agrees", () => {
+    const read = normalizeReviewInput({
+      reviews: [{ ...one, staged: true }, two],
+      staged: true,
+    });
+    expect(read.conflicts).toBeUndefined();
+    expect(read.input).toEqual({ reviews: [one, two], staged: true });
+  });
+
+  test("says nothing about the others without the call's", () => {
+    const sent = { reviews: [{ ...one, staged: true }, two] };
+    const read = normalizeReviewInput(sent);
+    expect(read.input).toEqual(sent);
   });
 });

@@ -35,25 +35,19 @@ function isOneReview(reviews: unknown): boolean {
 /**
  * `staged` is the call's: written inside every review it is read as the
  * call's own. Reviews that disagree, or a call that says otherwise, are
- * refused. One that only some reviews carry says nothing about the others.
+ * refused. One that only some reviews carry says nothing about the others,
+ * but still has to agree with the call's.
  */
 function readReviewStaged(reading: Reading): void {
-  const { reviews } = reading.input;
-  if (
-    !Array.isArray(reviews) ||
-    !reviews.every(
-      (review: unknown) =>
-        typeof (review as { staged?: unknown } | null)?.staged === "boolean",
-    )
-  )
-    return;
-  readForms(
-    reading,
-    ["staged"],
-    reviews.map((_review, index) => ({
-      path: ["reviews", String(index), "staged"],
-    })),
+  const { reviews, staged } = reading.input;
+  if (!Array.isArray(reviews)) return;
+  const carried = reviews.flatMap((review: unknown, index) =>
+    typeof (review as { staged?: unknown } | null)?.staged === "boolean"
+      ? [{ path: ["reviews", String(index), "staged"] }]
+      : [],
   );
+  if (typeof staged !== "boolean" && carried.length < reviews.length) return;
+  readForms(reading, ["staged"], carried);
 }
 
 /** The other names of a review's field: kb_record's, and a file's path. */
@@ -133,7 +127,7 @@ export function normalizeReviewInput(
   reading.conflicts.push({
     path: ["reviews"],
     ...(kept ? { keep: true } : { shape: [review] }),
-    message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(JSON.stringify(input.reviews))}; ${flat.map((field) => `${field} = ${shownValue(JSON.stringify(review[field]), [field])}`).join("; ")}.${kept ? ` Move into reviews what you meant: sending reviews alone leaves out the flat ${flat.join(", ")}.` : ""}`,
+    message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(input.reviews, ["reviews"])}; ${flat.map((field) => `${field} = ${shownValue(review[field], [field])}`).join("; ")}.${kept ? ` Move into reviews what you meant: sending reviews alone leaves out the flat ${flat.join(", ")}.` : ""}`,
   });
   return normalizedOf(reading);
 }

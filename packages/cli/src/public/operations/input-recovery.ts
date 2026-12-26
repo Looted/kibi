@@ -4,6 +4,7 @@ import {
   credentialValueRefusal,
   redactCredentialValues,
 } from "../../credential-values.js";
+import { withoutNamedSecrets } from "./secret-echo.js";
 
 /**
  * What an operation does to input its schema would refuse, so a refused call
@@ -92,10 +93,10 @@ export function retryAction(
   reason: string,
 ): RetryAction | undefined {
   // A retry repeats its input, so a secret value in it becomes a placeholder.
-  const sent = redactCredentialValues(
+  // A value secret only by its field's name is replaced too.
+  const sent = withoutNamedSecrets(
+    redactCredentialValues(input, placeholder("redacted"), "values"),
     input,
-    placeholder("redacted"),
-    "values",
   ) as Record<string, unknown>;
   return JSON.stringify(sent).length > RETRY_MAX_CHARS
     ? undefined

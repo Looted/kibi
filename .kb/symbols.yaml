@@ -73605,3 +73605,67 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-test-answers-never-repeat-sent-secrets
+    title: Answers never repeat a sent secret suite
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:38:39.178Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-holds-secret
+    title: holdsSecret
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:38:45.693Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-secret-echo-without-sent-secrets
+    title: withoutSentSecrets
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:38:47.585Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-secret-echo-without-named-secrets
+    title: withoutNamedSecrets
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:38:49.263Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-credential-values-credential-values-in
+    title: credentialValuesIn
+    sourceFile: packages/cli/src/credential-values.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:38:51.063Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage

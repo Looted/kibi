@@ -629,3 +629,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-113d386ee7b8
+  - type: verified_by
+    from: REQ-kibi-s-answer-write-call-usage
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T02:38:44.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcc30f4b493b
+  - type: constrains
+    from: REQ-kibi-s-answer-write-call-usage
+    to: FACT-SUBJ-kibi-knowledge-write
+    created_at: 2026-12-26T02:40:28.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-899f1eadf372
+  - type: requires_property
+    from: REQ-kibi-s-answer-write-call-usage
+    to: FACT-PROP-knowledge-write-answer-repeats-no-secret
+    created_at: 2026-12-26T02:40:28.449Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49d555881684

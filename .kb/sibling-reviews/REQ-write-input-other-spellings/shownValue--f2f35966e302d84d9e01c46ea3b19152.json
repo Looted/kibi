@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "shownValue shortens one value's JSON for a refusal message: it reads no spelling; it only words or fills a refusal after the input was judged",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:f87f4ba1369dd4bee09b8383d7c86e87d05c8fbda43f41b146ca6ee441c90210",
-  "recordedAt": "2026-12-26T00:35:54.111Z"
+  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
 }

@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "differingForms",
   "verdict": "keeps",
-  "note": "Builds the refusal that names every form and its value, long ones by start and length, so no value is left out unnamed",
+  "note": "Both forms are still named; a form whose value holds a secret, judged on the value itself, is named by its field with <redacted>.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:b696ed4ca7aaeb539443e95cfe8bcc73a94ac08767659bfb24dab6be33d16063",
-  "startLine": 305,
-  "endLine": 318,
-  "recordedAt": "2026-12-25T19:06:08.864Z"
+  "codeHash": "sha256:4a585e31c5cc7a2a3c3e9972d14060df0846ace3b867ddbca30ea5b7f437776d",
+  "startLine": 304,
+  "endLine": 317,
+  "recordedAt": "2026-12-26T02:35:41.008Z"
 }

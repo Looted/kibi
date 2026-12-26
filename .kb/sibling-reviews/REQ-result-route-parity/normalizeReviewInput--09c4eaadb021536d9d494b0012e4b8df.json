@@ -7,6 +7,6 @@
   "testId": "TEST-write-input-other-spellings",
   "note": "normalizeReviewInput rewrites a flat review, its file spellings and a test sent for testId before kb_review_firm_edit validates: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:25193dce65c8afb5ada26be5515b0b6988e29baee9dab636f166ec4090a34b1d",
-  "recordedAt": "2026-12-25T19:05:45.395Z"
+  "codeHash": "sha256:2b6d072b9aed0384b20d0bad9a4be41365f502032c62aa5d10a8186fdd4300f0",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
 }

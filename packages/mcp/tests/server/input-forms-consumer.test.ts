@@ -1199,6 +1199,43 @@ describe("a value that is secret because of its field's name", () => {
       expect(authored(canonical)).toEqual(before);
     },
   );
+
+  // A value inside quotes, which JSON text would hide behind its escapes,
+  // and a retry that keeps the field a value is secret under.
+  const quoted = `DB_PASSWORD="${VALUE}"`;
+  const written: readonly [string, string, Json][] = [
+    ["kb_record", "record", { ...record, statement: quoted, extra: 1 }],
+    ["kb_record", "record", { ...record, semantic_text: quoted }],
+    ["kb_upsert", "upsert", { ...upsert, note: quoted }],
+    [
+      "kb_upsert",
+      "upsert",
+      { ...upsert, properties: { title: "Keys", api_key: VALUE }, extra: 1 },
+    ],
+    [
+      "kb_review_firm_edit",
+      "review-firm-edit",
+      {
+        reviews: [
+          { ...review, note: quoted },
+          { ...review, symbol: "other" },
+        ],
+        note: "kept",
+      },
+    ],
+  ];
+
+  test.each(written)(
+    "written into %s is repeated on neither route (%#)",
+    async (tool, route, input) => {
+      const first = cli(canonical, route, input);
+      expect(first.status).toBe("error");
+      expect(JSON.stringify(first)).not.toContain(VALUE);
+      const second = await mcp(tool, input);
+      expect(second.failed).toBe(true);
+      expect(JSON.stringify(second)).not.toContain(VALUE);
+    },
+  );
 });
 
 describe("a refused write's retry", () => {

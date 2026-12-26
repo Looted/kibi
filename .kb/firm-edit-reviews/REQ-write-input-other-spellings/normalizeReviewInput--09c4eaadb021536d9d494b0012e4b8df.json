@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/review-input.ts",
   "symbol": "normalizeReviewInput",
   "verdict": "keeps",
-  "note": "Every spelling of a review field and of staged is read into its canonical place and listed; values that differ are refused, naming each.",
+  "note": "staged written in any review is now read as the call's staged when the call gives one, and differing values are refused.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:25193dce65c8afb5ada26be5515b0b6988e29baee9dab636f166ec4090a34b1d",
-  "startLine": 87,
-  "endLine": 139,
+  "codeHash": "sha256:2b6d072b9aed0384b20d0bad9a4be41365f502032c62aa5d10a8186fdd4300f0",
+  "startLine": 81,
+  "endLine": 133,
   "codeLines": 49,
-  "recordedAt": "2026-12-25T19:06:08.864Z"
+  "recordedAt": "2026-12-26T02:35:41.008Z"
 }

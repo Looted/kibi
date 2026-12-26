@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ecd0c922fc51
+  - type: implements
+    from: SYM-secret-echo-holds-secret
+    to: REQ-kibi-s-answer-write-call-usage
+    created_at: 2026-12-26T02:38:46.762Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36ca226371c2
+  - type: covered_by
+    from: SYM-secret-echo-holds-secret
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T02:38:46.783Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-953b422a2758

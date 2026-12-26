@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "shownValue shortens one value's JSON for a refusal message: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
   "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
-  "codeHash": "sha256:f87f4ba1369dd4bee09b8383d7c86e87d05c8fbda43f41b146ca6ee441c90210",
-  "recordedAt": "2026-12-26T00:35:54.111Z"
+  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
 }

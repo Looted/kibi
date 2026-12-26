@@ -27,7 +27,6 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { InputError } from "../../cli-errors.js";
-import { holdsCredentialValue } from "../../credential-values.js";
 import type {
   FormConflict,
   NormalizedInput,
@@ -40,6 +39,7 @@ import {
   placeholder,
 } from "./input-recovery.js";
 import { RESULT_BUDGET_CHARS } from "./result-budget.js";
+import { holdsSecret } from "./secret-echo.js";
 import type { OperationResult } from "./types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -242,23 +242,18 @@ function writable(
 /** A value's JSON past this is named by its start and its length. */
 const SHOWN_CHARS = 300;
 const SHOWN_START = 200;
-const JUDGED_CHARS = 16_000;
 
 /**
  * A value's JSON as a message names it, however long it is. A secret value is
- * never repeated: the field's name says which one is meant. It is judged with
- * the names on `path`, where it sits, since some values are secret only by
- * the name they are given. Only the start of a long value is printed, and
- * reading a whole one for secrets takes seconds, so its head is read: enough
- * that a secret the printed part cuts through is read whole.
+ * never repeated: the field's name says which one is meant. The value is
+ * judged as sent, with the names on `path` it sits under, not as its JSON.
  */
-export function shownValue(json: string, path: readonly string[] = []): string {
-  const head = json.slice(0, JUDGED_CHARS);
-  if (
-    holdsCredentialValue(head) ||
-    path.some((name) => holdsCredentialValue(`${name}=${head}`))
-  )
-    return "<redacted>";
+export function shownValue(
+  value: unknown,
+  path: readonly string[] = [],
+): string {
+  if (holdsSecret(value, path)) return "<redacted>";
+  const json = JSON.stringify(value);
   return json.length <= SHOWN_CHARS
     ? json
     : `${json.slice(0, SHOWN_START)}... (${json.length} characters of JSON)`;
@@ -317,7 +312,7 @@ export function differingForms(
   return {
     path: canonical,
     given: forms,
-    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${shownValue(JSON.stringify(value), path)}`).join("; ")}.`,
+    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${shownValue(value, path)}`).join("; ")}.`,
   };
 }
 
@@ -340,9 +335,8 @@ function follow(
     const path = [...canonical, ...conflict.path.slice(root.length)];
     conflicts[index] = {
       ...conflict,
-      ...(conflict.given === undefined
-        ? {}
-        : differingForms(path, conflict.given)),
+      // A conflict that names no forms keeps its words.
+      ...(conflict.given && differingForms(path, conflict.given)),
       path,
       ...(differs ? { keep: true } : {}),
     };
@@ -450,7 +444,14 @@ function listedReadings(
   return byRow(
     applied.map((line) =>
       line
-        .replace(/".*"/s, (quoted) => shownValue(quoted))
+        // Judged without JSON's escapes, which would hide a quoted value.
+        .replace(/".*"/s, (quoted) =>
+          holdsSecret(quoted.replace(/\\(.)/g, "$1"))
+            ? "<redacted>"
+            : quoted.length <= SHOWN_CHARS
+              ? quoted
+              : `${quoted.slice(0, SHOWN_START)}... (${quoted.length} characters of JSON)`,
+        )
         .replace(/\{[^}]*\}/g, (value) => value.replace(/: [^,}]*/g, "")),
     ),
     (kind, count, rows) =>
@@ -695,7 +696,7 @@ function carried(retry: unknown, { path, value }: Leaf): boolean {
  */
 function shows(message: string, { path, value }: Leaf): boolean {
   // A string search: a pattern made of a very long value does not compile.
-  const named = `${pathName(path)} = ${shownValue(value, path)}`;
+  const named = `${pathName(path)} = ${shownValue(JSON.parse(value), path)}`;
   for (
     let at = message.indexOf(named);
     at !== -1;
@@ -748,7 +749,7 @@ export function leftOutLine(
   let listed = lost
     .map(
       (leaf) =>
-        `${pathName(leaf.path)} = ${shownValue(leaf.value, leaf.path)}${belongs(leaf)}`,
+        `${pathName(leaf.path)} = ${shownValue(JSON.parse(leaf.value), leaf.path)}${belongs(leaf)}`,
     )
     .join("; ");
   // Past a quarter of the result budget the places are named without values.

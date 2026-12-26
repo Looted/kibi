@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectTelemetryHost } from "@getkibi/agent-core/usage-telemetry";
 import { redactCredentialValues } from "../credential-values.js";
+import { withoutSentSecrets } from "./operations/secret-echo.js";
 
 import {
   appendPayloadCountField,
@@ -321,6 +322,11 @@ function cliPackageVersion(): string | null {
   return nearestPackageVersion(path.dirname(fileURLToPath(import.meta.url)));
 }
 
+/** A usage record without the secrets it or its arguments hold. */
+function loggedRecord(record: Record<string, unknown>): unknown {
+  return withoutSentSecrets(redactCredentialValues(record), record);
+}
+
 export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
   const finishedAt = input.finishedAt ?? new Date();
   const requestId = input.requestId ?? `cli-${randomUUID()}`;
@@ -333,7 +339,7 @@ export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
     logPath,
     // A refused write is logged with its arguments; no secret value is kept.
     `${JSON.stringify(
-      redactCredentialValues({
+      loggedRecord({
         timestamp: finishedAt.toISOString(),
         request_id: requestId,
         tool: input.tool,

@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "shownValue",
   "verdict": "keeps",
-  "note": "Every value left out is still named: a secret one, judged with its field's name, by that field with <redacted>; others in full or by start and length.",
+  "note": "It still names each value in full or by start and length; a secret one is <redacted>, named by the field the caller sees beside it.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:f87f4ba1369dd4bee09b8383d7c86e87d05c8fbda43f41b146ca6ee441c90210",
-  "startLine": 247,
-  "endLine": 265,
-  "recordedAt": "2026-12-26T00:36:00.148Z"
+  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
+  "startLine": 246,
+  "endLine": 260,
+  "recordedAt": "2026-12-26T02:35:41.008Z"
 }

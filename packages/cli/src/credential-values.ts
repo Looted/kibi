@@ -558,6 +558,16 @@ function textSpans(text: string): Span[] {
   return [...secretSpans(text), ...widened];
 }
 
+/**
+ * The secret values a text holds, as written, so that a copy of one can be
+ * found wherever it is quoted.
+ */
+export function credentialValuesIn(text: string): string[] {
+  const values = new Set<string>();
+  addValues(text, secretSpans, values);
+  return [...values];
+}
+
 /** True when the text holds a recognizable secret value. */
 export function holdsCredentialValue(text: string): boolean {
   return secretSpans(text).length > 0;

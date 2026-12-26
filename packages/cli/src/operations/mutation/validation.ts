@@ -1,3 +1,4 @@
+import { redactCredentialValues } from "../../credential-values.js";
 import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
@@ -344,7 +345,12 @@ export function validateUpsertInput(
   if (Buffer.byteLength(String(input.id)) > MAX_ID_BYTES) {
     throw new KbRejection(
       "VALIDATION_FAILED",
-      `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(String(input.id).slice(0, 40))}...`,
+      `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(
+        redactCredentialValues(String(input.id), "<redacted>", "text").slice(
+          0,
+          40,
+        ),
+      )}...`,
       [{ rule: "id_length", field: "id" }],
     );
   }
