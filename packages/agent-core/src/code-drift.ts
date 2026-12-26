@@ -616,6 +616,18 @@ export function codeHistoryBeforeRecord(
     return undefined;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   if (anchor === undefined) return undefined;
+  // A record in a commit with no parent (every commit of a one-commit clone)
+  // has nothing strictly older, so the file's history is not read for it.
+  // rationale: with no parent no commit is strictly older, so the check below
+  // answers the same and this only spares Git calls; Git naming the commit
+  // above, it does not fail here.
+  // Stryker disable MethodExpression,StringLiteral,ConditionalExpression,LogicalOperator,ArrayDeclaration,OptionalChaining
+  const [recorded, parents] =
+    git(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])
+      ?.trim()
+      .split("\x1f") ?? [];
+  if (!recorded || !parents) return undefined;
+  // Stryker restore MethodExpression,StringLiteral,ConditionalExpression,LogicalOperator,ArrayDeclaration,OptionalChaining
   const since = git(workspaceRoot, [
     "rev-list",
     "--count",
@@ -637,12 +649,6 @@ export function codeHistoryBeforeRecord(
   if (!found) return undefined;
   const [commit, date, ...subject] = found.cited.split("\x1f");
   const [lastCommit, , ...lastSubject] = found.last.split("\x1f");
-  const recorded = git(workspaceRoot, [
-    "show",
-    "-s",
-    "--format=%cs",
-    anchor.commit,
-  ])?.trim();
   if (!commit || !date || !recorded) return undefined;
   // Code committed together with the record (or with the restated statement)
   // was not made before it, so only a strictly older commit is history.
