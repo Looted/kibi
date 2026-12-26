@@ -600,6 +600,8 @@ describe("one spelling for a locator", () => {
       "extern template void f(int)\nnoexcept",
       "int a;\nextern /* ; */ template // }\n  void*",
       "#define A 1\nextern template",
+      "extern/* */template void",
+      "extern template void f(char c = '#',",
     ])
       assert.ok(at(inside), inside);
     for (const outside of [
