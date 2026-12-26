@@ -21,15 +21,15 @@ id: TEST-staged-gate-inherited-symbol-gaps
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-432987f66555ce5ee071891b
+    receipt_id: PR-d61dd6c35aa7520eb0d6d734
     test_id: TEST-staged-gate-inherited-symbol-gaps
     scope: end_to_end
     outcome: passed
-    code_snapshot: 5b4587bb35ec889712579520fb4650ad8ab5e700a83a295abe0e882bea5e0338
+    code_snapshot: af8eafc4802e57f2106f3c5dfaeeb549f76ffae2e73798787425bc7da9e76167
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T15:51:44.885Z'
-    finished_at: '2026-12-26T15:52:22.943Z'
-    artifact_digest: 5480afcbc9435cc6019c932dd70d70585e62956a14e5d136392806eef7a3aee2
+    started_at: '2026-12-26T19:24:10.294Z'
+    finished_at: '2026-12-26T19:24:46.891Z'
+    artifact_digest: c8c4e231799e0759cd92cc275a5e8d641c60b97edbdb7104474301061d0b9dee
     contract_hash: fc771d16f8ca1525d049d65635a3d2b0142ff0d044b957b38d05cd5405587b95
     binding_hash: 8f141b455d6cc232fbf816936454b16c1e767ad6d15a2f9889edb81d242f179d
     fingerprint: da264a35b7d6cf786f0914032f8583ce28cdef09c9defba3e08bfbd6244a2cc3
