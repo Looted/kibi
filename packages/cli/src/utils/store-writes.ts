@@ -23,8 +23,10 @@
  * bytes would read as unchanged and the written entity would stay. Every such
  * write is noted here first, and the next sync compiles the noted entities
  * again from whatever their sources say then. Each note is a file of its own,
- * renamed into place whole and never changed: a sync removes the files it
- * read, so a write noted while it runs waits for the next one.
+ * renamed into place whole and never changed, and settled by a marker once the
+ * store has answered the write. A sync compiles every note it finds but removes
+ * only the settled ones: a write that reaches the store after a sync read its
+ * note is still noted for the next one.
  */
 
 import { randomUUID } from "node:crypto";
@@ -38,6 +40,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
+import { isProcessAlive } from "../prolog/store-lock.js";
 import { resolveBranchAttachment } from "./branch-resolver.js";
 import { branchStorePath } from "./branch-store-locator.js";
 
@@ -48,7 +51,7 @@ export type StoreWrite = Readonly<{ id: string; source?: string }>;
 
 export type StoreWrites = Readonly<{
   writes: readonly StoreWrite[];
-  /** The note files read, which a finished sync consumes. */
+  /** The files of the settled notes, which a finished sync consumes. */
   files: readonly string[];
 }>;
 
@@ -75,18 +78,27 @@ export function transactionStoreWrites(
   ];
 }
 
-/** Note writes before they reach the store; noting one twice is harmless. */
+/** Marks a note settled: the store has answered its write. */
+export type SettleStoreWrite = () => void;
+
+const nothingToSettle: SettleStoreWrite = () => {};
+
+/**
+ * Note writes before they reach the store, and call the returned function once
+ * the store has answered. Noting one twice is harmless.
+ */
 export function noteStoreWrites(
   storePath: string,
   writes: readonly StoreWrite[],
-): void {
+): SettleStoreWrite {
   // A store that does not exist yet has compiled nothing to diverge from.
-  if (writes.length === 0 || !existsSync(storePath)) return;
+  if (writes.length === 0 || !existsSync(storePath)) return nothingToSettle;
   const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
   mkdirSync(directory, { recursive: true });
   const note = path.join(directory, `${process.pid}-${randomUUID()}`);
   writeFileSync(`${note}.tmp`, JSON.stringify(writes));
   renameSync(`${note}.tmp`, `${note}.json`);
+  return () => writeFileSync(`${note}.done`, "");
 }
 
 /** `noteStoreWrites` for the store of the branch a call is attached to. */
@@ -96,37 +108,49 @@ export function noteAttachedStoreWrites(
     branchAttachment?: Readonly<{ kbBranch: string }> | undefined;
   }>,
   writes: readonly StoreWrite[],
-): void {
+): SettleStoreWrite {
   const attachment =
     context.branchAttachment ?? resolveBranchAttachment(context.workspaceRoot);
   // Without a branch there is no store to write either.
-  if ("error" in attachment) return;
-  noteStoreWrites(
+  if ("error" in attachment) return nothingToSettle;
+  return noteStoreWrites(
     branchStorePath(context.workspaceRoot, attachment.kbBranch),
     writes,
   );
 }
 
-function noteFiles(directory: string): string[] {
+function noteNames(directory: string): string[] {
   try {
-    return readdirSync(directory).filter((name) => name.endsWith(".json"));
+    return readdirSync(directory);
   } catch {
     return [];
   }
 }
 
-export function readStoreWrites(storePath: string): StoreWrites {
+/**
+ * Every noted write, settled or not. A note is consumable once the store has
+ * answered its write, or once the process that noted it is gone.
+ */
+export function readStoreWrites(
+  storePath: string,
+  alive: (pid: number) => boolean = isProcessAlive,
+): StoreWrites {
   const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
-  const files = noteFiles(directory).map((name) => path.join(directory, name));
-  return {
-    writes: files.flatMap(
-      (file) => JSON.parse(readFileSync(file, "utf8")) as StoreWrite[],
-    ),
-    files,
-  };
+  const names = new Set(noteNames(directory));
+  const writes: StoreWrite[] = [];
+  const files: string[] = [];
+  for (const name of names) {
+    if (!name.endsWith(".json")) continue;
+    const file = path.join(directory, name);
+    writes.push(...(JSON.parse(readFileSync(file, "utf8")) as StoreWrite[]));
+    const done = name.replace(/json$/, "done");
+    if (names.has(done)) files.push(file, path.join(directory, done));
+    else if (!alive(Number.parseInt(name, 10))) files.push(file);
+  }
+  return { writes, files };
 }
 
-/** Drop what a published sync compiled; writes noted since then stay. */
+/** Drop the settled notes a published sync compiled; the others stay. */
 export function consumeStoreWrites(read: StoreWrites): void {
   for (const file of read.files) rmSync(file, { force: true });
 }

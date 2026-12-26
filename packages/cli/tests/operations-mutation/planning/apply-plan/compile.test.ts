@@ -189,6 +189,8 @@ describe("compile plan application", () => {
       mkdirSync(store, { recursive: true });
       await s.run();
       expect(noted).toMatchObject([[{ id: "REQ-apply" }]]);
+      // The note and its marker: the store has answered the commit.
+      expect(readStoreWrites(store).files).toHaveLength(2);
     },
   );
 

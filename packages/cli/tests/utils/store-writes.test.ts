@@ -56,14 +56,47 @@ describe("the notes of store writes", () => {
 
   test("keep a write noted while a sync compiles the ones it read", () => {
     const store = directory();
-    noteStoreWrites(store, [{ id: "REQ-read" }]);
+    noteStoreWrites(store, [{ id: "REQ-read" }])();
     const read = readStoreWrites(store);
 
-    noteStoreWrites(store, [{ id: "REQ-during" }]);
+    noteStoreWrites(store, [{ id: "REQ-during" }])();
     consumeStoreWrites(read);
     consumeStoreWrites(read);
 
     expect(ids(store)).toStrictEqual(["REQ-during"]);
+    expect(readdirSync(notes(store))).toHaveLength(2);
+  });
+
+  test("keep a note whose write reaches the store after a sync read it", () => {
+    const store = directory();
+    const settle = noteStoreWrites(store, [{ id: "REQ-slow" }]);
+    // The sync reads and compiles while the store write is still on its way.
+    const before = readStoreWrites(store);
+    expect(before.writes).toStrictEqual([{ id: "REQ-slow" }]);
+    settle();
+    consumeStoreWrites(before);
+    expect(ids(store)).toStrictEqual(["REQ-slow"]);
+
+    consumeStoreWrites(readStoreWrites(store));
+    expect(readdirSync(notes(store))).toStrictEqual([]);
+  });
+
+  test("drop an unsettled note only once the process that noted it is gone", () => {
+    const store = directory();
+    noteStoreWrites(store, [{ id: "REQ-crashed" }]);
+    const asked: number[] = [];
+
+    consumeStoreWrites(
+      readStoreWrites(store, (pid) => {
+        asked.push(pid);
+        return true;
+      }),
+    );
+    expect(asked).toStrictEqual([process.pid]);
+    expect(ids(store)).toStrictEqual(["REQ-crashed"]);
+
+    consumeStoreWrites(readStoreWrites(store, () => false));
+    expect(ids(store)).toStrictEqual([]);
   });
 
   test("are not written for no write or for a store not yet there", () => {
@@ -71,7 +104,7 @@ describe("the notes of store writes", () => {
     noteStoreWrites(store, []);
     expect(existsSync(notes(store))).toBe(false);
     const missing = path.join(store, "absent");
-    noteStoreWrites(missing, [{ id: "REQ-a" }]);
+    noteStoreWrites(missing, [{ id: "REQ-a" }])();
     expect(existsSync(missing)).toBe(false);
   });
 

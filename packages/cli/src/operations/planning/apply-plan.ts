@@ -2256,13 +2256,14 @@ async function commitCompilePlan(
     }
     // Without a filesystem there are no workspace files to coordinate: the
     // single store transaction is the whole application.
-    noteAttachedStoreWrites(
+    const settle = noteAttachedStoreWrites(
       context,
       transactionStoreWrites(entries, retractions),
     );
     const written = await prolog.query(
       buildUpsertBatchCommitGoal(entries, retractions),
     );
+    settle();
     if (!written.success) {
       throw new Error(
         `Apply plan failed; no change was applied: ${storeRejection(written).message}`,
@@ -2305,7 +2306,7 @@ async function commitCompilePlan(
     now,
   );
   entries = storeEntries(sources);
-  noteAttachedStoreWrites(
+  const settleStoreWrites = noteAttachedStoreWrites(
     context,
     transactionStoreWrites(entries, retractions),
   );
@@ -2448,6 +2449,7 @@ async function commitCompilePlan(
     );
   }
   // The batch transaction committed: every step is in the store.
+  settleStoreWrites();
   onCommitted();
   prolog.invalidateCache?.();
   try {

@@ -833,6 +833,8 @@ describe("relationship delete commit", () => {
     ]);
     await executeRelationshipDelete([rel("REQ-1", "SYM-b")], context());
     expect(notedAtRetraction).toStrictEqual([{ id: "SYM-b" }]);
+    // Settled: the store has answered, so the next sync may drop the note.
+    expect(readStoreWrites(store).files).toHaveLength(2);
   });
 
   test("retracts live edges, saves once and binds changed shards", async () => {
@@ -1439,6 +1441,8 @@ describe("direct entity delete", () => {
     entityRow("RUN-1", "fact", "mcp://runtime");
     await executeDelete({ ids: ["RUN-1"] } as never, context());
     expect(readStoreWrites(store).writes).toStrictEqual([{ id: "RUN-1" }]);
+    // Settled: the store has answered, so the next sync may drop the note.
+    expect(readStoreWrites(store).files).toHaveLength(2);
   });
 
   test("treats a missing dependents binding as none", async () => {

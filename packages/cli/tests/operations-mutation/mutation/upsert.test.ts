@@ -402,6 +402,7 @@ describe("upsert entry checks", () => {
       });
       // The planned fact's own write is noted beside the payload's.
       expect(readStoreWrites(store).writes).toHaveLength(2);
+      expect(settled(store)).toBe(1);
       expect(sourceRollbacks).toBe(0);
     });
 
@@ -751,6 +752,9 @@ describe("a committed upsert", () => {
   });
 });
 
+const settled = (store: string) =>
+  readStoreWrites(store).files.filter((file) => file.endsWith(".done")).length;
+
 describe("source-first writes", () => {
   test.each([
     ["committed now", {}],
@@ -774,7 +778,17 @@ describe("source-first writes", () => {
         notedAtCommit = readStoreWrites(store).writes;
         return { success: true, bindings: { ChangeKind: "created" } };
       };
-      await executeUpsert(fact(), context({ fs: nodeFilesystem }), options);
+      const result = await executeUpsert(
+        fact(),
+        context({ fs: nodeFilesystem }),
+        options,
+      );
+      // A batched proof commit settles its note once that commit is made.
+      if ("deferCompiledCommit" in options) {
+        expect(settled(store)).toBe(0);
+        result.structuredContent?.deferredCommit?.finalize();
+      }
+      expect(settled(store)).toBe(1);
       const noted = [{ id: "FACT-a", source: "docs/a.md" }, { id: "FACT-a" }];
       expect(readStoreWrites(store).writes).toStrictEqual(noted);
       if (!("deferCompiledCommit" in options))

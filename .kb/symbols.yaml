@@ -73678,3 +73678,11 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T10:15:12.605Z
+  - id: SYM-store-writes-settle-store-write
+    title: SettleStoreWrite
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T11:34:14.005Z

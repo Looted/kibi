@@ -1379,8 +1379,10 @@ export async function executeUpsert(
       skipContradictionCheck: false,
     }));
     // Noted before any commit, a deferred one too, so the next sync compiles
-    // these again even if their files go back to what it compiled last.
-    noteStoreWrites(
+    // these again even if their files go back to what it compiled last. The
+    // note stays until the store has answered, so a sync that runs first
+    // leaves it for the next one.
+    const settleStoreWrites = noteStoreWrites(
       branchStorePath(context.workspaceRoot, branchAttachment.kbBranch),
       transactionStoreWrites([...factEntries, payloadEntry], retractions),
     );
@@ -1408,6 +1410,7 @@ export async function executeUpsert(
             );
           }
           deferredState = "committed";
+          settleStoreWrites();
         },
         rollback: () => {
           if (deferredState === "committed") {
@@ -1456,6 +1459,7 @@ export async function executeUpsert(
             retractions,
           );
     const written = await prolog.query(transaction);
+    settleStoreWrites();
     if (!written.success) {
       throw upsertFailure(input.id, written.error, written.errorRecord);
     }

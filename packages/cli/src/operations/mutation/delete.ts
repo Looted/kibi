@@ -609,7 +609,7 @@ async function executeRelationshipDeleteUnlocked(
     );
   }
   let retracted = 0;
-  noteStoreWrites(
+  const settleStoreWrites = noteStoreWrites(
     storePath,
     preflight.map(({ from }) => ({ id: from })),
   );
@@ -624,6 +624,7 @@ async function executeRelationshipDeleteUnlocked(
       retracted += 1;
     }
     if (retracted > 0) await saveMutation(prolog, "delete");
+    settleStoreWrites();
     // The compiled mutation is now authoritative. Receipt publication below
     // must not make the enclosing operation look retryable.
     onCommitted();
@@ -1168,7 +1169,7 @@ export async function executeDelete(
         structuredContent: payload,
       };
     }
-    noteStoreWrites(
+    const settleStoreWrites = noteStoreWrites(
       branchStorePath(context.workspaceRoot, branchAttachment.kbBranch),
       ids.map((id) => ({ id })),
     );
@@ -1176,6 +1177,7 @@ export async function executeDelete(
       if (goals.length > 0) await saveAtomicMutation(prolog, goals, "delete");
       else await saveMutation(prolog, "delete");
       committed = true;
+      settleStoreWrites();
     } catch (error) {
       // Source bodies are read only through a runtime filesystem.
       const fs = context.fs as FilesystemPort;
