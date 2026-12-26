@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -299,6 +301,32 @@ describe("kibi sync after a write it did not compile", () => {
 
     expect(receipts()).toHaveLength(0);
   }, 180_000);
+});
+
+describe("kibi sync with a note of a store write it cannot read", () => {
+  test.each([
+    ["a plain sync compiles everything again and names it", ["sync"], true],
+    ["--rebuild does not depend on it", ["sync", "--rebuild"], false],
+  ] as const)(
+    "%s",
+    (_label, command, named) => {
+      const workspace = syncedWorkspace();
+      const branches = path.join(workspace.root, ".kb", "branches");
+      const [branch] = readdirSync(branches);
+      const directory = path.join(branches, String(branch), "store-writes");
+      mkdirSync(directory, { recursive: true });
+      const note = path.join(directory, "99999999-bbbb.json");
+      writeFileSync(note, "");
+
+      const run = workspace.kibi([...command]);
+
+      expect(run.status, run.stderr).toBe(0);
+      expect(run.stderr.includes("99999999-bbbb.json")).toBe(named);
+      expect(existsSync(note)).toBe(false);
+      expect(entity(workspace, "REQ-orders")).toBeDefined();
+    },
+    180_000,
+  );
 });
 
 describe("a read on a detached HEAD", () => {

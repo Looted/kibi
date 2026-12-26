@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SyncError, normalizedEntityHash } from "../../../src/commands/sync.js";
 import {
@@ -255,6 +255,24 @@ describe("changed sources", () => {
         (line) => line === said(notes) || line === said([...notes].reverse()),
       ),
     ).toHaveLength(1);
+    expect(notes.filter((note) => existsSync(note))).toEqual([]);
+  });
+
+  test("a rebuild does not depend on an unreadable store-write note", async () => {
+    sources([A]);
+    const directory = path.join(
+      branchStorePath(h.world.root, "main"),
+      "store-writes",
+    );
+    mkdirSync(directory, { recursive: true });
+    const note = path.join(directory, "a.json");
+    writeFileSync(note, "");
+
+    await h.run({ rebuild: true }, { createProlog: () => h.fakeProlog() });
+
+    expect(changedFiles().markdown).toEqual([A]);
+    expect(h.warnings.filter((line) => line.includes(note))).toEqual([]);
+    expect(existsSync(note)).toBe(false);
   });
 
   test("a source without a sighting is expired", async () => {
