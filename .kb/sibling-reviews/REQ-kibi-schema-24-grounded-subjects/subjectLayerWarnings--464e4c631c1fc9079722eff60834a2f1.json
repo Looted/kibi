@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-24-grounded-subjects",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "subjectLayerWarnings",
+  "verdict": "not_applicable",
+  "note": "The rule governs what kibi check reports under claim-subject-undefined; this write advice turns nothing red.",
+  "statementHash": "sha256:f4c262b5d6b9bd2ca5c43f17fcbe698bc4473c0a396c75f9ecbe8141e34ae191",
+  "codeHash": "sha256:06f98be501618744d693073bab0c92f34f4a66555bd3b0a317b9da87a319382c",
+  "recordedAt": "2026-12-26T22:23:40.811Z"
+}

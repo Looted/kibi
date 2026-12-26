@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-report-subject-area-written-both",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "subjectLayerWarnings",
+  "verdict": "not_applicable",
+  "note": "The rule is the kibi check diagnostic; this function only adds non-blocking write warnings.",
+  "statementHash": "sha256:79ed5c965c897395f156d6c2abfccaa472490cc6ca26b572920d3d2dd4db5d11",
+  "codeHash": "sha256:06f98be501618744d693073bab0c92f34f4a66555bd3b0a317b9da87a319382c",
+  "recordedAt": "2026-12-26T22:23:40.811Z"
+}
