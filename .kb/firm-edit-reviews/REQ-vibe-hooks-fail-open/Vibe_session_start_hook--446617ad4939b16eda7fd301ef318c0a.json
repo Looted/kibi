@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-session-context.mjs",
   "symbol": "Vibe session_start hook",
   "verdict": "keeps",
-  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "note": "A failed status call returns before anything is printed, and the offer is read through guardNote, which swallows errors.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:4e945941036d4be0ae44ce9b612e36dd994455f0d2a20badf37e0d414cbedb79",
+  "codeHash": "sha256:fb3c3fd1422dc3550f0eccf9b496e02481d4c5052891c27810aedce64225ac3b",
   "startLine": 1,
-  "endLine": 55,
-  "stripFrom": 55,
-  "recordedAt": "2026-12-21T20:15:48.867Z"
+  "endLine": 67,
+  "stripFrom": 67,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
 }

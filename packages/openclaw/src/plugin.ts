@@ -37,6 +37,7 @@ import {
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
 import { isSourceImpactRelevantPath } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   createEntitySummarizer,
   editFocus,
@@ -342,6 +343,8 @@ export function sessionBrief(
     project.engine.onSessionStart().advisory,
     `Kibi tools are the kibi__kb_* tools; a call without ${KIBI_WORKSPACE_ARGUMENT} is answered for the project you last worked in.`,
     checkoutSessionNote(root),
+    // The Gateway's Kibi server runs unattached, so only the brief carries it.
+    pluginOfferSessionNote(root),
   ]
     .filter(Boolean)
     .join("\n");

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plugin-offer-upgraded-project",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "pluginOfferNote",
+  "verdict": "keeps",
+  "note": "Accepts a narrower offer shape; it prints the same name, reason, capabilities and ask-once instruction.",
+  "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
+  "codeHash": "sha256:7648d30f5ea61c5b6d25238486e89e942a0fcf37f0eeeabdfe3166153358b35a",
+  "startLine": 303,
+  "endLine": 316,
+  "codeLines": 13,
+  "recordedAt": "2026-12-25T06:33:16.289Z"
+}

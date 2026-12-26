@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/doctor.ts",
   "symbol": "doctorCommand",
   "verdict": "keeps",
-  "note": "The only change is the name shown for the host plugins check; the checks and remediation steps are unchanged.",
+  "note": "Adds one advisory row with remediation; existing checks and their remediation steps are unchanged.",
   "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
-  "codeHash": "sha256:a0195a586302387875d0148b2bd21749a253965dd84f69711deb90d8b7931f90",
-  "startLine": 173,
-  "endLine": 320,
-  "recordedAt": "2026-12-17T17:22:24.590Z"
+  "codeHash": "sha256:988a30c75b747d6d2e2263a9e3cb32d948c962cf951a4b27fd2a4e53451bcc08",
+  "startLine": 177,
+  "endLine": 328,
+  "recordedAt": "2026-12-25T01:22:55.823Z"
 }

@@ -3,7 +3,7 @@ import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
 import {
   executeQuery,
   executeSearch,
-  executeStatus,
+  executeStatusWithPluginOffers,
 } from "../discovery-executors.js";
 import type {
   QueryInput,
@@ -325,5 +325,5 @@ export const statusSpec = {
   effects: ["kb-read", "workspace-read"],
   kbEffect: "read",
   agentVisibleStructuredData: true,
-  execute: executeStatus,
+  execute: executeStatusWithPluginOffers,
 } as const satisfies OperationSpec<StatusInput, StatusPayload>;

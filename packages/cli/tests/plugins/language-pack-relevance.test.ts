@@ -9,7 +9,7 @@ import {
   generatedSourceFiles,
   hasGeneratedHeader,
   kbReferencedFiles,
-} from "../../src/plugins/generated-sources.js";
+} from "@getkibi/agent-core/generated-sources";
 import {
   languagePackWaiver,
   readSnapshotSourceConfig,
