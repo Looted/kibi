@@ -28,6 +28,7 @@ import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
 import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import { skillLoadTrace } from "@getkibi/agent-core/hook-usage-log";
 import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   globFilter,
   hookReadRows,
@@ -1386,6 +1387,7 @@ function dispatchHook(
         [
           sessionStartContext(linkedFileCount(workspace.index())),
           checkoutSessionNote(workspace.root),
+          pluginOfferSessionNote(workspace.root),
         ]
           .filter((line): line is string => line !== null)
           .join("\n"),

@@ -26,7 +26,7 @@ The plugin does nothing in a directory that has no Kibi knowledge base, so one p
 
 For each agent whose session directory is in a Kibi repository:
 
-- the Kibi session brief, as a system prompt section;
+- the Kibi session brief, as a system prompt section, which once per Kibi release names the optional plugins that fit the project;
 - the project-local Kibi MCP server (`npx --no-install kibi-mcp`), as `mcp__kibi__kb_*` tools;
 - the bundled Kibi skills;
 - a note when a prompt states a rule or decision;

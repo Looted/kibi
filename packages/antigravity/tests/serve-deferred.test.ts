@@ -75,6 +75,7 @@ function session(behavior: ChildBehavior = {}, extra = {}) {
   const received: Message[] = [];
   const children: FakeChild[] = [];
   const childSeen: Message[] = [];
+  const serverEnvs: (NodeJS.ProcessEnv | undefined)[] = [];
   let buffer = "";
   stdout.on("data", (chunk: Buffer) => {
     buffer += chunk.toString("utf8");
@@ -99,7 +100,7 @@ function session(behavior: ChildBehavior = {}, extra = {}) {
   const spawnImpl = (
     _command: string,
     args: string[],
-    options: { cwd: string },
+    options: { cwd: string; env?: NodeJS.ProcessEnv },
   ) => {
     const child = new EventEmitter() as FakeChild;
     child.stdin = new PassThrough();
@@ -119,6 +120,7 @@ function session(behavior: ChildBehavior = {}, extra = {}) {
     }
     if (behavior.throwOnSpawn) throw new Error("spawn refused");
     children.push(child);
+    serverEnvs.push(options.env);
     if (behavior.killThrows) {
       child.kill = () => {
         throw new Error("kill refused");
@@ -209,6 +211,7 @@ function session(behavior: ChildBehavior = {}, extra = {}) {
     received,
     children,
     childSeen,
+    serverEnvs,
     stderr: () => stderrText,
     byId: (id: unknown) => received.find((message) => message.id === id),
   };
@@ -229,6 +232,30 @@ function toolText(message: Message | undefined): string {
 }
 
 describe("kibi-antigravity deferred MCP server", () => {
+  for (const [name, extra, expected] of [
+    ["this plugin, whose hook shows the offer", {}, "1"],
+    [
+      "a host that may run no hooks",
+      { identity: { label: "kibi-agent-plugin", mcpHost: null } },
+      undefined,
+    ],
+  ] as const) {
+    test(`tells the server about the plugin offer for ${name}`, async () => {
+      const repo = kibiRepo();
+      const s = session({}, extra);
+      s.send(initialize(false));
+      s.send({
+        id: 2,
+        method: "tools/call",
+        params: { name: "kb_status", arguments: { workspaceRoot: repo } },
+      });
+      await s.waitFor(() => s.serverEnvs.length === 1);
+      expect(s.serverEnvs[0]?.KIBI_OFFER_IN_SESSION_START).toBe(expected);
+      s.stdin.end();
+      expect(await s.run).toBe(0);
+    });
+  }
+
   test("attaches through a stamped workspaceRoot without roots support", async () => {
     const repo = kibiRepo();
     const s = session({ noise: true });

@@ -265,12 +265,58 @@ writes with different content is suppressed as `duplicate_entity`. Only a
 `package.json` neither activates in `kibi.plugins` nor lists in
 `kibi.declinedPlugins`; each has `package`, `capability`, the `mode` to
 activate it in, `reason`, `fileCount` and up to five `evidence` paths, and
-`recommendedActions` repeats it as a `plugin_offer` action. Kibi offers
-`@getkibi/plugin-ui` (`augment`) when production `*.tsx`, `*.jsx` or
-`*.component.ts` files exist. `@getkibi/plugin-search-hints` is never offered: it
-ships with Kibi and is on unless the project lists it in `kibi.declinedPlugins`. Offers are outside
-the plan and its hash; the agent asks the human, and Kibi never edits
-`package.json` itself.
+`recommendedActions` repeats it as a `plugin_offer` action. The fit rules are
+listed under [Optional plugin offers](#optional-plugin-offers). Offers are
+outside the plan and its hash; the agent asks the person once, together with its
+other questions, and Kibi never edits `package.json` itself.
+
+### Optional plugin offers
+
+| Plugin | Offered when |
+| --- | --- |
+| `@getkibi/plugin-ui` | production `*.tsx`, `*.jsx` or `*.component.ts` files exist |
+| `@getkibi/plugin-local-semantic` | at least five Markdown documents exist besides README, changelog, license, community and agent-instruction files, and `@getkibi/plugin-jev` is not activated |
+| `@getkibi/plugin-jev` | the same documents exist and `@getkibi/plugin-local-semantic` is neither activated nor declined. It is an alternative to the local plugin, so enable at most one. It calls the TypeSafe service: where `TYPESAFE_API_KEY` is not set, the agent declines it without asking |
+| `@getkibi/plugin-onboarding` | the same documents and at least two code or test files exist |
+| `@getkibi/plugin-treesitter` | sources in a language it reads exist. Bootstrap planning also offers it while it is listed but not active for sources whose proofs need it |
+
+A plugin that `package.json` activates or declines is never offered, except for
+that one bootstrap case. Nothing is offered while `package.json` exists but
+cannot be read as configuration (not JSON, such as with conflict markers or a
+byte order mark, or a `kibi` block or list of the wrong type): an answer
+recorded in it would be missed. `kibi doctor`'s "Capability plugins" row says
+when a listed tree-sitter plugin is not active for proofs.
+`@getkibi/plugin-search-hints` is never offered: it ships with Kibi and is on
+unless the project lists it in `kibi.declinedPlugins`.
+
+A bootstrapped project plans no bootstrap again, so the same offers also reach
+it elsewhere:
+
+- `kb_status` (`kibi status`) returns `pluginOffers` as
+  `{package, reason, enable, decline}` and repeats the offer in its text;
+- `kibi doctor` warns under "Plugin offers", without failing;
+- every host's session start and the server's `initialize` instructions carry
+  the offer once per workspace for each Kibi release, recorded in Git's own
+  directory (`.git/kibi/plugin-offer/`), never in `.kb/`. The release is that of
+  the MCP server, or for a hook that of the Kibi installed in the project, a
+  member folder or on `PATH`. They name the
+  languages the tree-sitter plugin would read; `kibi status` also lists the
+  grammar packs to install.
+
+Where a Kibi plugin's session-start hook carries the offer, the plugin starts
+the MCP server with `KIBI_OFFER_IN_SESSION_START=1`, and that server leaves the
+offer to the hook: a client may cut long server instructions, and a server that
+started first would otherwise use the offer up. Pi and DeepSeek Harness add it
+to their session brief and start their server the same way. The portable Agent
+Plugin's `SessionStart` hook adds it too, but its launcher does not set the
+variable, because a client may run no hooks: whichever of the hook and the
+server comes first shows it, and the other stays silent. Factory Droid runs the
+Claude Code plugin and Kilo Code the OpenCode plugin, so they hear it as those
+hosts do. The OpenClaw plugin adds it to
+the session brief of each project; the Gateway's Kibi server runs unattached and
+carries none. A server configured directly
+(`.mcp.json` or any other client) has no such variable and carries the offer in
+its instructions, right after the session brief.
 
 ## Repository Ignore Policy
 
@@ -637,6 +683,8 @@ Return branch, snapshot, and freshness metadata for the attached KB, plus the de
 Branch name, KB snapshot ID, sync state, dirty flag, KB path metadata, and `proofSnapshot` evidence (`available`, `dirty`, file count, and `kibi.workspace-snapshot.v2` version). An unavailable workspace snapshot is reported as `unknown` and cannot prove the proof stage. Receipt-only frontmatter edits do not change the v2 hash.
 
 `sessionBrief` is the Kibi session brief: search for the recorded intent before changing behaviour, record the person's decisions with their reason, run the commit check before finishing, and ask before a change that would make a recorded rule false or defeat its why. The host plugins add the same text at session start and the server returns it in its `initialize` instructions, so an agent on a host without hooks reads it too.
+
+`pluginOffers` is present when an optional plugin fits the project and `package.json` neither activates nor declines it: `package`, `reason`, how to `enable` it and how to `decline` it. See [Optional plugin offers](#optional-plugin-offers).
 
 The response also includes exact `branchAttachment` metadata, bounded sorted
 `staleReasons` (with affected entity IDs and truncation totals), and

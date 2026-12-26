@@ -37,6 +37,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 export const KIBI_MIN_NODE_MAJOR = 22;
 export const DEFAULT_MCP_HOST = "vibe";
+// This plugin's session-start hook shows the plugin offer, so the MCP server
+// it launches leaves it alone.
+const SESSION_START_OFFER_ENV = { KIBI_OFFER_IN_SESSION_START: "1" };
 /** Exit code meaning "this workspace has no Kibi KB" (hooks skip on it). */
 export const NO_KIBI_EXIT_CODE = 3;
 
@@ -622,23 +625,26 @@ export function buildWslArgs(plan, binWsl, extraArgs = []) {
 }
 
 /**
+ * The environment of a process started through WSL.
  * @param {NodeJS.ProcessEnv} env
  * @param {{ workspace: string }} plan
  * @param {string} host
  * @returns {NodeJS.ProcessEnv}
  */
-function wslEnv(env, plan, host) {
+export function wslEnv(env, plan, host) {
   return {
     ...env,
     KIBI_MCP_HOST: host,
     KIBI_MCP_ATTACH_ROOT: plan.workspace,
     KIBI_WORKSPACE: plan.workspace,
+    ...SESSION_START_OFFER_ENV,
     // Let the host/attach vars cross into WSL; /p translates the Windows
     // paths to WSL paths inside the distribution.
     WSLENV: mergeWslEnv(env.WSLENV, [
       "KIBI_MCP_HOST",
       "KIBI_MCP_ATTACH_ROOT/p",
       "KIBI_WORKSPACE/p",
+      ...Object.keys(SESSION_START_OFFER_ENV),
     ]),
   };
 }
@@ -681,7 +687,12 @@ export function spawnKibiMcp(
   return spawnImpl(process.execPath, [binPath], {
     cwd: plan.workspace,
     stdio,
-    env: { ...env, KIBI_MCP_ATTACH_ROOT: plan.workspace, KIBI_MCP_HOST: host },
+    env: {
+      ...env,
+      ...SESSION_START_OFFER_ENV,
+      KIBI_MCP_ATTACH_ROOT: plan.workspace,
+      KIBI_MCP_HOST: host,
+    },
   });
 }
 

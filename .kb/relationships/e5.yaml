@@ -601,6 +601,69 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-29986199999e
+  - type: implements
+    from: SYM-cap-plugin-hasdeclaredprojectdependency-2d6978f8
+    to: REQ-capability-plugin-observable-behavior-v2
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02b31cc205ae
+  - type: implements
+    from: SYM-validate-onboarding-harvester-validate-harvest-onboarding-result
+    to: REQ-onboarding-harvester-validation-and-builtin
+    created_at: 2026-12-22T11:04:24.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-011e0d32ce1d
+  - type: covered_by
+    from: SYM-validate-onboarding-harvester-validate-harvest-onboarding-result
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:24.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb53fdb665bf
+  - type: implements
+    from: SYM-dsh-kibi-session
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T02:14:08.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c0098885e7a6
+  - type: covered_by
+    from: SYM-dsh-kibi-session
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:14:08.069Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-683174575291
+  - type: covered_by
+    from: SYM-generated-sources-has-generated-header
+    to: TEST-kibi-tree-sitter-language-packs
+    created_at: 2026-12-25T09:50:56.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70a0229a944f
+  - type: implements
+    from: SYM-declarations-lua-omission
+    to: REQ-declaration-symbol-names
+    created_at: 2026-12-25T13:16:49.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a16e53f9712d
+  - type: covered_by
+    from: SYM-declarations-lua-omission
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T13:16:49.370Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-abd3735fcf7b
+  - type: implements
+    from: SYM-generated-sources-has-generated-header
+    to: REQ-kibi-generated-source-files
+    created_at: 2026-12-25T21:23:19.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcd2e4e5aa2e
   - type: constrains
     from: REQ-write-input-other-spellings
     to: FACT-SUBJECT-kibi-operation-result
@@ -657,66 +720,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03a8f24fb553
-  - type: implements
-    from: SYM-cap-plugin-hasdeclaredprojectdependency-2d6978f8
-    to: REQ-capability-plugin-observable-behavior-v2
-    created_at: 2026-12-22T10:50:02.223Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-02b31cc205ae
-  - type: implements
-    from: SYM-validate-onboarding-harvester-validate-harvest-onboarding-result
-    to: REQ-onboarding-harvester-validation-and-builtin
-    created_at: 2026-12-22T11:04:24.179Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-011e0d32ce1d
-  - type: covered_by
-    from: SYM-validate-onboarding-harvester-validate-harvest-onboarding-result
-    to: TEST-bootstrap-offline-plugins
-    created_at: 2026-12-22T11:04:24.184Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-eb53fdb665bf
-  - type: implements
-    from: SYM-generated-sources-has-generated-header
-    to: REQ-kibi-tree-sitter-language-packs
-    created_at: 2026-12-25T09:50:24.462Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-49a1ea702904
-  - type: covered_by
-    from: SYM-generated-sources-has-generated-header
-    to: TEST-kibi-tree-sitter-language-packs
-    created_at: 2026-12-25T09:50:56.971Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-70a0229a944f
-  - type: implements
-    from: SYM-declarations-lua-omission
-    to: REQ-declaration-symbol-names
-    created_at: 2026-12-25T13:16:49.345Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a16e53f9712d
-  - type: covered_by
-    from: SYM-declarations-lua-omission
-    to: TEST-source-analysis-v2-contract
-    created_at: 2026-12-25T13:16:49.370Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-abd3735fcf7b
-  - type: implements
-    from: SYM-dsh-kibi-session
-    to: REQ-dsh-hooks-advise-only
-    created_at: 2026-12-25T02:14:08.014Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c0098885e7a6
-  - type: covered_by
-    from: SYM-dsh-kibi-session
-    to: TEST-dsh-plugin
-    created_at: 2026-12-25T02:14:08.069Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-683174575291

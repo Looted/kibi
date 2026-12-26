@@ -615,6 +615,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2cc1f6ca2d0
+  - type: executable_for
+    from: SYM-test-kibi-plugin-offer-upgraded-project
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:11:42.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ccacb2a53d6
   - type: implements
     from: SYM-input-forms-with-readings
     to: REQ-write-input-other-spellings

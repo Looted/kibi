@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { isGeneratedSource } from "@getkibi/agent-core/generated-sources";
 import {
   type ProjectPluginEntry,
   validateProjectKibiConfig,
@@ -15,7 +16,7 @@ import {
   APPROVED_SOURCE_ANALYZERS,
   type ApprovedSourceAnalyzer,
 } from "./approved-source-analyzers.js";
-import { isGeneratedSource } from "./generated-sources.js";
+
 import { readProjectKibiConfig } from "./project-config.js";
 import { CapabilityRegistry } from "./registry.js";
 import { resolveProjectLocalPackage } from "./resolve-package.js";

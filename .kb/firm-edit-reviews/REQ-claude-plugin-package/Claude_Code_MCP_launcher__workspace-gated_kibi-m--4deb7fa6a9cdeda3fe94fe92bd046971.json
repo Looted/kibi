@@ -4,11 +4,11 @@
   "sourceFile": "packages/claude/lib/mcp-launcher.cjs",
   "symbol": "Claude Code MCP launcher (workspace-gated kibi-mcp proxy)",
   "verdict": "keeps",
-  "note": "Keeps Claude plugin package manifest, .mcp.json launcher, hooks, and bundled skills intact; only fixes EPIPE disconnect cleanup in proxyKibiMcp.",
+  "note": "Only adds one environment variable to the spawned server; publishing, bundled skills and how kibi-mcp is found and started are unchanged.",
   "statementHash": "sha256:825737134e4fab771c44aecbd9ad033f96e3e88143274e37f679a18b1d1e976a",
-  "codeHash": "sha256:00bb9d70550dc7adbd5a0de046b8740dc457ccf125b80fb9aa5fbeb0ad751f8a",
+  "codeHash": "sha256:523a5c3c6d8fc6fb229f8d982f144035a691293d524a4b8f48f14b11f0e4eca4",
   "startLine": 1,
-  "endLine": 716,
-  "stripFrom": 716,
-  "recordedAt": "2026-12-21T11:58:58.216Z"
+  "endLine": 718,
+  "stripFrom": 718,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
 }

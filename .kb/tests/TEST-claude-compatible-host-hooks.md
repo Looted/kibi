@@ -17,17 +17,17 @@ id: TEST-claude-compatible-host-hooks
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3ec166bbf7479457e48267df
+    receipt_id: PR-a085177c77785efc3d3e2765
     test_id: TEST-claude-compatible-host-hooks
     scope: end_to_end
     outcome: passed
-    code_snapshot: 6a00fa053824dbb72299eb18c4c6cc91c56bb33d018a8392b797f24ca86d16c2
+    code_snapshot: 6eab86fcd24320ce7de4d7a6584dab996ebaa66f30fe1a195f305d53faeff37e
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T05:35:49.594Z'
-    finished_at: '2026-12-25T05:35:49.947Z'
-    artifact_digest: 6327c1094ba455a0f33b25179edbea641f54f8b2199fc5adcc634ab220a875ea
+    started_at: '2026-12-26T01:16:02.345Z'
+    finished_at: '2026-12-26T02:07:34.273Z'
+    artifact_digest: 13959864c888d4bf1fb15e51fcda17e1ecbf8e94b7258d234483aa778c6abfb8
     contract_hash: 328baf5b9dd2a3e852fcdace898850861625a145922e72b0159a8b8d8679fd0e
-    binding_hash: 127e532f7ca945b60de2cf2d8b705787940e27587bfa45eb6ab3018b216d10cb
+    binding_hash: cb6d519eca46ae6e1afa2663b475d6a29edf39ba69e4aed08474b8ce3548e892
     fingerprint: 050c3e07bdaf6ab838c9d037a53a9e29ea7c99e8311975680bad6119d0d99caf
     fingerprint_components:
       contract: 328baf5b9dd2a3e852fcdace898850861625a145922e72b0159a8b8d8679fd0e

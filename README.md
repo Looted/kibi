@@ -541,7 +541,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `kibi-vscode` | VS Code knowledge explorer and traceability view |
 | `@getkibi/plugin-sdk` | Protocol types and validators for [capability plugins](https://getkibi.dev/reference/plugins.html) |
 | `@getkibi/plugin-builtin` | Default semantic, ontology, and TypeScript symbol capabilities |
-| `@getkibi/plugin-jev` | Optional TypeSafe Jev semantic classifier |
+| `@getkibi/plugin-jev` | Optional TypeSafe Jev semantic classifier (needs `TYPESAFE_API_KEY`; an alternative to `@getkibi/plugin-local-semantic`) |
 | `@getkibi/plugin-treesitter` | Optional offline multi-language symbol extraction (tree-sitter queries; each grammar is a `@getkibi/lang-*` pack) |
 | `@getkibi/lang-*` | Data-only grammar packs for `@getkibi/plugin-treesitter`: `python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `gdscript`, `kotlin`, `swift`, `dart`, `lua`, `scala`, `elixir`, `powershell`, `zig`, `hcl`, `prolog` |
 | `@getkibi/plugin-ui` | Experimental check policy keeping UI components on their agreed design patterns |
@@ -549,6 +549,8 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/plugin-local-semantic` | Optional offline zero-API-key neural classifier, subject/property alignment, and 78-schema ontology pack (`KLSM v3`) for requirement modeling and `kb_plan_bootstrap` |
 | `@getkibi/plugin-onboarding` | Optional offline zero-API-key neural onboarding harvester (`KLOM v1`) for `kb_plan_bootstrap` (non-modal Markdown spans, undocumented code invariants without source literals, and cross-modal symbol/test traceability) |
 | `@getkibi/swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
+
+When an optional plugin fits your repository, Kibi says so: bootstrap offers it, and a project set up before an upgrade hears it from `kibi status`, `kibi doctor` and, once per Kibi release, its agent's session start. The agent asks you once and records your answer in `package.json`.
 
 ## Documentation
 

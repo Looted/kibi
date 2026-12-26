@@ -17,6 +17,12 @@
 */
 
 import path from "node:path";
+import {
+  PLUGIN_LANGUAGE_PACKS,
+  PLUGIN_REFERENCE_LANGUAGES,
+} from "@getkibi/agent-core/source-languages";
+
+export { PLUGIN_LANGUAGE_PACKS, PLUGIN_REFERENCE_LANGUAGES };
 
 /**
  * The languages Kibi reads code models in, decided by a file's extension in
@@ -73,62 +79,17 @@ export function stripPrologExtension(file: string): string {
 }
 
 /** How a reason names a language. */
-/**
- * Languages whose references a qualified plugin reads (kibi-plugin-treesitter
- * through kibi.reference-extractor.v1). Kibi itself runs nothing for them.
- */
-export const PLUGIN_REFERENCE_LANGUAGES = [
-  { name: "Go", pattern: /\.go$/i },
-  { name: "Java", pattern: /\.java$/i },
-  { name: "C#", pattern: /\.cs$/i },
-  { name: "Rust", pattern: /\.rs$/i },
-  { name: "PHP", pattern: /\.php$/i },
-  { name: "C", pattern: /\.[ch]$/i },
-  { name: "Bash", pattern: /\.(?:bash|sh)$/i },
-  { name: "Terraform/HCL", pattern: /\.(?:tf|hcl)$/i },
-] as const;
-
 /** How a reason lists the languages the plugin reads references in. */
 export const PLUGIN_REFERENCE_LANGUAGE_NAMES = (() => {
   const names = PLUGIN_REFERENCE_LANGUAGES.map((language) => language.name);
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 })();
 
-/**
- * The data-only kibi-lang-* packs kibi-plugin-treesitter reads these
- * languages with, by the file extensions its catalog maps to them. Every
- * grammar ships in a pack; `.pl` counts as SWI-Prolog here.
- */
-export const PLUGIN_LANGUAGE_PACKS = [
-  { pack: "@getkibi/lang-go", name: "Go", pattern: /\.go$/i },
-  { pack: "@getkibi/lang-rust", name: "Rust", pattern: /\.rs$/i },
-  { pack: "@getkibi/lang-java", name: "Java", pattern: /\.java$/i },
-  { pack: "@getkibi/lang-csharp", name: "C#", pattern: /\.cs$/i },
-  { pack: "@getkibi/lang-php", name: "PHP", pattern: /\.php$/i },
-  { pack: "@getkibi/lang-c", name: "C", pattern: /\.c$/i },
-  { pack: "@getkibi/lang-cpp", name: "C++", pattern: /\.(?:cc|cpp|cxx|hh|hpp|hxx)$/i },
-  { pack: "@getkibi/lang-bash", name: "Bash", pattern: /\.(?:bash|sh)$/i },
-  { pack: "@getkibi/lang-ruby", name: "Ruby", pattern: /\.rb$/i },
-  { pack: "@getkibi/lang-gdscript", name: "GDScript", pattern: /\.gd$/i },
-  { pack: "@getkibi/lang-kotlin", name: "Kotlin", pattern: /\.kts?$/i },
-  { pack: "@getkibi/lang-swift", name: "Swift", pattern: /\.swift$/i },
-  { pack: "@getkibi/lang-dart", name: "Dart", pattern: /\.dart$/i },
-  { pack: "@getkibi/lang-lua", name: "Lua", pattern: /\.lua$/i },
-  { pack: "@getkibi/lang-scala", name: "Scala", pattern: /\.(?:scala|sc)$/i },
-  { pack: "@getkibi/lang-elixir", name: "Elixir", pattern: /\.exs?$/i },
-  {
-    pack: "@getkibi/lang-powershell",
-    name: "PowerShell",
-    pattern: /\.(?:ps1|psm1)$/i,
-  },
-  { pack: "@getkibi/lang-zig", name: "Zig", pattern: /\.zig$/i },
-  { pack: "@getkibi/lang-hcl", name: "Terraform/HCL", pattern: /\.(?:tf|hcl)$/i },
-  { pack: "@getkibi/lang-python", name: "Python", pattern: /\.pyi?$/i },
-  { pack: "@getkibi/lang-prolog", name: "SWI-Prolog", pattern: /\.(?:pl|plt)$/i },
-] as const;
-
 export function pluginReferenceLanguage(file: string): string | null {
-  return PLUGIN_REFERENCE_LANGUAGES.find((language) => language.pattern.test(file))?.name ?? null;
+  return (
+    PLUGIN_REFERENCE_LANGUAGES.find((language) => language.pattern.test(file))
+      ?.name ?? null
+  );
 }
 
 export const CODE_LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
@@ -140,7 +101,9 @@ export const CODE_LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
 /** How a reason names the language of `file`. */
 export function languageName(file: string): string {
   const language = codeLanguage(file);
-  return language === null ? "an unsupported language" : CODE_LANGUAGE_NAMES[language];
+  return language === null
+    ? "an unsupported language"
+    : CODE_LANGUAGE_NAMES[language];
 }
 
 /**
@@ -153,9 +116,13 @@ export function unsupportedLanguageReason(
   files: readonly string[],
 ): string {
   const names = supported.map((language) =>
-    language === "js" ? "TypeScript, JavaScript" : CODE_LANGUAGE_NAMES[language],
+    language === "js"
+      ? "TypeScript, JavaScript"
+      : CODE_LANGUAGE_NAMES[language],
   );
   const listed =
-    names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "no");
+    names.length > 1
+      ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+      : (names[0] ?? "no");
   return `${reader} reads ${listed} files, not ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}`;
 }

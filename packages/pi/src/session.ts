@@ -70,6 +70,7 @@ import {
   classifyPath,
   isSourceImpactRelevantPath,
 } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import { hookReadRows } from "@getkibi/agent-core/read-context";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import {
@@ -208,6 +209,7 @@ export class KibiSession {
               readKibiLevel(this.workspaceRoot).level,
             ),
             checkoutSessionNote(this.workspaceRoot),
+            pluginOfferSessionNote(this.workspaceRoot),
           ]
             .filter((line): line is string => line !== null)
             .join("\n"),

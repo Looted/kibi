@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 
 import { MISSING_HOOKS_NOTE } from "@getkibi/agent-core/checkout-hooks";
+import { PLUGIN_OFFER_HEADER } from "@getkibi/agent-core/plugin-offers";
 
 import entry from "../src/index.js";
 import { MAX_PENDING_CALLS, safeSessionId } from "../src/plugin.js";
@@ -22,6 +24,16 @@ const editRounding = (root: string) => ({
   path: path.join(root, "src/checkout.ts"),
   edits: [{ oldText: "return 1;", newText: "return 2;" }],
 });
+
+const UI_OFFER = "- @getkibi/plugin-ui (1 UI component file(s) found)";
+
+/** A Git checkout with a tracked component, which the UI plugin fits. */
+const withComponent = (root: string) => {
+  write(root, "src/Button.tsx", "export const Button = () => null;\n");
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  execFileSync("git", ["add", "."], { cwd: root });
+  return root;
+};
 
 const applyRounding = (root: string) => () =>
   write(root, "src/checkout.ts", SOURCE.replace("return 1;", "return 2;"));
@@ -86,6 +98,43 @@ describe("what a tool result carries", () => {
     expect(first).not.toContain("null");
     expect(read(shop)).toBe("");
     expect(read(tools)).toContain(`Kibi project ${tools}:`);
+  });
+
+  test("the first brief offers a fitting plugin once per Kibi release", () => {
+    const shop = withComponent(project());
+    const host = gateway();
+    const read = (sessionKey: string) =>
+      host.call(
+        "read",
+        { path: path.join(shop, "src/other.ts") },
+        { context: { sessionKey } },
+      ).notes;
+
+    const first = read("agent:main:one");
+    expect(first).toContain("Kibi tools are the kibi__kb_* tools");
+    // The offer is a paragraph of its own in the brief.
+    expect(first).toContain(`\n${PLUGIN_OFFER_HEADER}`);
+    expect(first).toContain(UI_OFFER);
+    const second = read("agent:main:two");
+    // Nothing is left where the offer would be.
+    expect(second.endsWith("\n")).toBe(false);
+    expect(second).toContain(`Kibi project ${shop}:`);
+    expect(second).not.toContain(UI_OFFER);
+  });
+
+  test("a brief the schema gate refuses carries no offer and uses none up", () => {
+    const shop = withComponent(
+      project(tempDir(), "shop", '{"schemaVersion":999}\n'),
+    );
+    const notes = gateway().call("read", {
+      path: path.join(shop, "src/other.ts"),
+    }).notes;
+
+    expect(notes).toContain("999");
+    expect(notes).not.toContain(UI_OFFER);
+    expect(fs.existsSync(path.join(shop, ".git/kibi/plugin-offer"))).toBe(
+      false,
+    );
   });
 
   test("the brief names missing Git hooks, and returns after the session ends", () => {

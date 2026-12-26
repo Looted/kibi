@@ -61,6 +61,7 @@ import {
   classifyPath,
   extractEditedPaths,
 } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   globFilter,
   hookReadRows,
@@ -635,7 +636,11 @@ export async function runHook(
         startDecisionSession(session, "startup");
         return contextResult(
           input.event,
-          [SESSION_START_CONTEXT, checkoutSessionNote(workspace.root)]
+          [
+            SESSION_START_CONTEXT,
+            checkoutSessionNote(workspace.root),
+            pluginOfferSessionNote(workspace.root),
+          ]
             .filter((line): line is string => line !== null)
             .join("\n"),
         );

@@ -17,6 +17,7 @@
 */
 
 import * as path from "node:path";
+import { stagedGeneratedPaths } from "@getkibi/agent-core/generated-sources";
 import {
   type KibiLevel,
   kibiLevelInSettings,
@@ -39,7 +40,6 @@ import {
   renderCommitWarnings,
   stagedWeakeningWarnings,
 } from "../operations/proof/replay-base-commit.js";
-import { stagedGeneratedPaths } from "../plugins/generated-sources.js";
 import {
   createMaintenanceSourceAnalysisService,
   fingerprintMaintenanceSourceSet,

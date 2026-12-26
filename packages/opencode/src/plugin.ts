@@ -1,5 +1,10 @@
 import * as path from "node:path";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
+import {
+  PLUGIN_OFFER_HOOK_ENV,
+  currentPluginOfferNote,
+  pluginOfferSessionNote,
+} from "@getkibi/agent-core/plugin-offers";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import {
@@ -141,6 +146,56 @@ function checkoutHooksNote(worktreeRoot: string): string | null {
   const note = checkoutSessionNote(worktreeRoot);
   checkoutHooksCache.set(worktreeRoot, { note, at: now });
   return note;
+}
+
+/**
+ * The system prompt is rebuilt for every request, so the offer this process
+ * showed stays in it, read again only when package.json changes: an answer
+ * recorded there removes it.
+ */
+const pluginOfferCache = new Map<
+  string,
+  { note: string | null; manifest: number }
+>();
+
+function sessionPluginOfferNote(worktreeRoot: string): string | null {
+  const manifest =
+    fs.statSync(path.join(worktreeRoot, "package.json"), {
+      throwIfNoEntry: false,
+    })?.mtimeMs ?? 0;
+  const cached = pluginOfferCache.get(worktreeRoot);
+  if (cached && cached.manifest === manifest) return cached.note;
+  const note =
+    cached === undefined
+      ? pluginOfferSessionNote(worktreeRoot)
+      : cached.note === null
+        ? null
+        : currentPluginOfferNote(worktreeRoot);
+  pluginOfferCache.set(worktreeRoot, { note, manifest });
+  return note;
+}
+
+/**
+ * Tells each local Kibi MCP server OpenCode starts that this plugin shows the
+ * plugin offer, so the server neither carries it nor records it as shown.
+ */
+function leaveOfferToSystemPrompt(config: OpenCodeConfigHookInput): void {
+  const servers = (config.mcp ?? {}) as Record<
+    string,
+    { command?: unknown; environment?: Record<string, string> } | null
+  >;
+  for (const server of Object.values(servers)) {
+    const command = server?.command;
+    if (
+      server &&
+      Array.isArray(command) &&
+      command.some((part) => /kibi-mcp|@getkibi\/mcp/.test(String(part)))
+    )
+      server.environment = {
+        ...server.environment,
+        [PLUGIN_OFFER_HOOK_ENV]: "1",
+      };
+  }
 }
 
 export interface PluginInput {
@@ -334,6 +389,11 @@ const kibiOpencodePlugin: Plugin = async (
   } = startup;
 
   const hooks: Hooks = {};
+  // The system prompt transform is where this plugin shows the plugin offer.
+  const offerInSystemPrompt =
+    cfg.prompt.enabled &&
+    (cfg.prompt.hookMode === "system-transform" ||
+      cfg.prompt.hookMode === "auto");
   const kibiBootstrapCommandCapability = getKibiBootstrapCommandCapability();
 
   // The config hook adds Kibi's bundled skills as native OpenCode skills
@@ -342,6 +402,7 @@ const kibiOpencodePlugin: Plugin = async (
     registerKibiSkills(configInput);
     // Adds nothing where the host takes no plugin commands.
     registerKibiBootstrapCommand(configInput, kibiBootstrapCommandCapability);
+    if (offerInSystemPrompt) leaveOfferToSystemPrompt(configInput);
   };
 
   // Plugin instance state (not module globals)
@@ -1058,6 +1119,10 @@ const kibiOpencodePlugin: Plugin = async (
         }
         const hooksNote = checkoutHooksNote(promptWorkContext.worktreeRoot);
         if (hooksNote !== null) output.system.push(hooksNote);
+        const offerNote = sessionPluginOfferNote(
+          promptWorkContext.worktreeRoot,
+        );
+        if (offerNote !== null) output.system.push(offerNote);
       };
     }
 

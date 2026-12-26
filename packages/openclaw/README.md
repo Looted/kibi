@@ -13,7 +13,8 @@ project are left alone.
 
 - Sends a `kibi__kb_*` call that has no `workspaceRoot` to the project the
   session last worked in.
-- Adds to tool results: the session brief (once per project per session), the
+- Adds to tool results: the session brief (once per project per session, and,
+  once per Kibi release, with the optional plugins that fit the project), the
   requirements linked to an edited file, and warnings about a direct `.kb/`
   write, a change to code that implements a firm requirement, and a change of
   the Kibi level or a lowered evidence floor.
