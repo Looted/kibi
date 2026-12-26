@@ -1,9 +1,10 @@
-// executable_for TEST-source-analysis-v2-contract
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
+// executable_for TEST-source-analysis-v2-contract
+import { firmEditReviewed } from "../../../agent-core/src/firm-edit-review";
 import { APPROVED_SOURCE_ANALYZERS } from "../../src/plugins/approved-source-analyzers.js";
 import { execSync, spawnSync } from "../helpers/isolated-env.js";
 
@@ -287,6 +288,17 @@ describe("kibi check --staged on declarations made of several clauses", () => {
     expect(recorded.status).toBe(0);
     git("add .kb");
     expect(review()).toEqual([]);
+    // The hooks read the receipt the CLI wrote as the CLI does.
+    const hooks = () =>
+      firmEditReviewed(root, FILE, () => 0)("REQ-count", { title: "count/1" });
+    expect(hooks()).toBe(true);
+    write(
+      FILE,
+      interleaved("count(1).", "other(a).", "other(c).", "count(8)."),
+    );
+    expect(hooks()).toBe(true);
+    write(FILE, source("a", "7"));
+    expect(hooks()).toBe(false);
     // Another predicate's clause, inside the lines count/1 is spread over.
     write(FILE, source("b", "8"));
     expect(review()).toEqual([]);
@@ -303,5 +315,6 @@ describe("kibi check --staged on declarations made of several clauses", () => {
     // Its own clause makes the review stale.
     write(FILE, source("b", "7"));
     expect(review()).toEqual(["count/1 in"]);
+    expect(hooks()).toBe(false);
   }, 180000);
 });

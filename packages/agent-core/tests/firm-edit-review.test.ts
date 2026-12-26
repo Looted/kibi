@@ -129,13 +129,129 @@ describe("lines that are another declaration's code", () => {
   test("are left out of the hash and of its line count", () => {
     const content = "count(1).\nother(a).\ncount(9).";
     const code = firmEditCode(content, 1, 3, { except: new Set([2]) });
-    expect(code).toStrictEqual(
-      firmEditCode("count(1).\ncount(9).", 1, 2) as never,
-    );
+    expect({ ...code, blocks: undefined }).toStrictEqual({
+      ...(firmEditCode("count(1).\ncount(9).", 1, 2) as object),
+      blocks: undefined,
+    } as never);
     expect(code?.lines).toBe(2);
     expect(firmEditCode(content, 1, 3, { except: new Set() })).toStrictEqual(
       firmEditCode(content, 1, 3) as never,
     );
+  });
+});
+
+describe("a receipt for a declaration with others' lines inside its span", () => {
+  const source = "count(1).\nother(a).\ncount(9).";
+  const code = firmEditCode(source, 1, 3, { except: new Set([2]) });
+  const recorded = receipt({
+    codeHash: code?.hash as string,
+    codeLines: 2,
+    startLine: 1,
+    endLine: 3,
+    codeBlocks: code?.blocks,
+  });
+  const found = (content: string) =>
+    firmEditReceiptMismatch(recorded, { statement: STATEMENT, content });
+
+  test("records each run of its own lines", () => {
+    expect(code?.blocks).toStrictEqual([
+      { lines: 1, hash: sha("count(1).") },
+      { lines: 1, hash: sha("count(9).") },
+    ]);
+    expect(
+      firmEditCode("a.\nb.\nx.\nc.\ny.", 1, 5, { except: new Set([3, 5]) })
+        ?.blocks,
+    ).toStrictEqual([
+      { lines: 2, hash: sha("a.\nb.") },
+      { lines: 1, hash: sha("c.") },
+    ]);
+    expect(
+      firmEditCode("x.\na.", 1, 2, { except: new Set([1]) })?.blocks,
+    ).toStrictEqual([{ lines: 1, hash: sha("a.") }]);
+  });
+
+  test("records no runs when no line of the span was left out", () => {
+    for (const except of [undefined, new Set<number>(), new Set([4])])
+      expect(
+        firmEditCode(`${source}\nx.`, 1, 3, { except }),
+      ).not.toHaveProperty("blocks");
+    expect(serializeFirmEditReceipt(receipt())).not.toContain("codeBlocks");
+  });
+
+  test("is found however far apart its lines now stand", () => {
+    expect(found(source)).toBeUndefined();
+    expect(found("count(1).\nother(b).\ncount(9).")).toBeUndefined();
+    expect(
+      found("% n\r\ncount(1).  \r\nother(a).\r\nother(b).\r\ncount(9)."),
+    ).toBeUndefined();
+    expect(found("count(1).\ncount(9).")).toBeUndefined();
+  });
+
+  test("is stale once a line of its own changes, or their order", () => {
+    for (const content of [
+      "count(2).\nother(a).\ncount(9).",
+      "count(1).\nother(a).\ncount(8).",
+      "count(9).\nother(a).\ncount(1).",
+      "count(1).",
+    ])
+      expect(found(content)).toBe("code-changed");
+  });
+
+  test("is not the review of the whole span an earlier release recorded", () => {
+    expect(
+      firmEditReceiptMismatch(
+        receipt({ codeHash: firmEditCodeHash(source, 1, 3) as string }),
+        { statement: STATEMENT, codeHash: code?.hash },
+      ),
+    ).toBe("code-changed");
+  });
+
+  test("does not use one place for two runs", () => {
+    const twice = firmEditCode("a.\nx.\na.", 1, 3, { except: new Set([2]) });
+    const two = receipt({ codeBlocks: twice?.blocks });
+    const at = (content: string) =>
+      firmEditReceiptMismatch(two, { statement: STATEMENT, content });
+    expect(at("a.\ny.\na.")).toBeUndefined();
+    expect(at("a.\ny.")).toBe("code-changed");
+  });
+
+  test("reads lines of JavaScript without their plain comments", () => {
+    const script = "const a = 1;\nconst other = 2;\nconst b = 3;";
+    const blocks = firmEditCode(script, 1, 3, {
+      path: "a.ts",
+      except: new Set([2]),
+    })?.blocks;
+    expect(
+      firmEditReceiptMismatch(
+        receipt({ sourceFile: "a.ts", codeBlocks: blocks }),
+        {
+          statement: STATEMENT,
+          content: "const a = 1;\n// why\nconst c = 2;\nconst b = 3; // end",
+        },
+      ),
+    ).toBeUndefined();
+  });
+
+  test("keeps the runs in the file, and refuses ones that are not runs", () => {
+    const written = serializeFirmEditReceipt(recorded);
+    expect(parseFirmEditReceipt(written)?.codeBlocks).toStrictEqual(
+      code?.blocks as never,
+    );
+    const hash = sha("a.");
+    for (const codeBlocks of [
+      [],
+      "a.",
+      {},
+      [null],
+      [{ lines: 0, hash }],
+      [{ lines: 1.5, hash }],
+      [{ lines: 1 }],
+      [{ lines: 1, hash: "" }],
+      [{ lines: 1, hash }, { hash }],
+    ])
+      expect(
+        parseFirmEditReceipt(JSON.stringify({ ...recorded, codeBlocks })),
+      ).toBeUndefined();
   });
 });
 

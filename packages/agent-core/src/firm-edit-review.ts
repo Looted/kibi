@@ -45,8 +45,17 @@ export type FirmEditReceipt = {
    * Absent means 0.
    */
   stripFrom?: number;
+  /**
+   * The hashed lines block by block, in order, when lines of another
+   * declaration inside the span were left out (see `FirmEditCodeOptions`):
+   * the hooks look for each block, however far apart the file now holds them.
+   */
+  codeBlocks?: FirmEditCodeBlock[];
   recordedAt: string;
 };
+
+/** A run of hashed lines with no other declaration's line between them. */
+export type FirmEditCodeBlock = { lines: number; hash: string };
 
 const REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
 
@@ -106,6 +115,8 @@ export type FirmEditCode = {
   lines: number;
   /** Lines of the span before the plain-comment rule began. */
   stripFrom: number;
+  /** Present when lines of the span were left out as another's. */
+  blocks?: FirmEditCodeBlock[];
 };
 
 /**
@@ -119,7 +130,7 @@ function firmEditCodeSpanLines(
   startLine: number,
   endLine: number,
   options: FirmEditCodeOptions,
-): { lines: string[]; stripFrom: number } | undefined {
+): { blocks: string[][]; stripFrom: number } | undefined {
   const lines = content.split(/\r?\n/);
   if (
     !Number.isInteger(startLine) ||
@@ -134,16 +145,25 @@ function firmEditCodeSpanLines(
     options.path === undefined ? undefined : plainCommentLanguage(options.path);
   const model =
     language === undefined ? undefined : codeLines(content, language);
-  const out: string[] = [];
+  // A left-out line ends a block; a comment taken out does not.
+  const blocks: string[][] = [[]];
+  let left = false;
   for (let line = startLine; line <= endLine; line++) {
-    if (options.except?.has(line)) continue;
+    if (options.except?.has(line)) {
+      left = true;
+      if ((blocks.at(-1) as string[]).length > 0) blocks.push([]);
+      continue;
+    }
     const text =
       model !== undefined && line >= stripFrom
         ? model.stripped[line - 1]
         : lines[line - 1];
-    if (text !== null) out.push((text as string).trimEnd());
+    if (text !== null)
+      (blocks.at(-1) as string[]).push((text as string).trimEnd());
   }
-  return { lines: out, stripFrom };
+  const held = blocks.filter((block) => block.length > 0);
+  // With nothing left out, the span is one block.
+  return { blocks: left ? held : [held.flat()], stripFrom };
 }
 
 /**
@@ -160,10 +180,23 @@ export function firmEditCode(
 ): FirmEditCode | undefined {
   const span = firmEditCodeSpanLines(content, startLine, endLine, options);
   if (span === undefined) return undefined;
+  const lines = span.blocks.flat();
+  const except = options.except;
+  const leftOut =
+    except !== undefined &&
+    [...except].some((line) => line >= startLine && line <= endLine);
   return {
-    hash: sha256(span.lines.join("\n")),
-    lines: span.lines.length,
+    hash: sha256(lines.join("\n")),
+    lines: lines.length,
     stripFrom: span.stripFrom - startLine,
+    ...(leftOut
+      ? {
+          blocks: span.blocks.map((block) => ({
+            lines: block.length,
+            hash: sha256(block.join("\n")),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -349,6 +382,17 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
+function isCodeBlocks(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (block) =>
+        Number.isInteger(block?.lines) && block.lines > 0 && isText(block.hash),
+    )
+  );
+}
+
 /**
  * A receipt read from its file's text; undefined when there is no text or it
  * is not one.
@@ -389,6 +433,7 @@ export function parseFirmEditReceipt(
         Number.isInteger(receipt.stripFrom) &&
         (receipt.stripFrom as number) >= 0
       )) ||
+    (receipt.codeBlocks !== undefined && !isCodeBlocks(receipt.codeBlocks)) ||
     typeof receipt.recordedAt !== "string"
   )
     return undefined;
@@ -413,16 +458,41 @@ export function serializeFirmEditReceipt(receipt: FirmEditReceipt): string {
     // JSON.stringify leaves out a count that is undefined.
     codeLines: receipt.codeLines as number,
     stripFrom: receipt.stripFrom as number,
+    codeBlocks: receipt.codeBlocks as FirmEditCodeBlock[],
     recordedAt: receipt.recordedAt,
   };
   return `${JSON.stringify(ordered, null, 2)}\n`;
 }
 
 /**
+ * Whether the file holds every block, in order and apart. Each block is looked
+ * for from the end of the one before, and its first place is taken, so the
+ * file is read through once when nothing changed.
+ */
+function codeBlocksFound(
+  blocks: readonly FirmEditCodeBlock[],
+  lines: readonly string[],
+): boolean {
+  let start = 0;
+  return blocks.every((block) => {
+    for (; start + block.lines <= lines.length; start += 1)
+      if (
+        sha256(lines.slice(start, start + block.lines).join("\n")) ===
+        block.hash
+      ) {
+        start += block.lines;
+        return true;
+      }
+    return false;
+  });
+}
+
+/**
  * Whether `content` still holds the code a receipt hashed on some run of
  * lines as long as the receipt's span, so lines added or removed above the
- * symbol do not make an unchanged symbol read as changed. A receipt for a
- * removed symbol matches no text.
+ * symbol do not make an unchanged symbol read as changed. A receipt with
+ * blocks is found block by block, so another declaration's lines between them
+ * may change. A receipt for a removed symbol matches no text.
  */
 function receiptCodeFound(receipt: FirmEditReceipt, content: string): boolean {
   const lines = content.split(/\r?\n/);
@@ -430,6 +500,13 @@ function receiptCodeFound(receipt: FirmEditReceipt, content: string): boolean {
   const language = plainCommentLanguage(receipt.sourceFile);
   const model =
     language === undefined ? undefined : codeLines(content, language);
+  if (receipt.codeBlocks !== undefined) {
+    const read = model?.stripped.filter((line) => line !== null) ?? lines;
+    return codeBlocksFound(
+      receipt.codeBlocks,
+      read.map((line) => (line as string).trimEnd()),
+    );
+  }
   if (model === undefined) {
     for (let start = 1; start + length <= lines.length; start += 1)
       if (firmEditCodeHash(content, start, start + length) === receipt.codeHash)

@@ -340,6 +340,7 @@ type ReviewedCode = {
   /** How the hash was taken (see `firmEditCode`); absent for a removal. */
   codeLines?: number;
   stripFrom?: number;
+  codeBlocks?: NonNullable<FirmEditCode["blocks"]>;
 };
 
 /**
@@ -360,6 +361,7 @@ function reviewedSpan(
       ? {}
       : { codeLines: code.lines }),
     ...(code.stripFrom === 0 ? {} : { stripFrom: code.stripFrom }),
+    ...(code.blocks === undefined ? {} : { codeBlocks: code.blocks }),
   };
 }
 

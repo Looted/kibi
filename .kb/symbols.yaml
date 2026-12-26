@@ -73197,3 +73197,11 @@ symbols:
         target: TEST-staged-gate-inherited-symbol-gaps
       - type: implements
         target: REQ-staged-gate-changed-declaration-definition
+  - id: SYM-firm-edit-review-firm-edit-code-block
+    title: FirmEditCodeBlock
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T04:05:25.851Z
