@@ -353,3 +353,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a6bf941cb051
+  - type: executable_for
+    from: SYM-secret-echo-calls-writes
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T21:21:27.716Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-552ad1d66223

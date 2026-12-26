@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03a8f24fb553
+  - type: executable_for
+    from: SYM-secret-echo-calls-input
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T21:21:56.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89b6b4e0dd6e

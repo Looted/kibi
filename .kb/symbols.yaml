@@ -74128,3 +74128,124 @@ symbols:
         target: TEST-answers-never-repeat-sent-secrets
       - type: implements
         target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-secret-echo-calls-workspace
+    title: workspace
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:20:56.014Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-use-workspace
+    title: useWorkspace
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:20:59.897Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-answer
+    title: answer
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:03.686Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-code
+    title: code
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:07.658Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-review
+    title: review
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:11.753Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-upsert
+    title: upsert
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:15.489Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-record
+    title: record
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:19.261Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-write-type
+    title: Write
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:23.018Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-writes
+    title: WRITES
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:26.610Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-input
+    title: Input
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:54.925Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-calls-statement
+    title: STATEMENT
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T21:21:58.619Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets

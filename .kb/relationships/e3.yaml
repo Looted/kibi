@@ -797,3 +797,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8a58431ad9f7
+  - type: executable_for
+    from: SYM-secret-echo-calls-use-workspace
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T21:21:01.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60b49afa263e
+  - type: executable_for
+    from: SYM-secret-echo-calls-statement
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T21:21:59.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-491ac76f7246

@@ -846,3 +846,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b528c022bce0
+  - type: executable_for
+    from: SYM-secret-echo-calls-record
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T21:21:20.516Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0f97d0c2617
