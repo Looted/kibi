@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
   "symbol": "Kibi Usage",
   "verdict": "keeps",
-  "note": "The change adds a pointer to a self-check section; the body still asks the person only for decisions and still says a stated rule is approved by their own words.",
+  "note": "Only the way to call unlisted tools changed; asking and approval wording is unchanged.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:0b11a0c48d4b875b790e577ab23bbc4feab9f4d89131b6b24d440021f72ac039",
+  "codeHash": "sha256:aaade12ea1c87150fb230dd0edbe67407c4f929ea00b45dacb3ad12da2546538",
   "startLine": 1,
   "endLine": 144,
   "stripFrom": 144,
-  "recordedAt": "2026-12-17T15:45:48.486Z"
+  "recordedAt": "2026-12-22T13:19:48.768Z"
 }

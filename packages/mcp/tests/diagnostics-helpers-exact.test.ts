@@ -257,16 +257,16 @@ describe("redaction and retry keys", () => {
         nested: [{ apiKey: "x", keep: [1, { password: 2 }] }],
       }),
     ).toStrictEqual({
-      token: "[REDACTED]",
-      Secret: "[REDACTED]",
-      my_password: "[REDACTED]",
-      Authorization: "[REDACTED]",
-      api_key: "[REDACTED]",
-      "api-key": "[REDACTED]",
-      apikey: "[REDACTED]",
-      bearerValue: "[REDACTED]",
+      token: "<redacted>",
+      Secret: "<redacted>",
+      my_password: "<redacted>",
+      Authorization: "<redacted>",
+      api_key: "<redacted>",
+      "api-key": "<redacted>",
+      apikey: "<redacted>",
+      bearerValue: "<redacted>",
       safe: "s",
-      nested: [{ apiKey: "[REDACTED]", keep: [1, { password: "[REDACTED]" }] }],
+      nested: [{ apiKey: "<redacted>", keep: [1, { password: "<redacted>" }] }],
     });
     expect(redactDiagnosticArgs(null)).toBeNull();
     expect(redactDiagnosticArgs("token")).toBe("token");
@@ -276,7 +276,7 @@ describe("redaction and retry keys", () => {
     const expected = `retry_${createHash("sha256")
       .update("kb_query")
       .update("\0")
-      .update('{"a":[{"x":1,"y":2}],"b":1,"token":"[REDACTED]"}')
+      .update('{"a":[{"x":1,"y":2}],"b":1,"token":"<redacted>"}')
       .digest("hex")
       .slice(0, 16)}`;
     expect(
@@ -332,7 +332,7 @@ describe("tool call payloads", () => {
       business_args: { q: 1, apiKey: "k" },
       raw_args_redacted: {
         q: 1,
-        apiKey: "[REDACTED]",
+        apiKey: "<redacted>",
         _diagnostic_telemetry: { r: 1 },
       },
       retry_key: deriveDiagnosticRetryKey("kb_query", args),

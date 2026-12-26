@@ -1,3 +1,4 @@
+import { applyPlanInputRecovery } from "../../../operations/planning/apply-plan-input.js";
 import {
   type ApplyPlanInput,
   type ApplyPlanResult,
@@ -301,6 +302,7 @@ export const applyPlanSpec = {
   // acquire the branch engine up front so the source commit and compiled
   // retraction run under one capability-scoped operation context. Recovery
   // journals remain usable even when the engine is unavailable.
+  inputRecovery: applyPlanInputRecovery,
   requiresProlog: true,
   effects: ["kb-read", "kb-write", "workspace-read", "workspace-write"],
   kbEffect: "writes-requirement",

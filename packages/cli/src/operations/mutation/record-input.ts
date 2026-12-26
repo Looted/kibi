@@ -1,4 +1,12 @@
+import { isDeepStrictEqual } from "node:util";
+
+import {
+  differingForms,
+  readCodeFile,
+  readForms,
+} from "../../public/operations/input-forms.js";
 import type {
+  FormConflict,
   InputRecovery,
   NormalizedInput,
 } from "../../public/operations/input-recovery.js";
@@ -8,8 +16,8 @@ import type {
  * that said the right thing in another shape is recorded, not refused. Every
  * rewrite keeps what the stored requirement says: a value only the caller
  * knows (the person's words, the reason, who said it) is never made up, and
- * a field that disagrees with its canonical counterpart is left in place for
- * the schema to refuse.
+ * a field that disagrees with its canonical counterpart is refused, by the
+ * schema or as a conflict that names both.
  */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,30 +61,51 @@ export function codeEntryOfString(text: string): CodeEntry {
   return { file: entry.replace(LINE_SUFFIX, "") };
 }
 
-type Rewrites = string[];
+/** What a rewrite reports: each reading, and each field given two ways. */
+type Rewrites = Readonly<{ applied: string[]; conflicts: FormConflict[] }>;
 
+/**
+ * The file of a code entry, under its own name or as sourceFile (kb_upsert's
+ * name for it) or path. Copies of one path are read once; names that give
+ * different values are refused.
+ */
 function codeEntryOfObject(
   entry: Record<string, unknown>,
   index: number,
-  applied: Rewrites,
+  { applied, conflicts }: Rewrites,
 ): Record<string, unknown> {
   const { file, sourceFile, path, ...rest } = entry;
-  // The file named once, under another name: sourceFile (kb_upsert's name
-  // for it) or path. Named twice, or beside file, it is the caller's to settle.
-  const names = (
+  const given = (
     [
+      ["file", file],
       ["sourceFile", sourceFile],
       ["path", path],
     ] as const
   ).filter(([, value]) => value !== undefined);
-  const [named] = names;
-  if (file !== undefined || names.length !== 1 || !nonEmpty(named?.[1]))
-    return entry;
-  applied.push(`code[${index}]: ${named[0]} read as file`);
-  return { file: named[1], ...rest };
+  const [first, ...copies] = given;
+  if (first === undefined) return entry;
+  const [name, value] = first;
+  const at = (field: string) => `code[${index}].${field}`;
+  const where = (field: string) => ["code", String(index), field];
+  if (copies.some(([, copy]) => !isDeepStrictEqual(copy, value)))
+    conflicts.push(
+      differingForms(
+        where("file"),
+        given.map(([field, sent]) => [where(field), sent]),
+      ),
+    );
+  else {
+    // Nothing to read, or a value the schema refuses as it was written.
+    if (!nonEmpty(value)) return entry;
+    if (name !== "file") applied.push(`code[${index}]: ${name} read as file`);
+    for (const [copy] of copies)
+      applied.push(`${at(copy)} dropped: ${at(name)} says it`);
+  }
+  return { file: value, ...rest };
 }
 
-function normalizeCode(code: unknown, applied: Rewrites): unknown {
+function normalizeCode(code: unknown, rewrites: Rewrites): unknown {
+  const { applied } = rewrites;
   const wrapped = typeof code === "string" || isRecord(code);
   if (wrapped) applied.push("code: one entry read as a list of one");
   const list = wrapped ? [code] : code;
@@ -89,7 +118,7 @@ function normalizeCode(code: unknown, applied: Rewrites): unknown {
       );
       return parsed;
     }
-    return isRecord(entry) ? codeEntryOfObject(entry, index, applied) : entry;
+    return isRecord(entry) ? codeEntryOfObject(entry, index, rewrites) : entry;
   });
 }
 
@@ -99,7 +128,13 @@ function isHuman(saidBy: string): boolean {
 }
 
 /** The input being rewritten, and what was rewritten so far. */
-type Draft = { input: Record<string, unknown>; readonly applied: string[] };
+type Draft = {
+  input: Record<string, unknown>;
+  readonly applied: string[];
+  readonly conflicts: FormConflict[];
+  /** Values left out that no line of `applied` shows. */
+  readonly discarded: Record<string, unknown>;
+};
 
 /** The draft's input without `keys`, and with `changes`. */
 function revise(
@@ -115,26 +150,50 @@ function revise(
   };
 }
 
+/** Whether origin.kind says who `saidBy` does: human is either person. */
+function sameSpeaker(kind: unknown, saidBy: string): boolean {
+  return kind === "human" ? isHuman(saidBy) : saidBy === "agent";
+}
+
 /**
  * origin as another way to give quote (origin.ref) and saidBy (origin.kind:
  * human is a user or maintainer, which store the same requirement; agent is
- * the agent). It is dropped only when nothing in it is left over or in
- * conflict with the canonical fields.
+ * the agent). One that disagrees with its canonical field is a conflict; what
+ * is left of origin is dropped only when nothing in it is.
  */
 function normalizeOrigin(draft: Draft): void {
-  const { origin, saidBy, quote } = draft.input;
-  if (!isRecord(origin)) return;
-  const { kind, ref, ...rest } = origin;
+  const sent = draft.input.origin;
+  if (!isRecord(sent)) return;
+  const { quote, saidBy } = draft.input;
+  if (quote !== undefined && nonEmpty(sent.ref) && sent.ref !== quote)
+    readForms(draft, ["quote"], [{ path: ["origin", "ref"] }]);
+  if (
+    typeof saidBy === "string" &&
+    (sent.kind === "human" || sent.kind === "agent") &&
+    !sameSpeaker(sent.kind, saidBy)
+  )
+    readForms(
+      draft,
+      ["saidBy"],
+      [
+        {
+          path: ["origin", "kind"],
+          as: (kind) => (kind === "agent" ? "agent" : "user"),
+        },
+      ],
+    );
+  const { kind, ref, ...rest } = draft.input.origin as Record<string, unknown>;
   if (Object.keys(rest).length > 0) return;
   if (ref !== undefined && !nonEmpty(ref)) return;
-  if (ref !== undefined && quote !== undefined && quote !== ref) return;
-  let mapped: string | undefined;
-  if (kind !== undefined) {
-    if (kind !== "human" && kind !== "agent") return;
-    if (saidBy === undefined) mapped = kind === "human" ? "user" : "agent";
-    else if (typeof saidBy !== "string") return;
-    else if (kind === "human" ? !isHuman(saidBy) : saidBy !== "agent") return;
-  }
+  if (kind !== undefined && kind !== "human" && kind !== "agent") return;
+  if (kind !== undefined && saidBy !== undefined && typeof saidBy !== "string")
+    return;
+  const mapped =
+    kind === undefined || saidBy !== undefined
+      ? undefined
+      : kind === "human"
+        ? "user"
+        : "agent";
   revise(draft, ["origin"], {
     ...(mapped === undefined ? {} : { saidBy: mapped }),
     ...(ref !== undefined && quote === undefined ? { quote: ref } : {}),
@@ -159,65 +218,39 @@ function normalizeFirmness(draft: Draft): void {
   if (typeof saidBy !== "string") return;
   if (firmness !== (isHuman(saidBy) ? "firm" : "default")) return;
   revise(draft, ["firmness"]);
+  draft.discarded.firmness = firmness;
   draft.applied.push(
     `firmness ${firmness} dropped: saidBy ${saidBy} records it`,
   );
 }
 
-/** The call fields a caller may send inside `properties`, and where they belong. */
-const MISPLACED_FIELDS = [
-  ["why", "why"],
-  ["dropsReason", "dropsReason"],
-  ["drops_reason", "dropsReason"],
-] as const;
-
 /**
  * why and dropsReason are fields of the call, not of an entity: one sent
- * inside `properties` is the caller's own reason in the wrong place, so it is
- * read from the top level, where it belongs. One that disagrees with the
- * top-level field is left for the refusal that names the placement.
+ * inside `properties` is the caller's own reason in the wrong place. rationale
+ * is another name for why.
  */
-function normalizeMisplacedReason(draft: Draft): void {
+function readReasons(draft: Draft): void {
   const { properties } = draft.input;
-  if (!isRecord(properties)) return;
-  const remaining = { ...properties };
-  const moved: Record<string, unknown> = {};
-  for (const [key, field] of MISPLACED_FIELDS) {
-    if (!Object.hasOwn(remaining, key)) continue;
-    const sent = remaining[key];
-    const placed = Object.hasOwn(moved, field)
-      ? moved[field]
-      : draft.input[field];
-    if (placed !== undefined && placed !== sent) continue;
-    if (placed === undefined) moved[field] = sent;
-    delete remaining[key];
-    draft.applied.push(
-      placed === undefined
-        ? `properties.${key} read as ${field}`
-        : `properties.${key} dropped: ${field} says it`,
-    );
-  }
-  if (
-    Object.keys(moved).length === 0 &&
-    Object.keys(remaining).length === Object.keys(properties).length
-  )
-    return;
-  revise(draft, ["properties"], {
-    ...(Object.keys(remaining).length > 0 ? { properties: remaining } : {}),
-    ...moved,
-  });
-}
-
-/** rationale is another name for why; both, differing, are the caller's to settle. */
-function normalizeWhy(draft: Draft): void {
-  const { rationale, why } = draft.input;
-  if (nonEmpty(rationale) && why === undefined) {
-    revise(draft, ["rationale"], { why: rationale });
-    draft.applied.push("rationale read as why");
-  } else if (rationale !== undefined && rationale === why) {
-    revise(draft, ["rationale"]);
-    draft.applied.push("rationale dropped: why says it");
-  }
+  const held = isRecord(properties) && Object.keys(properties).length > 0;
+  readForms(
+    draft,
+    ["why"],
+    [["rationale"], ["properties", "why"], ["properties", "rationale"]].map(
+      (path) => ({ path }),
+    ),
+  );
+  readForms(
+    draft,
+    ["dropsReason"],
+    [
+      ["drops_reason"],
+      ["properties", "dropsReason"],
+      ["properties", "drops_reason"],
+    ].map((path) => ({ path })),
+  );
+  // Nothing but reasons was in it.
+  if (held && Object.keys(draft.input.properties as object).length === 0)
+    revise(draft, ["properties"]);
 }
 
 /** Fields Kibi derives from the statement and the quote. */
@@ -230,7 +263,12 @@ const DERIVED_FIELDS = ["title", "tags"] as const;
 export function normalizeRecordInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
-  const draft: Draft = { input: { ...raw }, applied: [] };
+  const draft: Draft = {
+    input: structuredClone(raw) as Record<string, unknown>,
+    applied: [],
+    conflicts: [],
+    discarded: {},
+  };
   const ignored: string[] = [
     ...(draft.input.type === "req" || draft.input.type === "requirement"
       ? ["type"]
@@ -238,18 +276,42 @@ export function normalizeRecordInput(
     ...DERIVED_FIELDS.filter((field) => field in draft.input),
   ];
   if (ignored.length > 0) {
+    for (const field of ignored) draft.discarded[field] = draft.input[field];
     revise(draft, ignored);
     draft.applied.push(`${ignored.join(", ")} ignored: Kibi derives it`);
   }
-  normalizeMisplacedReason(draft);
-  normalizeWhy(draft);
+  readReasons(draft);
+  // The names the other writes give these fields.
+  readForms(draft, ["statement"], [{ path: ["semantic_text"] }]);
+  readForms(draft, ["test"], [{ path: ["testId"] }]);
+  // Given both lists, each one's files are read first, on a copy, so one
+  // location compares equal.
+  const { code: listed, implementedBy } = draft.input;
+  if (Array.isArray(listed) && Array.isArray(implementedBy))
+    for (const [key, list] of [
+      ["code", structuredClone(listed)],
+      ["implementedBy", structuredClone(implementedBy)],
+    ] as const) {
+      draft.input[key] = list;
+      for (const index of list.keys())
+        readCodeFile(draft, [key, String(index)], "file");
+    }
+  readForms(draft, ["code"], [{ path: ["implementedBy"] }]);
   if ("code" in draft.input) {
-    const code = normalizeCode(draft.input.code, draft.applied);
+    const code = normalizeCode(draft.input.code, draft);
     revise(draft, [], { code });
   }
+  // rests_on is kb_supersede's name for restsOn.
+  readForms(draft, ["restsOn"], [{ path: ["rests_on"] }]);
   normalizeOrigin(draft);
   normalizeFirmness(draft);
-  return draft;
+  const { input, applied, conflicts, discarded } = draft;
+  return {
+    input,
+    applied,
+    ...(conflicts.length > 0 ? { conflicts } : {}),
+    ...(Object.keys(discarded).length > 0 ? { discarded } : {}),
+  };
 }
 
 /** What a refused kb_record call asks the caller for, by field. */

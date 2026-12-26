@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readEntityForms",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "readEntityForms reads an entity's fields from their other places and names before validation: moved fields stay in the retry under properties or document, and differing values are all named",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:1b5f45448e9270e8a1303d0014b6a53246048ecf6e023dc4678a3ae0c4d55347",
+  "recordedAt": "2026-12-24T01:22:08.484Z"
+}

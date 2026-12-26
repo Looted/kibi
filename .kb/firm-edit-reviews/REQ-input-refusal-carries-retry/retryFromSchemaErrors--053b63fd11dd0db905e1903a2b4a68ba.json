@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
+  "symbol": "retryFromSchemaErrors",
+  "verdict": "keeps",
+  "note": "Every failing field is still listed; moving a field to its declared case is one more fix applied to the retry.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:6fff9dff35182fe413869467935c8874fb4c817314e05e78fdb56da45c7e848a",
+  "startLine": 194,
+  "endLine": 256,
+  "codeLines": 61,
+  "recordedAt": "2026-12-24T22:08:02.239Z"
+}

@@ -748,6 +748,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5f3bbb7b0e83
+  - type: executable_for
+    from: SYM-test-retry-keeps-or-names-values
+    to: TEST-retry-keeps-or-names-values
+    created_at: 2026-12-22T11:15:11.803Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4b36f388f00
   - type: implements
     from: SYM-dsh-mcp-server-name
     to: REQ-dsh-agent-wiring

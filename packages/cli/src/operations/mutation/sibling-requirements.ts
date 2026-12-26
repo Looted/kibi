@@ -18,6 +18,7 @@
 
 import { effectiveFirmness } from "../../decision-firmness.js";
 import type { AuthoredEntity } from "../../public/operations/entity-context.js";
+import { redactedInput } from "../../public/operations/input-recovery.js";
 import {
   type QuantityInputs,
   type ValueFactEntry,
@@ -341,7 +342,7 @@ export function siblingStepsText(
         `Requirements on the same quantity: ${report.nextActions.length} required step(s), also in nextActions:`,
         ...report.nextActions.map(
           (action, index) =>
-            `${index + 1}. ${action.operation}: ${action.reason} Input: ${JSON.stringify(action.input)}`,
+            `${index + 1}. ${action.operation}: ${action.reason} Input: ${JSON.stringify(redactedInput(action.input))}`,
         ),
       ].join("\n"),
     },

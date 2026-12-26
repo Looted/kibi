@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-knowledge-write-refuses-credential-values",
+  "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
+  "symbol": "redactedInput",
+  "verdict": "not_applicable",
+  "note": "redactedInput only words a refusal or a payload already decided on; the check that refuses a knowledge write holding a credential value is not touched",
+  "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
+  "codeHash": "sha256:b8c6ec3a6a39a3a78cc2e25266eb474fbf669b9e2b353f665e7a0d092c7d13f6",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
+}

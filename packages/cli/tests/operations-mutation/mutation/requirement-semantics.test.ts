@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { KbRejection } from "../../../src/cli-errors.js";
 import {
   assertStoredRequirementBoundary,
+  withClaimSpans,
   withServerSemanticInventory,
   withStoredRequirementSemantics,
 } from "../../../src/operations/mutation/requirement-semantics.js";
@@ -934,5 +936,127 @@ describe("isPartialSemanticInventory", () => {
       [{ claim_key: KEY, status: "missing" }, null],
     ])
       expect(isPartialSemanticInventory(value)).toBe(false);
+  });
+});
+
+describe("withClaimSpans", () => {
+  const entry = (claim_text: unknown, extra: object = {}) => ({
+    claim_text,
+    status: "missing",
+    ...extra,
+  });
+  const none = async () => undefined;
+  const spans = async (
+    properties: Record<string, unknown>,
+    stored: () => Promise<Record<string, unknown> | undefined> = none,
+  ) => withClaimSpans(req(properties), stored);
+  const refused = async (properties: Record<string, unknown>) => {
+    const error = await spans(properties).catch((failure: unknown) => failure);
+    expect(error).toBeInstanceOf(KbRejection);
+    return error as KbRejection;
+  };
+
+  test("derives the UTF-8 span of a claim_text the prose states once", async () => {
+    const semantic_text = "Café must open. Bär must close.";
+    const sent = entry("Bär must close.");
+    const placed = entry("Café must open.", { span: { start: 0, end: 16 } });
+    const result = await spans({
+      semantic_text,
+      semantic_inventory: [placed, sent],
+    });
+    expect(result.filled).toEqual(["semantic_inventory[1].span"]);
+    expect(result.input.properties?.semantic_inventory).toEqual([
+      placed,
+      { ...sent, span: { start: 17, end: 33 } },
+    ] as never);
+    expect(sent).not.toHaveProperty("span");
+  });
+
+  test("reads the stored prose, under the write's own", async () => {
+    const stored = async () => ({ semantic_text: "Old. Users must log in." });
+    const inventory = [entry("Users must log in.")];
+    const fromStore = await spans({ semantic_inventory: inventory }, stored);
+    expect(fromStore.input.properties?.semantic_inventory).toMatchObject([
+      { span: { start: 5, end: 23 } },
+    ]);
+    const sent = await spans(
+      {
+        semantic_text: "Users must log in.",
+        semantic_inventory: inventory,
+      },
+      stored,
+    );
+    expect(sent.input.properties?.semantic_inventory).toMatchObject([
+      { span: { start: 0, end: 18 } },
+    ]);
+  });
+
+  test("refuses text the prose states another number of times, naming each", async () => {
+    const error = await refused({
+      semantic_text: "aaa",
+      semantic_inventory: [entry("aa"), entry("b")],
+    });
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.issues).toEqual([
+      { rule: "required", field: "semantic_inventory.*.span" },
+    ]);
+    expect(error.message).toBe(
+      'semantic_inventory[0] has no span, and its claim_text occurs 2 times in semantic_text ({"start":0,"end":2} or {"start":1,"end":3}); semantic_inventory[1] has no span, and its claim_text occurs 0 times in semantic_text: Kibi derives a span only from text the prose states once. Send the span {start, end} in UTF-8 bytes of the place the claim means; where you choose the claim_text yourself, quoting text the prose states once also works.',
+    );
+  });
+
+  test("derives the span in an ADR's inventory too", async () => {
+    const result = await withClaimSpans(
+      req(
+        {
+          semantic_text: "Logs stay.",
+          semantic_inventory: [entry("Logs stay.")],
+        },
+        "adr",
+      ),
+      none,
+    );
+    expect(result.filled).toEqual(["semantic_inventory[0].span"]);
+  });
+
+  test("names up to four places, and leaves more for the writer to count", async () => {
+    const places = async (text: string) =>
+      (
+        await refused({
+          semantic_text: text,
+          semantic_inventory: [entry("a")],
+        })
+      ).message;
+    expect(await places("aaaa")).toContain(
+      'occurs 4 times in semantic_text ({"start":0,"end":1} or {"start":1,"end":2} or {"start":2,"end":3} or {"start":3,"end":4}):',
+    );
+    expect(await places("aaaaa")).toContain("occurs 5 times in semantic_text:");
+  });
+
+  test("leaves every other write as sent", async () => {
+    const reads: number[] = [];
+    const stored = async () => {
+      reads.push(1);
+      return undefined;
+    };
+    for (const input of [
+      req({ semantic_inventory: [entry("a")] }, "fact"),
+      req({ semantic_inventory: "a" }),
+      req({}),
+      { type: "req", id: "REQ-1" } as UpsertInput,
+      req({
+        semantic_inventory: [
+          null,
+          entry(""),
+          entry(1),
+          entry("a", { span: { start: 9, end: 10 } }),
+        ],
+      }),
+    ]) {
+      const result = await withClaimSpans(input, stored);
+      expect(result.input).toBe(input);
+      expect(result.filled).toEqual([]);
+    }
+    expect(reads).toEqual([]);
   });
 });

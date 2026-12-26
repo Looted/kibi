@@ -174,5 +174,5 @@ export function unapprovedFirmEdit(
 
 /** What to do instead of editing a firm decision in place. */
 export function firmEditGuidance(type: string): string {
-  return `Ask the person who stated it. If they agree, either write the change with ${type === "req" ? "origin.ref or approval_ref" : "origin.ref"} pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change`;
+  return `Ask the person who stated it. If they agree, either write the change with ${type === "req" ? "origin.ref or approval_ref" : "origin.ref"} pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change. That ${type === "req" ? "origin.ref or approval_ref" : "origin.ref"} must quote the person's new words agreeing to this change, not the words already recorded`;
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "not_applicable",
+  "note": "differingForms builds the conflict message and placeholder path for values that differ: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:4a585e31c5cc7a2a3c3e9972d14060df0846ace3b867ddbca30ea5b7f437776d",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
+}

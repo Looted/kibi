@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "not_applicable",
+  "note": "differingForms builds the conflict message and placeholder path for values that differ: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:4a585e31c5cc7a2a3c3e9972d14060df0846ace3b867ddbca30ea5b7f437776d",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
+}

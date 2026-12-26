@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "keeps",
-  "note": "The added section is about a change only the person decides and says to put it to them at the end with their own words recorded; the rest still says to ask only for a decision.",
+  "note": "Only the way to call tools changed; asking and approval wording is unchanged.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:d7552e3875e0015e881a00e49a02742be10e2e5a431ac5547d50911e2e6a7db3",
+  "codeHash": "sha256:f451cf1aa1349655453574a214b9f3845db0e054bca5eac11a1df2feab5de8a0",
   "startLine": 1,
-  "endLine": 357,
-  "stripFrom": 357,
-  "recordedAt": "2026-12-18T18:36:15.120Z"
+  "endLine": 359,
+  "stripFrom": 359,
+  "recordedAt": "2026-12-22T11:16:24.676Z"
 }

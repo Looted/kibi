@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readEntityForms",
+  "verdict": "not_applicable",
+  "note": "readEntityForms reads an entity's fields from their other places and names before validation: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:1b5f45448e9270e8a1303d0014b6a53246048ecf6e023dc4678a3ae0c4d55347",
+  "recordedAt": "2026-12-24T01:22:08.484Z"
+}

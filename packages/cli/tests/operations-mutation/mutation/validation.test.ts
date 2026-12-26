@@ -337,6 +337,123 @@ describe("the schema errors worth reporting", () => {
   });
 });
 
+describe("an approval field on a pair review", () => {
+  const refusal = (review: unknown) =>
+    (
+      outcome({
+        type: "req",
+        id: "REQ-a",
+        properties: {
+          title: "A",
+          status: "open",
+          pair_reviews: [review],
+        },
+      } as unknown as UpsertInput) as { message: string }
+    ).message;
+  const review = {
+    with: "REQ-b",
+    verdict: "no_conflict",
+    claims: ["CLAIM-0000000000000000"],
+    origin: { kind: "agent" },
+  };
+  const WORDS = "The person's words go in that entry's origin.ref.";
+  const APPROVAL =
+    "A person's approval goes in that entry's origin.approved_by, set only when they confirmed the verdict; never approve it yourself.";
+
+  test("is pointed to the entry's origin, on the entry or inside its origin", () => {
+    for (const nested of [false, true]) {
+      const at = (field: Record<string, unknown>) =>
+        nested
+          ? { ...review, origin: { ...review.origin, ...field } }
+          : { ...review, ...field };
+      const words = refusal(at({ approval_ref: "r" }));
+      expect(words).toContain(`. ${WORDS}`);
+      expect(words).not.toContain(APPROVAL);
+    }
+    const approval = refusal({ ...review, approved_by: "Jo" });
+    expect(approval).toContain(`. ${APPROVAL}`);
+    expect(approval).not.toContain(WORDS);
+    const other = refusal({ ...review, surplus: "x" });
+    expect(other).toContain("unknown property 'surplus'");
+    expect(other).toEndWith(").");
+  });
+
+  test("says nothing of pair reviews for the same field elsewhere", () => {
+    const elsewhere = [
+      outcome({
+        type: "req",
+        id: "REQ-a",
+        properties: {
+          title: "A",
+          status: "open",
+          origin: { kind: "agent", approval_ref: "r" },
+        },
+      } as unknown as UpsertInput),
+    ];
+    expect(JSON.stringify(elsewhere)).not.toContain("that entry's origin");
+  });
+
+  test("a string origin says what origin takes", () => {
+    expect(refusal({ ...review, origin: "the maintainer" })).toContain(
+      "origin is {kind, ref, approved_by}: the person's words go in ref, and approved_by is set only when a person confirmed the verdict.",
+    );
+    const other = refusal({ ...review, verdict: 4 });
+    expect(other).not.toContain("origin is {kind, ref, approved_by}");
+  });
+});
+
+describe("an error inside a pair review's origin", () => {
+  test("is explained only where the origin itself is no object", () => {
+    const message = (origin: unknown) =>
+      JSON.stringify(
+        outcome({
+          type: "req",
+          id: "REQ-a",
+          properties: {
+            title: "A",
+            status: "open",
+            pair_reviews: [
+              {
+                with: "REQ-b",
+                verdict: "no_conflict",
+                claims: ["CLAIM-0000000000000000"],
+                origin,
+              },
+            ],
+          },
+        } as unknown as UpsertInput),
+      );
+    for (const origin of [{}, { kind: 4 }])
+      expect(message(origin)).not.toContain("origin is {kind");
+  });
+});
+
+describe("a pair review past the ninth", () => {
+  test("is pointed to its origin like the first", () => {
+    const review = (index: number) => ({
+      with: `REQ-b${index}`,
+      verdict: "no_conflict",
+      claims: ["CLAIM-0000000000000000"],
+      origin: { kind: "agent" },
+    });
+    const refused = outcome({
+      type: "req",
+      id: "REQ-a",
+      properties: {
+        title: "A",
+        status: "open",
+        pair_reviews: [
+          ...Array.from({ length: 10 }, (_, index) => review(index)),
+          { ...review(10), approval_ref: "r" },
+        ],
+      },
+    } as unknown as UpsertInput) as { message: string };
+    expect(refused.message).toContain(
+      "/pair_reviews/10: unknown property 'approval_ref' (must NOT have additional properties). The person's words go in that entry's origin.ref.",
+    );
+  });
+});
+
 describe("the files an entity names", () => {
   const symbol = (sourceFile: string): UpsertInput =>
     ({
@@ -585,5 +702,17 @@ describe("a number the store cannot hold", () => {
   ])("%s (%s) %p is accepted", (field, type, value) => {
     const { entity } = validateUpsertInput(fact(field, type, value), NOW);
     expect((entity as Record<string, unknown>)[field]).toBe(value);
+  });
+
+  test("a refused long id keeps its words and drops a secret among them", () => {
+    const token = `ghp_${"a1B2c3D4".repeat(5).slice(0, 36)}`;
+    const id = `REQ-long,${token},${"e".repeat(200)}`;
+    expect(
+      outcome({ type: "req", id, properties: { title: "T" } } as UpsertInput),
+    ).toMatchObject({
+      message: `'id' must be at most 200 bytes, since it names the entity's file: ${JSON.stringify(
+        `REQ-long,<redacted>,${"e".repeat(200)}`.slice(0, 40),
+      )}...`,
+    });
   });
 });

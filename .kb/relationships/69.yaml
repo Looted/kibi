@@ -623,6 +623,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-4ccacb2a53d6
   - type: implements
+    from: SYM-input-forms-with-readings
+    to: REQ-write-input-other-spellings
+    created_at: 2026-12-22T11:19:31.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa8ce69d16ca
+  - type: covered_by
+    from: SYM-input-forms-with-readings
+    to: TEST-write-input-other-spellings
+    created_at: 2026-12-22T11:19:31.099Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-560b2f982b6e
+  - type: implements
     from: SYM-load-state-reset-v1-loaded
     to: REQ-opencode-v1-load-across-copies
     created_at: 2026-12-25T01:55:18.034Z

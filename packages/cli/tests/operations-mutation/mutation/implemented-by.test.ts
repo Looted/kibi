@@ -1,4 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   InputError,
   KbRejection,
@@ -19,6 +22,7 @@ import {
   pluginDeclarations,
   symbolChoice,
   upsertRetry,
+  withDryRunRetry,
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
@@ -1127,13 +1131,15 @@ describe("code links in languages the built-in extractor does not read", () => {
       }),
     );
     expect(refused.message).toBe(
-      "Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language.",
+      'Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language. Kibi does not take these as sent (give each a field and value the call takes, or leave it out): implementedBy[0].symbol = "Add".',
     );
     const plain = await refusal(
       req([{ sourceFile: "src/a.go", symbol: "Nope" }]),
       deps({ plugin: goPlugin }),
     );
-    expect(plain.message).toEndWith("Candidates: Add, Server.Run.");
+    expect(plain.message).toEndWith(
+      'Candidates: Add, Server.Run. Kibi does not take these as sent (give each a field and value the call takes, or leave it out): implementedBy[0].symbol = "Nope".',
+    );
   });
 
   test("the default deps read a file with no plugin as unsupported", async () => {
@@ -1261,7 +1267,8 @@ describe("a refused kb_upsert carries the call to send again", () => {
     const error = await rejection(executeUpsertRequest(input, context, deps()));
     expect(error.retry).toEqual({
       operation: "kb_upsert",
-      reason: RETRY_REASON,
+      reason:
+        "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first.",
       input: {
         ...input,
         implementedBy: [
@@ -2238,5 +2245,266 @@ describe("refusals and results of the upsert request", () => {
       followUp.mockRestore();
       related.mockRestore();
     }
+  });
+});
+
+describe("a retry that replaces a value the caller sent", () => {
+  const sent = (ref: string) =>
+    ({
+      type: "req",
+      id: "REQ-a",
+      properties: { origin: { kind: "human", ref } },
+    }) as unknown as UpsertInput;
+  const refusing = (message: string): ImplementedByDeps => ({
+    ...deps(),
+    execute: async () => {
+      throw new KbRejection("VALIDATION_FAILED", message, [FIRM_REF_ISSUE]);
+    },
+  });
+  const LINE =
+    'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): properties.origin.ref = "older-words"';
+
+  test("names it after the refusal, unless the refusal already shows it", async () => {
+    const lost = await rejection(
+      executeUpsertRequest(sent("older-words"), CONTEXT, refusing("Refused.")),
+    );
+    expect(lost.message).toStartWith(`Refused. ${LINE}`);
+    const shown = await rejection(
+      executeUpsertRequest(
+        sent("older-words"),
+        CONTEXT,
+        refusing('Refused: properties.origin.ref = "older-words".'),
+      ),
+    );
+    expect(shown.message).toBe(
+      'Refused: properties.origin.ref = "older-words".',
+    );
+  });
+
+  test("names it in a dry run's next action, unless the result shows it", async () => {
+    const dry = async (errors: string[]) => {
+      const result = await withDryRunRetry(
+        {
+          content: [],
+          structuredContent: {
+            valid: false,
+            errors,
+            rejection: { issues: [FIRM_REF_ISSUE] },
+          } as unknown as UpsertPayload,
+        },
+        sent("older-words"),
+        CONTEXT,
+        deps(),
+      );
+      return (
+        result.structuredContent as unknown as {
+          nextActions: { reason: string }[];
+        }
+      ).nextActions[0]?.reason as string;
+    };
+    expect(await dry([])).toContain(` ${LINE}`);
+    const quiet = await dry([
+      'Refused: properties.origin.ref = "older-words".',
+    ]);
+    expect(quiet).not.toContain("Kibi does not take these as sent");
+    expect(quiet).not.toEndWith("undefined");
+  });
+});
+
+describe("prose a symbol write puts nowhere", () => {
+  const line = "document.body ignored: a symbol record holds no prose";
+  const symbol = {
+    type: "symbol",
+    id: "SYM-x",
+    properties: { title: "x", sourceFile: "src/keys.ts" },
+    document: { body: "Why." },
+  } as UpsertInput;
+
+  /** The readings listed for `input`, written to `paths`. */
+  async function listedFor(input: UpsertInput, paths?: string[]) {
+    const using = deps();
+    const written = paths?.map((path) => ({ path }));
+    const result = await executeUpsertRequest(input, CONTEXT, {
+      ...using,
+      execute: async () => ({
+        content: [],
+        structuredContent: payload(
+          written === undefined ? {} : { sourceWrites: written as never },
+        ),
+      }),
+    });
+    return result.structuredContent?.aliasesApplied;
+  }
+
+  test("is listed unless a Markdown file took it", async () => {
+    expect(await listedFor(symbol, [".kb/symbols.yaml"])).toEqual([line]);
+    expect(await listedFor(symbol)).toEqual([line]);
+    expect(
+      await listedFor(symbol, [".kb/symbols.yaml", "docs/x.md"]),
+    ).toBeUndefined();
+    expect(await listedFor(symbol, ["docs/x.MDX"])).toBeUndefined();
+    expect(await listedFor(symbol, ["docs/x.md.yaml"])).toEqual([line]);
+  });
+
+  test("is not listed for another type, a dry run or no prose", async () => {
+    for (const input of [
+      { ...symbol, type: "fact" },
+      { ...symbol, dryRun: true },
+      { ...symbol, document: { path: "x.yaml" } },
+      { type: "symbol", id: "SYM-x", properties: symbol.properties },
+    ] as UpsertInput[])
+      expect(await listedFor(input, [])).toBeUndefined();
+  });
+});
+
+describe("values a write puts nowhere", () => {
+  /** The readings of a write of `input` that wrote `paths` under `root`. */
+  async function listedFor(input: unknown, paths: string[], root = ROOT) {
+    const result = await executeUpsertRequest(
+      input as UpsertInput,
+      { ...CONTEXT, workspaceRoot: root },
+      {
+        ...deps(),
+        execute: async () => ({
+          content: [],
+          structuredContent: payload({
+            sourceWrites: paths.map((file) => ({ path: file })) as never,
+          }),
+        }),
+      },
+    );
+    return result.structuredContent?.aliasesApplied;
+  }
+
+  test("a derived property is listed when the file holds another value", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-unwritten-"));
+    try {
+      writeFileSync(
+        path.join(root, "REQ-x.md"),
+        "---\r\nid: REQ-x\r\nsemantic_source_field: semantic_text\r\n---\r\nText.\r\n",
+      );
+      writeFileSync(path.join(root, "bare.md"), "Text.\n");
+      writeFileSync(path.join(root, "empty.md"), "---\n\n---\nText.\n");
+      const input = (value: string) => ({
+        type: "req",
+        id: "REQ-x",
+        properties: { semantic_source_field: value },
+      });
+      const line = "properties.semantic_source_field ignored: Kibi derives it";
+      expect(await listedFor(input("title"), ["REQ-x.md"], root)).toEqual([
+        line,
+      ]);
+      expect(
+        await listedFor(input("semantic_text"), ["REQ-x.md"], root),
+      ).toBeUndefined();
+      for (const file of ["bare.md", "empty.md"])
+        expect(await listedFor(input("title"), [file], root)).toEqual([line]);
+      writeFileSync(
+        path.join(root, "lf.md"),
+        "---\nsemantic_source_field: semantic_text\n---\nText.\n",
+      );
+      expect(
+        await listedFor(input("semantic_text"), ["lf.md"], root),
+      ).toBeUndefined();
+      // Only a requirement has derived properties, and only a write lists.
+      for (const quiet of [
+        { ...input("title"), type: "fact" },
+        { ...input("title"), dryRun: true },
+        { type: "req", id: "REQ-x" },
+      ])
+        expect(await listedFor(quiet, ["lf.md"], root)).toBeUndefined();
+      // Without a document there is nothing to compare with.
+      expect(await listedFor(input("title"), [], root)).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("each derived property is listed under its own name", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-derived-"));
+    try {
+      writeFileSync(path.join(root, "REQ-x.md"), "---\nid: REQ-x\n---\n");
+      const names = [
+        "logic_claims",
+        "semantic_inventory_version",
+        "semantic_source_field",
+        "semantic_source_hash",
+      ];
+      expect(
+        await listedFor(
+          {
+            type: "req",
+            id: "REQ-x",
+            properties: Object.fromEntries(names.map((name) => [name, "sent"])),
+          },
+          ["REQ-x.md"],
+          root,
+        ),
+      ).toEqual(
+        names.map((name) => `properties.${name} ignored: Kibi derives it`),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a result that reports no written files lists nothing", async () => {
+    const input = {
+      type: "fact",
+      id: "FACT-x",
+      properties: { title: "x" },
+    } as unknown as UpsertInput;
+    for (const structuredContent of [undefined, payload()]) {
+      const result = await executeUpsertRequest(input, CONTEXT, {
+        ...deps(),
+        execute: async () =>
+          ({ content: [], structuredContent }) as unknown as Awaited<
+            ReturnType<ImplementedByDeps["execute"]>
+          >,
+      });
+      expect(result.structuredContent?.aliasesApplied).toBeUndefined();
+    }
+  });
+
+  test("a why on a symbol is not sent to a body the record does not have", async () => {
+    for (const [type, advice] of [
+      ["symbol", "give it to the requirement the symbol implements"],
+      ["fact", "give a fact its reason in the document body"],
+    ])
+      await expect(
+        listedFor(
+          {
+            type,
+            id: "X-1",
+            properties: { title: "x", sourceFile: "src/keys.ts" },
+            why: "it caps orders",
+          },
+          [],
+        ),
+      ).rejects.toThrow(
+        new RegExp(`why is accepted only on a requirement; .*${advice}`),
+      );
+  });
+
+  test("a planned fact's property no file keeps is listed by its place", async () => {
+    expect(
+      await listedFor(
+        {
+          type: "symbol",
+          id: "SYM-x",
+          properties: { title: "x", sourceFile: "src/keys.ts" },
+          plannedFacts: [
+            {
+              type: "fact",
+              id: "FACT-a",
+              properties: { title: "A", links: ["https://a.example"] },
+            },
+          ],
+        },
+        [".kb/symbols.yaml"],
+      ),
+    ).toEqual([
+      "plannedFacts[0].properties.links ignored: the authored file does not keep it",
+    ]);
   });
 });

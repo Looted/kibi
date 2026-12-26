@@ -674,8 +674,18 @@ function evidenceLoweringOfKbCall(
     return loweringFromPlan(targetWorkspace, toolInput.plan);
   }
   if (operation !== "kb_upsert") return undefined;
-  const { id, properties } = toolInput;
-  if (typeof id !== "string" || !isRecord(properties)) return undefined;
+  const { id } = toolInput;
+  if (typeof id !== "string") return undefined;
+  // kb_upsert reads an entity field sent beside properties into them, and
+  // saidBy and quote into the origin, filling what it does not give. Only an
+  // agent's origin lowers the floor, so the speaker serves as the kind.
+  const properties: Record<string, unknown> = {
+    ...toolInput,
+    ...(isRecord(toolInput.properties) ? toolInput.properties : {}),
+  };
+  const { saidBy, quote, origin = {} } = properties;
+  if ((saidBy ?? quote) !== undefined && isRecord(origin))
+    properties.origin = { kind: saidBy, ...origin };
   const type = toolInput.type;
   if (type !== undefined && type !== "req") return undefined;
   return loweringFromUpsertFields(targetWorkspace, id, properties);

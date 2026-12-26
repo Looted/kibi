@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/public/operations/review-input.ts",
+  "symbol": "normalizeReviewInput",
+  "verdict": "not_applicable",
+  "note": "normalizeReviewInput rewrites a flat review, its file spellings and a test sent for testId before kb_review_firm_edit validates: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:2b6d072b9aed0384b20d0bad9a4be41365f502032c62aa5d10a8186fdd4300f0",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
+}

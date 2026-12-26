@@ -2,6 +2,7 @@ import {
   type SupersedePayload,
   executeSupersede,
 } from "../../../operations/supersede/execute.js";
+import { supersedeInputRecovery } from "../../../operations/supersede/input.js";
 import type { SupersedeInput } from "../../../operations/supersede/plan.js";
 import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
@@ -102,6 +103,7 @@ export const supersedeSpec = {
       },
     },
   },
+  inputRecovery: supersedeInputRecovery,
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
   kbEffect: "writes-requirement",

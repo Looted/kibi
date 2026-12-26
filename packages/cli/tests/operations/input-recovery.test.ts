@@ -266,3 +266,28 @@ describe("the write operations that carry a retry", () => {
     });
   });
 });
+
+describe("a retry and a value secret only by its field's name", () => {
+  // Built from parts, so no scanner reads this file as holding a secret.
+  const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+
+  test("holds <redacted> there and wherever it is copied", () => {
+    const retry = retryAction(
+      "kb_upsert",
+      {
+        properties: { title: "Keys", api_key: value },
+        tags: [value, "other"],
+      },
+      "r",
+    );
+    expect(retry?.input).toEqual({
+      properties: { title: "Keys", api_key: "<redacted>" },
+      tags: ["<redacted>", "other"],
+    });
+  });
+
+  test("keeps the same value under a name that says nothing", () => {
+    const input = { properties: { title: value } };
+    expect(retryAction("kb_upsert", input, "r")?.input).toEqual(input);
+  });
+});

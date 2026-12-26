@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: kb_supersede offers no retry; a differing pair is refused naming each form and value, so none is left out unnamed",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:a2c81a2f9e64b70fc9a97e1ad15e10f688cfa125e52f76bd7cb7fec0ad54dc4c",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
+}

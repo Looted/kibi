@@ -482,6 +482,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d902475fb71e
+  - type: specified_by
+    from: REQ-upsert-typed-value-replaces
+    to: SCEN-upsert-typed-value-replaces
+    created_at: 2026-12-24T08:53:24.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33dd381f6779
+  - type: specified_by
+    from: REQ-upsert-typed-value-replaces
+    to: SCEN-NEG-upsert-typed-value-replaces
+    created_at: 2026-12-24T08:53:24.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb7622101d5b
+  - type: verified_by
+    from: REQ-upsert-typed-value-replaces
+    to: TEST-refused-calls
+    created_at: 2026-12-24T08:53:51.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cda0bab15411
+  - type: constrains
+    from: REQ-upsert-typed-value-replaces
+    to: FACT-SUBJECT-fact-value-update
+    created_at: 2026-12-24T09:24:18.145Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29e5646a1d04
+  - type: requires_property
+    from: REQ-upsert-typed-value-replaces
+    to: FACT-PROP-upsert-typed-value-replaces
+    created_at: 2026-12-24T09:24:18.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a1798d2f435
   - type: covered_by
     from: SYM-domain-zod-derive-relationship-json-schema
     to: TEST-kibi-entity-relationship-schema-roundtrip

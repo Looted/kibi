@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:a2c81a2f9e64b70fc9a97e1ad15e10f688cfa125e52f76bd7cb7fec0ad54dc4c",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
+}

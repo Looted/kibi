@@ -471,6 +471,95 @@ describe("evidenceLoweringOfKbCall", () => {
     ).toMatchObject({ from: "tested", to: "unverified" });
   });
 
+  test("a floor sent beside properties is judged as inside them", () => {
+    const approved = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: agent\n  approved_by: maintainer\n---\nBody.\n",
+    });
+    const properties = { title: "A", status: "open" };
+    for (const [dir, field] of [
+      [root(), { required_evidence: "asserted" }],
+      [approved, { firmness: "exploratory" }],
+    ] as const) {
+      const inside = evidenceLoweringOfKbCall(dir, "kb_upsert", {
+        id: "REQ-a",
+        properties: { ...properties, ...field },
+      });
+      expect(inside).toMatchObject({ from: "tested" });
+      for (const call of [
+        { id: "REQ-a", properties, ...field },
+        { id: "REQ-a", ...field },
+      ])
+        expect(evidenceLoweringOfKbCall(dir, "kb_upsert", call)).toEqual(
+          inside,
+        );
+    }
+  });
+
+  test("saidBy is judged as the origin kind kb_upsert reads it as", () => {
+    const approved = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: agent\n  approved_by: maintainer\n---\nBody.\n",
+    });
+    const said = (saidBy: string) =>
+      evidenceLoweringOfKbCall(approved, "kb_upsert", { id: "REQ-a", saidBy });
+    expect(said("agent")).toMatchObject({ from: "tested", to: "unverified" });
+    // A person's rule that states no firmness stays tested.
+    expect(said("user")).toBeUndefined();
+    // An origin the call sends is the one that is written.
+    expect(
+      evidenceLoweringOfKbCall(approved, "kb_upsert", {
+        id: "REQ-a",
+        saidBy: "agent",
+        origin: { kind: "agent", approved_by: "maintainer" },
+      }),
+    ).toBeUndefined();
+  });
+
+  test("saidBy and quote fill only what the sent origin lacks", () => {
+    const person = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: human\n---\nBody.\n",
+    });
+    const lowered = { from: "tested", to: "unverified" };
+    const upsert = (dir: string, fields: Record<string, unknown>) =>
+      evidenceLoweringOfKbCall(dir, "kb_upsert", { id: "REQ-a", ...fields });
+    expect(
+      upsert(person, { saidBy: "agent", origin: { ref: "x" } }),
+    ).toMatchObject(lowered);
+    expect(
+      upsert(person, { saidBy: "agent", properties: { origin: { ref: "x" } } }),
+    ).toMatchObject(lowered);
+    // A kind the origin states is the one written.
+    expect(
+      upsert(person, { saidBy: "agent", origin: { kind: "human" } }),
+    ).toBeUndefined();
+    // An origin that is no object is left as sent.
+    expect(
+      upsert(person, { saidBy: "agent", origin: "human" }),
+    ).toBeUndefined();
+    // A quote alone writes a new origin, which names no agent.
+    const agentFirm = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\nfirmness: firm\norigin:\n  kind: agent\n---\nBody.\n",
+    });
+    expect(upsert(agentFirm, { firmness: "" })).toMatchObject(lowered);
+    expect(upsert(agentFirm, { firmness: "", quote: "q" })).toBeUndefined();
+  });
+
+  test("an id that is no text names no requirement", () => {
+    const dir = workspace({
+      ".kb/requirements/5.md":
+        "---\ntitle: A\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    });
+    expect(
+      evidenceLoweringOfKbCall(dir, "kb_upsert", {
+        id: 5,
+        properties: { required_evidence: "asserted" },
+      }),
+    ).toBeUndefined();
+  });
+
   test("a call that names another workspace is judged there", () => {
     const other = root();
     const here = workspace({});
@@ -1054,5 +1143,30 @@ describe("YAML frontmatter, id lookup, apply_patch, kb_delete/apply_plan, and sh
       from: "tested",
       to: "unverified",
     });
+  });
+});
+
+describe("an origin sent beside properties", () => {
+  const human = () =>
+    workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: human\n  ref: words\n---\nBody.\n",
+    });
+
+  test("counts as properties.origin for the evidence floor", () => {
+    const dir = human();
+    const origin = { kind: "agent" };
+    for (const call of [
+      { type: "req", id: "REQ-a", origin },
+      { type: "req", id: "REQ-a", origin, properties: { title: "B" } },
+      { type: "req", id: "REQ-a", properties: { origin } },
+    ])
+      expect(evidenceLoweringOfKbCall(dir, "kb_upsert", call)).toMatchObject({
+        requirementId: "REQ-a",
+        to: "unverified",
+      });
+    expect(
+      evidenceLoweringOfKbCall(dir, "kb_upsert", { type: "req", id: "REQ-a" }),
+    ).toBeUndefined();
   });
 });

@@ -11,7 +11,6 @@ import {
 } from "../src/code-contradictions";
 import { clearCodeChangeMemo } from "../src/code-drift";
 import {
-  firmEditAfterNotice,
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
   SIGNOFF_LATEST_JSON,
@@ -22,6 +21,7 @@ import {
   claimRuleCaptureTemplate,
   claimSignoffReminder,
   confirmFirmEdits,
+  firmEditAfterNotice,
   firmEditNotice,
   firmRequirementsTouched,
   firmReviewInput,
@@ -1640,6 +1640,14 @@ describe("session markers", () => {
     ).toBe(true);
     expect(isRequirementUpsert({ type: "req", dryRun: true })).toBe(false);
     expect(isRequirementUpsert({ type: "symbol" })).toBe(false);
+    // kb_record's code is kb_upsert's implementedBy.
+    const link = [{ file: "src/a.ts", symbol: "f" }];
+    expect(isRequirementUpsert({ type: "req", id: "REQ-a", code: link })).toBe(
+      false,
+    );
+    expect(isRequirementUpsert({ type: "req", id: "REQ-a", code: [] })).toBe(
+      true,
+    );
     expect(isRequirementUpsert(undefined)).toBe(false);
     // A kb_record input always writes a requirement, unless a dry run.
     const recorded = { statement: "Keys rotate.", saidBy: "user" };
@@ -1649,6 +1657,19 @@ describe("session markers", () => {
     expect(isRequirementUpsert({ statement: "Keys rotate." })).toBe(false);
     expect(isRequirementUpsert({ saidBy: "user" })).toBe(false);
     expect(isRequirementUpsert({ statement: 1, saidBy: "user" })).toBe(false);
+    // semantic_text is kb_record's statement under kb_upsert's name.
+    expect(
+      isRequirementUpsert({ semantic_text: "Keys rotate.", saidBy: "user" }),
+    ).toBe(true);
+    // A from names a replacement, which needs its to and a statement.
+    expect(isRequirementUpsert({ ...recorded, from: "REQ-a" })).toBe(false);
+    expect(
+      isRequirementUpsert({
+        from: "REQ-a",
+        to: "REQ-b",
+        approvedPlanHash: "b".repeat(64),
+      }),
+    ).toBe(false);
   });
 
   test("an applied supersede is a requirement write, a plan or dry run is not", () => {
@@ -1676,6 +1697,11 @@ describe("session markers", () => {
       }),
     ).toBe(false);
     expect(isRequirementUpsert({ from: "REQ-a", approvedPlanHash: hash })).toBe(
+      false,
+    );
+    // Without a from there is no replacement to apply.
+    const { from: _, ...unnamed } = supersede;
+    expect(isRequirementUpsert({ ...unnamed, approvedPlanHash: hash })).toBe(
       false,
     );
     // Through the CLI: a file or piped input counts, inline JSON counts only

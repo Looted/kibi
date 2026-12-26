@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/delete-input.ts",
+  "symbol": "normalizeDeleteInput",
+  "verdict": "not_applicable",
+  "note": "normalizeDeleteInput rewrites kb_delete's ids and relationship rows before the delete runs: the rule names kb_record, kb_upsert and kb_review_firm_edit, and this operation offers no retry",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:e8568d3af5a987d718ab309d7f1c15b24aa4c4ee8e851f5ef938ec53da9896f4",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
+}

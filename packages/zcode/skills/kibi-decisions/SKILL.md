@@ -174,7 +174,7 @@ name the missing capability. Never read or edit `.kb/` files directly.
   do not ask them to confirm your statement unless it says more, less or
   something else than they said. When they said why, put their reason in
   `why`, in their words; when they gave none, write "Reason not stated" and
-  never a reason of your own. Use `kb_compile_intent` (core MCP profile: CLI
+  never a reason of your own. Use `kb_compile_intent` (not in your tool list: CLI
   `kibi compile-intent --input -`) first when the rule may touch several
   requirements, and `kb_upsert` for anything `kb_record` does not take.
   What follows depends on the project's level (`kb_status`):
@@ -199,7 +199,9 @@ name the missing capability. Never read or edit `.kb/` files directly.
     kinds in kibi-usage `resources/proof.md`.
 - **The person changes a rule:** supersede it (recipe in
   `resources/decision-records.md`, "Supersede a rule"):
-  1. the MCP tool `kb_supersede` (CLI: `kibi supersede --input -`) with `from`, a
+  1. `kb_supersede`, or, whenever it is not in your tool list (Kibi level
+     `remember`, `core` profile), `npx --no-install kibi supersede --input -`
+     (the `printf` call is in that recipe). Give it `from`, a
      fresh `to` id, `statement`, `why` (at least 12 words naming their
      instruction and answering the old reasoning) and `origin` with
      `kind: "human"` and their words in `ref`. It writes nothing and returns

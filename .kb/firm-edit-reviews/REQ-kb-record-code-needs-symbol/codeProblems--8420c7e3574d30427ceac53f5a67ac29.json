@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-code-needs-symbol",
+  "sourceFile": "packages/cli/src/operations/mutation/record-execute.ts",
+  "symbol": "codeProblems",
+  "verdict": "keeps",
+  "note": "A file-only entry is still refused and never linked, its declarations listed; a documentation page with none is refused with that said.",
+  "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
+  "codeHash": "sha256:21f144617360044c2cfb2a53e6462dc0a43b7b158c50eeca07322612dc2d7ece",
+  "startLine": 636,
+  "endLine": 699,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
+}

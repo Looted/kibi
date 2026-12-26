@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-write-input-other-spellings",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/mcp/tests/server/input-forms-consumer.test.ts",
+      "./packages/cli/tests/operations/input-forms.test.ts"
+    ]
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "not_applicable",
+  "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:51fc1f9f5d7a82442f00fad6929dbc0cff16728a204ef626412ffc87e0f82ead",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

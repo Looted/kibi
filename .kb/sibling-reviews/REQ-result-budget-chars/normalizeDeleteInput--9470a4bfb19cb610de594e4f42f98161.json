@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/operations/mutation/delete-input.ts",
+  "symbol": "normalizeDeleteInput",
+  "verdict": "not_applicable",
+  "note": "normalizeDeleteInput rewrites kb_delete's ids and relationship rows before the delete runs: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:e8568d3af5a987d718ab309d7f1c15b24aa4c4ee8e851f5ef938ec53da9896f4",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
+}

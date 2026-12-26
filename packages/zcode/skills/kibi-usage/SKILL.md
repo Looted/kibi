@@ -49,11 +49,11 @@ Kibi result lists without asking, then report them.
 
 ## Interface Selection
 
-Use the `kb_*` MCP tools when visible (hosts may prefix them);
-otherwise the trusted project-local CLI, which takes the
-same object:
+Use listed `kb_*` MCP tools (hosts may prefix them); one not
+listed (`remember`, `core`) is the trusted project-local CLI, same
+object:
 `printf '%s\n' '{"query":"checkout"}' | npx --no-install kibi search --input -`.
-If neither is available, stop and name the missing capability; never use a
+If neither exists, stop and name the missing capability; never use a
 global or installing runner. Elsewhere, pass `workspaceRoot`. Shapes agents
 guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
@@ -116,7 +116,7 @@ update any that pin the old behaviour. Then run `kb_check` with
 `changed: true` and `sourceFiles` (CLI: `kibi check --changed <files>`) after
 your last write (`kb_check` with `rules` is a probe, not the closing check).
 Fix every blocking finding on what you wrote, including ones your own write
-introduced, and re-run until `commitAllowed` is true. Say if tests did not run. Also `workflows.md` "Checking your own work".
+introduced, and re-run until `commitAllowed` is true. Say if tests did not run. See `workflows.md` "Checking your own work".
 At level `remember` (`kb_status`) Kibi asks for no scenarios or proofs; at
 `test`, follow `nextActions` (`resources/proof-first.md`).
 

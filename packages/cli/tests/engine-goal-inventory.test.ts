@@ -138,7 +138,7 @@ const BUILT_GOAL_SITES: Record<string, number> = {
   "cli/src/intent-search.ts queryGraphEdges": 1,
   "cli/src/negative-path-facts.ts queryNegativePathFacts": 1,
   "cli/src/operations/mutation/batch-upsert.ts previewBatchContradictions": 1,
-  "cli/src/operations/mutation/delete.ts executeDelete": 1,
+  "cli/src/operations/mutation/delete.ts deleteRequested": 1,
   "cli/src/operations/mutation/plan-apply-journal.ts storeFingerprint": 1,
   "cli/src/operations/mutation/upsert.ts executeUpsert": 1,
   "cli/src/operations/mutation/validate-upsert.ts previewCommit": 1,

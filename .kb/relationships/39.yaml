@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb54b96e126f
+  - type: implements
+    from: SYM-omitted-properties-with-replaced-value-type
+    to: REQ-upsert-typed-value-replaces
+    created_at: 2026-12-24T09:11:23.844Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42275ddae71f
+  - type: covered_by
+    from: SYM-omitted-properties-with-replaced-value-type
+    to: TEST-refused-calls
+    created_at: 2026-12-24T09:11:23.894Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57bbadf62fbf

@@ -13,9 +13,9 @@ const lookupOf = (stored: StoredEntity) => ({
 });
 
 const REQ_GUIDANCE =
-  "Ask the person who stated it. If they agree, either write the change with origin.ref or approval_ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change";
+  "Ask the person who stated it. If they agree, either write the change with origin.ref or approval_ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change. That origin.ref or approval_ref must quote the person's new words agreeing to this change, not the words already recorded";
 const ADR_GUIDANCE =
-  "Ask the person who stated it. If they agree, either write the change with origin.ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change";
+  "Ask the person who stated it. If they agree, either write the change with origin.ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change. That origin.ref must quote the person's new words agreeing to this change, not the words already recorded";
 
 async function rejection(promise: Promise<void>): Promise<KbRejection> {
   try {

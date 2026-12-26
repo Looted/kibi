@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-upsert-reads-manifest-relationship-shape",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "withRetryRelationships",
+  "verdict": "keeps",
+  "note": "Still writes each unstartable row as {from, to, type}, now including those of planned facts",
+  "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
+  "codeHash": "sha256:543fa3dbfc069f702a2bca5ddeba0e9aca231a480cc8f56bc1fcebb5f6182697",
+  "startLine": 422,
+  "endLine": 440,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

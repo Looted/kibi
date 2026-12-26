@@ -1244,36 +1244,37 @@ function record(value: unknown): Record<string, unknown> | null | undefined {
     : undefined;
 }
 
+/** The entity fields a symbol-link call may name the requirement with. */
+const LINK_ENTITY_FIELDS = ["title", "status"];
+
+/**
+ * The fields of a kb_upsert call that only attaches symbols. kb_upsert reads
+ * an entity field beside `properties` as inside them, so the same ones are
+ * allowed in both places; anything else writes content.
+ */
+const LINK_CALL_FIELDS = [
+  "type",
+  "id",
+  "implementedBy",
+  "code",
+  "properties",
+  "dryRun",
+  "workspaceRoot",
+  ...LINK_ENTITY_FIELDS,
+];
+
 function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
-  if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
+  // kb_upsert reads kb_record's `code` as implementedBy.
+  const links = args.implementedBy ?? args.code;
+  if (!Array.isArray(links) || links.length === 0) {
     return false;
   }
-  if (
-    typeof args.body === "string" ||
-    typeof args.statement === "string" ||
-    typeof args.why === "string" ||
-    typeof args.rationale === "string" ||
-    typeof args.firmness === "string" ||
-    args.origin !== undefined ||
-    args.relationships !== undefined
-  ) {
-    return false;
-  }
-  const props = record(args.properties);
-  if (props) {
-    const contentKeys = [
-      "statement",
-      "semantic_text",
-      "why",
-      "rationale",
-      "firmness",
-      "origin",
-      "priority",
-      "required_evidence",
-    ];
-    if (contentKeys.some((key) => props[key] !== undefined)) return false;
-  }
-  return true;
+  return (
+    Object.keys(args).every((key) => LINK_CALL_FIELDS.includes(key)) &&
+    Object.keys(record(args.properties) ?? {}).every((key) =>
+      LINK_ENTITY_FIELDS.includes(key),
+    )
+  );
 }
 
 /**
@@ -1309,14 +1310,20 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
+  if (!args) return false;
+  // kb_record takes origin.kind for saidBy and semantic_text for statement,
+  // and kb_supersede the latter; a from names a replacement.
+  const statement = args.statement ?? args.semantic_text;
   const recorded =
-    typeof args?.statement === "string" && typeof args.saidBy === "string";
+    typeof statement === "string" &&
+    args.from === undefined &&
+    typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
   const superseded =
-    typeof args?.from === "string" &&
+    typeof args.from === "string" &&
     typeof args.to === "string" &&
-    typeof args.statement === "string" &&
+    typeof statement === "string" &&
     isAppliedSupersede(args);
-  if (!args || (args.type !== "req" && !recorded && !superseded)) return false;
+  if (args.type !== "req" && !recorded && !superseded) return false;
   if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args)) return false;
   return args.dryRun !== true;
 }

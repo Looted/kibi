@@ -20,6 +20,7 @@ import { KbRejection } from "../../cli-errors.js";
 import { readEntityOrigin } from "../../public/entity-origin.js";
 import { approvalDateProblem } from "../../public/operations/evidence-floor.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import {
   type StoredEntityLookup,
   storedEntityLookup,
@@ -58,7 +59,7 @@ function assertRequirementClockDates(input: UpsertInput, now: Date): void {
     if (problem === undefined) continue;
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
-      `Entity validation failed: ${field} ${JSON.stringify(text)} ${problem === "future" ? `is later than now (${now.toISOString()})` : "is not an ISO 8601 date or timestamp"}. It starts the review grace period of an agent-written requirement, so it must be the real time the requirement was written: leave it out and kb_upsert records the write time.`,
+      `Entity validation failed: ${field} ${JSON.stringify(quotable(text))} ${problem === "future" ? `is later than now (${now.toISOString()})` : "is not an ISO 8601 date or timestamp"}. It starts the review grace period of an agent-written requirement, so it must be the real time the requirement was written: leave it out and kb_upsert records the write time.`,
     );
   }
 }

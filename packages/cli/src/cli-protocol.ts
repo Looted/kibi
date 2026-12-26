@@ -17,6 +17,7 @@ import {
   queryLimitExceededOf,
 } from "./engine-limits.js";
 import {
+  LOSSY_RETRY_REASON,
   RETRY_REASON,
   type RetryAction,
   retryAction,
@@ -24,6 +25,7 @@ import {
 import { fitOperationResult } from "./public/operations/result-budget.js";
 import {
   operationData,
+  refusalWithoutCopies,
   toKibiResult,
 } from "./public/operations/result-envelope.js";
 import type { OperationContext } from "./public/operations/runtime-types.js";
@@ -98,6 +100,8 @@ function errorResult(
   retry: RetryAction | undefined = error instanceof InputError
     ? error.retry
     : undefined,
+  /** What a refused write sent: its message repeats no secret of it. */
+  sent?: unknown,
 ): CliProtocolResult {
   const envelope = toKibiResult(
     spec ?? {
@@ -122,7 +126,7 @@ function errorResult(
   );
   return {
     exitCode: error.exitCode,
-    stdout: `${JSON.stringify(envelope)}\n`,
+    stdout: `${JSON.stringify(refusalWithoutCopies(envelope, sent))}\n`,
     stderr: envelopeErrorLine(error.code),
   };
 }
@@ -203,6 +207,12 @@ export async function executeOperation(
     );
   }
   const spec = await loadOperationSpec(catalogName);
+  // A check of a write is refused as the write is.
+  const sent =
+    spec.name === "kb_validate_upsert" ||
+    spec.effects.some((effect) => effect.endsWith("-write"))
+      ? input
+      : undefined;
 
   const prepared = prepareOperationInput(
     input,
@@ -217,10 +227,17 @@ export async function executeOperation(
         `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
         prepared.retryInput === undefined
           ? undefined
-          : retryAction(spec.name, prepared.retryInput, RETRY_REASON),
+          : retryAction(
+              spec.name,
+              prepared.retryInput,
+              prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+            ),
       ),
       spec,
       false,
+      undefined,
+      undefined,
+      sent,
     );
   }
 
@@ -264,14 +281,22 @@ export async function executeOperation(
       const error = envelope.error as NonNullable<typeof envelope.error>;
       return {
         exitCode: 1,
-        stdout: `${JSON.stringify(envelope)}\n`,
+        stdout: `${JSON.stringify(refusalWithoutCopies(envelope, sent))}\n`,
         stderr: envelopeErrorLine(error.code),
       };
     }
     return { exitCode: 0, stdout: `${JSON.stringify(envelope)}\n` };
   } catch (error) {
     if (error instanceof InputError || error instanceof OperationError) {
-      return errorResult(catalogName, error, spec);
+      return errorResult(
+        catalogName,
+        error,
+        spec,
+        true,
+        undefined,
+        undefined,
+        sent,
+      );
     }
     // A read stopped at its engine limit reports the limit, not a failure
     // that could pass for a missing answer.
@@ -306,6 +331,7 @@ export async function executeOperation(
         true,
         undefined,
         retryOf(error),
+        sent,
       );
     }
     return errorResult(

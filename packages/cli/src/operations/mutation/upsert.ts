@@ -72,7 +72,10 @@ import {
 import { assertFirmDecisionUnchanged } from "./firm-decision-guard.js";
 import { inventoryCommitWarnings } from "./inventory-commit-warning.js";
 import { assertRequiredEvidenceFitsLevel } from "./level-evidence-guard.js";
-import { withStoredOmittedProperties } from "./omitted-properties.js";
+import {
+  withReplacedValueType,
+  withStoredOmittedProperties,
+} from "./omitted-properties.js";
 import { resolveUpsertOrigin } from "./origin.js";
 import {
   planRecoveryNotes,
@@ -93,6 +96,7 @@ import {
 import {
   type ServerInventoryEntry,
   assertStoredRequirementBoundary,
+  withClaimSpans,
   withServerSemanticInventory,
   withStoredRequirementSemantics,
 } from "./requirement-semantics.js";
@@ -574,7 +578,11 @@ export async function validateUpsertForCommit(
     lookup,
     staged,
   );
-  const payload = inherited.input;
+  const spanned = await withClaimSpans(
+    inherited.input,
+    async () => staged?.entities.get(sentPayload.id) ?? (await lookup.entity()),
+  );
+  const payload = spanned.input;
   // The payload must be valid on its own before the store is read.
   const partialInventory = sendsPartialInventory(payload);
   // A path the payload sends as the entity stores it is not judged again, so
@@ -640,12 +648,14 @@ export async function validateUpsertForCommit(
     staged,
     lookup,
   );
+  // A typed value of another type than the stored one brings its value_type.
+  const retyped = await withReplacedValueType(withSemantics, lookup, staged);
   // An uncompiled file is judged as the writer will patch it (below), so only
   // a compiled entity lends its omitted properties to the stored write.
   let input =
     uncompiledSource === null
-      ? await withStoredOmittedProperties(withSemantics, lookup, staged)
-      : withSemantics;
+      ? await withStoredOmittedProperties(retyped.input, lookup, staged)
+      : retyped.input;
   let validated =
     input === payload
       ? checked
@@ -802,12 +812,18 @@ export async function validateUpsertForCommit(
     lookup,
   );
   const decided = await resolveUpsertFirmness(recorded, staged, lookup);
-  const derivedFields = derivedFieldReport(
-    withoutContract.sent,
-    input.properties ?? {},
-    inherited.filled,
-    inventoryApplied !== undefined,
-  );
+  const derivedFields = [
+    ...[...spanned.filled, ...retyped.filled].map((field) => ({
+      field,
+      action: "filled" as const,
+    })),
+    ...derivedFieldReport(
+      withoutContract.sent,
+      input.properties ?? {},
+      inherited.filled,
+      inventoryApplied !== undefined,
+    ),
+  ];
   return {
     validated:
       decided === input

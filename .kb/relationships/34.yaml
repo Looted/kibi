@@ -734,6 +734,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-484adb960564
+  - type: specified_by
+    from: REQ-write-ignores-derived-values
+    to: SCEN-write-ignores-derived-values
+    created_at: 2026-12-24T08:53:32.221Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84de1b1a3483
+  - type: specified_by
+    from: REQ-write-ignores-derived-values
+    to: SCEN-NEG-write-ignores-derived-values
+    created_at: 2026-12-24T08:53:32.296Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6f168fdea15
+  - type: verified_by
+    from: REQ-write-ignores-derived-values
+    to: TEST-refused-calls
+    created_at: 2026-12-24T08:53:56.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4100482316ab
+  - type: constrains
+    from: REQ-write-ignores-derived-values
+    to: FACT-SUBJECT-sent-back-values
+    created_at: 2026-12-24T09:24:41.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f608269b1d5
+  - type: requires_property
+    from: REQ-write-ignores-derived-values
+    to: FACT-PROP-write-ignores-derived-values
+    created_at: 2026-12-24T09:24:41.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-348950030e09
+  - type: assumes
+    from: SCEN-search-meaning-list-floor
+    to: FACT-search-meaning-list-floor-min-score
+    created_at: 2026-12-25T10:08:20.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70a83f962476
   - type: implements
     from: SYM-dsh-apply
     to: REQ-dsh-agent-wiring
@@ -755,10 +797,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6e1a838d85dc
-  - type: assumes
-    from: SCEN-search-meaning-list-floor
-    to: FACT-search-meaning-list-floor-min-score
-    created_at: 2026-12-25T10:08:20.025Z
+  - type: implements
+    from: SYM-secret-echo-refusal-without-copies
+    to: REQ-kibi-s-answer-write-call-usage
+    created_at: 2026-12-26T10:06:17.349Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-70a83f962476
+    id: rel-68aae44b23b2
+  - type: covered_by
+    from: SYM-secret-echo-refusal-without-copies
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-26T10:06:17.373Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb7eb1441506

@@ -97,8 +97,11 @@ describe("MCP canonical input validation", () => {
         },
       })) as ToolResult;
       expect(result.structuredContent?.error?.code).toBe("VALIDATION_FAILED");
-      expect(result.structuredContent?.error?.message).toBe(
+      expect(result.structuredContent?.error?.message).toStartWith(
         "/ must have required property 'why': why; / must have required property 'saidBy': saidBy; /code/0 must NOT have additional properties: line",
+      );
+      expect(result.structuredContent?.error?.message).toContain(
+        "or leave it out): code[0].line",
       );
       expect(result.structuredContent?.nextActions).toEqual([
         {
@@ -114,6 +117,28 @@ describe("MCP canonical input validation", () => {
           required: true,
         },
       ]);
+    });
+  });
+
+  test("says a retry is not ready to send only when it loses a value", async () => {
+    await withClient(async (client) => {
+      const reasonFor = async (arguments_: Record<string, unknown>) => {
+        const result = (await client.callTool({
+          name: "kb_upsert",
+          arguments: arguments_,
+        })) as ToolResult;
+        const [next] = result.structuredContent?.nextActions as {
+          reason: string;
+        }[];
+        return next?.reason;
+      };
+      const fact = { type: "fact", id: "FACT-a", properties: {} };
+      expect(await reasonFor({ ...fact, dry_run: true })).not.toStartWith(
+        "Not ready to send",
+      );
+      expect(await reasonFor({ ...fact, extra: 1 })).toStartWith(
+        "Not ready to send",
+      );
     });
   });
 

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-upsert-reads-manifest-relationship-shape",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readPlannedFacts",
+  "verdict": "keeps",
+  "note": "Applies the same row reading to each planned fact, whose refusal now carries a {from, to, type} retry like the input's own rows",
+  "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
+  "codeHash": "sha256:a7e92c5008e8e37a7fc04d7a9b2798b8713788759c7e4595c8da5477344bb983",
+  "startLine": 304,
+  "endLine": 313,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

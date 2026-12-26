@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Type-only cast of schema-validated prepared.businessInput after removing bivarianceHack from OperationSpec; CLI error envelope retryable classification is completely unchanged.",
+  "note": "Refusals keep their codes and retryable values; only secrets left in a refused write message and retry are replaced.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:40be08f8a78c167cc8e19cbebb66c217e7d6f6e5106ae91e18e8020113b5052e",
-  "startLine": 191,
-  "endLine": 320,
-  "codeLines": 119,
-  "recordedAt": "2026-12-22T03:36:41.574Z"
+  "codeHash": "sha256:7716161b7141a675c435d3d74858b57e590ce79a8fd7713d32d7dc5147172831",
+  "startLine": 195,
+  "endLine": 347,
+  "codeLines": 140,
+  "recordedAt": "2026-12-26T10:06:26.104Z"
 }

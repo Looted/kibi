@@ -85,6 +85,7 @@ import {
   executeChangedCheck,
   runChangedGate,
 } from "./changed-check.js";
+import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
   type RetryAction,
   assertCallHoldsNoSecret,
@@ -92,6 +93,8 @@ import {
   retryAction,
 } from "./input-recovery.js";
 import { otherRulesOf } from "./other-rules.js";
+import { normalizeReviewInput } from "./review-input.js";
+import { quotable } from "./secret-echo.js";
 import {
   type PlannedSiblingReview,
   SIBLING_REVIEW_ISSUE,
@@ -502,7 +505,7 @@ async function reviewedCode(input: {
   return refuse(
     `${name} in ${sourceFile} does not implement ${requirementId}. ${
       names.length === 0
-        ? `No symbol in ${sourceFile} implements ${requirementId}.`
+        ? `No symbol in ${sourceFile} implements ${requirementId}. The commit gate asks for a firm-edit review only where a symbol links to it, so send no firm-edit review for this file; if code here does implement it, first add its implements link with kb_upsert (type symbol), then review.`
         : `Symbols there that implement it: ${names.join(", ")}.`
     }`,
     "symbol",
@@ -521,12 +524,63 @@ function readWorkspaceText(absolute: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Whether `given` names the current statement: its hash, with or without the
+ * algorithm prefix, or a prefix of it at least as long as the shown version.
+ */
+function namesStatement(given: string | undefined, statement: string): boolean {
+  if (given === undefined) return false;
+  const hex = given.toLowerCase().replace(/^sha256:/, "");
+  return (
+    hex.length >= firmEditStatementVersion(statement).length &&
+    firmEditStatementHash(statement).startsWith(`sha256:${hex}`)
+  );
+}
+
+/**
+ * The refusal of a holds review with no contradiction to confirm: the call
+ * that records one first, and the statement it has to judge.
+ */
+export function nothingToConfirm(
+  review: Readonly<{
+    requirementId: string;
+    sourceFile: string;
+    symbol: string;
+  }>,
+  statement: string,
+  version: string,
+  call: Readonly<{ dryRun: boolean; staged: boolean }>,
+): string {
+  const [requirementId, sourceFile, symbol] = [
+    review.requirementId,
+    review.sourceFile,
+    review.symbol,
+  ].map((name) => String(quotable(name)));
+  // The suggested call keeps a preview a preview and reads the same tree.
+  const first = {
+    ...(call.dryRun ? { dryRun: true } : {}),
+    ...(call.staged ? { staged: true } : {}),
+    reviews: [
+      {
+        requirementId,
+        sourceFile,
+        symbol,
+        verdict: "contradicted",
+        note: "<what in the code contradicts it>",
+        statementVersion: version,
+      },
+    ],
+  };
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
+}
+
 async function planReceipt(
   entry: FirmEditReviewEntry,
   workspaceRoot: string,
   deps: ReviewFirmEditDeps,
   recordedAt: string,
   staged: boolean,
+  dryRun: boolean,
 ): Promise<Planned> {
   const requirementId = entry.requirementId.trim();
   const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
@@ -599,7 +653,7 @@ async function planReceipt(
   const verdict = entry.verdict;
   const unattested =
     (verdict === "keeps" || verdict === "contradicted") &&
-    given?.toLowerCase() !== version
+    !namesStatement(given, statement)
       ? { statement, version, ...(given ? { given } : {}) }
       : undefined;
   if (verdict === "keeps") {
@@ -671,6 +725,15 @@ async function planReceipt(
             }),
           )
         : [];
+    if (verdict === "holds" && open === undefined)
+      refuse(
+        nothingToConfirm(
+          { requirementId, sourceFile, symbol: name },
+          statement,
+          version,
+          { dryRun, staged },
+        ),
+      );
     if (histories.length > 0)
       refuseUnansweredConflict(
         histories,
@@ -683,10 +746,6 @@ async function planReceipt(
       refuse(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
         "requestQuote",
-      );
-    if (verdict === "holds" && open === undefined)
-      refuse(
-        `No open contradiction of ${requirementId} is recorded for ${name} in ${sourceFile}; holds confirms one that is.`,
       );
     return {
       path: contradictionPath,
@@ -1038,6 +1097,7 @@ const REVIEWS_RETRY_REASON =
 export function reviewsRetry(
   input: FirmEditReviewInput,
   results: readonly (Planned | KbRejection)[],
+  whole: ReviewFirmEditInput = input,
 ): RetryAction | undefined {
   let changed = false;
   const reviews = input.reviews.map((entry, index) => {
@@ -1058,10 +1118,17 @@ export function reviewsRetry(
     changed = true;
     return { ...entry, statementVersion: version };
   });
+  // A sibling-rule verdict sent in the same call stays where it was.
+  let next = 0;
+  const all = whole.reviews.map((entry) =>
+    isSiblingReviewEntry(entry)
+      ? entry
+      : (reviews[next++] as (typeof reviews)[number]),
+  );
   return changed
     ? retryAction(
         "kb_review_firm_edit",
-        { ...input, reviews },
+        { ...whole, reviews: all },
         REVIEWS_RETRY_REASON,
       )
     : undefined;
@@ -1075,7 +1142,11 @@ function reviewsRefusal(
   input: FirmEditReviewInput,
   results: readonly (Planned | KbRejection)[],
   unattested: readonly Planned[],
+  whole: ReviewFirmEditInput,
 ): KbRejection {
+  // Reviews are numbered as the caller listed them, sibling verdicts included.
+  const listed = (index: number) =>
+    whole.reviews.indexOf(input.reviews[index] as FirmEditReviewEntry) + 1;
   const refused = results.flatMap((result, index) =>
     result instanceof KbRejection ? [{ index, rejection: result }] : [],
   );
@@ -1083,15 +1154,21 @@ function reviewsRefusal(
     ...refused.map(({ index, rejection }) =>
       refused.length + (unattested.length > 0 ? 1 : 0) === 1
         ? rejection.message
-        : `Review ${index + 1}: ${rejection.message}`,
+        : `Review ${listed(index)}: ${rejection.message}`,
     ),
     ...(unattested.length > 0 ? [unattestedKeepsMessage(unattested)] : []),
   ];
+  const said = parts.join("\n");
+  const { retry, line } = leftOutOfRetry(
+    whole as unknown as Record<string, unknown>,
+    reviewsRetry(input, results, whole),
+    said,
+  );
   return new KbRejection(
     "VALIDATION_FAILED",
-    parts.join("\n"),
+    line === undefined ? said : `${said}\n${line}`,
     [REVIEW_ISSUE],
-    reviewsRetry(input, results),
+    retry,
   );
 }
 
@@ -1136,6 +1213,7 @@ export function missingReasonSteps(
 
 async function executeFirmEditReviews(
   input: FirmEditReviewInput,
+  whole: ReviewFirmEditInput,
   context: OperationContext,
   deps: ReviewFirmEditDeps,
 ): Promise<OperationResult<Record<string, unknown>>> {
@@ -1150,6 +1228,7 @@ async function executeFirmEditReviews(
         deps,
         recordedAt,
         input.staged === true,
+        input.dryRun === true,
       ).catch((error: unknown) => {
         if (error instanceof KbRejection) return error;
         throw error;
@@ -1167,7 +1246,7 @@ async function executeFirmEditReviews(
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
   const unattested = planned.filter((entry) => entry.unattested !== undefined);
   if (refused || unattested.length > 0)
-    throw reviewsRefusal(input, results, unattested);
+    throw reviewsRefusal(input, results, unattested, whole);
   const contradicted = new Set(
     planned
       .filter((entry) => entry.receipt.verdict === "contradicted")
@@ -1363,24 +1442,76 @@ function callDeps(deps: ReviewFirmEditDeps): CallDeps {
   };
 }
 
+/** The fields of a review that some verdict neither records nor checks. */
+const VERDICT_FIELDS = [
+  "note",
+  "requestQuote",
+  "conflictQuestion",
+  "statementVersion",
+  "testId",
+] as const;
+
+/** Which of those each verdict records or checks. */
+const READ_BY_VERDICT: Readonly<Record<string, readonly string[]>> = {
+  keeps: ["note", "requestQuote", "statementVersion"],
+  changes: ["note", "requestQuote"],
+  contradicted: ["note", "statementVersion"],
+  // Confirms the recorded contradiction, whose note stays.
+  holds: ["requestQuote", "conflictQuestion"],
+  sibling_holds: ["note", "testId"],
+  sibling_not_applicable: ["note"],
+};
+
+/** A line for each value a recorded review does not keep. */
+function ignoredFields(
+  reviews: readonly Readonly<Record<string, unknown>>[],
+): string[] {
+  return reviews.flatMap((review, index) => {
+    const verdict = review.verdict as string;
+    const read = READ_BY_VERDICT[verdict] as readonly string[];
+    return VERDICT_FIELDS.filter(
+      (field) => review[field] !== undefined && !read.includes(field),
+    ).map(
+      (field) =>
+        `reviews[${index}].${field} ignored: a ${verdict} review does not record it`,
+    );
+  });
+}
+
 export async function executeReviewFirmEdit(
-  input: ReviewFirmEditInput,
+  given: ReviewFirmEditInput,
   context: OperationContext,
   provided: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
 ): Promise<OperationResult<Record<string, unknown>>> {
-  const deps = callDeps(provided);
+  // Judged as sent and first, so no later answer repeats a secret value.
   assertCallHoldsNoSecret(
     "kb_review_firm_edit",
-    input as unknown as Record<string, unknown>,
-    { reviews: input.reviews },
+    given as unknown as Record<string, unknown>,
   );
+  const normalized = normalizeReviewInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const input = settledInput<ReviewFirmEditInput>(normalized);
+  const result = await recordReviews(input, context, callDeps(provided));
+  return withReadings(result, [
+    ...normalized.applied,
+    ...ignoredFields(input.reviews),
+  ]);
+}
+
+/** The firm-edit reviews and the sibling-rule verdicts of one call. */
+async function recordReviews(
+  input: ReviewFirmEditInput,
+  context: OperationContext,
+  deps: CallDeps,
+): Promise<OperationResult<Record<string, unknown>>> {
   const siblingEntries = input.reviews.filter(isSiblingReviewEntry);
   const firmEntries = input.reviews.filter(
     (entry): entry is FirmEditReviewEntry => !isSiblingReviewEntry(entry),
   );
   const firmInput: FirmEditReviewInput = { ...input, reviews: firmEntries };
   if (siblingEntries.length === 0)
-    return executeFirmEditReviews(firmInput, context, deps);
+    return executeFirmEditReviews(firmInput, input, context, deps);
   const workspaceRoot = context.workspaceRoot;
   const dryRun = input.dryRun === true;
   const siblings = await planSiblingReviews(
@@ -1394,7 +1525,7 @@ export async function executeReviewFirmEdit(
   const firm =
     firmEntries.length === 0
       ? undefined
-      : await executeFirmEditReviews(firmInput, context, deps);
+      : await executeFirmEditReviews(firmInput, input, context, deps);
   if (!dryRun)
     for (const entry of siblings) writeSiblingReview(workspaceRoot, entry);
   const lines = siblings.map(

@@ -235,6 +235,9 @@ describe("executeReviewFirmEdit", () => {
       ).sort(),
     ).toEqual([receiptName("expireKey"), receiptName("renderKey")].sort());
     expect(result.structuredContent).toEqual({
+      aliasesApplied: [
+        "reviews[1].statementVersion ignored: a changes review does not record it",
+      ],
       dryRun: false,
       receipts: [
         { path: expirePath, ...expire },
@@ -259,6 +262,10 @@ describe("executeReviewFirmEdit", () => {
           'A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person\'s words: ask them about REQ-key-expiry.',
           "kb_check {changed:true} on the reviewed files, with these receipts: ✓ A commit of these changes passes the commit gate.",
         ].join("\n"),
+      },
+      {
+        type: "text",
+        text: "Read as the canonical input: reviews[1].statementVersion ignored: a changes review does not record it.",
       },
     ]);
   });
@@ -582,7 +589,7 @@ describe("executeReviewFirmEdit", () => {
       ),
     ).toBe("src/gone.ts cannot be read.");
     expect(await refusal(root, [entry({ symbol: "other" })], coarse({}))).toBe(
-      "other in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey, keys module.",
+      'other in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey, keys module.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].symbol = "other".',
     );
   });
 
@@ -1035,7 +1042,7 @@ describe("executeReviewFirmEdit", () => {
         "A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:",
         `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts has no statementVersion): ${STATEMENT}`,
         `- REQ-other [statement version ${other}] (review of renderKey in src/keys.ts has statementVersion 0000abcd, which is not the current statement's): Rendered keys show only their last four characters.`,
-        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.',
+        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[2].statementVersion = "0000abcd".',
       ].join("\n"),
     );
     expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);
@@ -1318,6 +1325,20 @@ describe("executeReviewFirmEdit", () => {
     });
   });
 
+  test("names a value the retry replaces that no line shows", async () => {
+    const root = workspace();
+    const replaced = await refusal(root, [
+      entry({ requirementId: " REQ-absent " }),
+    ]);
+    expect(replaced).toContain(
+      '\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].requirementId = " REQ-absent "',
+    );
+    const kept = await refusal(root, [entry({ note: " " })]);
+    expect(kept).toEndWith(
+      '\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].note = " ".',
+    );
+  });
+
   test("a refusal that no review field explains is a plain refusal, not a field's", async () => {
     const root = workspace();
     const first = entry({ statementVersion: VERSION });
@@ -1388,7 +1409,10 @@ describe("executeReviewFirmEdit", () => {
     expect(message.split("\n")[1]).toBe(
       `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts, renderKey in src/keys.ts has statementVersion 1111aaaa, 2222bbbb, which is not the current statement's): ${STATEMENT}`,
     );
-    expect(message.split("\n")).toHaveLength(3);
+    expect(message.split("\n")).toHaveLength(4);
+    expect(message.split("\n")[3]).toBe(
+      'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].statementVersion = "1111aaaa"; reviews[1].statementVersion = "2222bbbb".',
+    );
   });
 
   test("unattestedKeepsMessage names a requirement once with every review of it", () => {
@@ -1567,15 +1591,15 @@ describe("executeReviewFirmEdit", () => {
   test("refuses a requirement that is unknown, not firm or not current", async () => {
     const root = workspace();
     expect(await refusal(root, [entry({ requirementId: "REQ-none" })])).toBe(
-      "REQ-none is not a requirement in .kb/requirements.",
+      'REQ-none is not a requirement in .kb/requirements.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].requirementId = "REQ-none".',
     );
     expect(
       await refusal(root, [entry({ requirementId: "REQ-agent-pick" })]),
     ).toBe(
-      "REQ-agent-pick is not a current firm requirement, so an edit of its code needs no review.",
+      'REQ-agent-pick is not a current firm requirement, so an edit of its code needs no review.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].requirementId = "REQ-agent-pick".',
     );
     expect(await refusal(root, [entry({ requirementId: "REQ-old" })])).toBe(
-      "REQ-old is not a current firm requirement, so an edit of its code needs no review.",
+      'REQ-old is not a current firm requirement, so an edit of its code needs no review.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].requirementId = "REQ-old".',
     );
     // A closed requirement a current one supersedes no longer guards.
     write(
@@ -1592,21 +1616,21 @@ describe("executeReviewFirmEdit", () => {
       ),
     );
     expect(await refusal(root, [entry()])).toBe(
-      "REQ-key-expiry is superseded by REQ-key-expiry-v2, so it no longer guards its code; review the edit against REQ-key-expiry-v2 if that one is firm.",
+      'REQ-key-expiry is superseded by REQ-key-expiry-v2, so it no longer guards its code; review the edit against REQ-key-expiry-v2 if that one is firm.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].requirementId = "REQ-key-expiry".',
     );
   });
 
   test("refuses a file outside the workspace or one it cannot read", async () => {
     const root = workspace();
     expect(await refusal(root, [entry({ sourceFile: "../keys.ts" })])).toBe(
-      "../keys.ts is not a file inside the workspace.",
+      '../keys.ts is not a file inside the workspace.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].sourceFile = "../keys.ts".',
     );
     const outside = mkdtempSync(path.join(tmpdir(), "kibi-outside-"));
     roots.push(outside);
     write(outside, "keys.ts", SOURCE);
     symlinkSync(path.join(outside, "keys.ts"), path.join(root, "src/link.ts"));
     expect(await refusal(root, [entry({ sourceFile: "src/link.ts" })])).toBe(
-      "src/link.ts is not a file inside the workspace.",
+      'src/link.ts is not a file inside the workspace.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].sourceFile = "src/link.ts".',
     );
     expect(await refusal(root, [entry({ sourceFile: "src/gone.ts" })])).toBe(
       "src/gone.ts cannot be read.",
@@ -1616,7 +1640,7 @@ describe("executeReviewFirmEdit", () => {
   test("refuses a symbol that does not implement the requirement, naming those that do", async () => {
     const root = workspace();
     expect(await refusal(root, [entry({ symbol: "expire" })])).toBe(
-      "expire in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey.",
+      'expire in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].symbol = "expire".',
     );
     write(root, ".kb/requirements/REQ-other.md", requirement("REQ-other"));
     expect(
@@ -1624,11 +1648,11 @@ describe("executeReviewFirmEdit", () => {
         entry({ requirementId: "REQ-other", symbol: "expireKey" }),
       ]),
     ).toBe(
-      "expireKey in src/keys.ts does not implement REQ-other. Symbols there that implement it: renderKey.",
+      'expireKey in src/keys.ts does not implement REQ-other. Symbols there that implement it: renderKey.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].symbol = "expireKey".',
     );
     write(root, ".kb/requirements/REQ-free.md", requirement("REQ-free"));
     expect(await refusal(root, [entry({ requirementId: "REQ-free" })])).toBe(
-      "expireKey in src/keys.ts does not implement REQ-free. No symbol in src/keys.ts implements REQ-free.",
+      'expireKey in src/keys.ts does not implement REQ-free. No symbol in src/keys.ts implements REQ-free. The commit gate asks for a firm-edit review only where a symbol links to it, so send no firm-edit review for this file; if code here does implement it, first add its implements link with kb_upsert (type symbol), then review.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].symbol = "expireKey".',
     );
   });
 
@@ -1640,7 +1664,7 @@ describe("executeReviewFirmEdit", () => {
         entry({ symbol: "renderKey", note: "  " }),
       ]),
     ).toBe(
-      "The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.",
+      'The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[1].note = "  ".',
     );
     expect(await refusal(root, [entry(), entry({ verdict: "changes" })])).toBe(
       `Two reviews name the same requirement and symbol (${receiptFile("expireKey")}).`,
@@ -1913,7 +1937,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         ...extra,
       });
     expect(await refusal(root, [holds({ requestQuote: "Keep it." })])).toBe(
-      "No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is.",
+      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
     );
     await executeReviewFirmEdit(
       { reviews: [contradicted()] },
@@ -1921,7 +1945,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
       deps,
     );
     expect(await refusal(root, [holds({ requestQuote: "  " })])).toBe(
-      "A holds review of expireKey for REQ-key-expiry needs requestQuote: the person's own words that REQ-key-expiry holds as stated.",
+      'A holds review of expireKey for REQ-key-expiry needs requestQuote: the person\'s own words that REQ-key-expiry holds as stated.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].requestQuote = "  ".',
     );
     expect(
       await refusal(root, [
@@ -1987,5 +2011,145 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         }),
       ]),
     ).toContain("No open contradiction");
+  });
+});
+
+describe("what a review's verdict does not record", () => {
+  const extras = {
+    requestQuote: "ninety days stands",
+    conflictQuestion: "Should ninety days still hold?",
+    statementVersion: VERSION,
+    testId: "TEST-none",
+  } as Partial<FirmEditReviewEntry>;
+
+  async function ignoredBy(
+    root: string,
+    verdict: FirmEditReviewEntry["verdict"],
+  ): Promise<string[]> {
+    const result = await executeReviewFirmEdit(
+      { reviews: [{ ...entry({ verdict }), ...extras }] },
+      context(root),
+      deps,
+    );
+    return (
+      (result.structuredContent?.aliasesApplied as string[] | undefined) ?? []
+    ).map((line) => line.replace("reviews[0].", ""));
+  }
+
+  test("each verdict lists the values it neither records nor checks", async () => {
+    const root = workspace();
+    const line = (field: string, verdict: string) =>
+      `${field} ignored: a ${verdict} review does not record it`;
+    expect(await ignoredBy(root, "keeps")).toEqual([
+      line("conflictQuestion", "keeps"),
+      line("testId", "keeps"),
+    ]);
+    expect(await ignoredBy(root, "changes")).toEqual([
+      line("conflictQuestion", "changes"),
+      line("statementVersion", "changes"),
+      line("testId", "changes"),
+    ]);
+    expect(await ignoredBy(root, "contradicted")).toEqual([
+      line("requestQuote", "contradicted"),
+      line("conflictQuestion", "contradicted"),
+      line("testId", "contradicted"),
+    ]);
+    expect(await ignoredBy(root, "holds")).toEqual([
+      line("note", "holds"),
+      line("statementVersion", "holds"),
+      line("testId", "holds"),
+    ]);
+  });
+});
+
+describe("a statement version at another length", () => {
+  const hash = firmEditStatementHash(STATEMENT);
+  const hex = hash.slice("sha256:".length);
+
+  test("any prefix of the current hash at least as long as the version attests", async () => {
+    for (const statementVersion of [
+      hex.slice(0, VERSION.length + 1),
+      hex,
+      hex.toUpperCase(),
+      hash,
+      `sha256:${VERSION}`,
+    ]) {
+      const root = workspace();
+      await executeReviewFirmEdit(
+        { reviews: [entry({ statementVersion })] },
+        context(root),
+        deps,
+      );
+      expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(true);
+    }
+  });
+
+  test("a shorter prefix, another hash or other text does not", async () => {
+    const root = workspace();
+    for (const statementVersion of [
+      hex.slice(0, VERSION.length - 1),
+      `${hex.slice(0, -1)}${hex.endsWith("0") ? "1" : "0"}`,
+      `${hex}0`,
+      `md5:${hex}`,
+      `${VERSION} sha256:`,
+      `${hex.slice(0, 8)}sha256:${hex.slice(8)}`,
+    ]) {
+      expect(
+        await refusal(root, [entry({ statementVersion })]),
+        statementVersion,
+      ).toContain("which is not the current statement's");
+    }
+    expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(false);
+  });
+});
+
+describe("a refused reviews call", () => {
+  test("suggests a call that is a preview, and staged, only when this one was", async () => {
+    const root = workspace();
+    const suggested = async (call: object) => {
+      const failure = (await executeReviewFirmEdit(
+        {
+          reviews: [entry({ verdict: "holds", requestQuote: "Yes." })],
+          ...call,
+        },
+        context(root),
+        { ...deps, readStaged: () => SOURCE },
+      ).catch((error: unknown) => error)) as KbRejection;
+      return /kb_review_firm_edit (\{.*\}\]\})/.exec(failure.message)?.[1];
+    };
+    expect(await suggested({ dryRun: true, staged: true })).toStartWith(
+      '{"dryRun":true,"staged":true,"reviews":[',
+    );
+    expect(await suggested({})).toStartWith('{"reviews":[');
+  });
+
+  test("a holds refusal shows the statement on one line", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-key-expiry.md",
+      requirement("REQ-key-expiry").replaceAll(
+        STATEMENT,
+        "'API  keys must expire ninety days after they are created.  '",
+      ),
+    );
+    expect(
+      await refusal(root, [
+        entry({ verdict: "holds", requestQuote: "Keep it." }),
+      ]),
+    ).toContain(`]: ${STATEMENT} If nothing contradicts it`);
+  });
+
+  test("a symbol nothing implements in the file says no review is due", async () => {
+    const root = workspace();
+    write(root, "src/plain.ts", "export function plain() {}\n");
+    expect(
+      await refusal(root, [entry({ sourceFile: "src/plain.ts" })], {
+        ...deps,
+        symbolsOf: async () => [],
+      }),
+    ).toContain(
+      "No symbol in src/plain.ts implements REQ-key-expiry. The commit gate asks for a firm-edit review only where a symbol links to it, so send no firm-edit review for this file; if code here does implement it, first add its implements link with kb_upsert (type symbol), then review.",
+    );
   });
 });

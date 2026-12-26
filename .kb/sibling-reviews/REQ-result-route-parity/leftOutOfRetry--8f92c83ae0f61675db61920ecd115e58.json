@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutOfRetry",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "leftOutOfRetry compares what was sent with the retry and picks the values to name: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:da4ddc030d62040a5251b2e6d91901d273939cdc56e675499588d99a45c15d57",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

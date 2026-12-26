@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutOfRetry",
+  "verdict": "not_applicable",
+  "note": "leftOutOfRetry compares what was sent with the retry and picks the values to name: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:da4ddc030d62040a5251b2e6d91901d273939cdc56e675499588d99a45c15d57",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

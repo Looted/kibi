@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "not_applicable",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:ac77717fb2c2f1d2d1b7363ee2e06b64a1b1ad139c502ccf9021f48866812fb7",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

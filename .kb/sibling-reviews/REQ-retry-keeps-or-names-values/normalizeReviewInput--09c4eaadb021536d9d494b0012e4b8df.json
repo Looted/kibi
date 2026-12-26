@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/review-input.ts",
+  "symbol": "normalizeReviewInput",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "normalizeReviewInput rewrites a flat review, its file spellings and a test sent for testId before kb_review_firm_edit validates: flat fields of one review are read into it or asked for there, and beside several reviews the left-out flat values are named",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:2b6d072b9aed0384b20d0bad9a4be41365f502032c62aa5d10a8186fdd4300f0",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: every listed line, the ignored ones too, is grouped by row past the budget by listedReadings",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
+}

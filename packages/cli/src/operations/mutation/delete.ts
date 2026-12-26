@@ -13,6 +13,10 @@ import {
   parseListOfLists,
   toPrologAtom,
 } from "../../prolog/codec.js";
+import {
+  settledInput,
+  withReadings,
+} from "../../public/operations/input-forms.js";
 import type {
   FilesystemPort,
   OperationContext,
@@ -29,6 +33,7 @@ import {
 } from "../../relationships/shards.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
 import { buildEntityDeleteAuditGoal } from "./audit.js";
+import { normalizeDeleteInput } from "./delete-input.js";
 import {
   planRecoveryNotes,
   settlePendingPlanApplyJournals,
@@ -838,6 +843,20 @@ async function applyApprovedDeletionPlan(
 }
 
 export async function executeDelete(
+  given: DeleteInput,
+  context: OperationContext,
+): Promise<OperationResult<DeletePayload>> {
+  const normalized = normalizeDeleteInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const result = await deleteRequested(
+    settledInput<DeleteInput>(normalized),
+    context,
+  );
+  return withReadings(result, normalized.applied);
+}
+
+async function deleteRequested(
   input: DeleteInput,
   context: OperationContext,
 ): Promise<OperationResult<DeletePayload>> {

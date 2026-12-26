@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-paging-notice",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "not_applicable",
+  "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
+  "codeHash": "sha256:51fc1f9f5d7a82442f00fad6929dbc0cff16728a204ef626412ffc87e0f82ead",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

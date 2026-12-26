@@ -213,6 +213,71 @@ describe("kb_supersede in process", () => {
     );
   }, 120_000);
 
+  test("plans one document path in any spelling as one plan, and refuses one outside the workspace", async () => {
+    const { cwd, oldId } = await fixture();
+    const relative = ".kb/facts/FACT-invite-seen.md";
+    const planFor = (documentPath: string, extra: Json = {}) =>
+      operation(
+        cwd,
+        "kb_supersede",
+        "supersede",
+        replacement(oldId, {
+          dropsReason: "the hourly limit worry is gone",
+          plannedFacts: [
+            {
+              type: "fact",
+              id: "FACT-invite-seen",
+              properties: {
+                title: "Invitations were seen",
+                status: "active",
+                fact_kind: "observation",
+              },
+              document: {
+                path: documentPath,
+                body: "Owners saw the invitations.\n",
+              },
+            },
+            {
+              type: "fact",
+              id: "FACT-invite-counted",
+              properties: {
+                title: "Invitations were counted",
+                status: "active",
+                fact_kind: "observation",
+                links: ["https://tickets.example/9"],
+              },
+            },
+          ],
+          ...extra,
+        }),
+      );
+    const plain = await planFor(relative);
+    expect(plain.status, plain.message).not.toBe("error");
+    for (const spelling of [
+      `./${relative}`,
+      relative.replaceAll("/", "\\"),
+      path.join(cwd, relative),
+    ]) {
+      const spelled = await planFor(spelling);
+      expect(spelled.data.planHash).toBe(plain.data.planHash);
+      expect(stepOf(spelled, "FACT-invite-seen").document).toMatchObject({
+        path: relative,
+      });
+    }
+    const outside = await planFor(path.join(path.dirname(cwd), "FACT.md"));
+    expect(outside.status).toBe("error");
+    expect(outside.message).toContain("document.path must be");
+    // Applying lists what a planned fact sent and no file keeps.
+    const applied = await planFor(relative, {
+      approvedPlanHash: plain.data.planHash,
+    });
+    expect(applied.status, applied.message).not.toBe("error");
+    expect(applied.data.aliasesApplied).toContain(
+      "plannedFacts[1].properties.links ignored: the authored file does not keep it",
+    );
+    expect(plain.data.aliasesApplied).toBeUndefined();
+  }, 120_000);
+
   test("previews as a dry run, and refuses a dry run that names a plan hash", async () => {
     const { cwd, oldId } = await fixture();
     const dry = await operation(

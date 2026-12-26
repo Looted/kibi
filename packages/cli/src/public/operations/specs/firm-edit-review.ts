@@ -2,6 +2,7 @@ import {
   REVIEW_PLACEHOLDERS,
   executeReviewFirmEdit,
 } from "../firm-edit-review.js";
+import { reviewInputRecovery } from "../review-input.js";
 import type { AnyOperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
@@ -11,7 +12,7 @@ export const reviewFirmEditSpec = {
   name: "kb_review_firm_edit",
   cliName: "review-firm-edit",
   description: REVIEW_FIRM_EDIT_DESCRIPTION,
-  inputRecovery: { placeholders: REVIEW_PLACEHOLDERS },
+  inputRecovery: { ...reviewInputRecovery, placeholders: REVIEW_PLACEHOLDERS },
   businessInputSchema: {
     type: "object",
     additionalProperties: false,

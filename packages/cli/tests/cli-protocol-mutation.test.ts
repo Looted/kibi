@@ -11,6 +11,7 @@ import {
 } from "../src/cli-protocol.js";
 import { EngineQueryLimitError } from "../src/engine-limits.js";
 import {
+  LOSSY_RETRY_REASON,
   RETRY_MAX_CHARS,
   RETRY_REASON,
 } from "../src/public/operations/input-recovery.js";
@@ -34,6 +35,7 @@ afterEach(() => {
 type Spec = {
   name?: string;
   cliName?: string;
+  effects?: string[];
   outputSchema?: object;
   inputRecovery?: object;
   required?: string[];
@@ -44,7 +46,7 @@ function stubSpec(spec: Spec) {
   const load = spyOn(loader, "loadOperationSpec").mockResolvedValue({
     name: spec.name ?? "kb_status",
     cliName: spec.cliName ?? "status",
-    effects: ["kb-read"],
+    effects: spec.effects ?? ["kb-read"],
     resultVersion: `kibi.${spec.name ?? "kb_status"}.v1`,
     businessInputSchema: {
       type: "object",
@@ -149,7 +151,8 @@ describe("executeOperation", () => {
       {
         operation: "kb_status",
         input: { q: "<the query>" },
-        reason: RETRY_REASON,
+        // The unknown x is not carried, so the retry is not ready to send.
+        reason: LOSSY_RETRY_REASON,
         required: true,
       },
     ]);
@@ -559,6 +562,38 @@ describe("executeOperation", () => {
     expect(envelope.effects).toStrictEqual([
       { kind: "kb-read", status: "failed", errorCode: "QUERY_LIMIT_EXCEEDED" },
     ]);
+  });
+});
+
+describe("a refusal of a write call", () => {
+  // Made here, so the file itself holds no secret.
+  const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+  const said = async (spec: Partial<Spec>) => {
+    stubSpec({
+      ...spec,
+      execute: async () => {
+        throw new KbRejection("VALIDATION_FAILED", `use ${value} now`);
+      },
+    });
+    const input = { q: `password: "${value}"` };
+    const result = await executeOperation("kb_status", input, context());
+    return json(result.stdout).error.message;
+  };
+
+  test("repeats no copy of a secret it was sent", async () => {
+    expect(await said({ effects: ["kb-read", "kb-write"] })).toBe(
+      "use <redacted> now",
+    );
+    expect(await said({ effects: ["workspace-write"] })).toBe(
+      "use <redacted> now",
+    );
+    expect(await said({ name: "kb_validate_upsert" })).toBe(
+      "use <redacted> now",
+    );
+  });
+
+  test("leaves a refused read's words alone", async () => {
+    expect(await said({ effects: ["kb-read"] })).toBe(`use ${value} now`);
   });
 });
 

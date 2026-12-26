@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
 import {
   InputError,
@@ -13,9 +16,16 @@ import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenanc
 import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import {
+  leftOutOfRetry,
+  settledInput,
+  textsOf,
+  withReadings,
+} from "../../public/operations/input-forms.js";
+import {
   RETRY_REASON,
   type RetryAction,
   placeholder,
+  redactedInput,
   retryAction,
 } from "../../public/operations/input-recovery.js";
 import { distinctActions } from "../../public/operations/result-envelope.js";
@@ -24,6 +34,7 @@ import type {
   OperationContext,
 } from "../../public/operations/runtime-types.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import {
   type GranularSymbolCandidate,
@@ -37,6 +48,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
+import { parseFrontmatter } from "../../utils/yaml-frontmatter.js";
 import { noteActions } from "./assumptions.js";
 import {
   type CaptureReads,
@@ -737,10 +749,18 @@ async function withUpsertRetry(
 ): Promise<unknown> {
   if (!(error instanceof KbRejection) || error.retry !== undefined)
     return error;
-  const action = await upsertRetry(error, input, context, deps);
-  return action === undefined
-    ? error
-    : new KbRejection(error.code, error.message, error.issues, action);
+  const { retry: action, line } = leftOutOfRetry(
+    input as unknown as Record<string, unknown>,
+    await upsertRetry(error, input, context, deps),
+    error.message,
+  );
+  if (action === undefined) return error;
+  return new KbRejection(
+    error.code,
+    line === undefined ? error.message : `${error.message} ${line}`,
+    error.issues,
+    action,
+  );
 }
 
 /**
@@ -761,11 +781,10 @@ export async function withDryRunRetry(
     | undefined;
   if (payload?.valid !== false || payload.rejection === undefined)
     return result;
-  const action = await retryForIssues(
-    payload.rejection.issues,
-    input,
-    context,
-    deps,
+  const { retry: action, line } = leftOutOfRetry(
+    input as unknown as Record<string, unknown>,
+    await retryForIssues(payload.rejection.issues, input, context, deps),
+    textsOf([result.content, result.structuredContent]),
   );
   return action === undefined
     ? result
@@ -777,12 +796,61 @@ export async function withDryRunRetry(
             {
               operation: action.operation,
               input: action.input,
-              reason: action.reason,
+              reason:
+                line === undefined ? action.reason : `${action.reason} ${line}`,
               required: true,
             },
           ],
         } as unknown as UpsertPayload,
       };
+}
+
+/** A requirement's properties Kibi derives: a value sent is replaced. */
+const DERIVED_PROPERTIES = [
+  "logic_claims",
+  "semantic_inventory_version",
+  "semantic_source_field",
+  "semantic_source_hash",
+];
+
+/**
+ * One line for each value of the call that this write alone puts nowhere: prose
+ * sent with a symbol, which .kb/symbols.yaml holds no body for, and a derived
+ * property sent with another value.
+ */
+function unwrittenValues(
+  input: UpsertInput,
+  result: OperationResult<UpsertPayload>,
+  workspaceRoot: string,
+): string[] {
+  if (input.dryRun === true) return [];
+  const document = result.structuredContent?.sourceWrites?.find((write) =>
+    /\.mdx?$/i.test(write.path),
+  )?.path;
+  const lines: string[] = [];
+  if (
+    input.type === "symbol" &&
+    input.document?.body !== undefined &&
+    document === undefined
+  )
+    lines.push("document.body ignored: a symbol record holds no prose");
+  if (input.type === "req" && document !== undefined) {
+    const properties: Record<string, unknown> = input.properties ?? {};
+    const sent = DERIVED_PROPERTIES.filter(
+      (name) => properties[name] !== undefined,
+    );
+    // The front matter of the authored document the write left.
+    const held: Record<string, unknown> =
+      sent.length === 0
+        ? {}
+        : parseFrontmatter(
+            readFileSync(path.resolve(workspaceRoot, document), "utf8"),
+          ).data;
+    for (const name of sent)
+      if (!isDeepStrictEqual(held[name], properties[name]))
+        lines.push(`properties.${name} ignored: Kibi derives it`);
+  }
+  return lines;
 }
 
 /**
@@ -813,7 +881,7 @@ export async function executeUpsertRequest(
   const normalized = normalizeUpsertInput(
     given as unknown as Record<string, unknown>,
   );
-  const input = normalized.input as unknown as UpsertInput;
+  const input = settledInput<UpsertInput>(normalized);
   const unreachable = unsourcedRelationships(normalized.input);
   // A reason sent inside properties is a placement error, judged on the input
   // as sent: the corrected input is that input with the field moved.
@@ -830,23 +898,14 @@ export async function executeUpsertRequest(
     throw await withUpsertRetry(refusal, input, context, deps);
   }
   const result = await writeUpsertRequest(input, context, deps);
-  return normalized.applied.length === 0
-    ? result
-    : {
-        ...result,
-        content: [
-          ...result.content,
-          {
-            type: "text" as const,
-            // Spelled out in the text: text-only hosts never show structuredContent.
-            text: `Read as the canonical input: ${normalized.applied.join("; ")}.`,
-          },
-        ],
-        structuredContent: {
-          ...result.structuredContent,
-          aliasesApplied: normalized.applied,
-        } as unknown as UpsertPayload,
-      };
+  return withReadings(
+    result,
+    [
+      ...normalized.applied,
+      ...unwrittenValues(input, result, context.workspaceRoot),
+    ],
+    input,
+  );
 }
 
 /**
@@ -905,7 +964,7 @@ async function writeUpsertRequest(
                 `Left before kb_check passes: ${followUp.nextActions.length} step(s), also in nextActions:`,
                 ...followUp.nextActions.map(
                   (action, index) =>
-                    `${index + 1}. ${action.operation} (${action.code}): ${action.reason} Input: ${JSON.stringify(action.input)}`,
+                    `${index + 1}. ${action.operation} (${action.code}): ${action.reason} Input: ${JSON.stringify(redactedInput(action.input))}`,
                 ),
               ].join("\n"),
             },
@@ -1030,7 +1089,7 @@ async function executeLinkedUpsert(
       const remaining = steps.slice(written.length).map((left) => left.input);
       throw partialFailure(
         input.id,
-        `${input.id} was written, and ${written.length} of ${steps.length} implementedBy link(s) with it; linking ${step.link.symbol} in ${step.link.sourceFile} failed: ${error instanceof Error ? error.message : String(error)}. Upsert the remaining symbol payloads to finish: ${JSON.stringify(remaining)}`,
+        `${String(quotable(input.id))} was written, and ${written.length} of ${steps.length} implementedBy link(s) with it; linking ${step.link.symbol} in ${step.link.sourceFile} failed: ${error instanceof Error ? error.message : String(error)}. Upsert the remaining symbol payloads to finish: ${JSON.stringify(redactedInput(remaining))}`,
         error,
       );
     }

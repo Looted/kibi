@@ -1,5 +1,4 @@
 {
-  "kbEffect": "read",
   "name": "kb_validate_upsert",
   "cliName": "validate-upsert",
   "description": "Validate a kb_upsert payload without mutating the KB. Use this read-only preflight before kb_upsert, especially for requirements, because it returns schema/modeling errors plus semantic advisor receipts that identify prose likely needing kb_model mode requirement or predicates, ambiguity review, or an ontology-gap observation.",
@@ -39,9 +38,10 @@
       "plannedFacts": {
         "type": "array",
         "description": "Fact upsert payloads (type, id, properties, optional relationships and document) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
-        "x-kibi-advertised-description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
+        "x-kibi-advertised-description": "Facts (e.g. from kb_model applyPlan) written first, atomically.",
         "items": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "type",
             "id",
@@ -110,6 +110,19 @@
                   }
                 }
               }
+            },
+            "document": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "body": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
@@ -161,6 +174,7 @@
   "effects": [
     "kb-read"
   ],
+  "kbEffect": "read",
   "inputRecovery": {
     "normalize": "[function normalizeUpsertInput]",
     "refineRetry": "[function refineRetry]",
@@ -207,6 +221,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "aliasesApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "valid": {
             "type": "boolean"
           },

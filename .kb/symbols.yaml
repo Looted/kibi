@@ -66096,8 +66096,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-adr-evidence-ladder
+      - type: covered_by
+        target: TEST-refused-calls
       - type: implements
         target: REQ-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-upsert-typed-value-replaces
   - id: SYM-e2e-packed-adr-evidence-boundary
     title: checkAdrEvidenceBoundary
     status: active
@@ -68906,6 +68910,295 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-plugin-local-semantic
+  - id: SYM-test-write-input-other-spellings
+    title: A write reads another of Kibi's spellings as the canonical input suite
+    status: active
+    sourceFile: packages/mcp/tests/server/input-forms-consumer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:14:38.546Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-input-other-spellings
+  - id: SYM-test-retry-keeps-or-names-values
+    title: A refused write's retry keeps or names every value sent suite
+    status: active
+    sourceFile: packages/cli/tests/operations/input-forms.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:15:10.212Z
+    relationships:
+      - type: executable_for
+        target: TEST-retry-keeps-or-names-values
+  - id: SYM-delete-input-normalize-delete-input
+    title: normalizeDeleteInput
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/delete-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:21.031Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-delete-input-delete-input-recovery
+    title: deleteInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/delete-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:25.639Z
+    symbol_role: type-shape
+  - id: SYM-record-execute-test-lookup
+    title: TestLookup
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:30.365Z
+    symbol_role: type-shape
+  - id: SYM-upsert-input-fact-field-spellings
+    title: FACT_FIELD_SPELLINGS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:35.219Z
+    symbol_role: type-shape
+  - id: SYM-apply-plan-input-apply-plan-input-recovery
+    title: applyPlanInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/planning/apply-plan-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:39.778Z
+    symbol_role: type-shape
+  - id: SYM-input-normalize-supersede-input
+    title: normalizeSupersedeInput
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:44.309Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-supersede-input-recovery
+    title: supersedeInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:48.438Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-form
+    title: Form
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:52.792Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-reading
+    title: Reading
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:56.772Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-reading-of
+    title: readingOf
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:01.341Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-leaves-caller-input-unchanged
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-leaves-caller-input-unchanged
+  - id: SYM-input-forms-normalized-of
+    title: normalizedOf
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:05.885Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-leaves-caller-input-unchanged
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-leaves-caller-input-unchanged
+  - id: SYM-input-forms-path-name
+    title: pathName
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:10.668Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-read-forms
+    title: readForms
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:20.081Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-settled-input
+    title: settledInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:24.552Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-with-readings
+    title: withReadings
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:29.274Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-left-out-line
+    title: leftOutLine
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:34.785Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-left-out-of-retry
+    title: leftOutOfRetry
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:39.392Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-recovery-normalized-input
+    title: NormalizedInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:43.506Z
+    symbol_role: type-shape
+  - id: SYM-input-recovery-form-conflict
+    title: FormConflict
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:48.142Z
+    symbol_role: type-shape
+  - id: SYM-input-recovery-input-given-twice
+    title: INPUT_GIVEN_TWICE
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:52.868Z
+    symbol_role: type-shape
+  - id: SYM-review-input-normalize-review-input
+    title: normalizeReviewInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/review-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:57.463Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-review-input-review-input-recovery
+    title: reviewInputRecovery
+    status: active
+    sourceFile: packages/cli/src/public/operations/review-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:20:01.951Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-texts-of
+    title: textsOf
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T19:40:06.295Z
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-differing-forms
+    title: differingForms
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:01:01.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
   - id: SYM-test-bootstrap-offline-plugins
     title: bootstrap-offline-plugins-cli.test.ts
     status: active
@@ -69883,6 +70176,95 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-kibi-change-snapshots
+  - id: SYM-input-forms-read-code-file
+    title: readCodeFile
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:25.496Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-set-conflict-placeholders
+    title: setConflictPlaceholders
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:30.556Z
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-shown-value
+    title: shownValue
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:35.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-upsert-input-beside-properties
+    title: BESIDE_PROPERTIES
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:40.118Z
+    symbol_role: type-shape
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+  - id: SYM-upsert-input-read-planned-facts
+    title: readPlannedFacts
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:44.918Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-reads-manifest-relationship-shape
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-upsert-reads-manifest-relationship-shape
+  - id: SYM-upsert-input-read-entity-forms
+    title: readEntityForms
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:50.143Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-test-write-input-leaves-caller-input-unchanged
+    title: A write leaves the caller's input unchanged suite
+    status: active
+    sourceFile: packages/cli/tests/operations/input-unchanged.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T11:00:46.546Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-input-leaves-caller-input-unchanged
   - id: SYM-core-list-property-key
     title: list_property_key
     status: active
@@ -70134,6 +70516,81 @@ symbols:
         target: TEST-kibi-pending-receipt-committed-elsewhere
       - type: implements
         target: REQ-kibi-pending-receipt-committed-elsewhere
+  - id: SYM-test-refused-calls
+    title: Refused calls agents send are accepted or explained suite
+    status: active
+    sourceFile: packages/mcp/tests/server/refused-calls-consumer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:54:06.802Z
+    relationships:
+      - type: executable_for
+        target: TEST-refused-calls
+  - id: SYM-cli-validate-prepared-input-result
+    title: PreparedInputResult
+    status: active
+    sourceFile: packages/cli/src/cli-validate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:08.556Z
+  - id: SYM-omitted-properties-typed-value-fields
+    title: TYPED_VALUE_FIELDS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:13.273Z
+  - id: SYM-operations-input-recovery-retry-action
+    title: RetryAction
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:17.723Z
+  - id: SYM-omitted-properties-with-replaced-value-type
+    title: withReplacedValueType
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:22.235Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-upsert-typed-value-replaces
+  - id: SYM-requirement-semantics-with-claim-spans
+    title: withClaimSpans
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/requirement-semantics.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:31.577Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-upsert-derives-claim-span
+  - id: SYM-input-forms-leave-out-derived-row-fields
+    title: leaveOutDerivedRowFields
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:40.384Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-write-ignores-derived-values
   - id: SYM-origin-backfill-with-backfilled-origin
     title: withBackfilledOrigin
     sourceFile: packages/cli/src/operations/migration/origin-backfill.ts
@@ -70720,6 +71177,49 @@ symbols:
         target: TEST-ci-required-checks-workflow-contract
       - type: implements
         target: REQ-ci-cancelled-run-stops
+  - id: SYM-input-recovery-misspelled-fields
+    title: misspelledFields
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:22.869Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-recovery-misspelling
+    title: Misspelling
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:27.465Z
+  - id: SYM-input-recovery-lossy-retry-reason
+    title: LOSSY_RETRY_REASON
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:32.622Z
+  - id: SYM-test-misspelled-fields
+    title: A misspelled root field of any tool suite
+    status: active
+    sourceFile: packages/mcp/tests/server/misspelled-fields-consumer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:37.093Z
+    relationships:
+      - type: executable_for
+        target: TEST-refused-calls
   - id: SYM-credential-screen-credential-url-re
     title: CREDENTIAL_URL_RE
     status: active
@@ -73391,6 +73891,117 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-test-answers-never-repeat-sent-secrets
+    title: Answers never repeat a sent secret suite
+    status: active
+    sourceFile: packages/cli/tests/operations/secret-echo.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T02:38:39.178Z
+    relationships:
+      - type: executable_for
+        target: TEST-answers-never-repeat-sent-secrets
+  - id: SYM-secret-echo-quotable
+    title: quotable
+    status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:28:32.915Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-secret-echo-without-field-secrets
+    title: withoutFieldSecrets
+    status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:28:35.936Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-input-recovery-redacted-input
+    title: redactedInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:28:38.921Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-firm-edit-review-nothing-to-confirm
+    title: nothingToConfirm
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:41:19.636Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-credential-values-credential-values-in
+    title: credentialValuesIn
+    sourceFile: packages/cli/src/credential-values.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:03.045Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-credential-values-ordinary-word-re
+    title: ORDINARY_WORD_RE
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:06.669Z
+  - id: SYM-secret-echo-without-copies
+    title: withoutCopies
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:11.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-secret-echo-refusal-without-copies
+    title: refusalWithoutCopies
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:16.440Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
   - id: SYM-line-ownership-line-ownership
     title: lineOwnership
     sourceFile: packages/cli/src/traceability/line-ownership.ts

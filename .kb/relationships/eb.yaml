@@ -545,6 +545,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5f19dc7d7dd
+  - type: covered_by
+    from: SYM-upsert-input-beside-properties
+    to: TEST-write-input-other-spellings
+    created_at: 2026-12-23T05:37:41.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9808621735ce
   - type: executable_for
     from: SYM-kibi-test-strength-primitives-verifier
     to: TEST-kibi-test-strength-primitives

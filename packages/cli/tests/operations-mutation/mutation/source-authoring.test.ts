@@ -1843,3 +1843,23 @@ describe("documents without an id", () => {
     ).toBe("docs/we/ird.md");
   });
 });
+
+describe("a fact's typed value replaced", () => {
+  const patched = (type: string, entity: Record<string, unknown>) =>
+    markdown(
+      type,
+      { id: "F-1", type, ...entity },
+      `---\nid: F-1\ntype: ${type}\nvalue_type: bool\nvalue_bool: true\n---\n`,
+    );
+
+  test("leaves only the value the fact now states", () => {
+    expect(patched("fact", { value_type: "int", value_int: 0 })).toBe(
+      "---\nid: F-1\ntype: fact\nvalue_type: int\nvalue_int: 0\ntitle: F-1\n---\n",
+    );
+  });
+
+  test("removes nothing from a fact that states no value, or from another type", () => {
+    expect(patched("fact", { title: "T" })).toContain("value_bool: true");
+    expect(patched("scenario", { value_int: 0 })).toContain("value_bool: true");
+  });
+});

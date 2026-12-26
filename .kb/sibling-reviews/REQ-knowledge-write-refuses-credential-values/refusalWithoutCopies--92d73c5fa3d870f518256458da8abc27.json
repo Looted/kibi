@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-knowledge-write-refuses-credential-values",
+  "sourceFile": "packages/cli/src/public/operations/secret-echo.ts",
+  "symbol": "refusalWithoutCopies",
+  "verdict": "holds",
+  "testId": "TEST-answers-never-repeat-sent-secrets",
+  "note": "Changes only the message and retry text of a refusal, never whether it refuses.",
+  "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
+  "codeHash": "sha256:e7b0adc170a64d5af238cef2ccf60fc65fd9b002d1b6dda5d11df2ddb68c3870",
+  "recordedAt": "2026-12-26T10:43:57.117Z"
+}

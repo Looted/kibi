@@ -36,6 +36,7 @@ import {
   parseYaml as loadYaml,
   writtenNode,
 } from "../../utils/yaml-frontmatter.js";
+import { TYPED_VALUE_FIELDS } from "./omitted-properties.js";
 import type { RelationshipInput, UpsertInput } from "./types.js";
 
 export type SourceWriteReceipt = Readonly<{
@@ -683,6 +684,17 @@ function withoutKeys(
   );
 }
 
+/** The typed value fields a fact that states one no longer holds. */
+function replacedValueFields(
+  type: string,
+  entity: Readonly<Record<string, unknown>>,
+): string[] {
+  const fields = Object.keys(TYPED_VALUE_FIELDS);
+  const states =
+    type === "fact" && fields.some((field) => entity[field] !== undefined);
+  return fields.filter((field) => states && entity[field] === undefined);
+}
+
 function renderEntityDocument(
   input: UpsertInput,
   entity: Readonly<Record<string, unknown>>,
@@ -722,15 +734,18 @@ function renderEntityDocument(
     body,
   );
   // An empty rests_on says the requirement rests on nothing: the stored list
-  // is removed, not replaced by an empty one a source file cannot hold.
-  const removals =
-    Array.isArray(requested.rests_on) && requested.rests_on.length === 0
+  // is removed, not replaced by an empty one a source file cannot hold. A
+  // fact's typed value likewise replaces the one of another type.
+  const removals = [
+    ...(Array.isArray(requested.rests_on) && requested.rests_on.length === 0
       ? ["rests_on"]
       : // rationale: removing a key the document does not hold is a no-op in
         // patchFrontmatter and withoutKeys, so any other key list here is
         // unobservable.
         // Stryker disable next-line ArrayDeclaration
-        [];
+        []),
+    ...replacedValueFields(input.type, requested),
+  ];
   const updates = withoutKeys(requested, removals);
   // A created_at the caller states is authored: it is written so the source
   // says what the store holds, and sync and the approval clock read it back.

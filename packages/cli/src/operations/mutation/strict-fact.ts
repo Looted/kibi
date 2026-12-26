@@ -1,5 +1,6 @@
 import { KbRejection } from "../../cli-errors.js";
 import { validateLogicIr } from "../../logic/ir.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { predicateVocabularyErrors } from "../modeling/predicate-vocabulary.js";
 
 const PROPERTY_VALUE_FIELDS = [
@@ -11,6 +12,7 @@ const PROPERTY_VALUE_FIELDS = [
 ] as const;
 
 export function valueFieldHint(value: unknown): string {
+  const said = () => JSON.stringify(quotable(value));
   if (typeof value === "boolean") {
     return `Use value_type: "bool" plus value_bool: ${String(value)}.`;
   }
@@ -20,10 +22,10 @@ export function valueFieldHint(value: unknown): string {
       : `Use value_type: "number" plus value_number: ${String(value)}.`;
   }
   if (typeof value === "string") {
-    return `Use value_type: "string" plus value_string: ${JSON.stringify(value)}.`;
+    return `Use value_type: "string" plus value_string: ${said()}.`;
   }
   if (Array.isArray(value)) {
-    return `Use value_type: "set" plus value_set: ${JSON.stringify(value)}.`;
+    return `Use value_type: "set" plus value_set: ${said()}.`;
   }
   return "Use value_type plus exactly one of value_string, value_int, value_number, value_bool, or value_set.";
 }
@@ -46,9 +48,20 @@ export function factKindShapeHints(
     if (missing.length > 0) {
       hints.push(`fact_kind 'property_value' requires ${missing.join(", ")}.`);
     }
-    if (present.length !== 1) {
+    const only = present.length === 1 ? present[0] : undefined;
+    const goesWith = only?.slice("value_".length);
+    const mismatched =
+      goesWith !== undefined &&
+      entity.value_type !== undefined &&
+      entity.value_type !== goesWith;
+    if (present.length !== 1 || mismatched) {
       hints.push(
         "fact_kind 'property_value' requires exactly one typed value field: value_string, value_int, value_number, value_bool, or value_set.",
+      );
+    }
+    if (mismatched) {
+      hints.push(
+        `value_type '${String(entity.value_type)}' goes with value_${String(entity.value_type)}, and ${only} goes with value_type '${goesWith}'.`,
       );
     }
     if (hints.length > 0) {

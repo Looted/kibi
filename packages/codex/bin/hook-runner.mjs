@@ -9639,13 +9639,23 @@ function isAppliedSupersede(payload) {
 function effectiveKbOperation(operation, payload) {
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
+var REVIEW_FILE_NAMES = ["sourceFile", "file", "path"];
 function reviewedSourceFiles(operation, payload) {
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
     return [];
-  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
+  const flat = reviews.length === 1 ? reviewFile(payload) : undefined;
   return [
-    ...new Set(reviews.flatMap((review) => isRecord2(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
+    ...new Set(reviews.flatMap((review) => {
+      if (!isRecord2(review))
+        return [];
+      const file = reviewFile(review) ?? flat;
+      return file === undefined ? [] : [file];
+    }))
   ];
+}
+function reviewFile(review) {
+  return REVIEW_FILE_NAMES.map((name) => review[name]).find((value) => typeof value === "string" && value.length > 0);
 }
 function ranCommitGate(toolName, impactCheckRun) {
   return toolName === "kb_check" || toolName === "kb_review_firm_edit" && impactCheckRun === true;
@@ -12832,29 +12842,23 @@ var SIGNOFF_LATEST_JSON = path14.join(".kb", "briefs", "signoff", "latest.json")
 function record(value) {
   return typeof value === "object" && !Array.isArray(value) ? value : undefined;
 }
+var LINK_ENTITY_FIELDS = ["title", "status"];
+var LINK_CALL_FIELDS = [
+  "type",
+  "id",
+  "implementedBy",
+  "code",
+  "properties",
+  "dryRun",
+  "workspaceRoot",
+  ...LINK_ENTITY_FIELDS
+];
 function isSymbolLinkOnlyReqUpsert(args) {
-  if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
+  const links = args.implementedBy ?? args.code;
+  if (!Array.isArray(links) || links.length === 0) {
     return false;
   }
-  if (typeof args.body === "string" || typeof args.statement === "string" || typeof args.why === "string" || typeof args.rationale === "string" || typeof args.firmness === "string" || args.origin !== undefined || args.relationships !== undefined) {
-    return false;
-  }
-  const props = record(args.properties);
-  if (props) {
-    const contentKeys = [
-      "statement",
-      "semantic_text",
-      "why",
-      "rationale",
-      "firmness",
-      "origin",
-      "priority",
-      "required_evidence"
-    ];
-    if (contentKeys.some((key) => props[key] !== undefined))
-      return false;
-  }
-  return true;
+  return Object.keys(args).every((key) => LINK_CALL_FIELDS.includes(key)) && Object.keys(record(args.properties) ?? {}).every((key) => LINK_ENTITY_FIELDS.includes(key));
 }
 function isRequirementUpsert(toolInput) {
   const input = record(toolInput);
@@ -12880,9 +12884,12 @@ function isRequirementUpsert(toolInput) {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
-  const recorded = typeof args?.statement === "string" && typeof args.saidBy === "string";
-  const superseded = typeof args?.from === "string" && typeof args.to === "string" && typeof args.statement === "string" && isAppliedSupersede(args);
-  if (!args || args.type !== "req" && !recorded && !superseded)
+  if (!args)
+    return false;
+  const statement = args.statement ?? args.semantic_text;
+  const recorded = typeof statement === "string" && args.from === undefined && typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
+  const superseded = typeof args.from === "string" && typeof args.to === "string" && typeof statement === "string" && isAppliedSupersede(args);
+  if (args.type !== "req" && !recorded && !superseded)
     return false;
   if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args))
     return false;
@@ -14405,9 +14412,16 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
   }
   if (operation !== "kb_upsert")
     return;
-  const { id, properties } = toolInput;
-  if (typeof id !== "string" || !isRecord6(properties))
+  const { id } = toolInput;
+  if (typeof id !== "string")
     return;
+  const properties = {
+    ...toolInput,
+    ...isRecord6(toolInput.properties) ? toolInput.properties : {}
+  };
+  const { saidBy, quote, origin = {} } = properties;
+  if ((saidBy ?? quote) !== undefined && isRecord6(origin))
+    properties.origin = { kind: saidBy, ...origin };
   const type = toolInput.type;
   if (type !== undefined && type !== "req")
     return;

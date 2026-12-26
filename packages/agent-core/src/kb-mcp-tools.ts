@@ -244,6 +244,9 @@ export function effectiveKbOperation(
     : operation;
 }
 
+/** The names a review's file goes by, as kb_review_firm_edit reads them. */
+const REVIEW_FILE_NAMES = ["sourceFile", "file", "path"] as const;
+
 /**
  * The files a kb_review_firm_edit call reviewed. Its result carries the commit
  * gate's verdict on them with the new receipts, which is the kb_check
@@ -255,18 +258,27 @@ export function reviewedSourceFiles(
   payload: Readonly<Record<string, unknown>>,
 ): string[] {
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true) return [];
-  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  // One review written flat is read as reviews: [it].
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
+  // A flat file beside one review is that review's file.
+  const flat = reviews.length === 1 ? reviewFile(payload) : undefined;
   return [
     ...new Set(
-      reviews.flatMap((review) =>
-        isRecord(review) &&
-        typeof review.sourceFile === "string" &&
-        review.sourceFile.length > 0
-          ? [review.sourceFile]
-          : [],
-      ),
+      reviews.flatMap((review) => {
+        if (!isRecord(review)) return [];
+        const file = reviewFile(review) ?? flat;
+        return file === undefined ? [] : [file];
+      }),
     ),
   ];
+}
+
+function reviewFile(
+  review: Readonly<Record<string, unknown>>,
+): string | undefined {
+  return REVIEW_FILE_NAMES.map((name) => review[name]).find(
+    (value): value is string => typeof value === "string" && value.length > 0,
+  );
 }
 
 /**

@@ -584,6 +584,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c81d4967e6a
+  - type: depends_on
+    from: REQ-write-input-leaves-caller-input-unchanged
+    to: REQ-write-input-other-spellings
+    created_at: 2026-12-23T11:00:11.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7d9b9b98862
+  - type: constrains
+    from: REQ-write-input-leaves-caller-input-unchanged
+    to: FACT-SUBJECT-kibi-write-input
+    created_at: 2026-12-23T11:00:11.904Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e5740dd1e3d
+  - type: requires_property
+    from: REQ-write-input-leaves-caller-input-unchanged
+    to: FACT-PROP-caller-input-changed-by-reading
+    created_at: 2026-12-23T11:00:11.930Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d057822f9cb
+  - type: verified_by
+    from: REQ-write-input-leaves-caller-input-unchanged
+    to: TEST-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:00:58.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2ff10e4a6e3
+  - type: specified_by
+    from: REQ-write-input-leaves-caller-input-unchanged
+    to: SCEN-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:01:34.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85d2c8ea143a
+  - type: specified_by
+    from: REQ-write-input-leaves-caller-input-unchanged
+    to: SCEN-NEG-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T12:55:28.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07c98fc43c63
   - type: assumes
     from: SCEN-shared-stop-reminder
     to: FACT-stop-reminder-edits-not-reminded-once

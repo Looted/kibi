@@ -79,8 +79,6 @@ describe("normalizeUpsertInput", () => {
 
   test("leaves rows that are not {type, target} alone", () => {
     const rows = [
-      { type: "implements", target: "REQ-x", from: "SYM-a" },
-      { type: "implements", target: "REQ-x", to: "REQ-y" },
       { type: "implements", target: "" },
       { type: "implements" },
       { target: "REQ-x" },
@@ -91,6 +89,75 @@ describe("normalizeUpsertInput", () => {
     const result = normalizeUpsertInput(symbol(rows));
     expect(result.input.relationships).toEqual(rows);
     expect(result.applied).toEqual([]);
+  });
+
+  test("a from or to that says what {type, target} says is read once", () => {
+    const row = { type: "implements", target: "REQ-x" };
+    const read = { type: "implements", from: "SYM-a", to: "REQ-x" };
+    const result = normalizeUpsertInput(
+      symbol([
+        { ...row, from: "SYM-a", note: "n" },
+        { ...row, to: "REQ-x" },
+        { ...row, from: "SYM-a", to: "REQ-x" },
+      ]),
+    );
+    expect(result.input.relationships).toEqual([
+      { ...read, note: "n" },
+      read,
+      read,
+    ]);
+    expect(result.applied).toEqual([
+      "relationships[0].target read as relationships[0].to",
+      "relationships[1]: {type: implements, target: REQ-x} read as {from: SYM-a, to: REQ-x, type: implements}",
+      "relationships[1].target dropped: relationships[1].to says it",
+      "relationships[2].target dropped: relationships[2].to says it",
+    ]);
+    expect(result.conflicts).toBeUndefined();
+  });
+
+  test("a to that says otherwise is refused, naming both forms; another from is kept", () => {
+    const row = { type: "implements", target: "REQ-x" };
+    const result = normalizeUpsertInput(
+      symbol([
+        { ...row, from: "SYM-b" },
+        { ...row, to: "REQ-y" },
+        { ...row, from: "REQ-x", to: "SYM-a" },
+      ]),
+    );
+    expect(result.applied).toEqual([
+      "relationships[0].target read as relationships[0].to",
+    ]);
+    // The write is refused for that source, as the canonical row would be.
+    expect(result.input.relationships).toMatchObject([
+      { from: "SYM-b", to: "REQ-x" },
+      {},
+      {},
+    ]);
+    expect(result.conflicts?.map((conflict) => conflict.path)).toEqual([
+      ["relationships", "1", "to"],
+      ["relationships", "2", "to"],
+    ]);
+    expect(result.conflicts?.[0]?.message).toBe(
+      'relationships[1].to and relationships[1].target name the same field with different values: send relationships[1].to once. Given: relationships[1].to = "REQ-y"; relationships[1].target = "REQ-x".',
+    );
+    expect(result.input.relationships).toEqual([
+      { type: "implements", from: "SYM-b", to: "REQ-x" },
+      { type: "implements", from: "SYM-a", to: "REQ-y" },
+      { type: "implements", from: "REQ-x", to: "SYM-a" },
+    ]);
+  });
+
+  test("a row whose type the entity cannot start stays as written", () => {
+    const row = {
+      type: "verified_by",
+      target: "TEST-t",
+      from: "SYM-a",
+      to: "TEST-t",
+    };
+    const result = normalizeUpsertInput(symbol([row]));
+    expect(result.input.relationships).toEqual([row]);
+    expect(result.applied).toEqual([]);
+    expect(result.conflicts).toBeUndefined();
   });
 
   test("changes nothing without an entity or a relationship list", () => {
@@ -284,16 +351,12 @@ describe("the schema refusal's retry", () => {
     });
   });
 
-  test("leaves a row that names its own from and to as the schema fixed it", () => {
-    const result = prepare(
-      symbol([{ type: "implements", target: "REQ-x", from: "SYM-a" }]),
-    );
-    expect(result).toMatchObject({
-      valid: false,
-      retryInput: {
-        relationships: [{ from: "SYM-a", to: "<to>", target: "REQ-x" }],
-      },
-    });
+  test("a row that gives another source passes the schema, to be refused for that source", () => {
+    const row = { type: "implements", target: "REQ-x", from: "SYM-b" };
+    expect(prepare(symbol([row]))).toMatchObject({ valid: true });
+    expect(normalizeUpsertInput(symbol([row])).input.relationships).toEqual([
+      { type: "implements", from: "SYM-b", to: "REQ-x" },
+    ]);
   });
 
   test("leaves the retry as it is without an entity", () => {
