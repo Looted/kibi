@@ -1002,6 +1002,23 @@ describe("a very large input", () => {
     );
   });
 
+  test("a quoted text in such a list is judged as sent, not as JSON", () => {
+    // Made here, so the file itself holds no secret.
+    const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+    const filler = Array.from({ length: 600 }, (_, i) => `row[${i}] read as x`);
+    const listed = (line: string) =>
+      (
+        withReadings({ content: [], structuredContent: {} }, [line, ...filler])
+          .structuredContent as unknown as { aliasesApplied: string[] }
+      ).aliasesApplied[0];
+    const held = JSON.stringify(`password: "${value}"`);
+    expect(listed(`note ${held} dropped`)).toBe("note <redacted> dropped");
+    expect(listed('note "plain" dropped')).toBe('note "plain" dropped');
+    expect(listed(`note "${long}" dropped`)).toBe(
+      `note "${"x".repeat(199)}... (100002 characters of JSON) dropped`,
+    );
+  });
+
   test("many readings are listed by kind and row once they pass the result budget", () => {
     const applied = [
       "tags read as properties.tags",
