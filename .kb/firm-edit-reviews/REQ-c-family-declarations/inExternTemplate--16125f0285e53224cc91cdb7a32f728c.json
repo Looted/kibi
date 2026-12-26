@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "inExternTemplate",
+  "verdict": "keeps",
+  "note": "Only supplementary C and C++ declarations are skipped, inside an explicit instantiation: from an `extern template` that is first on its line or follows `;`, `{`, `}` or a directive (`__extension__` may precede it), up to the next `;`, brace, directive or unmatched `)`, with comments and literals not read as code. Limits: where the statement has no terminator of its own (a macro supplies the `;`), the skip runs on into the next declaration; an `extern template` in mid-line after a macro or attribute is not recognised, so the instantiation itself can be reported as a function. The forms of both that were tried are reported as partial.",
+  "statementHash": "sha256:2a5021706f42649cfcd27f501a157391375e093a23a1b1a6d02883bd07655692",
+  "codeHash": "sha256:35a07a7784e43799e00063e7ab023361eb76b7b2c85b70eecb8245637fc640b0",
+  "startLine": 328,
+  "endLine": 364,
+  "codeLines": 33,
+  "recordedAt": "2026-12-26T22:02:44.929Z"
+}

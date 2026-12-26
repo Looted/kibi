@@ -6,6 +6,9 @@ import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
 const { blankHeaderIdioms } = await import("../dist/preprocessor-idioms.js");
+// Loaded before the first analysis, like the idioms above: see
+// stryker.treesitter.conf.mjs.
+await import("../dist/declarations-cfamily.js");
 const extractor = createTreeSitterSymbolExtractor();
 
 async function analyze(
