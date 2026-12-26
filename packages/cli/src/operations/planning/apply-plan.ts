@@ -2260,10 +2260,14 @@ async function commitCompilePlan(
       context,
       transactionStoreWrites(entries, retractions),
     );
-    const written = await prolog.query(
-      buildUpsertBatchCommitGoal(entries, retractions),
-    );
-    settle();
+    let written: PrologQueryResult;
+    try {
+      written = await prolog.query(
+        buildUpsertBatchCommitGoal(entries, retractions),
+      );
+    } finally {
+      settle();
+    }
     if (!written.success) {
       throw new Error(
         `Apply plan failed; no change was applied: ${storeRejection(written).message}`,
@@ -2306,10 +2310,6 @@ async function commitCompilePlan(
     now,
   );
   entries = storeEntries(sources);
-  const settleStoreWrites = noteAttachedStoreWrites(
-    context,
-    transactionStoreWrites(entries, retractions),
-  );
   const goal = buildUpsertBatchCommitGoal(entries, retractions);
   const documentPaths = [
     ...new Set([
@@ -2401,11 +2401,18 @@ async function commitCompilePlan(
 
   let written: PrologQueryResult | undefined;
   let commitFailure: unknown;
+  // Noted only here: a failure before the commit writes nothing to the store.
+  const settleStoreWrites = noteAttachedStoreWrites(
+    context,
+    transactionStoreWrites(entries, retractions),
+  );
   try {
     written = await prolog.query(goal);
     if (!written.success) commitFailure = storeRejection(written);
   } catch (error) {
     commitFailure = error;
+  } finally {
+    settleStoreWrites();
   }
   const effectFailures: Readonly<Record<string, unknown>>[] = [];
   const nextActions: Readonly<Record<string, unknown>>[] = [];
@@ -2449,7 +2456,6 @@ async function commitCompilePlan(
     );
   }
   // The batch transaction committed: every step is in the store.
-  settleStoreWrites();
   onCommitted();
   prolog.invalidateCache?.();
   try {

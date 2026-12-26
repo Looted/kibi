@@ -796,6 +796,18 @@ describe("source-first writes", () => {
     },
   );
 
+  test("settle the note of a commit the store never answered", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    commitAnswer = () => {
+      throw new Error("socket closed");
+    };
+    await expect(
+      executeUpsert(fact(), context({ fs: nodeFilesystem })),
+    ).rejects.toThrow("socket closed");
+    expect(settled(store)).toBe(1);
+  });
+
   test("publish the authored document and commit under its path", async () => {
     scope = { existing: { id: "FACT-a", source: "docs/old.md" } };
     sourceWrite = { receipt: { path: "docs/a.md", afterHash: "h" } };
@@ -1662,6 +1674,25 @@ describe("deferred commits", () => {
     expect(deferred.state).toBe("rolled_back");
     expect(await deferred.rollback()).toStrictEqual([]);
     expect(sourceRollbacks).toBe(1);
+  });
+
+  test("settle the note of a write that is rolled back", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    scope = { existing: undefined };
+    sourceWrite = { receipt: { path: "docs/a.md" } };
+    const result = await executeUpsert(
+      fact(),
+      context({ fs: nodeFilesystem }),
+      { deferCompiledCommit: true },
+    );
+    expect(settled(store)).toBe(0);
+    await (
+      result.structuredContent?.deferredCommit as {
+        rollback: () => Promise<unknown>;
+      }
+    ).rollback();
+    expect(settled(store)).toBe(1);
   });
 
   test("return the captured rollback failures only once", async () => {

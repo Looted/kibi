@@ -23,16 +23,20 @@
  * bytes would read as unchanged and the written entity would stay. Every such
  * write is noted here first, and the next sync compiles the noted entities
  * again from whatever their sources say then. Each note is a file of its own,
- * renamed into place whole and never changed, and settled by a marker once the
- * store has answered the write. A sync compiles every note it finds but removes
- * only the settled ones: a write that reaches the store after a sync read its
- * note is still noted for the next one.
+ * flushed and renamed into place whole and never changed, and settled by a
+ * marker once the write is over, however it ended. A sync compiles every note
+ * it finds but removes only the settled ones: a write that reaches the store
+ * after a sync read its note is still noted for the next one. A note whose
+ * writer is gone, or older than STORE_WRITE_NOTE_MAX_AGE_MS, is removed too.
  */
 
 import { randomUUID } from "node:crypto";
 import {
+  closeSync,
   existsSync,
+  fsyncSync,
   mkdirSync,
+  openSync,
   readFileSync,
   readdirSync,
   renameSync,
@@ -40,20 +44,66 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { isProcessAlive } from "../prolog/store-lock.js";
+import {
+  currentBootId,
+  isProcessAlive,
+  processStartTicks,
+} from "../prolog/store-lock.js";
 import { resolveBranchAttachment } from "./branch-resolver.js";
 import { branchStorePath } from "./branch-store-locator.js";
 
 export const STORE_WRITES_DIRECTORY = "store-writes";
+
+/** A store write takes seconds or minutes; no note waits longer than this. */
+export const STORE_WRITE_NOTE_MAX_AGE_MS = 60 * 60 * 1000;
 
 /** An entity a write changed, and the authored file it wrote, if any. */
 export type StoreWrite = Readonly<{ id: string; source?: string }>;
 
 export type StoreWrites = Readonly<{
   writes: readonly StoreWrite[];
-  /** The files of the settled notes, which a finished sync consumes. */
+  /** The files of the finished notes, which a finished sync consumes. */
   files: readonly string[];
+  /** Notes that cannot be read, so what they wrote is unknown. */
+  unreadable: readonly string[];
 }>;
+
+/** The process that noted a write, told apart from a later one with its pid. */
+export type NoteWriter = Readonly<{
+  pid: number;
+  bootId: string | null;
+  startTicks: string | null;
+}>;
+
+type Note = Readonly<{
+  writer: NoteWriter;
+  at: number;
+  writes: readonly StoreWrite[];
+}>;
+
+export type WriterProbes = Readonly<{
+  alive: (pid: number) => boolean;
+  bootId: () => string | null;
+  startTicks: (pid: number) => string | null;
+}>;
+
+const processProbes: WriterProbes = {
+  alive: isProcessAlive,
+  bootId: currentBootId,
+  startTicks: processStartTicks,
+};
+
+/** Whether the process that noted a write still runs. */
+export function isNoteWriterAlive(
+  writer: NoteWriter,
+  probes: WriterProbes = processProbes,
+): boolean {
+  return (
+    probes.alive(writer.pid) &&
+    writer.bootId === probes.bootId() &&
+    writer.startTicks === probes.startTicks(writer.pid)
+  );
+}
 
 type Row = Readonly<Record<string, unknown>>;
 
@@ -78,14 +128,14 @@ export function transactionStoreWrites(
   ];
 }
 
-/** Marks a note settled: the store has answered its write. */
+/** Marks a note settled: its write is over, whether or not it succeeded. */
 export type SettleStoreWrite = () => void;
 
 const nothingToSettle: SettleStoreWrite = () => {};
 
 /**
- * Note writes before they reach the store, and call the returned function once
- * the store has answered. Noting one twice is harmless.
+ * Note writes before they reach the store, and call the returned function when
+ * the write is over. Noting one twice is harmless.
  */
 export function noteStoreWrites(
   storePath: string,
@@ -95,10 +145,33 @@ export function noteStoreWrites(
   if (writes.length === 0 || !existsSync(storePath)) return nothingToSettle;
   const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
   mkdirSync(directory, { recursive: true });
-  const note = path.join(directory, `${process.pid}-${randomUUID()}`);
-  writeFileSync(`${note}.tmp`, JSON.stringify(writes));
+  const note = path.join(directory, randomUUID());
+  const content: Note = {
+    writer: {
+      pid: process.pid,
+      bootId: currentBootId(),
+      startTicks: processStartTicks(process.pid),
+    },
+    at: Date.now(),
+    writes,
+  };
+  const handle = openSync(`${note}.tmp`, "w");
+  try {
+    writeFileSync(handle, JSON.stringify(content));
+    // On disk before the name is, so a crash leaves no empty note.
+    fsyncSync(handle);
+  } finally {
+    closeSync(handle);
+  }
   renameSync(`${note}.tmp`, `${note}.json`);
-  return () => writeFileSync(`${note}.done`, "");
+  return () => {
+    try {
+      writeFileSync(`${note}.done`, "");
+    } catch {
+      // The note's directory went with its store, and the note with it. The
+      // write it covers must not fail for that.
+    }
+  };
 }
 
 /** `noteStoreWrites` for the store of the branch a call is attached to. */
@@ -119,34 +192,76 @@ export function noteAttachedStoreWrites(
   );
 }
 
+function parseNote(text: string): Note | null {
+  try {
+    const note = JSON.parse(text) as Partial<Note> | null;
+    return Array.isArray(note?.writes) &&
+      typeof note.writer?.pid === "number" &&
+      typeof note.at === "number"
+      ? (note as Note)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Every noted write, settled or not. A note is consumable once the store has
- * answered its write, or once the process that noted it is gone.
+ * Every noted write, settled or not. A note is consumable once it is settled,
+ * once the process that noted it is gone, or once it is too old. This never
+ * throws: a note it cannot read is reported and is consumable.
  */
 export function readStoreWrites(
   storePath: string,
-  alive: (pid: number) => boolean = isProcessAlive,
+  {
+    now = Date.now(),
+    writerAlive = isNoteWriterAlive,
+  }: Readonly<{
+    now?: number;
+    writerAlive?: (writer: NoteWriter) => boolean;
+  }> = {},
 ): StoreWrites {
   const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
   const names = new Set<string>();
-  if (existsSync(directory))
-    for (const name of readdirSync(directory)) names.add(name);
   const writes: StoreWrite[] = [];
   const files: string[] = [];
+  const unreadable: string[] = [];
+  try {
+    if (existsSync(directory))
+      for (const name of readdirSync(directory)) names.add(name);
+  } catch {
+    unreadable.push(directory);
+  }
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
     const file = path.join(directory, name);
-    writes.push(...(JSON.parse(readFileSync(file, "utf8")) as StoreWrite[]));
+    let text = "";
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      // Another sync consumed it since it was listed.
+      if (!existsSync(file)) continue;
+    }
+    const note = parseNote(text);
+    if (note === null) {
+      unreadable.push(file);
+      files.push(file);
+      continue;
+    }
+    writes.push(...note.writes);
     const done = `${path.parse(name).name}.done`;
     if (names.has(done)) files.push(file, path.join(directory, done));
-    else if (!alive(Number.parseInt(name, 10))) files.push(file);
+    else if (
+      now - note.at > STORE_WRITE_NOTE_MAX_AGE_MS ||
+      !writerAlive(note.writer)
+    )
+      files.push(file);
   }
-  return { writes, files };
+  return { writes, files, unreadable };
 }
 
-/** Drop the settled notes a published sync compiled; the others stay. */
+/** Drop the finished notes a published sync compiled; the others stay. */
 export function consumeStoreWrites(read: StoreWrites): void {
-  for (const file of read.files) rmSync(file, { force: true });
+  for (const file of read.files) rmSync(file, { recursive: true, force: true });
 }
 
 /** The compiled sources that declare a noted entity, to compile again. */

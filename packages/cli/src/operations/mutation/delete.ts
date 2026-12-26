@@ -624,7 +624,6 @@ async function executeRelationshipDeleteUnlocked(
       retracted += 1;
     }
     if (retracted > 0) await saveMutation(prolog, "delete");
-    settleStoreWrites();
     // The compiled mutation is now authoritative. Receipt publication below
     // must not make the enclosing operation look retryable.
     onCommitted();
@@ -646,6 +645,8 @@ async function executeRelationshipDeleteUnlocked(
     throw new Error(
       `Relationship retraction failed; canonical relationship shards were restored (${paths.join(", ")}): ${error instanceof Error ? error.message : String(error)}`,
     );
+  } finally {
+    settleStoreWrites();
   }
   const sourceWrites = Array.from(
     new Set(shardRemovals.flatMap((item) => item.shardPaths)),
@@ -1177,7 +1178,6 @@ export async function executeDelete(
       if (goals.length > 0) await saveAtomicMutation(prolog, goals, "delete");
       else await saveMutation(prolog, "delete");
       committed = true;
-      settleStoreWrites();
     } catch (error) {
       // Source bodies are read only through a runtime filesystem.
       const fs = context.fs as FilesystemPort;
@@ -1188,6 +1188,8 @@ export async function executeDelete(
         );
       }
       throw error;
+    } finally {
+      settleStoreWrites();
     }
     const payload: DeletePayload = {
       deleted: goals.length,

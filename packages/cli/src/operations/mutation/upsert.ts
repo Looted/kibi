@@ -1380,8 +1380,8 @@ export async function executeUpsert(
     }));
     // Noted before any commit, a deferred one too, so the next sync compiles
     // these again even if their files go back to what it compiled last. The
-    // note stays until the store has answered, so a sync that runs first
-    // leaves it for the next one.
+    // note is settled when the write is over, so a sync that runs first leaves
+    // it for the next one.
     const settleStoreWrites = noteStoreWrites(
       branchStorePath(context.workspaceRoot, branchAttachment.kbBranch),
       transactionStoreWrites([...factEntries, payloadEntry], retractions),
@@ -1423,6 +1423,8 @@ export async function executeUpsert(
           if (deferredState === "rolled_back") return Promise.resolve([]);
           if (rollbackPromise !== undefined) return rollbackPromise;
           deferredState = "rolling_back";
+          // Its batch failed or never ran; one recompile puts the store right.
+          settleStoreWrites();
           rollbackPromise = saga.rollback().then((failures) => {
             deferredState = "rolled_back";
             return failures;
@@ -1451,15 +1453,19 @@ export async function executeUpsert(
     }
     // A batch commits its facts, the payload and the retracted edges in one
     // store transaction that checks contradictions once, after all of them.
-    const transaction =
-      batchModule === undefined
-        ? buildUpsertCommitGoal(payloadEntry)
-        : buildUpsertBatchCommitGoal(
-            [...factEntries, payloadEntry],
-            retractions,
-          );
-    const written = await prolog.query(transaction);
-    settleStoreWrites();
+    let written: Awaited<ReturnType<typeof prolog.query>>;
+    try {
+      written = await prolog.query(
+        batchModule === undefined
+          ? buildUpsertCommitGoal(payloadEntry)
+          : buildUpsertBatchCommitGoal(
+              [...factEntries, payloadEntry],
+              retractions,
+            ),
+      );
+    } finally {
+      settleStoreWrites();
+    }
     if (!written.success) {
       throw upsertFailure(input.id, written.error, written.errorRecord);
     }

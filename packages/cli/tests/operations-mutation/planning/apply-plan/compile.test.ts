@@ -194,6 +194,43 @@ describe("compile plan application", () => {
     },
   );
 
+  const rejected = () => ({ success: false, bindings: {}, error: "no way" });
+  const lost = () => {
+    throw new Error("socket closed");
+  };
+
+  test.each([
+    ["the store rejects the batch", {}, rejected],
+    ["the commit is lost", {}, lost],
+    [
+      "the store rejects the batch without a filesystem",
+      { fs: null },
+      rejected,
+    ],
+    ["the commit is lost without a filesystem", { fs: null }, lost],
+  ] as const)(
+    "where %s, the note of the write is settled all the same",
+    async (_label, options, commit) => {
+      const s = setup(
+        {},
+        {
+          ...options,
+          answer: (goal) =>
+            goal.includes("kb_commit_upsert") ? commit() : undefined,
+        },
+      );
+      const store = branchStorePath(s.root, "develop");
+      mkdirSync(store, { recursive: true });
+      await failure(s.run());
+      expect(readStoreWrites(store).writes).toMatchObject([
+        { id: "REQ-apply" },
+      ]);
+      expect(
+        readStoreWrites(store).files.filter((file) => file.endsWith(".done")),
+      ).toHaveLength(1);
+    },
+  );
+
   test("without a filesystem the store transaction is the whole apply", async () => {
     let invalidated = 0;
     const s = setup({}, { fs: null });

@@ -11,8 +11,8 @@ proof_bindings:
     target: default
     native_id: packages/cli/tests/consumer/store-freshness.test.ts::kibi sync after a write it did not compile::drops an approval that was written and then reverted
     source_file: packages/cli/tests/consumer/store-freshness.test.ts
-    line: 54
-title: Consumer CLI sync drops a written approval, symbol and relationship once their files are reverted
+    line: 146
+title: Consumer CLI sync follows the files again after writes by kibi upsert, delete, apply-plan and prove are reverted
 status: passing
 origin:
   kind: agent

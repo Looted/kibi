@@ -837,6 +837,18 @@ describe("relationship delete commit", () => {
     expect(readStoreWrites(store).files).toHaveLength(2);
   });
 
+  test("settles the note of a retraction whose save fails", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    saveFailure = new Error("disk full");
+    await expect(
+      executeRelationshipDelete([rel("REQ-1", "SYM-b")], context()),
+    ).rejects.toThrow("disk full");
+    expect(
+      readStoreWrites(store).files.filter((file) => file.endsWith(".done")),
+    ).toHaveLength(1);
+  });
+
   test("retracts live edges, saves once and binds changed shards", async () => {
     const a = write(".kb/rel/a.yaml", "a-before");
     const b = write(".kb/rel/b.yaml", "b-same");
@@ -1443,6 +1455,20 @@ describe("direct entity delete", () => {
     expect(readStoreWrites(store).writes).toStrictEqual([{ id: "RUN-1" }]);
     // Settled: the store has answered, so the next sync may drop the note.
     expect(readStoreWrites(store).files).toHaveLength(2);
+  });
+
+  test("settles the note of a delete whose save fails", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    routes.push(["dependents(", ok({ Dependents: "[]" })]);
+    entityRow("RUN-1", "fact", "mcp://runtime");
+    saveFailure = new Error("disk full");
+    await executeDelete({ ids: ["RUN-1"] } as never, context()).catch(
+      () => undefined,
+    );
+    expect(
+      readStoreWrites(store).files.filter((file) => file.endsWith(".done")),
+    ).toHaveLength(1);
   });
 
   test("treats a missing dependents binding as none", async () => {

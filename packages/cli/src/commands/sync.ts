@@ -936,9 +936,17 @@ export async function syncCommand(
       ? // rationale: a validation-only sync publishes nothing and consumes no
         // note, so what stands in for the log is never observed.
         // Stryker disable next-line ArrayDeclaration,StringLiteral
-        { writes: [], files: [] }
+        { writes: [], files: [], unreadable: [] }
       : readStoreWrites(livePathForEngine);
     const writtenIds = new Set(storeWrites.writes.map(({ id }) => id));
+    // A note that cannot be read may name any entity, so every source is
+    // compiled again. A rebuild compiles them all anyway.
+    const recompileAll = !rebuild && storeWrites.unreadable.length > 0;
+    if (recompileAll) {
+      console.warn(
+        `Warning: kibi could not read ${storeWrites.unreadable.join(", ")}, a note of a write to the store, so it compiles every source again. If the store still differs from the files, run kibi sync --rebuild.`,
+      );
+    }
     const writtenSourceKeys = sourcesOfStoreWrites(
       writtenIds,
       syncCache.sourceEntityIds ?? {},
@@ -1061,6 +1069,7 @@ export async function syncCommand(
       // A quarantine is judged again, and recorded, on every sync.
       sourceQuarantine.length === 0 &&
       writtenIds.size === 0 &&
+      !recompileAll &&
       Object.keys(syncCache.quarantined ?? {}).length === 0 &&
       compilerCacheIsFresh(syncCache, workspaceRoot, sourceFiles, nowMs) &&
       compilerCacheFilesMatch(
@@ -1232,6 +1241,7 @@ export async function syncCommand(
           expired ||
           syncCache.hashes[key] !== hash ||
           writtenSourceKeys.has(key) ||
+          recompileAll ||
           validateOnly ||
           rebuild;
 
@@ -1326,7 +1336,7 @@ export async function syncCommand(
       workspaceRoot,
     );
     const nextEntityHashes: Record<string, string> = {
-      ...(syncCache.entityHashes ?? {}),
+      ...(recompileAll ? {} : syncCache.entityHashes),
     };
     const nextSourceEntityIds: Record<string, string[]> = {
       ...(syncCache.sourceEntityIds ?? {}),

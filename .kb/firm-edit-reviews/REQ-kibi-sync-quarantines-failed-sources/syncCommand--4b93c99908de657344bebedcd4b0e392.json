@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Quarantine decisions are unchanged; written entities are recompiled, removal skips failed and quarantined sources, and a published sync removes the write notes it read.",
+  "note": "An unreadable store-write note only makes more sources count as changed; quarantined sources are still excluded from extraction and keep their last compiled entities, and no source is refused because of the note.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:d0eb59d738e228b747d25e56fd7d25926e01836c7cfe0a1f73353dcb056a6351",
+  "codeHash": "sha256:9d27cf6909a33f8b0c3d58d07b541f56b58b93b5859862f3353545989d8ad439",
   "startLine": 660,
-  "endLine": 2039,
-  "codeLines": 1276,
-  "recordedAt": "2026-12-26T10:16:20.025Z"
+  "endLine": 2049,
+  "codeLines": 1284,
+  "recordedAt": "2026-12-26T12:47:55.581Z"
 }

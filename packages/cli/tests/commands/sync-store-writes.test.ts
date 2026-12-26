@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { executeOperation } from "../../src/cli-protocol.js";
 import { engineStopCommand } from "../../src/commands/engine.js";
@@ -208,6 +214,37 @@ describe("syncCommand after a write it did not compile", () => {
 
     expect(await stored(cwd, "REQ-broken")).toContain("Refunds are limited");
   }, 180_000);
+
+  test.each([
+    ["a plain sync compiles everything again and names it", {}, 1],
+    ["--rebuild does not depend on it", { rebuild: true }, 0],
+  ] as const)(
+    "with a note that cannot be read, %s",
+    async (_label, options, warnings) => {
+      const cwd = await syncedWorkspace();
+      const before = readFileSync(path.join(cwd, REQUIREMENT), "utf8");
+      // The unreadable note stands for this write: nothing names what it wrote.
+      await upsert(cwd, "REQ-orders", "Orders are unlimited");
+      writeFileSync(path.join(cwd, REQUIREMENT), before);
+      const directory = path.join(branchStorePath(cwd, "main"), "store-writes");
+      rmSync(directory, { recursive: true });
+      mkdirSync(directory);
+      const note = path.join(directory, "99999999-bbbb.json");
+      writeFileSync(note, "");
+      const warn = spyOn(console, "warn").mockImplementation(() => {});
+
+      await sync(cwd, options);
+
+      const named = warn.mock.calls.filter(([message]) =>
+        String(message).includes(note),
+      );
+      warn.mockRestore();
+      expect(named).toHaveLength(warnings);
+      expect(await stored(cwd, "REQ-orders")).not.toContain("unlimited");
+      expect(readdirSync(directory)).toStrictEqual([]);
+    },
+    180_000,
+  );
 
   test("forgets a note once a sync with nothing to change or a rebuild covers it", async () => {
     const cwd = await syncedWorkspace();

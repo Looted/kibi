@@ -3,6 +3,7 @@ import {
   type ConsumerWorkspace,
   type Json,
   createConsumerWorkspace,
+  doc,
 } from "./workspace.js";
 
 /**
@@ -48,6 +49,97 @@ function entity(workspace: ConsumerWorkspace, id: string): Json | undefined {
 function revert(workspace: ConsumerWorkspace): void {
   workspace.git("checkout", "-q", "HEAD", "--", ".kb");
   workspace.git("clean", "-qfd", "--", ".kb");
+}
+
+/** The edges of one type that start or end at a requirement, as text. */
+function edgesAround(
+  workspace: ConsumerWorkspace,
+  id: string,
+  type: string,
+): string {
+  return JSON.stringify(
+    workspace.json(["graph"], { seedIds: [id], relationships: [type] }),
+  );
+}
+
+/** REQ-orders specified by SCEN-orders, committed and compiled. */
+function specifiedWorkspace(): ConsumerWorkspace {
+  const workspace = syncedWorkspace();
+  workspace.json(["upsert"], {
+    type: "scenario",
+    id: "SCEN-orders",
+    properties: { title: "Too many orders", status: "active" },
+  });
+  workspace.json(["upsert"], {
+    type: "req",
+    id: "REQ-orders",
+    properties: requirement("Orders are limited"),
+    relationships: [
+      { type: "specified_by", from: "REQ-orders", to: "SCEN-orders" },
+    ],
+  });
+  workspace.git("add", "-A");
+  workspace.git("commit", "-q", "-m", "scenario");
+  workspace.sync();
+  return workspace;
+}
+
+/** A test a command integration proves, committed and compiled. */
+function provableWorkspace(): ConsumerWorkspace {
+  const workspace = syncedWorkspace();
+  workspace.write(
+    ".kb/tests/TEST-orders.md",
+    doc(
+      `
+id: TEST-orders
+title: An order over the limit is refused
+type: test
+status: active
+verification_scope: end_to_end
+verification_perspective: consumer
+proof_contract:
+  version: kibi.proof-contract.v1
+  integration: orders-proof
+  required_proofs:
+    - symbol_id: SYM-orders-proof
+      target: default
+  success_policy: all_required_first_attempt
+`,
+      "An order over the limit is refused.",
+    ),
+  );
+  workspace.write(
+    ".kb/proof/integrations.json",
+    JSON.stringify({
+      version: "kibi.proof-integration.v1",
+      integrations: [
+        {
+          id: "orders-proof",
+          producer: "command",
+          command: ["node", "scripts/orders-proof.mjs"],
+          targets: ["default"],
+        },
+      ],
+    }),
+  );
+  workspace.write(
+    "scripts/orders-proof.mjs",
+    `import { writeFileSync } from "node:fs";
+const selected = JSON.parse(process.env.KIBI_PROOF_TEST_IDS ?? "[]");
+writeFileSync(process.env.KIBI_PROOF_TEST_REPORT, JSON.stringify({
+  version: "kibi.proof-test-report.v1",
+  tests: selected.map((testId) => ({
+    test_id: testId,
+    outcome: "passed",
+    steps: [{ step_index: 1, command: ["node", "scripts/orders-proof.mjs"], outcome: "passed", exit_code: 0 }],
+  })),
+}));
+`,
+  );
+  workspace.git("add", "-A");
+  workspace.git("commit", "-q", "-m", "proof");
+  workspace.sync();
+  return workspace;
 }
 
 describe("kibi sync after a write it did not compile", () => {
@@ -128,6 +220,84 @@ describe("kibi sync after a write it did not compile", () => {
     workspace.sync();
 
     expect(edges()).not.toContain("SCEN-orders");
+  }, 180_000);
+  test("restores an entity that was deleted and then reverted", () => {
+    const workspace = syncedWorkspace();
+    workspace.json(["upsert"], {
+      type: "scenario",
+      id: "SCEN-orders",
+      properties: { title: "Too many orders", status: "active" },
+    });
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "scenario");
+    workspace.sync();
+    const planned = workspace.json(["delete"], { ids: ["SCEN-orders"] }) as {
+      data: { deletionPlan?: { planHash: string } };
+    };
+    if (planned.data.deletionPlan !== undefined)
+      workspace.json(["delete"], {
+        ids: ["SCEN-orders"],
+        approvedPlanHash: planned.data.deletionPlan.planHash,
+      });
+    expect(entity(workspace, "SCEN-orders")).toBeUndefined();
+    revert(workspace);
+
+    workspace.sync();
+
+    expect(entity(workspace, "SCEN-orders")).toBeDefined();
+  }, 180_000);
+
+  test("restores a relationship that was deleted and then reverted", () => {
+    const workspace = specifiedWorkspace();
+    const edges = () => edgesAround(workspace, "REQ-orders", "specified_by");
+    workspace.json(["delete"], {
+      relationships: [
+        { type: "specified_by", from: "REQ-orders", to: "SCEN-orders" },
+      ],
+    });
+    expect(edges()).not.toContain("SCEN-orders");
+    revert(workspace);
+
+    workspace.sync();
+
+    expect(edges()).toContain("SCEN-orders");
+  }, 180_000);
+
+  test("restores what an applied plan changed and then was reverted", () => {
+    const workspace = syncedWorkspace();
+    const statement = () => entity(workspace, "REQ-orders")?.semantic_text;
+    const planned = workspace.json(["compile-intent"], {
+      intent: "A customer must place at most 5 orders per day.",
+      context: "The warehouse cannot pack more.",
+      mode: "update",
+      requirementId: "REQ-orders",
+    }) as { data: Json };
+    workspace.json(["apply-plan"], {
+      plan: planned.data,
+      approvedPlanHash: planned.data.planHash,
+    });
+    expect(statement()).toBe("A customer must place at most 5 orders per day.");
+    revert(workspace);
+
+    workspace.sync();
+
+    expect(statement()).toBe("Orders are limited.");
+  }, 180_000);
+
+  test("drops the receipts a proof ingest wrote and then were reverted", () => {
+    const workspace = provableWorkspace();
+    const receipts = () =>
+      (entity(workspace, "TEST-orders")?.proof_receipts as
+        | Json[]
+        | undefined) ?? [];
+    expect(receipts()).toHaveLength(0);
+    workspace.text(["prove", "--test", "TEST-orders"]);
+    expect(receipts()).toHaveLength(1);
+    revert(workspace);
+
+    workspace.sync();
+
+    expect(receipts()).toHaveLength(0);
   }, 180_000);
 });
 

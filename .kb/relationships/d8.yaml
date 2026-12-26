@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b528c022bce0
+  - type: implements
+    from: SYM-store-lock-process-start-ticks
+    to: REQ-kibi-sync-recompiles-direct-writes
+    created_at: 2026-12-26T12:47:53.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1827df750272
+  - type: covered_by
+    from: SYM-store-lock-process-start-ticks
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T12:47:54.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2278e8118238

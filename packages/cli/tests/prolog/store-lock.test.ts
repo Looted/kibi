@@ -34,6 +34,7 @@ import {
   classifyStoreLockHolder,
   decideStoreLockTakeover,
   isProcessAlive,
+  processStartTicks,
   readStoreLockOwner,
   readStoreLockTakeover,
   retryAttachAfterBreakingStaleLock,
@@ -421,5 +422,35 @@ describe("a lock journal copied in from another workspace", () => {
       decideStoreLockTakeover({ pid: process.ppid, workspaceRoot: original })
         .action,
     ).toBe("surface");
+  });
+});
+
+describe("when a process started", () => {
+  test("is field 22 of its stat, past a command holding spaces", () => {
+    const fields = Array.from({ length: 30 }, (_, index) => String(index + 3));
+    const asked: string[] = [];
+    expect(
+      processStartTicks(12, "linux", (file) => {
+        asked.push(file);
+        return `12 (a ) b) ${fields.join(" ")}`;
+      }),
+    ).toBe("22");
+    expect(asked).toStrictEqual(["/proc/12/stat"]);
+  });
+
+  test("is unknown off Linux, where the stat is short or unreadable", () => {
+    expect(processStartTicks(12, "darwin", () => "12 (a) 1 2")).toBeNull();
+    expect(processStartTicks(12, "linux", () => "12 (a) S 1")).toBeNull();
+    expect(
+      processStartTicks(12, "linux", () => {
+        throw new Error("ENOENT");
+      }),
+    ).toBeNull();
+  });
+
+  test("is read for a live process", () => {
+    const ticks = processStartTicks(process.pid);
+    if (process.platform === "linux") expect(ticks).toMatch(/^\d+$/);
+    else expect(ticks).toBeNull();
   });
 });
