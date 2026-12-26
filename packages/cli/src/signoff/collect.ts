@@ -2,13 +2,13 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  FIRM_EDIT_REVIEWS_DIR,
-  parseFirmEditReceipt,
-} from "@getkibi/agent-core/firm-edit-review";
-import {
   codeOriginOf,
   describeCodeOrigin,
 } from "@getkibi/agent-core/code-drift";
+import {
+  FIRM_EDIT_REVIEWS_DIR,
+  parseFirmEditReceipt,
+} from "@getkibi/agent-core/firm-edit-review";
 import { kibiLevelInSettings } from "@getkibi/agent-core/kibi-level";
 import {
   linkedCodeOf,
@@ -866,9 +866,8 @@ export function conflictRef(
   const origin = codeOriginOf(
     workspaceRoot,
     code.sourceFile,
-    code.line === undefined || code.endLine === undefined
-      ? []
-      : [{ line: code.line, endLine: code.endLine }],
+    // A symbol with no stored span gives line 0, which is no span.
+    [{ line: code.line ?? 0, endLine: code.endLine ?? 0 }],
     ref.statement,
   );
   return origin === undefined

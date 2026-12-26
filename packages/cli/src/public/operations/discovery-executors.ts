@@ -2017,6 +2017,9 @@ function predatingCards(
 ): Map<string, string> {
   const notes = new Map<string, string>();
   for (const card of cards) {
+    // rationale: codePredatingRecord answers nothing for a card that is no
+    // current firm requirement; this only spares reading its record.
+    // Stryker disable next-line ConditionalExpression
     if (card.type !== "req" || !card.firm) continue;
     const note = predatingNote(
       workspaceRoot,

@@ -327,7 +327,7 @@ describe("question cards", () => {
             quote: "do <it>",
             governs: ["a.ts", "b.ts"],
             conflicts: [
-              { ...ref, firmness: "firm" },
+              { ...ref, firmness: "firm", codeOrigin: "a.ts: abc <fix>" },
               { id: "REQ-8", title: "T", statement: "Other." },
             ],
             question: "Record <this>?",
@@ -353,7 +353,7 @@ describe("question cards", () => {
           row("Governs", "a.ts, b.ts"),
           row(
             "Conflicts with",
-            '<span class="id conflict">REQ-9</span> <span class="badge badge--firm">firm</span> Old rule.',
+            '<span class="id conflict">REQ-9</span> <span class="badge badge--firm">firm</span> Old rule.<br>Its code now: a.ts: abc &lt;fix&gt;',
           ),
           row(
             "Conflicts with",

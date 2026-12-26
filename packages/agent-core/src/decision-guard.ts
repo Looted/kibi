@@ -251,13 +251,13 @@ export function firmStatementLines(
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
       else if (document !== undefined && sourceFile !== undefined) {
-        const spans = targets.flatMap((target) =>
-          target.requirementId === id &&
-          target.line !== undefined &&
-          target.endLine !== undefined
-            ? [{ line: target.line, endLine: target.endLine }]
-            : [],
-        );
+        // A target with no span gives line 0, which is no span.
+        const spans = targets
+          .filter((target) => target.requirementId === id)
+          .map((target) => ({
+            line: target.line ?? 0,
+            endLine: target.endLine ?? 0,
+          }));
         const past = codeHistoryBeforeRecord(
           workspaceRoot,
           id,
@@ -267,11 +267,9 @@ export function firmStatementLines(
         );
         // A record written in this work tree has no commit to compare with,
         // so the note names the commit behind the code and leaves it there.
-        const origin =
-          past === undefined &&
-          isUncommittedRecord(workspaceRoot, id, document)
-            ? codeOriginOf(workspaceRoot, sourceFile, spans, statement)
-            : undefined;
+        const origin = isUncommittedRecord(workspaceRoot, id, document)
+          ? codeOriginOf(workspaceRoot, sourceFile, spans, statement)
+          : undefined;
         if (origin !== undefined)
           history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
         if (past !== undefined)

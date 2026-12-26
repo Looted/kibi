@@ -1429,8 +1429,8 @@ export function codePredatingRecord(
   workspaceRoot: string,
   summary: EntitySummary,
 ): CodeHistory | undefined {
+  // Only a requirement has a requirement document to read below.
   if (
-    !summary.id.startsWith("REQ-") ||
     !isCurrentFirmSummary(summary) ||
     summary.contradicted !== undefined ||
     summary.codeChanged !== undefined
@@ -1447,9 +1447,9 @@ export function codePredatingRecord(
       summary.id,
       document,
       code.sourceFile,
-      code.line === undefined || code.endLine === undefined
-        ? []
-        : [{ line: code.line, endLine: code.endLine }],
+      // A symbol with no stored span is read as its whole file: line 0 is
+      // no span.
+      [{ line: code.line ?? 0, endLine: code.endLine ?? 0 }],
     );
     if (history !== undefined) return history;
   }

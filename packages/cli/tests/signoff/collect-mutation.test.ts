@@ -31,6 +31,7 @@ import {
   collectDecisions,
   collectSignoffQuestions,
   collectSignoffSummary,
+  conflictRef,
   loadAffectedForScope,
   parseSignoffQuestionsInput,
   requirementStatement,
@@ -1870,5 +1871,52 @@ describe("signoffLevel", () => {
       "show basesha:package.json",
       "show basesha:.kb/setup.json",
     ]);
+  });
+});
+
+describe("conflictRef", () => {
+  const rule = "Uploads keep their name.";
+  const entity = (id: string) =>
+    ({ id, type: "req", title: "T", semantic_text: rule }) as never;
+
+  test("names the commit behind the first linked code, when there is one", () => {
+    const { root, git } = repo();
+    git("config", "user.name", "t");
+    git("config", "user.email", "t@example.com");
+    const put = (file: string, text: string) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    };
+    const save = (message: string) => {
+      git("add", "-A");
+      git("commit", "-qm", message);
+      return git("rev-parse", "--short", "HEAD").trim();
+    };
+    const two = (top: string, bottom: string) =>
+      `function top() {\n  return "${top}";\n}\n\n\n\n\n\n\n\nfunction bottom() {\n  return "${bottom}";\n}\n`;
+    put(".kb/manifest.json", "{}\n");
+    put("src/two.ts", two("a", "a"));
+    save("feat: both");
+    put("src/two.ts", two("b", "a"));
+    const top = save("fix: top");
+    put("src/two.ts", two("b", "b"));
+    const bottom = save("fix: bottom");
+    const symbol = (id: string, file: string, lines: string) =>
+      `  - id: SYM-${id}\n    title: ${id}\n    sourceFile: ${file}\n${lines}    relationships:\n      - type: implements\n        target: ${id}\n`;
+    put(
+      ".kb/symbols.yaml",
+      `symbols:\n${symbol("REQ-span", "src/two.ts", "    sourceLine: 1\n    sourceEndLine: 3\n")}${symbol("REQ-file", "src/two.ts", "    sourceLine: 1\n")}${symbol("REQ-lost", "src/none.ts", "")}`,
+    );
+    expect(conflictRef(root, entity("REQ-span")).codeOrigin).toBe(
+      `src/two.ts: ${top} "fix: top"`,
+    );
+    expect(conflictRef(root, entity("REQ-file")).codeOrigin).toBe(
+      `src/two.ts: ${bottom} "fix: bottom"`,
+    );
+    for (const id of ["REQ-lost", "REQ-unlinked"]) {
+      const ref = conflictRef(root, entity(id));
+      expect(ref).toMatchObject({ id, statement: rule });
+      expect(ref).not.toHaveProperty("codeOrigin");
+    }
   });
 });

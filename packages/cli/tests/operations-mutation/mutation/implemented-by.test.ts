@@ -1,4 +1,8 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import {
   InputError,
   KbRejection,
@@ -17,6 +21,7 @@ import {
   isUnresolvedSymbol,
   listed,
   pluginDeclarations,
+  predatingCodeWarnings,
   symbolChoice,
   upsertRetry,
   writtenRequirementOf,
@@ -2238,5 +2243,122 @@ describe("refusals and results of the upsert request", () => {
       followUp.mockRestore();
       related.mockRestore();
     }
+  });
+});
+
+describe("the warning about code older than a firm rule", () => {
+  const RULE = "Export files are served inline to the browser.";
+  const IDS = ["REQ-a", "REQ-b", "REQ-c", "REQ-d"];
+  const fn = (name: string, value: string) =>
+    `export function ${name}(): string {\n  return "${value}";\n}\n`;
+  let root: string;
+  let behaviour: string;
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), "kibi-implemented-predating-"));
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
+    const put = (file: string, text: string) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    };
+    const save = (message: string) => {
+      git("add", "-A");
+      git("commit", "-q", "-m", message);
+    };
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.com");
+    git("config", "user.name", "t");
+    for (const id of IDS) put(`src/${id}.ts`, fn("serve", "inline"));
+    save("feat: serve inline");
+    for (const id of IDS) put(`src/${id}.ts`, fn("serve", "attachment"));
+    save("fix: serve as attachments");
+    behaviour = git("rev-parse", "--short", "HEAD");
+    put(".kb/manifest.json", "{}\n");
+    for (const id of IDS)
+      put(
+        `.kb/requirements/${id}.md`,
+        `---\nid: ${id}\ntitle: ${RULE}\ntype: req\nstatus: open\nfirmness: firm\nsemantic_text: ${RULE}\n---\n\n${RULE}\n`,
+      );
+    const symbol = (name: string, file: string, id: string) =>
+      `  - id: SYM-${id}-${name}\n    title: ${name}\n    sourceFile: ${file}\n    relationships:\n      - type: implements\n        target: ${id}\n`;
+    put(
+      ".kb/symbols.yaml",
+      `symbols:\n${IDS.map((id) => symbol("serve", `src/${id}.ts`, id)).join("")}${symbol("other", "src/REQ-c.ts", "REQ-d")}`,
+    );
+    save("docs: record the rules");
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  const warning = (id: string, written = "REQ-new") =>
+    `${id} is firm, and src/${id}.ts got its current behaviour in ${behaviour} "fix: serve as attachments" before ${id} was recorded. A no-conflict outcome compares records, not code: that ${written} agrees with ${id} does not show the code does what either says. Name ${behaviour} when you tell the person about ${id}.`;
+  const written = (extra: object = {}) =>
+    ({ type: "req", id: "REQ-new", properties: {}, ...extra }) as UpsertInput;
+  const named = (...entries: [string, string][]) =>
+    written({
+      implementedBy: entries.map(([sourceFile, symbol]) => ({
+        sourceFile,
+        symbol,
+      })),
+    });
+
+  test("names each related rule once, never the written one, at most three", () => {
+    expect(
+      predatingCodeWarnings(root, written({ id: "REQ-a" }), [
+        "REQ-a",
+        "REQ-b",
+        "REQ-b",
+        "REQ-none",
+      ]),
+    ).toStrictEqual([warning("REQ-b", "REQ-a")]);
+    expect(predatingCodeWarnings(root, written(), IDS)).toStrictEqual(
+      ["REQ-a", "REQ-b", "REQ-c"].map((id) => warning(id)),
+    );
+    expect(predatingCodeWarnings(root, written(), [])).toStrictEqual([]);
+  });
+
+  test("adds the rules of the very symbols the write names", () => {
+    expect(
+      predatingCodeWarnings(
+        root,
+        named(
+          ["./src/REQ-c.ts", "serve"],
+          ["../elsewhere.ts", "serve"],
+          ["src/none.ts", "serve"],
+        ),
+        [],
+      ),
+    ).toStrictEqual([warning("REQ-c")]);
+  });
+
+  const reads = (related: string[]) => (): CaptureReads => ({
+    entity: async () => ({ title: RULE, status: "open" }),
+    exists: async () => false,
+    implementingSymbols: async () => [],
+    scenarios: async () => [],
+    covered: async () => true,
+    tested: async () => true,
+    neighbours: async () => [],
+    proofIntegration: async () => true,
+    subjectGaps: async () => [],
+    currentRequirements: async () =>
+      related.map((id) => ({ id, title: RULE, semanticText: RULE })) as never,
+  });
+  const upsert = async (related: string[]) => {
+    const result = await executeUpsertRequest(
+      written({ properties: { title: RULE, status: "open" } }),
+      { ...CONTEXT, workspaceRoot: root },
+      { ...deps(), captureReads: reads(related) },
+    );
+    return result.content.map((part) => part.text);
+  };
+
+  test("ends the result of a write whose related rules predate", async () => {
+    const texts = await upsert(["REQ-a", "REQ-b"]);
+    expect(texts.at(-1)).toBe(`${warning("REQ-a")}\n${warning("REQ-b")}`);
+    const quiet = await upsert(["REQ-none"]);
+    expect(quiet.length).toBe(texts.length - 1);
+    expect(quiet.join("\n")).not.toContain("is firm, and");
+    expect(quiet).not.toContain("");
   });
 });
