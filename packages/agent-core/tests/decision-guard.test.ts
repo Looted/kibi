@@ -11,7 +11,6 @@ import {
 } from "../src/code-contradictions";
 import { clearCodeChangeMemo } from "../src/code-drift";
 import {
-  firmEditAfterNotice,
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
   SIGNOFF_LATEST_JSON,
@@ -22,6 +21,7 @@ import {
   claimRuleCaptureTemplate,
   claimSignoffReminder,
   confirmFirmEdits,
+  firmEditAfterNotice,
   firmEditNotice,
   firmRequirementsTouched,
   firmReviewInput,
