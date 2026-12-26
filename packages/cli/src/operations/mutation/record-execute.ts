@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { quotable } from "../../public/operations/secret-echo.js";
 import path from "node:path";
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import {
@@ -605,9 +606,10 @@ async function testProblem(
   if (value === undefined || deps.tests === undefined) return undefined;
   const found = await deps.tests(value, input, context);
   if (found.exists) return undefined;
-  const files = found.files.join(", ");
+  // A test value written as a path is itself the file looked in.
+  const files = String(quotable(found.files.join(", "), ["test"]));
   return {
-    message: `kb_record: test takes the id of an existing TEST entity, and ${JSON.stringify(value)} is none. ${
+    message: `kb_record: test takes the id of an existing TEST entity, and ${JSON.stringify(quotable(value, ["test"]))} is none. ${
       found.tests.length > 0
         ? `TEST entities linked to ${files}: ${listed(found.tests)}; name the one that verifies this rule.`
         : `No TEST entity is linked to ${files}. Create one first with kb_upsert {type: "test", id: "TEST-<area>-<behavior>", properties: {title, status: "pending"}, document: {body}}, then record with test set to that id.`

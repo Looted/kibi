@@ -5,7 +5,6 @@ import {
   CREDENTIAL_VALUE_CODE,
   assertNoCredentialValue,
   credentialValueFields,
-  credentialValuesIn,
   credentialValueRefusal,
   holdsCredentialValue,
   isPlainValue,
@@ -2174,9 +2173,4 @@ describe("the edges of a message's words", () => {
   test('a ")" is judged also where a mark follows it', () => {
     expect(printed(`password=${V}); end`)).toBe("password=<redacted> end");
   });
-});
-
-test("lists the secret values a text holds", () => {
-  expect(credentialValuesIn(`sent ${KEY} there`)).toContain(KEY);
-  expect(credentialValuesIn("nothing secret")).toEqual([]);
 });

@@ -39,7 +39,7 @@ import {
   placeholder,
 } from "./input-recovery.js";
 import { RESULT_BUDGET_CHARS } from "./result-budget.js";
-import { holdsSecret } from "./secret-echo.js";
+import { quotable } from "./secret-echo.js";
 import type { OperationResult } from "./types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -244,19 +244,22 @@ const SHOWN_CHARS = 300;
 const SHOWN_START = 200;
 
 /**
- * A value's JSON as a message names it, however long it is. A secret value is
- * never repeated: the field's name says which one is meant. The value is
- * judged as sent, with the names on `path` it sits under, not as its JSON.
+ * A value's JSON as a message names it, however long it is. A secret in it is
+ * never repeated. The value is judged as sent, with the names on `path` it
+ * sits under, not as its JSON.
  */
 export function shownValue(
   value: unknown,
   path: readonly string[] = [],
 ): string {
-  if (holdsSecret(value, path)) return "<redacted>";
-  const json = JSON.stringify(value);
-  return json.length <= SHOWN_CHARS
+  const said = quotable(value, path);
+  if (said === "<redacted>") return said;
+  const json = JSON.stringify(said);
+  // The length is the value's as sent, of which only the head is read.
+  const { length } = JSON.stringify(value);
+  return Math.max(length, json.length) <= SHOWN_CHARS
     ? json
-    : `${json.slice(0, SHOWN_START)}... (${json.length} characters of JSON)`;
+    : `${json.slice(0, SHOWN_START)}... (${length} characters of JSON)`;
 }
 
 /** Numbers as runs: 0-2, 5. */
@@ -444,13 +447,10 @@ function listedReadings(
   return byRow(
     applied.map((line) =>
       line
-        // Judged without JSON's escapes, which would hide a quoted value.
         .replace(/".*"/s, (quoted) =>
-          holdsSecret(quoted.replace(/\\(.)/g, "$1"))
-            ? "<redacted>"
-            : quoted.length <= SHOWN_CHARS
-              ? quoted
-              : `${quoted.slice(0, SHOWN_START)}... (${quoted.length} characters of JSON)`,
+          quoted.length <= SHOWN_CHARS
+            ? quoted
+            : `${quoted.slice(0, SHOWN_START)}... (${quoted.length} characters of JSON)`,
         )
         .replace(/\{[^}]*\}/g, (value) => value.replace(/: [^,}]*/g, "")),
     ),

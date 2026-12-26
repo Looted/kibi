@@ -1,4 +1,5 @@
 import { KbRejection } from "../../cli-errors.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { validateLogicIr } from "../../logic/ir.js";
 import { predicateVocabularyErrors } from "../modeling/predicate-vocabulary.js";
 
@@ -11,6 +12,7 @@ const PROPERTY_VALUE_FIELDS = [
 ] as const;
 
 export function valueFieldHint(value: unknown): string {
+  const said = () => JSON.stringify(quotable(value, ["value"]));
   if (typeof value === "boolean") {
     return `Use value_type: "bool" plus value_bool: ${String(value)}.`;
   }
@@ -20,10 +22,10 @@ export function valueFieldHint(value: unknown): string {
       : `Use value_type: "number" plus value_number: ${String(value)}.`;
   }
   if (typeof value === "string") {
-    return `Use value_type: "string" plus value_string: ${JSON.stringify(value)}.`;
+    return `Use value_type: "string" plus value_string: ${said()}.`;
   }
   if (Array.isArray(value)) {
-    return `Use value_type: "set" plus value_set: ${JSON.stringify(value)}.`;
+    return `Use value_type: "set" plus value_set: ${said()}.`;
   }
   return "Use value_type plus exactly one of value_string, value_int, value_number, value_bool, or value_set.";
 }

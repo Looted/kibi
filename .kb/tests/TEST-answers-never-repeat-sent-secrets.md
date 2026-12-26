@@ -1,5 +1,5 @@
 ---
-title: No answer or usage record of a write repeats a secret the call sent, on MCP and the CLI JSON route
+title: Refused writes, their retries and usage records show <redacted> for each secret, on MCP and the CLI JSON route
 status: pending
 priority: must
 verification_scope: end_to_end

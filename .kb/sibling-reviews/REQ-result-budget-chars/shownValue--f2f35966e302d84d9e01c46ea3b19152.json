@@ -5,8 +5,8 @@
   "symbol": "shownValue",
   "verdict": "holds",
   "testId": "TEST-retry-keeps-or-names-values",
-  "note": "shownValue shortens one value's JSON for a refusal message: a value over 300 characters of JSON is shown by its start and length",
+  "note": "shownValue shortens one value's JSON for a refusal message: a value over 300 characters of JSON is shown by its start and length; a secret in the value shows as <redacted>",
   "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
-  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
-  "recordedAt": "2026-12-26T02:35:21.303Z"
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
 }

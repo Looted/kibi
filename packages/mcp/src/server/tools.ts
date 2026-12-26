@@ -44,7 +44,6 @@ import {
   publicRejectionCode,
   queryLimitExceededOf,
   redactCredentialValues,
-  withoutSentSecrets,
   retryAction,
   retryOf,
 } from "@getkibi/runtime";
@@ -521,7 +520,7 @@ export function addTool<TProlog>(
   if (businessInputSchema !== undefined) {
     deferInputValidationToKibi(server, name);
   }
-  const answer = async (
+  const wrappedHandler = async (
     rawArgs: Record<string, unknown>,
     extra?: ToolRequestExtra,
   ): Promise<unknown> => {
@@ -945,21 +944,6 @@ export function addTool<TProlog>(
         `Tool ${name} failed: ${err.message}${staleInstallHint(err)}`,
         { cause: err },
       );
-    }
-  };
-
-  // Nothing a call answers repeats a secret that was sent with it.
-  const wrappedHandler = async (
-    rawArgs: Record<string, unknown>,
-    extra?: ToolRequestExtra,
-  ): Promise<unknown> => {
-    try {
-      return withoutSentSecrets(await answer(rawArgs, extra), rawArgs);
-    } catch (error) {
-      // Every failure the handler throws is an Error it built.
-      const failure = error as Error;
-      failure.message = withoutSentSecrets(failure.message, rawArgs);
-      throw failure;
     }
   };
 

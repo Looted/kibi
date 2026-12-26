@@ -21,9 +21,24 @@ import path from "node:path";
 
 import { loadOperationSpec } from "../../src/cli-operation-loader.js";
 import { executeOperation } from "../../src/cli-protocol.js";
+import { redactCredentialValues } from "../../src/credential-values.js";
+import {
+  type ImplementedByDeps,
+  executeUpsertRequest,
+} from "../../src/operations/mutation/implemented-by.js";
+import { siblingStepsText } from "../../src/operations/mutation/sibling-requirements.js";
+import type {
+  UpsertInput,
+  UpsertPayload,
+} from "../../src/operations/mutation/types.js";
 import { appendCliDiagnosticUsage } from "../../src/public/diagnostic-usage.js";
+import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
 import { OPERATION_DATA_SCHEMAS } from "../../src/public/operations/contracts.js";
-import type { OperationName } from "../../src/public/operations/types.js";
+import type { FilesystemPort } from "../../src/public/operations/runtime-types.js";
+import type {
+  OperationName,
+  OperationResult,
+} from "../../src/public/operations/types.js";
 import { createCliRuntime } from "../../src/runtime/cli-runtime.js";
 import { operationTelemetrySignals } from "../../src/telemetry-details.js";
 
@@ -31,6 +46,9 @@ type Input = Record<string, unknown>;
 
 const KIBI_CLI = path.resolve(import.meta.dir, "../../bin/kibi");
 const STATEMENT = "API keys must expire ninety days after they are created.";
+
+const POOL =
+  "The postgres pool must report its status, data, success and title.";
 
 let workspace: string;
 
@@ -56,6 +74,10 @@ beforeAll(async () => {
     ".kb/requirements/REQ-key-expiry.md",
     `---\nid: REQ-key-expiry\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
   );
+  write(
+    ".kb/requirements/REQ-firm-keys.md",
+    `---\nid: REQ-firm-keys\ntitle: Keys are firm\ntype: req\nstatus: open\nfirmness: firm\norigin:\n  kind: human\n  ref: Keys are firm.\n  recorded_at: 2026-01-01T00:00:00.000Z\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+  );
   run("git", ["add", "-A"]);
   run("git", [
     "-c",
@@ -69,13 +91,21 @@ beforeAll(async () => {
     "base",
   ]);
   run("node", [KIBI_CLI, "sync"]);
+  write(
+    ".kb/requirements/REQ-postgres-pool.md",
+    `---\nid: REQ-postgres-pool\ntitle: Postgres status data success title\nstatus: open\nsource: docs/postgres.md\nsemantic_text: ${POOL}\n---\n\n${POOL}\n`,
+  );
+  run("node", [KIBI_CLI, "sync"]);
   await answer("kb_upsert", {
     type: "symbol",
     id: "SYM-expire-key",
     title: "expireKey",
     status: "active",
     sourceFile: "src/keys.ts",
-    relationships: [{ type: "implements", target: "REQ-key-expiry" }],
+    relationships: [
+      { type: "implements", target: "REQ-key-expiry" },
+      { type: "implements", target: "REQ-firm-keys" },
+    ],
   });
 }, 600_000);
 
@@ -88,7 +118,11 @@ afterAll(() => {
 }, 180_000);
 
 /** What one call answers, and the usage log and signals it leaves. */
-async function answer(operation: OperationName, input: Input): Promise<string> {
+async function answer(
+  operation: OperationName,
+  input: Input,
+  { echoes = false } = {},
+): Promise<string> {
   const spec = await loadOperationSpec(operation);
   const runtime = createCliRuntime({ workspaceRoot: workspace });
   const opened = await runtime.open(spec, { workspaceRoot: workspace });
@@ -115,8 +149,10 @@ async function answer(operation: OperationName, input: Input): Promise<string> {
     args: input,
     result: envelope,
   });
+  // An accepted call answers what it wrote; only its log is held to this.
+  const accepted = result.exitCode === 0;
   return [
-    result.stdout,
+    accepted && !echoes ? "" : result.stdout,
     result.stderr,
     readFileSync(logPath, "utf8"),
     // The retry key holds the id as sent, and is only ever recorded hashed.
@@ -146,6 +182,12 @@ const FORMS: Readonly<Record<string, () => Written>> = {
   "a command flag": asText((value) => `curl --password "${value}" host`),
   "a password in an address": asText(
     (value) => `postgres://admin:${value}@db.local/app`,
+  ),
+  "a quoted value with a backslash": asText(
+    (value) => `password: "${value}\\tail"`,
+  ),
+  "JSON encoded twice": asText((value) =>
+    JSON.stringify(JSON.stringify({ password: value })),
   ),
   "a private key block": asText((value) =>
     [["-----BEGIN RSA", "PRIVATE KEY-----"].join(" "), value + value].join(
@@ -281,6 +323,15 @@ function placements(write: Write, form: () => Written) {
       [write.declared]:
         field === "note" ? written : `${field}=${String(value)}`,
     })),
+    "an id that is refused": sent(({ field, sent: value }) => ({
+      ...base,
+      id: `REQ x ${field === "note" ? String(value) : `${field}=${String(value)}`}`,
+    })),
+    "an id that holds it in a refused call": sent(({ field, sent: value }) => ({
+      ...base,
+      id: `REQ-${field === "note" ? String(value) : `${field}=${String(value)}`}`,
+      extra: 1,
+    })),
     "an unknown field": sent(({ field, sent: value }) => ({
       ...base,
       [field]: value,
@@ -335,7 +386,11 @@ describe("a refusal", () => {
     const repeated: string[] = [];
     for (const [place, { value, input }] of Object.entries(places)) {
       const said = await answer(operation as OperationName, input);
-      if (said.includes(value)) repeated.push(place);
+      const at = said.indexOf(value);
+      if (at !== -1)
+        repeated.push(
+          `${place}: ${said.slice(Math.max(0, at - 200), at + 60)}`,
+        );
     }
     expect(repeated).toEqual([]);
   });
@@ -363,6 +418,40 @@ describe("a refusal", () => {
     "kb_review_firm_edit with a note and no version": (sent) => ({
       reviews: [{ ...review, note: sent }],
     }),
+    "kb_record resting on nothing": (sent) => ({
+      ...record,
+      restsOn: [sent],
+    }),
+    "kb_record superseding nothing": (sent) => ({
+      ...record,
+      supersedes: [sent],
+    }),
+    "kb_upsert with a time that is none": (sent) => ({
+      ...upsert,
+      properties: { ...upsert.properties, created_at: sent },
+    }),
+    "kb_upsert with a fact value in the wrong field": (sent) => ({
+      type: "fact",
+      id: "FACT-secret-case",
+      why: "Audit.",
+      properties: {
+        title: "Days",
+        status: "active",
+        fact_kind: "property_value",
+        value: sent,
+      },
+    }),
+    "kb_delete of nothing": (sent) => ({ ids: [sent] }),
+    "kb_review_firm_edit holding with no contradiction open": (sent) => ({
+      reviews: [
+        {
+          ...review,
+          requirementId: "REQ-firm-keys",
+          verdict: "holds",
+          requestQuote: sent,
+        },
+      ],
+    }),
     "kb_supersede of nothing": (sent) => ({
       from: "REQ-key-expiry",
       to: "REQ-absent",
@@ -381,6 +470,245 @@ describe("a refusal", () => {
     const operation = call.slice(0, call.indexOf(" ")) as OperationName;
     const said = await answer(operation, executed[call]?.(sent) as Input);
     const at = said.indexOf(written.value);
-    expect(at === -1 ? "" : said.slice(Math.max(0, at - 300), at + 80)).toBe("");
+    expect(at === -1 ? "" : said.slice(Math.max(0, at - 300), at + 80)).toBe(
+      "",
+    );
   });
+});
+
+/**
+ * Kibi's own next steps and recovery payloads, printed for hosts that show
+ * only text. A write that stops halfway prints them in its refusal.
+ */
+describe("a payload Kibi prints to be sent", () => {
+  const written = () =>
+    ({
+      content: [],
+      structuredContent: {
+        created: 1,
+        updated: 0,
+        relationships_created: 0,
+        warnings: [],
+      },
+    }) as unknown as OperationResult<UpsertPayload>;
+  /** kb_upsert's writes, with a symbol write that fails when told to. */
+  const using = (title: string, failSymbols: boolean): ImplementedByDeps => ({
+    execute: async (input) => {
+      if (failSymbols && input.type === "symbol") throw new Error("disk full");
+      return written();
+    },
+    validate: (async (input: UpsertInput) => ({
+      validated: {
+        entity: { id: input.id, type: input.type },
+        relationships: [],
+      },
+    })) as unknown as ImplementedByDeps["validate"],
+    storedSymbols: async () => [],
+    captureReads: () => ({
+      entity: async () => ({
+        title,
+        status: "open",
+        firmness: "firm",
+        semantic_inventory: [{ claim_key: "C1", status: "missing" }],
+      }),
+      exists: async () => false,
+      implementingSymbols: async () => [],
+      scenarios: async () => [],
+      covered: async () => true,
+      tested: async () => true,
+      // A step's reason quotes a stored title, which the call did not send.
+      neighbours: async () => [{ id: "REQ-key-age", title: "Keys age out" }],
+      proofIntegration: async () => true,
+      subjectGaps: async () => [],
+      currentRequirements: async () => [],
+    }),
+    quantityWarnings: () => [],
+    pluginDeclarations: async () => ({ candidates: [], aliases: new Map() }),
+  });
+  const context = () => ({
+    workspaceRoot: workspace,
+    signal: new AbortController().signal,
+    clock: () => new Date(0),
+    fs: {
+      readFile: async () => "export function expireKey(): boolean {}\n",
+    } as unknown as FilesystemPort,
+  });
+  /** The text a caller reads, as a refusal or a result carries it. */
+  const printed = async (input: UpsertInput, deps: ImplementedByDeps) => {
+    try {
+      const result = await executeUpsertRequest(input, context(), deps);
+      return result.content
+        .map((part) => ("text" in part ? part.text : ""))
+        .join("\n");
+    } catch (error) {
+      return redactCredentialValues(
+        (error as Error).message,
+        "<redacted>",
+        "text",
+      );
+    }
+  };
+
+  test.each(Object.keys(FORMS))("never repeats %s", async (form) => {
+    const { value, field, sent } = (FORMS[form] as () => Written)();
+    const held = { [field]: sent };
+    const step = siblingStepsText({
+      siblings: [],
+      warnings: [],
+      nextActions: [
+        {
+          operation: "kb_upsert",
+          input: {
+            type: "req",
+            id: "REQ-key-expiry",
+            // Any field a step could carry, to be judged like the others.
+            properties: held as unknown as { title: string; status: string },
+          },
+          reason: "r",
+          required: true,
+        },
+      ],
+    })
+      .map((part) => part.text)
+      .join("\n");
+    expect(step).toContain("Input: ");
+    expect(step).not.toContain(value);
+
+    const prose = field === "note" ? String(sent) : `${field}=${String(value)}`;
+    const followUp = await printed(
+      { type: "req", id: "REQ-key-expiry", properties: { title: "Keys" } },
+      using(prose, false),
+    );
+    expect(followUp).toContain("Input: ");
+    expect(followUp).not.toContain(value);
+
+    const halfway = await printed(
+      {
+        type: "req",
+        id: `REQ-${prose}`,
+        properties: { title: "Keys" },
+        implementedBy: [{ sourceFile: "src/keys.ts", symbol: "expireKey" }],
+      } as UpsertInput,
+      using("Keys", true),
+    );
+    // An id the write's own check reads as a secret never gets that far.
+    expect(halfway).toMatch(
+      /remaining symbol payloads|CREDENTIAL_VALUE_IN_KNOWLEDGE/,
+    );
+    expect(halfway).not.toContain(value);
+
+    // The names a firm-edit review gave, quoted back with the call to send.
+    const unheld = nothingToConfirm(
+      { requirementId: prose, sourceFile: prose, symbol: prose },
+      "Keys expire.",
+      "0a1b2c3d",
+      { dryRun: false, staged: false },
+    );
+    expect(unheld).toContain("No open contradiction");
+    expect(unheld).not.toContain(value);
+  });
+});
+
+/** Words of Kibi's own answers, each a password someone may well have. */
+const WEAK = ["postgres", "status", "data", "success", "title"];
+const address = (word: string) => `postgres://postgres:${word}@localhost/app`;
+
+/** The calls that carry an address: every operation, in each of its texts. */
+async function carrying(): Promise<
+  (readonly [string, OperationName, (url: string) => Input])[]
+> {
+  const calls: (readonly [string, OperationName, (url: string) => Input])[] =
+    [];
+  const why = (url: string) => `why does the pool use ${url}`;
+  for (const name of Object.keys(OPERATION_DATA_SCHEMAS) as OperationName[]) {
+    // The one operation that reaches another machine is left out.
+    if (name === "kb_sparql_remote") continue;
+    const spec = await loadOperationSpec(name).catch(() => undefined);
+    const fields = (spec?.businessInputSchema.properties ?? {}) as Record<
+      string,
+      { type?: string }
+    >;
+    for (const [field, { type }] of Object.entries(fields)) {
+      if (type === "string" || type === "array")
+        calls.push([
+          `${name} with it in ${field}`,
+          name,
+          (url) => ({ [field]: type === "string" ? why(url) : [why(url)] }),
+        ]);
+    }
+    const write = WRITES[name];
+    if (spec && write)
+      calls.push([
+        `${name} refused for an unknown field`,
+        name,
+        (url) => ({ ...write.base, [write.declared]: why(url), extra: 1 }),
+      ]);
+  }
+  calls.push([
+    "kb_upsert of the requirement the word names",
+    "kb_upsert",
+    (url) => ({
+      type: "req",
+      id: "REQ-postgres-pool",
+      why: "w",
+      properties: {
+        title: `Connect with ${url}`,
+        source: "docs/postgres.md",
+      },
+      extra: 1,
+    }),
+  ]);
+  return calls;
+}
+
+/** An answer without what differs between any two calls, or the password. */
+function comparable(said: string, word: string): string {
+  return (
+    said
+      .replaceAll(`:${word}@localhost`, ":<p>@localhost")
+      .replaceAll(":<redacted>@localhost", ":<p>@localhost")
+      .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<time>")
+      .replace(/generation-[\d-]+(:\d+)?/g, "<generation>")
+      .replace(
+        /((?:duration|elapsed|took|latency)[A-Za-z_]*\\*":\s*)[\d.]+/gi,
+        "$1<n>",
+      )
+      .replace(/(request_?id\\*":\s*\\*")[^"\\]+/gi, "$1<id>")
+      .replace(/\b[0-9a-f]{32,64}\b/g, "<hash>")
+      // Ids made from the text of the call, and what a search finds of it.
+      .replace(/(CLAIM|FACT-OBS)-[0-9A-F]{16}/g, "$1")
+      .replace(/(end\\*":)\d+/g, "$1<n>")
+      // A subject's name spelled from the text holds the word as the text does.
+      .replaceAll(`postgres_postgres_${word}_localhost`, "<address>")
+      .replace(/repair-plan-[0-9a-f]+/g, "<plan>")
+      .replace(/(coverage|uncoveredTerms|weak)\\*":(\[[^\]]*\]|[\w.]+)/g, "$1")
+      .replace(/((?:bytes|chars|length|size)[A-Za-z_]*\\*":\s*)\d+/gi, "$1<n>")
+  );
+}
+
+const CARRYING = await carrying();
+
+describe("an ordinary word given as a password", () => {
+  const references = new Map<string, Promise<string>>();
+
+  test.each(CARRYING)(
+    "changes nothing else of the answer: %s",
+    async (label, operation, input) => {
+      const asked = async (word: string) =>
+        comparable(
+          await answer(operation, input(address(word)), { echoes: true }),
+          word,
+        );
+      // The first call may still be settling the store.
+      let reference = references.get(label);
+      if (!reference) {
+        await asked("quagga");
+        reference = asked("quagga");
+        references.set(label, reference);
+      }
+      const expected = await reference;
+      for (const word of WEAK) expect(await asked(word)).toBe(expected);
+    },
+    60_000,
+  );
 });

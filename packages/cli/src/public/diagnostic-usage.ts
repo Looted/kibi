@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectTelemetryHost } from "@getkibi/agent-core/usage-telemetry";
 import { redactCredentialValues } from "../credential-values.js";
-import { withoutSentSecrets } from "./operations/secret-echo.js";
+import { withoutFieldSecrets } from "./operations/secret-echo.js";
 
 import {
   appendPayloadCountField,
@@ -322,11 +322,6 @@ function cliPackageVersion(): string | null {
   return nearestPackageVersion(path.dirname(fileURLToPath(import.meta.url)));
 }
 
-/** A usage record without the secrets it or its arguments hold. */
-function loggedRecord(record: Record<string, unknown>): unknown {
-  return withoutSentSecrets(redactCredentialValues(record), record);
-}
-
 export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
   const finishedAt = input.finishedAt ?? new Date();
   const requestId = input.requestId ?? `cli-${randomUUID()}`;
@@ -339,29 +334,35 @@ export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
     logPath,
     // A refused write is logged with its arguments; no secret value is kept.
     `${JSON.stringify(
-      loggedRecord({
-        timestamp: finishedAt.toISOString(),
-        request_id: requestId,
-        tool: input.tool,
-        interface: "cli_json",
-        host: diagnosticCliHost(),
-        package_version: cliPackageVersion(),
-        workspace_root: input.workspaceRoot,
-        telemetry: input.telemetry,
-        business_args: input.businessArgs,
-        status: input.status,
-        started_at: input.startedAt.toISOString(),
-        finished_at: finishedAt.toISOString(),
-        duration_ms: finishedAt.getTime() - input.startedAt.getTime(),
-        active_branch: process.env.KIBI_BRANCH ?? null,
-        ...(input.error ? { error_message: input.error } : {}),
-        ...deriveDiagnosticUsageFields(
-          input.tool,
-          input.businessArgs,
-          input.telemetry,
-          input.result,
+      redactCredentialValues(
+        withoutFieldSecrets(
+          {
+            timestamp: finishedAt.toISOString(),
+            request_id: requestId,
+            tool: input.tool,
+            interface: "cli_json",
+            host: diagnosticCliHost(),
+            package_version: cliPackageVersion(),
+            workspace_root: input.workspaceRoot,
+            telemetry: input.telemetry,
+            business_args: input.businessArgs,
+            status: input.status,
+            started_at: input.startedAt.toISOString(),
+            finished_at: finishedAt.toISOString(),
+            duration_ms: finishedAt.getTime() - input.startedAt.getTime(),
+            active_branch: process.env.KIBI_BRANCH ?? null,
+            ...(input.error ? { error_message: input.error } : {}),
+            ...deriveDiagnosticUsageFields(
+              input.tool,
+              input.businessArgs,
+              input.telemetry,
+              input.result,
+            ),
+          },
+          "<redacted>",
         ),
-      }),
+        "<redacted>",
+      ),
     )}\n`,
   );
 }

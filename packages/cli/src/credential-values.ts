@@ -558,16 +558,6 @@ function textSpans(text: string): Span[] {
   return [...secretSpans(text), ...widened];
 }
 
-/**
- * The secret values a text holds, as written, so that a copy of one can be
- * found wherever it is quoted.
- */
-export function credentialValuesIn(text: string): string[] {
-  const values = new Set<string>();
-  addValues(text, secretSpans, values);
-  return [...values];
-}
-
 /** True when the text holds a recognizable secret value. */
 export function holdsCredentialValue(text: string): boolean {
   return secretSpans(text).length > 0;
@@ -587,7 +577,8 @@ export type CredentialValueField = Readonly<{
  * each word that holds a value is replaced, one a name it quotes holds too.
  * The input of a retry, `within`
  * "values", loses each word that holds a value {@link credentialValueFields}
- * finds, and each copy of that value that stands as a word of its own.
+ * finds, and each copy of that value that stands as a word of its own, unless
+ * the value is one ordinary word.
  */
 export function redactCredentialValues(
   value: string,
@@ -796,8 +787,13 @@ const COPY_AFTER_RE =
   /^(?:$|[\s"'`)\]}<>,|/&]|[.;:!?]+(?:$|[\s"'`])|\.[A-Za-z]{1,5}(?:$|[\s"'`)\]}>,]))/;
 
 /** Where a copy of a value stands as a word of its own. */
+// One ordinary word, "postgres": as a password it is replaced where it stands
+// as one, and its other copies stay the words they are.
+const ORDINARY_WORD_RE = /^[A-Za-z][a-z]*$/;
+
 function copies(text: string, values: ReadonlySet<string>): Span[] {
   return [...values].flatMap((value) => {
+    if (ORDINARY_WORD_RE.test(value)) return [];
     const found: Span[] = [];
     let at = text.indexOf(value);
     while (at >= 0) {

@@ -1,5 +1,5 @@
 ---
-title: An answer to a write call repeats a secret it sent
+title: A refused write repeats a value Kibi reads as a secret
 status: active
 fact_kind: property_value
 subject_key: kibi.knowledge_write
@@ -13,4 +13,4 @@ origin:
 id: FACT-NEG-knowledge-write-answer-repeats-a-secret
 type: fact
 ---
-The answer to a write call, or its usage record, holds a secret value the call sent.
+A refused write call's message, retry or usage record holds a value Kibi reads as a secret.

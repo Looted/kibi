@@ -28,7 +28,7 @@ function redactSecretLikeValue(value: unknown): unknown {
   const redacted: Record<string, unknown> = {};
   for (const [key, nestedValue] of Object.entries(value)) {
     redacted[key] = SECRET_LIKE_KEY_RE.test(key)
-      ? "[REDACTED]"
+      ? "<redacted>"
       : redactSecretLikeValue(nestedValue);
   }
   return redacted;

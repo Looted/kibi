@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "shownValue",
   "verdict": "not_applicable",
-  "note": "shownValue shortens one value's JSON for a refusal message: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "note": "shownValue shortens one value's JSON for a refusal message: the rule covers list and report reads, and this code only serves write operations and their previews; a secret in the value shows as <redacted>",
   "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
-  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
-  "recordedAt": "2026-12-26T02:35:21.303Z"
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
 }

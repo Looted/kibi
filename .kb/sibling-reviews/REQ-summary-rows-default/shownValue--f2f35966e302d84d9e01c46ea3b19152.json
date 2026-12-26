@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "shownValue",
   "verdict": "not_applicable",
-  "note": "shownValue shortens one value's JSON for a refusal message: it is not part of kb_coverage or kb_query and lists no rows",
+  "note": "shownValue shortens one value's JSON for a refusal message: it is not part of kb_coverage or kb_query and lists no rows; a secret in the value shows as <redacted>",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
-  "recordedAt": "2026-12-26T02:35:21.303Z"
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
 }

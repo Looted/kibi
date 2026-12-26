@@ -22,11 +22,13 @@ import {
   withReadings,
 } from "../../public/operations/input-forms.js";
 import {
+  redactedInput,
   RETRY_REASON,
   type RetryAction,
   placeholder,
   retryAction,
 } from "../../public/operations/input-recovery.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { distinctActions } from "../../public/operations/result-envelope.js";
 import type {
   FilesystemPort,
@@ -962,7 +964,7 @@ async function writeUpsertRequest(
                 `Left before kb_check passes: ${followUp.nextActions.length} step(s), also in nextActions:`,
                 ...followUp.nextActions.map(
                   (action, index) =>
-                    `${index + 1}. ${action.operation} (${action.code}): ${action.reason} Input: ${JSON.stringify(action.input)}`,
+                    `${index + 1}. ${action.operation} (${action.code}): ${action.reason} Input: ${JSON.stringify(redactedInput(action.input))}`,
                 ),
               ].join("\n"),
             },
@@ -1087,7 +1089,7 @@ async function executeLinkedUpsert(
       const remaining = steps.slice(written.length).map((left) => left.input);
       throw partialFailure(
         input.id,
-        `${input.id} was written, and ${written.length} of ${steps.length} implementedBy link(s) with it; linking ${step.link.symbol} in ${step.link.sourceFile} failed: ${error instanceof Error ? error.message : String(error)}. Upsert the remaining symbol payloads to finish: ${JSON.stringify(remaining)}`,
+        `${String(quotable(input.id, ["id"]))} was written, and ${written.length} of ${steps.length} implementedBy link(s) with it; linking ${step.link.symbol} in ${step.link.sourceFile} failed: ${error instanceof Error ? error.message : String(error)}. Upsert the remaining symbol payloads to finish: ${JSON.stringify(redactedInput(remaining))}`,
         error,
       );
     }

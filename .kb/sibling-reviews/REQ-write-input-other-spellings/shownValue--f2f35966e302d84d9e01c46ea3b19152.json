@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "shownValue",
   "verdict": "not_applicable",
-  "note": "shownValue shortens one value's JSON for a refusal message: it reads no spelling; it only words or fills a refusal after the input was judged",
+  "note": "shownValue shortens one value's JSON for a refusal message: it reads no spelling; it only words or fills a refusal after the input was judged; a secret in the value shows as <redacted>",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:f793f4b66e498e188eb86017b6d93009c2ed0432f055a0c9e1fc76ef24b28bed",
-  "recordedAt": "2026-12-26T02:35:21.303Z"
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
 }

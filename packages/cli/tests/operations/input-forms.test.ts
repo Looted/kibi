@@ -1002,9 +1002,7 @@ describe("a very large input", () => {
     );
   });
 
-  test("a quoted text in such a list is judged as sent, not as JSON", () => {
-    // Made here, so the file itself holds no secret.
-    const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+  test("a long quoted text in such a list is cut and its length named", () => {
     const filler = Array.from(
       { length: 2000 },
       (_, i) => `row[${i}] read as x`,
@@ -1014,8 +1012,6 @@ describe("a very large input", () => {
         withReadings({ content: [], structuredContent: {} }, [line, ...filler])
           .structuredContent as unknown as { aliasesApplied: string[] }
       ).aliasesApplied[0];
-    const held = JSON.stringify(`password: "${value}"`);
-    expect(listed(`note ${held} dropped`)).toBe("note <redacted> dropped");
     expect(listed('note "plain" dropped')).toBe('note "plain" dropped');
     expect(listed(`note "${long}" dropped`)).toBe(
       `note "${"x".repeat(199)}... (100002 characters of JSON) dropped`,
@@ -2426,9 +2422,13 @@ describe("a refusal never repeats a secret value", () => {
     expect(shownValue(value)).toBe(json);
     expect(shownValue(value, ["title"])).toBe(json);
     expect(shownValue(value, ["password", "value"])).toBe("<redacted>");
-    expect(shownValue([{ password: value }])).toBe("<redacted>");
+    expect(shownValue([{ password: value }])).toBe(
+      '[{"password":"<redacted>"}]',
+    );
     // JSON's escapes would hide a quoted value: the value itself is judged.
-    expect(shownValue(`password: "${value}"`)).toBe("<redacted>");
+    expect(shownValue(`password: "${value}"`)).toBe(
+      JSON.stringify('password: "<redacted>"'),
+    );
     const line = leftOutLine({ properties: { password: value } }, {}, "");
     expect(line).toContain("properties.password = <redacted>");
     // A message that names it so already says it.
@@ -2446,7 +2446,10 @@ describe("a refusal never repeats a secret value", () => {
     const long = ["Zx9v", "Q2wE77"].join("").repeat(2000);
     expect(shownValue(long, ["password"])).toBe("<redacted>");
     const issued = ["ghp", "_", "a1B2c3D4".repeat(4)].join("");
-    expect(shownValue(`${"a ".repeat(100)}${issued}`)).toBe("<redacted>");
+    // Only the secret goes; the words beside it stay.
+    expect(shownValue(`the key ${issued} of the pool`)).toBe(
+      '"the key <redacted> of the pool"',
+    );
     const past = `${"a ".repeat(10_000)}${issued}`;
     expect(shownValue(past)).toStartWith('"a a ');
     expect(shownValue(past)).not.toContain("ghp");

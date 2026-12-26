@@ -73916,53 +73916,53 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-answers-never-repeat-sent-secrets
-  - id: SYM-secret-echo-holds-secret
-    title: holdsSecret
-    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+  - id: SYM-secret-echo-quotable
+    title: quotable
     status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-26T02:38:45.693Z
+      recorded_at: 2026-12-26T07:28:32.915Z
     relationships:
       - type: covered_by
         target: TEST-answers-never-repeat-sent-secrets
       - type: implements
         target: REQ-kibi-s-answer-write-call-usage
-  - id: SYM-secret-echo-without-sent-secrets
-    title: withoutSentSecrets
-    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+  - id: SYM-secret-echo-without-field-secrets
+    title: withoutFieldSecrets
     status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-26T02:38:47.585Z
+      recorded_at: 2026-12-26T07:28:35.936Z
     relationships:
       - type: covered_by
         target: TEST-answers-never-repeat-sent-secrets
       - type: implements
         target: REQ-kibi-s-answer-write-call-usage
-  - id: SYM-secret-echo-without-named-secrets
-    title: withoutNamedSecrets
-    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+  - id: SYM-input-recovery-redacted-input
+    title: redactedInput
     status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-26T02:38:49.263Z
+      recorded_at: 2026-12-26T07:28:38.921Z
     relationships:
       - type: covered_by
         target: TEST-answers-never-repeat-sent-secrets
       - type: implements
         target: REQ-kibi-s-answer-write-call-usage
-  - id: SYM-credential-values-credential-values-in
-    title: credentialValuesIn
-    sourceFile: packages/cli/src/credential-values.ts
+  - id: SYM-firm-edit-review-nothing-to-confirm
+    title: nothingToConfirm
     status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-26T02:38:51.063Z
+      recorded_at: 2026-12-26T07:41:19.636Z
     relationships:
       - type: covered_by
         target: TEST-answers-never-repeat-sent-secrets

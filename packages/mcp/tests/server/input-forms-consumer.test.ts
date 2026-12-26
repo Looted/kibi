@@ -15,6 +15,7 @@ import path from "node:path";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import { loadOperationSpec } from "../../../cli/src/cli-operation-loader.js";
 import { semanticClaimKey } from "../../../cli/src/operations/semantic-advisor/clauses.js";
 import { OPERATION_DATA_SCHEMAS } from "../../../cli/src/public/operations/contracts.js";
@@ -1286,4 +1287,64 @@ describe("a refused write's retry", () => {
     }
     expect([authored(canonical), authored(other)]).toEqual(before);
   }, 600_000);
+});
+
+describe("an ordinary word given as a password over MCP", () => {
+  // Each is a word of Kibi's own answers, which must stay as it is.
+  const WORDS = ["postgres", "status", "success", "title"];
+  const TOOLS = [
+    "kb_search",
+    "kb_query",
+    "kb_status",
+    "kb_graph",
+    "kb_upsert",
+    "kb_record",
+    "kb_delete",
+    "kb_review_firm_edit",
+  ];
+
+  // Listed by a client of its own: the one that calls would else hold each
+  // refusal, which carries no data, against the schema of an answer.
+  let tools: Awaited<ReturnType<Client["listTools"]>>["tools"];
+  beforeAll(async () => {
+    const lister = new Client({ name: "kibi-lister", version: "1.0.0" });
+    await lister.connect(
+      new StdioClientTransport({
+        command: "node",
+        args: [KIBI_MCP],
+        cwd: other,
+        env: sandboxEnv(),
+        stderr: "pipe",
+      }),
+    );
+    ({ tools } = await lister.listTools());
+    await lister.close();
+  }, 120_000);
+
+  test.each(TOOLS)(
+    "leaves every answer of %s whole and valid",
+    async (tool) => {
+      const listed = tools.find((entry) => entry.name === tool);
+      const fields = Object.entries(
+        (listed?.inputSchema.properties ?? {}) as Record<
+          string,
+          { type?: string }
+        >,
+      ).filter(([, { type }]) => type === "string");
+      for (const word of WORDS)
+        for (const [field] of fields.slice(0, 3)) {
+          const url = `why does the pool use postgres://postgres:${word}@localhost/app`;
+          const { failed, text, envelope } = await mcp(tool, { [field]: url });
+          expect(text).not.toContain("Output validation");
+          expect(JSON.stringify(envelope ?? {})).not.toContain('"<redacted>":');
+          if (!failed && listed?.outputSchema !== undefined)
+            expect(
+              new AjvJsonSchemaValidator().getValidator(listed.outputSchema)(
+                envelope,
+              ).errorMessage,
+            ).toBeUndefined();
+        }
+    },
+    120_000,
+  );
 });

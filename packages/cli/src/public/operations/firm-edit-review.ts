@@ -92,6 +92,7 @@ import {
   placeholder,
   retryAction,
 } from "./input-recovery.js";
+import { quotable } from "./secret-echo.js";
 import { otherRulesOf } from "./other-rules.js";
 import { normalizeReviewInput } from "./review-input.js";
 import {
@@ -538,7 +539,7 @@ function namesStatement(given: string | undefined, statement: string): boolean {
  * The refusal of a holds review with no contradiction to confirm: the call
  * that records one first, and the statement it has to judge.
  */
-function nothingToConfirm(
+export function nothingToConfirm(
   review: Readonly<{
     requirementId: string;
     sourceFile: string;
@@ -548,14 +549,20 @@ function nothingToConfirm(
   version: string,
   call: Readonly<{ dryRun: boolean; staged: boolean }>,
 ): string {
-  const { requirementId, sourceFile, symbol } = review;
+  const [requirementId, sourceFile, symbol] = [
+    review.requirementId,
+    review.sourceFile,
+    review.symbol,
+  ].map((name) => String(quotable(name)));
   // The suggested call keeps a preview a preview and reads the same tree.
   const first = {
     ...(call.dryRun ? { dryRun: true } : {}),
     ...(call.staged ? { staged: true } : {}),
     reviews: [
       {
-        ...review,
+        requirementId,
+        sourceFile,
+        symbol,
         verdict: "contradicted",
         note: "<what in the code contradicts it>",
         statementVersion: version,

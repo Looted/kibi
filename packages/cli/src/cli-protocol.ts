@@ -22,7 +22,6 @@ import {
   type RetryAction,
   retryAction,
 } from "./public/operations/input-recovery.js";
-import { withoutSentSecrets } from "./public/operations/secret-echo.js";
 import { fitOperationResult } from "./public/operations/result-budget.js";
 import {
   operationData,
@@ -190,17 +189,7 @@ export function openFailureResult(
   );
 }
 
-/** Run one operation; nothing it prints repeats a secret that was sent. */
 export async function executeOperation(
-  catalogName: string,
-  input: unknown,
-  context: CliContext,
-): Promise<CliProtocolResult> {
-  const result = await runOperation(catalogName, input, context);
-  return withoutSentSecrets(result, input);
-}
-
-async function runOperation(
   catalogName: string,
   input: unknown,
   context: CliContext,

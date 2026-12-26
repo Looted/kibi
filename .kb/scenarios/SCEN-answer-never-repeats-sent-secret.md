@@ -1,5 +1,5 @@
 ---
-title: A write sent with a secret is answered and recorded without the secret
+title: A write refused with a secret in it shows <redacted> instead
 status: active
 expects: rejection
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-answer-never-repeats-sent-secret
 type: scenario
 ---
-Given a write call that holds a secret, quoted or not, inside a longer text or only under a secret field name, when it is refused over the CLI JSON route or kibi-mcp, then neither the message, the retry, the other parts of the answer nor the usage record holds the value.
+Given a write call that holds a value Kibi reads as a secret, quoted or not, inside a longer text or only under a secret field name, when it is refused over the CLI JSON route or kibi-mcp, then its message, its retry and its usage record show <redacted> in place of that value.
