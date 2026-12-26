@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-behavioral-kinds-keep-implements",
+  "sourceFile": "packages/cli/src/traceability/line-ownership.ts",
+  "symbol": "lineOwnership",
+  "verdict": "not_applicable",
+  "note": "Says which lines a declaration holds; it does not decide which kinds or roles need an implements link.",
+  "statementHash": "sha256:654750a8dd5932328130bdaba5e12eccf7e8c7890b42256241f72c96e3b1f7a3",
+  "codeHash": "sha256:622bd590667ad1103e9f7945f45ce298ae1bce04ae799f634265e2600d1b9674",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

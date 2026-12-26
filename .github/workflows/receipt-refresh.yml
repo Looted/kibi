@@ -129,8 +129,9 @@ jobs:
           ELAN_VERSION: "v4.1.2"
           ELAN_INIT_SHA256: "4bacca9502cb89736fe63d2685abc2947cfbf34dc87673504f1bb4c43eda9264"
         run: |
-          curl --fail --silent --show-error --location \
-            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$RUNNER_TEMP/uv-install.sh" "https://astral.sh/uv/${UV_VERSION}/install.sh"
+          sh "$RUNNER_TEMP/uv-install.sh"
           export PATH="$HOME/.local/bin:$PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           npm install --global "@openai/codex@${CODEX_CLI_VERSION}"
@@ -139,6 +140,7 @@ jobs:
           # proof/lean` from the repository root, where no lean-toolchain file
           # applies, so proof/lean's toolchain is also the default.
           curl --fail --silent --show-error --location --output elan-init.sh \
+            --retry 5 --retry-all-errors --retry-delay 3 \
             "https://raw.githubusercontent.com/leanprover/elan/${ELAN_VERSION}/elan-init.sh"
           echo "${ELAN_INIT_SHA256}  elan-init.sh" | sha256sum --check
           sh elan-init.sh -y --default-toolchain "$(cat proof/lean/lean-toolchain)"

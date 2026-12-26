@@ -9002,23 +9002,41 @@ function firmEditCodeSpanLines(content, startLine, endLine, options) {
   const stripFrom = Math.max(options.stripFrom ?? startLine, startLine);
   const language = options.path === undefined ? undefined : plainCommentLanguage(options.path);
   const model = language === undefined ? undefined : codeLines(content, language);
-  const out = [];
+  const blocks = [[]];
+  let leftOut = false;
   for (let line = startLine;line <= endLine; line++) {
+    if (options.except?.has(line)) {
+      leftOut = true;
+      blocks.push([]);
+      continue;
+    }
     const text = model !== undefined && line >= stripFrom ? model.stripped[line - 1] : lines[line - 1];
     if (text !== null)
-      out.push(text.trimEnd());
+      blocks.at(-1).push(text.trimEnd());
   }
-  return { lines: out, stripFrom };
+  return {
+    blocks: blocks.filter((block) => block.length > 0),
+    leftOut,
+    stripFrom
+  };
 }
 function firmEditCode(content, startLine, endLine, options = {}) {
   const span = firmEditCodeSpanLines(content, startLine, endLine, options);
   if (span === undefined)
     return;
+  const lines = span.blocks.flat();
   return {
-    hash: sha256(span.lines.join(`
+    hash: sha256(lines.join(`
 `)),
-    lines: span.lines.length,
-    stripFrom: span.stripFrom - startLine
+    lines: lines.length,
+    stripFrom: span.stripFrom - startLine,
+    ...span.leftOut ? {
+      blocks: span.blocks.map((block) => ({
+        lines: block.length,
+        hash: sha256(block.join(`
+`))
+      }))
+    } : {}
   };
 }
 function firmEditCodeHash(content, startLine, endLine, options = {}) {
@@ -9060,21 +9078,40 @@ function readFirmEditReceipt(requirementId, sourceFile, symbol, readFile) {
 function isText(value) {
   return typeof value === "string" && value.length > 0;
 }
+function isCodeBlocks(value) {
+  return Array.isArray(value) && value.length > 0 && value.every((block) => Number.isInteger(block?.lines) && block.lines > 0 && isText(block.hash));
+}
 function parseFirmEditReceipt(text) {
   let value;
   try {
     value = JSON.parse(text);
   } catch {}
   const receipt = value ?? {};
-  if (receipt.version !== FIRM_EDIT_RECEIPT_VERSION || !isText(receipt.requirementId) || !REQUIREMENT_ID.test(receipt.requirementId) || !isText(receipt.sourceFile) || !isText(receipt.symbol) || receipt.verdict !== "keeps" && receipt.verdict !== "changes" || typeof receipt.note !== "string" || receipt.requestQuote !== undefined && typeof receipt.requestQuote !== "string" || !isText(receipt.statementHash) || !isText(receipt.codeHash) || !Number.isInteger(receipt.startLine) || !Number.isInteger(receipt.endLine) || receipt.codeLines !== undefined && !(Number.isInteger(receipt.codeLines) && receipt.codeLines >= 0) || receipt.stripFrom !== undefined && !(Number.isInteger(receipt.stripFrom) && receipt.stripFrom >= 0) || typeof receipt.recordedAt !== "string")
+  if (receipt.version !== FIRM_EDIT_RECEIPT_VERSION || !isText(receipt.requirementId) || !REQUIREMENT_ID.test(receipt.requirementId) || !isText(receipt.sourceFile) || !isText(receipt.symbol) || receipt.verdict !== "keeps" && receipt.verdict !== "changes" || typeof receipt.note !== "string" || receipt.requestQuote !== undefined && typeof receipt.requestQuote !== "string" || !isText(receipt.statementHash) || !isText(receipt.codeHash) || !Number.isInteger(receipt.startLine) || !Number.isInteger(receipt.endLine) || receipt.codeLines !== undefined && !(Number.isInteger(receipt.codeLines) && receipt.codeLines >= 0) || receipt.stripFrom !== undefined && !(Number.isInteger(receipt.stripFrom) && receipt.stripFrom >= 0) || receipt.codeBlocks !== undefined && !isCodeBlocks(receipt.codeBlocks) || typeof receipt.recordedAt !== "string")
     return;
   return receipt;
+}
+function codeBlocksFound(blocks, lines) {
+  let start = 0;
+  return blocks.every((block) => {
+    for (;start + block.lines <= lines.length; start += 1)
+      if (sha256(lines.slice(start, start + block.lines).join(`
+`)) === block.hash) {
+        start += block.lines;
+        return true;
+      }
+    return false;
+  });
 }
 function receiptCodeFound(receipt, content) {
   const lines = content.split(/\r?\n/);
   const length = receipt.endLine - receipt.startLine;
   const language = plainCommentLanguage(receipt.sourceFile);
   const model = language === undefined ? undefined : codeLines(content, language);
+  if (receipt.codeBlocks !== undefined) {
+    const read = model?.stripped.filter((line) => line !== null) ?? lines;
+    return codeBlocksFound(receipt.codeBlocks, read.map((line) => line.trimEnd()));
+  }
   if (model === undefined) {
     for (let start = 1;start + length <= lines.length; start += 1)
       if (firmEditCodeHash(content, start, start + length) === receipt.codeHash)

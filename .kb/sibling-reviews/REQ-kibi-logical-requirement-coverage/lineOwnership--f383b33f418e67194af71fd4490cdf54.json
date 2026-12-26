@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-logical-requirement-coverage",
+  "sourceFile": "packages/cli/src/traceability/line-ownership.ts",
+  "symbol": "lineOwnership",
+  "verdict": "not_applicable",
+  "note": "Concerns claim keys and logic facts of requirements, which this source line helper never reads or writes.",
+  "statementHash": "sha256:87003dac88644af22d647267a5892a3f7771a473d27bed5209fc182514778cad",
+  "codeHash": "sha256:622bd590667ad1103e9f7945f45ce298ae1bce04ae799f634265e2600d1b9674",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

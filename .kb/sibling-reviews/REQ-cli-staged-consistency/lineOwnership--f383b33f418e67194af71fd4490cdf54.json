@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-staged-consistency",
+  "sourceFile": "packages/cli/src/traceability/line-ownership.ts",
+  "symbol": "lineOwnership",
+  "verdict": "not_applicable",
+  "note": "Attributes source lines to declarations and takes no part in judging contradictions or scenarios in the knowledge base.",
+  "statementHash": "sha256:1d9af87ff5ef9c3b63f20a3937d348b8d5840b2168e423f54a344d4e1226b260",
+  "codeHash": "sha256:622bd590667ad1103e9f7945f45ce298ae1bce04ae799f634265e2600d1b9674",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

@@ -82,7 +82,8 @@ add_swi_ppa_without_launchpad_api() {
   . /etc/os-release
   codename="${VERSION_CODENAME:?}"
   tmp="$(mktemp)"
-  if ! timeout --kill-after=5 20 curl -fsSL \
+  if ! timeout --kill-after=5 60 curl -fsSL --max-time 20 \
+    --retry 5 --retry-all-errors --retry-delay 3 \
     "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x${SWI_PPA_KEY_FINGERPRINT}" \
     -o "$tmp"; then
     echo "Could not download SWI-Prolog PPA signing key from the Ubuntu keyserver" >&2
@@ -138,7 +139,8 @@ install_swi_from_official_source() {
   prefix="${SWIPL_CACHE_DIR:-/usr}"
   src_dir="$(mktemp -d)"
   tarball="${src_dir}/swipl-${SWIPL_SRC_VERSION}.tar.gz"
-  curl -fsSL --max-time 120 "${SWIPL_SRC_URL}" -o "$tarball"
+  curl -fsSL --max-time 120 --retry 5 --retry-all-errors --retry-delay 3 \
+    "${SWIPL_SRC_URL}" -o "$tarball"
   echo "${SWIPL_SRC_SHA256}  ${tarball}" | sha256sum -c -
   tar -xzf "$tarball" -C "$src_dir"
   cmake -S "${src_dir}/swipl-${SWIPL_SRC_VERSION}" -B "${src_dir}/build" \
