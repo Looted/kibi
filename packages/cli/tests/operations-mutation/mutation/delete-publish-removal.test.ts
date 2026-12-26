@@ -66,6 +66,7 @@ function setup(fsPort: FilesystemPort = nodeFilesystem) {
   const removal = (
     patches: Record<string, { before: string; after: string }> = {},
   ): RelationshipRemovalPreflight => ({
+    storePath: path.join(kb, "branches", "main"),
     shardRoot: kb,
     preflight: [EDGE],
     liveByKey: new Map(),

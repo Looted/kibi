@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-cli-legacy-apply-safe",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "It serves reads on a detached HEAD and applies no migration plan and no legacy migration.",
+  "statementHash": "sha256:6ca673a3076695de3656f3c238160544a730815ab50119f19c589d08e55f1ced",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}

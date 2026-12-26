@@ -48,6 +48,10 @@ import { BRANCH_STORE_NOT_COMPILED } from "../../utils/branch-store.js";
 import { canonicalFilesystemPath } from "../../utils/canonical-path.js";
 import { isDerivedKbPath } from "../../utils/kb-paths.js";
 import {
+  noteAttachedStoreWrites,
+  transactionStoreWrites,
+} from "../../utils/store-writes.js";
+import {
   type BootstrapAction,
   type BootstrapPlanV1,
   bootstrapEmptyKbSnapshotId,
@@ -2252,6 +2256,10 @@ async function commitCompilePlan(
     }
     // Without a filesystem there are no workspace files to coordinate: the
     // single store transaction is the whole application.
+    noteAttachedStoreWrites(
+      context,
+      transactionStoreWrites(entries, retractions),
+    );
     const written = await prolog.query(
       buildUpsertBatchCommitGoal(entries, retractions),
     );
@@ -2297,6 +2305,10 @@ async function commitCompilePlan(
     now,
   );
   entries = storeEntries(sources);
+  noteAttachedStoreWrites(
+    context,
+    transactionStoreWrites(entries, retractions),
+  );
   const goal = buildUpsertBatchCommitGoal(entries, retractions);
   const documentPaths = [
     ...new Set([

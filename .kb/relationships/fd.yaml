@@ -685,3 +685,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c93dc373d272
+  - type: implements
+    from: SYM-detached-snapshot-refresh-detached-snapshot
+    to: REQ-kibi-detached-head-snapshots
+    created_at: 2026-12-26T01:19:50.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da1789138714
+  - type: covered_by
+    from: SYM-detached-snapshot-refresh-detached-snapshot
+    to: TEST-branch-detached-head-read-only-cli
+    created_at: 2026-12-26T02:31:41.536Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fad84e7d89d9

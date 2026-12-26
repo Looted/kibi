@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "The attach-time repair now finds doubled triples by comparing the graph's own triples instead of an rdf/3 count. The commit path is untouched: triples, audits and commit metadata stay in one transaction acknowledged after the journal save.",
+  "note": "Unchanged body; the file only changed how read memos are keyed, so commits are attached, journaled and acknowledged as before.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:934e6c4bd62816e11a7feedbd5aabbd8140da18398f4822ed3740c49cc6bd828",
+  "codeHash": "sha256:92195ba0aa22184b4f2b5154e351cbfb457d1165383f17c79289e85fe34ffb39",
   "startLine": 1,
-  "endLine": 4202,
-  "stripFrom": 4202,
-  "recordedAt": "2026-12-23T23:19:01.551Z"
+  "endLine": 4225,
+  "stripFrom": 4225,
+  "recordedAt": "2026-12-26T01:19:57.879Z"
 }

@@ -1420,6 +1420,44 @@ function jsonSourceFiles(text: string): string[] {
   }
 }
 
+/**
+ * Whether a `kibi check` command judges the files as edited here. One of the
+ * index (`--staged`) or of a commit range (`--base`) says nothing about
+ * them, so it leaves pending edits pending.
+ */
+export function checksWorkingTree(command: string): boolean {
+  // One simple command at a time: a `git diff --staged` beside the check says
+  // nothing about what the check judges.
+  const lines = command.replace(/\\\n/g, " ");
+  return !lines.split(/[;&|\n]/).some((part) => {
+    const words = part.split(/\s/);
+    const at = words.indexOf("check");
+    return at >= 0 && words.slice(at + 1).some(judgesElsewhere);
+  });
+}
+
+function judgesElsewhere(word: string): boolean {
+  return /^--(?:staged|base)(?:=|$)/.test(word);
+}
+
+/** The same question for a `kb_check` request, as MCP or `--input` sends it. */
+export function requestChecksWorkingTree(
+  request: Readonly<Record<string, unknown>>,
+): boolean {
+  return request.staged !== true && request.base === undefined;
+}
+
+/** Whether a JSON request on `--input` judges the index or a commit range. */
+function inputChecksElsewhere(text: string): boolean {
+  let elsewhere = false;
+  try {
+    elsewhere = !requestChecksWorkingTree(jsonRequest(text));
+  } catch {
+    // The input is not visible here, so nothing says what it judges.
+  }
+  return elsewhere;
+}
+
 /** The arguments of a simple command that runs `kibi check`, if it does. */
 function kibiCheckArgs(words: readonly string[]): string[] | undefined {
   let [program, ...args] = words;
@@ -1484,8 +1522,8 @@ function statusShown(
  * The `kibi check` runs of a command line whose success its exit status shows,
  * read from its simple commands, so text that only mentions the command (an
  * `echo`, a heredoc body) is none. Source files come from `--changed <paths>`
- * or from the JSON a pipe or heredoc feeds `--input -`. A `--staged` check is
- * none: what was staged is not known here. Files removed later in the line are
+ * or from the JSON a pipe or heredoc feeds `--input -`. A `--staged` or
+ * `--base` check is none: it judges the index or a commit range. Files removed later in the line are
  * looked up below `root`.
  */
 export function shellKibiChecks(
@@ -1516,8 +1554,11 @@ export function shellKibiChecks(
     const args = kibiCheckArgs(words);
     // With these flags `kibi check` answers without judging the files edited
     // here.
-    const inert = ["--help", "-h", "--schema", "--certificates", "--staged"];
-    if (args && !args.some((arg) => inert.includes(arg))) {
+    const inert = ["--help", "-h", "--schema", "--certificates"];
+    if (
+      args &&
+      !args.some((arg) => inert.includes(arg) || judgesElsewhere(arg))
+    ) {
       const sourceFiles: string[] = [];
       const changed = args.indexOf("--changed");
       // A run of named rules alone judges no change, as over MCP.
@@ -1531,7 +1572,7 @@ export function shellKibiChecks(
       }
       if (args.includes("--input")) {
         sourceFiles.push(...jsonSourceFiles(fed));
-        probe ||= isRuleProbe(fed);
+        probe ||= isRuleProbe(fed) || inputChecksElsewhere(fed);
       }
       if (!probe) found.push({ sourceFiles, editedAfter: [] });
     }

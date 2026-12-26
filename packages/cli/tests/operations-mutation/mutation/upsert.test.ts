@@ -47,7 +47,9 @@ import type {
 } from "../../../src/public/operations/runtime-types.js";
 import * as shards from "../../../src/relationships/shards.js";
 import * as branchResolver from "../../../src/utils/branch-resolver.js";
+import { branchStorePath } from "../../../src/utils/branch-store-locator.js";
 import * as idStyle from "../../../src/utils/entity-id-style.js";
+import { readStoreWrites } from "../../../src/utils/store-writes.js";
 import { scratch } from "../../operations-coverage/helpers.js";
 
 type Row = Record<string, unknown>;
@@ -380,6 +382,8 @@ describe("upsert entry checks", () => {
           created: true,
         },
       };
+      const store = branchStorePath(root, "develop");
+      mkdirSync(store, { recursive: true });
       commitAnswer = answer({
         success: true,
         bindings: { ChangeKinds: "[created,created]" },
@@ -396,6 +400,8 @@ describe("upsert entry checks", () => {
         created: 2,
         stagedFacts: ["FACT-b"],
       });
+      // The planned fact's own write is noted beside the payload's.
+      expect(readStoreWrites(store).writes).toHaveLength(2);
       expect(sourceRollbacks).toBe(0);
     });
 
@@ -746,6 +752,36 @@ describe("a committed upsert", () => {
 });
 
 describe("source-first writes", () => {
+  test.each([
+    ["committed now", {}],
+    ["left to a batched proof commit", { deferCompiledCommit: true }],
+  ])(
+    "note the store write with its document before it is %s",
+    async (_label, options) => {
+      const store = branchStorePath(root, "develop");
+      mkdirSync(store, { recursive: true });
+      scope = { existing: { id: "FACT-a", source: "docs/old.md" } };
+      sourceWrite = { receipt: { path: "docs/a.md", afterHash: "h" } };
+      validation = {
+        ...validation,
+        validated: {
+          entity: { id: "FACT-a", type: "fact", title: "A" },
+          relationships: [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
+        },
+      };
+      let notedAtCommit: unknown;
+      commitAnswer = () => {
+        notedAtCommit = readStoreWrites(store).writes;
+        return { success: true, bindings: { ChangeKind: "created" } };
+      };
+      await executeUpsert(fact(), context({ fs: nodeFilesystem }), options);
+      const noted = [{ id: "FACT-a", source: "docs/a.md" }, { id: "FACT-a" }];
+      expect(readStoreWrites(store).writes).toStrictEqual(noted);
+      if (!("deferCompiledCommit" in options))
+        expect(notedAtCommit).toStrictEqual(noted);
+    },
+  );
+
   test("publish the authored document and commit under its path", async () => {
     scope = { existing: { id: "FACT-a", source: "docs/old.md" } };
     sourceWrite = { receipt: { path: "docs/a.md", afterHash: "h" } };

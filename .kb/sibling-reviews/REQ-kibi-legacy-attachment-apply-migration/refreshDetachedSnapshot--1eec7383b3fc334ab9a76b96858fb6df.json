@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-legacy-attachment-apply-migration",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "It runs no apply plan; it only compiles the checkout into the snapshot store for reading.",
+  "statementHash": "sha256:16dca7c8124ed27f94933f9e2760d2d745f82d4bf62ebf563a90a424c62e5ee7",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}

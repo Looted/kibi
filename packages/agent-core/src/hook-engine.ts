@@ -14,6 +14,7 @@ import {
   commandCreatedPaths,
   commandDeletedPaths,
   commandEditPaths,
+  requestChecksWorkingTree,
   shellKibiChecks,
   shellToolCommand,
 } from "./bash-command.js";
@@ -246,6 +247,8 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
       unknown
     >;
     if (operation === "kb_check") {
+      // A check of the index or a commit range leaves pending edits pending.
+      if (!requestChecksWorkingTree(payload)) return;
       const files = [payload.sourceFiles, payload.sourceFile]
         .flat()
         .filter((file): file is string => typeof file === "string");

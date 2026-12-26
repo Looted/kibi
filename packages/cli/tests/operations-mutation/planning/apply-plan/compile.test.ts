@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { readFileSync, readdirSync, symlinkSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { OperationError } from "../../../../src/cli-errors.js";
 import * as journalModule from "../../../../src/operations/mutation/plan-apply-journal.js";
@@ -16,6 +16,8 @@ import type {
   OperationContext,
   PrologQueryResult,
 } from "../../../../src/public/operations/runtime-types.js";
+import { branchStorePath } from "../../../../src/utils/branch-store-locator.js";
+import { readStoreWrites } from "../../../../src/utils/store-writes.js";
 import { isWhatIfGoal, whatIfResult } from "../../../helpers/what-if.js";
 import { tempWorkspace } from "../../workspace.js";
 import {
@@ -163,6 +165,32 @@ describe("compile plan application", () => {
     const commit = s.goals.find((goal) => goal.includes("kb_commit_upsert"));
     expect(commit).toContain(".kb/requirements/REQ-apply.md");
   });
+
+  test.each([
+    ["with a filesystem", {}],
+    ["without a filesystem", { fs: null }],
+  ] as const)(
+    "%s, the batch is noted as a store write before it commits",
+    async (_label, options) => {
+      const noted: unknown[] = [];
+      let store = "";
+      const s = setup(
+        {},
+        {
+          ...options,
+          answer: (goal) => {
+            if (goal.includes("kb_commit_upsert"))
+              noted.push(readStoreWrites(store).writes);
+            return undefined;
+          },
+        },
+      );
+      store = branchStorePath(s.root, "develop");
+      mkdirSync(store, { recursive: true });
+      await s.run();
+      expect(noted).toMatchObject([[{ id: "REQ-apply" }]]);
+    },
+  );
 
   test("without a filesystem the store transaction is the whole apply", async () => {
     let invalidated = 0;

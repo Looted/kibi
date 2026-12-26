@@ -451,3 +451,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef7c8ed05ad3
+  - type: executable_for
+    from: SYM-test-kibi-sync-after-reverted-write-cli
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T01:19:54.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-902db7108cb4

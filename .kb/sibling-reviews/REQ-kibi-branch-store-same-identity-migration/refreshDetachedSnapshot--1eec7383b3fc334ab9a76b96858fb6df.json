@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-branch-store-same-identity-migration",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "It compiles a throwaway detached HEAD snapshot and never migrates one branch store into another.",
+  "statementHash": "sha256:9b4624955de1bb45ab4f39d8c1c2ed58e60b22be23d84614a15ab8683fdd55e9",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}

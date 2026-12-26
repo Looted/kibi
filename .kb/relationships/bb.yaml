@@ -804,3 +804,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d811d61b3e63
+  - type: assumes
+    from: SCEN-NEG-kibi-sync-after-reverted-write-KEPT
+    to: FACT-NEG-kibi-sync-direct-writes-left-written
+    created_at: 2026-12-26T02:32:31.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-947790b6aed5
+  - type: verified_by
+    from: SCEN-NEG-kibi-sync-after-reverted-write-KEPT
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T02:32:31.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f327fd03ca99

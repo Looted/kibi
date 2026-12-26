@@ -490,6 +490,33 @@ describe("runtime directory", () => {
     ).toBe(true);
   });
 
+  test("leave a remembered directory that is no longer writable", () => {
+    const lines = captureStderr();
+    const remembered = fs.realpathSync(runtime);
+    expect(runtimeDirectory()).toBe(remembered);
+    // The directory turns read-only under the process that remembered it.
+    const { accessSync: access, openSync: open } = fs;
+    spyOn(fs, "accessSync").mockImplementation(((
+      file: string,
+      mode?: number,
+    ) => {
+      if (file === remembered) throw new Error("read-only");
+      access(file, mode);
+    }) as never);
+    spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (String(file).startsWith(`${remembered}/.kibi-write-`))
+        throw new Error("read-only");
+      return (open as (...args: unknown[]) => number)(file, ...rest);
+    }) as never);
+    expect(runtimeDirectory()).toBe(fallbackFor(remembered));
+    expect(lines).toStrictEqual([
+      `kibi: ignoring KIBI_RUNTIME_DIR=${runtime} because it is not usable (read-only); using a private directory under /tmp instead.\n`,
+    ]);
+  });
+
   test("leave a probe behind for no directory", () => {
     runtimeDirectory();
     expect(readdirSync(runtime)).toStrictEqual([]);

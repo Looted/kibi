@@ -265,9 +265,13 @@ describe("generated symbol coordinate persistence", () => {
       expect(manifest).not.toContain("sourceLine");
       expect(manifest).not.toContain("coordinatesGeneratedAt");
 
-      // A following plain sync remains a no-op (nothing diverged).
+      // The following plain sync compiles the written symbol again from its
+      // manifest, coordinates included; the one after that is a no-op.
       const settled = await runCliAsync(["sync"]);
-      expect(settled.stdout).toContain("Imported 0");
+      expect(settled.stdout).toContain("Imported 1 entities");
+      expectCoordinates(await querySymbolEntity());
+      const again = await runCliAsync(["sync"]);
+      expect(again.stdout).toContain("Imported 0");
     },
     TEST_TIMEOUT_MS * 2,
   );

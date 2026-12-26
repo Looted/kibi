@@ -1,4 +1,8 @@
 import {
+  checksWorkingTree,
+  requestChecksWorkingTree,
+} from "@getkibi/agent-core/bash-command";
+import {
   KIBI_WORKSPACE_ARGUMENT,
   type KbEffect,
   canonicalKbToolName,
@@ -234,7 +238,8 @@ function usageFromPayload(
       check: true,
       checkAll: false,
     };
-  const check = operation === "kb_check";
+  // A check of the index or a commit range leaves pending edits pending.
+  const check = operation === "kb_check" && requestChecksWorkingTree(payload);
   return {
     operation,
     paths,
@@ -292,8 +297,11 @@ export function extractCliKbUsage(command: string): KbUsage | undefined {
   const usage = usageFromPayload(operation, payload);
   // The command, not only its inline JSON, tells what the call writes.
   usage.effect = kibiCliEffect(command);
-  if (operation === "kb_check" && usage.paths.length === 0) {
-    usage.checkAll = true;
+  if (operation === "kb_check") {
+    if (!checksWorkingTree(command)) {
+      usage.check = false;
+      usage.checkAll = false;
+    } else if (usage.check && usage.paths.length === 0) usage.checkAll = true;
   }
   return usage;
 }

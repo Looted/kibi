@@ -395,3 +395,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4995882c19e8
+  - type: implements
+    from: SYM-store-writes-note-store-writes
+    to: REQ-kibi-sync-recompiles-direct-writes
+    created_at: 2026-12-26T01:18:58.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca29a920d7b2
+  - type: covered_by
+    from: SYM-store-writes-note-store-writes
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T01:18:59.007Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5268ebbe9da2

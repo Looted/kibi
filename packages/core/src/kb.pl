@@ -91,6 +91,7 @@
 :- use_module(library(semweb/rdf_persistency)).
 :- use_module(library(persistency)).
 :- use_module(library(thread)).
+:- use_module(library(prolog_wrap), [wrap_predicate/4]).
 :- use_module(library(filesex)).
 :- use_module(library(readutil)).
 :- use_module(library(sha), [sha_hash/3, hash_atom/2]).
@@ -145,9 +146,7 @@ kb_uri('urn-kibi:').
 :- dynamic kb_index_entity_count/1.
 :- dynamic kb_index_triple_count/1.
 % Read memo for per-entity property lists, valid only for the recorded
-% Graph-rdf_generation key. rdf_generation/1 changes on every RDF
-% modification (including inside transactions) and reverts on rollback, so
-% the memo never serves a property list the store no longer holds.
+% Graph-Generation key of kb_store_generation/1.
 :- dynamic kb_entity_props_memo/2.
 :- dynamic kb_entity_props_memo_key/1.
 :- dynamic kb_decision_signature_memo/2.
@@ -1790,6 +1789,30 @@ kb_entity_raw(Id, Type, Props) :-
     entity(Type, Id, _Title, PropList),
     convert_legacy_props(PropList, Props).
 
+%% kb_store_generation(-Generation)
+% What every read memo is keyed by. rdf_generation/1 changes on each RDF
+% modification, also inside a transaction, but goes back when a transaction is
+% rolled back, so the next one reaches the same numbers with other triples.
+% Inside a transaction the count of ended transactions keeps those apart.
+% Outside one the number names committed triples only, so what was memoized
+% before a rolled-back transaction still answers after it.
+kb_store_generation(Generation) :-
+    rdf_generation(Current),
+    (   rdf_active_transaction(_)
+    ->  flag(kb_rdf_transactions_ended, Ended, Ended),
+        Generation = Current-Ended
+    ;   Generation = Current
+    ).
+
+count_ended_rdf_transactions :-
+    wrap_predicate(rdf_db:rdf_transaction(_, _, _), kibi_read_memos, Wrapped,
+                   setup_call_cleanup(
+                       true,
+                       Wrapped,
+                       flag(kb_rdf_transactions_ended, Ended, Ended + 1))).
+
+:- initialization(count_ended_rdf_transactions, now).
+
 %% rdf_entity_solutions(+Id, -Solutions)
 % Coverage, proof, and check predicates look up the same entities tens of
 % thousands of times, and every lookup materializes and decodes every
@@ -1797,7 +1820,7 @@ kb_entity_raw(Id, Type, Props) :-
 % solutions per entity for the current graph and RDF generation.
 rdf_entity_solutions(Id, Solutions) :-
     (   kb_graph(Graph)
-    ->  rdf_generation(Generation),
+    ->  kb_store_generation(Generation),
         Key = Graph-Generation,
         (   kb_entity_props_memo_key(Current),
             Current == Key
@@ -1889,7 +1912,7 @@ kb_indexes_current :-
     ).
 
 index_verification_key(IndexCount, key(Generation, LegacyCount, IndexCount)) :-
-    rdf_generation(Generation),
+    kb_store_generation(Generation),
     % entity/4 stays declared dynamic, so its clause count is always known.
     predicate_property(kb:entity(_, _, _, _), number_of_clauses(LegacyCount)).
 
