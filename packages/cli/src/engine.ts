@@ -9,6 +9,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  constants,
+  accessSync,
   chmodSync,
   closeSync,
   existsSync,
@@ -477,7 +479,8 @@ let cachedRuntimeDirectory: Readonly<{
 /**
  * The configured path must still be, itself and not through a link, the
  * private directory that was accepted: one that was deleted, replaced,
- * opened up or swapped for a symbolic link is checked again in full.
+ * opened up, swapped for a symbolic link or no longer writable is checked
+ * again in full.
  */
 function isCachedRuntimeDirectoryValid(
   configured: string,
@@ -491,8 +494,24 @@ function isCachedRuntimeDirectoryValid(
     named.uid === euid &&
     (named.mode & 0o077) === 0 &&
     named.dev === accepted?.dev &&
-    named.ino === accepted.ino
+    named.ino === accepted.ino &&
+    canWriteInto(directory)
   );
+}
+
+/**
+ * Whether this process may still create files in `directory`, asked without
+ * creating one: a remembered directory is asked on every socket lookup.
+ */
+function canWriteInto(directory: string): boolean {
+  let writable = false;
+  try {
+    accessSync(directory, constants.W_OK | constants.X_OK);
+    writable = true;
+  } catch {
+    // Refused: the directory is chosen again, as it was the first time.
+  }
+  return writable;
 }
 
 export function runtimeDirectory(): string {

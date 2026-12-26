@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-exact-branch-identity",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "The snapshot store is not a branch store, so it names, infers and renames no branch identity.",
+  "statementHash": "sha256:a9c260b5182f2d4090490ad10390efad0ff6593d78867d1af3070dd77e411d9a",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}

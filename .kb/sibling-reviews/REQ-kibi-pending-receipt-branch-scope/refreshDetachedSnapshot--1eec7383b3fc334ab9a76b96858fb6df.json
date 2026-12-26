@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-pending-receipt-branch-scope",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "Pending receipts are scoped inside syncCommand, which this function calls without changing that scoping.",
+  "statementHash": "sha256:4d29c25550ad3f4454ae82f5f67b2a97e46830f92452b0149154fdb52de15571",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}

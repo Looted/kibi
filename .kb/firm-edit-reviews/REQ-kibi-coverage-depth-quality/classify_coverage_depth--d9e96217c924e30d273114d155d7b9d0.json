@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/discovery.pl",
   "symbol": "classify_coverage_depth",
   "verdict": "keeps",
-  "note": "Not changed in behaviour: this branch adds a new predicate and an export to the file and develop rewrites paginate_rows, neither of which this predicate calls; coverage depth classification is unchanged.",
+  "note": "Classification rules are unchanged; only the generation in the coverage memo key differs, so a rolled-back result is no longer reused.",
   "statementHash": "sha256:e62e5fb6211f9c39ae9d639599762c984cfa50bf0025623955569c6650cd2292",
-  "codeHash": "sha256:cef0683f9fc5ecadb1a51d74ab59694ce9da179b0cccbf74106889708d088c04",
+  "codeHash": "sha256:9d9632e7d38dbaf264fe5b8bed5076a740536942a186059e07a591e27dd8de98",
   "startLine": 1,
-  "endLine": 1818,
-  "stripFrom": 1818,
-  "recordedAt": "2026-12-19T23:51:05.217Z"
+  "endLine": 1817,
+  "stripFrom": 1817,
+  "recordedAt": "2026-12-26T01:19:57.879Z"
 }

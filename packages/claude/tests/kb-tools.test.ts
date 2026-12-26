@@ -8,6 +8,39 @@ import {
 } from "../src/kb-tools";
 
 describe("Kibi MCP tool names", () => {
+  test("an MCP check of a commit range or the index covers no edit", () => {
+    for (const input of [
+      { changed: true, base: "main" },
+      { staged: true, sourceFiles: ["src/a.ts"] },
+    ])
+      expect(extractMcpKbUsage("mcp__kibi__kb_check", input)).toMatchObject({
+        check: false,
+        checkAll: false,
+      });
+  });
+
+  test("only the check's own flags say what a command line checked", () => {
+    expect(
+      extractCliKbUsage("git diff --staged && npx --no-install kibi check"),
+    ).toMatchObject({ check: true, checkAll: true });
+    for (const command of [
+      "npx --no-install kibi check \\\n  --staged",
+      "npx --no-install kibi check --base=main; echo done",
+      "git status\nnpx --no-install kibi check --base main",
+    ])
+      expect(extractCliKbUsage(command)).toMatchObject({ check: false });
+    // A flag before the word, or on another line, is not the check's.
+    expect(
+      extractCliKbUsage("git log --base x\nnpx --no-install kibi check"),
+    ).toMatchObject({ check: true });
+    // A review's files stay checked beside a later check of the index.
+    expect(
+      extractCliKbUsage(
+        `printf '%s' '{"reviews":[{"sourceFile":"src/a.ts"}]}' | npx --no-install kibi review-firm-edit --input - && npx --no-install kibi check --staged`,
+      ),
+    ).toMatchObject({ check: true, paths: ["src/a.ts"] });
+  });
+
   test("host prefixes and the kibi_ alias reduce to the operation", () => {
     expect(canonicalKbOperation("mcp__plugin_kibi-claude_kibi__kb_check")).toBe(
       "kb_check",
@@ -217,6 +250,16 @@ describe("Kibi MCP usage", () => {
 describe("Kibi CLI usage", () => {
   test("a command that is not a Kibi CLI call has no usage", () => {
     expect(extractCliKbUsage("ls -la")).toBeUndefined();
+    for (const command of [
+      "kibi check --staged",
+      "kibi check --changed --base origin/main",
+      "npx --no-install kibi check --changed --base=main",
+      `echo '{"changed":true,"base":"main"}' | kibi check --input -`,
+    ])
+      expect(extractCliKbUsage(command)).toMatchObject({
+        check: false,
+        checkAll: false,
+      });
   });
 
   test("a CLI check without inline sources covers every edit", () => {

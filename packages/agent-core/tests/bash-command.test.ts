@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  checksWorkingTree,
   commandCreatedPaths,
   commandDeletedPaths,
   commandEditPaths,
@@ -13,6 +14,7 @@ import {
   filesChangedSince,
   isSearchCommand,
   readText,
+  requestChecksWorkingTree,
   shellToolCommand,
   shellToolEditPaths,
   shellToolReadViews,
@@ -1084,5 +1086,40 @@ describe("files a command creates or removes", () => {
   test("finds no removal where Git cannot run", () => {
     const gone = path.join(tempDir("kibi-claude-bash-"), "gone");
     expect(commandDeletedPaths("rm a.ts", gone, gone)).toStrictEqual([]);
+  });
+});
+
+describe("what a kibi check judges", () => {
+  test.each([
+    "npx --no-install kibi check",
+    "kibi check --stagedx --rebased x--base y--staged",
+    "git diff --staged && kibi check",
+    "git log --base main; kibi check",
+    "git diff --staged | grep x\nkibi check",
+    "git show --base main & kibi check",
+    "kibi --staged check",
+    "git diff --staged",
+  ])("%s judges the files as edited here", (command) => {
+    expect(checksWorkingTree(command)).toBe(true);
+  });
+
+  test.each([
+    "kibi check --staged",
+    "check --staged",
+    "npx --no-install kibi check --base main",
+    "kibi check --base=main",
+    "  kibi   check   --changed   --staged  ",
+    "kibi check \\\n--staged",
+    "kibi check --changed\\\n--base main",
+    "echo start; kibi check --staged; echo done",
+  ])("%s judges the index or a commit range", (command) => {
+    expect(checksWorkingTree(command)).toBe(false);
+  });
+
+  test("reads the same from a request", () => {
+    expect(requestChecksWorkingTree({ changed: true })).toBe(true);
+    expect(requestChecksWorkingTree({ staged: false })).toBe(true);
+    expect(requestChecksWorkingTree({ staged: true })).toBe(false);
+    expect(requestChecksWorkingTree({ base: "main" })).toBe(false);
   });
 });

@@ -8476,6 +8476,20 @@ function kibiInitLevelTarget(command) {
   };
   return find(scanned, 0);
 }
+function checksWorkingTree(command) {
+  const lines = command.replace(/\\\n/g, " ");
+  return !lines.split(/[;&|\n]/).some((part) => {
+    const words = part.split(/\s/);
+    const at = words.indexOf("check");
+    return at >= 0 && words.slice(at + 1).some(judgesElsewhere);
+  });
+}
+function judgesElsewhere(word) {
+  return /^--(?:staged|base)(?:=|$)/.test(word);
+}
+function requestChecksWorkingTree(request) {
+  return request.staged !== true && request.base === undefined;
+}
 
 // ../agent-core/dist/checkout-hooks.js
 import { spawnSync as spawnSync2 } from "node:child_process";
@@ -9924,6 +9938,8 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
 function reviewedSourceFiles(operation, payload) {
@@ -16101,7 +16117,7 @@ function usageFromPayload(operation, payload) {
       check: true,
       checkAll: false
     };
-  const check = operation === "kb_check";
+  const check = operation === "kb_check" && requestChecksWorkingTree(payload);
   return {
     operation,
     paths,
@@ -16137,8 +16153,12 @@ function extractCliKbUsage(command) {
   }
   const usage = usageFromPayload(operation, payload);
   usage.effect = kibiCliEffect(command);
-  if (operation === "kb_check" && usage.paths.length === 0) {
-    usage.checkAll = true;
+  if (operation === "kb_check") {
+    if (!checksWorkingTree(command)) {
+      usage.check = false;
+      usage.checkAll = false;
+    } else if (usage.check && usage.paths.length === 0)
+      usage.checkAll = true;
   }
   return usage;
 }

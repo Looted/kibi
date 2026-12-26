@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as syncModule from "../../src/commands/sync.js";
@@ -118,6 +124,40 @@ describe("ensureBranchStoreCompiled invariants", () => {
       await ensureBranchStoreCompiled(root, attachment, { name: "kb_check" }),
     ).toBe("compiled");
     expect(syncSpy).toHaveBeenCalledTimes(1);
+  });
+
+  test("a source whose quarantine still holds is no drift", async () => {
+    const { root, storePath, attachment } = makeRepoWithHealthyStore();
+    const quarantined = "---\nid: REQ-1\ntitle: Refused\nstatus: open\n---\n";
+    writeFileSync(
+      path.join(root, ".kb", "requirements", "REQ-1.md"),
+      quarantined,
+    );
+    const cachePath = path.join(storePath, "sync-cache.json");
+    const cache = JSON.parse(readFileSync(cachePath, "utf8"));
+    writeFileSync(
+      cachePath,
+      JSON.stringify({
+        ...cache,
+        quarantined: {
+          ".kb/requirements/REQ-1.md": {
+            code: "SEMANTIC_INVENTORY_REQUIRED",
+            hash: sha256(quarantined),
+            message: "no inventory",
+            fix: "add one",
+          },
+        },
+      }),
+    );
+    const syncSpy = spyOn(syncModule, "syncCommand").mockResolvedValue({
+      success: true,
+    } as never);
+    restores.push(() => syncSpy.mockRestore());
+
+    expect(
+      await ensureBranchStoreCompiled(root, attachment, { name: "kb_query" }),
+    ).toBe("not-needed");
+    expect(syncSpy).not.toHaveBeenCalled();
   });
 
   test("shares one single-flight syncCommand call for concurrent drifted reads", async () => {

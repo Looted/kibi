@@ -73391,6 +73391,172 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-store-writes-transaction-store-writes
+    title: transactionStoreWrites
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:18:55.658Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-store-writes-note-store-writes
+    title: noteStoreWrites
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:18:57.836Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-store-writes-note-attached-store-writes
+    title: noteAttachedStoreWrites
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:18:59.825Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-store-writes-read-store-writes
+    title: readStoreWrites
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:01.668Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-store-writes-consume-store-writes
+    title: consumeStoreWrites
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:03.715Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-store-writes-sources-of-store-writes
+    title: sourcesOfStoreWrites
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:05.643Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-store-writes-store-writes-without-source
+    title: storeWritesWithoutSource
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:07.615Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-delete-relationship-removal-preflight
+    title: RelationshipRemovalPreflight
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/delete.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:17.262Z
+  - id: SYM-store-writes-store-write
+    title: StoreWrite
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:24.655Z
+  - id: SYM-store-writes-store-writes
+    title: StoreWrites
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:28.445Z
+  - id: SYM-bash-command-checks-working-tree
+    title: checksWorkingTree
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:38.044Z
+    relationships:
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-bash-command-request-checks-working-tree
+    title: requestChecksWorkingTree
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:40.201Z
+    relationships:
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-detached-snapshot-refresh-detached-snapshot
+    title: refreshDetachedSnapshot
+    sourceFile: packages/cli/src/runtime/detached-snapshot.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:49.139Z
+    relationships:
+      - type: covered_by
+        target: TEST-branch-detached-head-read-only-cli
+      - type: implements
+        target: REQ-kibi-detached-head-snapshots
+  - id: SYM-test-kibi-sync-after-reverted-write-cli
+    title: Store freshness consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/store-freshness.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T01:19:53.292Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-after-reverted-write-cli
   - id: SYM-line-ownership-line-ownership
     title: lineOwnership
     sourceFile: packages/cli/src/traceability/line-ownership.ts
@@ -73504,3 +73670,47 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T04:05:25.851Z
+  - id: SYM-store-writes-store-writes-directory
+    title: STORE_WRITES_DIRECTORY
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:15:12.605Z
+  - id: SYM-store-writes-settle-store-write
+    title: SettleStoreWrite
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T11:34:14.005Z
+  - id: SYM-store-writes-store-write-note-max-age-ms
+    title: STORE_WRITE_NOTE_MAX_AGE_MS
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T12:47:36.771Z
+  - id: SYM-store-writes-note-writer
+    title: NoteWriter
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T12:47:40.874Z
+  - id: SYM-store-lock-process-start-ticks
+    title: processStartTicks
+    status: active
+    sourceFile: packages/cli/src/prolog/store-lock.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T12:47:52.715Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-after-reverted-write-cli
+      - type: implements
+        target: REQ-kibi-sync-recompiles-direct-writes

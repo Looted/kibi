@@ -65,6 +65,8 @@ export async function refreshDetachedSnapshot(
       workspaceRoot,
       detachedSnapshot: attachment,
       quiet: true,
+      // A read compiles: it never rewrites the checkout's symbol manifest.
+      compileOnly: true,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

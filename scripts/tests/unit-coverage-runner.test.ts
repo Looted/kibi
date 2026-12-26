@@ -158,6 +158,7 @@ describe("unit coverage runner contract", () => {
       "./packages/cli/tests/commands/sync-quarantine.test.ts",
       "./packages/cli/tests/commands/sync-remaining.coverage.test.ts",
       "./packages/cli/tests/commands/sync-stdout-guard.test.ts",
+      "./packages/cli/tests/commands/sync-store-writes.test.ts",
       "./packages/cli/tests/commands/sync-workspace-faults.test.ts",
       "./packages/cli/tests/commands/sync.in-process.test.ts",
     ]);

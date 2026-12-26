@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SyncError, normalizedEntityHash } from "../../../src/commands/sync.js";
 import {
@@ -223,6 +224,55 @@ describe("changed sources", () => {
       manifests: [".kb/other.yaml"],
       validateOnly: false,
     });
+  });
+
+  test("an unreadable store-write note names itself and recompiles every source", async () => {
+    sources([A]);
+    h.world.cache = emptyCache({
+      hashes: { [A]: `hash-${A}` },
+      seenAt: { [A]: recent() },
+      entityHashes: {},
+      sourceEntityIds: {},
+    });
+    const directory = path.join(
+      branchStorePath(h.world.root, "main"),
+      "store-writes",
+    );
+    mkdirSync(directory, { recursive: true });
+    const notes = ["a.json", "b.json"].map((name) =>
+      path.join(directory, name),
+    );
+    for (const note of notes) writeFileSync(note, "");
+
+    await h.run();
+
+    expect(changedFiles().markdown).toEqual([A]);
+    const said = (named: readonly string[]) =>
+      `Warning: kibi could not read ${named.join(", ")}, a note of a write to the store, so it compiles every source again. If the store still differs from the files, run kibi sync --rebuild.`;
+    // In the order the directory lists them, which the file system decides.
+    expect(
+      h.warnings.filter(
+        (line) => line === said(notes) || line === said([...notes].reverse()),
+      ),
+    ).toHaveLength(1);
+    expect(notes.filter((note) => existsSync(note))).toEqual([]);
+  });
+
+  test("a rebuild does not depend on an unreadable store-write note", async () => {
+    sources([A]);
+    const directory = path.join(
+      branchStorePath(h.world.root, "main"),
+      "store-writes",
+    );
+    mkdirSync(directory, { recursive: true });
+    const note = path.join(directory, "a.json");
+    writeFileSync(note, "");
+
+    await h.run({ rebuild: true }, { createProlog: () => h.fakeProlog() });
+
+    expect(changedFiles().markdown).toEqual([A]);
+    expect(h.warnings.filter((line) => line.includes(note))).toEqual([]);
+    expect(existsSync(note)).toBe(false);
   });
 
   test("a source without a sighting is expired", async () => {

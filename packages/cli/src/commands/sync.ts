@@ -87,6 +87,12 @@ import {
   committedOnLocalBranch,
   pendingReceiptScope,
 } from "../utils/pending-source-branch.js";
+import {
+  consumeStoreWrites,
+  readStoreWrites,
+  sourcesOfStoreWrites,
+  storeWritesWithoutSource,
+} from "../utils/store-writes.js";
 import { adoptNoGitStore } from "../vcs/no-git-adoption.js";
 import {
   type AuthoredSources,
@@ -924,6 +930,27 @@ export async function syncCommand(
     const syncCache = readSyncCache(cachePath, undefined, {
       compilerFingerprint: SYNC_COMPILER_FINGERPRINT,
     });
+    // Entities a write put in the store without compiling them: they are
+    // compiled again even where their source reads as unchanged.
+    const storeWrites = validateOnly
+      ? // rationale: a validation-only sync publishes nothing and consumes no
+        // note, so what stands in for the log is never observed.
+        // Stryker disable next-line ArrayDeclaration,StringLiteral
+        { writes: [], files: [], unreadable: [] }
+      : readStoreWrites(livePathForEngine);
+    const writtenIds = new Set(storeWrites.writes.map(({ id }) => id));
+    // A note that cannot be read may name any entity, so every source is
+    // compiled again. A rebuild compiles them all anyway.
+    const recompileAll = !rebuild && storeWrites.unreadable.length > 0;
+    if (recompileAll) {
+      console.warn(
+        `Warning: kibi could not read ${storeWrites.unreadable.join(", ")}, a note of a write to the store, so it compiles every source again. If the store still differs from the files, run kibi sync --rebuild.`,
+      );
+    }
+    const writtenSourceKeys = sourcesOfStoreWrites(
+      writtenIds,
+      syncCache.sourceEntityIds ?? {},
+    );
     const nowIso = new Date().toISOString();
     const nowMs = Date.now();
     const currentSourceKeys = new Set(
@@ -1041,6 +1068,8 @@ export async function syncCommand(
       compilerCacheHasEntityDelta(syncCache) &&
       // A quarantine is judged again, and recorded, on every sync.
       sourceQuarantine.length === 0 &&
+      writtenIds.size === 0 &&
+      !recompileAll &&
       Object.keys(syncCache.quarantined ?? {}).length === 0 &&
       compilerCacheIsFresh(syncCache, workspaceRoot, sourceFiles, nowMs) &&
       compilerCacheFilesMatch(
@@ -1209,7 +1238,12 @@ export async function syncCommand(
         nextSeenAt[key] = nowIso;
 
         const isChanged =
-          expired || syncCache.hashes[key] !== hash || validateOnly || rebuild;
+          expired ||
+          syncCache.hashes[key] !== hash ||
+          writtenSourceKeys.has(key) ||
+          recompileAll ||
+          validateOnly ||
+          rebuild;
 
         if (isChanged) {
           if (expired) forceEntitySourceKeys.add(key);
@@ -1302,11 +1336,13 @@ export async function syncCommand(
       workspaceRoot,
     );
     const nextEntityHashes: Record<string, string> = {
-      ...(syncCache.entityHashes ?? {}),
+      ...(recompileAll ? {} : syncCache.entityHashes),
     };
     const nextSourceEntityIds: Record<string, string[]> = {
       ...(syncCache.sourceEntityIds ?? {}),
     };
+    // The cached payload of a written entity says nothing about the store.
+    for (const id of writtenIds) delete nextEntityHashes[id];
     const removedEntityIds = new Set<string>();
     const changedEntityIds = new Set<string>();
     const useEntityDelta =
@@ -1484,6 +1520,13 @@ export async function syncCommand(
       }
       nextSourceEntityIds[sourceKey] = currentIds;
     }
+    for (const id of storeWritesWithoutSource(
+      storeWrites.writes,
+      new Set(Object.values(nextSourceEntityIds).flat()),
+      new Set([...failedCacheKeys, ...pendingQuarantinedKeys]),
+    )) {
+      removedEntityIds.add(id);
+    }
 
     const results = useEntityDelta
       ? extractedResults.filter(({ entity }) => changedEntityIds.has(entity.id))
@@ -1540,6 +1583,7 @@ export async function syncCommand(
         cachePath,
         compiledSyncCache(nextCache, (key) => failedCacheKeys.has(key)),
       );
+      consumeStoreWrites(storeWrites);
 
       info("✓ Imported 0 entities, 0 relationships (no changes)");
       reportQuarantine();
@@ -1727,6 +1771,7 @@ export async function syncCommand(
             (key) => failedCacheKeys.has(key) || relationshipRetryKeys.has(key),
           ),
         );
+        consumeStoreWrites(storeWrites);
 
         maybePushDocsNotIndexedDiagnostic(
           diagnostics,
@@ -1946,6 +1991,7 @@ export async function syncCommand(
         (key) => failedCacheKeys.has(key) || relationshipRetryKeys.has(key),
       ),
     );
+    consumeStoreWrites(storeWrites);
 
     maybePushDocsNotIndexedDiagnostic(
       diagnostics,
