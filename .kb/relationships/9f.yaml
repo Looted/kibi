@@ -570,3 +570,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-817bf058689d
+  - type: assumes
+    from: SCEN-kibi-schema-objects-capability
+    to: FACT-kibi-schema-capability-augment-only
+    created_at: 2026-12-26T00:12:39.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b4a85a0c205
+  - type: assumes
+    from: SCEN-kibi-schema-objects-capability
+    to: FACT-kibi-schema-capability-postgresql-only
+    created_at: 2026-12-26T00:12:43.384Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e240823abed9
+  - type: assumes
+    from: SCEN-kibi-schema-objects-capability
+    to: FACT-kibi-schema-capability-object-named-once
+    created_at: 2026-12-26T00:12:46.809Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab567c521cf4

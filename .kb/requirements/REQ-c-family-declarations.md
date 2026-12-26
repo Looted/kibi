@@ -34,7 +34,13 @@ A declaration that is left out of an analysis reported as complete cannot carry 
 
 ## Context
 
-Declarations that only a macro's expansion makes are not read. A file that Kibi cannot parse because of a macro, or that has conditional compilation, is still reported as partly analyzed.
+Not covered yet:
+
+- Objective-C files.
+- Vouching for every `#if` branch. A C or C++ file with conditional compilation is reported as partly analyzed, except for an include guard and a C++ `extern "C"` guard, which are read through, and an `#if 0` block with no `#else` or `#elif`, which is skipped. A C# file is reported as partly analyzed only when its branches do not parse together.
+- Declarations that only a macro's expansion makes.
+- Limiting a block to the place of a macro Kibi cannot read. Such a macro can still make Kibi report the whole file as partly analyzed.
+- Inside a function body: unions, aliases, function-pointer typedefs and C# local functions. Local classes, structs, enums and plain typedefs are reported.
 
 ## Why this changed
 
