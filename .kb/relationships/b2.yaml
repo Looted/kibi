@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0616b75930b4
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v3
+    to: FACT-staged-firm-edit-passing-states
+    created_at: 2026-12-26T14:31:18.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90c9a989755b
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v3
+    to: SCEN-kibi-staged-firm-edit-gate
+    created_at: 2026-12-26T14:31:18.958Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c18132cb37c6

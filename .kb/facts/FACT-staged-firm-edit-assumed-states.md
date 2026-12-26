@@ -7,8 +7,8 @@ property_key: unassumed_non_kept_states_let_through
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-5BC986DAF627134C
-claim_text: Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state
+claim_key: CLAIM-92C0CC5B96169A4E
+claim_text: except that a symbol with an open assumption for the requirement passes with a warning in every state
 origin:
   kind: agent
   recorded_at: '2026-12-26T05:55:24.043Z'

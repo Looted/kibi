@@ -43,19 +43,27 @@ semantic_inventory:
     span:
       start: 651
       end: 835
-  - claim_key: CLAIM-5BC986DAF627134C
-    claim_text: Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state
-    role: exception
+  - claim_key: CLAIM-48F403C837AE3C32
+    claim_text: Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through
+    role: normative
     status: modeled
     span:
       start: 837
+      end: 971
+  - claim_key: CLAIM-92C0CC5B96169A4E
+    claim_text: except that a symbol with an open assumption for the requirement passes with a warning in every state
+    role: exception
+    status: modeled
+    span:
+      start: 973
       end: 1074
 logic_claims:
   - CLAIM-15DD24ABFF30791A
   - CLAIM-ED1A1FDE418618E3
   - CLAIM-2E0D9EE8FBD9DE5B
   - CLAIM-183845E02EEEB5D8
-  - CLAIM-5BC986DAF627134C
+  - CLAIM-48F403C837AE3C32
+  - CLAIM-92C0CC5B96169A4E
 id: REQ-kibi-staged-firm-edit-gate-v3
 type: req
 semantic_clauses:
@@ -63,7 +71,8 @@ semantic_clauses:
   - A line comment is plain only when it is `//` followed by a space and prose with no directive punctuation or tool keyword
   - block comments, documentation comments, decorators and comments before the file's first declaration are always code
   - A changes verdict must keep the change blocked until the requirement is superseded with the person's words in origin.ref, unless an open assumption for the requirement names the symbol
-  - Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state
+  - Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through
+  - except that a symbol with an open assumption for the requirement passes with a warning in every state
 ---
 Apart from the exception in the next sentence, kibi check --staged must block a staged change inside a symbol that implements a current firm requirement unless a matching keeps receipt exists for that requirement and symbol. kibi check --staged must not treat a change inside a symbol of JS or TS code as an edit of firm code when the symbol's code is the same before and after with plain line comments removed. A line comment is plain only when it is `//` followed by a space and prose with no directive punctuation or tool keyword; block comments, documentation comments, decorators and comments before the file's first declaration are always code. A changes verdict must keep the change blocked until the requirement is superseded with the person's words in origin.ref, unless an open assumption for the requirement names the symbol. Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state.
 
