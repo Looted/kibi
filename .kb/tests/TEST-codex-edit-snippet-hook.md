@@ -30,15 +30,15 @@ id: TEST-codex-edit-snippet-hook
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-05e7b4031babea823f3f32bd
+    receipt_id: PR-3d0fa9eb9fe4617a004106c2
     test_id: TEST-codex-edit-snippet-hook
     scope: end_to_end
     outcome: passed
-    code_snapshot: efff91d483253856adb79cff64ded835013ea4975677bfffddc8a0f2356a5147
+    code_snapshot: 3a46c8a9dade459def25c595af28a66e5ce87420ed112f2a392bbc44c541b1e1
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T19:15:55.219Z'
-    finished_at: '2026-12-25T19:17:09.329Z'
-    artifact_digest: 38ad99bdefc9512022575a2f8c29e96f1f62fd9b607ab8dd65c1bf91596ddf2e
+    started_at: '2026-12-26T00:21:12.824Z'
+    finished_at: '2026-12-26T00:22:15.831Z'
+    artifact_digest: 49a3b9a94a8f50dd3f6b938d6ee02e91914332143386aa7be47f718009c2fbed
     contract_hash: f5d94da48dbfc4a5caa59bb12fb18dba8c24b696b9fb87563539289f33ba8948
     binding_hash: 5a10d4cf77472ff72478ed1c331c03d8c0360a2b0b5f0080c0b19d6d786163c0
     fingerprint: 868668d562c7c87e99fac1f9240632e64437739f08446692482e50c67b054901
