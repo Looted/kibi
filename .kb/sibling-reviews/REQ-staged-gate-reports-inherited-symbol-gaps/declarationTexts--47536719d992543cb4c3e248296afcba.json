@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-reports-inherited-symbol-gaps",
+  "sourceFile": "packages/cli/src/traceability/staged-declaration-change.ts",
+  "symbol": "declarationTexts",
+  "verdict": "holds",
+  "testId": "TEST-staged-gate-inherited-symbol-gaps",
+  "note": "The packed gap test still gets the non-blocking count for untouched unrecorded declarations in the file.",
+  "statementHash": "sha256:5371ab476b7103d02779b0fe92dfd878b9ca7f78ad6779c569d53be58d205a75",
+  "codeHash": "sha256:9e3b50f432754f8241edf26b865b3d17dce2f2f3c8befd115d551dfe26c3520e",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

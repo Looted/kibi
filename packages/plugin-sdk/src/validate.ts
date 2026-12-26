@@ -26,7 +26,9 @@ import {
   type SemanticSignalKind,
 } from "./capabilities/semantic-classifier.js";
 import {
+  SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES,
   SOURCE_ANALYSIS_V2_MAX_INPUT_CODE_UNITS,
+  type SourceAnalysisClauseRangeV2,
   type SourceAnalysisDiagnosticV2,
   type SourceAnalysisRangeV2,
   type SourceAnalysisResult,
@@ -1454,6 +1456,45 @@ function compareV2EndPosition(
   return left.endLine - right.endLine || left.endColumn - right.endColumn;
 }
 
+/**
+ * The clause ranges of a symbol, when it has them: sorted, not overlapping,
+ * inside the symbol's lines and no more than the contract allows.
+ */
+function validateV2ClauseRanges(
+  value: unknown,
+  symbol: SourceAnalysisRangeV2,
+  field: string,
+): SourceAnalysisClauseRangeV2[] | undefined {
+  if (value === undefined) return undefined;
+  const fail = (message: string): never => {
+    throw new PluginValidationError("INVALID_CAPABILITY_RESULT", message);
+  };
+  if (!Array.isArray(value) || value.length === 0)
+    return fail(`${field} must be a non-empty array when provided`);
+  if (value.length > SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES)
+    return fail(
+      `${field} exceeds the ${SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES} range limit`,
+    );
+  let previousEnd = 0;
+  // `Array.from` visits the holes of a sparse array, which `map` would keep.
+  return Array.from(value, (range: unknown, index) => {
+    const at = `${field}[${index}]`;
+    if (!isRecord(range)) return fail(`${at} must be a line range object`);
+    const { startLine, endLine } = range;
+    if (!Number.isInteger(startLine) || !Number.isInteger(endLine))
+      return fail(`${at} must have integer startLine and endLine`);
+    const start = startLine as number;
+    const end = endLine as number;
+    if (end < start) return fail(`${at} must not end before it starts`);
+    if (start < symbol.startLine || end > symbol.endLine)
+      return fail(`${at} must be inside its symbol range`);
+    if (start <= previousEnd)
+      return fail(`${at} must start after the range before it ends`);
+    previousEnd = end;
+    return { startLine: start, endLine: end };
+  });
+}
+
 function validateOptionalV2String(
   record: Record<string, unknown>,
   key: "qualifiedName" | "containerName" | "nativeKind" | "signature",
@@ -1670,6 +1711,11 @@ export function validateSourceAnalysisResultV2(
           `symbols[${index}].callable must be a boolean when provided`,
         );
       }
+      const clauses = validateV2ClauseRanges(
+        sourceSymbol.clauses,
+        symbolRange,
+        `symbols[${index}].clauses`,
+      );
       let nameRange: SourceAnalysisRangeV2 | undefined;
       if (sourceSymbol.nameRange !== undefined) {
         nameRange = validateSourceAnalysisRangeV2(
@@ -1695,6 +1741,7 @@ export function validateSourceAnalysisResultV2(
         ...(signature !== undefined ? { signature } : {}),
         ...(nameRange !== undefined ? { nameRange } : {}),
         ...(sourceSymbol.callable === true ? { callable: true } : {}),
+        ...(clauses !== undefined ? { clauses } : {}),
       };
     },
   );

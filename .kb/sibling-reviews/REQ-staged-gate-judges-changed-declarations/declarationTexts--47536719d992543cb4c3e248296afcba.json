@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-judges-changed-declarations",
+  "sourceFile": "packages/cli/src/traceability/staged-declaration-change.ts",
+  "symbol": "declarationTexts",
+  "verdict": "holds",
+  "testId": "TEST-staged-gate-inherited-symbol-gaps",
+  "note": "The packed gap test shows only the changed declaration is judged while untouched neighbours are left alone.",
+  "statementHash": "sha256:ff1a625cfb88fdc96ac2b5e716fb3011e0f096c3e3860346eff7d69ffbe33d0e",
+  "codeHash": "sha256:9e3b50f432754f8241edf26b865b3d17dce2f2f3c8befd115d551dfe26c3520e",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

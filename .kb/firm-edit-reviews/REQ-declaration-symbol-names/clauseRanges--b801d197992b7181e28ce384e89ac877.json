@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-declaration-symbol-names",
+  "sourceFile": "packages/plugin-treesitter/src/syntax.ts",
+  "symbol": "clauseRanges",
+  "verdict": "keeps",
+  "note": "It records the lines of clauses already counted as one function, leaving that grouping and the reporting of run-time names unchanged.",
+  "statementHash": "sha256:afb410e109d40cb235845bc3e597a8117db959ea7861277280d5c0cc662d2967",
+  "codeHash": "sha256:b79bbbf32aa3a670f720162764c052b403e9ad7cafc83a9acbb03acbcbab2250",
+  "startLine": 37,
+  "endLine": 55,
+  "recordedAt": "2026-12-26T00:00:54.624Z"
+}
