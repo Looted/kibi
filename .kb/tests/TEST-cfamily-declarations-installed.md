@@ -18,15 +18,15 @@ id: TEST-cfamily-declarations-installed
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5452f38cf4e1fb9c0a525628
+    receipt_id: PR-fb167f29931fbaae6c24bc40
     test_id: TEST-cfamily-declarations-installed
     scope: end_to_end
     outcome: passed
-    code_snapshot: 5b4587bb35ec889712579520fb4650ad8ab5e700a83a295abe0e882bea5e0338
+    code_snapshot: ee22378f4e866df881a2989a88c6cf3788bf4ee84aa5782ae61de15a79dd5001
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T15:29:14.180Z'
-    finished_at: '2026-12-26T15:30:44.260Z'
-    artifact_digest: 54f96400c9e750356cbac7ef0738d95b21356eb0c8cec2d7013272715d017e6f
+    started_at: '2026-12-26T16:47:14.283Z'
+    finished_at: '2026-12-26T16:48:40.415Z'
+    artifact_digest: aaf9e11bf0581c51a4bbb23e2bb3808fd84dd6b15467397ce43821a3d69f3304
     contract_hash: 5b9a6d7d038406139c4c06a0b239316c52b001f2c653d38b660acaad28df0d38
     binding_hash: f260ac1665d129126c130f148e676f02079c44261ef30838f9140ac32d1dbd0b
     fingerprint: 6ded644e022212fb942f4c41f25bdc47f090269d9646274550665ace72676d62
