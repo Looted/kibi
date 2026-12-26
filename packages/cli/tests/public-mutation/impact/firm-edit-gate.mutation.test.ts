@@ -227,19 +227,19 @@ describe("helpers", () => {
       hunkRanges: [],
     });
     const all = [outer, inner, twin];
-    expect(firmSymbolEdited(symbol("f"), all, [])).toBe(true);
-    expect(firmSymbolEdited(outer, all, [])).toBe(false);
+    expect(firmSymbolEdited(all, [])(symbol("f"))).toBe(true);
+    expect(firmSymbolEdited(all, [])(outer)).toBe(false);
     // Lines removed between lines 1 and 2 are inside Store, outside rotate.
-    expect(firmSymbolEdited(outer, all, [1])).toBe(true);
-    expect(firmSymbolEdited(inner, all, [1])).toBe(false);
+    expect(firmSymbolEdited(all, [1])(outer)).toBe(true);
+    expect(firmSymbolEdited(all, [1])(inner)).toBe(false);
     // Removed between lines 4 and 5: inside rotate, so not Store's own.
-    expect(firmSymbolEdited(inner, all, [4])).toBe(true);
-    expect(firmSymbolEdited(outer, all, [4])).toBe(false);
+    expect(firmSymbolEdited(all, [4])(inner)).toBe(true);
+    expect(firmSymbolEdited(all, [4])(outer)).toBe(false);
     // After the last line or before the first is outside.
-    expect(firmSymbolEdited(inner, all, [6])).toBe(false);
-    expect(firmSymbolEdited(inner, all, [2])).toBe(false);
+    expect(firmSymbolEdited(all, [6])(inner)).toBe(false);
+    expect(firmSymbolEdited(all, [2])(inner)).toBe(false);
     // A twin with the same span is not nested.
-    expect(firmSymbolEdited(outer, all, [8])).toBe(true);
+    expect(firmSymbolEdited(all, [8])(outer)).toBe(true);
   });
 
   test("only a declaration inside the symbol's own span takes the removed lines from it", () => {
@@ -251,19 +251,19 @@ describe("helpers", () => {
     const store = at("Store", 1, 10);
     // Starting on the same line, ending sooner, or ending on the same line,
     // starting later: still inside Store, so Store does not own line 3 or 5.
-    expect(firmSymbolEdited(store, [store, at("head", 1, 5)], [3])).toBe(false);
-    expect(firmSymbolEdited(store, [store, at("tail", 3, 10)], [5])).toBe(
+    expect(firmSymbolEdited([store, at("head", 1, 5)], [3])(store)).toBe(false);
+    expect(firmSymbolEdited([store, at("tail", 3, 10)], [5])(store)).toBe(
       false,
     );
     // A declaration that only overlaps the symbol does not take its lines.
     const middle = at("middle", 3, 6);
-    expect(firmSymbolEdited(middle, [middle, at("before", 1, 5)], [4])).toBe(
+    expect(firmSymbolEdited([middle, at("before", 1, 5)], [4])(middle)).toBe(
       true,
     );
     const front = at("front", 1, 5);
-    expect(firmSymbolEdited(front, [front, at("after", 3, 8)], [4])).toBe(true);
+    expect(firmSymbolEdited([front, at("after", 3, 8)], [4])(front)).toBe(true);
     // No removed lines recorded at all: nothing is edited.
-    expect(firmSymbolEdited(store, [store], undefined)).toBe(false);
+    expect(firmSymbolEdited([store], undefined)(store)).toBe(false);
   });
 
   test("removed symbol records are those the current knowledge lacks, with what they implemented", () => {

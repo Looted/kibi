@@ -457,6 +457,90 @@ describe("validateSourceAnalysisResultV2 rejects", () => {
     );
   });
 
+  test("clause ranges are sorted, apart, inside the symbol and bounded", () => {
+    const lines = "a\nb\nc\nd\ne";
+    const check = (clauses: unknown) => () =>
+      validateSourceAnalysisResultV2(
+        result({
+          symbols: [
+            symbol({ startLine: 2, endLine: 4, endColumn: 1, clauses }),
+          ],
+        }),
+        { ...input, content: lines },
+      );
+    const range = (startLine: unknown, endLine: unknown) => ({
+      startLine,
+      endLine,
+      startColumn: 9,
+    });
+    expect(
+      check([range(2, 2), range(4, 4)])().symbols[0]?.clauses,
+    ).toStrictEqual([
+      { startLine: 2, endLine: 2 },
+      { startLine: 4, endLine: 4 },
+    ]);
+    expect(check(undefined)().symbols[0]).not.toHaveProperty("clauses");
+    for (const clauses of [[], "2-4"])
+      expectFailure(
+        check(clauses),
+        "symbols[0].clauses must be a non-empty array when provided",
+      );
+    // Exactly the limit is accepted.
+    const long = "a\n".repeat(20_000);
+    const most = Array.from({ length: 10_000 }, (_, index) => ({
+      startLine: index + 1,
+      endLine: index + 1,
+    }));
+    expect(
+      validateSourceAnalysisResultV2(
+        result({
+          symbols: [
+            symbol({
+              startLine: 1,
+              endLine: 10_000,
+              endColumn: 1,
+              clauses: most,
+            }),
+          ],
+        }),
+        { ...input, content: long },
+      ).symbols[0]?.clauses,
+    ).toHaveLength(10_000);
+    const sparse = new Array(2);
+    sparse[1] = range(4, 4);
+    expectFailure(
+      check(sparse),
+      "symbols[0].clauses[0] must be a line range object",
+    );
+    expectFailure(
+      check(Array.from({ length: 10_001 }, () => range(2, 2))),
+      "symbols[0].clauses exceeds the 10000 range limit",
+    );
+    expectFailure(
+      check([1]),
+      "symbols[0].clauses[0] must be a line range object",
+    );
+    for (const bad of [range("2", 2), range(2, 2.5)])
+      expectFailure(
+        check([bad]),
+        "symbols[0].clauses[0] must have integer startLine and endLine",
+      );
+    expectFailure(
+      check([range(3, 2)]),
+      "symbols[0].clauses[0] must not end before it starts",
+    );
+    for (const outside of [range(1, 2), range(4, 5)])
+      expectFailure(
+        check([outside]),
+        "symbols[0].clauses[0] must be inside its symbol range",
+      );
+    for (const second of [range(3, 4), range(2, 2)])
+      expectFailure(
+        check([range(2, 3), second]),
+        "symbols[0].clauses[1] must start after the range before it ends",
+      );
+  });
+
   test("symbol fields and name ranges", () => {
     const run = (overrides: Record<string, unknown>) => () =>
       validate(result({ symbols: [symbol(), symbol(overrides)] }));

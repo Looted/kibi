@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-schema-objects-capability",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/plugin-sdk/tests/schema-objects.test.ts"
+    ]
+  ]
+}

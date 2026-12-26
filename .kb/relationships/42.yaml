@@ -762,3 +762,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c4a7ad04986c
+  - type: implements
+    from: SYM-firm-edit-code-paired-lines
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-25T22:37:17.908Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e73729fcb7aa
+  - type: covered_by
+    from: SYM-firm-edit-code-paired-lines
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-25T22:37:17.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-361efc2e4438

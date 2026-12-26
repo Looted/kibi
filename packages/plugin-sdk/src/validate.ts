@@ -26,7 +26,9 @@ import {
   type SemanticSignalKind,
 } from "./capabilities/semantic-classifier.js";
 import {
+  SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES,
   SOURCE_ANALYSIS_V2_MAX_INPUT_CODE_UNITS,
+  type SourceAnalysisClauseRangeV2,
   type SourceAnalysisDiagnosticV2,
   type SourceAnalysisRangeV2,
   type SourceAnalysisResult,
@@ -59,7 +61,9 @@ import {
   type PluginPermissions,
   type ProjectKibiConfig,
   type ProjectPluginEntry,
+  type ProjectSchemaConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
+  SCHEMA_OBJECTS_CAPABILITY_ID,
   SEARCH_HINTS_CAPABILITY_ID,
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_CAPABILITY_ID,
@@ -75,6 +79,10 @@ import {
   validateReferenceExtractor,
 } from "./validate-reference-extractor.js";
 import {
+  validateSchemaObjects,
+  validateSchemaSnapshotResult,
+} from "./validate-schema-objects.js";
+import {
   validateSearchHints,
   validateSearchHintsResult,
 } from "./validate-search-hints.js";
@@ -86,6 +94,8 @@ export {
   validateOnboardingHarvester,
   validateReferenceExtractionResult,
   validateReferenceExtractor,
+  validateSchemaObjects,
+  validateSchemaSnapshotResult,
   validateSearchHintsResult,
 };
 
@@ -152,6 +162,7 @@ export function isCapabilityId(value: string): value is CapabilityId {
     value === CHECK_POLICY_CAPABILITY_ID ||
     value === SEARCH_HINTS_CAPABILITY_ID ||
     value === REFERENCE_EXTRACTOR_CAPABILITY_ID ||
+    value === SCHEMA_OBJECTS_CAPABILITY_ID ||
     value === ONBOARDING_HARVESTER_CAPABILITY_ID
   );
 }
@@ -347,6 +358,7 @@ const CAPABILITY_VALIDATORS: CapabilityValidatorMap = {
   checkPolicy: validateCheckPolicy,
   searchHints: validateSearchHints,
   referenceExtractor: validateReferenceExtractor,
+  schemaObjects: validateSchemaObjects,
   onboardingHarvester: validateOnboardingHarvester,
 };
 
@@ -424,7 +436,9 @@ export function validateProjectKibiConfig(value: unknown): ProjectKibiConfig {
     value.declinedLanguagePacks,
   );
   const generatedPaths = validateGeneratedPaths(value.generatedPaths);
+  const schemas = validateSchemas(value.schemas);
   const declined = {
+    ...(schemas !== undefined ? { schemas } : {}),
     ...(declinedPlugins !== undefined ? { declinedPlugins } : {}),
     ...(declinedLanguagePacks !== undefined ? { declinedLanguagePacks } : {}),
     ...(generatedPaths !== undefined ? { generatedPaths } : {}),
@@ -491,6 +505,16 @@ export function validateProjectKibiConfig(value: unknown): ProjectKibiConfig {
       // A check policy only adds rules; it cannot replace or shadow Kibi's.
       if (
         capabilityId === CHECK_POLICY_CAPABILITY_ID &&
+        config.mode !== "augment"
+      ) {
+        throw new PluginValidationError(
+          "INVALID_MODE",
+          `${capabilityId} supports only mode 'augment'`,
+        );
+      }
+      // One provider answers for a schema; there is no builtin to replace.
+      if (
+        capabilityId === SCHEMA_OBJECTS_CAPABILITY_ID &&
         config.mode !== "augment"
       ) {
         throw new PluginValidationError(
@@ -629,6 +653,72 @@ function validateGeneratedPaths(value: unknown): string[] | undefined {
       );
     }
     return pattern;
+  });
+}
+
+const SCHEMA_KEYS = new Set(["dialect", "exclude", "extensions", "files"]);
+
+function configError(message: string): never {
+  throw new PluginValidationError("INVALID_PROJECT_CONFIG", message);
+}
+
+function validateGlobs(value: unknown, field: string): string[] {
+  if (!Array.isArray(value))
+    configError(`${field} must be an array of gitignore-style globs`);
+  return value.map((entry, index) => {
+    const pattern = requireString(
+      entry,
+      `${field}[${index}]`,
+      "INVALID_PROJECT_CONFIG",
+    );
+    // These globs choose files that are read and run, so none may leave the root.
+    if (
+      /^(?:!|\/|[A-Za-z]:)|(?:^|\/)\.\.(?:\/|$)/.test(pattern) ||
+      pattern.includes("\\")
+    )
+      configError(
+        `${field}[${index}] must be a glob relative to the repository root, without "!", such as "supabase/migrations/*.sql"`,
+      );
+    return pattern;
+  });
+}
+
+function validateSchemas(value: unknown): ProjectSchemaConfig[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) configError("kibi.schemas must be an array");
+  return value.map((entry, index) => {
+    const field = `kibi.schemas[${index}]`;
+    if (!isRecord(entry)) configError(`${field} must be an object`);
+    const unknown = Object.keys(entry).find((key) => !SCHEMA_KEYS.has(key));
+    if (unknown !== undefined)
+      configError(
+        `${field}.${unknown} is not a schema setting; use files, dialect, extensions or exclude`,
+      );
+    const files = validateGlobs(entry.files, `${field}.files`);
+    if (files.length === 0) configError(`${field}.files must name a glob`);
+    const { dialect } = entry;
+    if (dialect !== "postgresql")
+      configError(
+        `${field}.dialect must be "postgresql", the only one Kibi reads`,
+      );
+    if (entry.extensions !== undefined && !Array.isArray(entry.extensions))
+      configError(`${field}.extensions must be an array of extension names`);
+    const extensions = (entry.extensions as unknown[] | undefined)?.map(
+      (name, position) =>
+        requireString(
+          name,
+          `${field}.extensions[${position}]`,
+          "INVALID_PROJECT_CONFIG",
+        ),
+    );
+    return {
+      files,
+      dialect,
+      ...(extensions === undefined ? {} : { extensions }),
+      ...(entry.exclude === undefined
+        ? {}
+        : { exclude: validateGlobs(entry.exclude, `${field}.exclude`) }),
+    };
   });
 }
 
@@ -1454,6 +1544,45 @@ function compareV2EndPosition(
   return left.endLine - right.endLine || left.endColumn - right.endColumn;
 }
 
+/**
+ * The clause ranges of a symbol, when it has them: sorted, not overlapping,
+ * inside the symbol's lines and no more than the contract allows.
+ */
+function validateV2ClauseRanges(
+  value: unknown,
+  symbol: SourceAnalysisRangeV2,
+  field: string,
+): SourceAnalysisClauseRangeV2[] | undefined {
+  if (value === undefined) return undefined;
+  const fail = (message: string): never => {
+    throw new PluginValidationError("INVALID_CAPABILITY_RESULT", message);
+  };
+  if (!Array.isArray(value) || value.length === 0)
+    return fail(`${field} must be a non-empty array when provided`);
+  if (value.length > SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES)
+    return fail(
+      `${field} exceeds the ${SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES} range limit`,
+    );
+  let previousEnd = 0;
+  // `Array.from` visits the holes of a sparse array, which `map` would keep.
+  return Array.from(value, (range: unknown, index) => {
+    const at = `${field}[${index}]`;
+    if (!isRecord(range)) return fail(`${at} must be a line range object`);
+    const { startLine, endLine } = range;
+    if (!Number.isInteger(startLine) || !Number.isInteger(endLine))
+      return fail(`${at} must have integer startLine and endLine`);
+    const start = startLine as number;
+    const end = endLine as number;
+    if (end < start) return fail(`${at} must not end before it starts`);
+    if (start < symbol.startLine || end > symbol.endLine)
+      return fail(`${at} must be inside its symbol range`);
+    if (start <= previousEnd)
+      return fail(`${at} must start after the range before it ends`);
+    previousEnd = end;
+    return { startLine: start, endLine: end };
+  });
+}
+
 function validateOptionalV2String(
   record: Record<string, unknown>,
   key: "qualifiedName" | "containerName" | "nativeKind" | "signature",
@@ -1670,6 +1799,11 @@ export function validateSourceAnalysisResultV2(
           `symbols[${index}].callable must be a boolean when provided`,
         );
       }
+      const clauses = validateV2ClauseRanges(
+        sourceSymbol.clauses,
+        symbolRange,
+        `symbols[${index}].clauses`,
+      );
       let nameRange: SourceAnalysisRangeV2 | undefined;
       if (sourceSymbol.nameRange !== undefined) {
         nameRange = validateSourceAnalysisRangeV2(
@@ -1695,6 +1829,7 @@ export function validateSourceAnalysisResultV2(
         ...(signature !== undefined ? { signature } : {}),
         ...(nameRange !== undefined ? { nameRange } : {}),
         ...(sourceSymbol.callable === true ? { callable: true } : {}),
+        ...(clauses !== undefined ? { clauses } : {}),
       };
     },
   );
