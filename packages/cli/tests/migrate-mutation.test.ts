@@ -1299,10 +1299,21 @@ describe("schema upgrade dry run", () => {
     }
   });
 
-  test("the upgrade from schema 22 prints only the domain coverage note, from schema 21 adds the case witnesses note, and from schema 20 the assumptions note", async () => {
+  test("the upgrade from schema 23 prints only the grounded subjects note, from schema 22 adds the domain coverage note, from schema 21 the case witnesses note, and from schema 20 the assumptions note", async () => {
+    atVersion(23);
+    await dry();
+    expect(logs).toContain(groundedSubjectsNote(true));
+    expect(logs).not.toContain(domainCoverageNote(true));
+    expect(logs).not.toContain(caseWitnessesNote(true));
+    expect(logs).toContain(
+      `dry run: would set schemaVersion from 23 to ${LATEST} in .kb/manifest.json.`,
+    );
+
+    logs = [];
     atVersion(22);
     await dry();
     expect(logs).toContain(domainCoverageNote(true));
+    expect(logs).toContain(groundedSubjectsNote(true));
     expect(logs).not.toContain(caseWitnessesNote(true));
     expect(logs).toContain(
       `dry run: would set schemaVersion from 22 to ${LATEST} in .kb/manifest.json.`,
