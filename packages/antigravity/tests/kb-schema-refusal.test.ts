@@ -5,7 +5,7 @@ import path from "node:path";
 import { runHook } from "../src/hook-runner";
 
 const MESSAGE =
-  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 25, but this Kibi supports schema 24 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 const tempRoots: string[] = [];
 const env = { KIBI_HOOK_TELEMETRY: "0" } as NodeJS.ProcessEnv;
@@ -64,7 +64,7 @@ afterEach(() => {
 
 describe("antigravity hooks on a knowledge base written by a newer Kibi", () => {
   test("session start tells the agent to upgrade", async () => {
-    const root = workspace(24);
+    const root = workspace(25);
     const pluginData = tempRoot("kibi-agy-newer-data-");
     expect(await call(root, pluginData, "SessionStart")).toEqual(
       injected(MESSAGE),
@@ -72,7 +72,7 @@ describe("antigravity hooks on a knowledge base written by a newer Kibi", () => 
   });
 
   test("the first turn says it once when the session start did not", async () => {
-    const root = workspace(24);
+    const root = workspace(25);
     const pluginData = tempRoot("kibi-agy-newer-data-");
     const turn = () =>
       call(
@@ -89,7 +89,7 @@ describe("antigravity hooks on a knowledge base written by a newer Kibi", () => 
   });
 
   test("tool calls pass through with allow and nothing is built from the KB", async () => {
-    const root = workspace(24);
+    const root = workspace(25);
     const pluginData = tempRoot("kibi-agy-newer-data-");
     const before = tree(root);
     const tool = (name: string) => ({
@@ -110,7 +110,7 @@ describe("antigravity hooks on a knowledge base written by a newer Kibi", () => 
   });
 
   test("a current schema keeps its session context", async () => {
-    const root = workspace(23);
+    const root = workspace(24);
     const pluginData = tempRoot("kibi-agy-newer-data-");
     const result = await call(root, pluginData, "SessionStart");
     expect(JSON.stringify(result)).not.toContain("Upgrade Kibi");

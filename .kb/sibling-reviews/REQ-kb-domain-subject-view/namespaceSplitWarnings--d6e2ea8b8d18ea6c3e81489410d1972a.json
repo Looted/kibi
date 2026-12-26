@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-view",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "namespaceSplitWarnings",
+  "verdict": "not_applicable",
+  "note": "This code neither answers subject queries nor plans suggested claim subjects.",
+  "statementHash": "sha256:40bbe4e012f643348ef06bcf988419d11c95153aba327aa678ad7eea40c4935d",
+  "codeHash": "sha256:591ddc033dacacc7a2e234c2d0d56672e02b01036efeb4b4e5f2e6599b05c19e",
+  "recordedAt": "2026-12-26T09:29:39.948Z"
+}

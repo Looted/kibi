@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-property-key-restates-claim",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "240000",
+      "./packages/cli/tests/consumer/grounded-subjects.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/subject-warnings.test.ts",
+      "./packages/cli/tests/utils/schema-version.test.ts"
+    ]
+  ]
+}

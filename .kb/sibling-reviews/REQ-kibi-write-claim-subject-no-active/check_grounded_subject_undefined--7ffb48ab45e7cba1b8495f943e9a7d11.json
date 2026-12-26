@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-write-claim-subject-no-active",
+  "sourceFile": "packages/core/src/domain_subjects.pl",
+  "symbol": "check_grounded_subject_undefined",
+  "verdict": "not_applicable",
+  "note": "This is a kibi check report, not a write, so nothing can be refused.",
+  "statementHash": "sha256:790da53db813dac7e33cb88cd0391277924ecfbe5c7e20c0e59b8d2ee01ca9f2",
+  "codeHash": "sha256:522432b2c46bb0808746e42ca7876cf80d823ae1d7a95d94d491afc3311d6bd8",
+  "recordedAt": "2026-12-26T08:51:05.971Z"
+}

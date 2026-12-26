@@ -26,6 +26,14 @@ A claim that says every, each, all, any, only, at least, at most, exactly, no mo
 | a closed set of values ("only admins and owners") | a canonical string set, or a predicate argument with `argument_constants` |
 | a status or lifecycle ("a closed invoice cannot reopen") | a typed rule over the status, or a `state_machine` proof |
 
+Name a count after the member and the property that varies, not after the whole
+claim. The member of the collection goes in the `subject_key` and the property
+stays short: subject `proof.gold_question` with
+`asked_outside_built_cli_count eq 0`, not one seven-word key per claim. Before
+minting a `property_key`, `kb_query {"factKind":"subject","subjectKey":"<key>"}`
+and reuse the subject's key when it fits: only equal keys are compared.
+`property-key-restates-claim` lists grounded keys of seven words or more.
+
 Use `value_type: bool` (`= true`) only when the property itself is binary: a flag is on, a feature is enabled. `module.loader.instruments_all_loaded_files = true` restates the claim and gives Kibi nothing that can vary: no boundary, no zero/one/many case, and no contradiction with another requirement that bounds the same count.
 
 `kb_model` (`mode: "analyze"`) lists `shadow_analysis` cues. A `quantifier` or `numeric` cue with `represented: false` means the grounding does not carry the dimension yet. Do not ignore it: re-plan the grounding as a count, a rule variable or a set before writing. When no typed shape fits, keep the clause `ontology_gap` rather than downgrading it to a boolean verdict.

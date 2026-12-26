@@ -3839,12 +3839,12 @@ chk_all_keys([adr_proposed, adr_unlinked, claim_subject_missing, claim_subject_u
               domain_implication, domain_redundancy, entity_id_style, exception_claim_keys,
               kb_consistency, kb_consistency_unresolved, logic_coverage, must_priority_coverage,
               no_cycles, no_dangling_refs, numeric_string_value, ontology_quality,
-              predicate_verifiability, proof_contract_symbols, related_requirement_unmodeled,
+              predicate_verifiability, proof_contract_symbols, property_key_restates_claim, related_requirement_unmodeled,
               req_status_vocabulary, required_fields, retired_owner_only, retired_reason_missing,
               rule_key_arguments_missing, rule_safety,
               rule_verifiability, scenario_feasibility, scenario_feasibility_unknown,
               scenario_outcome_mismatch, semantic_completeness, strict_fact_shape,
-              strict_readiness, strict_req_fact_pairing, subject_key_identity, subject_key_shape,
+              strict_readiness, strict_req_fact_pairing, subject_key_identity, subject_key_shape, subject_namespace_split,
               superseded_requirement_open, symbol_coverage, symbol_owner_superseded,
               symbol_traceability]).
 

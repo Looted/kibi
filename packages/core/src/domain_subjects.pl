@@ -42,6 +42,7 @@
     unmodeled_claim_status/1,
     check_claim_subject_missing/1,
     check_claim_subject_undefined/1,
+    check_grounded_subject_undefined/1,
     subject_domain_json/2,
     subject_neighbours_json/4,
     positive_scenario/3,
@@ -478,6 +479,65 @@ relation_undefined_text(Field, SubjectKey, FactId, Target, Description) :-
 
 fact_source(FactId, Source) :-
     entity_source(FactId, fact, Source).
+
+%% check_grounded_subject_undefined(-Violations)
+% A grounded claim names its subject through its fact's subject_key, so the
+% facts a current requirement constrains or grounds on must be on a defined
+% (active) subject too.  An archived subject fact defines nothing, and the
+% finding says so.  Reported under claim-subject-undefined, once per
+% requirement and fact.
+check_grounded_subject_undefined(Violations) :-
+    domain_index(index(Defined, _, _, _)),
+    findall(ReqId-FactId-SubjectKey,
+            grounded_undefined_subject(Defined, ReqId, FactId, SubjectKey),
+            Rows0),
+    sort(Rows0, Rows),
+    maplist(grounded_undefined_violation, Rows, Violations).
+
+grounded_undefined_subject(Defined, ReqId, FactId, SubjectKey) :-
+    kb:current_req(ReqId),
+    member(Type, [constrains, requires_property, requires_predicate, requires_rule]),
+    kb_relationship(Type, ReqId, FactId),
+    grounding_fact_subject(FactId, SubjectKey),
+    \+ defined_in(Defined, SubjectKey).
+
+grounded_undefined_violation(ReqId-FactId-SubjectKey, violation(
+    'claim-subject-undefined',
+    ReqId,
+    Description,
+    Suggestion,
+    Source,
+    _{factId: FactId, subjectKey: SubjectKey}
+)) :-
+    (   retired_subject_fact(SubjectKey, RetiredId, Status)
+    ->  format(string(Retired), " (subject fact ~w is ~w)", [RetiredId, Status]),
+        format(string(Suggestion),
+            "Reactivate ~w, define ~w with another active subject fact, or move fact ~w to an existing subject",
+            [RetiredId, SubjectKey, FactId])
+    ;   Retired = "",
+        format(string(Suggestion),
+            "Define ~w as a subject fact (fact_kind subject, subject_key ~w) whose body says what it is and what it is not, or move fact ~w to an existing subject",
+            [SubjectKey, SubjectKey, FactId])
+    ),
+    format(string(Description),
+        "Requirement ~w grounds a claim on fact ~w, whose subject ~w no active subject fact defines~w",
+        [ReqId, FactId, SubjectKey, Retired]),
+    requirement_source(ReqId, Source).
+
+% An inactive subject fact with this key; the first by ID.
+retired_subject_fact(SubjectKey, FactId, Status) :-
+    findall(Id-S, inactive_subject_fact(SubjectKey, Id, S), Rows0),
+    sort(Rows0, [FactId-Status|_]).
+
+inactive_subject_fact(SubjectKey, FactId, Status) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(fact_kind=RawKind, Props),
+    kb:normalize_term_atom(RawKind, subject),
+    memberchk(subject_key=RawKey, Props),
+    kb:normalize_term_atom(RawKey, SubjectKey),
+    memberchk(status=RawStatus, Props),
+    kb:normalize_term_atom(RawStatus, Status),
+    inactive_fact_status(Status).
 
 %% ------------------------------------------------------------------
 %% Domain view

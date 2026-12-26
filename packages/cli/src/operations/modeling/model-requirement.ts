@@ -305,7 +305,7 @@ async function applyVocabularyAlignment(
         kind: "subject_key_shape_review",
         message: `New subject key ${subject.subjectKey} does not follow the component.aspect[.sub] convention checked by subject-key-shape.`,
         nextAction:
-          "Pass subjectKey as a dotted key with lowercase snake segments (for example kibi.cli.gc) so later requirements about the same component can reuse it.",
+          "Pass subjectKey as a dotted key with lowercase snake segments (for example cli.gc) so later requirements about the same component can reuse it.",
       });
     }
     const nearest = subject.candidates[0];

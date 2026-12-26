@@ -47,7 +47,7 @@ const RELATED_REQUIREMENT_UNMODELED_RULE = "related-requirement-unmodeled";
  * The requirement-scoped blocking rules `kibi check --staged` runs over the
  * staged knowledge, each with the KB schema from which `kibi check` blocks
  * it (see schema-version.ts): an unanchored or undefined claim subject and a
- * subject without a definition from 16, a must requirement without a
+ * subject without a definition from 16 (grounding facts' subjects from 24), a must requirement without a
  * success scenario from 17, an unmodeled claim paired with another
  * requirement from 18, one quantity stated under two keys from 19.
  */

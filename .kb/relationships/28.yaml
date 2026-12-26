@@ -591,3 +591,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d9f84c75371
+  - type: assumes
+    from: SCEN-NEG-kibi-property-key-restates-claim
+    to: FACT-NEG-kibi-long-property-key-not-blocking
+    created_at: 2026-12-26T08:22:46.138Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3de07cd7c84e
+  - type: verified_by
+    from: SCEN-NEG-kibi-property-key-restates-claim
+    to: TEST-kibi-property-key-restates-claim
+    created_at: 2026-12-26T08:22:46.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c4f2f408f9f

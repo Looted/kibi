@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-aware-quality-diagnostics",
+  "sourceFile": "packages/core/src/semantic_quality.pl",
+  "symbol": "check_property_key_restates_claim",
+  "verdict": "not_applicable",
+  "note": "This rule covers coverage-depth diagnostics and receipts, which this code never reads.",
+  "statementHash": "sha256:4bb30360585205e2d2a31e0480dbf249b0e9bdae92e0fb89ecd467c4bb57689b",
+  "codeHash": "sha256:018002b633ad16ee1a4753f41d80fab8f25ffd13a797a9867c9101a3158401bb",
+  "recordedAt": "2026-12-26T08:51:05.971Z"
+}

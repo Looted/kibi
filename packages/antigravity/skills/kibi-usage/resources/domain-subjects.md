@@ -11,6 +11,12 @@ subject that names itself under `part_of`, `kind_of` or `distinct_from`, or a
 chain of broader subjects that leads back to it, is blocked
 (`subject-hierarchy-invalid`).
 
+A subject key names the area and the thing (`cli.check`, `billing.invoice`),
+not the project: a project-name prefix on some keys and not others splits one
+area in two (`subject-namespace-split`). Follow the form the knowledge base
+already uses. Retiring a subject fact leaves the facts on its key undefined,
+so move them first (`claim-subject-undefined`, KB schema 24).
+
 Every unmodeled `normative`, `condition`, `exception` or `definition` claim
 of a current requirement names the subjects it is about in its inventory
 entry, `subjects: [<subject_key>, ...]` (`claim-subject-missing`), and each

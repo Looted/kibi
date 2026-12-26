@@ -580,3 +580,253 @@ describe("subjectLayerWarnings", () => {
     expect(await write("F-DELTA", "cyc.delta", {})).toEqual([]);
   });
 });
+
+/** A workspace at `schemaVersion` with the given facts authored. */
+function factWorkspace(
+  facts: readonly Readonly<Record<string, string>>[],
+): string {
+  const root = workspace(24);
+  for (const fact of facts) {
+    const front = Object.entries({ type: "fact", ...fact })
+      .map(([key, value]) => `${key}: ${value}`)
+      .join("\n");
+    writeIn(
+      root,
+      `.kb/facts/${fact.id}.md`,
+      `---\n${front}\n---\n${DEFINITION}\n`,
+    );
+  }
+  return root;
+}
+
+const subject = (id: string, key: string, status = "active") => ({
+  id,
+  title: `Subject ${key}`,
+  status,
+  fact_kind: "subject",
+  subject_key: key,
+});
+
+const value = (id: string, key: string, status = "active") => ({
+  id,
+  title: "A value",
+  status,
+  fact_kind: "property_value",
+  subject_key: key,
+});
+
+async function notes(
+  input: Parameters<typeof subjectLayerWarnings>[0],
+  entity: Record<string, unknown>,
+  root: string,
+): Promise<string[]> {
+  return subjectLayerWarnings(
+    input,
+    entity,
+    DEFINITION,
+    scriptedProlog([json([]), json({ subjects: [], notCurrent: [] })]).prolog,
+    root,
+  );
+}
+
+describe("claims on undefined subjects", () => {
+  const root = () =>
+    factWorkspace([
+      subject("F-CART", "shop.cart"),
+      subject("F-OLD", "shop.wishlist", "archived"),
+      value("V-CART", "shop.cart"),
+      value("V-WISH", "shop.wishlist"),
+      value("V-GHOST", "shop.ghost"),
+    ]);
+
+  test("a fact on a retired or missing subject is told the nearest ones", async () => {
+    const [retired] = await notes(
+      { id: "V-NEW", type: "fact" },
+      {
+        fact_kind: "property_value",
+        subject_key: "shop.wishlist",
+        title: "Shopping cart lines",
+      },
+      root(),
+    );
+    expect(retired).toBe(
+      "claim-subject-undefined: fact V-NEW is on subject shop.wishlist, which no active subject fact defines (subject fact F-OLD is archived). Reactivate F-OLD or move the fact to an existing subject; the nearest are shop.cart. kb_check reports a current requirement grounded on it (KB schema 24).",
+    );
+    const [missing] = await notes(
+      { id: "V-NEW", type: "fact" },
+      { fact_kind: "predicate", subject_key: "billing.invoice" },
+      root(),
+    );
+    expect(missing).toBe(
+      "claim-subject-undefined: fact V-NEW is on subject billing.invoice, which no active subject fact defines. Define it (fact_kind subject, a body that says what it is and is not) or move the fact to an existing subject. kb_check reports a current requirement grounded on it (KB schema 24).",
+    );
+  });
+
+  test("a fact on a defined subject, without one, or retired is not told", async () => {
+    for (const entity of [
+      { fact_kind: "property_value", subject_key: "shop.cart" },
+      { fact_kind: "observation" },
+      { fact_kind: "property_value", subject_key: "x.y", status: "retired" },
+    ]) {
+      expect(
+        await notes({ id: "V-NEW", type: "fact" }, entity, root()),
+      ).toEqual([]);
+    }
+  });
+
+  test("a requirement write names the undefined subjects of the facts it links", async () => {
+    const link = (type: string, to: string, from = "REQ-A") => ({
+      type,
+      from,
+      to,
+    });
+    const warnings = await notes(
+      {
+        id: "REQ-A",
+        type: "req",
+        relationships: [
+          link("requires_property", "V-CART"),
+          link("requires_property", "V-WISH"),
+          link("constrains", "F-OLD"),
+          link("relates_to", "V-GHOST"),
+          link("requires_property", "V-GHOST", "REQ-B"),
+          link("requires_property", "V-UNKNOWN"),
+        ],
+      },
+      {},
+      root(),
+    );
+    expect(warnings.map((warning) => warning.split(",")[0])).toEqual([
+      "claim-subject-undefined: fact F-OLD is on subject shop.wishlist",
+      "claim-subject-undefined: fact V-WISH is on subject shop.wishlist",
+    ]);
+    // An anchored subject already has its own note.
+    expect(
+      await notes(
+        {
+          id: "REQ-A",
+          type: "req",
+          relationships: [link("requires_property", "V-GHOST")],
+        },
+        {
+          semantic_inventory: [
+            claim("C1", { status: "modeled", subjects: ["shop.ghost"] }),
+          ],
+        },
+        root(),
+      ),
+    ).toEqual([]);
+  });
+
+  test("retiring a subject names the claims left on its key", async () => {
+    const written = {
+      fact_kind: "subject",
+      subject_key: "shop.cart",
+      title: "Cart",
+      status: "archived",
+    };
+    const leftover = Array.from({ length: 10 }, (_, index) =>
+      value(`V-${index}`, "shop.cart"),
+    );
+    const many = factWorkspace([
+      subject("F-CART", "shop.cart"),
+      value("V-GONE", "shop.cart", "retired"),
+      ...leftover,
+    ]);
+    const warnings = await notes({ id: "F-CART", type: "fact" }, written, many);
+    expect(warnings).toContain(
+      "claim-subject-undefined: retiring F-CART leaves V-0, V-1, V-2, V-3, V-4, V-5, V-6, V-7 and 2 more on subject shop.cart, which no active subject fact then defines. Move those facts to another subject, retire them with the requirements that no longer hold, or keep F-CART active.",
+    );
+    const one = factWorkspace([
+      subject("F-CART", "shop.cart"),
+      value("V-CART", "shop.cart"),
+    ]);
+    expect(await notes({ id: "F-CART", type: "fact" }, written, one)).toContain(
+      "claim-subject-undefined: retiring F-CART leaves V-CART on subject shop.cart, which no active subject fact then defines. Move those facts to another subject, retire them with the requirements that no longer hold, or keep F-CART active.",
+    );
+    for (const quiet of [
+      factWorkspace([subject("F-CART", "shop.cart")]),
+      factWorkspace([
+        subject("F-TWIN", "shop.cart"),
+        value("V-CART", "shop.cart"),
+      ]),
+    ]) {
+      expect(
+        (await notes({ id: "F-CART", type: "fact" }, written, quiet)).filter(
+          (warning) => warning.startsWith("claim-subject-undefined"),
+        ),
+      ).toEqual([]);
+    }
+  });
+});
+
+describe("property keys that restate a claim", () => {
+  test("seven words are one claim, six are a property", async () => {
+    const root = factWorkspace([subject("F-P", "proof.workflow")]);
+    const entity = (property_key: string) => ({
+      fact_kind: "property_value",
+      subject_key: "proof.workflow",
+      property_key,
+    });
+    expect(
+      await notes(
+        { id: "V-NEW", type: "fact" },
+        entity("questions_not_asked_through_built_cli"),
+        root,
+      ),
+    ).toEqual([]);
+    expect(
+      await notes(
+        { id: "V-NEW", type: "fact" },
+        entity("gold_questions_not_asked_through_built_cli"),
+        root,
+      ),
+    ).toEqual([
+      'property-key-restates-claim: property key gold_questions_not_asked_through_built_cli of V-NEW has 7 words and restates one claim, so no other requirement can share it. Put the member of the collection in the subject_key and keep the property short (for example subject proof.gold_question, property asked_outside_built_cli_count eq 0), reusing a property_key the subject already has when one fits (kb_query {"factKind":"subject","subjectKey":"proof.workflow"}).',
+    ]);
+  });
+});
+
+describe("an area written under two forms", () => {
+  const facts = [
+    subject("F-1", "acme.cli.gc"),
+    subject("F-2", "acme.core"),
+    subject("F-3", "acme.ui"),
+  ];
+  const split = async (
+    key: string,
+    extra: Record<string, string>[] = [],
+  ): Promise<string[]> =>
+    (
+      await subjectLayerWarnings(
+        { id: "F-NEW", type: "fact" },
+        { fact_kind: "subject", subject_key: key, title: key },
+        DEFINITION,
+        scriptedProlog([json([]), json({ subjects: [], notCurrent: [] })])
+          .prolog,
+        factWorkspace([...facts, ...extra]),
+      )
+    ).filter((warning) => warning.startsWith("subject-namespace-split"));
+
+  test("a bare or prefixed subject that splits an area is told", async () => {
+    expect(await split("cli.init")).toEqual([
+      "subject-namespace-split: subject area cli is written two ways: cli.init beside 1 subject(s) under acme.cli. Most subjects here are under acme, so requirements on the two forms never share a subject. Keep one form: put cli subjects under acme.cli, or move the others.",
+    ]);
+    expect(await split("acme.ci", [subject("F-CI", "ci.cache")])).toHaveLength(
+      1,
+    );
+  });
+
+  test("one form, the prefix itself and no majority are quiet", async () => {
+    expect(await split("billing.invoice")).toEqual([]);
+    expect(await split("acme.cli.init")).toEqual([]);
+    expect(await split("acme")).toEqual([]);
+    expect(
+      await split("cli.init", [
+        subject("F-4", "shop.cart"),
+        subject("F-5", "shop.list"),
+        subject("F-6", "shop.pay"),
+      ]),
+    ).toEqual([]);
+  });
+});

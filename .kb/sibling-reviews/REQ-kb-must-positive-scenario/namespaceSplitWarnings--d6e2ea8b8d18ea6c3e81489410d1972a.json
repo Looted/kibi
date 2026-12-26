@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-must-positive-scenario",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "namespaceSplitWarnings",
+  "verdict": "not_applicable",
+  "note": "This code does not judge scenarios or must requirements at all.",
+  "statementHash": "sha256:508152ccff66c02e3d92d9eddbf9f09bb17eb6dae51e0c98731d12a4f9d94217",
+  "codeHash": "sha256:591ddc033dacacc7a2e234c2d0d56672e02b01036efeb4b4e5f2e6599b05c19e",
+  "recordedAt": "2026-12-26T09:29:39.948Z"
+}

@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e664da0e6ec3
+  - type: validates
+    from: TEST-kibi-undefined-subject-write-warning
+    to: REQ-kibi-write-claim-subject-no-active
+    created_at: 2026-12-26T08:08:16.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2b18cf7c8f1
+  - type: validates
+    from: TEST-kibi-undefined-subject-write-warning
+    to: SCEN-kibi-undefined-subject-write-warning
+    created_at: 2026-12-26T08:17:19.138Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0417575f0907

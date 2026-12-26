@@ -633,3 +633,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-821125976904
+  - type: assumes
+    from: SCEN-NEG-kibi-subject-namespace-split
+    to: FACT-NEG-kibi-subject-namespace-split-not-blocking
+    created_at: 2026-12-26T08:22:36.137Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b1200fbfc45
+  - type: verified_by
+    from: SCEN-NEG-kibi-subject-namespace-split
+    to: TEST-kibi-subject-namespace-split
+    created_at: 2026-12-26T08:22:36.191Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35722138d6ab

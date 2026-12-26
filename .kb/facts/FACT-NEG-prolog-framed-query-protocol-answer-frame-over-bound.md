@@ -16,4 +16,5 @@ origin:
   recorded_at: '2026-12-20T10:48:32.270Z'
 id: FACT-NEG-prolog-framed-query-protocol-answer-frame-over-bound
 type: fact
+subject_key: kibi.engine.framed_query_protocol
 ---

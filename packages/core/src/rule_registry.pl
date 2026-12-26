@@ -57,6 +57,8 @@ known_rule('domain-redundancy').
 known_rule('domain-implication').
 known_rule('subject-key-identity').
 known_rule('subject-key-shape').
+known_rule('subject-namespace-split').
+known_rule('property-key-restates-claim').
 known_rule('ontology-quality').
 known_rule('exception-unapproved').
 known_rule('exception-approval-self-attested').
@@ -131,6 +133,8 @@ rule_enforcement_class('domain-redundancy', advisory).
 rule_enforcement_class('domain-implication', advisory).
 rule_enforcement_class('subject-key-identity', advisory).
 rule_enforcement_class('subject-key-shape', advisory).
+rule_enforcement_class('subject-namespace-split', advisory).
+rule_enforcement_class('property-key-restates-claim', advisory).
 rule_enforcement_class('ontology-quality', advisory).
 rule_enforcement_class('exception-unapproved', advisory).
 rule_enforcement_class('exception-approval-self-attested', advisory).
@@ -205,6 +209,8 @@ rule_implementation('domain-redundancy', prolog).
 rule_implementation('domain-implication', prolog).
 rule_implementation('subject-key-identity', prolog).
 rule_implementation('subject-key-shape', prolog).
+rule_implementation('subject-namespace-split', prolog).
+rule_implementation('property-key-restates-claim', prolog).
 rule_implementation('ontology-quality', prolog).
 rule_implementation('exception-unapproved', typescript).
 rule_implementation('exception-approval-self-attested', typescript).
@@ -279,6 +285,8 @@ rule_layer('domain-redundancy', knowledge).
 rule_layer('domain-implication', knowledge).
 rule_layer('subject-key-identity', knowledge).
 rule_layer('subject-key-shape', knowledge).
+rule_layer('subject-namespace-split', knowledge).
+rule_layer('property-key-restates-claim', knowledge).
 rule_layer('ontology-quality', knowledge).
 rule_layer('exception-unapproved', knowledge).
 rule_layer('exception-approval-self-attested', knowledge).
@@ -346,6 +354,8 @@ rule_predicate('domain-redundancy', check_domain_redundancy).
 rule_predicate('domain-implication', check_domain_implication).
 rule_predicate('subject-key-identity', check_subject_key_identity).
 rule_predicate('subject-key-shape', check_subject_key_shape).
+rule_predicate('subject-namespace-split', check_subject_namespace_split).
+rule_predicate('property-key-restates-claim', check_property_key_restates_claim).
 rule_predicate('ontology-quality', check_ontology_quality).
 rule_predicate('symbol-owner-superseded', check_symbol_owner_superseded).
 rule_predicate('adr-unlinked', check_adr_unlinked).
@@ -388,6 +398,8 @@ rule_predicate_arity('domain-redundancy', 1).
 rule_predicate_arity('domain-implication', 1).
 rule_predicate_arity('subject-key-identity', 1).
 rule_predicate_arity('subject-key-shape', 1).
+rule_predicate_arity('subject-namespace-split', 1).
+rule_predicate_arity('property-key-restates-claim', 1).
 rule_predicate_arity('ontology-quality', 1).
 rule_predicate_arity('symbol-owner-superseded', 1).
 rule_predicate_arity('adr-unlinked', 1).
@@ -430,13 +442,15 @@ rule_description('strict-readiness', 'Report strict contradiction-readiness leve
 rule_description('semantic-completeness', 'Every inventoried assertive proposition is modeled or explicitly classified').
 rule_description('related-requirement-unmodeled', 'A current requirement whose rule claims are still unmodeled (missing, ontology_gap or ambiguous) in a stored pair with another current requirement (a relates_to edge, or a subject they share, the claims naming that subject or a narrower one); nothing compares those claims, so the pair blocks until they are modeled, one requirement supersedes the other, or a pair_reviews verdict settles it: no_conflict naming what separates them, interacts naming what resolves it (a scenario either requirement is specified_by, a fact either links, a third current requirement, or a condition or exception claim key of either), naming each unmodeled claim by claim_key (a payload_hash is accepted and ignored), recorded while a relates_to edge links the pair, and, on a must or firm pair, approved by a person (origin.approved_by) when its origin is missing or an agent\'s or it sits on a requirement an agent wrote; a conflict verdict stays blocking until a person decides. One finding per requirement and problem lists the requirements it pairs with (KB schema 18; older schemas keep the earlier rule)').
 rule_description('claim-subject-missing', 'A current requirement\'s unmodeled claim (ambiguous, ontology_gap or missing) that states or scopes a rule (normative, condition, exception or definition) must name the subjects it is about in its semantic_inventory entry\'s subjects, so Kibi can pair it with the other requirements on those subjects (KB schema 16)').
-rule_description('claim-subject-undefined', 'Every subject key a current requirement\'s inventory claim names, and every part_of, kind_of or distinct_from key of an active subject fact, must be defined by an active subject fact (KB schema 16)').
+rule_description('claim-subject-undefined', 'Every subject key a current requirement\'s inventory claim names, and every part_of, kind_of or distinct_from key of an active subject fact, must be defined by an active subject fact (KB schema 16); so must the subject_key of every fact a current requirement constrains or grounds on (KB schema 24)').
 rule_description('proof-contract-symbols', 'Detect unresolved required_proofs.symbol_id values, type-shape required proofs, and proof_bindings.source_file disagreement with the named symbol sourceFile').
 rule_description('entity-id-style', 'Entity IDs name the governed behavior and match their filename stem; new purely numeric IDs are reported at creation boundaries').
 rule_description('domain-redundancy', 'Two current requirements must not ground the identical logical term or share a ground fact unless linked by supersedes or restates').
 rule_description('domain-implication', 'Informational: one requirement\'s numeric bound strictly implies another requirement\'s bound on the same subject and property').
 rule_description('subject-key-identity', 'Subject keys must name a shared component, not be derived from a requirement ID, and one subject or claim must not be minted as several active subject facts or identical property_value facts').
 rule_description('subject-key-shape', 'Subject keys follow dotted component.aspect[.sub] with lowercase snake segments, and property keys name a property rather than a numbered clause (clause_NN)').
+rule_description('subject-namespace-split', 'Advisory: one subject area is written both as <area>.* and as <prefix>.<area>.*, where <prefix> starts most subject keys, so requirements on the two forms never share a subject').
+rule_description('property-key-restates-claim', 'Informational: a property_key of seven or more words on a fact a current requirement grounds on restates one claim, so no other requirement can share it').
 rule_description('ontology-quality', 'Informational: predicate schemas whose argument values mostly occur in only one fact are carrying prose instead of a shared vocabulary').
 rule_description('exception-unapproved', 'Advisory: a current exception requirement exempts another requirement but has no approved_by, so it exempts nothing until a human approves it').
 rule_description('exception-approval-self-attested', 'Advisory: an agent-authored exception records approved_by but no human corroborated it (origin.approved_by or approval_ref is missing), so a human should confirm the approval').

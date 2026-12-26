@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-24-grounded-subjects",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "namespaceSplitWarnings",
+  "verdict": "not_applicable",
+  "note": "This code reports split subject areas and reads no grounded claim.",
+  "statementHash": "sha256:f4c262b5d6b9bd2ca5c43f17fcbe698bc4473c0a396c75f9ecbe8141e34ae191",
+  "codeHash": "sha256:591ddc033dacacc7a2e234c2d0d56672e02b01036efeb4b4e5f2e6599b05c19e",
+  "recordedAt": "2026-12-26T09:29:39.948Z"
+}

@@ -29,6 +29,8 @@
     check_domain_implication_witnesses/1,
     check_subject_key_identity/1,
     check_subject_key_shape/1,
+    check_subject_namespace_split/1,
+    check_property_key_restates_claim/1,
     check_ontology_quality/1,
     ontology_quality_settings/2,
     set_ontology_quality_overrides/2,
@@ -544,7 +546,7 @@ subject_key_identity_violation(Segments, SubjectKeys, violation(
     'subject-key-identity',
     FactId,
     Description,
-    "Use a shared dotted component.aspect subject key (for example kibi.cli.check.staged) that other requirements about the same component can reuse; update the subject fact and its property_value facts together",
+    "Use a shared dotted component.aspect subject key (for example cli.check.staged) that other requirements about the same component can reuse; update the subject fact and its property_value facts together",
     Source
 )) :-
     member(Kind, [subject, property_value]),
@@ -620,7 +622,7 @@ subject_key_shape_violation(violation(
     'subject-key-shape',
     FactId,
     Description,
-    "Rename the subject key to dotted component.aspect[.sub] with lowercase snake segments (for example kibi.cli.check.staged or opencode.kibi_plugin.guidance)",
+    "Rename the subject key to dotted component.aspect[.sub] with lowercase snake segments (for example cli.check.staged or billing.invoice.due_date)",
     Source
 )) :-
     fact_subject_key_of_kind(FactId, subject, SubjectKey),
@@ -674,6 +676,133 @@ valid_subject_word(Word) :-
     atom_codes(Word, Codes),
     Codes \== [],
     maplist(identifier_code, Codes).
+
+%% ------------------------------------------------------------------
+%% subject-namespace-split
+%% ------------------------------------------------------------------
+
+%% check_subject_namespace_split(-Violations)
+% One area written under two forms: subjects `<area>.*` beside subjects
+% `<p>.<area>.*`, where `<p>` is the first segment of most of the active
+% subjects (usually the project's own name).  Requirements on the two forms
+% never share a subject, so they are not compared.  One finding per area,
+% on the first subject fact of the form that lacks the common prefix.
+check_subject_namespace_split(Violations) :-
+    findall(Key-FactId, active_subject_key(Key, FactId), Rows0),
+    sort(Rows0, Rows),
+    findall(Violation, subject_namespace_split(Rows, Violation), Violations0),
+    sort(Violations0, Violations).
+
+active_subject_key(SubjectKey, FactId) :-
+    fact_subject_key_of_kind(FactId, subject, SubjectKey),
+    entity_text(FactId, fact, status, Status),
+    \+ memberchk(Status, ["superseded", "deprecated", "closed", "removed", "retired", "inactive", "archived"]).
+
+subject_namespace_split(Rows, violation(
+    'subject-namespace-split',
+    FactId,
+    Description,
+    Suggestion,
+    Source
+)) :-
+    pairs_keys(Rows, Keys0),
+    sort(Keys0, Keys),
+    common_prefix_segment(Keys, Prefix),
+    bare_area(Keys, Prefix, Area),
+    atomic_list_concat([Prefix, Area], '.', Prefixed),
+    include(under_key(Prefixed), Keys, PrefixedKeys),
+    PrefixedKeys \== [],
+    include(under_key(Area), Keys, BareKeys),
+    BareKeys = [FirstBare|_],
+    memberchk(FirstBare-FactId, Rows),
+    atomic_list_concat(BareKeys, ', ', BareText),
+    length(PrefixedKeys, PrefixedCount),
+    length(Keys, Total),
+    include(under_key(Prefix), Keys, UnderPrefix),
+    length(UnderPrefix, Under),
+    format(string(Description),
+        "Subject area ~w is written two ways: ~w beside ~w subject(s) under ~w. Most subjects here (~w of ~w) are under ~w.",
+        [Area, BareText, PrefixedCount, Prefixed, Under, Total, Prefix]),
+    format(string(Suggestion),
+        "Keep one form, so requirements about ~w share subjects: move ~w under ~w, updating the subject facts and the facts on them together",
+        [Area, BareText, Prefixed]),
+    entity_text(FactId, fact, source, Source).
+
+% The first segment that more than half of the subject keys start with.
+common_prefix_segment(Keys, Prefix) :-
+    maplist(first_segment, Keys, Segments0),
+    msort(Segments0, Segments),
+    clumped(Segments, Counts),
+    length(Keys, Total),
+    member(Prefix-Count, Counts),
+    Count * 2 > Total.
+
+first_segment(Key, Segment) :-
+    atomic_list_concat([Segment|_], '.', Key).
+
+% An area some subject uses without the common prefix.
+bare_area(Keys, Prefix, Area) :-
+    maplist(first_segment, Keys, Segments0),
+    sort(Segments0, Segments),
+    member(Area, Segments),
+    Area \== Prefix.
+
+under_key(Parent, Key) :-
+    (   Key == Parent
+    ->  true
+    ;   atom_concat(Parent, '.', Stem),
+        sub_atom(Key, 0, _, _, Stem)
+    ).
+
+%% ------------------------------------------------------------------
+%% property-key-restates-claim
+%% ------------------------------------------------------------------
+
+%% check_property_key_restates_claim(-Violations)
+% A property key of seven or more words on a fact a current requirement
+% grounds on spells out that one claim, so no other requirement reuses it and
+% the two claims are never compared.
+check_property_key_restates_claim(Violations) :-
+    findall(Violation, property_key_restates_claim(Violation), Violations0),
+    sort(Violations0, Violations).
+
+property_key_restates_claim(violation(
+    'property-key-restates-claim',
+    FactId,
+    Description,
+    Suggestion,
+    Source
+)) :-
+    grounded_fact(FactId),
+    kb_entity(FactId, fact, Props),
+    memberchk(property_key=RawKey, Props),
+    normalize_term_atom(RawKey, PropertyKey),
+    property_key_words(PropertyKey, Count),
+    Count >= 7,
+    fact_subject_key_of_kind(FactId, _, SubjectKey),
+    format(string(Description),
+        "Property key ~w has ~w words and restates one claim, so no other requirement can share it",
+        [PropertyKey, Count]),
+    format(string(Suggestion),
+        "Put the member of the collection in the subject_key and keep the property short (for example subject proof.gold_question, property asked_outside_built_cli_count eq 0), reusing a property_key the subject already has when one fits (kb_query {\"factKind\":\"subject\",\"subjectKey\":\"~w\"})",
+        [SubjectKey]),
+    entity_text(FactId, fact, source, Source).
+
+grounded_fact(FactId) :-
+    findall(Id,
+            (   kb:current_req(ReqId),
+                member(Type, [requires_property, requires_predicate]),
+                kb_relationship(Type, ReqId, Id)
+            ),
+            Ids0),
+    sort(Ids0, Ids),
+    member(FactId, Ids).
+
+property_key_words(PropertyKey, Count) :-
+    atom(PropertyKey),
+    atomic_list_concat(Parts, '_', PropertyKey),
+    exclude(==(''), Parts, Words),
+    length(Words, Count).
 
 %% ------------------------------------------------------------------
 %% ontology-quality (informational)

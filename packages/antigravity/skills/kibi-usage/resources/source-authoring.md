@@ -63,7 +63,7 @@ collide even when they touch unrelated behavior.
   predicate or property signatures, which `domain-redundancy` and
   `domain-contradictions` compare deterministically. Reuse existing subject keys
   (dotted `component.aspect[.sub]`, lowercase snake segments such as
-  `kibi.cli.check.staged`) instead of deriving a subject from the requirement
+  `cli.check.staged`) instead of deriving a subject from the requirement
   ID.
 
 `entity-id-style` reports new purely numeric IDs (`REQ-123`) and IDs whose

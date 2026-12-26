@@ -387,7 +387,7 @@ describe("vocabulary alignment", () => {
       message:
         "New subject key Orders does not follow the component.aspect[.sub] convention checked by subject-key-shape.",
       nextAction:
-        "Pass subjectKey as a dotted key with lowercase snake segments (for example kibi.cli.gc) so later requirements about the same component can reuse it.",
+        "Pass subjectKey as a dotted key with lowercase snake segments (for example cli.gc) so later requirements about the same component can reuse it.",
     };
     const nearest = (score: number) => ({
       kind: "new_subject_declared",

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-write-claim-subject-no-active",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "namespaceSplitWarnings",
+  "verdict": "not_applicable",
+  "note": "This is a kibi check report, not a write, so nothing can be refused.",
+  "statementHash": "sha256:790da53db813dac7e33cb88cd0391277924ecfbe5c7e20c0e59b8d2ee01ca9f2",
+  "codeHash": "sha256:591ddc033dacacc7a2e234c2d0d56672e02b01036efeb4b4e5f2e6599b05c19e",
+  "recordedAt": "2026-12-26T09:29:39.948Z"
+}

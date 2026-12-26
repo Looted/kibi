@@ -14,14 +14,14 @@ import {
 afterEach(cleanupTempDirs);
 
 const MESSAGE =
-  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 25, but this Kibi supports schema 24 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 function newerWorkspace() {
   const fixture = createKibiWorkspace();
   write(
     fixture.root,
     ".kb/manifest.json",
-    '{"manifestVersion":1,"schemaVersion":24,"semanticAdvisorBackfill":"not_applicable"}\n',
+    '{"manifestVersion":1,"schemaVersion":25,"semanticAdvisorBackfill":"not_applicable"}\n',
   );
   return fixture;
 }
@@ -139,7 +139,7 @@ describe("a knowledge base written by a newer Kibi", () => {
     write(
       fixture.root,
       ".kb/manifest.json",
-      '{"manifestVersion":1,"schemaVersion":23,"semanticAdvisorBackfill":"not_applicable"}\n',
+      '{"manifestVersion":1,"schemaVersion":24,"semanticAdvisorBackfill":"not_applicable"}\n',
     );
     expect(JSON.stringify(await start())).not.toContain("Upgrade Kibi");
   });

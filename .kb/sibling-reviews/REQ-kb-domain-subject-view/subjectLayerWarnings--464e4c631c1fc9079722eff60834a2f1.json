@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-view",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "subjectLayerWarnings",
+  "verdict": "not_applicable",
+  "note": "This code neither answers subject queries nor plans suggested claim subjects.",
+  "statementHash": "sha256:40bbe4e012f643348ef06bcf988419d11c95153aba327aa678ad7eea40c4935d",
+  "codeHash": "sha256:06f98be501618744d693073bab0c92f34f4a66555bd3b0a317b9da87a319382c",
+  "recordedAt": "2026-12-26T09:00:13.450Z"
+}

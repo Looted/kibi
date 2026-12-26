@@ -3,6 +3,7 @@ import {
   assumptionsNote,
   caseWitnessesNote,
   domainCoverageNote,
+  groundedSubjectsNote,
 } from "../../src/commands/migrate.js";
 import {
   LATEST_KB_SCHEMA_VERSION,
@@ -26,8 +27,8 @@ const INVALID = {
 };
 
 describe("schema version status", () => {
-  test("the latest schema is 23", () => {
-    expect(LATEST_KB_SCHEMA_VERSION).toBe(23);
+  test("the latest schema is 24", () => {
+    expect(LATEST_KB_SCHEMA_VERSION).toBe(24);
   });
 
   test("the schema 21 upgrade writes nothing and says what rests_on is for", () => {
@@ -57,6 +58,17 @@ describe("schema version status", () => {
     expect(domainCoverageNote(false)).toEndWith("Nothing is written.");
     expect(domainCoverageNote(true)).toBe(
       `dry run: ${domainCoverageNote(false)}`,
+    );
+  });
+
+  test("the schema 24 upgrade writes nothing and says what is now reported", () => {
+    expect(groundedSubjectsNote(false)).toStartWith(
+      "Schema 24: every fact a current requirement constrains or grounds on must be on a subject an active subject fact defines",
+    );
+    expect(groundedSubjectsNote(false)).toContain("claim-subject-undefined");
+    expect(groundedSubjectsNote(false)).toEndWith("Nothing is written.");
+    expect(groundedSubjectsNote(true)).toBe(
+      `dry run: ${groundedSubjectsNote(false)}`,
     );
   });
 

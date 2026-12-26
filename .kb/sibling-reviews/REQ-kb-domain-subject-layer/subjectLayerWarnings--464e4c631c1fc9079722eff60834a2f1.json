@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-layer",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "subjectLayerWarnings",
+  "verdict": "not_applicable",
+  "note": "Advice beside the subject layer; its blocking definition, duplicate and undefined findings are unchanged.",
+  "statementHash": "sha256:6ad82f631998797bbe6fe062190ba571ade0367496b87c2882a4ae4ffec6daeb",
+  "codeHash": "sha256:06f98be501618744d693073bab0c92f34f4a66555bd3b0a317b9da87a319382c",
+  "recordedAt": "2026-12-26T09:00:13.450Z"
+}

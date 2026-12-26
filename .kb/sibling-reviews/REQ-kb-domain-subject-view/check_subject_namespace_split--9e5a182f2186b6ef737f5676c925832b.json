@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-view",
+  "sourceFile": "packages/core/src/semantic_quality.pl",
+  "symbol": "check_subject_namespace_split",
+  "verdict": "not_applicable",
+  "note": "This code neither answers subject queries nor plans suggested claim subjects.",
+  "statementHash": "sha256:40bbe4e012f643348ef06bcf988419d11c95153aba327aa678ad7eea40c4935d",
+  "codeHash": "sha256:018002b633ad16ee1a4753f41d80fab8f25ffd13a797a9867c9101a3158401bb",
+  "recordedAt": "2026-12-26T08:51:05.971Z"
+}

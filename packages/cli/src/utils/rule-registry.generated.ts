@@ -289,7 +289,7 @@ export const GENERATED_RULES = [
   {
     name: "claim-subject-undefined",
     description:
-      "Every subject key a current requirement's inventory claim names, and every part_of, kind_of or distinct_from key of an active subject fact, must be defined by an active subject fact (KB schema 16)",
+      "Every subject key a current requirement's inventory claim names, and every part_of, kind_of or distinct_from key of an active subject fact, must be defined by an active subject fact (KB schema 16); so must the subject_key of every fact a current requirement constrains or grounds on (KB schema 24)",
     enforcementClass: "canonical",
     category: "integrity",
     layer: "knowledge",
@@ -342,6 +342,23 @@ export const GENERATED_RULES = [
     enforcementClass: "advisory",
     category: "integrity",
     layer: "knowledge",
+  },
+  {
+    name: "subject-namespace-split",
+    description:
+      "Advisory: one subject area is written both as <area>.* and as <prefix>.<area>.*, where <prefix> starts most subject keys, so requirements on the two forms never share a subject",
+    enforcementClass: "advisory",
+    category: "integrity",
+    layer: "knowledge",
+  },
+  {
+    name: "property-key-restates-claim",
+    description:
+      "Informational: a property_key of seven or more words on a fact a current requirement grounds on restates one claim, so no other requirement can share it",
+    enforcementClass: "advisory",
+    category: "integrity",
+    layer: "knowledge",
+    diagnosticSeverity: "info",
   },
   {
     name: "ontology-quality",

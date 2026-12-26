@@ -73404,3 +73404,120 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-subject-warnings-subject-layer-warnings
+    title: subjectLayerWarnings
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:28.407Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-undefined-subject-write-warning
+      - type: implements
+        target: REQ-kibi-write-claim-subject-no-active
+  - id: SYM-domain-subjects-check-grounded-subject-undefined
+    title: check_grounded_subject_undefined
+    status: active
+    sourceFile: packages/core/src/domain_subjects.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:31.809Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-grounded-subjects-schema-gate
+      - type: implements
+        target: REQ-kibi-schema-24-grounded-subjects
+  - id: SYM-core-check-subject-namespace-split
+    title: check_subject_namespace_split
+    status: active
+    sourceFile: packages/core/src/semantic_quality.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:37.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-subject-namespace-split
+      - type: implements
+        target: REQ-kibi-report-subject-area-written-both
+  - id: SYM-core-check-property-key-restates-claim
+    title: check_property_key_restates_claim
+    status: active
+    sourceFile: packages/core/src/semantic_quality.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:43.018Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-property-key-restates-claim
+      - type: implements
+        target: REQ-kibi-report-property-key-seven-more
+  - id: SYM-migrate-grounded-subjects-note
+    title: groundedSubjectsNote
+    status: active
+    sourceFile: packages/cli/src/commands/migrate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:52.959Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-grounded-subjects-schema-gate
+      - type: implements
+        target: REQ-kibi-schema-24-grounded-subjects
+  - id: SYM-test-kibi-grounded-subjects
+    title: Knowledge hygiene consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/grounded-subjects.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:08:07.310Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-grounded-subjects-schema-gate
+      - type: executable_for
+        target: TEST-kibi-property-key-restates-claim
+      - type: executable_for
+        target: TEST-kibi-subject-namespace-split
+      - type: executable_for
+        target: TEST-kibi-undefined-subject-write-warning
+  - id: SYM-subject-layer-inactive-fact-statuses
+    title: INACTIVE_FACT_STATUSES
+    status: active
+    sourceFile: packages/cli/src/public/operations/subject-layer.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:54:23.485Z
+  - id: SYM-subject-warnings-claim-fact-warnings
+    title: claimFactWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T09:08:42.195Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-property-key-restates-claim
+      - type: implements
+        target: REQ-kibi-report-property-key-seven-more
+  - id: SYM-subject-warnings-namespace-split-warnings
+    title: namespaceSplitWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T09:08:50.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-subject-namespace-split
+      - type: implements
+        target: REQ-kibi-report-subject-area-written-both

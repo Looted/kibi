@@ -938,13 +938,13 @@ test("kbSchemaGate refuses a KB from a newer Kibi and keeps the session's notice
     });
     writeFileSync(
       join(ws.root, ".kb", "manifest.json"),
-      JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 25 }),
     );
     const start = kbSchemaGate(ws.root, "session-start", payload, ws.env);
     assert.equal(start.refused, true);
     assert.match(
       String(start.notice),
-      /^This knowledge base uses Kibi schema 24, /,
+      /^This knowledge base uses Kibi schema 25, /,
     );
     // The start event said it: the first prompt of that session does not.
     assert.deepEqual(kbSchemaGate(ws.root, "prompt", payload, ws.env), {
@@ -974,7 +974,7 @@ test("kbRefused and kbSchemaNotice ask the hook's gate and fail open", async () 
     );
     writeFileSync(
       join(ws.root, ".kb", "manifest.json"),
-      JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 25 }),
     );
     assert.equal(kbRefused(ws.root, payload, kbSchemaGate), true);
     const start = kbSchemaNotice(
@@ -986,7 +986,7 @@ test("kbRefused and kbSchemaNotice ask the hook's gate and fail open", async () 
     assert.equal(start.refused, true);
     assert.match(
       String(start.notice),
-      /^This knowledge base uses Kibi schema 24, /,
+      /^This knowledge base uses Kibi schema 25, /,
     );
     assert.deepEqual(kbSchemaNotice("other", ws.root, payload, kbSchemaGate), {
       refused: true,

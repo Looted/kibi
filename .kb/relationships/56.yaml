@@ -685,3 +685,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ffbd077858a4
+  - type: validates
+    from: TEST-kibi-subject-namespace-split
+    to: REQ-kibi-report-subject-area-written-both
+    created_at: 2026-12-26T08:08:22.556Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a68579fb2d5
+  - type: validates
+    from: TEST-kibi-subject-namespace-split
+    to: SCEN-kibi-subject-namespace-split
+    created_at: 2026-12-26T08:17:20.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-76d5f6e18115

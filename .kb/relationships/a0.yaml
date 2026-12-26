@@ -615,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-589cd9f99434
+  - type: verified_by
+    from: SCEN-kibi-grounded-subjects-schema-gate
+    to: TEST-kibi-grounded-subjects-schema-gate
+    created_at: 2026-12-26T09:07:17.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-579b18cf99d7

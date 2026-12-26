@@ -594,3 +594,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e15799e9dbf7
+  - type: verified_by
+    from: REQ-kibi-report-property-key-seven-more
+    to: TEST-kibi-property-key-restates-claim
+    created_at: 2026-12-26T07:18:26.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea6ad422aaa4
+  - type: specified_by
+    from: REQ-kibi-report-property-key-seven-more
+    to: SCEN-kibi-property-key-restates-claim
+    created_at: 2026-12-26T08:08:24.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-897aeda6e3da
+  - type: constrains
+    from: REQ-kibi-report-property-key-seven-more
+    to: FACT-SUBJ-REQ-AUDIT-QUALITY-DIAGNOSTICS-V1
+    created_at: 2026-12-26T08:17:15.032Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da9e96ebac1c
+  - type: requires_property
+    from: REQ-kibi-report-property-key-seven-more
+    to: FACT-kibi-long-property-key-not-blocking
+    created_at: 2026-12-26T08:17:15.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be77a683676e
+  - type: specified_by
+    from: REQ-kibi-report-property-key-seven-more
+    to: SCEN-NEG-kibi-property-key-restates-claim
+    created_at: 2026-12-26T08:22:48.070Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-548329639229

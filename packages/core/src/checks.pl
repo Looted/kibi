@@ -59,6 +59,8 @@
     check_domain_implication/1,
     check_subject_key_identity/1,
     check_subject_key_shape/1,
+    check_subject_namespace_split/1,
+    check_property_key_restates_claim/1,
     check_ontology_quality/1,
     check_kb_consistency/1,
     check_kb_consistency_unresolved/1,
@@ -83,13 +85,19 @@
     check_domain_implication/1,
     check_subject_key_identity/1,
     check_subject_key_shape/1,
+    check_subject_namespace_split/1,
+    check_property_key_restates_claim/1,
     check_ontology_quality/1
 ]).
 :- use_module('logic_ir.pl', [logic_rule_safety/2, logic_rule_from_props/2, logic_rule_render/2, logic_rule_conflict/3, logic_rule_conflict_witness/4, logic_rules_stratified/1, logic_rule_missing_keys/4, functional_predicate_declarations/1, logic_rule_property_form/2]).
 % GENERATED registry facts; single source is schema/rule-registry.json.
 :- use_module('rule_registry.pl', [known_rule/1]).
 :- use_module('kb_consistency.pl', [check_kb_consistency/1, check_kb_consistency_unresolved/1]).
-:- use_module('domain_subjects.pl', [check_claim_subject_missing/1, check_claim_subject_undefined/1]).
+:- use_module('domain_subjects.pl', [
+    check_claim_subject_missing/1,
+    check_claim_subject_undefined/1,
+    check_grounded_subject_undefined/1
+]).
 :- reexport('domain_subjects.pl', [check_related_requirement_unmodeled/1]).
 
 :- thread_local kb_schema_version_override/1.
@@ -155,6 +163,8 @@ aggregated_check(domain_redundancy, 'domain-redundancy', check_domain_redundancy
 aggregated_check(domain_implication, 'domain-implication', check_domain_implication).
 aggregated_check(subject_key_identity, 'subject-key-identity', check_subject_key_identity).
 aggregated_check(subject_key_shape, 'subject-key-shape', check_subject_key_shape).
+aggregated_check(subject_namespace_split, 'subject-namespace-split', check_subject_namespace_split).
+aggregated_check(property_key_restates_claim, 'property-key-restates-claim', check_property_key_restates_claim).
 aggregated_check(ontology_quality, 'ontology-quality', check_ontology_quality).
 aggregated_check(kb_consistency, 'kb-consistency', check_kb_consistency).
 aggregated_check(kb_consistency_unresolved, 'kb-consistency-unresolved', check_kb_consistency_unresolved).
@@ -198,11 +208,18 @@ check_claim_subject_missing_for_schema(Violations) :-
     ;   Violations = []
     ).
 
+% Schema 24 also reads the subjects of the facts a requirement grounds on.
 check_claim_subject_undefined_for_schema(Violations) :-
     (   kb_schema_at_least(16)
-    ->  check_claim_subject_undefined(Violations)
-    ;   Violations = []
-    ).
+    ->  check_claim_subject_undefined(Named)
+    ;   Named = []
+    ),
+    (   kb_schema_at_least(24)
+    ->  check_grounded_subject_undefined(Grounded)
+    ;   Grounded = []
+    ),
+    append(Named, Grounded, Violations0),
+    sort(Violations0, Violations).
 
 % Schema 18 blocks every stored pair with an unmodeled rule claim; a store
 % that did not take that upgrade keeps the earlier rule.

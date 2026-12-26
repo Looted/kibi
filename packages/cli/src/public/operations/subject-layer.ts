@@ -83,7 +83,7 @@ export const MIN_DEFINITION_CONTENT_WORDS = 3;
 export const SUBJECT_DUPLICATE_JACCARD = 0.7;
 
 /** Fact statuses that take a subject out of the vocabulary. */
-const INACTIVE_FACT_STATUSES = new Set([
+export const INACTIVE_FACT_STATUSES = new Set([
   "superseded",
   "deprecated",
   "closed",

@@ -17,4 +17,5 @@ origin:
   recorded_at: '2026-12-20T13:04:41.882Z'
 id: FACT-NEG-engine-read-connection-pool-reads-answered
 type: fact
+subject_key: kibi.engine.read_concurrency
 ---

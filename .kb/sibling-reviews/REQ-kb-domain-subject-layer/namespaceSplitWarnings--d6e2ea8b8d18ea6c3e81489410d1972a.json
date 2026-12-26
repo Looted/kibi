@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-layer",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "namespaceSplitWarnings",
+  "verdict": "not_applicable",
+  "note": "Advice beside the subject layer; its blocking definition, duplicate and undefined findings are unchanged.",
+  "statementHash": "sha256:6ad82f631998797bbe6fe062190ba571ade0367496b87c2882a4ae4ffec6daeb",
+  "codeHash": "sha256:591ddc033dacacc7a2e234c2d0d56672e02b01036efeb4b4e5f2e6599b05c19e",
+  "recordedAt": "2026-12-26T09:29:39.948Z"
+}

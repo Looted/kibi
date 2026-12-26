@@ -4,6 +4,7 @@
 :- use_module(library(semweb/rdf_db), []).
 :- use_module('../src/kb.pl').
 :- use_module('../src/domain_subjects.pl').
+:- use_module('../src/checks.pl', []).
 :- use_module(kb_fixture).
 
 % The domain subject layer: which subjects are defined, how they nest, which
@@ -163,6 +164,65 @@ test(claim_subject_missing_evidence, Evidence == ['C1'-normative-ontology_gap]) 
         check_claim_subject_missing([violation(_, _, _, _, _, E)]),
         get_dict(claimKey, E, K), get_dict(role, E, R), get_dict(status, E, S),
         Evidence = [K-R-S]
+    )).
+
+test(grounded_subject_undefined, Rows == [
+        'REQ-A'-'F-GONE-SUBJECT'-"Requirement REQ-A grounds a claim on fact F-GONE-SUBJECT, whose subject gone no active subject fact defines (subject fact F-GONE-SUBJECT is archived)",
+        'REQ-A'-'V-MISSING'-"Requirement REQ-A grounds a claim on fact V-MISSING, whose subject missing no active subject fact defines",
+        'REQ-A'-'V-RETIRED'-"Requirement REQ-A grounds a claim on fact V-RETIRED, whose subject gone no active subject fact defines (subject fact F-GONE-SUBJECT is archived)"
+    ]) :-
+    ds_kb((
+        ds_subject('F-CART', "cart"),
+        ds_raw(fact, 'F-GONE-SUBJECT', [title="Gone", status=archived, fact_kind=subject, subject_key="gone"]),
+        ds_value('V-OK', "cart"),
+        ds_value('V-RETIRED', "gone"),
+        ds_value('V-MISSING', "missing"),
+        ds_value('V-UNLINKED', "elsewhere"),
+        ds_req('REQ-A', open, []),
+        ds_req('REQ-OLD', deprecated, []),
+        fixture_rel(constrains, 'REQ-A', 'F-GONE-SUBJECT'),
+        fixture_rel(requires_property, 'REQ-A', 'V-OK'),
+        fixture_rel(requires_property, 'REQ-A', 'V-RETIRED'),
+        fixture_rel(requires_property, 'REQ-A', 'V-MISSING'),
+        fixture_rel(requires_property, 'REQ-OLD', 'V-MISSING'),
+        check_grounded_subject_undefined(Violations),
+        findall(Req-Fact-Text,
+                (   member(violation('claim-subject-undefined', Req, Text, _, _, Evidence), Violations),
+                    get_dict(factId, Evidence, Fact)
+                ),
+                Rows)
+    )).
+
+% The suggestion names the retired subject fact when there is one.
+test(grounded_subject_undefined_suggestions, Suggestions == [
+        "Define missing as a subject fact (fact_kind subject, subject_key missing) whose body says what it is and what it is not, or move fact V-MISSING to an existing subject",
+        "Reactivate F-OLD, define gone with another active subject fact, or move fact V-RETIRED to an existing subject"
+    ]) :-
+    ds_kb((
+        ds_raw(fact, 'F-OLD', [title="Gone", status=retired, fact_kind=subject, subject_key="gone"]),
+        ds_value('V-RETIRED', "gone"),
+        ds_value('V-MISSING', "missing"),
+        ds_req('REQ-A', open, []),
+        fixture_rel(requires_property, 'REQ-A', 'V-RETIRED'),
+        fixture_rel(requires_property, 'REQ-A', 'V-MISSING'),
+        check_grounded_subject_undefined(Violations),
+        findall(S, member(violation(_, _, _, S, _, _), Violations), Suggestions0),
+        sort(Suggestions0, Suggestions)
+    )).
+
+% Grounding subjects are judged from schema 24; claim anchors since 16.
+test(grounded_subject_undefined_is_schema_gated, Counts == [1, 1, 2, 0]) :-
+    ds_kb((
+        ds_claim('C1', normative, ontology_gap, ["nowhere"], Claim),
+        ds_value('V-MISSING', "missing"),
+        ds_req('REQ-A', open, [Claim]),
+        fixture_rel(requires_property, 'REQ-A', 'V-MISSING'),
+        findall(N,
+                (   member(Version, [16, 23, 24, 15]),
+                    checks:with_kb_schema_version(Version, checks:check_claim_subject_undefined_for_schema(Found)),
+                    length(Found, N)
+                ),
+                Counts)
     )).
 
 test(claim_subject_undefined, Rules == ['claim-subject-undefined'-'F-CART', 'claim-subject-undefined'-'REQ-A']) :-

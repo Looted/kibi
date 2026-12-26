@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-report-subject-area-written-both",
+  "sourceFile": "packages/cli/src/commands/migrate.ts",
+  "symbol": "groundedSubjectsNote",
+  "verdict": "not_applicable",
+  "note": "This code reports undefined subjects and upgrade advice, not split subject areas.",
+  "statementHash": "sha256:79ed5c965c897395f156d6c2abfccaa472490cc6ca26b572920d3d2dd4db5d11",
+  "codeHash": "sha256:66ece61df2a844e19b7403a962aca056fd0fbe01dafb2ed4877630a4534f8f5f",
+  "recordedAt": "2026-12-26T08:51:05.971Z"
+}
