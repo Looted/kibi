@@ -26,15 +26,15 @@ id: TEST-proof-claude-workspace-env-keys
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8cffe6d568aed65395d29b1b
+    receipt_id: PR-5f8536ce5ab9390674b25037
     test_id: TEST-proof-claude-workspace-env-keys
     scope: unit
     outcome: passed
-    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
+    code_snapshot: e7370c40eb89cf1f547b683efda0d1dc08841a73720738f1e32b046b49e65cd0
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T02:06:58.086Z'
-    finished_at: '2026-12-26T02:07:18.806Z'
-    artifact_digest: c051537e8c3d680d264bf0f87315174751073ef2d141604c5909353fa7c669ae
+    started_at: '2026-12-26T14:25:02.692Z'
+    finished_at: '2026-12-26T14:25:02.794Z'
+    artifact_digest: 9d301c3175d7aff91987d02b0055b3d09bfe1b935d1099a7df92da0030b62416
     contract_hash: 2d65e0d4d63704878f96505e715279c9dbc43b91d8d437a02cc113c18937a8bc
     binding_hash: 906af62e584f6b66dd10d57cd2954169d3a14b395dba6f99571fc50d6fc65cbe
     fingerprint: fc3ace0df79607480f12ce3198964c3d970e7e6f4cd5a7acdbd23bb9c7abab89

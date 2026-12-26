@@ -28,15 +28,15 @@ proof_contract:
     - CLAIM-356FB1F64A34B134
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-fc158b5a2a8684d8b584e353
+    receipt_id: PR-e89f62844861a9a4e60e80ec
     test_id: TEST-proof-claude-skills
     scope: unit
     outcome: passed
-    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
+    code_snapshot: e7370c40eb89cf1f547b683efda0d1dc08841a73720738f1e32b046b49e65cd0
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T02:06:58.086Z'
-    finished_at: '2026-12-26T02:07:18.806Z'
-    artifact_digest: c051537e8c3d680d264bf0f87315174751073ef2d141604c5909353fa7c669ae
+    started_at: '2026-12-26T14:24:53.605Z'
+    finished_at: '2026-12-26T14:24:53.744Z'
+    artifact_digest: 364f4056c2ccdf0947e54343b660e69082927c19037469a7ab057c903208defa
     contract_hash: 40c835539a953fdbd23c4de684c81dd4d28a6f6f5590710c44ec8b6d06636671
     binding_hash: 24e512596cf8cdbbc0d1a097473f642f9eeec4ce6b23825c355b85cc4eac61e2
     fingerprint: 143a3addd3eee08d39aa3e5341a5a1c093e7c3b4da07e8b737d6788e3d9c4d43
