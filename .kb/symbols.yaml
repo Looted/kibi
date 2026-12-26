@@ -73530,6 +73530,8 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+      - type: implements
+        target: REQ-c-family-declarations
   - id: SYM-analysis-worker-cfamily-candidate
     title: cFamilyCandidate
     status: active
@@ -73545,6 +73547,8 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+      - type: implements
+        target: REQ-c-family-declarations
   - id: SYM-analysis-worker-cfamily-reconcile
     title: reconcileDeclarations
     status: active
@@ -73560,6 +73564,8 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+      - type: implements
+        target: REQ-c-family-declarations
   - id: SYM-declarations-cfamily-c-family-declaration
     title: CFamilyDeclaration
     status: active
@@ -73602,6 +73608,8 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+      - type: implements
+        target: REQ-c-family-declarations
   - id: SYM-declarations-cfamily-in-extern-template
     title: inExternTemplate
     sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
@@ -73617,3 +73625,5 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
+      - type: implements
+        target: REQ-c-family-declarations

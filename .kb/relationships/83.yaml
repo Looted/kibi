@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-280c7280db58
+  - type: implements
+    from: SYM-cfamily-locatortext
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T18:30:14.555Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36f8d5e607c7

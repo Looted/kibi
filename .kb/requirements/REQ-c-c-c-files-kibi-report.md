@@ -1,6 +1,6 @@
 ---
 title: In C, C++ and C# files, Kibi must report unions, type aliases, typedef names, concepts, conversion…
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent

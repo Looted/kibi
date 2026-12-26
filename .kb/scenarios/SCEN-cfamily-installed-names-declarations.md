@@ -9,4 +9,4 @@ origin:
 id: SCEN-cfamily-installed-names-declarations
 type: scenario
 ---
-Given a project whose changed C, C++ and C# files declare unions, type aliases, out-of-line definitions, specializations, enums and operators without symbol records, when the installed staged check runs, then it names each of those declarations once. Added so that the installed package, not only the unit tests, shows the behaviour. Source: the packed end-to-end test. Reason not stated beyond that.
+Given a project whose changed C, C++ and C# files declare unions, type aliases, out-of-line definitions, specializations, enums and operators without symbol records, when the installed staged check runs, then it names each of those declarations once. Kibi also reports C# delegates, events and indexers, and a declaration it already reported keeps its locator; the unit tests of TEST-cfamily-declaration-symbols cover those two points.

@@ -440,3 +440,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f615941e434
+  - type: implements
+    from: SYM-analysis-worker-cfamily-reconcile
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T18:30:09.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f870e771025
