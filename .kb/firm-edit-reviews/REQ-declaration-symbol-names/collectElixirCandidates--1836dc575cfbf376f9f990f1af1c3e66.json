@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-treesitter/src/declarations-elixir.ts",
   "symbol": "collectElixirCandidates",
   "verdict": "keeps",
-  "note": "Review fixes on this unmerged branch: its previous commit missed some of these cases, which now have failing-first tests. Clauses of one module, name and arity stay one symbol; code evaluated or compiled into a module is now reported as partial with the line.",
-  "statementHash": "sha256:7e8f06306ceed24f79f5b7214d9fa6ed4bd8a129b0abc73ba95cef1bdb48e225",
-  "codeHash": "sha256:3e6bd8dec1f9ee1a9b2bead6acec45e0b8c07714e1d45dd00b55ea7b4448d818",
-  "startLine": 259,
-  "endLine": 488,
-  "codeLines": 226,
-  "recordedAt": "2026-12-25T13:55:23.417Z"
+  "note": "Clauses of one module, name and arity are still one function, now also carrying each clause's lines; run-time names are reported as before.",
+  "statementHash": "sha256:afb410e109d40cb235845bc3e597a8117db959ea7861277280d5c0cc662d2967",
+  "codeHash": "sha256:9ae3c7fd8ae4af4a24435bd13306e3f64c70e503c3bc59e38df1edcff6dd4533",
+  "startLine": 260,
+  "endLine": 493,
+  "codeLines": 230,
+  "recordedAt": "2026-12-25T22:41:07.578Z"
 }

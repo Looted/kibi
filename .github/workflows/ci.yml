@@ -112,8 +112,9 @@ jobs:
         env:
           UV_VERSION: "0.9.26"
         run: |
-          curl --fail --silent --show-error --location \
-            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$RUNNER_TEMP/uv-install.sh" "https://astral.sh/uv/${UV_VERSION}/install.sh"
+          sh "$RUNNER_TEMP/uv-install.sh"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/uv" sync --project tools/skillopt --frozen
 
@@ -238,8 +239,9 @@ jobs:
         env:
           UV_VERSION: "0.9.26"
         run: |
-          curl --fail --silent --show-error --location \
-            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$RUNNER_TEMP/uv-install.sh" "https://astral.sh/uv/${UV_VERSION}/install.sh"
+          sh "$RUNNER_TEMP/uv-install.sh"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/uv" sync --project tools/skillopt --frozen
 
@@ -889,6 +891,7 @@ jobs:
         run: |
           if [ ! -x "$HOME/.elan/bin/lake" ]; then
             curl --fail --silent --show-error --location --output elan-init.sh \
+              --retry 5 --retry-all-errors --retry-delay 3 \
               https://raw.githubusercontent.com/leanprover/elan/v4.1.2/elan-init.sh
             echo "4bacca9502cb89736fe63d2685abc2947cfbf34dc87673504f1bb4c43eda9264  elan-init.sh" | sha256sum --check
             sh elan-init.sh -y --default-toolchain none
@@ -1164,8 +1167,9 @@ jobs:
         env:
           UV_VERSION: "0.9.26"
         run: |
-          curl --fail --silent --show-error --location \
-            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$RUNNER_TEMP/uv-install.sh" "https://astral.sh/uv/${UV_VERSION}/install.sh"
+          sh "$RUNNER_TEMP/uv-install.sh"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/uv" sync --project tools/skillopt --frozen
 

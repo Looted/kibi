@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { firmEditCode } from "@getkibi/agent-core/firm-edit-review";
 import type {
   ExtractedEntity,
@@ -485,10 +486,9 @@ describe("stagedFirmEditGateOptions counts a removed decorator or documentation 
     expect(extracted?.hunkRanges).toEqual([{ start: 1, end: 1 }]);
     expect(
       firmSymbolEdited(
-        extracted as ExtractedSymbol,
         gate.symbolsByFile.get("src/c.ts") ?? [],
         gate.deletedAfterByFile?.get("src/c.ts"),
-      ),
+      )(extracted as ExtractedSymbol),
     ).toBe(true);
   });
 
@@ -637,7 +637,7 @@ describe("a value and a type of one name are one symbol", () => {
     expect(hashTypeChanged).not.toBe(hashBefore);
     // A deletion inside `unrelated` or on blank lines between `const X` and
     // `type X` does not mark X as edited.
-    expect(firmSymbolEdited(x, symbols, [2, 3, 4, 6])).toBe(false);
+    expect(firmSymbolEdited(symbols, [2, 3, 4, 6])(x)).toBe(false);
 
     // An enclosing container around both halves is not an intervening symbol.
     const enclosed = mergeValueTypePairs([
@@ -1063,10 +1063,10 @@ describe("a value and a type of one name are one symbol", () => {
 
     // Pure deletions inside a nested method do not mark the enclosing class as
     // edited, while a deletion on the class's own line does.
-    expect(firmSymbolEdited(afterClass, [afterClass, afterMethod], [3])).toBe(
+    expect(firmSymbolEdited([afterClass, afterMethod], [3])(afterClass)).toBe(
       false,
     );
-    expect(firmSymbolEdited(afterClass, [afterClass, afterMethod], [1])).toBe(
+    expect(firmSymbolEdited([afterClass, afterMethod], [1])(afterClass)).toBe(
       true,
     );
 
@@ -1142,5 +1142,95 @@ describe("a value and a type of one name are one symbol", () => {
     expect(await cutOff("@@ -7 +6,0 @@", [{ start: 4, end: 4 }])).toEqual([
       { start: 4, end: 4 },
     ]);
+  });
+});
+
+describe("lines removed from a declaration made of several clauses", () => {
+  // p/1 has a clause on each side of q/1; the last one is removed.
+  const before = "p(a).\nq(a).\np(b).\n";
+  const after = "p(a).\nq(a).\n";
+  const predicate = (name: string, lines: number[]): ExtractedSymbol =>
+    symbol(name, lines[0] as number, lines.at(-1) as number, {
+      hunkRanges: [],
+      ...(lines.length > 1
+        ? { clauses: lines.map((line) => ({ startLine: line, endLine: line })) }
+        : {}),
+    });
+
+  test("are judged by the lines its clauses held before the change", async () => {
+    const gate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/p.pl",
+          status: "M",
+          hunkRanges: [],
+          content: after,
+          diffText: "@@ -3 +2,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [predicate("p/1", [1]), predicate("q/1", [2])],
+      extractBase: async () => [
+        predicate("p/1", [1, 3]),
+        predicate("q/1", [2]),
+      ],
+      changedPaths: new Set(["src/p.pl"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => after,
+      readBase: () => before,
+      readContent: () => after,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const symbols = gate.symbolsByFile.get("src/p.pl") ?? [];
+    expect(
+      symbols.map((item) => [
+        item.name,
+        firmSymbolEdited(
+          symbols,
+          gate.deletedAfterByFile?.get("src/p.pl"),
+        )(item),
+      ]),
+    ).toEqual([
+      ["p/1", true],
+      ["q/1", false],
+    ]);
+  });
+
+  test("one removal inside a declaration is enough, wherever the others were", () => {
+    const outer = symbol("outer", 1, 5, { hunkRanges: [] });
+    const inner = symbol("inner", 2, 4, { hunkRanges: [] });
+    const edited = firmSymbolEdited([outer, inner], [3, 9]);
+    expect(edited(inner)).toBe(true);
+    expect(edited(outer)).toBe(false);
+    expect(firmSymbolEdited([outer, inner], [5])(inner)).toBe(false);
+  });
+});
+
+describe("the code of a declaration with others' clauses inside its span", () => {
+  const spanning = (others?: number[]) =>
+    symbol("count/1", 1, 3, {
+      location: { file: "src/p.pl", startLine: 1, endLine: 3 },
+      ...(others === undefined ? {} : { otherLines: () => new Set(others) }),
+    });
+  const hash = (content: string, others?: number[]) =>
+    symbolCode(content, spanning(others))?.hash;
+  const content = "count(1).\nother(a).\ncount(9).";
+
+  test("leaves their lines out, so editing them keeps the hash", () => {
+    const edited = content.replace("other(a).", "other(b).");
+    expect(hash(edited, [2])).toBe(hash(content, [2]) as string);
+    expect(hash(content.replace("(9)", "(8)"), [2])).not.toBe(
+      hash(content, [2]),
+    );
+    expect(symbolCode(content, spanning([2]))?.lines).toBe(2);
+  });
+
+  test("is the whole span when nobody else's lines are in it", () => {
+    // The hash every receipt recorded before clause lines were known.
+    expect(hash(content, [])).toBe(hash(content) as string);
+    expect(hash(content)).toBe(
+      `sha256:${createHash("sha256").update(content).digest("hex")}`,
+    );
   });
 });

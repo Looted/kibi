@@ -60,6 +60,15 @@ export type SourceAnalysisStatusV2 =
   | "unsupported"
   | "failed";
 
+/** The lines of one clause, 1-based, both ends included. */
+export interface SourceAnalysisClauseRangeV2 {
+  readonly startLine: number;
+  readonly endLine: number;
+}
+
+/** The most clause ranges one v2 symbol may carry. */
+export const SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES = 10_000;
+
 export interface SourceSymbolAnalysisV2 extends SourceSymbolAnalysis {
   readonly qualifiedName?: string;
   readonly containerName?: string;
@@ -72,6 +81,14 @@ export interface SourceSymbolAnalysisV2 extends SourceSymbolAnalysis {
    * (a handler factory). Absent means not known to be callable.
    */
   readonly callable?: boolean;
+  /**
+   * For a declaration made of several clauses, which other declarations may
+   * stand between (a Prolog predicate, an Elixir function): the lines of
+   * each, in file order, not overlapping, inside the symbol's span. A changed
+   * line is judged by the declarations whose clauses hold it. Omit it for a
+   * declaration written in one piece.
+   */
+  readonly clauses?: readonly SourceAnalysisClauseRangeV2[];
 }
 
 export interface SourceAnalysisDiagnosticV2 {

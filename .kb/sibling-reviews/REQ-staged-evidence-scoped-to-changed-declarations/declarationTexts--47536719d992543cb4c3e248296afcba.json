@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-evidence-scoped-to-changed-declarations",
+  "sourceFile": "packages/cli/src/traceability/staged-declaration-change.ts",
+  "symbol": "declarationTexts",
+  "verdict": "holds",
+  "testId": "TEST-staged-gate-inherited-symbol-gaps",
+  "note": "The packed gap test commits one changed declaration of a partly recorded file and is not asked for impact evidence.",
+  "statementHash": "sha256:d7763ea13eb7535b2758256ee2551580e9fcf1031557b118555b899f977d32e2",
+  "codeHash": "sha256:9e3b50f432754f8241edf26b865b3d17dce2f2f3c8befd115d551dfe26c3520e",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

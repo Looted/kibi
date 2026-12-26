@@ -164,6 +164,13 @@ side is informational. On the staged side, `failed` and non-local diagnostics
 surface far from the edited lines. A local limitation, such as a Rust macro or a
 Python decorator, matters only when its uncovered range overlaps a changed line.
 
+A symbol written in several clauses, such as a Prolog predicate or an Elixir
+function, may carry `clauses`: the `startLine` and `endLine` of each. They are
+sorted, do not overlap and lie inside the symbol's span, and a symbol carries at
+most 10,000. A provider omits the field for a symbol written in one piece, and
+above the limit. With it, a changed line is judged by the declarations whose
+clauses hold it; without it, by the symbol's span.
+
 Positions are one-based lines and zero-based UTF-16 columns, with exclusive ends.
 The host validates bounds against original content, including CRLF and non-BMP
 characters. Qualified names and signatures are declaration locators; authored KB

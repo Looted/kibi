@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-judges-changed-declarations",
+  "sourceFile": "packages/cli/src/traceability/line-ownership.ts",
+  "symbol": "lineOwnership",
+  "verdict": "holds",
+  "testId": "TEST-staged-gate-inherited-symbol-gaps",
+  "note": "The packed gap test shows only the changed declaration is judged while untouched neighbours are left alone.",
+  "statementHash": "sha256:ff1a625cfb88fdc96ac2b5e716fb3011e0f096c3e3860346eff7d69ffbe33d0e",
+  "codeHash": "sha256:622bd590667ad1103e9f7945f45ce298ae1bce04ae799f634265e2600d1b9674",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}
