@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionApproved",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Approval comes only from recorded decision approvals of the person, never from the assumption itself.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:5c4f7ba6d533ba9ad4bc45070db5baa4f2864f8dd6e25412f671432e24322e9c",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

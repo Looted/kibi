@@ -762,3 +762,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-14ab2a143386
+  - type: verified_by
+    from: SCEN-NEG-staged-firm-edit-assumed
+    to: TEST-kibi-staged-firm-edit-gate
+    created_at: 2026-12-26T05:55:32.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75a3cc2f0726
+  - type: verified_by
+    from: SCEN-NEG-staged-firm-edit-assumed
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T05:55:32.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db0416651721
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-assumed
+    to: FACT-NEG-staged-firm-edit-assumed-changes
+    created_at: 2026-12-26T05:58:34.731Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dfa763e56a12
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-assumed
+    to: FACT-NEG-staged-firm-edit-assumed-states
+    created_at: 2026-12-26T05:58:34.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5aa22d84d43
+  - type: implements
+    from: SYM-assumption-supersede-kind
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:46:43.180Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fedee6989c45
+  - type: covered_by
+    from: SYM-assumption-supersede-kind
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:46:43.210Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1296b0992056

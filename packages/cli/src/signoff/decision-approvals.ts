@@ -1,10 +1,30 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import {
+  DECISION_APPROVALS_DIR,
+  DECISION_APPROVAL_VERSION,
+  type DecisionApproval,
+  type DecisionKey,
+  DECISION_REQUIREMENT_ID as REQUIREMENT_ID,
+  approvalMatches,
+  readApprovals,
+} from "@getkibi/agent-core/decision-approvals";
 import { InputError } from "../cli-errors.js";
 import { assertNoCredentialValue } from "../credential-values.js";
-import { KB_PATHS } from "../utils/kb-paths.js";
 import type { SignoffDecision } from "./model.js";
+
+export {
+  DECISION_APPROVALS_DIR,
+  DECISION_APPROVAL_VERSION,
+  type DecisionApproval,
+  type DecisionKey,
+  type DecisionKind,
+  approvalMatches,
+  parseDecisionApproval,
+  readApprovals,
+  readWorkspaceApprovals,
+} from "@getkibi/agent-core/decision-approvals";
 
 /**
  * Decision approvals: the person's recorded answer to a decision only they
@@ -12,37 +32,14 @@ import type { SignoffDecision } from "./model.js";
  * agent records the person's stated answer with their own words quoted (the
  * trust model of `origin.ref` and `origin.approved_by`), one tracked JSON file
  * per decision under `.kb/decision-approvals/`. `kibi check --staged` blocks
- * the commit of such a change until a staged or committed approval matches it.
+ * the commit of such a change until a staged or committed approval matches it,
+ * unless an open assumption records it for the person to decide before the
+ * pull request.
  */
-
-export const DECISION_APPROVALS_DIR = KB_PATHS.decisionApprovals;
-
-export const DECISION_APPROVAL_VERSION = 1;
-
-export type DecisionKind = "level" | "evidence";
-
-/** What an approval matches: the kind, the requirement and both ends of the move. */
-export type DecisionKey = Readonly<{
-  kind: DecisionKind;
-  requirementId?: string;
-  from: string;
-  to: string;
-}>;
-
-export type DecisionApproval = DecisionKey &
-  Readonly<{
-    version: typeof DECISION_APPROVAL_VERSION;
-    approvedBy: string;
-    /** The person's own words that approved the change, quoted. */
-    ref: string;
-    recordedAt: string;
-  }>;
 
 /** Placeholders the agent replaces with the person's name and words. */
 export const APPROVED_BY_PLACEHOLDER = "<the person's name>";
 export const REF_PLACEHOLDER = "<the person's own words, quoted>";
-
-const REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
 
 /** The key of a signoff decision. */
 export function decisionKeyOf(decision: SignoffDecision): DecisionKey {
@@ -54,19 +51,6 @@ export function decisionKeyOf(decision: SignoffDecision): DecisionKey {
         from: decision.from,
         to: decision.to,
       };
-}
-
-/** Whether an approval answers the decision with this key. */
-export function approvalMatches(
-  approval: DecisionKey,
-  key: DecisionKey,
-): boolean {
-  return (
-    approval.kind === key.kind &&
-    approval.requirementId === key.requirementId &&
-    approval.from === key.from &&
-    approval.to === key.to
-  );
 }
 
 /** The approval that answers a decision, if one is recorded. */
@@ -91,93 +75,6 @@ export function decisionApprovalPath(key: DecisionKey): string {
 
 export function serializeDecisionApproval(approval: DecisionApproval): string {
   return `${JSON.stringify(approval, null, 2)}\n`;
-}
-
-/** The approval a file holds; undefined when it is not a well-formed one. */
-export function parseDecisionApproval(
-  text: string | undefined,
-): DecisionApproval | undefined {
-  let value: unknown;
-  try {
-    value = JSON.parse(text as string);
-  } catch {
-    return undefined;
-  }
-  if (value === null || typeof value !== "object" || Array.isArray(value))
-    return undefined;
-  const fields = value as Record<string, unknown>;
-  const text_ = (name: string): string | undefined =>
-    typeof fields[name] === "string" && (fields[name] as string).trim() !== ""
-      ? (fields[name] as string)
-      : undefined;
-  const { kind } = fields;
-  const requirementId = text_("requirementId");
-  const from = text_("from");
-  const to = text_("to");
-  const approvedBy = text_("approvedBy");
-  const ref = text_("ref");
-  const recordedAt = text_("recordedAt");
-  if (
-    fields.version !== DECISION_APPROVAL_VERSION ||
-    (kind !== "level" && kind !== "evidence") ||
-    (kind === "evidence" &&
-      (requirementId === undefined || !REQUIREMENT_ID.test(requirementId))) ||
-    from === undefined ||
-    to === undefined ||
-    approvedBy === undefined ||
-    ref === undefined ||
-    recordedAt === undefined
-  )
-    return undefined;
-  return {
-    version: DECISION_APPROVAL_VERSION,
-    kind,
-    ...(kind === "evidence" ? { requirementId: requirementId as string } : {}),
-    from,
-    to,
-    approvedBy,
-    ref,
-    recordedAt,
-  };
-}
-
-/** The approvals in the workspace's `.kb/decision-approvals/`, in file order. */
-export function readWorkspaceApprovals(
-  workspaceRoot: string,
-): DecisionApproval[] {
-  let names: string[];
-  try {
-    names = readdirSync(path.join(workspaceRoot, DECISION_APPROVALS_DIR));
-  } catch {
-    return [];
-  }
-  return readApprovals(names, (name) => {
-    try {
-      return readFileSync(
-        path.join(workspaceRoot, DECISION_APPROVALS_DIR, name),
-        "utf8",
-      );
-    } catch {
-      return undefined;
-    }
-  });
-}
-
-/**
- * The approvals under `.kb/decision-approvals/` that `names` lists, each read
- * with `read`; a file that is not a well-formed approval is skipped.
- */
-export function readApprovals(
-  names: readonly string[],
-  read: (name: string) => string | undefined,
-): DecisionApproval[] {
-  const approvals: DecisionApproval[] = [];
-  for (const name of [...names].sort()) {
-    if (!name.endsWith(".json")) continue;
-    const approval = parseDecisionApproval(read(name));
-    if (approval !== undefined) approvals.push(approval);
-  }
-  return approvals;
 }
 
 /**

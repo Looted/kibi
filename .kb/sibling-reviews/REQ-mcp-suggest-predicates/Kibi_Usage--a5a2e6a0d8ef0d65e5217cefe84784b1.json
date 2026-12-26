@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-suggest-predicates",
+  "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
+  "symbol": "Kibi Usage",
+  "verdict": "not_applicable",
+  "note": "Kibi Usage is the kibi-usage skill text whose guidance wording changed; it does not decide how the server suggests predicates.",
+  "statementHash": "sha256:c4054dd2aa7bcf4ed460feb0ccc41bf34ce0c805fe4d0fcfa323b2bc04b3db03",
+  "codeHash": "sha256:3265cfb41b1168f7a134bd8b4ad6bfb901b0206878beaa43fc1a67f20e727e74",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

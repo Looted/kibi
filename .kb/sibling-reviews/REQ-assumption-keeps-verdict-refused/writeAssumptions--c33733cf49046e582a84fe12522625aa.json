@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "writeAssumptions",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It writes only agent assumption records; it records no approval and edits no requirement.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:af1e666b2c677527014f1a87ee61089cbb888faa0edac5c3a2c36118495e8e57",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

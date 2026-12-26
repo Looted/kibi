@@ -2,12 +2,10 @@ import { execFileSync } from "node:child_process";
 import {
   ASSUMPTION_ANSWER_STEPS,
   type Assumption,
-  assumptionUnanswered,
+  assumptionWaiting,
   describeAssumption,
   openAssumptions,
 } from "@getkibi/agent-core/assumptions";
-import { readRequirementStatement } from "@getkibi/agent-core/firm-edit-review";
-import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
 import { treeAssumptions } from "../public/impact/firm-edit-gate.js";
 
 /**
@@ -57,11 +55,7 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
       stdio: ["ignore", "pipe", "ignore"],
     });
   return treeAssumptions(readGit, commit).filter((record) =>
-    assumptionUnanswered(
-      record,
-      readRequirementStatement(root, record.requirementId),
-      supersedingRequirement(root, record.requirementId),
-    ),
+    assumptionWaiting(root, record),
   );
 }
 

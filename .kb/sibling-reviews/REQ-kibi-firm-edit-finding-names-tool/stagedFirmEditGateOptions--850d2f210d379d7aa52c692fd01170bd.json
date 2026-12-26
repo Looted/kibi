@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "not_applicable",
+  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide the tool and input the unreviewed finding names.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:36f98532b6239232bb6edf3ff46bfe541c467ab9cc15249f9829a2a03568ac4e",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

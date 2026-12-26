@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-unscoped-budget",
+  "sourceFile": "packages/claude/src/snippets.ts",
+  "symbol": "stopReminder",
+  "verdict": "not_applicable",
+  "note": "stopReminder builds the stop-time reminder text about unchecked edits; it does not decide the size budget of an unscoped check.",
+  "statementHash": "sha256:843d1b027dfd95a3dbe3d16555637d0ca2cd6bdb31278678372f219d581cd6db",
+  "codeHash": "sha256:43dab09840bb8c3f9eea0ff4557b0d5b7321563d1bb7a4779ea37011e293bfec",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

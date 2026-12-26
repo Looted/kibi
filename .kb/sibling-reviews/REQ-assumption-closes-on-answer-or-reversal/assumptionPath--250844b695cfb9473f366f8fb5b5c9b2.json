@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionPath",
   "verdict": "not_applicable",
-  "note": "assumptionPath names the file of one assumption record; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "note": "assumptionPath builds the file path of an assumption record; it does not decide when an assumption closes.",
   "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
-  "codeHash": "sha256:6d66cc81e38f5b567ead07fbbc84cd9c2a81c54de4ee31f3f5853566087842b5",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "codeHash": "sha256:d7f1b8359ec1d881420eef7b7159783b00f44d926b6becc82c9969524e5285ea",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
 }

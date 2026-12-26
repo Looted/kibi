@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionSubject",
+  "verdict": "not_applicable",
+  "note": "assumptionSubject names what a record is about for messages; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:0d4d93ad62daa847fccc35eebaa8f206d76a93b722c58dd04b937cb0a5e8a368",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

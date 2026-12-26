@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "not_applicable",
+  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide refusing a holds verdict without the person reply.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:36f98532b6239232bb6edf3ff46bfe541c467ab9cc15249f9829a2a03568ac4e",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

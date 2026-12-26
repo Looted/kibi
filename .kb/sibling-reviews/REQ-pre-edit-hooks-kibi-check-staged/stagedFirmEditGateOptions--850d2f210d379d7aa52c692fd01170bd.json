@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-pre-edit-hooks-kibi-check-staged",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Unchanged: a retired successor still does not count as superseding a firm requirement.",
+  "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
+  "codeHash": "sha256:36f98532b6239232bb6edf3ff46bfe541c467ab9cc15249f9829a2a03568ac4e",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

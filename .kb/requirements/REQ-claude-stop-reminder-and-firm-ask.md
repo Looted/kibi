@@ -1,6 +1,6 @@
 ---
 title: kibi-claude reminds once at stop about unchecked edits and may ask before a firm-code edit
-status: open
+status: closed
 semantic_text: At session stop, kibi-claude hooks must remind the agent at most once about each edited source file that lacks a later impact check. Before an edit changes code that implements a current firm requirement, a kibi-claude hook may ask the person to confirm the tool call.
 semantic_clauses:
   - At session stop, kibi-claude hooks must remind the agent at most once about each edited source file that lacks a later impact check.

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "unattestedKeepsMessage",
   "verdict": "keeps",
-  "note": "keeps is still refused without the statement version and the refusal shows the full statement and version.",
+  "note": "A keeps without the current statement version is still refused with the full statement, and notes still show it.",
   "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
-  "codeHash": "sha256:fba094a9cedd1cda239085489aa474ccc5e4d587d484d8f5419b7854362c067c",
-  "startLine": 1205,
-  "endLine": 1243,
+  "codeHash": "sha256:a6688e714111975d26ce636173ae429428364273c0ca0c9c1481d8282cb55459",
+  "startLine": 1290,
+  "endLine": 1328,
   "codeLines": 38,
-  "recordedAt": "2026-12-25T21:10:32.572Z"
+  "recordedAt": "2026-12-26T06:58:54.856Z"
 }

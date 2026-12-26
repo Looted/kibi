@@ -846,3 +846,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a556a50a69df
+  - type: constrains
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: FACT-SUBJECT-kibi-unapproved-implemented-requirement
+    created_at: 2026-12-26T05:50:23.525Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8ed6c85605e
+  - type: relates_to
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: REQ-kibi-unapproved-implemented-requirement
+    created_at: 2026-12-26T05:50:23.573Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-237614cb402a
+  - type: requires_property
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: FACT-unapproved-commit-warns-commit
+    created_at: 2026-12-26T05:56:35.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3109f5dead43
+  - type: requires_property
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: FACT-unapproved-commit-warns-listed
+    created_at: 2026-12-26T05:56:35.704Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4c3479992fe
+  - type: specified_by
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: SCEN-unapproved-commit-warns
+    created_at: 2026-12-26T05:56:35.731Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99ac0f2076d2
+  - type: specified_by
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: SCEN-NEG-unapproved-commit-warns
+    created_at: 2026-12-26T05:56:35.747Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-faa0be853e16
+  - type: verified_by
+    from: REQ-kibi-unapproved-implemented-commit-warns
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T05:56:35.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c247c78c5733
+  - type: implements
+    from: SYM-level-guard-current-evidence-floor
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:47:01.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-feab69120395
+  - type: covered_by
+    from: SYM-level-guard-current-evidence-floor
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:47:01.390Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5d7da3fbe0a

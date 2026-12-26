@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "not_applicable",
+  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide recording receipts or when a receipt stops matching.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:36f98532b6239232bb6edf3ff46bfe541c467ab9cc15249f9829a2a03568ac4e",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

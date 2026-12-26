@@ -173,8 +173,23 @@ export function decisionLabel(decision: SignoffDecision): string {
 /** Whether the person has approved a decision, in their own words, or it waits. */
 export function decisionStatus(decision: SignoffDecision): string {
   return decision.approval === undefined
-    ? "Waiting for your answer: kibi check --staged blocks the commit until you approve it."
+    ? "Waiting for your answer: until you approve it, kibi check --staged blocks the commit, or, where it is recorded as an assumption, no pull request opens."
     : `Approved by ${decision.approval.approvedBy}: "${decision.approval.ref}"`;
+}
+
+/** An implemented requirement no person approved within the grace period. */
+export type SignoffUnapproved = Readonly<{
+  requirement: string;
+  title: string;
+  symbols: readonly string[];
+}>;
+
+/** One line for an unapproved requirement. */
+export function unapprovedLabel(row: SignoffUnapproved): string {
+  const shown = row.symbols.slice(0, 4).join(", ");
+  const more =
+    row.symbols.length > 4 ? ` (+${row.symbols.length - 4} more)` : "";
+  return `${row.requirement} (${row.title}), implemented by ${shown}${more}`;
 }
 
 /** A choice the agent made that waits for the person. */
@@ -203,6 +218,11 @@ export type SignoffSummary = Readonly<{
   level: SignoffLevel;
   /** The open assumptions, listed before anything else; absent with none. */
   assumptions?: readonly SignoffAssumption[];
+  /**
+   * The must requirements an agent wrote that code implements and no person
+   * approved within the grace period; absent with none.
+   */
+  unapproved?: readonly SignoffUnapproved[];
   /** Changes only the person decides, in the order the view lists them. */
   decisions: readonly SignoffDecision[];
   requirements: readonly SignoffRequirement[];

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-note-review-input",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "not_applicable",
+  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide the note a pre-edit hook gives the agent.",
+  "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
+  "codeHash": "sha256:36f98532b6239232bb6edf3ff46bfe541c467ab9cc15249f9829a2a03568ac4e",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

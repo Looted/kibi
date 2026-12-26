@@ -219,6 +219,12 @@
         "mandatory": false
       },
       {
+        "flags": "--assume <path>",
+        "description": "Record your own choice where only the person decides (level, evidence or supersede) as open assumptions from JSON (- for stdin)",
+        "default": null,
+        "mandatory": false
+      },
+      {
         "flags": "--approve <path>",
         "description": "Record the person's answer to a decision only they make (a moved Kibi level, a lowered required_evidence) from a JSON file (use - for stdin): {\"approvals\":[{\"kind\":\"evidence\",\"requirementId\":\"REQ-...\",\"from\":\"tested\",\"to\":\"asserted\",\"approvedBy\":\"...\",\"ref\":\"their words, quoted\"}]}",
         "default": null,

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-predicate-suggestion-thresholds",
+  "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
+  "symbol": "Kibi Usage",
+  "verdict": "not_applicable",
+  "note": "Kibi Usage is the kibi-usage skill text whose guidance wording changed; it does not decide the thresholds of predicate suggestion.",
+  "statementHash": "sha256:4a30dda7bb827bbcc9bf2716224ddef3a06ad33515644494d5a68b103eae6b35",
+  "codeHash": "sha256:3265cfb41b1168f7a134bd8b4ad6bfb901b0206878beaa43fc1a67f20e727e74",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

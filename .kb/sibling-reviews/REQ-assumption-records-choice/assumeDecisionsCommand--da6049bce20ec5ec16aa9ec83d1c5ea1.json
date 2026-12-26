@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/commands/signoff.ts",
+  "symbol": "assumeDecisionsCommand",
+  "verdict": "not_applicable",
+  "note": "assumeDecisionsCommand runs kibi signoff --assume and prints the files it wrote; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:4d953e142f0f8b7fffb2e123c8ee3b7402de7e27757b163b9da23dc413533f97",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

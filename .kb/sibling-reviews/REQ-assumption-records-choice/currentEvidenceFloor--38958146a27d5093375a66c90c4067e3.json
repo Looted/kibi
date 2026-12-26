@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/level-guard.ts",
+  "symbol": "currentEvidenceFloor",
+  "verdict": "not_applicable",
+  "note": "currentEvidenceFloor reads the evidence floor a requirement document holds now; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:7aa87d222f0228fa1ad9b0c7e9ccb930153557d33aceb2924b157a818b84c17e",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

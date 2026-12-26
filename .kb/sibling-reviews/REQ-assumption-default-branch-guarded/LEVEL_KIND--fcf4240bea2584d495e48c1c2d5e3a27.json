@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "LEVEL_KIND",
+  "verdict": "not_applicable",
+  "note": "LEVEL_KIND names the record kind for a Kibi level move; it does not decide refusing a merge or push on the default branch.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:9a6b6db9d7b9011286dd61f88474d9a556729fef7d3e5c023cb46e41a14eb029",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

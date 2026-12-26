@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/cli/src/traceability/git-staged.ts",
+  "symbol": "parseDeletionPoints",
+  "verdict": "not_applicable",
+  "note": "parseDeletionPoints lists where a diff only removed lines; it does not decide how kb_review_firm_edit locates a requirement document.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:1f92bb372f0ba98e59ed0d0c1d13d1e4cb0ed9215be75b809490b3a08330f27a",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

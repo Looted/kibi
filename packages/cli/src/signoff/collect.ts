@@ -2,7 +2,13 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  type Assumption,
+  EVIDENCE_KIND,
+  LEVEL_KIND,
+  RULE_CHANGE_KIND,
+  SUPERSEDE_KIND,
   assumptionRollbackText,
+  assumptionSubject,
   openAssumptions,
 } from "@getkibi/agent-core/assumptions";
 import {
@@ -18,6 +24,7 @@ import {
   linkedCodeOf,
   supersedingRequirement,
 } from "@getkibi/agent-core/knowledge-index";
+import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
   EVIDENCE_LEVELS,
   evidenceFloor,
@@ -29,8 +36,11 @@ import {
   type ExtractedEntity,
   extractFromMarkdownString,
 } from "../extractors/markdown.js";
+import { planUnapprovedAgentMusts } from "../operations/migration/evidence-floor.js";
 import { SCHEMA6_MIGRATION_ORIGIN_REF } from "../public/entity-origin.js";
+import { APPROVAL_FLOOR_SCHEMA_VERSION } from "../public/operations/evidence-floor.js";
 import { readAllShards } from "../relationships/shards.js";
+import { readKbManifest } from "../utils/kb-manifest.js";
 import {
   type DecisionApproval,
   approvalFor,
@@ -489,6 +499,22 @@ export function collectDecisions(
   return decisions;
 }
 
+/**
+ * The decisions of the change being made: those of the working tree against
+ * HEAD, else, once it is committed, of the branch against its default branch.
+ */
+export function collectChangeDecisions(
+  workspaceRoot: string,
+): SignoffDecision[] {
+  const git = gitRunner(workspaceRoot);
+  const uncommitted = collectDecisions(workspaceRoot, "working", { git });
+  if (uncommitted.length > 0 || !headExists(git)) return uncommitted;
+  return collectDecisions(workspaceRoot, "working", {
+    git,
+    base: resolveWorkingBase(git),
+  });
+}
+
 function headExists(git: (args: readonly string[]) => string): boolean {
   return (
     tryGit(git, ["rev-parse", "--verify", "--quiet", "HEAD"]) !== undefined
@@ -541,12 +567,53 @@ function withApprovals(
   });
 }
 
+/** How the person confirms an assumption of each kind. */
+function assumptionConfirmation(record: Assumption): string {
+  if (record.kind === LEVEL_KIND || record.kind === EVIDENCE_KIND)
+    return "say so: your words are recorded with kibi signoff --approve";
+  if (record.kind === RULE_CHANGE_KIND || record.kind === SUPERSEDE_KIND)
+    return `say so: a requirement that supersedes ${record.requirementId} with your words`;
+  return `say so: a "holds" verdict with your words, or a requirement that supersedes ${record.requirementId}`;
+}
+
+/**
+ * The must requirements an agent wrote that production code implements and no
+ * person approved within the grace period (schema 15 on), which `kibi check`
+ * blocks on until a person approves them.
+ */
+function unapprovedRows(
+  workspaceRoot: string,
+  now: Date,
+): Pick<SignoffSummary, "unapproved"> {
+  const schema = readKbManifest(workspaceRoot)?.schemaVersion;
+  if (schema === undefined || schema < APPROVAL_FLOOR_SCHEMA_VERSION) return {};
+  const waiting = planUnapprovedAgentMusts(workspaceRoot, now.toISOString());
+  if (waiting.length === 0) return {};
+  const symbols = Object.values(loadKnowledgeIndex(workspaceRoot).files).flat();
+  const read = workspaceRequirements(workspaceRoot);
+  const rows = waiting.flatMap(({ id }) => {
+    const code = symbols
+      .filter((symbol) => symbol.implements.includes(id))
+      .map((symbol) => symbol.title);
+    return code.length === 0
+      ? []
+      : [
+          {
+            requirement: id,
+            title: flat(read(id)?.title ?? id),
+            symbols: code,
+          },
+        ];
+  });
+  return rows.length === 0 ? {} : { unapproved: rows };
+}
+
 /** The open assumptions as the view lists them. */
 function openAssumptionRows(
   workspaceRoot: string,
 ): Pick<SignoffSummary, "assumptions"> {
   const rows = openAssumptions(workspaceRoot).map((each) => ({
-    requirement: each.requirementId,
+    requirement: assumptionSubject(each),
     question: each.question,
     recommendation: each.recommendation,
     ...(each.side === undefined
@@ -562,7 +629,7 @@ function openAssumptionRows(
       : {
           behaviourCommit: `${each.behaviourCommit}${each.behaviourSubject === undefined ? "" : ` "${each.behaviourSubject}"`}`,
         }),
-    confirm: `say so: a "holds" verdict with your words, or a requirement that supersedes ${each.requirementId}`,
+    confirm: assumptionConfirmation(each),
     reverse: assumptionRollbackText(each),
   }));
   return rows.length === 0 ? {} : { assumptions: rows };
@@ -844,6 +911,7 @@ export async function collectSignoffSummary(
     ...(branch && branch !== "HEAD" ? { branch } : {}),
     level: level.level,
     ...openAssumptionRows(workspaceRoot),
+    ...unapprovedRows(workspaceRoot, (deps.now ?? (() => new Date()))()),
     decisions: withApprovals(
       decisions,
       scope === "staged"

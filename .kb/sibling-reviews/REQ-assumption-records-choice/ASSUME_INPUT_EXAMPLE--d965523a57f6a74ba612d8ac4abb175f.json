@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "ASSUME_INPUT_EXAMPLE",
+  "verdict": "not_applicable",
+  "note": "ASSUME_INPUT_EXAMPLE is the example input the --assume help shows; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:36e6d5c6885e13812505263690496579970dfee9eb49402b36d83b5d60067f64",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

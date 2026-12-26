@@ -221,7 +221,7 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       { pluginData, env },
     );
     const startText = start.injectSteps?.[0]?.systemMessage.systemMessage ?? "";
-    expect(startText).toContain("Kibi records this repository's requirements");
+    expect(startText).toContain("Kibi records requirements, decisions");
     expect(startText).toContain("1 linked source files");
 
     const preRead = await runHook(

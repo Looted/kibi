@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumedMove",
+  "verdict": "not_applicable",
+  "note": "assumedMove reads the from and to values a level or evidence record names; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:04824cc6c327ce3c21d953c13a16af09ecfce24d5be6b8ff46cbe57b2c552428",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

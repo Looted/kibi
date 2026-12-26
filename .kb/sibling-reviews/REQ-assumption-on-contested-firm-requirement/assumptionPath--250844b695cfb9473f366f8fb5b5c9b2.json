@@ -5,8 +5,8 @@
   "symbol": "assumptionPath",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "assumptionPath names the file of one assumption record; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "note": "Records of a contested requirement keep the same path under the assumptions directory.",
   "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:6d66cc81e38f5b567ead07fbbc84cd9c2a81c54de4ee31f3f5853566087842b5",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "codeHash": "sha256:d7f1b8359ec1d881420eef7b7159783b00f44d926b6becc82c9969524e5285ea",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
 }

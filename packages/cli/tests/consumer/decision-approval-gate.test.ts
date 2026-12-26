@@ -1,6 +1,6 @@
+import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "../helpers/isolated-env.js";
 import {
   type ConsumerWorkspace,
@@ -257,7 +257,7 @@ describe("kibi check --staged: a decision only the person makes", () => {
     workspace.write(".kb/requirements/REQ-keys.md", requirement("asserted"));
     workspace.git("add", "-A");
     expect(workspace.text(["signoff", "--staged", "--no-proof"])).toContain(
-      "Waiting for your answer: kibi check --staged blocks the commit until you approve it.",
+      "Waiting for your answer: until you approve it, kibi check --staged blocks the commit, or, where it is recorded as an assumption, no pull request opens.",
     );
   });
 });

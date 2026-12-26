@@ -315,13 +315,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-bfac4faa9339
   - type: implements
-    from: SYM-kibi-usage-skill-guidance
-    to: REQ-kibi-skills-ask-only-for-decisions
-    created_at: 2026-11-26T11:45:47.652Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-70b10528fb13
-  - type: implements
     from: SYM-workspace-router-default-resolve-child-command
     to: REQ-mcp-workspace-routing
     created_at: 2026-12-08T09:14:12.854Z
@@ -398,13 +391,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-33f97689590c
-  - type: implements
-    from: SYM-decision-approvals-approval-for
-    to: REQ-decision-approval-commit-gate
-    created_at: 2026-12-18T18:34:06.005Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f6e5570e75d3
   - type: covered_by
     from: SYM-decision-approvals-approval-for
     to: TEST-decision-approval-commit-gate
@@ -447,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9dd28e163be4
+  - type: implements
+    from: SYM-decision-approvals-approval-for
+    to: REQ-decision-approval-commit-gate-v2
+    created_at: 2026-12-26T06:48:37.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5746fd04de2d
+  - type: implements
+    from: SYM-kibi-usage-skill-guidance
+    to: REQ-kibi-skills-ask-only-for-decisions-v2
+    created_at: 2026-12-26T06:49:05.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb5149be0dd3

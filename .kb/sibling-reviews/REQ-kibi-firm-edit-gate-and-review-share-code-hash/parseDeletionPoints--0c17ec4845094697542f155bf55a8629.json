@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-gate-and-review-share-code-hash",
+  "sourceFile": "packages/cli/src/traceability/git-staged.ts",
+  "symbol": "parseDeletionPoints",
+  "verdict": "not_applicable",
+  "note": "parseDeletionPoints lists where a diff only removed lines; it does not decide how the reviewed code is computed and hashed.",
+  "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
+  "codeHash": "sha256:1f92bb372f0ba98e59ed0d0c1d13d1e4cb0ed9215be75b809490b3a08330f27a",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

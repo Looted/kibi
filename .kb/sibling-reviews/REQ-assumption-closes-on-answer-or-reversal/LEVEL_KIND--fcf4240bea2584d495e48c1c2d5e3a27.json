@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "LEVEL_KIND",
+  "verdict": "not_applicable",
+  "note": "LEVEL_KIND names the record kind for a Kibi level move; it does not decide when an assumption closes.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:9a6b6db9d7b9011286dd61f88474d9a556729fef7d3e5c023cb46e41a14eb029",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

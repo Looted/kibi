@@ -256,7 +256,7 @@ describe("executeReviewFirmEdit", () => {
         text: [
           "Recorded 2 firm-edit reviews: REQ-key-expiry keeps (expireKey in src/keys.ts); REQ-key-expiry changes (renderKey in src/keys.ts).",
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
-          'A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person\'s words: ask them about REQ-key-expiry.',
+          'A "changes" verdict keeps kibi check --staged blocked. If you recommend keeping the change to REQ-key-expiry, send the review again with side "make_change" and conflictQuestion (your question to the person), which records it as an assumption they settle before the pull request; otherwise undo the edit. Do not stop to wait.',
           "kb_check {changed:true} on the reviewed files, with these receipts: ✓ A commit of these changes passes the commit gate.",
         ].join("\n"),
       },
@@ -352,7 +352,7 @@ describe("executeReviewFirmEdit", () => {
       deps,
     );
     expect(result.content[0]?.text).toEndWith(
-      "ask them about REQ-key-expiry, REQ-other.",
+      'If you recommend keeping the change to REQ-key-expiry, REQ-other, send the review again with side "make_change" and conflictQuestion (your question to the person), which records it as an assumption they settle before the pull request; otherwise undo the edit. Do not stop to wait.',
     );
   });
 
@@ -1035,7 +1035,7 @@ describe("executeReviewFirmEdit", () => {
         "A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:",
         `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts has no statementVersion): ${STATEMENT}`,
         `- REQ-other [statement version ${other}] (review of renderKey in src/keys.ts has statementVersion 0000abcd, which is not the current statement's): Rendered keys show only their last four characters.`,
-        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale (verdict "assumption" records what you do meanwhile). If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.',
+        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale (verdict "assumption" records what you do meanwhile). If this edit makes part of it false, record verdict "changes" instead; if you recommend keeping the edit, add side "make_change" and conflictQuestion naming the part, so the person settles it before the pull request. Nothing was recorded.',
       ].join("\n"),
     );
     expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);

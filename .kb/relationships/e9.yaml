@@ -881,3 +881,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d16dc2153a9f
+  - type: verified_by
+    from: SCEN-NEG-unapproved-commit-warns
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T05:56:29.192Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20c13fbf3429
+  - type: assumes
+    from: SCEN-NEG-unapproved-commit-warns
+    to: FACT-NEG-unapproved-commit-warns-commit
+    created_at: 2026-12-26T05:59:40.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29ad1764c489
+  - type: assumes
+    from: SCEN-NEG-unapproved-commit-warns
+    to: FACT-NEG-unapproved-commit-warns-listed
+    created_at: 2026-12-26T05:59:40.979Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e56340b9cef7

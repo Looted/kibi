@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "RULE_CHANGE_KIND",
+  "verdict": "not_applicable",
+  "note": "RULE_CHANGE_KIND names the record kind for an edit that changes a rule; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:5f1a48d1bcc5db0c85ce33c2f25b8a45be1fca2095c5ca2fa03e6c2860686127",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

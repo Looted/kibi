@@ -517,13 +517,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b5f108c453cb
-  - type: implements
-    from: SYM-decision-approvals-approval-matches
-    to: REQ-decision-approval-commit-gate
-    created_at: 2026-12-18T18:34:04.537Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-124dad9cfcc0
   - type: covered_by
     from: SYM-decision-approvals-approval-matches
     to: TEST-decision-approval-commit-gate
@@ -559,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d26d58e86336
+  - type: implements
+    from: SYM-decision-approvals-approval-matches
+    to: REQ-decision-approval-commit-gate-v2
+    created_at: 2026-12-26T06:48:41.549Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f33317908f2d

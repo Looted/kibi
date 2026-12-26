@@ -2,7 +2,7 @@
 id: kibi-usage
 name: Kibi Usage
 description: "Load before changing code in a repository that has a `.kb/` folder or `kb_*` tools, and whenever a Kibi hook, check or write result leaves you unsure what to do next. Covers the change arc over MCP or the trusted local CLI: find the requirement that governs the code, edit, record a stated rule with kb_record, run the linked tests and the changed-files check, finish without asking, commit with the `.kb` files and Git-stages them yourself, plus partial-completion repair. Also use for knowledge base quality work: cleaning up or auditing a KB, clearing kibi check review findings (broad_requirement_review, multi_requirement_symbol_review, coarse_anchor_only_review, entity-context-missing), splitting a requirement that covers several behaviors, choosing which function owns a behavior, writing why a requirement exists, and retiring knowledge whose behavior is gone."
-version: 3.3.3
+version: 3.3.4
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -42,8 +42,11 @@ resources:
 Kibi records what the code must do and why. These steps expand the brief
 every Kibi surface opens with. Ask the person only for a decision: a
 request that would make a recorded rule false or defeat its why, a choice
-between behaviours, or wording that says more or less than theirs. Do the steps a
-Kibi result lists without asking, then report them.
+between behaviours, or wording that says more or less than theirs. Put each
+decision to them at the end of the work, before the pull request, and carry
+on meanwhile with the option you recommend, recorded as an assumption; never
+stop the work to wait for an answer. Do the steps a Kibi result lists
+without asking, then report them.
 
 ## Interface Selection
 
@@ -80,9 +83,11 @@ Hook snippets (`resources/hook-snippets.md`) name the requirements a file
 implements, what they keep true, and their tests. Their rows are the
 rules of the code in view, not of the task: a rule governs only if its
 statement covers the request; name what differs when you ask. A request that
-would make a recorded rule false or defeat its why is a question, not a task:
-name the rule and ask. A change its why allows past what the person said or
-its test checks is a task: make it, correct the record. Load `kibi-decisions` when a request conflicts with a rule.
+would make a recorded rule false or defeat its why is the person's decision:
+do what you recommend, record it as an assumption, and name the rule in the
+question you put to them before the pull request. A change its why allows
+past what the person said or its test checks is a task: make it, correct the
+record. Load `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record
 

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTIONS_DIR",
+  "verdict": "keeps",
+  "note": "A contradiction assumption keeps every part it names; the optional fields apply only to the level kind.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:be8fe8fede9cd87f53e610b055ea10010d1f035a5ed6e490c6ea197466f94e1a",
+  "startLine": 27,
+  "endLine": 43,
+  "recordedAt": "2026-12-26T06:58:54.856Z"
+}

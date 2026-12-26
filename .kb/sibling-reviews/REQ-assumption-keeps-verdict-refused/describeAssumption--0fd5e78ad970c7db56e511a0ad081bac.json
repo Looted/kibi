@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "describeAssumption",
   "verdict": "not_applicable",
-  "note": "describeAssumption words one open assumption on a line; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "note": "describeAssumption writes the message text of one assumption with its question; it does not decide refusing keeps verdicts or approving or changing a requirement.",
   "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
-  "codeHash": "sha256:f57c5c8537a892484f52ab5f02ad8e9d6f5ad33848639ab0256b68040f08e359",
-  "recordedAt": "2026-12-26T05:03:26.417Z"
+  "codeHash": "sha256:10841e5da6c807de82a4ed6433f9f8b783a119f775d7dc14005ac7abccc5fecd",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
 }

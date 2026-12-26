@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "LEVEL_KIND",
+  "verdict": "not_applicable",
+  "note": "LEVEL_KIND names the record kind for a Kibi level move; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:9a6b6db9d7b9011286dd61f88474d9a556729fef7d3e5c023cb46e41a14eb029",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

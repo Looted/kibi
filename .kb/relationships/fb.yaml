@@ -902,3 +902,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c08202efc8b2
+  - type: implements
+    from: SYM-assumption-input-write
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:47:10.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6df01dbae6a
+  - type: covered_by
+    from: SYM-assumption-input-write
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:47:10.803Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a54eb23df874

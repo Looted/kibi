@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/cli/src/traceability/git-staged.ts",
+  "symbol": "parseDeletionPoints",
+  "verdict": "not_applicable",
+  "note": "parseDeletionPoints lists where a diff only removed lines; it does not decide the pre-edit note about code older than the record.",
+  "statementHash": "sha256:4665cb3748bdaf69c489865ca16381882846a66d8d941097e708eee1fe89d3f6",
+  "codeHash": "sha256:1f92bb372f0ba98e59ed0d0c1d13d1e4cb0ed9215be75b809490b3a08330f27a",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

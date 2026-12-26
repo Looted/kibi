@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionPath",
   "verdict": "not_applicable",
-  "note": "assumptionPath names the file of one assumption record; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "note": "assumptionPath builds the file path of an assumption record; it does not decide refusing to open a pull request.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:6d66cc81e38f5b567ead07fbbc84cd9c2a81c54de4ee31f3f5853566087842b5",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "codeHash": "sha256:d7f1b8359ec1d881420eef7b7159783b00f44d926b6becc82c9969524e5285ea",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
 }

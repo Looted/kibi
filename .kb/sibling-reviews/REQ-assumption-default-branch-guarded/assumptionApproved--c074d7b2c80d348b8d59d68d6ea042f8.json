@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionApproved",
+  "verdict": "not_applicable",
+  "note": "assumptionApproved checks recorded approvals against the move a record names; it does not decide refusing a merge or push on the default branch.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:5c4f7ba6d533ba9ad4bc45070db5baa4f2864f8dd6e25412f671432e24322e9c",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

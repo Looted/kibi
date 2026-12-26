@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/commands/signoff.ts",
+  "symbol": "assumeDecisionsCommand",
+  "verdict": "not_applicable",
+  "note": "assumeDecisionsCommand runs kibi signoff --assume and prints the files it wrote; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:4d953e142f0f8b7fffb2e123c8ee3b7402de7e27757b163b9da23dc413533f97",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-staged-owner-block",
+  "sourceFile": "packages/claude/src/snippets.ts",
+  "symbol": "stopReminder",
+  "verdict": "not_applicable",
+  "note": "stopReminder builds the stop-time reminder text about unchecked edits; it does not decide reporting declarations that no requirement owns.",
+  "statementHash": "sha256:05acec2c4ff475f5a22df1e9826e94de125e4489bd8bc887cec7a71ef1d1ad5c",
+  "codeHash": "sha256:43dab09840bb8c3f9eea0ff4557b0d5b7321563d1bb7a4779ea37011e293bfec",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

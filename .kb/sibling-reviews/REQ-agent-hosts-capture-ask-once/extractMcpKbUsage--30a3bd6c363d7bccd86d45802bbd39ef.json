@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-capture-ask-once",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide how the capture reminder asks about approvals.",
+  "statementHash": "sha256:f501be2e41605f088e4440fd5ce8fa1c36348a7d3d0c774f48106f206610b58d",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}

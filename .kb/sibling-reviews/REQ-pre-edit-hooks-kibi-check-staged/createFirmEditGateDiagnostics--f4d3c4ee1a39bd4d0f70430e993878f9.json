@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-pre-edit-hooks-kibi-check-staged",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createFirmEditGateDiagnostics",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Which requirements are guarded is unchanged; retired or superseded ones are still left out.",
+  "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
+  "codeHash": "sha256:aeb2737daac529e9dfe4f52d6a86cb60ebe22339c1e03f7d47fb6f3f8c39ea7c",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

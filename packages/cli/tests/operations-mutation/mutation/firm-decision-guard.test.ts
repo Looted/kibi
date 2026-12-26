@@ -13,9 +13,9 @@ const lookupOf = (stored: StoredEntity) => ({
 });
 
 const REQ_GUIDANCE =
-  "Ask the person who stated it. If they agree, either write the change with origin.ref or approval_ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change";
+  'With the words of the person who stated it, either write the change with origin.ref or approval_ref pointing at them, or supersede it with a new firmness: firm decision that cites them. Without their words, do not stop to wait: leave it as it is and, if you recommend a change, record the statement you would put there with kibi signoff --assume - (kind "supersede"), so the person settles it before the pull request';
 const ADR_GUIDANCE =
-  "Ask the person who stated it. If they agree, either write the change with origin.ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change";
+  "With the words of the person who stated it, either write the change with origin.ref pointing at them, or supersede it with a new firmness: firm decision that cites them. Without their words, leave it and propose the change at the end of your work";
 
 async function rejection(promise: Promise<void>): Promise<KbRejection> {
   try {

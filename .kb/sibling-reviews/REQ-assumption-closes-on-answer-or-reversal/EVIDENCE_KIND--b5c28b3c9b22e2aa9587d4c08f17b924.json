@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "EVIDENCE_KIND",
+  "verdict": "not_applicable",
+  "note": "EVIDENCE_KIND names the record kind for an evidence floor move; it does not decide when an assumption closes.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:8171c9c18ca638bf42fb9db07777c8995cd5bc5e763903267bac86849d0bbb23",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

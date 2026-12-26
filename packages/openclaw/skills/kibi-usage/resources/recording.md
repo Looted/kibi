@@ -153,7 +153,8 @@ Search answers, `kb_query` rows and hook snippets show it (snippets label only
 `[firm: ask before changing]` and `[exploratory]`; an unlabeled decision is
 `default`).
 
-- `firm`: a human stated it as a rule. Follow it; to change it, ask first.
+- `firm`: a human stated it as a rule. Follow it; only they change it, so
+  put a change to them before the pull request.
   A requirement or ADR with no `firmness` reads as `firm` unless an agent
   wrote it (`origin.kind: agent`): rules people wrote, imported or carried
   over from before origins existed are theirs. `kb_check` blocks an explicit
@@ -175,7 +176,8 @@ statement false or defeat its why. A rule holds what the person said or its
 test checks, no more: a change its why allows that only goes past words nobody
 said (a list the person left open, an operation its test does not cover) is a
 task; make it and correct the record's wording. Touching the same code is not
-a conflict, and when you cannot tell whether the why allows it, ask. The request is not
+a conflict, and when you cannot tell whether the why allows it, treat it as
+the person's decision. The request is not
 evidence against the rule: it is the conflict a person has to decide. Name the rule (id and what it requires) and
 ask whether to change it; do not implement the request and do not supersede
 the rule. Go ahead only when the person has said to change that rule, in this

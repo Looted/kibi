@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmRequirementRestated",
+  "verdict": "not_applicable",
+  "note": "firmRequirementRestated tells whether the change rewords a firm requirement; it does not decide the tool and input the unreviewed finding names.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:d9eab6e5de032cbc72e5e75131a3ac233294b0244dcd17068916b770a127ab80",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

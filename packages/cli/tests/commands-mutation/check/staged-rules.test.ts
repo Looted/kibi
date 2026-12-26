@@ -381,6 +381,16 @@ describe("knowledge consistency", () => {
         [added],
         "non-blocking evidence floor",
       ]);
+      const unapproved = {
+        rule: "agent-requirement-unapproved-implemented",
+        entityId: "REQ-2",
+      };
+      h.set("collectStagedEvidenceFloorViolations", async () => [unapproved]);
+      expect(await h.run({ kbPath: undefined })).toBe(0);
+      expect(h.calls.formatConsistencyViolations).toContainEqual([
+        [unapproved],
+        "non-blocking unapproved requirement",
+      ]);
       h.set("readKibiLevel", () => ({ level: "remember", source: "default" }));
       await h.run({ kbPath: undefined });
       const input = h.calls.collectStagedEvidenceFloorViolations?.at(
@@ -800,8 +810,12 @@ describe("impact evidence", () => {
 
     expect(options.codeHash.readFile("src/a.ts")).toBe("blob HEAD:src/a.ts");
     expect(options.codeHash.readFile("missing.ts")).toBeUndefined();
-    expect(options.readRequirementText({ source: REQ })).toBe(`blob HEAD:${REQ}`);
-    expect(options.readRequirementText({ source: "missing.md" })).toBeUndefined();
+    expect(options.readRequirementText({ source: REQ })).toBe(
+      `blob HEAD:${REQ}`,
+    );
+    expect(
+      options.readRequirementText({ source: "missing.md" }),
+    ).toBeUndefined();
     expect(options.readReview(".kb/sibling-reviews/r.yaml")).toBe(
       "blob HEAD:.kb/sibling-reviews/r.yaml",
     );
@@ -809,7 +823,12 @@ describe("impact evidence", () => {
 
     const extractCalls: Array<
       [
-        { path: string; status: string; content: string; hunkRanges: unknown[] },
+        {
+          path: string;
+          status: string;
+          content: string;
+          hunkRanges: unknown[];
+        },
         unknown,
         { analyzeText: () => Promise<unknown> },
       ]
@@ -817,7 +836,12 @@ describe("impact evidence", () => {
     h.set(
       "extractSymbolsFromStagedFileAsync",
       async (
-        file: { path: string; status: string; content: string; hunkRanges: unknown[] },
+        file: {
+          path: string;
+          status: string;
+          content: string;
+          hunkRanges: unknown[];
+        },
         lookup: unknown,
         opts: { analyzeText: () => Promise<unknown> },
       ) => {
@@ -826,7 +850,10 @@ describe("impact evidence", () => {
       },
     );
     await options.codeHash.declarationsOf("src/a.ts", "export const a = 1;");
-    await options.codeHash.declarationsOf("src/other.ts", "export const b = 2;");
+    await options.codeHash.declarationsOf(
+      "src/other.ts",
+      "export const b = 2;",
+    );
     expect(extractCalls[0]?.[0]).toStrictEqual({
       path: "src/a.ts",
       status: "A",
@@ -855,7 +882,9 @@ describe("impact evidence", () => {
   test("projectionCacheDirectory handles explicit stores, attachment errors, and read-only snapshots", () => {
     const spy = spyOn(resolver, "resolveReadBranchAttachment");
     try {
-      expect(projectionCacheDirectory("/ws", { kbPath: "/kb" })).toBeUndefined();
+      expect(
+        projectionCacheDirectory("/ws", { kbPath: "/kb" }),
+      ).toBeUndefined();
       expect(spy).not.toHaveBeenCalled();
 
       const existingStore = os.tmpdir();
@@ -863,13 +892,17 @@ describe("impact evidence", () => {
         error: "detached",
         storePath: existingStore,
       } as never);
-      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
+      expect(
+        projectionCacheDirectory("/ws", { branch: "main" }),
+      ).toBeUndefined();
 
       spy.mockReturnValueOnce({
         storePath: existingStore,
         readOnly: "detached",
       } as never);
-      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
+      expect(
+        projectionCacheDirectory("/ws", { branch: "main" }),
+      ).toBeUndefined();
 
       spy.mockReturnValueOnce({
         storePath: existingStore,
@@ -886,7 +919,9 @@ describe("impact evidence", () => {
   test("decision gate receives staged scope, relocated renames, diff filter, and head approvals reader", async () => {
     const gitSeen: (readonly string[])[] = [];
     h.world.inventory = [src("src/a.ts")];
-    h.world.snapshot.renameResolved = [{ from: "src/old.ts", to: "src/moved.ts" }];
+    h.world.snapshot.renameResolved = [
+      { from: "src/old.ts", to: "src/moved.ts" },
+    ];
     h.world.git = (args) => {
       gitSeen.push(args);
       if (args[0] === "ls-tree") {
@@ -902,9 +937,10 @@ describe("impact evidence", () => {
       throw new Error(`unexpected git ${args.join(" ")}`);
     };
 
-    const collectSpy = spyOn(signoffCollect, "collectDecisions").mockReturnValue(
-      [] as never,
-    );
+    const collectSpy = spyOn(
+      signoffCollect,
+      "collectDecisions",
+    ).mockReturnValue([] as never);
     const approvalsSpy = spyOn(
       decisionApprovals,
       "readApprovals",

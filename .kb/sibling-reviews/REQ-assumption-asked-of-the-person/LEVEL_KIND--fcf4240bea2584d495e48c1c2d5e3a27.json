@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "LEVEL_KIND",
+  "verdict": "not_applicable",
+  "note": "LEVEL_KIND names the record kind for a Kibi level move; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:9a6b6db9d7b9011286dd61f88474d9a556729fef7d3e5c023cb46e41a14eb029",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}

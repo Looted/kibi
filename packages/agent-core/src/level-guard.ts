@@ -446,6 +446,15 @@ function currentRequirement(
   return undefined;
 }
 
+/** A requirement's evidence floor now; undefined when it has no document. */
+export function currentEvidenceFloor(
+  workspaceRoot: string,
+  requirementId: string,
+): EvidenceLevel | undefined {
+  const fields = currentRequirement(workspaceRoot, requirementId);
+  return fields === undefined ? undefined : floorOfDocument(fields);
+}
+
 function lowering(
   requirementId: string,
   from: EvidenceLevel,

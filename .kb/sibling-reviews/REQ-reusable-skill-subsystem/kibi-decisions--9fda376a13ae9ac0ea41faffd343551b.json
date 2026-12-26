@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-reusable-skill-subsystem",
+  "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
+  "symbol": "kibi-decisions",
+  "verdict": "not_applicable",
+  "note": "kibi-decisions is the kibi-decisions skill text whose guidance wording changed; it does not decide how the CLI exposes and validates bundled skills.",
+  "statementHash": "sha256:6a468431c2bae361bf6c0104ae37d795425800a4cfaf1e826082ef8f70fa472a",
+  "codeHash": "sha256:68e9f4850831bd9b98f46fb649b2c4e235a2a78bb2eac267a8e04e8caafe87fb",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

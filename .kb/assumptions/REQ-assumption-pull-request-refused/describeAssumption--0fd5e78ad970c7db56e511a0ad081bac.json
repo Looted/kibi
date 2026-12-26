@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "kind": "code_contradiction",
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "question": "describeAssumption dates from 9061b40e, before REQ-assumption-pull-request-refused was recorded as its own part. Does extending assumptions to changed verdicts, Kibi level, evidence floor and superseding keep this rule?",
+  "recommendation": "Yes: keep the change. Each open assumption is still listed with its question, recommendation and roll back.",
+  "rollback": [],
+  "recordedAt": "2026-12-26T06:58:54.856Z",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "describeAssumption",
+  "behaviourCommit": "9061b40e",
+  "behaviourSubject": "feat: record an assumption on a contested rule and decide before the pull request",
+  "side": "make_change",
+  "baseFileHash": "sha256:4b9d3480f78b2c2d77e053317c1eb1c24da481e58d4f1b7d6f8d1b5b4b8cad19",
+  "workFileHash": "sha256:c7261acdf12897e3699f2e401b19cbb1aae47f2798702b74f7cae3890b2284e2"
+}

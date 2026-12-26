@@ -75,6 +75,7 @@ function save(record: Assumption): void {
     record.kind,
     record.sourceFile,
     record.symbol,
+    record.change,
   ) as string;
   write(file, serializeAssumption(record));
 }
@@ -212,7 +213,9 @@ describe("the pull request gate", () => {
     expect(pullRequestRefusal(root, "Bash", call)).toContain(
       "has not answered an assumption",
     );
-    save(assumption({ kind: "level" }));
+    save(
+      assumption({ kind: "level", change: { from: "remember", to: "test" } }),
+    );
     expect(pullRequestRefusal(root, "Bash", call)).toContain(
       "has not answered 2 assumptions",
     );

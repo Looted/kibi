@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/commands/signoff.ts",
+  "symbol": "assumeDecisionsCommand",
+  "verdict": "not_applicable",
+  "note": "assumeDecisionsCommand runs kibi signoff --assume and prints the files it wrote; it does not decide refusing keeps verdicts or approving or changing a requirement.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:4d953e142f0f8b7fffb2e123c8ee3b7402de7e27757b163b9da23dc413533f97",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

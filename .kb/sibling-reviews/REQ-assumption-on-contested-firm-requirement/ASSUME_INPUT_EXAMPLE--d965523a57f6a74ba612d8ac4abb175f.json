@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "ASSUME_INPUT_EXAMPLE",
+  "verdict": "not_applicable",
+  "note": "ASSUME_INPUT_EXAMPLE is the example input the --assume help shows; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:36e6d5c6885e13812505263690496579970dfee9eb49402b36d83b5d60067f64",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

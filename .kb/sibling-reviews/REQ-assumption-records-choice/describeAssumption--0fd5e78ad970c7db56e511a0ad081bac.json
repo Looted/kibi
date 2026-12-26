@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-records-choice",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "describeAssumption",
-  "verdict": "not_applicable",
-  "note": "describeAssumption words one open assumption on a line; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "A choice on a contested requirement is still described with its side, question and symbol.",
   "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
-  "codeHash": "sha256:f57c5c8537a892484f52ab5f02ad8e9d6f5ad33848639ab0256b68040f08e359",
-  "recordedAt": "2026-12-26T05:03:26.417Z"
+  "codeHash": "sha256:10841e5da6c807de82a4ed6433f9f8b783a119f775d7dc14005ac7abccc5fecd",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
 }

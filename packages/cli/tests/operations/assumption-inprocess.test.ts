@@ -56,6 +56,7 @@ import { pullRequestBeforeReason } from "../../../vibe/src/guard.js";
 import { runHook as zcodeHook } from "../../../zcode/src/hook-runner.js";
 import { registerFoundationCommands } from "../../src/cli-register-foundation.js";
 import { assumptionGuardCommand } from "../../src/commands/assumption-guard.js";
+import { analyzeChangedFileImpact } from "../../src/public/impact/analyzer.js";
 import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
 import {
   type FirmEditReviewEntry,
@@ -456,6 +457,64 @@ describe("what an assumption is recorded against", () => {
     );
     expect(answer).toContain("receipts");
     expect(answer).toContain("assumptions");
+  }, 120_000);
+
+  test("a changes verdict records the change as an assumption", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    const changes = { verdict: "changes", note: "Send attachments." } as const;
+    expect(await review({ ...changes, side: "make_change" })).toContain(
+      "needs conflictQuestion",
+    );
+    expect(
+      await review({
+        ...changes,
+        conflictQuestion: QUESTION,
+        side: "keep_code",
+      }),
+    ).toContain("side is make_change");
+    expect(await review(changes)).not.toContain("refused");
+    expect(openAssumptions(root)).toEqual([]);
+    const recorded = await review({
+      ...changes,
+      conflictQuestion: QUESTION,
+      rollback: [attachmentCommit],
+    });
+    expect(recorded).toContain("assumptions");
+    const [first] = openAssumptions(root);
+    expect(first).toMatchObject({
+      kind: "rule_change",
+      side: "make_change",
+      symbol: "serveDocument",
+      recommendation: "Send attachments.",
+    });
+    // Reviewing again keeps the file the work started from.
+    write("src/serve.ts", SERVE("attachment; a document"));
+    await review({ ...changes, conflictQuestion: QUESTION });
+    expect(openAssumptions(root)[0]?.baseFileHash).toBe(
+      first?.baseFileHash as string,
+    );
+    git("add", "-A");
+    const impact = await analyzeChangedFileImpact({
+      workspaceRoot: root,
+      staged: true,
+      includeImpactDiagnostics: true,
+    });
+    const found = impact.impactDiagnostics.filter((each) =>
+      each.id.startsWith("firm_edit"),
+    );
+    expect(found.map((each) => [each.id, each.blocking])).toEqual([
+      ["firm_edit_assumed", false],
+    ]);
+  }, 120_000);
+
+  test("a changes review of removed code records no work file", async () => {
+    unlinkSync(path.join(root, "src/serve.ts"));
+    await review({
+      verdict: "changes",
+      note: "Drop serving.",
+      conflictQuestion: QUESTION,
+    });
+    expect(openAssumptions(root)[0]?.workFileHash).toBeUndefined();
   }, 120_000);
 
   test("signoff lists an assumption about no code", async () => {

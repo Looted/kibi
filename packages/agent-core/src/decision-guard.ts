@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   ASSUME_AND_CARRY_ON,
   type Assumption,
+  CODE_CONTRADICTION_KIND,
   describeAssumption,
   openAssumptions,
 } from "./assumptions.js";
@@ -306,7 +307,7 @@ export function firmStatementLines(
     ...lead,
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
-    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. ${ASSUME_AND_CARRY_ON} If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. ${ASSUME_AND_CARRY_ON} If this edit makes part of it false, the verdict is "changes": add side "make_change" and conflictQuestion to record it as an assumption the person settles before the pull request.`,
   ];
 }
 
@@ -895,10 +896,9 @@ export function firmEditNotice(
       .filter((summary) => summary.why?.recorded === false)
       .map((summary) => summary.id),
   );
-  const rule = one ? "that rule" : "those rules";
   return [
     `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps ${rule}, ask the person before making it and name the rule${held ? `; if it keeps ${rule}, make the same edit again and it goes through` : ""}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps the rule, make the change you recommend and record it as an assumption (kb_review_firm_edit): the person settles it before the pull request, and it is rolled back if they decline.${held ? " Make the same edit again and it goes through." : ""} Change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...(unrecorded === undefined ? [] : [unrecorded]),
     ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
@@ -927,7 +927,7 @@ export function firmEditAfterNotice(
   const one = requirements.length === 1;
   return [
     `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `If the edit does not keep ${one ? "that rule" : "those rules"}, keep it only if you recommend the change and record it as an assumption (kb_review_firm_edit), else undo it: the person settles it before the pull request. Change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
@@ -1360,7 +1360,13 @@ function unassumedContradictions(
   workspaceRoot: string,
   assumed: readonly Assumption[],
 ): string[] {
-  const covered = new Set(assumed.map((each) => each.requirementId));
+  // Only an assumption about the contradiction answers it; one about an edit,
+  // a level or an evidence floor of the same requirement does not.
+  const covered = new Set(
+    assumed
+      .filter((each) => each.kind === CODE_CONTRADICTION_KIND)
+      .map((each) => each.requirementId),
+  );
   return [
     ...new Set(
       workspaceCodeContradictions(workspaceRoot).map(

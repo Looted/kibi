@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumedMove",
+  "verdict": "not_applicable",
+  "note": "assumedMove reads the from and to values a level or evidence record names; it does not decide when an assumption closes.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:04824cc6c327ce3c21d953c13a16af09ecfce24d5be6b8ff46cbe57b2c552428",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

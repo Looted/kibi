@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "ASSUME_INPUT_EXAMPLE",
+  "verdict": "not_applicable",
+  "note": "ASSUME_INPUT_EXAMPLE is the example input the --assume help shows; it does not decide refusing to open a pull request.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:36e6d5c6885e13812505263690496579970dfee9eb49402b36d83b5d60067f64",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

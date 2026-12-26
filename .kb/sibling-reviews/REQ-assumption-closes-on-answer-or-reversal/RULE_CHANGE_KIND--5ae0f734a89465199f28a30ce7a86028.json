@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "RULE_CHANGE_KIND",
+  "verdict": "not_applicable",
+  "note": "RULE_CHANGE_KIND names the record kind for an edit that changes a rule; it does not decide when an assumption closes.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:5f1a48d1bcc5db0c85ce33c2f25b8a45be1fca2095c5ca2fa03e6c2860686127",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

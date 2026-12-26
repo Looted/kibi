@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmSymbolEdited",
+  "verdict": "not_applicable",
+  "note": "firmSymbolEdited tells whether the change touches a symbol; it does not decide which comments count as plain or where a declaration starts.",
+  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "codeHash": "sha256:4e376f6eb1c500cbd01f34fe9b5dfa3072b8e761adcc56ce8f7891ec78e45e9b",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

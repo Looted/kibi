@@ -553,7 +553,7 @@ describe("createFirmEditGateDiagnostics", () => {
             },
           ],
         },
-      )}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes" and ask the person before keeping the change, naming that part. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, and ask the person which holds.`,
+      )}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes"; if you recommend keeping the change, add side "make_change" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, record the side you recommend with verdict "assumption", and put the question to the person at the end.`,
       evidence: {
         requirement: "REQ-key-expiry",
         statement: STATEMENT,
@@ -639,7 +639,7 @@ describe("createFirmEditGateDiagnostics", () => {
       `The change edits code that implements REQ-key-expiry, a firm rule the person set, and the recorded review says the change breaks it: expireKey in src/keys.ts (reviewed as changing the rule); renderKey in src/keys.ts (no review recorded). Statement [version 86c83c7b]: "${STATEMENT}"`,
     );
     expect(diagnostic?.suggestion).toBe(
-      "Ask the person whether REQ-key-expiry should change. With their words, supersede REQ-key-expiry with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) in this change; otherwise undo the edit.",
+      `Do not stop to wait. If you recommend the change, record it as an assumption: send kb_review_firm_edit (without MCP: kibi review-firm-edit --input -) each review with verdict "changes", side "make_change", conflictQuestion (your question to the person) and your recommendation as note, then stage what it writes: the commit goes through and the person decides before the pull request. Otherwise undo the edit. With their words, supersede REQ-key-expiry with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) instead.`,
     );
   });
 
@@ -916,6 +916,30 @@ describe("code contradictions", () => {
         },
       },
     ]);
+  });
+
+  test("only a contradiction assumption turns the finding into a warning", () => {
+    const severity = (kind: "code_contradiction" | "rule_change") =>
+      createCodeContradictionDiagnostics({
+        readContradictions: () => [contradiction()],
+        readRequirement: () => req("REQ-key-expiry"),
+        readAssumptions: () => [
+          {
+            version: 1,
+            kind,
+            requirementId: "REQ-key-expiry",
+            sourceFile: "src/keys.ts",
+            symbol: "expireKey",
+            statementHash: firmEditStatementHash(STATEMENT),
+            question: "Which holds?",
+            recommendation: "The code.",
+            rollback: [],
+            recordedAt: "2026-12-02T10:00:00.000Z",
+          },
+        ],
+      })[0]?.severity;
+    expect(severity("code_contradiction")).toBe("warning");
+    expect(severity("rule_change")).toBe("error");
   });
 
   test("reads the statement from the document text and follows a successor", () => {

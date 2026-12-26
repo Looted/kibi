@@ -110,7 +110,10 @@ test("firmEditAfterNotice names one or several rules and asks to undo a break", 
     one,
     /implements a firm requirement, a rule the person set: REQ-a: Keep invoices\./,
   );
-  assert.match(one, /If the edit does not keep that rule, tell the person/);
+  assert.match(
+    one,
+    /keep it only if you recommend the change and record it as an assumption/,
+  );
   const many = firmEditAfterNotice("src/x.ts", [
     { id: "REQ-a" },
     { id: "REQ-b", title: "B" },

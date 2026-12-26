@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9890908d49f5
+  - type: implements
+    from: SYM-assumption-level-kind
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:46:36.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b799235ef0ad
+  - type: covered_by
+    from: SYM-assumption-level-kind
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:46:36.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-edbe65d140b3

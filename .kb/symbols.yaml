@@ -4733,7 +4733,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-predicate-first-requirements
       - type: implements
-        target: REQ-kibi-skills-ask-only-for-decisions
+        target: REQ-kibi-skills-ask-only-for-decisions-v2
       - type: implements
         target: REQ-kibi-skills-write-without-ritual
       - type: implements
@@ -18934,17 +18934,17 @@ symbols:
       - type: implements
         target: REQ-agent-hosts-first-write-record
       - type: implements
-        target: REQ-claude-stop-reminder-and-firm-ask
+        target: REQ-claude-stop-reminder
   - id: SYM-claude-extractCliKbUsage
     title: extractCliKbUsage
     status: active
     sourceFile: packages/claude/src/kb-tools.ts
     symbol_role: behavioral
     relationships:
-      - type: implements
-        target: REQ-claude-stop-reminder-and-firm-ask
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
+      - type: implements
+        target: REQ-claude-stop-reminder
   - id: SYM-claude-applyEvent
     title: applyEvent
     status: active
@@ -19022,7 +19022,7 @@ symbols:
       - type: covered_by
         target: TEST-hooks-recommend-changed-check
       - type: implements
-        target: REQ-claude-stop-reminder-and-firm-ask
+        target: REQ-claude-stop-reminder
       - type: implements
         target: REQ-hooks-recommend-changed-check
   - id: SYM-claude-MAX_SNIPPET_CHARS
@@ -19240,10 +19240,10 @@ symbols:
     sourceFile: packages/claude/src/kb-tools.ts
     symbol_role: behavioral
     relationships:
-      - type: implements
-        target: REQ-claude-stop-reminder-and-firm-ask
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
+      - type: implements
+        target: REQ-claude-stop-reminder
   - id: SYM-agent-core-loadKnowledgeIndex
     title: loadKnowledgeIndex
     status: active
@@ -41450,7 +41450,7 @@ symbols:
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-cli-firm-edit-review-state
     title: reviewState
     status: active
@@ -41467,7 +41467,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-test-kibi-signoff-firm-edit-receipts
     title: Signoff firm-edit receipt suite
     status: active
@@ -44147,7 +44147,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
       - type: implements
-        target: REQ-kibi-skills-ask-only-for-decisions
+        target: REQ-kibi-skills-ask-only-for-decisions-v2
       - type: implements
         target: REQ-kibi-skills-write-without-ritual
   - id: SYM-kibi-freshness-skill-guidance
@@ -45240,7 +45240,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-cli-firm-requirement-restated
     title: firmRequirementRestated
     status: active
@@ -45257,7 +45257,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-cli-firm-symbol-edited
     title: firmSymbolEdited
     status: active
@@ -45274,7 +45274,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-cli-removed-symbol-records
     title: removedSymbolRecords
     status: active
@@ -45291,7 +45291,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-cli-removed-firm-symbol
     title: RemovedFirmSymbol
     status: active
@@ -45330,7 +45330,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-cli-staged-firm-edit-input
     title: StagedFirmEditInput
     status: active
@@ -45415,7 +45415,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-staged-firm-edit-gate-v3
   - id: SYM-merge-train-settings-from-env
     title: settingsFromEnv
     status: active
@@ -62381,10 +62381,10 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-decision-approvals-approval-matches
     title: approvalMatches
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -62394,7 +62394,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-decision-approvals-approval-for
     title: approvalFor
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -62407,7 +62407,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-decision-approvals-decision-approval-path
     title: decisionApprovalPath
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -62436,7 +62436,7 @@ symbols:
         target: REQ-decision-approval-record
   - id: SYM-decision-approvals-parse-decision-approval
     title: parseDecisionApproval
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -62449,7 +62449,7 @@ symbols:
         target: REQ-decision-approval-record
   - id: SYM-decision-approvals-read-workspace-approvals
     title: readWorkspaceApprovals
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -62464,7 +62464,7 @@ symbols:
         target: REQ-kibi-signoff-level
   - id: SYM-decision-approvals-read-approvals
     title: readApprovals
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -62474,7 +62474,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-decision-approvals-read-index-approvals
     title: readIndexApprovals
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -62487,7 +62487,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-decision-approvals-decision-approval-input
     title: decisionApprovalInput
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -62539,7 +62539,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-collect-git-runner
     title: gitRunner
     sourceFile: packages/cli/src/signoff/collect.ts
@@ -62552,7 +62552,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-collect-collect-decisions
     title: collectDecisions
     sourceFile: packages/cli/src/signoff/collect.ts
@@ -62565,7 +62565,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-commit-gate-v2
   - id: SYM-signoff-approve-decisions-command
     title: approveDecisionsCommand
     sourceFile: packages/cli/src/commands/signoff.ts
@@ -62618,7 +62618,7 @@ symbols:
   - id: SYM-decision-approvals-decision-kind
     title: DecisionKind
     status: active
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -62626,7 +62626,7 @@ symbols:
   - id: SYM-decision-approvals-decision-key
     title: DecisionKey
     status: active
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -62634,7 +62634,7 @@ symbols:
   - id: SYM-decision-approvals-decision-approval
     title: DecisionApproval
     status: active
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -62650,7 +62650,7 @@ symbols:
   - id: SYM-decision-approvals-approvals-dir
     title: DECISION_APPROVALS_DIR
     status: active
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -62658,7 +62658,7 @@ symbols:
   - id: SYM-decision-approvals-approval-version
     title: DECISION_APPROVAL_VERSION
     status: active
-    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    sourceFile: packages/agent-core/src/decision-approvals.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -73802,3 +73802,244 @@ symbols:
         target: TEST-pi-extension-hooks
       - type: implements
         target: REQ-pi-advisory-only
+  - id: SYM-assumption-rule-change-kind
+    title: RULE_CHANGE_KIND
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:32.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-level-kind
+    title: LEVEL_KIND
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:35.891Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-evidence-kind
+    title: EVIDENCE_KIND
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:39.078Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-supersede-kind
+    title: SUPERSEDE_KIND
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:42.210Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-assumed-move
+    title: assumedMove
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:45.189Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-assumption-file
+    title: assumptionFile
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:48.204Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-assumption-approved
+    title: assumptionApproved
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:51.212Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-assumption-waiting
+    title: assumptionWaiting
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:54.210Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-assumption-subject
+    title: assumptionSubject
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:46:57.290Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-level-guard-current-evidence-floor
+    title: currentEvidenceFloor
+    status: active
+    sourceFile: packages/agent-core/src/level-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:00.436Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-input-example
+    title: ASSUME_INPUT_EXAMPLE
+    status: active
+    sourceFile: packages/cli/src/signoff/assumption-input.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:03.400Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-input-parse
+    title: parseAssumptionsInput
+    status: active
+    sourceFile: packages/cli/src/signoff/assumption-input.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:06.499Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-assumption-input-write
+    title: writeAssumptions
+    status: active
+    sourceFile: packages/cli/src/signoff/assumption-input.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:09.732Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-signoff-assume-decisions-command
+    title: assumeDecisionsCommand
+    status: active
+    sourceFile: packages/cli/src/commands/signoff.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:12.841Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-person-only-decisions
+  - id: SYM-signoff-unapproved-label
+    title: unapprovedLabel
+    status: active
+    sourceFile: packages/cli/src/signoff/model.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:20.725Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-approval-evidence-floor
+      - type: implements
+        target: REQ-kibi-unapproved-implemented-commit-warns
+  - id: SYM-signoff-unapproved-type
+    title: SignoffUnapproved
+    status: active
+    sourceFile: packages/cli/src/signoff/model.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:23.727Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-approval-evidence-floor
+      - type: implements
+        target: REQ-kibi-unapproved-implemented-commit-warns
+  - id: SYM-test-assumption-kinds
+    title: Assumption kinds suite
+    status: active
+    sourceFile: packages/agent-core/tests/assumption-kinds.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:47:26.504Z
+    relationships:
+      - type: executable_for
+        target: TEST-assumption-waits-before-merge
+  - id: SYM-decision-approvals-decision-requirement-id
+    title: DECISION_REQUIREMENT_ID
+    status: active
+    sourceFile: packages/agent-core/src/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:52:52.776Z
+  - id: SYM-collect-collect-change-decisions
+    title: collectChangeDecisions
+    status: active
+    sourceFile: packages/cli/src/signoff/collect.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T06:52:55.711Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate-v2

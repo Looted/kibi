@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createFirmEditGateDiagnostics",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Receipts still pass only while current; a stale one is never treated as passing without an open assumption.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:aeb2737daac529e9dfe4f52d6a86cb60ebe22339c1e03f7d47fb6f3f8c39ea7c",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/cli/src/traceability/git-staged.ts",
+  "symbol": "parseDeletionPoints",
+  "verdict": "not_applicable",
+  "note": "parseDeletionPoints lists where a diff only removed lines; it does not decide refusing a holds verdict without the person reply.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:1f92bb372f0ba98e59ed0d0c1d13d1e4cb0ed9215be75b809490b3a08330f27a",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

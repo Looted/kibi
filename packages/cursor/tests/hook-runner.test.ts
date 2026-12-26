@@ -480,6 +480,8 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet for test-only edits", async () => {
+    // Its own workspace: the stop hook reads the open assumptions of the cwd.
+    process.chdir(kibiWorkspaceRoot());
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
@@ -595,6 +597,8 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet after Read or Grep of source files", async () => {
+    // Its own workspace: the stop hook reads the open assumptions of the cwd.
+    process.chdir(kibiWorkspaceRoot());
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
@@ -621,6 +625,8 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet after CreatePlan without edits", async () => {
+    // Its own workspace: the stop hook reads the open assumptions of the cwd.
+    process.chdir(kibiWorkspaceRoot());
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
@@ -706,6 +712,8 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop does not treat SwitchMode as plan delivery", async () => {
+    // Its own workspace: the stop hook reads the open assumptions of the cwd.
+    process.chdir(kibiWorkspaceRoot());
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
@@ -1137,7 +1145,7 @@ describe("Cursor decision guard", () => {
     const first = await event(edit);
     expect(first.permission).toBe("allow");
     expect(first.agent_message).toStartWith(
-      `${FIRM_NOTICE}\nUnless the edit keeps that rule, ask the person before making it and name the rule;`,
+      `${FIRM_NOTICE}\nUnless the edit keeps the rule, make the change you recommend and record it as an assumption (kb_review_firm_edit): the person settles it before the pull request, and it is rolled back if they decline.`,
     );
     // The requirement's whole statement, with the version a keeps review carries.
     expect(first.agent_message).toContain(

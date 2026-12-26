@@ -5,7 +5,7 @@ import {
 import type { AnyOperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
-  "Firm: keeps, changes, contradicted, assumption (side; conflictQuestion; note: recommendation), holds (requestQuote: their words); keeps, contradicted need statementVersion. Sibling: sibling_holds (testId), sibling_not_applicable. staged: Git index. dryRun: no writes.";
+  "Firm: keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (requestQuote); keeps, contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.";
 
 export const reviewFirmEditSpec = {
   name: "kb_review_firm_edit",

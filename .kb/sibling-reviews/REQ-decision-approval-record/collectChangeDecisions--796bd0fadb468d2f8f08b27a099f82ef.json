@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/signoff/collect.ts",
+  "symbol": "collectChangeDecisions",
+  "verdict": "not_applicable",
+  "note": "collectChangeDecisions collects the level and evidence decisions of a change; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:269ba8c30515540e50ec9d9623b14bd6f6300d04672429ba898ca363cf84dd22",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

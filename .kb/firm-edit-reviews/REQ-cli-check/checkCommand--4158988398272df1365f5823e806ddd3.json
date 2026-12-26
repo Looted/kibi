@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The command still runs the rules, staged or whole, and fails with a non-zero exit and logs; it now also passes open assumptions to the staged gate and annotates CI.",
+  "note": "kibi check still validates, filters by rule or staged changes, and exits non-zero with violation logs.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:c1f3d313c439f7dd85acf6b0900152a47337171161d939026c560ed4dff64ff3",
-  "startLine": 1010,
-  "endLine": 2326,
-  "codeLines": 1230,
-  "recordedAt": "2026-12-25T21:10:32.572Z"
+  "codeHash": "sha256:3b415aaf931c27842621e5a14f4a45adb7f01a26ba101b70fa69dc240208a5cc",
+  "startLine": 1037,
+  "endLine": 2349,
+  "codeLines": 1226,
+  "recordedAt": "2026-12-26T06:58:54.856Z"
 }

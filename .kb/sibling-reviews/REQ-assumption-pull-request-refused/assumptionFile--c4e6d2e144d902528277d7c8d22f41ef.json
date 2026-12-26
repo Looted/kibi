@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionFile",
+  "verdict": "not_applicable",
+  "note": "assumptionFile builds the path of an existing record file; it does not decide refusing to open a pull request.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:6a349ab1a907e5eb1f9a99a6f315621e8f96b47be7b4ef5138bef0739f9a26a5",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

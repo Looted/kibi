@@ -180,7 +180,7 @@ describe("session start", () => {
       "SessionStart",
     );
     expect(text).toContain("the 1 linked source files");
-    expect(text).toContain("is a question, not a task");
+    expect(text).toContain("is the person's decision");
     expect(text).toContain("kb_search");
     expect(text).toContain("kibi-usage");
   });

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/signoff/decision-approvals.ts",
+  "symbol": "decisionKeyOf",
+  "verdict": "not_applicable",
+  "note": "decisionKeyOf builds the key an approval is matched by; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:9d1125f7d7cf04b8022cf6e82ce211e541d6f8f886866a68c84da573f0f2f857",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

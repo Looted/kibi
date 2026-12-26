@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-skills-resource-discoverability",
+  "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
+  "symbol": "kibi-decisions",
+  "verdict": "not_applicable",
+  "note": "kibi-decisions is the kibi-decisions skill text whose guidance wording changed; it does not decide how MCP serves declared skill resources.",
+  "statementHash": "sha256:3cc5a375f890fd7c494768b7ff9fba86af173b32b6cd7ca14e7fc37f61d3eb64",
+  "codeHash": "sha256:68e9f4850831bd9b98f46fb649b2c4e235a2a78bb2eac267a8e04e8caafe87fb",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

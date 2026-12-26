@@ -13,8 +13,14 @@ import {
   earliestUnmetGate,
 } from "../report/html-report.js";
 import {
+  ASSUME_INPUT_EXAMPLE,
+  parseAssumptionsInput,
+  writeAssumptions,
+} from "../signoff/assumption-input.js";
+import {
   type SignoffCollectDeps,
   type SignoffScope,
+  collectChangeDecisions,
   collectSignoffQuestions,
   collectSignoffSummary,
   parseSignoffQuestionsInput,
@@ -45,6 +51,7 @@ export type SignoffOptions = Readonly<{
   staged?: boolean;
   questions?: string;
   approve?: string;
+  assume?: string;
   format?: string;
   output?: string;
   open?: boolean;
@@ -245,6 +252,40 @@ export function approveDecisionsCommand(
   const written = writeDecisionApprovals(cwd, approvals);
   write(
     `Recorded ${written.length === 1 ? "1 approval" : `${written.length} approvals`}:\n${written.map((file) => `  ${file}`).join("\n")}\nStage them (git add) with the change they approve.\n`,
+  );
+  return written;
+}
+
+/**
+ * `kibi signoff --assume`: record the agent's own choice where only the person
+ * decides and no code edit carries it, as open assumptions under
+ * `.kb/assumptions/`. Stage the files it prints with the change.
+ */
+export function assumeDecisionsCommand(
+  source: string,
+  deps: SignoffCommandDeps = {},
+): string[] {
+  const cwd = (deps.cwd ?? (() => process.cwd()))();
+  const write = deps.write ?? ((text: string) => process.stdout.write(text));
+  const raw = readInputSource(
+    "assumptions",
+    ASSUME_INPUT_EXAMPLE,
+    "--assume",
+    source,
+    cwd,
+    deps.readStdin ?? (() => readFileSync(0, "utf8")),
+  );
+  const written = writeAssumptions(
+    cwd,
+    parseAssumptionsInput(
+      raw,
+      cwd,
+      collectChangeDecisions(cwd),
+      (deps.now ?? (() => new Date()))(),
+    ),
+  );
+  write(
+    `Recorded ${written.length === 1 ? "1 assumption" : `${written.length} assumptions`}:\n${written.map((file) => `  ${file}`).join("\n")}\nStage them (git add) with the change. They are yours, not the person's approval: carry on, end your final message with each question, and open no pull request until they answer.\n`,
   );
   return written;
 }

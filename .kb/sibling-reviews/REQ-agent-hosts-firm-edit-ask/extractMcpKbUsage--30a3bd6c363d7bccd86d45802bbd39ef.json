@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-firm-edit-ask",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide what the Codex, Cursor and ZCode pre-edit hooks tell the agent.",
+  "statementHash": "sha256:4947f8abb6fa6966da735876d1aa24261aa7cabc0cdf020df9364509b2c7fa0a",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}
