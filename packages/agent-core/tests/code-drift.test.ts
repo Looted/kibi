@@ -13,6 +13,7 @@ import {
   clearCodeChangeMemo,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  contradictedCodeNote,
   describeCodeChange,
   describeCodeChangeShort,
   describeLastTouch,
@@ -1062,6 +1063,30 @@ describe("code older than a firm record that is otherwise not in doubt", () => {
         codePredatingRecord(root, readEntitySummary(root, "REQ-bare")),
       ).toBeUndefined();
     }
+  });
+
+  test("says nothing for a decision that is no rule, or code with no history", () => {
+    const { root } = served("");
+    const summary = readEntitySummary(root, "REQ-inline");
+    expect(
+      codePredatingRecord(root, { ...summary, id: "ADR-inline" }),
+    ).toBeUndefined();
+    expect(
+      contradictedCodeNote(root, {
+        requirementId: "REQ-inline",
+        sourceFile: "src/untracked.ts",
+        startLine: 1,
+        endLine: 1,
+      }),
+    ).toBe("");
+    expect(
+      contradictedCodeNote(root, {
+        requirementId: "REQ-inline",
+        sourceFile: "src/serve.ts",
+        startLine: 1,
+        endLine: 3,
+      }),
+    ).toContain("fix: serve as attachments");
   });
 
   test("a rule not committed yet names the commit behind its code", () => {
