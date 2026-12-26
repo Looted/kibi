@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-31CA578D04BE38C9
     claim_text: In C, C++ and C# files, Kibi must report unions, type aliases, typedef names, concepts, conversion functions, out-of-line and specialized types and functions, and C# enums, operators, conversions, indexers, delegates and events, and must keep the locator of a declaration it already reported
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 291

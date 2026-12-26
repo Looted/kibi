@@ -73526,6 +73526,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
   - id: SYM-analysis-worker-cfamily-candidate
@@ -73539,6 +73541,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
   - id: SYM-analysis-worker-cfamily-reconcile
@@ -73552,6 +73556,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
   - id: SYM-declarations-cfamily-c-family-declaration
@@ -73592,6 +73598,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report
   - id: SYM-declarations-cfamily-in-extern-template
@@ -73605,5 +73613,7 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-c-c-files-kibi-report

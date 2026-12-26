@@ -559,3 +559,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-af6e92c8f0bd
+  - type: constrains
+    from: REQ-c-c-c-files-kibi-report
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-26T16:58:24.785Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd92bd78525f
+  - type: requires_property
+    from: REQ-c-c-c-files-kibi-report
+    to: FACT-PROP-CFAMILY-LEFT-OUT-DECLARATIONS
+    created_at: 2026-12-26T16:58:24.825Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a007990bc68
+  - type: specified_by
+    from: REQ-c-c-c-files-kibi-report
+    to: SCEN-cfamily-installed-names-declarations
+    created_at: 2026-12-26T16:58:24.855Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72ace5b3727b
+  - type: specified_by
+    from: REQ-c-c-c-files-kibi-report
+    to: SCEN-cfamily-installed-left-out-declaration-rejected
+    created_at: 2026-12-26T16:59:17.037Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70c54be8d924
+  - type: verified_by
+    from: REQ-c-c-c-files-kibi-report
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T16:59:40.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c22b797d8e4e
