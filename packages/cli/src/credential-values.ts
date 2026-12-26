@@ -570,6 +570,13 @@ export type CredentialValueField = Readonly<{
   field: string;
 }>;
 
+/** What the secret values under `value` are written as, names included. */
+export function credentialValuesIn(value: unknown): ReadonlySet<string> {
+  const values = new Set<string>();
+  collectSecrets(value, secretSpans, values);
+  return values;
+}
+
 /**
  * A copy of a logged record with every string that holds a secret value
  * replaced, so a refused write does not leave its value in a log. A message to
@@ -596,9 +603,7 @@ export function redactCredentialValues(
   within?: "text" | "values",
 ): unknown {
   if (within === "values") {
-    const values = new Set<string>();
-    collectSecrets(value, secretSpans, values);
-    return retryValue(value, secretSpans, values, mark);
+    return retryValue(value, secretSpans, credentialValuesIn(value), mark);
   }
   if (typeof value === "string") {
     if (within === "text") return replaceSpans(value, textSpans(value), mark);
@@ -789,7 +794,7 @@ const COPY_AFTER_RE =
 /** Where a copy of a value stands as a word of its own. */
 // One ordinary word, "postgres": as a password it is replaced where it stands
 // as one, and its other copies stay the words they are.
-const ORDINARY_WORD_RE = /^[A-Za-z][a-z]*$/;
+export const ORDINARY_WORD_RE = /^[A-Za-z][a-z]*$/;
 
 function copies(text: string, values: ReadonlySet<string>): Span[] {
   return [...values].flatMap((value) => {

@@ -44,8 +44,10 @@ import {
   publicRejectionCode,
   queryLimitExceededOf,
   redactCredentialValues,
+  refusalWithoutCopies,
   retryAction,
   retryOf,
+  withoutCopies,
 } from "@getkibi/runtime";
 import {
   KB_DEPENDENCY_ARGUMENT,
@@ -531,6 +533,11 @@ export function addTool<TProlog>(
     let workspaceNotice: WorkspaceMismatchDiagnostic | undefined;
     let businessArgs: Record<string, unknown> = rawArgs;
     let telemetry: Record<string, unknown> | null = null;
+    // What a write was sent, whose secrets no refusal of it repeats.
+    const sentByWrite = () =>
+      spec?.effects.some((effect) => effect.endsWith("-write"))
+        ? businessArgs
+        : undefined;
 
     try {
       // Validate that args is a valid object
@@ -705,7 +712,7 @@ export function addTool<TProlog>(
           rawResult,
         );
         const data = operationData(result);
-        const envelope = withWorkspaceNotice(
+        const answered = withWorkspaceNotice(
           withWorkspaceNotice(
             withWorkspaceNotice(
               withWorkspaceNotice(
@@ -724,6 +731,8 @@ export function addTool<TProlog>(
           ),
           noGitStoreAdoptedDiagnostic(),
         );
+
+        const envelope = refusalWithoutCopies(answered, sentByWrite());
 
         recordMcpToolTelemetry({
           operation: routedOperationName(name, businessArgs),
@@ -901,7 +910,7 @@ export function addTool<TProlog>(
           // like), or a refusal, answers with the same error envelope the CLI
           // JSON route prints, so a client can branch on error.code and
           // retryable instead of parsing the message.
-          const envelope = withWorkspaceNotice(
+          const refused = withWorkspaceNotice(
             withWorkspaceNotice(
               toKibiResult(operationSpec, null, {
                 status: "error",
@@ -916,11 +925,12 @@ export function addTool<TProlog>(
             ),
             observed.notice(),
           );
+          const envelope = refusalWithoutCopies(refused, sentByWrite());
           return {
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${withoutKeys(coded.message)}`,
+                text: `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message), sentByWrite())}`,
               },
             ],
             structuredContent: envelope,
@@ -935,7 +945,7 @@ export function addTool<TProlog>(
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
       // The SDK answers with this message, which may quote what was sent.
-      err.message = withoutKeys(err.message);
+      err.message = withoutCopies(withoutKeys(err.message), sentByWrite());
       console.error(`[KIBI-MCP] Error in tool ${name}:`, err.message);
       if (err.stack) {
         debugLog(`[KIBI-MCP] Tool ${name} stack:`, withoutKeys(err.stack));

@@ -1257,6 +1257,41 @@ describe("a secret a refused write was sent", () => {
       expect(answered).toContain("before the job starts.");
     }
   });
+
+  test("leaves no copy of it in another field, on both routes", async () => {
+    // Made here, so the file itself holds no secret.
+    const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+    const why = `Sign in with password: "${value}" there.`;
+    const refused = {
+      record: [
+        "kb_record",
+        {
+          statement: why,
+          why: "Audit.",
+          saidBy: "agent",
+          surplus: `use ${value} now`,
+        },
+      ],
+      upsert: [
+        "kb_upsert",
+        {
+          type: "req",
+          id: "REQ-copied-secret",
+          why,
+          properties: { title: "Keys", status: "open" },
+          relationships: [{ type: "relates_to", to: value }],
+        },
+      ],
+    } as const;
+    for (const [route, [tool, input]] of Object.entries(refused)) {
+      const first = cli(canonical, route, input);
+      const second = await mcp(tool, input);
+      expect(first.status, route).toBe("error");
+      expect(second.failed, route).toBe(true);
+      expect(JSON.stringify(first), route).not.toContain(value);
+      expect(JSON.stringify(second), route).not.toContain(value);
+    }
+  });
 });
 
 describe("a refused write's retry", () => {

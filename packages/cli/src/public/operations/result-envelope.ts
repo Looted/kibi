@@ -16,7 +16,11 @@ export {
   retryOf,
 } from "../../cli-errors.js";
 export { redactCredentialValues } from "../../credential-values.js";
-export { withoutFieldSecrets } from "./secret-echo.js";
+export {
+  refusalWithoutCopies,
+  withoutCopies,
+  withoutFieldSecrets,
+} from "./secret-echo.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export {

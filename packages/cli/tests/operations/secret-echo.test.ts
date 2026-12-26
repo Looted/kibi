@@ -164,7 +164,13 @@ async function answer(
 const secret = () => `Zq7Kd${randomBytes(12).toString("hex")}xP`;
 
 /** A way to write a secret: the value to look for, and the field's value. */
-type Written = Readonly<{ value: string; field: string; sent: unknown }>;
+type Written = Readonly<{
+  value: string;
+  field: string;
+  sent: unknown;
+  /** The secret as Kibi reads it, where that is more than `value`. */
+  whole?: string;
+}>;
 const asText = (write: (value: string) => string) => (): Written => {
   const value = secret();
   return { value, field: "note", sent: write(value) };
@@ -183,17 +189,20 @@ const FORMS: Readonly<Record<string, () => Written>> = {
   "a password in an address": asText(
     (value) => `postgres://admin:${value}@db.local/app`,
   ),
-  "a quoted value with a backslash": asText(
-    (value) => `password: "${value}\\tail"`,
-  ),
+  "a quoted value with a backslash": () => {
+    const value = secret();
+    const whole = `${value}\\tail`;
+    return { value, whole, field: "note", sent: `password: "${whole}"` };
+  },
   "JSON encoded twice": asText((value) =>
     JSON.stringify(JSON.stringify({ password: value })),
   ),
-  "a private key block": asText((value) =>
-    [["-----BEGIN RSA", "PRIVATE KEY-----"].join(" "), value + value].join(
-      "\n",
-    ),
-  ),
+  "a private key block": () => {
+    const value = secret();
+    const whole = value + value;
+    const header = ["-----BEGIN RSA", "PRIVATE KEY-----"].join(" ");
+    return { value, whole, field: "note", sent: `${header}\n${whole}` };
+  },
   "a value under a secret field name": () => {
     const value = secret();
     return { value, field: "api_key", sent: value };
@@ -313,6 +322,7 @@ function placements(write: Write, form: () => Written) {
     const written = form();
     return { value: written.value, input: input(written) };
   };
+  const bare = ({ value, whole }: Written) => whole ?? value;
   const { base } = write;
   // A declared field's own name is not secret, so such a value is one only
   // when it is written with its name.
@@ -331,6 +341,16 @@ function placements(write: Write, form: () => Written) {
       ...base,
       id: `REQ-${field === "note" ? String(value) : `${field}=${String(value)}`}`,
       extra: 1,
+    })),
+    "a bare copy in an unknown field": sent((written) => ({
+      ...base,
+      [written.field]: written.sent,
+      surplus: `use ${bare(written)} now`,
+    })),
+    "a bare copy in an id that is refused": sent((written) => ({
+      ...base,
+      [written.field]: written.sent,
+      id: `REQ ${bare(written)} x`,
     })),
     "an unknown field": sent(({ field, sent: value }) => ({
       ...base,
@@ -396,7 +416,23 @@ describe("a refusal", () => {
   });
 
   // These pass the schema and are refused while the operation runs.
-  const executed: Readonly<Record<string, (sent: unknown) => Input>> = {
+  const executed: Readonly<
+    Record<string, (sent: unknown, copy: string) => Input>
+  > = {
+    "kb_upsert with a bare copy naming nothing": (sent, copy) => ({
+      ...upsert,
+      why: sent,
+      relationships: [{ type: "relates_to", to: copy }],
+    }),
+    "kb_upsert with a bare copy naming nothing, tried dry": (sent, copy) => ({
+      ...upsert,
+      why: sent,
+      relationships: [{ type: "relates_to", to: copy }],
+      dryRun: true,
+    }),
+    "kb_delete of a bare copy beside its secret": (sent, copy) => ({
+      ids: [copy, sent],
+    }),
     "kb_record with a symbol its file lacks": (sent) => ({
       ...record,
       why: sent,
@@ -468,7 +504,11 @@ describe("a refusal", () => {
     const sent =
       written.field === "note" ? written.sent : `api_key=${written.value}`;
     const operation = call.slice(0, call.indexOf(" ")) as OperationName;
-    const said = await answer(operation, executed[call]?.(sent) as Input);
+    const copy =
+      written.field === "note"
+        ? (written.whole ?? written.value)
+        : written.value;
+    const said = await answer(operation, executed[call]?.(sent, copy) as Input);
     const at = said.indexOf(written.value);
     expect(at === -1 ? "" : said.slice(Math.max(0, at - 300), at + 80)).toBe(
       "",

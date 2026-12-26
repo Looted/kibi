@@ -139,6 +139,30 @@ describe("usage log rows", () => {
       JSON.parse(readFileSync(log, "utf8").trimEnd().split("\n")[2] ?? "").host,
     ).toBe("unknown");
   });
+
+  test("keep no copy of a secret the call's arguments held", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-mcp-edges-"));
+    restorers.push(() => rmSync(root, { recursive: true, force: true }));
+    const log = path.join(root, "usage.log");
+    setEnv("KIBI_WORKSPACE", root);
+    setEnv("KIBI_MCP_DIAGNOSTIC_USAGE_LOG_PATH", log);
+    restorers.push(() => initializeDiagnosticMode(false));
+    initializeDiagnosticMode(true);
+    // Made here, so the file itself holds no secret.
+    const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+    const surplus = `use ${value} now`;
+    appendUsageLogLine({
+      tool: "kb_record",
+      business_args: { api_key: value, surplus },
+      error_message: surplus,
+    });
+    const row = JSON.parse(readFileSync(log, "utf8"));
+    expect(row.error_message).toBe("use <redacted> now");
+    expect(row.business_args).toEqual({
+      api_key: "<redacted>",
+      surplus: "use <redacted> now",
+    });
+  });
 });
 
 describe("readMcpPackageVersion stops at the first package.json", () => {

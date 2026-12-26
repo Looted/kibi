@@ -20,12 +20,15 @@
  * Keeps a secret a caller sent out of the text Kibi quotes it in: a refusal,
  * the retry it offers and the usage log. A value is judged where it is quoted,
  * as it was sent and with the names of the fields it sits under, never as the
- * JSON text around it, where an escape would hide it. Only that value changes:
- * no other copy of its words, no property name, no answer of a read or of an
- * accepted write.
+ * JSON text around it, where an escape would hide it. A copy of it that another
+ * field of the same call holds is left out too, where it stands as a whole
+ * word. No property name changes, nor the answer of a read or of an accepted
+ * write.
  */
 
 import {
+  ORDINARY_WORD_RE,
+  credentialValuesIn,
   holdsCredentialValue,
   redactCredentialValues,
 } from "../../credential-values.js";
@@ -138,4 +141,90 @@ export function quotable(
   names: readonly string[] = [],
 ): unknown {
   return rewritten(value, names, quoted, (key) => quoted(key, []));
+}
+
+/** The encoded lines of a private key block, the key without its armor. */
+function keyLines(value: string): readonly string[] {
+  return value.startsWith("-----BEGIN")
+    ? value
+        .split(/\r?\n|\\[rn]/)
+        .filter((line) => /^[A-Za-z0-9+/]{24,}={0,2}$/.test(line))
+    : [];
+}
+
+/** Every value of `input` that Kibi reads as a secret, the longest first. */
+function sentSecrets(input: unknown): readonly string[] {
+  const found = new Set(credentialValuesIn(input));
+  rewritten(
+    input,
+    [],
+    (item, names) => {
+      if (!secretAsRead(item, names)) return item;
+      const read = unescaped(item.slice(0, JUDGED_CHARS));
+      const named = names.filter(marksSecret).map((name) => `${name}=${read}`);
+      for (const value of [item, ...credentialValuesIn([read, ...named])])
+        found.add(value);
+      return item;
+    },
+    (key) => key,
+  );
+  // A short value or one ordinary word is a part of what Kibi says itself.
+  const secrets = [...found, ...[...found].flatMap(keyLines)].filter(
+    (value) => value.length >= 6 && !ORDINARY_WORD_RE.test(value),
+  );
+  // A message may quote a value as JSON, which writes its escapes into it.
+  const quotedAsJson = secrets.map((value) =>
+    JSON.stringify(value).slice(1, -1),
+  );
+  return [...new Set([...secrets, ...quotedAsJson])].sort(
+    (one, other) => other.length - one.length,
+  );
+}
+
+/**
+ * `value`, a refusal's message, retry or usage record, without the copies of
+ * what `input` sent as a secret. Only a whole word is replaced: no letter,
+ * digit, "_" or "-" stands beside it.
+ */
+export function withoutCopies(value: string, input: unknown): string;
+export function withoutCopies(value: unknown, input: unknown): unknown;
+export function withoutCopies(value: unknown, input: unknown): unknown {
+  const secrets = sentSecrets(input);
+  if (secrets.length === 0) return value;
+  const words = secrets.map((secret) =>
+    secret.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  const copy = new RegExp(
+    `(?<![\\p{L}\\p{N}_-])(?:${words.join("|")})(?![\\p{L}\\p{N}_-])`,
+    "gu",
+  );
+  return rewritten(
+    value,
+    [],
+    (item) => item.replace(copy, REDACTED),
+    (key) => key,
+  );
+}
+
+/**
+ * `envelope` of a refused write, its message and its retry without the copies
+ * of what was sent.
+ */
+export function refusalWithoutCopies<
+  E extends {
+    readonly error?: { readonly message: string } | undefined;
+    readonly nextActions?: unknown;
+  },
+>(envelope: E, sent: unknown): E {
+  const { error, nextActions } = envelope;
+  if (error === undefined) return envelope;
+  const said = withoutCopies({ message: error.message, nextActions }, sent) as {
+    message: string;
+    nextActions: E["nextActions"];
+  };
+  return {
+    ...envelope,
+    error: { ...error, message: said.message },
+    nextActions: said.nextActions,
+  };
 }

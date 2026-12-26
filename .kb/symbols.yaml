@@ -73968,3 +73968,50 @@ symbols:
         target: TEST-answers-never-repeat-sent-secrets
       - type: implements
         target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-credential-values-credential-values-in
+    title: credentialValuesIn
+    sourceFile: packages/cli/src/credential-values.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:03.045Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-credential-values-ordinary-word-re
+    title: ORDINARY_WORD_RE
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:06.669Z
+  - id: SYM-secret-echo-without-copies
+    title: withoutCopies
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:11.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage
+  - id: SYM-secret-echo-refusal-without-copies
+    title: refusalWithoutCopies
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:06:16.440Z
+    relationships:
+      - type: covered_by
+        target: TEST-answers-never-repeat-sent-secrets
+      - type: implements
+        target: REQ-kibi-s-answer-write-call-usage

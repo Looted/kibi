@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-26T02:38:44.103Z'
+  ref: 'Approved as written on 2026-12-26: "When Kibi refuses a write call, its message, its retry and its usage record must show <redacted> in place of each value it reads as a secret."'
+  approved_by: maintainer
 rationale: A refusal is read by an agent and kept in transcripts and usage logs, so a secret repeated there spreads past the call that carried it.
 semantic_text: When Kibi refuses a write call, its message, its retry and its usage record must show <redacted> in place of each value it reads as a secret.
 semantic_inventory_version: kibi.semantic-inventory.v1
