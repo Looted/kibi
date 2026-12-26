@@ -8528,7 +8528,8 @@ function apiOpensPullRequest(args) {
     return false;
   const method = /(?:-X|--method)[ =]?([A-Za-z]+)/.exec(joined)?.[1];
   const sendsFields = args.some((arg) => /^(-f|-F|--field|--raw-field|--input)/.test(arg));
-  const verb = (method ?? (sendsFields ? "POST" : "GET")).toUpperCase();
+  const readVerb = "GET";
+  const verb = (method ?? (sendsFields ? "POST" : readVerb)).toUpperCase();
   if (collection)
     return verb === "POST";
   return (verb === "PATCH" || verb === "POST") && /\bdraft=false\b/.test(joined);
@@ -11085,9 +11086,8 @@ function git2(workspaceRoot, args) {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"]
     });
-  } catch {
-    return;
-  }
+  } catch {}
+  return;
 }
 function assumptionReversed(workspaceRoot, record) {
   if (record.sourceFile !== undefined && record.baseFileHash !== undefined && record.baseFileHash !== record.workFileHash) {

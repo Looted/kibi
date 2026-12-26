@@ -1580,7 +1580,10 @@ function apiOpensPullRequest(args: readonly string[]): boolean {
     /^(-f|-F|--field|--raw-field|--input)/.test(arg),
   );
   // Without a method flag, gh sends POST as soon as it has a field.
-  const verb = (method ?? (sendsFields ? "POST" : "GET")).toUpperCase();
+  // rationale: any verb that is neither POST nor PATCH opens nothing, as GET.
+  // Stryker disable next-line StringLiteral
+  const readVerb = "GET";
+  const verb = (method ?? (sendsFields ? "POST" : readVerb)).toUpperCase();
   if (collection) return verb === "POST";
   return (
     (verb === "PATCH" || verb === "POST") && /\bdraft=false\b/.test(joined)

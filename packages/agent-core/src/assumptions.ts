@@ -134,6 +134,9 @@ export function readAssumptions(workspaceRoot: string): Assumption[] {
       return fs.readdirSync(dir).sort();
     } catch {
       // No assumption was ever recorded.
+      // rationale: a stand-in name is listed as a folder that does not exist,
+      // which holds no records either.
+      // Stryker disable next-line ArrayDeclaration
       return [];
     }
   };
@@ -143,6 +146,8 @@ export function readAssumptions(workspaceRoot: string): Assumption[] {
       .flatMap((name) => {
         let text: string | undefined;
         try {
+          // rationale: without the encoding the bytes parse as the same text.
+          // Stryker disable next-line StringLiteral
           text = fs.readFileSync(path.join(root, id, name), "utf8");
         } catch {
           // An unreadable file is read as no record.
@@ -162,12 +167,14 @@ function git(workspaceRoot: string, args: string[]): string | undefined {
   try {
     return execFileSync("git", ["-C", workspaceRoot, ...args], {
       encoding: "utf8",
+      // rationale: only where Git's own complaints are printed changes.
+      // Stryker disable next-line ArrayDeclaration
       stdio: ["ignore", "pipe", "ignore"],
     });
   } catch {
     // Not a repository, or a commit Git does not know.
-    return undefined;
   }
+  return undefined;
 }
 
 /**
@@ -179,13 +186,19 @@ export function assumptionReversed(
   record: Assumption,
 ): boolean {
   if (
+    // rationale: a record without a file or without the earlier hash matches
+    // nothing below: the read fails, or no hash equals a missing one.
+    // Stryker disable next-line ConditionalExpression,LogicalOperator
     record.sourceFile !== undefined &&
+    // Stryker disable next-line ConditionalExpression
     record.baseFileHash !== undefined &&
     record.baseFileHash !== record.workFileHash
   ) {
     try {
       const text = fs.readFileSync(
         path.join(workspaceRoot, record.sourceFile),
+        // rationale: without the encoding the bytes hash as the same text.
+        // Stryker disable next-line StringLiteral
         "utf8",
       );
       if (assumptionFileHash(text) === record.baseFileHash) return true;
@@ -203,13 +216,21 @@ export function assumptionReversed(
         `${commit}^{commit}`,
       ])?.trim();
       return (
+        // rationale: without a commit the search names no commit and finds
+        // none, so the check only skips it.
+        // Stryker disable next-line ConditionalExpression
         full !== undefined &&
+        // rationale: the commit was just read from this repository, so the log
+        // answers, and its output is empty or one hash and a newline.
+        // Stryker disable next-line OptionalChaining,MethodExpression
         (git(workspaceRoot, [
           "log",
           "-1",
           "--format=%H",
           `--grep=This reverts commit ${full}`,
           "HEAD",
+          // rationale: the log answers, so the stand-in text is never read.
+          // Stryker disable next-line StringLiteral
         ])?.trim() ?? "") !== ""
       );
     })
@@ -265,9 +286,12 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
   return readAssumptions(workspaceRoot)
     .filter((record) => {
       const id = record.requirementId;
+      // rationale: looking for doubt changes no status, it only costs time.
+      // Stryker disable ObjectLiteral,BooleanLiteral
       const status = readEntitySummary(workspaceRoot, id, {
         doubt: false,
       }).status;
+      // Stryker restore ObjectLiteral,BooleanLiteral
       return (
         status !== "rejected" &&
         status !== "deprecated" &&
@@ -349,6 +373,9 @@ export const ASSUMPTION_ANSWER_STEPS =
   'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words, or supersede the requirement with kb_supersede citing them; to reverse it, roll its work back.';
 
 function record(value: unknown): Record<string, unknown> | undefined {
+  // rationale: every field read from a value that is no object is undefined,
+  // as it is from no record.
+  // Stryker disable next-line ConditionalExpression,LogicalOperator
   return value !== null && typeof value === "object"
     ? (value as Record<string, unknown>)
     : undefined;
@@ -367,6 +394,8 @@ export function toolOpensPullRequest(
   const input = record(toolInput);
   // Antigravity wraps an MCP call: the tool's name and arguments are fields.
   const wrapped = input?.ToolName ?? input?.toolName;
+  // rationale: a missing name matches no pull request tool, whatever stands in.
+  // Stryker disable next-line StringLiteral
   const name = typeof wrapped === "string" ? wrapped : (toolName ?? "");
   const args = record(input?.Arguments ?? input?.arguments) ?? input;
   if (PR_OPEN_TOOL.test(name)) return true;

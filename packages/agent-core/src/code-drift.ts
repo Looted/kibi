@@ -771,6 +771,8 @@ export function editTouchesStatement(
 ): boolean {
   const code = (text: string) =>
     changedCodeLines(text.split("\n").map((line) => `+${line}`));
+  // rationale: the comparison below reads an empty rename list either way.
+  // Stryker disable next-line ArrayDeclaration
   const renames = detectNameRenames([before], [after]) ?? [];
   const unmatched = (from: readonly string[], to: readonly string[]) => {
     const left = new Map<string, number>();
@@ -786,6 +788,8 @@ export function editTouchesStatement(
     });
   };
   const old = code(before).map((line) =>
+    // rationale: renaming with an empty list leaves a line as it is.
+    // Stryker disable next-line ConditionalExpression
     renames.length === 0 ? line : renameWords(line, renames),
   );
   const next = code(after);

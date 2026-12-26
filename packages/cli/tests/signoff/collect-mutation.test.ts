@@ -28,6 +28,12 @@ import {
 import os from "node:os";
 import path from "node:path";
 import {
+  ASSUMPTION_VERSION,
+  assumptionPath,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
+import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
+import {
   collectDecisions,
   collectSignoffQuestions,
   collectSignoffSummary,
@@ -1918,5 +1924,108 @@ describe("conflictRef", () => {
       expect(ref).toMatchObject({ id, statement: rule });
       expect(ref).not.toHaveProperty("codeOrigin");
     }
+  });
+});
+
+describe("an open assumption in the view", () => {
+  test("says the change was made where that side was taken", async () => {
+    const { root, git } = repo();
+    const statement = "Uploads keep their name.";
+    writeReq(root, "REQ-upload", statement);
+    git("add", "-A");
+    git("commit", "-q", "-m", "record");
+    write(
+      root,
+      assumptionPath(
+        "REQ-upload",
+        "code_contradiction",
+        "src/upload.ts",
+        "upload",
+      ) as string,
+      serializeAssumption({
+        version: ASSUMPTION_VERSION,
+        kind: "code_contradiction",
+        requirementId: "REQ-upload",
+        statementHash: firmEditStatementHash(statement),
+        question: "Keep the rename?",
+        recommendation: "Rename.",
+        rollback: [],
+        recordedAt: "2026-11-16T00:00:00.000Z",
+        sourceFile: "src/upload.ts",
+        symbol: "upload",
+        behaviourCommit: "abc1234",
+        side: "make_change",
+      }),
+    );
+    const view = await collectSignoffSummary(root, "working", { now });
+    expect(view.assumptions?.[0]?.took).toBe("made the change");
+  });
+});
+
+describe("the rows of open assumptions", () => {
+  test("carry exactly what each record holds", async () => {
+    const { root, git } = repo();
+    const statement = "Uploads keep their name.";
+    for (const id of ["REQ-a", "REQ-b", "REQ-c"]) writeReq(root, id, statement);
+    git("add", "-A");
+    git("commit", "-q", "-m", "record");
+    const record = (
+      requirementId: string,
+      kind: string,
+      fields: Record<string, unknown>,
+    ) =>
+      write(
+        root,
+        assumptionPath(requirementId, kind) as string,
+        serializeAssumption({
+          version: ASSUMPTION_VERSION,
+          kind,
+          requirementId,
+          statementHash: firmEditStatementHash(statement),
+          question: "Which?",
+          recommendation: "Keep.",
+          rollback: [],
+          recordedAt: "2026-11-16T00:00:00.000Z",
+          ...fields,
+        }),
+      );
+    record("REQ-a", "code_contradiction", {
+      sourceFile: "src/upload.ts",
+      symbol: "upload",
+      behaviourCommit: "abc1234",
+      behaviourSubject: "feat: rename",
+      side: "keep_code",
+      rollback: ["c1", "c2"],
+    });
+    record("REQ-b", "later_kind", {});
+    record("REQ-c", "later_kind", { behaviourCommit: "def5678" });
+    const view = await collectSignoffSummary(root, "working", { now });
+    const confirm = (id: string) =>
+      `say so: a "holds" verdict with your words, or a requirement that supersedes ${id}`;
+    const plain = { question: "Which?", recommendation: "Keep." };
+    expect(view.assumptions).toStrictEqual([
+      {
+        requirement: "REQ-a",
+        ...plain,
+        took: "kept the code",
+        code: "upload in src/upload.ts",
+        behaviourCommit: 'abc1234 "feat: rename"',
+        confirm: confirm("REQ-a"),
+        reverse: "git revert c1 c2",
+      },
+      {
+        requirement: "REQ-b",
+        ...plain,
+        confirm: confirm("REQ-b"),
+        reverse: "undo the uncommitted edit",
+      },
+      {
+        requirement: "REQ-c",
+        ...plain,
+        behaviourCommit: "def5678",
+        confirm: confirm("REQ-c"),
+        reverse: "undo the uncommitted edit",
+      },
+    ]);
   });
 });

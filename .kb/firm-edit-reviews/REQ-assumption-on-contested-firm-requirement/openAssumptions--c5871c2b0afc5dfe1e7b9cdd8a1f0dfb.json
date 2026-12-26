@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "openAssumptions",
+  "verdict": "keeps",
+  "note": "Only comments were added here; the same records are reported open as before.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:01cb0a550e6fa20ab9c2861a3fa9aa2cd077d278a477f96caddc56ffb6358a95",
+  "startLine": 280,
+  "endLine": 310,
+  "recordedAt": "2026-12-26T14:09:24.226Z"
+}
