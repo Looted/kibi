@@ -81,27 +81,12 @@ type Note = Readonly<{
   writes: readonly StoreWrite[];
 }>;
 
-export type WriterProbes = Readonly<{
-  alive: (pid: number) => boolean;
-  bootId: () => string | null;
-  startTicks: (pid: number) => string | null;
-}>;
-
-const processProbes: WriterProbes = {
-  alive: isProcessAlive,
-  bootId: currentBootId,
-  startTicks: processStartTicks,
-};
-
 /** Whether the process that noted a write still runs. */
-export function isNoteWriterAlive(
-  writer: NoteWriter,
-  probes: WriterProbes = processProbes,
-): boolean {
+function isNoteWriterAlive(writer: NoteWriter): boolean {
   return (
-    probes.alive(writer.pid) &&
-    writer.bootId === probes.bootId() &&
-    writer.startTicks === probes.startTicks(writer.pid)
+    isProcessAlive(writer.pid) &&
+    writer.bootId === currentBootId() &&
+    writer.startTicks === processStartTicks(writer.pid)
   );
 }
 

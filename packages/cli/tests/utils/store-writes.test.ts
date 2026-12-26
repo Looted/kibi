@@ -21,7 +21,6 @@ import {
   STORE_WRITES_DIRECTORY,
   STORE_WRITE_NOTE_MAX_AGE_MS,
   consumeStoreWrites,
-  isNoteWriterAlive,
   noteAttachedStoreWrites,
   noteStoreWrites,
   readStoreWrites,
@@ -178,15 +177,19 @@ describe("the notes of store writes", () => {
     expect(ids(store)).toStrictEqual([]);
   });
 
-  test("drop a note whose pid now belongs to another process", () => {
+  test.each([
+    ["the pid now belongs to a process started later", { startTicks: "1" }],
+    ["the machine has booted since", { bootId: "an-earlier-boot" }],
+    ["no process has the pid", { pid: 2 ** 30 }],
+  ])("drop a note where %s", (_label, changed) => {
     const store = directory();
     noteStoreWrites(store, [{ id: "REQ-reused" }]);
     const [name] = readdirSync(notes(store));
     const file = path.join(notes(store), String(name));
     const note = JSON.parse(readFileSync(file, "utf8"));
-    // The pid is this running process's, the start is not.
-    note.writer.startTicks = "1";
-    note.writer.bootId = "an-earlier-boot";
+    // Kept while the writer is this running process.
+    expect(readStoreWrites(store).files).toStrictEqual([]);
+    Object.assign(note.writer, changed);
     writeFileSync(file, JSON.stringify(note));
 
     consumeStoreWrites(readStoreWrites(store));
@@ -315,37 +318,6 @@ describe("the notes of store writes", () => {
       noteAttachedStoreWrites({ workspaceRoot }, [{ id: "REQ-a" }]),
     ).not.toThrow();
     expect(existsSync(path.join(workspaceRoot, ".kb"))).toBe(false);
-  });
-});
-
-describe("whether the writer of a note still runs", () => {
-  const writer = { pid: 7, bootId: "boot", startTicks: "100" };
-  const probes = {
-    alive: (pid: number) => pid === 7,
-    bootId: () => "boot",
-    startTicks: (pid: number) => (pid === 7 ? "100" : null),
-  };
-
-  test("asks for the same pid, boot and start", () => {
-    expect(isNoteWriterAlive(writer, probes)).toBe(true);
-    expect(isNoteWriterAlive({ ...writer, pid: 8 }, probes)).toBe(false);
-    expect(isNoteWriterAlive({ ...writer, bootId: "old" }, probes)).toBe(false);
-    expect(isNoteWriterAlive({ ...writer, startTicks: "99" }, probes)).toBe(
-      false,
-    );
-    expect(isNoteWriterAlive(writer, { ...probes, alive: () => false })).toBe(
-      false,
-    );
-  });
-
-  test("knows this process by default", () => {
-    expect(
-      isNoteWriterAlive({
-        pid: process.pid,
-        bootId: currentBootId(),
-        startTicks: processStartTicks(process.pid),
-      }),
-    ).toBe(true);
   });
 });
 

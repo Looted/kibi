@@ -832,17 +832,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8947afed34a7
-  - type: implements
-    from: SYM-store-writes-is-note-writer-alive
-    to: REQ-kibi-sync-recompiles-direct-writes
-    created_at: 2026-12-26T12:47:49.892Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5449594ada90
-  - type: covered_by
-    from: SYM-store-writes-is-note-writer-alive
-    to: TEST-kibi-sync-after-reverted-write-cli
-    created_at: 2026-12-26T12:47:49.932Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-bfb63c08ea06

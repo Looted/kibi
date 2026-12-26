@@ -73702,26 +73702,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T12:47:40.874Z
-  - id: SYM-store-writes-writer-probes
-    title: WriterProbes
-    status: active
-    sourceFile: packages/cli/src/utils/store-writes.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-26T12:47:44.646Z
-  - id: SYM-store-writes-is-note-writer-alive
-    title: isNoteWriterAlive
-    status: active
-    sourceFile: packages/cli/src/utils/store-writes.ts
-    origin:
-      kind: agent
-      recorded_at: 2026-12-26T12:47:48.680Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-sync-after-reverted-write-cli
-      - type: implements
-        target: REQ-kibi-sync-recompiles-direct-writes
   - id: SYM-store-lock-process-start-ticks
     title: processStartTicks
     status: active
