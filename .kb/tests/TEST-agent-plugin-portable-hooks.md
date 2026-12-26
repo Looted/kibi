@@ -19,17 +19,17 @@ id: TEST-agent-plugin-portable-hooks
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-254aaf40f26d3aaaf83f89f2
+    receipt_id: PR-50f9935b73405f667112ac75
     test_id: TEST-agent-plugin-portable-hooks
     scope: end_to_end
     outcome: passed
-    code_snapshot: a80a1b1d316432ce6d7c5a57d66c163a36884c06a6da716c85af2a57916282d9
+    code_snapshot: 1b4c4188b5696a848bcd80f35f4bad0f7d30d2fff6ba6fc6500fec7080ed4c01
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T12:38:33.824Z'
-    finished_at: '2026-12-25T12:39:35.838Z'
-    artifact_digest: 38bc87c546cee2f78603e3e67733da457de172dbb8ab031d06e845a288741d19
+    started_at: '2026-12-26T05:10:18.795Z'
+    finished_at: '2026-12-26T05:11:20.763Z'
+    artifact_digest: c702c7e16277395e8303db718b596c8160cdb003e7a3a31e10f62646066ddd49
     contract_hash: 1200aafaf3a6b8a4016a6ae693d375bba304443d7554acf6cef1a260563729a4
-    binding_hash: 6efa7ff9b2107b08e22eb4c0c4c91a23d6e5766fc3c1250dd1517e171c9d5d19
+    binding_hash: 1fd584975d467d81921b21549d3cf60a7c55031d566530d0aac5573a7244f12f
     fingerprint: 44f1ad94104c332766e9f922aae4469fc540bb125d7078224a4301715d7566c8
     fingerprint_components:
       contract: 1200aafaf3a6b8a4016a6ae693d375bba304443d7554acf6cef1a260563729a4
@@ -54,4 +54,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Copies the committed artifact without node_modules, runs the handlers hooks.json names as an Agent Plugins 1.1.0 client does, and reads their output.
+Copies the committed artifact without node_modules, runs the handlers hooks.json names as an Agent Plugins 1.1.0 client does, and reads their output. It also checks that PreToolUse answers only a pull request made while an assumption is open, with a denial.

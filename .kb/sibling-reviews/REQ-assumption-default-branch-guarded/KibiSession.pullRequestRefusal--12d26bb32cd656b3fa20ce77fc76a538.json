@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.pullRequestRefusal",
+  "verdict": "not_applicable",
+  "note": "KibiSession.pullRequestRefusal refuses a pull request call in the dsh session; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:43802453e679233d63e21ee8bdd971f562429e46b5b912bb5961fa5c62d5d53f",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

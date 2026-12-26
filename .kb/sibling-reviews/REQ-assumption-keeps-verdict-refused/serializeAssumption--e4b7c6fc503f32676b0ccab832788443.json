@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "serializeAssumption",
+  "verdict": "not_applicable",
+  "note": "serializeAssumption writes a record as its file text; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:d03e5c1caeae684ed818465a913bd371a744b5b679d81a09bb0fb73a59b584de",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

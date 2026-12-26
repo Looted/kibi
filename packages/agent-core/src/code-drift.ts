@@ -719,6 +719,42 @@ export function contradictedCodeNote(
 }
 
 /**
+ * True when turning `before` into `after` (a symbol's code as HEAD has it and
+ * as the edit leaves it) changes a code line, not a comment or only the names
+ * in it, that shares a term or a number with `statement`.
+ */
+export function editTouchesStatement(
+  before: string,
+  after: string,
+  statement: string,
+): boolean {
+  const code = (text: string) =>
+    changedCodeLines(text.split("\n").map((line) => `+${line}`));
+  const renames = detectNameRenames([before], [after]) ?? [];
+  const unmatched = (from: readonly string[], to: readonly string[]) => {
+    const left = new Map<string, number>();
+    for (const line of to) {
+      const key = plainCode([line]);
+      left.set(key, (left.get(key) ?? 0) + 1);
+    }
+    return from.filter((line) => {
+      const key = plainCode([line]);
+      const count = left.get(key) ?? 0;
+      left.set(key, count - 1);
+      return count <= 0;
+    });
+  };
+  const old = code(before).map((line) =>
+    renames.length === 0 ? line : renameWords(line, renames),
+  );
+  const next = code(after);
+  const terms = new Set(termsOf(statement));
+  return [...unmatched(old, next), ...unmatched(next, old)].some((line) =>
+    termsOf(line).some((term) => terms.has(term)),
+  );
+}
+
+/**
  * True when no commit holds the requirement's record yet (it was written in
  * this work tree and not committed), so every commit of its code is older
  * than it.

@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/src/guard.ts",
   "symbol": "firmEditBeforeReason",
   "verdict": "keeps",
-  "note": "Hold text keeps the doubt and contradicted instruction first; only the commit is appended.",
+  "note": "The doubt and the contradicted instruction still come before any instruction to record keeps; only a sentence about an assumption releasing the hold was added after it.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:208c0032b1c159de2ebc44af277d44d2895b31487035b71009abd51d10c25c22",
-  "startLine": 605,
-  "endLine": 703,
-  "codeLines": 98,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "codeHash": "sha256:88fc0eb31e17f2b21939551d7cd66550ee812e7a38d701d36e0522312404794b",
+  "startLine": 623,
+  "endLine": 724,
+  "codeLines": 101,
+  "recordedAt": "2026-12-25T21:46:06.484Z"
 }

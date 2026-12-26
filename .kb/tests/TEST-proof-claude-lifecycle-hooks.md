@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-CBAE2462F2FAD2EE
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b5c88a7869248f496884b3e5
+    receipt_id: PR-aed7252788ca1244fe281278
     test_id: TEST-proof-claude-lifecycle-hooks
     scope: unit
     outcome: passed
-    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-23T04:45:40.762Z'
-    finished_at: '2026-12-23T05:00:42.571Z'
-    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
+    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-26T02:06:58.086Z'
+    finished_at: '2026-12-26T02:07:18.806Z'
+    artifact_digest: c051537e8c3d680d264bf0f87315174751073ef2d141604c5909353fa7c669ae
     contract_hash: fead50119030a5b6ae6cbf8062689e4e2e2eec4c00171a93d23792692268e637
-    binding_hash: b344fb3969260f91fd227bc0b52888b88c475ca22dfbbaf275e0da964a5a607f
+    binding_hash: 9d76f1c6b8be42cdd25602471515cde45edc87ef6a2258dd3b618dab0d3a64f2
     fingerprint: 05e416552899d98801b9991313b7512e95e9317ed5eef5e66ffb6e00328db6d3
     fingerprint_components:
       contract: fead50119030a5b6ae6cbf8062689e4e2e2eec4c00171a93d23792692268e637

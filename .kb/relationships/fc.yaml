@@ -664,3 +664,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3ccc7d941d47
+  - type: depends_on
+    from: REQ-assumption-keeps-verdict-refused
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:52:55.275Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ccbb8d06b2d2
+  - type: constrains
+    from: REQ-assumption-keeps-verdict-refused
+    to: FACT-SUBJECT-kibi-assumption
+    created_at: 2026-12-26T04:52:55.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2fa9a10df1db
+  - type: verified_by
+    from: REQ-assumption-keeps-verdict-refused
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T04:52:55.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af3a78d49fb2
+  - type: specified_by
+    from: REQ-assumption-keeps-verdict-refused
+    to: SCEN-assumption-waits-before-merge
+    created_at: 2026-12-26T04:52:55.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb27bbcc5e55
+  - type: specified_by
+    from: REQ-assumption-keeps-verdict-refused
+    to: SCEN-NEG-assumption-flow-breaks
+    created_at: 2026-12-26T04:52:55.361Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dba1f1beab3f
+  - type: specified_by
+    from: REQ-assumption-keeps-verdict-refused
+    to: SCEN-NEG-assumption-keeps-accepted
+    created_at: 2026-12-26T04:52:55.373Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8918151d0bb4
+  - type: requires_property
+    from: REQ-assumption-keeps-verdict-refused
+    to: FACT-assumption-assumptions-that-change-the-requirement
+    created_at: 2026-12-26T04:52:55.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6c3e0a32ef2
+  - type: requires_property
+    from: REQ-assumption-keeps-verdict-refused
+    to: FACT-assumption-keeps-accepted-on-older-code
+    created_at: 2026-12-26T04:52:55.397Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6f4e3ed8f57
+  - type: restates
+    from: REQ-assumption-keeps-verdict-refused
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:56:33.158Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83e06443126a

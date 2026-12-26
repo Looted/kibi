@@ -1,5 +1,6 @@
 export * from "./checkout-hooks.js";
 export * from "./config-settings.js";
+export * from "./assumptions.js";
 export * from "./code-contradictions.js";
 export * from "./decision-guard.js";
 export * from "./firm-edit-review.js";

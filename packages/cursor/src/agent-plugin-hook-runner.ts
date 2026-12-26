@@ -8,21 +8,22 @@
  * Only the portable input fields decide what it does: `hook_event_name`,
  * `session_id`, `cwd`, `prompt`, `continuation_active`, `tool_use_id` and
  * `tool_profile`. No client-specific tool name, input shape or environment
- * variable does, with one exception: the `mcp` profile does not name the
+ * variable does, with two exceptions. The `mcp` profile does not name the
  * server, so `tool_name` is read to tell a Kibi call from another server's
- * tool of the same name. `tool_input` is read by one check only, the shared one
- * for a Kibi call that lowers a requirement's evidence, through the profile's
- * MCP arguments.
+ * tool of the same name. And `tool_name` with `tool_input` are read, beside
+ * the profile, to tell whether a pending call opens a pull request.
  *
- * It never returns a decision on a tool call: `allow` would skip the client's
- * permission prompt and Kibi never blocks during work, so PreToolUse writes
- * nothing. Any internal failure writes nothing and exits 0.
+ * It returns one decision on a tool call: `deny` for a call that opens a pull
+ * request or marks one ready while an assumption is open. It never returns
+ * `allow`, which would skip the client's permission prompt, and it blocks
+ * nothing else during work. Any internal failure writes nothing and exits 0.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import {
   commandDeletedPaths,
   commandEditPaths,
@@ -36,7 +37,7 @@ import {
   claimCaptureReminder,
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditAfterNotice,
   firmRequirementsTouched,
@@ -49,7 +50,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
@@ -95,6 +95,7 @@ import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
  */
 export type AgentPluginHookResult =
   | { additional_context: string }
+  | { decision: "deny"; reason: string }
   | { decision: "continue"; reason: string };
 
 export type AgentPluginHookEnvironment = {
@@ -704,9 +705,7 @@ function stop(
   const capture = claimCaptureReminder(session)
     ? captureReminder(sessionRulePhrase(session))
     : undefined;
-  const signoff = claimSignoffReminder(session, workspaceRoot)
-    ? signoffReminder()
-    : undefined;
+  const signoff = claimStopDecisionNote(session, workspaceRoot);
   const unchecked = createHookEngine({
     cwd: event.cwd,
     env,
@@ -725,6 +724,34 @@ function stop(
       ? "stop_signoff_reminder"
       : "stop_reminder";
   return { decision: "continue", reason };
+}
+
+/**
+ * Why a pending call that opens a pull request or marks one ready may not run
+ * while an assumption is open; undefined for every other call. Clients name
+ * their tools and inputs as they like, so the portable profile is read too.
+ */
+function heldPullRequest(
+  workspaceRoot: string,
+  rawInput: unknown,
+): string | undefined {
+  const input = fieldsOf(rawInput);
+  const native = pullRequestRefusal(
+    workspaceRoot,
+    text(input.tool_name),
+    input.tool_input,
+  );
+  if (native !== undefined) return native;
+  const profile = parseToolProfile(input.tool_profile);
+  if (profile?.name === "shell") {
+    // A command needs no tool name to be read.
+    return pullRequestRefusal(workspaceRoot, undefined, {
+      command: profile.command,
+    });
+  }
+  return profile?.name === "mcp"
+    ? pullRequestRefusal(workspaceRoot, profile.operation, profile.args)
+    : undefined;
 }
 
 function context(value: string | undefined): AgentPluginHookResult | undefined {
@@ -789,9 +816,16 @@ export async function runHook(
             : rulePromptNote(rule, statedReason(prompt, root)),
         );
       }
-      case "PreToolUse":
+      case "PreToolUse": {
+        // The one call these hooks decide: the person answers first.
+        const refusal = heldPullRequest(root, rawInput);
+        if (refusal !== undefined) {
+          trace.action = "pull_request_refused";
+          return { decision: "deny", reason: refusal };
+        }
         holdLoweringNotice(root, stateDir, event);
         return undefined;
+      }
       case "PostToolUse":
         try {
           recordToolTelemetry(root, stateDir, event, startedAt, env);

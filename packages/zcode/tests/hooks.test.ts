@@ -128,7 +128,7 @@ describe("kibi-zcode hooks.json", () => {
     // expression, so the alternatives are anchored: unanchored, `Write` also
     // matched `TodoWrite` and started the hook runner for it.
     expect(matcher).toBe(
-      "^(Edit|MultiEdit|Write|apply_patch|Read|Grep|Bash|mcp__.*__kb_.*)$",
+      "^(Edit|MultiEdit|Write|apply_patch|Read|Grep|Bash|mcp__.*__kb_.*|mcp__.*__(create_pull_request|update_pull_request|[a-z_]*pull_request_ready[a-z_]*|mark_ready_for_review))$",
     );
     for (const tool of [
       "Edit",

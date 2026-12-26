@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionFileHash",
+  "verdict": "not_applicable",
+  "note": "assumptionFileHash hashes a file so reversed work can be told; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:6568826e4b1cf0249faa2e9b1a00c2a0c3a7117cf1ba5515dd67684a92967ff2",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

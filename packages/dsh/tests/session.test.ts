@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
+import { assumeOnFirmRequirement } from "../../../test/host-matrix/workspace";
 import { KibiSession, defaultStateDir } from "../src/session.js";
 import { normalizeToolCall } from "../src/tool-calls.js";
 import {
@@ -347,6 +348,21 @@ describe("KibiSession", () => {
     expect(reminder).not.toContain("impact check");
   });
 
+  test("an open assumption is asked about instead of a signoff view", () => {
+    const root = createKibiWorkspace();
+    assumeOnFirmRequirement(root);
+    const session = open(root);
+    session.afterTool(
+      "mcp__kibi__kb_record",
+      { statement: "Never round down", saidBy: "user" },
+      ok,
+      root,
+    );
+    const reminder = session.stopReminder();
+    expect(reminder).toContain("Should totals round down?");
+    expect(reminder).not.toContain("kibi signoff");
+  });
+
   test("counts a CLI record, and ignores a failed or dry-run write", () => {
     const root = createKibiWorkspace();
     const recorded = open(root);
@@ -393,5 +409,34 @@ describe("KibiSession", () => {
     });
     expect(session.brief()).toContain("Kibi");
     expect(fs.existsSync(path.join(root, ".kb"))).toBe(true);
+  });
+});
+
+describe("a pull request while an assumption is open", () => {
+  const CREATE = { command: "gh pr create --fill" };
+
+  test("is refused with the question, and only then", () => {
+    const root = createKibiWorkspace();
+    const session = open(root);
+    expect(session.pullRequestRefusal("bash", CREATE)).toBeUndefined();
+    assumeOnFirmRequirement(root);
+    const refusal = session.pullRequestRefusal("bash", CREATE);
+    expect(refusal).toContain("Should totals round down?");
+    expect(refusal).toContain("Keep rounding up.");
+    expect(refusal).toContain("undo the uncommitted edit");
+    expect(
+      session.pullRequestRefusal("mcp__github__update_pull_request", {
+        draft: false,
+      }),
+    ).toContain("Should totals round down?");
+    expect(
+      session.pullRequestRefusal("bash", { command: "gh pr view 4" }),
+    ).toBeUndefined();
+  });
+
+  test("is not judged in a knowledge base a newer Kibi wrote", () => {
+    const root = createKibiWorkspace({ schemaVersion: 9999 });
+    assumeOnFirmRequirement(root);
+    expect(open(root).pullRequestRefusal("bash", CREATE)).toBeUndefined();
   });
 });

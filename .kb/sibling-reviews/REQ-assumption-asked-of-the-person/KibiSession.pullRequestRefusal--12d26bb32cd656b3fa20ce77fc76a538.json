@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.pullRequestRefusal",
+  "verdict": "not_applicable",
+  "note": "KibiSession.pullRequestRefusal refuses a pull request call in the dsh session; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:43802453e679233d63e21ee8bdd971f562429e46b5b912bb5961fa5c62d5d53f",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

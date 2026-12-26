@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "parseAssumption",
+  "verdict": "not_applicable",
+  "note": "parseAssumption reads a record and rejects one that lacks required fields; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:76b17658bd13aef09bbd61e534955fb54c5f662990ce4b4f75918ed1caee389a",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

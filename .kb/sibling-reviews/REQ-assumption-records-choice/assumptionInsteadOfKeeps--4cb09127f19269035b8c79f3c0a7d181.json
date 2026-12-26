@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "assumptionInsteadOfKeeps",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "The refusal sends the agent to record an assumption with its side, question and recommendation and to carry on.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:6ab0f70787531dfbd206a0b1b3eb2f623d53bb7db57101ff671560d832345867",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

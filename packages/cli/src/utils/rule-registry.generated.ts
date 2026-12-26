@@ -509,6 +509,14 @@ export const GENERATED_RULES = [
     layer: "knowledge",
   },
   {
+    name: "open-assumption",
+    description:
+      "No assumption may be open: a choice the agent made where only the person can decide blocks the merge until the person confirms it, the requirement is superseded or restated, or its work is reversed; the commit gate lets it commit",
+    enforcementClass: "canonical",
+    category: "lifecycle",
+    layer: "knowledge",
+  },
+  {
     name: "supersedes-reason-missing",
     description:
       "A current requirement or ADR that supersedes another must explain why under a 'Why this changed' heading (at least 12 words of prose naming the evidence and answering the old decision's reasoning); supersede edges recorded before schema 9 are acknowledged in the manifest and exempt",

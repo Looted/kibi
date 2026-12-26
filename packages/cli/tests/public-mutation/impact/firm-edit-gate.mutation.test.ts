@@ -894,7 +894,7 @@ describe("code contradictions", () => {
         docs: ["docs/entity-schema.md"],
         message: `REQ-key-expiry is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: zeta in src/a.ts (2026-12-02): Another; expireKey in src/keys.ts (2026-12-02): The code expires keys after 90 milliseconds. ${firmEditStatementLabel(STATEMENT)}`,
         suggestion:
-          'Tell the person which part of REQ-key-expiry the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede REQ-key-expiry with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says.',
+          'Tell the person which part of REQ-key-expiry the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede REQ-key-expiry with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says. To go on before they answer, record the side you recommend with verdict "assumption": the commit goes through and the merge waits for them.',
         evidence: {
           requirement: "REQ-key-expiry",
           statement: STATEMENT,

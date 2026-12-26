@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTION_VERSION",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_VERSION is the version number of the record file; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:3c33f0908cba4eb8141da1e9f77843f0e86c7ec393d4229a16f44515e42e0a42",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

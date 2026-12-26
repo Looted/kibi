@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -15,7 +16,7 @@ import {
   captureReminder,
   claimCaptureReminder,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -28,7 +29,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
@@ -125,9 +125,15 @@ export type HookResult = {
     additionalContext?: string;
     /**
      * PreToolUse only: replacement tool input. ZCode applies it before its
-     * normal permission flow, so no permission decision is sent.
+     * normal permission flow, so no permission decision is sent with it.
      */
     updatedInput?: Record<string, unknown>;
+    /**
+     * PreToolUse only: the one `deny` is a call that opens a pull request
+     * while an assumption is open.
+     */
+    permissionDecision?: "deny";
+    permissionDecisionReason?: string;
   };
   systemMessage?: string;
 };
@@ -657,6 +663,22 @@ export async function runHook(
       }
 
       case "PreToolUse": {
+        const refusal = pullRequestRefusal(
+          workspace.root,
+          input.toolName,
+          input.toolInput,
+        );
+        if (refusal !== undefined) {
+          trace.action = "pull_request_refused";
+          return {
+            continue: true,
+            hookSpecificOutput: {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: refusal,
+            },
+          };
+        }
         // Name the session's workspace on a Kibi MCP call that carries none,
         // so the launcher answers from it, also after the session moves into
         // a git worktree. A call that names its own workspace passes through.
@@ -836,9 +858,7 @@ export async function runHook(
         // Requirements were written without a signoff view since: ask once.
         // A recorded requirement also marks the KB as recorded, so this never
         // claims the signoff reminder in a Stop that shows the capture one.
-        const signoff = claimSignoffReminder(session, workspace.root)
-          ? signoffReminder()
-          : undefined;
+        const signoff = claimStopDecisionNote(session, workspace.root);
         if (
           capture !== undefined ||
           signoff !== undefined ||

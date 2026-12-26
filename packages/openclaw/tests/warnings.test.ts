@@ -4,6 +4,12 @@ import path from "node:path";
 
 import { MISSING_HOOKS_NOTE } from "@getkibi/agent-core/checkout-hooks";
 
+import {
+  SOURCE_FILE,
+  assumeOnFirmRequirement,
+  cleanupAll,
+  createWorkspace,
+} from "../../../test/host-matrix/workspace";
 import entry from "../src/index.js";
 import { MAX_PENDING_CALLS, safeSessionId } from "../src/plugin.js";
 import { replacementInput } from "../src/tool-call.js";
@@ -16,7 +22,10 @@ import {
   write,
 } from "./fixtures.js";
 
-afterEach(cleanUp);
+afterEach(() => {
+  cleanUp();
+  cleanupAll();
+});
 
 const editRounding = (root: string) => ({
   path: path.join(root, "src/checkout.ts"),
@@ -620,5 +629,71 @@ describe("OpenClaw shapes", () => {
     ).toEqual([{ old_string: "a", new_string: "b", replace_all: true }]);
     const plain = { path: "x", edits: [null] };
     expect(replacementInput(plain)).toBe(plain);
+  });
+});
+
+describe("a pull request while an assumption is open", () => {
+  const CREATE = "gh pr create --fill";
+
+  function contested(): string {
+    const root = createWorkspace();
+    assumeOnFirmRequirement(root);
+    return root;
+  }
+
+  test("is refused in the directory the command runs in", () => {
+    const root = contested();
+    const { before: pre } = gateway();
+    const result = pre({
+      toolName: "exec",
+      params: { command: CREATE, workdir: root },
+    });
+    expect(result?.block).toBe(true);
+    expect(result?.blockReason).toContain("Should totals round down?");
+    expect(result?.blockReason).toContain("Keep rounding up.");
+    expect(result?.blockReason).toContain("undo the uncommitted edit");
+    expect(
+      pre({
+        toolName: "exec",
+        params: { command: "gh pr view 4", workdir: root },
+      }),
+    ).toBeUndefined();
+  });
+
+  test("a call that names no directory is judged by the last project", () => {
+    const root = contested();
+    const { before: pre, call } = gateway();
+    const tool = { toolName: "github__create_pull_request", params: {} };
+    expect(pre(tool)).toBeUndefined();
+    call("read", { path: path.join(root, SOURCE_FILE) });
+    expect(pre(tool)?.blockReason).toContain("Should totals round down?");
+    expect(pre({ toolName: "exec", params: { command: CREATE } })?.block).toBe(
+      true,
+    );
+  });
+
+  test("a command run outside every project is not refused", () => {
+    const root = contested();
+    const { before: pre, call } = gateway();
+    call("read", { path: path.join(root, SOURCE_FILE) });
+    expect(
+      pre({
+        toolName: "exec",
+        params: { command: CREATE, workdir: tempDir() },
+      }),
+    ).toBeUndefined();
+  });
+
+  test("runs when nothing is open, or a newer Kibi wrote the KB", () => {
+    const { before: pre } = gateway();
+    const run = (root: string) =>
+      pre({
+        toolName: "exec",
+        params: { command: CREATE, workdir: root },
+      });
+    expect(run(createWorkspace())).toBeUndefined();
+    const root = contested();
+    write(root, ".kb/manifest.json", '{"schemaVersion":9999}');
+    expect(run(root)).toBeUndefined();
   });
 });

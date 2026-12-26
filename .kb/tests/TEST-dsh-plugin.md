@@ -23,17 +23,17 @@ id: TEST-dsh-plugin
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ef59bb5da32ac3b85258a6cc
+    receipt_id: PR-ee03876de8527eca19576269
     test_id: TEST-dsh-plugin
     scope: end_to_end
     outcome: passed
-    code_snapshot: 14b87555e785948b3ab2de50a39a5b2bc6111159bc1dbdfc1d6eb59da940a824
+    code_snapshot: 1b4c4188b5696a848bcd80f35f4bad0f7d30d2fff6ba6fc6500fec7080ed4c01
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T10:26:05.820Z'
-    finished_at: '2026-12-25T10:26:06.585Z'
-    artifact_digest: 8059478d543e1dbe509b3bf9f83b12fbe69683177eb50ee968d1c0dbb17e1a55
+    started_at: '2026-12-26T05:11:30.536Z'
+    finished_at: '2026-12-26T05:11:31.241Z'
+    artifact_digest: 611bb0a25fac6a2ff6643aa2d91ad7619703bc76ebe13658b2a5d33f5f562ba5
     contract_hash: 67095bd40c6c2513a8ebe8f9ff8d7d8bdd056612de1a0e5deabaaa92782e1347
-    binding_hash: 8f9862ee6aa6ef3e1b00ad96a3814fc8a9ed1fe99ce23ab631ad4eb5053eb368
+    binding_hash: 0d4d4e14fe352c229f8cabffbcad68b691664fc4eff44f071cdb80f07dbb7c30
     fingerprint: f548f72c3dcec4a76e2cdf658f43ce1ccda24cd341c41bfdecc454ac07b3ddaa
     fingerprint_components:
       contract: 67095bd40c6c2513a8ebe8f9ff8d7d8bdd056612de1a0e5deabaaa92782e1347
@@ -64,4 +64,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Boots a real Cordis context with the plugin and drives the dsh events against a stand-in agent, and drives the session logic against a fixture knowledge base. The agent scope is a stand-in, so it does not prove that a particular dsh release mounts the MCP client or the skill provider.
+Boots a real Cordis context with the plugin and drives the dsh events against a stand-in agent, and drives the session logic against a fixture knowledge base. The agent scope is a stand-in, so it does not prove that a particular dsh release mounts the MCP client or the skill provider. It also checks that only a call opening a pull request while an assumption is open is denied.

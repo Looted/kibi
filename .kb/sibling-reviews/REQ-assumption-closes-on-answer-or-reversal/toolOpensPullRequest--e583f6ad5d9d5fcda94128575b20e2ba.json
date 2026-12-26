@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "toolOpensPullRequest",
+  "verdict": "not_applicable",
+  "note": "toolOpensPullRequest recognises tool calls that open or ready a pull request; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:a6de0403c20b9c9afa6ffd5eebfbd3c8c025290353e039e978afc50a340fee52",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -79,7 +80,7 @@ import {
   type LineRange,
   captureReminder,
   claimDownstreamNote,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
@@ -93,7 +94,6 @@ import {
   searchTip,
   sessionStartContext,
   editFocus as sharedEditFocus,
-  signoffReminder,
   snippetBudgetWith,
   startDecisionSession,
   statedReason,
@@ -479,6 +479,15 @@ function preToolUse(
   workspace: Workspace,
   trace: HookTrace = {},
 ): AntigravityHookOutput {
+  const refusal = pullRequestRefusal(
+    workspace.root,
+    input.toolName,
+    input.toolArgs,
+  );
+  if (refusal !== undefined) {
+    trace.action = "pull_request_refused";
+    return { decision: "deny", reason: refusal };
+  }
   const output = preToolUseFlow(input, workspace, trace);
   const change = guardedChangeOfCall(input, workspace);
   if (change) guardedChangeWarn(change, workspace, trace);
@@ -1221,12 +1230,12 @@ function stop(
     state.sourceEdited &&
     !state.kbRecorded &&
     !state.notices.has("capture-stop");
-  const signoff =
-    !capture &&
-    claimSignoffReminder(
-      { stateDir: workspace.stateDir, sessionId: input.conversationId },
-      workspace.root,
-    );
+  const signoff = capture
+    ? undefined
+    : claimStopDecisionNote(
+        { stateDir: workspace.stateDir, sessionId: input.conversationId },
+        workspace.root,
+      );
   if (unreminded.length === 0 && !capture && !signoff) return {};
 
   const events: SessionEvent[] = [];
@@ -1235,7 +1244,7 @@ function stop(
     events.push({ kind: "notice", name: "capture-stop" });
     parts.push(captureReminder(state.rulePhrase));
   }
-  if (signoff) parts.push(signoffReminder());
+  if (signoff) parts.push(signoff);
   if (unreminded.length > 0) {
     events.push({ kind: "reminded", paths: unreminded });
     parts.push(stopReminder(unreminded));

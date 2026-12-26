@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "readAssumptions",
+  "verdict": "not_applicable",
+  "note": "readAssumptions reads every record file whether open or closed; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:777e0dc564f9eda14c887c012c3edcbffd6260f135201eb519dd8a039f3de2fe",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

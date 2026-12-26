@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "AssumptionGuardHook",
+  "verdict": "not_applicable",
+  "note": "AssumptionGuardHook is the type of the two git hook names; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:6b988f363290a34edf08c258e71897a7a285ac2b88a2937adec9a8f7c8cdabdb",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

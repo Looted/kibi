@@ -77,6 +77,7 @@ known_rule('decision-firm-unreferenced').
 known_rule('decision-firm-superseded').
 known_rule('decision-firm-edited').
 known_rule('firm-requirement-contradicted').
+known_rule('open-assumption').
 known_rule('supersedes-reason-missing').
 known_rule('supersedes-reason-acknowledged').
 known_rule('policy-ownership').
@@ -151,6 +152,7 @@ rule_enforcement_class('decision-firm-unreferenced', canonical).
 rule_enforcement_class('decision-firm-superseded', canonical).
 rule_enforcement_class('decision-firm-edited', canonical).
 rule_enforcement_class('firm-requirement-contradicted', canonical).
+rule_enforcement_class('open-assumption', canonical).
 rule_enforcement_class('supersedes-reason-missing', canonical).
 rule_enforcement_class('supersedes-reason-acknowledged', advisory).
 rule_enforcement_class('policy-ownership', canonical).
@@ -225,6 +227,7 @@ rule_implementation('decision-firm-unreferenced', typescript).
 rule_implementation('decision-firm-superseded', typescript).
 rule_implementation('decision-firm-edited', typescript).
 rule_implementation('firm-requirement-contradicted', typescript).
+rule_implementation('open-assumption', typescript).
 rule_implementation('supersedes-reason-missing', typescript).
 rule_implementation('supersedes-reason-acknowledged', typescript).
 rule_implementation('policy-ownership', typescript).
@@ -299,6 +302,7 @@ rule_layer('decision-firm-unreferenced', knowledge).
 rule_layer('decision-firm-superseded', knowledge).
 rule_layer('decision-firm-edited', knowledge).
 rule_layer('firm-requirement-contradicted', knowledge).
+rule_layer('open-assumption', knowledge).
 rule_layer('supersedes-reason-missing', knowledge).
 rule_layer('supersedes-reason-acknowledged', knowledge).
 rule_layer('policy-ownership', knowledge).
@@ -457,6 +461,7 @@ rule_description('decision-firm-unreferenced', 'A requirement or ADR marked firm
 rule_description('decision-firm-superseded', 'A requirement or ADR that supersedes a firm decision, retired or not, must itself be firm (and so carry a ref to the human who changed the rule); a default or exploratory replacement cannot overrule a firm decision').
 rule_description('decision-firm-edited', 'A current requirement or ADR that was firm at HEAD must not have its claim (title, stated meaning, the statement its body derives, an ADR\'s body, or its firmness) changed in place unless the edit cites new human words (a changed origin.ref, or approval_ref on a requirement); supersede it with a firm decision instead').
 rule_description('firm-requirement-contradicted', 'A current firm requirement must not have an open code contradiction: once the code is recorded as already saying otherwise than its statement, it stays in doubt until it is superseded or restated with the person\'s words, or the person\'s words confirm it holds; no keeps receipt or pair review settles it').
+rule_description('open-assumption', 'No assumption may be open: a choice the agent made where only the person can decide blocks the merge until the person confirms it, the requirement is superseded or restated, or its work is reversed; the commit gate lets it commit').
 rule_description('supersedes-reason-missing', 'A current requirement or ADR that supersedes another must explain why under a \'Why this changed\' heading (at least 12 words of prose naming the evidence and answering the old decision\'s reasoning); supersede edges recorded before schema 9 are acknowledged in the manifest and exempt').
 rule_description('supersedes-reason-acknowledged', 'Informational: how many current superseding requirements and ADRs have only supersede edges the schema 9 migration acknowledged without a \'Why this changed\' section; one summary finding per check').
 rule_description('policy-ownership', 'When a plugin activated for kibi.check-policy.v1 declares ownership rules, every production symbol in a rule\'s file set must implement a current requirement grounded (requires_predicate) in one of the rule\'s predicates; projects without an activated check policy are unaffected').

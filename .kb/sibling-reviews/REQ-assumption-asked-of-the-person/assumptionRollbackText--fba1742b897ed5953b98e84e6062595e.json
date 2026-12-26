@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionRollbackText",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Signoff uses it as the way to reverse an open assumption.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:da68965cf5b64851b49c34f9aea95cf8d9763d4627bd3b7751f24826084509ef",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

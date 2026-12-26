@@ -462,6 +462,12 @@ describe("missingKibiHookCommands", () => {
   });
 });
 
+const GUARDS = ["pre-merge-commit", "pre-push"].map((hook) => ({
+  hook: hook as ManagedHookName,
+  configured: false,
+  missing: [`kibi hooks guard ${hook}`],
+}));
+
 describe("hookManagerCoverage", () => {
   test("lists every hook in print order with what it misses", () => {
     put(
@@ -485,6 +491,7 @@ describe("hookManagerCoverage", () => {
       { hook: "post-checkout", configured: false, missing: ["kibi sync"] },
       { hook: "post-merge", configured: true, missing: [] },
       { hook: "post-rewrite", configured: true, missing: ["kibi sync"] },
+      ...GUARDS,
     ]);
   });
 
@@ -494,6 +501,7 @@ describe("hookManagerCoverage", () => {
       { hook: "post-checkout", configured: false, missing: ["kibi sync"] },
       { hook: "post-merge", configured: false, missing: ["kibi sync"] },
       { hook: "post-rewrite", configured: false, missing: ["kibi sync"] },
+      ...GUARDS,
     ]);
   });
 });

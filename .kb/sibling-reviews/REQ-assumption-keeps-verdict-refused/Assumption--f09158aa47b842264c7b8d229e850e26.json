@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "Assumption",
+  "verdict": "not_applicable",
+  "note": "Assumption is the shape of one assumption record; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:8541c5a987466e741f6d7e99ba8613acad691ec0af052f5f7fbfc902d0414330",
+  "recordedAt": "2026-12-26T04:59:04.836Z"
+}

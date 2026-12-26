@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -83,7 +84,7 @@ import {
   type LineRange,
   captureReminder,
   claimDownstreamNote,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   downstreamEditNote,
   editFocus,
   editKnowledgeUpdate,
@@ -97,7 +98,6 @@ import {
   rulePromptNote,
   searchTip,
   sessionStartContext,
-  signoffReminder,
   snippetBudgetWith,
   startDecisionSession,
   statedReason,
@@ -136,9 +136,10 @@ export type HookOutput = {
     updatedInput?: Record<string, unknown>;
     /**
      * PreToolUse only: `ask` puts the call to the person with
-     * `permissionDecisionReason`; the hooks never deny or allow a call.
+     * `permissionDecisionReason`. The one `deny` is a call that opens a pull
+     * request while an assumption is open; the hooks never allow a call.
      */
-    permissionDecision?: "ask";
+    permissionDecision?: "ask" | "deny";
     permissionDecisionReason?: string;
   };
 };
@@ -450,6 +451,21 @@ function preToolUse(
   workspace: Workspace,
   trace: HookTrace = {},
 ): HookOutput {
+  const refusal = pullRequestRefusal(
+    workspace.root,
+    input.toolName,
+    input.toolInput,
+  );
+  if (refusal !== undefined) {
+    trace.action = "pull_request_refused";
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: refusal,
+      },
+    };
+  }
   const output = preToolUseFlow(input, workspace, trace);
   const change = guardedChangeOfCall(input, workspace);
   return change ? guardedChangeWarn(output, change, trace) : output;
@@ -1163,12 +1179,12 @@ function stop(
     !state.notices.has("capture-stop");
   // Requirements were written and the person has not seen a signoff view:
   // ask once for `kibi signoff` before the work is reported done.
-  const signoff =
-    !capture &&
-    claimSignoffReminder(
-      { stateDir: workspace.stateDir, sessionId: input.sessionId },
-      workspace.root,
-    );
+  const signoff = capture
+    ? undefined
+    : claimStopDecisionNote(
+        { stateDir: workspace.stateDir, sessionId: input.sessionId },
+        workspace.root,
+      );
   if (unreminded.length === 0 && !capture && !signoff) return {};
   const events: SessionEvent[] = [];
   const parts: string[] = [];
@@ -1176,7 +1192,7 @@ function stop(
     events.push({ kind: "notice", name: "capture-stop" });
     parts.push(captureReminder(state.rulePhrase));
   }
-  if (signoff) parts.push(signoffReminder());
+  if (signoff) parts.push(signoff);
   if (unreminded.length > 0) {
     events.push({ kind: "reminded", paths: unreminded });
     parts.push(stopReminder(unreminded));

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardRefusal",
+  "verdict": "not_applicable",
+  "note": "assumptionGuardRefusal decides the merge and push refusals; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:ec49d6346f9de362acebc869e6e0b2bea837c77593fde8b47d5bc5eacd3f0747",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

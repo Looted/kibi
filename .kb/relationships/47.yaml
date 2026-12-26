@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d889650d85f
+  - type: covered_by
+    from: SYM-assumption-command-opens-pull-request
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:24:45.549Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf5df44b40b4
+  - type: implements
+    from: SYM-assumption-command-opens-pull-request
+    to: REQ-assumption-pull-request-refused
+    created_at: 2026-12-26T04:54:27.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-316d7d4f784c

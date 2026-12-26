@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "AssumptionSide",
+  "verdict": "not_applicable",
+  "note": "AssumptionSide is the type of the side the agent took; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:9975e00fe9ce86a9a91f9e278729cd16a4b8d2558214bac4bc3a171771b5a4d3",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

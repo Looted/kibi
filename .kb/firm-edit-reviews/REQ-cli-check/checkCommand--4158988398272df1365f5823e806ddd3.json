@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The check runs the same rules and exits non-zero with the same violation logs; only issued key values are replaced by <redacted> in what it prints.",
+  "note": "The command still runs the rules, staged or whole, and fails with a non-zero exit and logs; it now also passes open assumptions to the staged gate and annotates CI.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:a683be2be5c7c6c441347349946bdb94f57a7aa757d7bc3a516217f056d8b7a9",
-  "startLine": 1008,
-  "endLine": 2321,
-  "codeLines": 1227,
-  "recordedAt": "2026-12-25T08:47:05.178Z"
+  "codeHash": "sha256:c1f3d313c439f7dd85acf6b0900152a47337171161d939026c560ed4dff64ff3",
+  "startLine": 1010,
+  "endLine": 2326,
+  "codeLines": 1230,
+  "recordedAt": "2026-12-25T21:10:32.572Z"
 }

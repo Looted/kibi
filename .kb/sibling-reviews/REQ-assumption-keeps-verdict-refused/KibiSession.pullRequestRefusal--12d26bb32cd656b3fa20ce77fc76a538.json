@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.pullRequestRefusal",
+  "verdict": "not_applicable",
+  "note": "KibiSession.pullRequestRefusal refuses a pull request call in the dsh session; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:43802453e679233d63e21ee8bdd971f562429e46b5b912bb5961fa5c62d5d53f",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

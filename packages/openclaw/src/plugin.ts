@@ -2,11 +2,13 @@
  * Kibi's warn-during-work hooks for OpenClaw. One plugin serves the whole
  * Gateway: each tool call is matched to the Kibi project that owns the files
  * it names, and each session keeps one hook engine per project. Nothing here
- * blocks a call or asks for approval; the commit gate is what blocks.
+ * asks for approval, and the only call blocked is one that opens a pull
+ * request or marks one ready while an assumption is open.
  */
 import { createHash } from "node:crypto";
 import path from "node:path";
 
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import { shellKibiChecks } from "@getkibi/agent-core/bash-command";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
 import {
@@ -87,9 +89,14 @@ export interface BeforeToolCallEvent {
   readonly derivedPaths?: readonly string[];
 }
 
-/** This plugin only rewrites params: it never blocks or asks for approval. */
+/**
+ * This plugin rewrites params, and blocks only a pull request held back by an
+ * open assumption. It never asks for approval.
+ */
 export interface BeforeToolCallResult {
   readonly params?: Record<string, unknown>;
+  readonly block?: boolean;
+  readonly blockReason?: string;
 }
 
 export interface ToolResult {
@@ -420,6 +427,31 @@ export function warnBeforeEdit(
   return notes;
 }
 
+/**
+ * Why a call that opens a pull request or marks one ready may not run while an
+ * assumption is open. It is judged by the projects the call touches. A call
+ * that names no file or directory, as a pull request tool does, is judged by
+ * the project the session last worked in.
+ */
+function heldPullRequest(
+  session: Session,
+  event: BeforeToolCallEvent,
+  roots: readonly string[],
+  base: string | undefined,
+): string | undefined {
+  const nowhere =
+    execCommand(event.toolName, event.params) === undefined ||
+    base === undefined;
+  const judged =
+    roots.length === 0 && nowhere && session.current !== undefined
+      ? [session.current]
+      : roots;
+  return judged
+    .filter((root) => !kbSchemaHookGate(root, "other").refused)
+    .map((root) => pullRequestRefusal(root, event.toolName, event.params))
+    .find((reason) => reason !== undefined);
+}
+
 export function beforeToolCall(
   state: PluginState,
   event: BeforeToolCallEvent,
@@ -464,8 +496,10 @@ export function beforeToolCall(
       cwd: session.cwd,
       derivedPaths: event.derivedPaths,
     });
-    if (roots[0] !== undefined) session.current = roots[0];
     const base = baseDirectory(params, session.cwd);
+    const reason = heldPullRequest(session, event, roots, base);
+    if (reason !== undefined) return { block: true, blockReason: reason };
+    if (roots[0] !== undefined) session.current = roots[0];
     const command = execCommand(event.toolName, params);
     for (const root of roots) {
       const advisory = projectFor(state, session, root).engine.onPreToolUse(

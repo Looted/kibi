@@ -1011,6 +1011,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     dryRun: booleanValue,
     receipts: recordArray,
     contradictions: recordArray,
+    assumptions: { type: "array" },
     check: {
       ...recordValue,
       description:

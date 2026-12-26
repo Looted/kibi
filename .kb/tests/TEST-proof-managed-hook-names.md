@@ -1,5 +1,5 @@
 ---
-title: A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite or pre-commit, by an exhaustive proof
+title: A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit or pre-push, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-init-helpers-managed-hook-names
   proves:
-    - CLAIM-3CDE819547F73291
+    - CLAIM-4F9B9F095F103D8B
 origin:
   kind: agent
   recorded_at: '2026-10-28T22:40:45.471Z'
@@ -26,20 +26,20 @@ id: TEST-proof-managed-hook-names
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-898fd651b929e1815bd10962
+    receipt_id: PR-37d073995d8d52b76aefaaa2
     test_id: TEST-proof-managed-hook-names
     scope: unit
     outcome: passed
-    code_snapshot: e73062dfb2ef9aec096c213440636ab1e1a68a76c623a8c3d2c20b0b11de5ad6
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T04:46:19.693Z'
-    finished_at: '2026-12-25T05:08:04.930Z'
-    artifact_digest: 8a67ca748043080bb394bb45e5c50507b64798f75e91cc5eadb3a8c43a09b4b3
-    contract_hash: 6c567af6a52ba836d02667ed139e3f0ff4953962a24e9b1b7718054c6c4b41c1
-    binding_hash: 46b94a07af6613cb3ffdef88f807e9ff54ae6981e2c8850531d7e29a8a7ed88e
-    fingerprint: 04590ec5a1d142f80b23348970abdd9f84e6fc452beb970b4fd0bffe2ee94493
+    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-26T02:12:08.775Z'
+    finished_at: '2026-12-26T02:12:41.789Z'
+    artifact_digest: 6cbff4784dbe5eec8e763a0452e5eef0b87850d15e02b041226ae945e3672aad
+    contract_hash: dfe154dec796f2ddac4947aac656718c46538f8c365f26885bff6acd2036593f
+    binding_hash: 682fb92056c811058976f34d6ad24b75db5f7e3c9ca421845a6eed4e29991c45
+    fingerprint: f901d1fec0e49a0a88f3f5fd7cab03212082bd2dbd813afbe5027053f7ee92a9
     fingerprint_components:
-      contract: 6c567af6a52ba836d02667ed139e3f0ff4953962a24e9b1b7718054c6c4b41c1
+      contract: dfe154dec796f2ddac4947aac656718c46538f8c365f26885bff6acd2036593f
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -71,6 +71,8 @@ proof_receipts:
           - post-merge
           - post-rewrite
           - pre-commit
+          - pre-merge-commit
+          - pre-push
       results:
         - member: post-checkout
           outcome: passed
@@ -80,9 +82,13 @@ proof_receipts:
           outcome: passed
         - member: pre-commit
           outcome: passed
-    certificate_digest: e99b29cdc4848dbc7218136a106e50c70b320cd82e2c330ad44c8fb3b8f5e0a8
+        - member: pre-merge-commit
+          outcome: passed
+        - member: pre-push
+          outcome: passed
+    certificate_digest: 092d83f99d85b1dd2abcd642ccfa6378c69999345a5f7062f36c2dd9a58bef3a
     claim_bindings:
-      - claim_key: CLAIM-3CDE819547F73291
+      - claim_key: CLAIM-4F9B9F095F103D8B
         requirement_id: REQ-git-hook-managed-names
         fact_id: FACT-managed-hook-names
         binding: derived
@@ -94,5 +100,7 @@ proof_receipts:
             - post-merge
             - post-rewrite
             - pre-commit
+            - pre-merge-commit
+            - pre-push
 ---
 Proves that a Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite or pre-commit, against the code Kibi reads at ingest.

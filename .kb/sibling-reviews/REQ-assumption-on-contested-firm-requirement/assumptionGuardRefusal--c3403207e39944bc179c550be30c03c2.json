@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardRefusal",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "assumptionGuardRefusal decides the merge and push refusals; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:ec49d6346f9de362acebc869e6e0b2bea837c77593fde8b47d5bc5eacd3f0747",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

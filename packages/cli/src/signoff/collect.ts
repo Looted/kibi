@@ -2,13 +2,17 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  FIRM_EDIT_REVIEWS_DIR,
-  parseFirmEditReceipt,
-} from "@getkibi/agent-core/firm-edit-review";
+  assumptionRollbackText,
+  openAssumptions,
+} from "@getkibi/agent-core/assumptions";
 import {
   codeOriginOf,
   describeCodeOrigin,
 } from "@getkibi/agent-core/code-drift";
+import {
+  FIRM_EDIT_REVIEWS_DIR,
+  parseFirmEditReceipt,
+} from "@getkibi/agent-core/firm-edit-review";
 import { kibiLevelInSettings } from "@getkibi/agent-core/kibi-level";
 import {
   linkedCodeOf,
@@ -537,6 +541,33 @@ function withApprovals(
   });
 }
 
+/** The open assumptions as the view lists them. */
+function openAssumptionRows(
+  workspaceRoot: string,
+): Pick<SignoffSummary, "assumptions"> {
+  const rows = openAssumptions(workspaceRoot).map((each) => ({
+    requirement: each.requirementId,
+    question: each.question,
+    recommendation: each.recommendation,
+    ...(each.side === undefined
+      ? {}
+      : {
+          took: each.side === "keep_code" ? "kept the code" : "made the change",
+        }),
+    ...(each.symbol === undefined
+      ? {}
+      : { code: `${each.symbol} in ${each.sourceFile}` }),
+    ...(each.behaviourCommit === undefined
+      ? {}
+      : {
+          behaviourCommit: `${each.behaviourCommit}${each.behaviourSubject === undefined ? "" : ` "${each.behaviourSubject}"`}`,
+        }),
+    confirm: `say so: a "holds" verdict with your words, or a requirement that supersedes ${each.requirementId}`,
+    reverse: assumptionRollbackText(each),
+  }));
+  return rows.length === 0 ? {} : { assumptions: rows };
+}
+
 /**
  * The end-of-work signoff summary: the requirements the change adds, rewrites,
  * retires, or leaves unchanged while changing code that implements them, each
@@ -812,6 +843,7 @@ export async function collectSignoffSummary(
     generatedAt: (deps.now ?? (() => new Date()))().toISOString(),
     ...(branch && branch !== "HEAD" ? { branch } : {}),
     level: level.level,
+    ...openAssumptionRows(workspaceRoot),
     decisions: withApprovals(
       decisions,
       scope === "staged"

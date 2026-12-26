@@ -25,7 +25,10 @@ project are left alone.
   the turn OpenClaw starts when the command ends (the first command that turn
   reports).
 
-It only warns. It never blocks a call or asks for approval; the commit gate
+It warns and never asks for approval. The one call it blocks is one that opens
+a pull request or marks one ready for review while an assumption you have not
+answered is open. A call that names no directory, such as a pull request tool,
+is judged by the project the session last worked in. Otherwise the commit gate
 (`kibi check --staged`) is what blocks.
 
 ## Install

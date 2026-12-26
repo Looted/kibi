@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "AssumptionGuardHook",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "AssumptionGuardHook is the type of the two git hook names; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:6b988f363290a34edf08c258e71897a7a285ac2b88a2937adec9a8f7c8cdabdb",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

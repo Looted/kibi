@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "serializeAssumption",
+  "verdict": "not_applicable",
+  "note": "serializeAssumption writes a record as its file text; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:d03e5c1caeae684ed818465a913bd371a744b5b679d81a09bb0fb73a59b584de",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

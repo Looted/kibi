@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "treeAssumptions",
+  "verdict": "not_applicable",
+  "note": "treeAssumptions reads the records a Git tree holds; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:a740f69bf3bd9e47d5c6d803df7b45b759baea6950c5422ca854a82f5b5568d8",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

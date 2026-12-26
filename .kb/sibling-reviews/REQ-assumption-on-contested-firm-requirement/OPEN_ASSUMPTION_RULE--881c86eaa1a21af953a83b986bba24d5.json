@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "OPEN_ASSUMPTION_RULE",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "OPEN_ASSUMPTION_RULE names the check rule for open assumptions; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:aad695ede12770b5dd27c6639c91195d5cd8318b4612239268c8d61ef5e27d6c",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

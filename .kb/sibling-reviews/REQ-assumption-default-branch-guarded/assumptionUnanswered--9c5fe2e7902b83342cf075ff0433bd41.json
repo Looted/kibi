@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionUnanswered",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "The push guard uses it on the pushed commit, so it refuses only while the assumption is open.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:fa73231f084c42c584b8204713ff11e8cc2ac776b6e0cd71916fea9723d87e7b",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

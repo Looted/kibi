@@ -8,8 +8,8 @@ operator: eq
 value_type: set
 value_set:
   - kept
-claim_key: CLAIM-48F403C837AE3C32
-claim_text: Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through
+claim_key: CLAIM-0CB4821C563CE4EF
+claim_text: Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state but changes
 text_ref: REQ-kibi-staged-firm-edit-gate
 origin:
   kind: agent

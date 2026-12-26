@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardCommand",
+  "verdict": "not_applicable",
+  "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

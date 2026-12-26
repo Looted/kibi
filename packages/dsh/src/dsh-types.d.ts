@@ -59,6 +59,11 @@ export type DshPreStepDecision =
   | { readonly kind: "reject" }
   | { readonly kind: "enter"; readonly messages: DshUserMessage[] };
 
+export type DshPreToolDecision =
+  | { readonly kind: "allow" | "cancel" }
+  | { readonly kind: "deny"; readonly reason: string }
+  | { readonly kind: "ask"; readonly reason?: string };
+
 export type DshPostToolDecision = {
   readonly kind: "accept" | "block";
   readonly additionalContexts?: DshUserMessage[];
@@ -75,10 +80,10 @@ type Listeners = {
     session: DshSession,
     event: { type: string; data?: { error?: unknown } },
   ) => void;
-  "tools/pre-execute": <T>(
+  "tools/pre-execute": (
     exec: DshToolExecution,
-    next: () => Promise<T>,
-  ) => Promise<T>;
+    next: () => Promise<DshPreToolDecision>,
+  ) => Promise<DshPreToolDecision>;
   "tools/post-execute": (
     exec: DshToolExecution,
     result: DshToolResult,

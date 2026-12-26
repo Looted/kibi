@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import {
   shellToolCommand,
   shellToolEditPaths,
@@ -23,7 +24,7 @@ import {
   claimCaptureReminder,
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -36,7 +37,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
   takeRuleNote,
@@ -124,8 +124,8 @@ export function defaultStateRoot(): string {
 
 /**
  * The shared hook behaviour for one Pi session in one Kibi workspace. Every
- * method returns the text the agent should read, if any; nothing here blocks
- * a call.
+ * method returns the text the agent should read, if any. Only
+ * pullRequestRefusal gives a reason to block a call.
  */
 export class KibiSession {
   readonly workspaceRoot: string;
@@ -215,6 +215,22 @@ export class KibiSession {
     ].filter((part): part is string => part !== undefined);
     if (!briefed) this.trace("before_agent_start", { action: "session_start" });
     return parts.length > 0 ? parts.join("\n\n") : undefined;
+  }
+
+  /**
+   * Why a call that opens a pull request or marks one ready may not run while
+   * an assumption is open; undefined for every other call.
+   */
+  pullRequestRefusal(call: ToolCall): string | undefined {
+    if (this.refusal() !== undefined) return undefined;
+    const reason = pullRequestRefusal(
+      this.workspaceRoot,
+      call.toolName,
+      call.input,
+    );
+    if (reason !== undefined)
+      this.trace("tool_call", { action: "pull_request_refused" });
+    return reason;
   }
 
   /**
@@ -313,11 +329,10 @@ export class KibiSession {
           this.engine.onStop().advisory,
         ].filter((part): part is string => part !== undefined);
     if (unrecorded.length > 0) claimSnippetSlot(this.stateDir, slot);
+    const decisions = claimStopDecisionNote(this.session, this.workspaceRoot);
     const parts = [
       ...unrecorded,
-      ...(claimSignoffReminder(this.session, this.workspaceRoot)
-        ? [signoffReminder()]
-        : []),
+      ...(decisions === undefined ? [] : [decisions]),
     ];
     if (parts.length === 0) return undefined;
     this.continued = true;

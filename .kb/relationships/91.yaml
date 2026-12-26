@@ -538,6 +538,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8b18b6fb9f24
+  - type: covered_by
+    from: SYM-assumption-assumption-instead-of-keeps
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:25:36.048Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae014f721e62
   - type: implements
     from: SYM-build-agent-plugin-build-agent-plugin-mcp-json
     to: REQ-cursor-agent-plugin-standard-v1
@@ -566,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b69ea0491ad8
+  - type: implements
+    from: SYM-assumption-assumption-instead-of-keeps
+    to: REQ-assumption-keeps-verdict-refused
+    created_at: 2026-12-26T04:54:14.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33464de54ad6

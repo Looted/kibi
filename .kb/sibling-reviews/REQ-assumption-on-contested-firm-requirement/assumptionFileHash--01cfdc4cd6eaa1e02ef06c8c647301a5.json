@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionFileHash",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "assumptionFileHash hashes a file so reversed work can be told; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:6568826e4b1cf0249faa2e9b1a00c2a0c3a7117cf1ba5515dd67684a92967ff2",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

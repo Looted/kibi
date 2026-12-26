@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -14,7 +15,7 @@ import {
   captureReminder,
   claimCaptureReminder,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -28,7 +29,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
@@ -696,6 +696,23 @@ export async function runHook(
       }
 
       case "PreToolUse": {
+        // Repeated for every attempt: the gate holds until the person answers.
+        const refusal = pullRequestRefusal(
+          workspace.root,
+          input.toolName,
+          input.toolInput,
+        );
+        if (refusal !== undefined) {
+          trace.action = "pull_request_refused";
+          return {
+            continue: true,
+            hookSpecificOutput: {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: refusal,
+            },
+          };
+        }
         // Name the session's workspace on a Kibi MCP call that carries none,
         // so the launcher answers from it, even after the thread moves into a
         // git worktree. A call that names its own workspace passes through.
@@ -918,15 +935,15 @@ export async function runHook(
         }
         // Requirements were written and the person has not seen them as a
         // signoff view: continue once with the request to show `kibi signoff`.
-        if (
-          !input.stopHookActive &&
-          claimSignoffReminder(session, workspace.root)
-        ) {
+        const decisionNote = input.stopHookActive
+          ? undefined
+          : claimStopDecisionNote(session, workspace.root);
+        if (decisionNote !== undefined) {
           trace.action = "stop_signoff_reminder";
           return {
             continue: true,
             decision: "block",
-            reason: signoffReminder(),
+            reason: decisionNote,
           };
         }
         if (uncheckedSourcePaths.length > 0) {

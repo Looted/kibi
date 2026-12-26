@@ -1,0 +1,277 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  type Assumption,
+  assumptionFileHash,
+  assumptionPath,
+  assumptionReversed,
+  assumptionRollbackText,
+  describeAssumption,
+  firmEditAssumed,
+  openAssumptions,
+  parseAssumption,
+  pullRequestRefusal,
+  readAssumptions,
+  serializeAssumption,
+  toolOpensPullRequest,
+} from "../src/assumptions.js";
+import { firmEditStatementHash } from "../src/firm-edit-review.js";
+
+const ID = "REQ-inline";
+const STATEMENT = "A document file must be served inline.";
+
+let root: string;
+
+function write(file: string, text: string): void {
+  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  writeFileSync(path.join(root, file), text);
+}
+
+function git(...args: string[]): string {
+  return execFileSync("git", ["-C", root, ...args], {
+    encoding: "utf8",
+  }).trim();
+}
+
+function commit(message: string): string {
+  git("add", "-A");
+  git("commit", "-q", "-m", message);
+  return git("rev-parse", "--short", "HEAD");
+}
+
+function requirement(status = "open"): void {
+  write(
+    `.kb/requirements/${ID}.md`,
+    `---\nid: ${ID}\ntitle: Inline\ntype: req\nstatus: ${status}\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+  );
+}
+
+function assumption(extra: Partial<Assumption> = {}): Assumption {
+  return {
+    version: 1,
+    kind: "rule_change",
+    requirementId: ID,
+    statementHash: firmEditStatementHash(STATEMENT),
+    question: "Should documents stay attachments?",
+    recommendation: "Keep attachments.",
+    rollback: [],
+    recordedAt: "2026-01-01T00:00:00.000Z",
+    ...extra,
+  };
+}
+
+function save(record: Assumption): void {
+  const file = assumptionPath(
+    record.requirementId,
+    record.kind,
+    record.sourceFile,
+    record.symbol,
+  ) as string;
+  write(file, serializeAssumption(record));
+}
+
+beforeEach(() => {
+  root = mkdtempSync(path.join(tmpdir(), "kibi-assumptions-"));
+  git("init", "-q");
+  git("config", "user.email", "t@example.com");
+  git("config", "user.name", "t");
+  requirement();
+  write("src/serve.ts", "old\n");
+  commit("first");
+});
+
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+describe("assumption records", () => {
+  test("only a whole record is read, and a code contradiction needs its parts", () => {
+    expect(parseAssumption(undefined)).toBeUndefined();
+    expect(parseAssumption("not json")).toBeUndefined();
+    expect(parseAssumption("{}")).toBeUndefined();
+    expect(
+      parseAssumption(
+        JSON.stringify(assumption({ kind: "code_contradiction" })),
+      ),
+    ).toBeUndefined();
+    const change = assumption({ change: { from: "a", to: "b" } });
+    expect(parseAssumption(serializeAssumption(change))).toEqual(change);
+    expect(assumptionPath("nope", "rule_change")).toBeUndefined();
+  });
+
+  test("an empty or unreadable folder holds none", () => {
+    expect(readAssumptions(root)).toEqual([]);
+    mkdirSync(path.join(root, `.kb/assumptions/${ID}/a.json`), {
+      recursive: true,
+    });
+    write(`.kb/assumptions/${ID}/notes.txt`, "x");
+    expect(readAssumptions(root)).toEqual([]);
+  });
+});
+
+describe("open assumptions", () => {
+  test("every kind is listed with the commit that carries it", () => {
+    save(assumption());
+    const added = commit("assume");
+    const [open] = openAssumptions(root);
+    expect(open?.rollback).toEqual([added]);
+    expect(describeAssumption(open as Assumption)).toContain(
+      `Roll back: git revert ${added}.`,
+    );
+  });
+
+  test("an answer, a changed statement or a retired requirement closes it", () => {
+    save(assumption({ confirmed: { quote: "yes", recordedAt: "2026-01-02" } }));
+    expect(openAssumptions(root)).toEqual([]);
+    save(assumption({ statementHash: "sha256:other" }));
+    expect(openAssumptions(root)).toEqual([]);
+    save(assumption());
+    expect(openAssumptions(root)).toHaveLength(1);
+    requirement("rejected");
+    expect(openAssumptions(root)).toEqual([]);
+  });
+
+  test("reversed work closes it", () => {
+    const record = assumption({
+      sourceFile: "src/serve.ts",
+      symbol: "serve",
+      baseFileHash: assumptionFileHash("old\n"),
+      workFileHash: assumptionFileHash("new\n"),
+    });
+    write("src/serve.ts", "new\n");
+    expect(assumptionReversed(root, record)).toBe(false);
+    write("src/serve.ts", "old\n");
+    expect(assumptionReversed(root, record)).toBe(true);
+    unlinkSync(path.join(root, "src/serve.ts"));
+    expect(assumptionReversed(root, record)).toBe(false);
+
+    write("src/serve.ts", "new\n");
+    const work = commit("work");
+    const named = assumption({ rollback: [work] });
+    expect(assumptionReversed(root, named)).toBe(false);
+    expect(
+      assumptionReversed(root, assumption({ rollback: ["0000000"] })),
+    ).toBe(false);
+    git("revert", "--no-edit", work);
+    expect(assumptionReversed(root, named)).toBe(true);
+  });
+
+  test("the line names the code and how to undo uncommitted work", () => {
+    const record = assumption({
+      sourceFile: "src/serve.ts",
+      symbol: "serve",
+      behaviourCommit: "abc1234",
+    });
+    expect(assumptionRollbackText(record)).toBe("undo the uncommitted edit");
+    expect(describeAssumption(record)).toContain(
+      "serve in src/serve.ts (code from abc1234).",
+    );
+    expect(
+      describeAssumption({ ...record, behaviourSubject: "stop XSS" }),
+    ).toContain('(code from abc1234 "stop XSS")');
+  });
+});
+
+describe("the pull request gate", () => {
+  test("knows the calls that open a pull request or mark one ready", () => {
+    for (const [tool, input] of [
+      ["Bash", { command: "gh pr create --fill" }],
+      ["run_command", { CommandLine: "gh pr ready 4" }],
+      ["mcp__github__create_pull_request", {}],
+      ["mcp__github__update_pull_request", { draft: false }],
+      [
+        "call_mcp_tool",
+        { ToolName: "create_pull_request", Arguments: { title: "t" } },
+      ],
+      [
+        undefined,
+        { toolName: "update_pull_request", arguments: { draft: false } },
+      ],
+    ] as const)
+      expect([tool, toolOpensPullRequest(tool, input)]).toEqual([tool, true]);
+    for (const [tool, input] of [
+      ["Bash", { command: "gh pr view 4" }],
+      ["mcp__github__update_pull_request", { draft: true }],
+      ["Read", undefined],
+      [undefined, { note: 1 }],
+    ] as const)
+      expect([tool, toolOpensPullRequest(tool, input)]).toEqual([tool, false]);
+  });
+
+  test("refuses only while an assumption is open", () => {
+    const call = { command: "gh pr create" };
+    expect(pullRequestRefusal(root, "Bash", call)).toBeUndefined();
+    save(assumption());
+    expect(pullRequestRefusal(root, "Bash", call)).toContain(
+      "has not answered an assumption",
+    );
+    save(assumption({ kind: "level" }));
+    expect(pullRequestRefusal(root, "Bash", call)).toContain(
+      "has not answered 2 assumptions",
+    );
+    expect(pullRequestRefusal(root, "Bash", { command: "ls" })).toBeUndefined();
+  });
+});
+
+describe("firmEditAssumed", () => {
+  const at = Date.parse("2026-01-01T00:00:00.000Z");
+  const reviewed = (asked: number | undefined, title = "serve") =>
+    firmEditAssumed(root, "src/serve.ts", () => asked)(ID, { title });
+
+  beforeEach(() => {
+    save(
+      assumption({
+        kind: "rule_change",
+        sourceFile: "src/serve.ts",
+        symbol: "serve",
+      }),
+    );
+  });
+
+  test("an assumption recorded at or after the ask covers the symbol", () => {
+    expect(reviewed(at)).toBe(true);
+    expect(reviewed(at - 1)).toBe(true);
+  });
+
+  test("one about another file or requirement does not cover it", () => {
+    const covers = firmEditAssumed(root, "src/other.ts", () => at);
+    expect(covers(ID, { title: "serve" })).toBe(false);
+    expect(
+      firmEditAssumed(
+        root,
+        "src/serve.ts",
+        () => at,
+      )("REQ-other", {
+        title: "serve",
+      }),
+    ).toBe(false);
+  });
+
+  test("an earlier one, another symbol, or no ask does not", () => {
+    expect(reviewed(at + 1)).toBe(false);
+    expect(reviewed(at, "other")).toBe(false);
+    expect(reviewed(undefined)).toBe(false);
+  });
+
+  test("an answered assumption no longer covers it", () => {
+    save(
+      assumption({
+        kind: "rule_change",
+        sourceFile: "src/serve.ts",
+        symbol: "serve",
+        confirmed: {
+          quote: "Keep it.",
+          recordedAt: "2026-01-02T00:00:00.000Z",
+        },
+      }),
+    );
+    expect(reviewed(at)).toBe(false);
+  });
+});

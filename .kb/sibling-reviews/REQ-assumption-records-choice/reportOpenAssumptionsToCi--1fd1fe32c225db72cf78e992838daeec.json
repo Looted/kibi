@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "reportOpenAssumptionsToCi",
+  "verdict": "not_applicable",
+  "note": "reportOpenAssumptionsToCi writes open-assumption findings to the job summary and annotations; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:e8ee26551b392354577575b4d1e87c612547947add79b76ac969eeeceb236e59",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

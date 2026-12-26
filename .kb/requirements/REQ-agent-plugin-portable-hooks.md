@@ -1,39 +1,42 @@
 ---
-title: Portable Agent Plugin hooks give requirement context and never decide a tool call
+title: Portable Agent Plugin hooks give requirement context and only hold a contested pull request
 status: open
 priority: must
 firmness: default
 required_evidence: tested
 origin:
-  kind: human
-  ref: 'Maintainer approval, 2026-12-25, of the proposal to move Kibi''s portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do." Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".'
-  approved_by: maintainer
-  recorded_at: '2026-12-25T04:46:15.643Z'
-rationale: Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate.
-semantic_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call.
+  kind: agent
+  ref: Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+  recorded_at: '2026-12-26T03:54:40.668Z'
+rationale: Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate. Piotr approved that every host's hook refuses to open a pull request while an assumption the person has not answered is open.
+semantic_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call, except that they refuse a call that opens a pull request or marks one ready while an assumption is open.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 2d261678eb88826ee50a5026a367510abd25d6a508fc8d18d7a1f34062252429
+semantic_source_hash: 3b9f61bb6937602eaf92583b09c5750d036774cbbfdd6af60e90a21dce6f4147
 semantic_inventory:
-  - claim_key: CLAIM-967B693331E1AF7C
-    claim_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call
-    role: normative
+  - claim_key: CLAIM-681DD246CD5FF917
+    claim_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call, except that they refuse a call that opens a pull request or marks one ready while an assumption is open
+    role: exception
     status: modeled
     span:
       start: 0
-      end: 243
+      end: 348
 logic_claims:
-  - CLAIM-967B693331E1AF7C
+  - CLAIM-681DD246CD5FF917
 id: REQ-agent-plugin-portable-hooks
 type: req
 approved_by: maintainer
 ---
-In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call.
+In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call, except that they refuse a call that opens a pull request or marks one ready while an assumption is open.
 
 ## Context
 
-Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate.
+Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate. Piotr approved that every host's hook refuses to open a pull request while an assumption the person has not answered is open.
+
+## Why this changed
+
+Piotr approved that every host's hook refuses to open a pull request while an assumption the person has not answered is open.
 
 ## Source
 
-> Maintainer approval, 2026-12-25, of the proposal to move Kibi's portable plugin to Agent Plugins 1.1 with hooks: "Yes, please do." Maintainer decision, 2026-12-25, choosing "Approve all as worded" on the question "Approve the 15 new requirement statements for the new harness support?".
+> Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.

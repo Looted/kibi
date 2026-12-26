@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "defaultBranches finds the default branch of the remote; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:186fe1de6bc615d42491b29025d36d49fb94dbbd596f265a67c7132734967284",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

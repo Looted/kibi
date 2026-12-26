@@ -4,8 +4,8 @@
   "sourceFile": "packages/cursor/src/agent-plugin-mcp-launcher.ts",
   "symbol": "runIfEntrypoint",
   "verdict": "not_applicable",
-  "note": "This rule limits hooks; this code starts the MCP server and is no hook, writing nothing under .kb.",
-  "statementHash": "sha256:f6012ce373b690aace0e881238806553fab40a752dae12a4b5fa7346496f45b8",
+  "note": "Starts the project's MCP server; it is not a hook and writes no knowledge base file.",
+  "statementHash": "sha256:824528dda7eecc26085a414080fec139981b34443d6e03e40402d0663ca6cfa9",
   "codeHash": "sha256:ff108e7e87ca9b40a7ac91c115f1975f9caacee9b6a98b86d1726810e13e1fc7",
-  "recordedAt": "2026-12-25T08:01:25.641Z"
+  "recordedAt": "2026-12-26T01:39:26.716Z"
 }

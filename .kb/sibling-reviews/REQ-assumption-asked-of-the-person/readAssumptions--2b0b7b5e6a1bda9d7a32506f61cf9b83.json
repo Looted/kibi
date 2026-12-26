@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "readAssumptions",
+  "verdict": "not_applicable",
+  "note": "readAssumptions reads every record file whether open or closed; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:777e0dc564f9eda14c887c012c3edcbffd6260f135201eb519dd8a039f3de2fe",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

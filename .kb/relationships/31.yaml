@@ -857,6 +857,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-77583668e447
+  - type: covered_by
+    from: SYM-assumption-assumption-guard-hooks
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:57:41.508Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f55a2f6eaa09
   - type: executable_for
     from: SYM-test-search-meaning-list-floor
     to: TEST-search-meaning-list-floor
@@ -864,3 +871,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d34f8df3c4b2
+  - type: implements
+    from: SYM-assumption-assumption-guard-hooks
+    to: REQ-assumption-default-branch-guarded
+    created_at: 2026-12-26T04:54:40.905Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-947203533ff2

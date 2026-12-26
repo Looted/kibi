@@ -8,6 +8,18 @@ import {
 } from "node:fs";
 import path from "node:path";
 import {
+  ASSUME_AND_CARRY_ON,
+  ASSUMPTION_VERSION,
+  type Assumption,
+  type AssumptionSide,
+  CODE_CONTRADICTION_KIND,
+  assumptionFileHash,
+  assumptionPath,
+  openAssumptions,
+  readAssumptions,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
+import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
   codeContradictionPath,
@@ -20,8 +32,10 @@ import {
   type CodeHistory,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  codeOriginOf,
   contradictedCodeNote,
   describeLastTouch,
+  editTouchesStatement,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
 import {
@@ -127,9 +141,15 @@ import type { OperationContext, OperationResult } from "./types.js";
  * `keeps` and `changes` judge the agent's change; `contradicted` records that
  * the code before the change already says otherwise than the statement (see
  * `CodeContradiction`); `holds` records the person's words, in
- * `requestQuote`, that a contradicted requirement holds as stated.
+ * `requestQuote`, that a contradicted requirement holds as stated;
+ * `assumption` records the side the agent took where only the person can
+ * decide (see `Assumption`).
  */
-export type FirmEditReviewVerdict = FirmEditVerdict | "contradicted" | "holds";
+export type FirmEditReviewVerdict =
+  | FirmEditVerdict
+  | "contradicted"
+  | "holds"
+  | "assumption";
 
 export type FirmEditReviewEntry = {
   requirementId: string;
@@ -150,6 +170,10 @@ export type FirmEditReviewEntry = {
    * full statement.
    */
   statementVersion?: string;
+  /** For `assumption`: what the agent did about the code. */
+  side?: AssumptionSide;
+  /** For `assumption`: the commits that carry the work, when there are any yet. */
+  rollback?: readonly string[];
 };
 
 /** The reviews of a firm requirement's code, which this route always recorded. */
@@ -332,6 +356,10 @@ type Planned = {
   receipt: Omit<FirmEditReceipt, "verdict"> & {
     verdict: FirmEditReviewVerdict;
   };
+  /** The assumption this review records, at `path`. */
+  assumption?: Assumption;
+  /** Assumptions this review's holds answers, rewritten as confirmed. */
+  answers?: readonly { path: string; assumption: Assumption }[];
 };
 
 type ReviewedCode = {
@@ -610,6 +638,42 @@ async function planReceipt(
     if (open.length > 0)
       refuse(inDoubtMessage(workspaceRoot, requirementId, open));
   }
+  const linesAtHead = () =>
+    headLines({
+      requirementId,
+      sourceFile,
+      name,
+      content,
+      code,
+      deps,
+      workspaceRoot,
+    });
+  // Whether the code predates the record is a fact of the file, so the lines
+  // at HEAD are only read where it can.
+  if (
+    verdict === "keeps" &&
+    conflictHistories(workspaceRoot, requirementId, sourceFile, code).length > 0
+  ) {
+    const lines = await linesAtHead();
+    const [history] = conflictHistories(
+      workspaceRoot,
+      requirementId,
+      sourceFile,
+      lines,
+    );
+    if (
+      history !== undefined &&
+      !conflictAnswered(workspaceRoot, requirementId, statement, history) &&
+      editTouchesStatement(
+        sliceLines(deps.readHead(workspaceRoot, sourceFile), lines),
+        sliceLines(content, code),
+        statement,
+      )
+    )
+      refuse(
+        assumptionInsteadOfKeeps(requirementId, name, sourceFile, history),
+      );
+  }
   // A requirement id always yields a receipt path.
   const receiptPath = firmEditReceiptPath(
     requirementId,
@@ -637,6 +701,21 @@ async function planReceipt(
     ...code,
     recordedAt,
   } as const;
+  if (verdict === "assumption")
+    return planAssumption({
+      entry,
+      workspaceRoot,
+      requirementId,
+      sourceFile,
+      name,
+      content,
+      statement,
+      code,
+      deps,
+      recordedAt,
+      carried,
+      linesAtHead,
+    });
   if (verdict === "contradicted" || verdict === "holds") {
     // A requirement id always yields a contradiction path.
     const contradictionPath = codeContradictionPath(
@@ -660,15 +739,7 @@ async function planReceipt(
             workspaceRoot,
             requirementId,
             sourceFile,
-            await headLines({
-              requirementId,
-              sourceFile,
-              name,
-              content,
-              code,
-              deps,
-              workspaceRoot,
-            }),
+            await linesAtHead(),
           )
         : [];
     if (histories.length > 0)
@@ -684,12 +755,47 @@ async function planReceipt(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
         "requestQuote",
       );
+    const answers =
+      verdict === "holds"
+        ? openAssumptions(workspaceRoot)
+            .filter(
+              (each) =>
+                each.requirementId === requirementId &&
+                each.sourceFile === sourceFile &&
+                each.symbol === name,
+            )
+            .map((each) => ({
+              path: assumptionPath(
+                requirementId,
+                each.kind,
+                sourceFile,
+                name,
+              ) as string,
+              assumption: {
+                ...each,
+                confirmed: {
+                  quote: requestQuote as string,
+                  ...(conflictQuestion ? { conflictQuestion } : {}),
+                  recordedAt,
+                },
+              },
+            }))
+        : [];
+    if (verdict === "holds" && open === undefined && answers.length > 0)
+      return {
+        path: (answers[0] as { path: string }).path,
+        unattested,
+        assumption: (answers[0] as { assumption: Assumption }).assumption,
+        answers,
+        receipt: carried,
+      };
     if (verdict === "holds" && open === undefined)
       refuse(
         `No open contradiction of ${requirementId} is recorded for ${name} in ${sourceFile}; holds confirms one that is.`,
       );
     return {
       path: contradictionPath,
+      ...(answers.length > 0 ? { answers } : {}),
       unattested,
       contradiction:
         verdict === "holds"
@@ -721,6 +827,161 @@ async function planReceipt(
       ? { legacyPath: legacyPath as string }
       : {}),
     receipt: carried,
+  };
+}
+
+/** The text of a 1-based inclusive line range; the whole text without one. */
+function sliceLines(
+  text: string | undefined,
+  span: Pick<ReviewedCode, "startLine" | "endLine">,
+): string {
+  const lines = (text ?? "").split("\n");
+  return span.startLine >= 1
+    ? lines.slice(span.startLine - 1, span.endLine).join("\n")
+    : lines.join("\n");
+}
+
+/**
+ * Whether the person already answered the conflict between the requirement's
+ * statement and the code `history` names: a confirmed record whose question
+ * named the commit.
+ */
+function conflictAnswered(
+  workspaceRoot: string,
+  requirementId: string,
+  statement: string,
+  history: CodeHistory,
+): boolean {
+  const hash = firmEditStatementHash(statement);
+  return [
+    ...readCodeContradictions(workspaceRoot, requirementId),
+    ...readAssumptions(workspaceRoot).filter(
+      (each) => each.requirementId === requirementId,
+    ),
+  ].some(
+    (record) =>
+      record.statementHash === hash &&
+      record.confirmed?.conflictQuestion
+        ?.toLowerCase()
+        .includes(history.commit.toLowerCase()) === true,
+  );
+}
+
+/** The refusal of keeps where the edit changes code that predates the record. */
+export function assumptionInsteadOfKeeps(
+  requirementId: string,
+  name: string,
+  sourceFile: string,
+  history: CodeHistory,
+): string {
+  return `${history.file} got its current behaviour in ${history.commit} "${history.subject}" (${history.date}), before ${requirementId} was recorded (${history.recordedDate}), and this edit changes lines of ${name} that the statement speaks about, so the person has to decide which holds: keeps would settle it for them. Do not wait. Take the side you recommend (keep the code, and be careful to keep it when the change would undo a security or data-safety choice; or make the requested change), record it with verdict "assumption" (side, conflictQuestion for the person naming ${history.commit}, note: your recommendation) for ${name} in ${sourceFile}, finish the rest of the task, and end with the question, the recommendation and how to roll it back. Nothing was recorded.`;
+}
+
+/**
+ * The assumption a review records: the side taken on a conflict between a
+ * firm requirement and the code, with the commit behind the code.
+ */
+async function planAssumption(input: {
+  entry: FirmEditReviewEntry;
+  workspaceRoot: string;
+  requirementId: string;
+  sourceFile: string;
+  name: string;
+  content: string | undefined;
+  statement: string;
+  code: ReviewedCode;
+  deps: ReviewFirmEditDeps;
+  recordedAt: string;
+  carried: Planned["receipt"];
+  linesAtHead: () => Promise<Pick<ReviewedCode, "startLine" | "endLine">>;
+}): Promise<Planned> {
+  const { entry, workspaceRoot, requirementId, sourceFile, name, statement } =
+    input;
+  const side = entry.side;
+  if (side === undefined)
+    refuse(
+      `An assumption about ${name} for ${requirementId} needs side: keep_code (you left the behaviour as it was) or make_change (you made the requested change).`,
+    );
+  const question = entry.conflictQuestion?.trim();
+  if (!question)
+    refuse(
+      `An assumption about ${name} for ${requirementId} needs conflictQuestion: the question the person has to answer.`,
+    );
+  const existing = openAssumptions(workspaceRoot).find(
+    (each) =>
+      each.requirementId === requirementId &&
+      each.sourceFile === sourceFile &&
+      each.symbol === name,
+  );
+  const [history] = conflictHistories(
+    workspaceRoot,
+    requirementId,
+    sourceFile,
+    await input.linesAtHead(),
+  );
+  const [contradiction] = openCodeContradictions(
+    readCodeContradictions(workspaceRoot, requirementId),
+    requirementId,
+    statement,
+  ).filter((each) => each.sourceFile === sourceFile && each.symbol === name);
+  const origin =
+    history ??
+    (existing?.behaviourCommit === undefined
+      ? undefined
+      : {
+          commit: existing.behaviourCommit,
+          subject: existing.behaviourSubject ?? "",
+        }) ??
+    (contradiction === undefined
+      ? undefined
+      : codeOriginOf(
+          workspaceRoot,
+          sourceFile,
+          [
+            {
+              line: contradiction.startLine,
+              endLine: contradiction.endLine,
+            },
+          ],
+          statement,
+        ));
+  if (origin === undefined)
+    refuse(
+      `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
+    );
+  const head = input.deps.readHead(workspaceRoot, sourceFile);
+  const base =
+    existing?.baseFileHash ??
+    (head === undefined ? undefined : assumptionFileHash(head));
+  return {
+    // A requirement id always yields a path.
+    path: assumptionPath(
+      requirementId,
+      CODE_CONTRADICTION_KIND,
+      sourceFile,
+      name,
+    ) as string,
+    unattested: undefined,
+    receipt: input.carried,
+    assumption: {
+      version: ASSUMPTION_VERSION,
+      kind: CODE_CONTRADICTION_KIND,
+      requirementId,
+      statementHash: firmEditStatementHash(statement),
+      question,
+      recommendation: entry.note.trim(),
+      rollback: [...(entry.rollback ?? [])],
+      recordedAt: input.recordedAt,
+      sourceFile,
+      symbol: name,
+      behaviourCommit: origin.commit,
+      behaviourSubject: origin.subject,
+      side,
+      ...(base === undefined ? {} : { baseFileHash: base }),
+      ...(input.content === undefined
+        ? {}
+        : { workFileHash: assumptionFileHash(input.content) }),
+    },
   };
 }
 
@@ -938,7 +1199,7 @@ export function inDoubtMessage(
         `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}`,
     )
     .join("; ");
-  return `${requirementId} is in doubt: the code was recorded as contradicting it (${recorded}). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Ask the person which holds, naming the part and what in the code says otherwise. If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede ${requirementId} with kb_upsert citing their words. Nothing was recorded.`;
+  return `${requirementId} is in doubt: the code was recorded as contradicting it (${recorded}). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Only the person can say which holds; your question names the part and what in the code says otherwise. ${ASSUME_AND_CARRY_ON} If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede ${requirementId} with kb_upsert citing their words. Nothing was recorded.`;
 }
 
 /**
@@ -977,21 +1238,38 @@ export function unattestedKeepsMessage(
   return [
     `A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:`,
     ...lines,
-    `If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.`,
+    `If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale (verdict "assumption" records what you do meanwhile). If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.`,
   ].join("\n");
 }
 
-function writeReceipt(workspaceRoot: string, planned: Planned): void {
-  const absolute = path.join(workspaceRoot, planned.path);
+function writeRecord(
+  workspaceRoot: string,
+  file: string,
+  content: string,
+): void {
+  const absolute = path.join(workspaceRoot, file);
   mkdirSync(path.dirname(absolute), { recursive: true });
   const temporary = `${absolute}.${process.pid}.tmp`;
-  writeFileSync(
-    temporary,
-    planned.contradiction === undefined
-      ? serializeFirmEditReceipt(planned.receipt as FirmEditReceipt)
-      : serializeCodeContradiction(planned.contradiction),
-  );
+  writeFileSync(temporary, content);
   renameSync(temporary, absolute);
+}
+
+function writeReceipt(workspaceRoot: string, planned: Planned): void {
+  for (const answer of planned.answers ?? [])
+    writeRecord(
+      workspaceRoot,
+      answer.path,
+      serializeAssumption(answer.assumption),
+    );
+  writeRecord(
+    workspaceRoot,
+    planned.path,
+    planned.assumption !== undefined
+      ? serializeAssumption(planned.assumption)
+      : planned.contradiction === undefined
+        ? serializeFirmEditReceipt(planned.receipt as FirmEditReceipt)
+        : serializeCodeContradiction(planned.contradiction),
+  );
   if (planned.legacyPath !== undefined)
     rmSync(path.join(workspaceRoot, planned.legacyPath), { force: true });
 }
@@ -1236,7 +1514,7 @@ async function executeFirmEditReviews(
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
           ...(inDoubt.length > 0
             ? [
-                `${inDoubt.join(", ")} ${inDoubt.length === 1 ? "is" : "are"} now in doubt: kb_search and the hooks say the code contradicts ${inDoubt.length === 1 ? "it" : "them"}, and kb_check blocks the commit (firm-requirement-contradicted) until the person decides. Do not change the code to match the record or cite it as support meanwhile; no pair review settles it. Tell the person which part the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. If the requirement holds, record verdict "holds" with their words in requestQuote; if the code holds, supersede the requirement with kb_upsert citing their words.`,
+                `${inDoubt.join(", ")} ${inDoubt.length === 1 ? "is" : "are"} now in doubt: kb_search and the hooks say the code contradicts ${inDoubt.length === 1 ? "it" : "them"}, and kb_check blocks the commit (firm-requirement-contradicted) until the person decides. Do not change the code to match the record or cite it as support meanwhile; no pair review settles it. Tell the person which part the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. ${ASSUME_AND_CARRY_ON} If the requirement holds, record verdict "holds" with their words in requestQuote; if the code holds, supersede the requirement with kb_upsert citing their words.`,
                 ...(contradictedCode.length > 0
                   ? [`The contradicted code: ${contradictedCode.join("; ")}.`]
                   : []),
@@ -1245,6 +1523,11 @@ async function executeFirmEditReviews(
           ...(confirmed.length > 0
             ? [
                 `The person's words confirm ${confirmed.join(", ")} as stated; ${confirmed.length === 1 ? "it is" : "they are"} no longer in doubt, and code that contradicts ${confirmed.length === 1 ? "it" : "them"} is now what changes.`,
+              ]
+            : []),
+          ...(planned.some((entry) => entry.receipt.verdict === "assumption")
+            ? [
+                `An assumption is yours, not the person's approval: carry on with the task and stage its file with the change. End your final message with the question, your recommendation and how to roll it back. No pull request opens and nothing merges to the default branch until the person answers.`,
               ]
             : []),
           ...(changes.length > 0
@@ -1260,11 +1543,23 @@ async function executeFirmEditReviews(
     structuredContent: {
       dryRun,
       receipts: planned
-        .filter((entry) => entry.contradiction === undefined)
+        .filter(
+          (entry) =>
+            entry.contradiction === undefined && entry.assumption === undefined,
+        )
         .map((entry) => ({
           path: entry.path,
           ...entry.receipt,
         })),
+      ...(planned.some((entry) => entry.assumption !== undefined)
+        ? {
+            assumptions: planned.flatMap((entry) =>
+              entry.assumption === undefined
+                ? []
+                : [{ path: entry.path, ...entry.assumption }],
+            ),
+          }
+        : {}),
       ...(planned.some((entry) => entry.contradiction !== undefined)
         ? {
             contradictions: planned.flatMap((entry) =>

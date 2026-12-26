@@ -164,7 +164,7 @@ The optional `@getkibi/opencode` plugin adds prompt guidance, the bundled Kibi s
 
 ## OpenClaw
 
-One OpenClaw agent works across many repositories. Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the whole Gateway; the plugin finds the project of each tool call. It warns during work and does not block. See [OpenClaw plugin](install.md#optional-openclaw-plugin).
+One OpenClaw agent works across many repositories. Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the whole Gateway; the plugin finds the project of each tool call. It warns during work; the one call it blocks opens a pull request or marks one ready while an assumption you have not answered is open. See [OpenClaw plugin](install.md#optional-openclaw-plugin).
 
 ## VS Code
 

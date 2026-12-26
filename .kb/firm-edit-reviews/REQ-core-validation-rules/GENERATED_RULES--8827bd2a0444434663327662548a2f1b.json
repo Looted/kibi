@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/utils/rule-registry.generated.ts",
   "symbol": "GENERATED_RULES",
   "verdict": "keeps",
-  "note": "Generated list gains the domain-member-uncovered rule; must-priority-coverage, no-dangling-refs and no-cycles are untouched.",
+  "note": "One rule entry added; must-priority-coverage, no-dangling-refs and no-cycles are unchanged.",
   "statementHash": "sha256:3aa5519df701e1c4e14fa6a2cbe7b85dcaeab159813aaf4ecbd345badd15aaab",
-  "codeHash": "sha256:9f29a6c1c714094faed6223905d475f86dcc2489adacdb2c7b75a9a06461a5ee",
+  "codeHash": "sha256:ee0674868788debae741d24fdbdb41dde21845dbd1e4d5360a3f47dee9f0e1ab",
   "startLine": 10,
-  "endLine": 600,
-  "recordedAt": "2026-12-18T16:32:12.673Z"
+  "endLine": 608,
+  "recordedAt": "2026-12-25T21:10:32.572Z"
 }

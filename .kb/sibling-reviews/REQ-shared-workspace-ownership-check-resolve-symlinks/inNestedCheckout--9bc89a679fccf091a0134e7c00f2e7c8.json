@@ -5,8 +5,8 @@
   "symbol": "inNestedCheckout",
   "verdict": "holds",
   "testId": "TEST-e2e-agent-hooks-nested-checkout",
-  "note": "For a file below the root, as written or with symlinks resolved, it answers with isOwnedByWorkspace, so nested checkout files are not owned.",
+  "note": "inNestedCheckout is unchanged: it still asks isOwnedByWorkspace for a file below the root, as written or resolved.",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:0bd21b428a9f2ec41a02e0465e06a34907b017bcfc68663118923b1245f3f0e5",
-  "recordedAt": "2026-12-24T01:17:15.766Z"
+  "codeHash": "sha256:6eb32517cc1e7310e0755cf95e74ee49f2d34647d8cf1d3a5d61eaf56bf43536",
+  "recordedAt": "2026-12-25T21:10:29.151Z"
 }

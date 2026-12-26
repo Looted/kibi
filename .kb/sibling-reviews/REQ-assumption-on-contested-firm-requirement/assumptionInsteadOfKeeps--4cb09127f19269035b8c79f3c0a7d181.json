@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "assumptionInsteadOfKeeps",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "assumptionInsteadOfKeeps words the refusal of a keeps verdict; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:6ab0f70787531dfbd206a0b1b3eb2f623d53bb7db57101ff671560d832345867",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

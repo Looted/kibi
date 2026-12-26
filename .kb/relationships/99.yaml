@@ -255,3 +255,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8281feccb854
+  - type: covered_by
+    from: SYM-assumption-signoff-assumption
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:58:55.930Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da4bb658719e
+  - type: implements
+    from: SYM-assumption-signoff-assumption
+    to: REQ-assumption-asked-of-the-person
+    created_at: 2026-12-26T04:54:56.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b9ea69f628d

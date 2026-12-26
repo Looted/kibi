@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "Assumption",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "The record carries the question, recommendation and rollback commits that every refusal lists.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:8541c5a987466e741f6d7e99ba8613acad691ec0af052f5f7fbfc902d0414330",
+  "recordedAt": "2026-12-26T04:59:04.836Z"
+}

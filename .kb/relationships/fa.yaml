@@ -489,3 +489,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-41ab1ff4e106
+  - type: depends_on
+    from: REQ-assumption-records-choice
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:52:47.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ec198cb6469
+  - type: constrains
+    from: REQ-assumption-records-choice
+    to: FACT-SUBJECT-kibi-assumption
+    created_at: 2026-12-26T04:52:47.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-456eacc72dad
+  - type: verified_by
+    from: REQ-assumption-records-choice
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T04:52:47.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7da8c8c4603d
+  - type: specified_by
+    from: REQ-assumption-records-choice
+    to: SCEN-assumption-waits-before-merge
+    created_at: 2026-12-26T04:52:47.663Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aae4eb5bd517
+  - type: specified_by
+    from: REQ-assumption-records-choice
+    to: SCEN-NEG-assumption-flow-breaks
+    created_at: 2026-12-26T04:52:47.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-171892adc6b3
+  - type: requires_property
+    from: REQ-assumption-records-choice
+    to: FACT-assumption-conflicts-that-stop-the-work
+    created_at: 2026-12-26T04:52:47.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef8bd6fd1b61
+  - type: requires_property
+    from: REQ-assumption-records-choice
+    to: FACT-assumption-records-missing-a-required-part
+    created_at: 2026-12-26T04:52:47.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-869bf400a86b
+  - type: restates
+    from: REQ-assumption-records-choice
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:56:29.672Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7fd469340fc

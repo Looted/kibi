@@ -35,14 +35,14 @@ export const checkSpec = {
         description:
           "Optional repo-relative source files to inspect for early impact diagnostics. Use with includeImpactDiagnostics after meaningful source edits. Scopes the result to those files: blocking violations are listed for entities the changed symbols link to, entities whose KB document changed, and store-level rules; the rest are counted in omittedViolations (count still includes them). The migration plan comes as migrationPlanSummary, and a result over its size budget is cut (truncated: true).",
         [ADVERTISED_DESCRIPTION]:
-          "Optional repo-relative source files to inspect for impact diagnostics; scopes violations to what they touch.",
+          "Repo-relative source files to inspect for impact diagnostics; scopes violations to what they touch.",
       },
       includeMigrationPlan: {
         type: "boolean",
         description:
           "Return the full migrationPlan (its actions, for kb_apply_plan) instead of migrationPlanSummary, which a check with sourceFiles always gives and any other check gives when the result is over its size budget.",
         [ADVERTISED_DESCRIPTION]:
-          "Return the full migrationPlan (for kb_apply_plan) even when the result would show only its summary.",
+          "Return the full migrationPlan (for kb_apply_plan), even if a summary would be shown.",
       },
       offset: {
         type: "integer",
@@ -51,7 +51,7 @@ export const checkSpec = {
         description:
           "With rules or changed:true: the first finding to list. A rule selection or a changed check lists its findings in pages that keep to the size budget, and a cut page names the next offset.",
         [ADVERTISED_DESCRIPTION]:
-          "With rules or changed:true: the first finding to list; findings come in pages within the size budget.",
+          "With rules or changed:true: first finding to list; findings are paged to the size budget.",
       },
       includeSymbolDebt: {
         type: "boolean",
@@ -65,14 +65,14 @@ export const checkSpec = {
         description:
           "When true, inspect staged source changes for impact diagnostics using the shared CLI impact analyzer without shelling out to kibi check.",
         [ADVERTISED_DESCRIPTION]:
-          "When true, inspect staged source changes for impact diagnostics, as kibi check --staged does.",
+          "Inspect staged changes for impact diagnostics, as kibi check --staged does.",
       },
       changed: {
         type: "boolean",
         description:
           'When true, run the commit gate (kibi check --staged) over the working tree plus the index, as a commit of every current change would be judged, without touching the real index; with sourceFiles, only those files and .kb are added. Returns commitAllowed and the gate\'s findings, each with blocks: "commit" when it refuses the commit or "none" when it is advice. Without changed, each finding carries blocks: "merge" (fails the full check run in CI), "commit" (a blocking impact diagnostic) or "none". Use after editing code, before finishing: it is the verdict git commit will give.',
         [ADVERTISED_DESCRIPTION]:
-          "When true, give the commit gate's verdict on every current change (commitAllowed, findings with blocks).",
+          "Give the commit gate's verdict on every current change (commitAllowed, findings with blocks).",
       },
       base: {
         type: "string",
@@ -91,7 +91,7 @@ export const checkSpec = {
         description:
           "When true, inspect current unstaged working-tree diffs for impact diagnostics. Pair with sourceFiles to scope the analysis.",
         [ADVERTISED_DESCRIPTION]:
-          "When true, inspect unstaged working-tree diffs for impact diagnostics; pair with sourceFiles to scope.",
+          "Inspect unstaged diffs for impact diagnostics; pair with sourceFiles to scope.",
       },
       includeImpactDiagnostics: {
         type: "boolean",
@@ -117,7 +117,7 @@ export const checkSpec = {
         description:
           "When true, start the check as a background job and return a kibi.job.v1 receipt immediately instead of holding the request until the tool timeout. Poll kb_job_status with the returned jobId. Use for full checks on large KBs that exceed the configured tool timeout. The MCP server registers kb_job_status only when KIBI_MCP_OPTIONAL_TOOLS includes it; otherwise async runs the check synchronously.",
         [ADVERTISED_DESCRIPTION]:
-          "When true, run as a background job and return a kibi.job.v1 receipt to poll with kb_job_status.",
+          "Run as a background job; returns a kibi.job.v1 receipt for kb_job_status.",
       },
     },
   },

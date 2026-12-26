@@ -895,6 +895,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cadbdbe975ec
+  - type: covered_by
+    from: SYM-assumption-assumption-reversed
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T17:23:42.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c771cefa6587
   - type: specified_by
     from: REQ-opencode-v1-load-across-copies
     to: SCEN-opencode-v1-load-across-copies
@@ -937,3 +944,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16abcc28c8ea
+  - type: implements
+    from: SYM-assumption-assumption-reversed
+    to: REQ-assumption-closes-on-answer-or-reversal
+    created_at: 2026-12-26T04:55:09.948Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77392d6faa0d

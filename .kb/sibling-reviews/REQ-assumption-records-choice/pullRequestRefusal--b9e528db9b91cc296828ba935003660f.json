@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "pullRequestRefusal",
+  "verdict": "not_applicable",
+  "note": "pullRequestRefusal words the shared pull request refusal; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:2761a1d41e2a407f997c18b8d7d8068b6e9324a5271172bd8441593c90c25134",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}

@@ -1029,3 +1029,88 @@ test("an edit in a nested checkout is not an edit of this workspace", () => {
     ws.cleanup();
   }
 });
+
+test("firmEditBeforeReason lets the retry through once an assumption is recorded after the hold", async () => {
+  const ws = workspace();
+  try {
+    const { assumptionPath, serializeAssumption } = await import(
+      "@getkibi/agent-core/assumptions"
+    );
+    const { firmEditStatementHash, readRequirementStatement } = await import(
+      "@getkibi/agent-core/firm-edit-review"
+    );
+    const statementHash = firmEditStatementHash(
+      String(readRequirementStatement(ws.root, "REQ-keep-invoices")),
+    );
+    const pre = (session: string) => ({
+      hook_event_name: "pre_tool",
+      session_id: session,
+      cwd: ws.root,
+      tool_name: "edit",
+      tool_input: {
+        file_path: "src/invoices.ts",
+        old_string: "throw new Error('kept');",
+        new_string: "return;",
+      },
+    });
+    const assume = (symbol: string, recordedAt: Date) => {
+      const file = join(
+        ws.root,
+        String(
+          assumptionPath(
+            "REQ-keep-invoices",
+            "code_contradiction",
+            "src/invoices.ts",
+            symbol,
+          ),
+        ),
+      );
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(
+        file,
+        serializeAssumption({
+          version: 1,
+          kind: "code_contradiction",
+          requirementId: "REQ-keep-invoices",
+          statementHash,
+          question: "Should invoices be deletable?",
+          recommendation: "Allow it.",
+          rollback: [],
+          recordedAt: recordedAt.toISOString(),
+          sourceFile: "src/invoices.ts",
+          symbol,
+          behaviourCommit: "abc1234",
+          side: "make_change",
+        }),
+      );
+    };
+    // An assumption from before the hold does not answer it.
+    assume("deleteInvoice", new Date(Date.now() - 60_000));
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre("assumed"), ws.env)),
+      /a keeps receipt or an assumption recorded after this lets that retry through/,
+    );
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre("assumed"), ws.env)),
+      /Kibi held this edit/,
+    );
+    // Nor does one about another symbol.
+    assume("otherInvoice", new Date(Date.now() + 1_000));
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre("assumed"), ws.env)),
+      /Kibi held this edit/,
+    );
+    assume("deleteInvoice", new Date(Date.now() + 1_000));
+    assert.equal(
+      firmEditBeforeReason(ws.root, pre("assumed"), ws.env),
+      undefined,
+    );
+    // A session that was not asked is still asked.
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre("later"), ws.env)),
+      /Kibi held this edit/,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});

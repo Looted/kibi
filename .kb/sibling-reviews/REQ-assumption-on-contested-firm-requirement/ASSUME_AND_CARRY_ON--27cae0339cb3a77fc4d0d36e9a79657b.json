@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUME_AND_CARRY_ON",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "ASSUME_AND_CARRY_ON is the instruction text given on a conflict; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:98acd50b4697cd7b3cad1d6787a029125b5c621195605dd71bb816ab4e316335",
+  "recordedAt": "2026-12-26T04:59:04.836Z"
+}

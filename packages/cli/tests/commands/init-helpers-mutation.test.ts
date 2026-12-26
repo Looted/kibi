@@ -266,7 +266,10 @@ describe("isManagedHookName", () => {
         isManagedHookName,
       ),
     ).toBe(true);
-    expect(isManagedHookName("pre-push")).toBe(false);
+    expect(["pre-merge-commit", "pre-push"].every(isManagedHookName)).toBe(
+      true,
+    );
+    expect(isManagedHookName("pre-rebase")).toBe(false);
   });
 });
 
@@ -1085,12 +1088,14 @@ describe("installGitHooks", () => {
       { hook: "post-merge", result: "installed" },
       { hook: "post-rewrite", result: "installed" },
       { hook: "pre-commit", result: "installed" },
+      { hook: "pre-merge-commit", result: "installed" },
+      { hook: "pre-push", result: "installed" },
     ]);
     expect(read(path.join(hooksDir(), "post-merge"))).toStartWith(
       `#!/bin/sh\n${KIBI_HOOK_BEGIN}\n# post-merge hook for kibi\n`,
     );
     expect(logs).toEqual([
-      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (post-checkout, post-merge, post-rewrite, pre-commit)`,
+      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit, pre-push)`,
     ]);
     expect(hasManagedHooks(hooksDir())).toBe(true);
     expect(outdatedManagedHooks(hooksDir())).toEqual([]);
@@ -1113,13 +1118,15 @@ describe("installGitHooks", () => {
       "skipped-foreign",
       "skipped-symlink",
       "skipped-unsupported",
+      "installed",
+      "installed",
     ]);
     expect(logs).toEqual([
       "! post-checkout: existing non-Kibi hook left untouched; Kibi enforcement is NOT installed for this hook. To integrate: delegate from that hook to 'kibi sync' on branch checkouts (the template skips file checkouts); print a copy-paste snippet that resolves a project-local kibi with 'kibi init --print-hook post-checkout'.",
       "! post-merge: existing non-Kibi hook left untouched; Kibi enforcement is NOT installed for this hook. To integrate: delegate from that hook to 'kibi sync'; print a copy-paste snippet that resolves a project-local kibi with 'kibi init --print-hook post-merge'.",
       "! post-rewrite: hook is a symlink; Kibi never edits symlink targets. Manage the target manually (delegate from that hook to 'kibi sync' after rebase rewrites; print a copy-paste snippet that resolves a project-local kibi with 'kibi init --print-hook post-rewrite').",
       "! pre-commit: hook path is not a regular file; left untouched.",
-      `! No Kibi git hooks installed at ${hooksDir()} (all hooks were skipped).`,
+      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (pre-merge-commit, pre-push)`,
       `! core.hooksPath is configured (local config); the effective hooks directory for THIS checkout is ${hooksDir()}. Git resolves a relative hooks path separately under every worktree, so coverage of other worktrees is INCOMPLETE/UNVERIFIED: commit a versioned launcher that delegates to kibi, or run 'kibi init' in each checkout. Kibi will not change core.hooksPath.`,
     ]);
   });
@@ -1148,7 +1155,7 @@ describe("installGitHooks", () => {
     const quiet: string[] = [];
     installGitHooks(hooksDir(), { log: (message) => quiet.push(message) });
     expect(quiet.at(-1)).toBe(
-      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (post-merge)`,
+      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (post-merge, pre-merge-commit, pre-push)`,
     );
     expect(logs).toEqual([]);
   });
@@ -1159,7 +1166,7 @@ describe("installGitHooks", () => {
     installGitHooks(hooksDir(), { hooksPathOrigin: "" });
     expect(logs).toEqual([
       "! pre-commit: existing non-Kibi hook left untouched; Kibi enforcement is NOT installed for this hook. To integrate: delegate from that hook to both 'kibi check-generated --staged --changed-only' and 'kibi check --staged' (both must succeed); print a copy-paste snippet that resolves a project-local kibi with 'kibi init --print-hook pre-commit'.",
-      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (post-checkout, post-merge, post-rewrite)`,
+      `✓ Installed/updated Kibi git hooks at ${hooksDir()} (post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push)`,
     ]);
   });
 });
@@ -1172,7 +1179,7 @@ describe("managed hook inspection", () => {
     expect(hasManagedHooks(hooksDir())).toBe(false);
     expect(outdatedManagedHooks(hooksDir())).toEqual([]);
     writeFileSync(path.join(hooksDir(), "pre-commit"), "echo mine\n");
-    writeFileSync(path.join(hooksDir(), "pre-push"), `${KIBI_HOOK_BEGIN}\n`);
+    writeFileSync(path.join(hooksDir(), "pre-rebase"), `${KIBI_HOOK_BEGIN}\n`);
     expect(hasManagedHooks(hooksDir())).toBe(false);
     expect(outdatedManagedHooks(hooksDir())).toEqual([]);
   });

@@ -17,17 +17,17 @@ id: TEST-openclaw-plugin-warnings-and-reminders
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-46172f1f03443b177f799c44
+    receipt_id: PR-4ffaad228b2e5709b009b8c0
     test_id: TEST-openclaw-plugin-warnings-and-reminders
     scope: end_to_end
     outcome: passed
-    code_snapshot: e6cf66dc9094d3c0e5e0ed0e9dd0371d4023a25a75bb95e8967841bf37007b7a
+    code_snapshot: 1b4c4188b5696a848bcd80f35f4bad0f7d30d2fff6ba6fc6500fec7080ed4c01
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T13:22:41.462Z'
-    finished_at: '2026-12-25T13:22:43.271Z'
-    artifact_digest: ffefea3f16b77a0e163a547355970f462bcaaaa4a6e07f6097c008206949a0f7
+    started_at: '2026-12-26T05:11:36.387Z'
+    finished_at: '2026-12-26T05:11:37.261Z'
+    artifact_digest: c354228fdf1a02a98aed1818b042c3204abc3cb0a34c26d810bf62ae5b91a69d
     contract_hash: 3793855d42ea623f5e0fca862ac59578b19c565f9702a961285cf6ccb054bf64
-    binding_hash: e3248bc644a1cd178130dc13ea25342595a033da3a501b9242cac3d512248c4e
+    binding_hash: a3a2ce142ed411edb5ee180728fd2b866fb5daa837e82862fca0f3a764ba46af
     fingerprint: 8fc2411cdfa3560de622066aa56a1f1177fdd40dc9f387ae4596b35ef3f42985
     fingerprint_components:
       contract: 3793855d42ea623f5e0fca862ac59578b19c565f9702a961285cf6ccb054bf64
@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-`bun test ./packages/openclaw/tests/warnings.test.ts` drives the plugin's registered OpenClaw hooks against temporary Kibi projects.
+`bun test ./packages/openclaw/tests/warnings.test.ts` drives the plugin's registered OpenClaw hooks against temporary Kibi projects. It also checks that only a call opening a pull request while an assumption is open is blocked.
