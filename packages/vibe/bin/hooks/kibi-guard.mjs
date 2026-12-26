@@ -9625,6 +9625,15 @@ function strictlyBefore(workspaceRoot, commit, anchor) {
   ])?.trim();
   return older !== undefined && older !== "0" && newer === "0";
 }
+function isUnmerged(workspaceRoot, commit) {
+  const head = git2(workspaceRoot, [
+    "symbolic-ref",
+    "-q",
+    "refs/remotes/origin/HEAD"
+  ])?.trim();
+  const branches = (head ? [head] : ["refs/remotes/origin/main", "refs/remotes/origin/master"]).filter((ref) => git2(workspaceRoot, ["rev-parse", "--verify", "-q", ref]) !== undefined);
+  return branches.length > 0 && branches.every((ref) => git2(workspaceRoot, ["merge-base", "--is-ancestor", commit, ref]) === undefined);
+}
 function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
   if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
     return;
@@ -9651,6 +9660,8 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
   if (!commit || !date || !recorded)
     return;
   if (!strictlyBefore(workspaceRoot, commit, anchor.commit))
+    return;
+  if (isUnmerged(workspaceRoot, commit))
     return;
   return {
     file: sourceFile,

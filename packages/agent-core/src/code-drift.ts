@@ -595,14 +595,45 @@ function strictlyBefore(
 }
 
 /**
+ * True when the clone records a default branch of `origin` and `commit` is not
+ * on it, so the commit is work that is still unmerged. The branch is the one
+ * `origin/HEAD` names, or else `origin/main` or `origin/master`; a clone with
+ * none of them says nothing, and no commit counts as unmerged.
+ */
+function isUnmerged(workspaceRoot: string, commit: string): boolean {
+  const head = git(workspaceRoot, [
+    "symbolic-ref",
+    "-q",
+    "refs/remotes/origin/HEAD",
+  ])?.trim();
+  const branches = (
+    head ? [head] : ["refs/remotes/origin/main", "refs/remotes/origin/master"]
+  ).filter(
+    (ref) =>
+      git(workspaceRoot, ["rev-parse", "--verify", "-q", ref]) !== undefined,
+  );
+  return (
+    branches.length > 0 &&
+    branches.every(
+      (ref) =>
+        git(workspaceRoot, ["merge-base", "--is-ancestor", commit, ref]) ===
+        undefined,
+    )
+  );
+}
+
+/**
  * The commit that introduced the current behaviour of `spans` (the edited
  * code's lines in `sourceFile`; the whole file when none are given or they
  * cannot be followed; see `lastTouching`), when that commit is strictly older
  * than the change the requirement records and the file has not changed since
  * that change: the code cannot have drifted from the requirement, because the
  * requirement was written after the code last changed. The last commit that touched them is carried too when it differs.
+ * A commit that is not yet on the default branch (see `isUnmerged`) is part of
+ * the work in progress, not history the record can have missed.
  * Undefined when the file has no history, the anchor is unknown, any commit
- * changed the file after the anchor, or Git is unavailable. At most seven `git`
+ * changed the file after the anchor, the commit is unmerged, or Git is
+ * unavailable. At most twelve `git`
  * calls beyond the shared anchor lookup; never throws.
  */
 export function codeHistoryBeforeRecord(
@@ -653,6 +684,7 @@ export function codeHistoryBeforeRecord(
   // Code committed together with the record (or with the restated statement)
   // was not made before it, so only a strictly older commit is history.
   if (!strictlyBefore(workspaceRoot, commit, anchor.commit)) return undefined;
+  if (isUnmerged(workspaceRoot, commit)) return undefined;
   return {
     file: sourceFile,
     span: found.span,

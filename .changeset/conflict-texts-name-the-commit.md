@@ -17,3 +17,4 @@
 A `kb_record` or requirement `kb_upsert` result warns about such a related requirement, saying a no-conflict outcome compares records, not code. <!-- test: packages/cli/tests/consumer/code-predates-record.test.ts::a later write on the same code warns that no-conflict compares records only -->
 Contradiction reports and signoff questions name the commit behind the code. <!-- test: packages/cli/tests/consumer/code-predates-record.test.ts::a recorded contradiction names the commit wherever it is reported -->
 Code committed together with its requirement is no longer described as older than the record. <!-- test: packages/agent-core/tests/code-drift.test.ts::code committed together with the record does not predate it -->
+A commit that is not yet on the default branch of `origin` is not described as older than a record. <!-- test: packages/agent-core/tests/predating-record.test.ts::says nothing of a commit the default branch does not have -->

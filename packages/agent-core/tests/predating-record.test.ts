@@ -169,6 +169,80 @@ describe("the code history read for a record", () => {
   });
 });
 
+describe("code on a branch that is not merged", () => {
+  const history = (root: string) =>
+    codeHistoryBeforeRecord(
+      root,
+      "REQ-inline",
+      document("REQ-inline"),
+      "src/two.ts",
+    );
+
+  /** Code committed on top of the first commit, and then its record. */
+  function branchWork(): { root: string; base: string; code: string } {
+    const root = repository();
+    const base = commit(root, "chore: start");
+    write(root, "src/two.ts", two("one", "one"));
+    const code = commit(root, "feat: both");
+    record(root);
+    commit(root, "docs: rule");
+    return { root, base, code };
+  }
+
+  const origin = (root: string, branch: string, at: string) =>
+    git(root, ["update-ref", `refs/remotes/origin/${branch}`, at]);
+
+  const originHead = (root: string, branch: string) =>
+    git(root, [
+      "symbolic-ref",
+      "refs/remotes/origin/HEAD",
+      `refs/remotes/origin/${branch}`,
+    ]);
+
+  test("says nothing of a commit the default branch does not have", () => {
+    for (const branch of ["main", "master"]) {
+      const { root, base } = branchWork();
+      origin(root, branch, base);
+      clearCodeChangeMemo();
+      expect(history(root)).toBeUndefined();
+    }
+  });
+
+  test("cites a commit that is merged into the default branch", () => {
+    for (const branch of ["main", "master"]) {
+      const { root, code } = branchWork();
+      origin(root, branch, code);
+      clearCodeChangeMemo();
+      expect(history(root)?.commit).toBe(code);
+    }
+  });
+
+  test("cites a commit either of main and master has", () => {
+    const { root, base, code } = branchWork();
+    origin(root, "main", code);
+    origin(root, "master", base);
+    expect(history(root)?.commit).toBe(code);
+  });
+
+  test("asks the branch origin/HEAD names, not main", () => {
+    const { root, base, code } = branchWork();
+    origin(root, "main", code);
+    origin(root, "develop", base);
+    originHead(root, "develop");
+    expect(history(root)).toBeUndefined();
+    origin(root, "main", base);
+    origin(root, "develop", code);
+    clearCodeChangeMemo();
+    expect(history(root)?.commit).toBe(code);
+  });
+
+  test("cites the commit where the clone records no default branch", () => {
+    const { root, base, code } = branchWork();
+    origin(root, "feature", base);
+    expect(history(root)?.commit).toBe(code);
+  });
+});
+
 describe("the commit behind some code", () => {
   test("is read from the lines given, and keeps its subject whole", () => {
     const root = repository();
