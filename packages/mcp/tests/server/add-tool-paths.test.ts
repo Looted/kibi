@@ -548,7 +548,7 @@ describe("a refused call's secrets", () => {
     const result = await register("kb_query", async () => undefined, tools, {
       spec,
     }).call({ note: `password: "${value}"` });
-    return result.structuredContent.error.message;
+    return (result.structuredContent.error as { message: string }).message;
   };
 
   test("are shown in no copy by a write's refusal", async () => {

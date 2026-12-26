@@ -12,8 +12,16 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
+
+import {
+  firmEditCode,
+  firmEditReceiptPath,
+  firmEditStatementHash,
+  readRequirementStatement,
+  serializeFirmEditReceipt,
+} from "@getkibi/agent-core/firm-edit-review";
 
 import {
   afterEditInput,
@@ -321,6 +329,65 @@ test("firmEditBeforeReason holds an edit of a firm requirement's code before it 
       }),
       undefined,
     );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("a review lets the retry through when other clauses stand between the reviewed ones", () => {
+  const ws = workspace();
+  try {
+    const source = "count(1).\nother(a).\ncount(9).\n";
+    writeFileSync(
+      join(ws.root, ".kb", "symbols.yaml"),
+      "symbols:\n  - id: SYM-count\n    title: count/1\n    sourceFile: src/rules.pl\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-keep-invoices\n",
+    );
+    writeFileSync(join(ws.root, "src", "rules.pl"), source);
+    const call = () =>
+      firmEditBeforeReason(
+        ws.root,
+        {
+          hook_event_name: "pre_tool",
+          session_id: "s1",
+          cwd: ws.root,
+          tool_name: "edit",
+          tool_input: {
+            file_path: "src/rules.pl",
+            old_string: "count(1).",
+            new_string: "count(2).",
+          },
+        },
+        ws.env,
+      );
+    assert.match(String(call()), /Kibi held this edit of count\/1/);
+    const code = firmEditCode(source, 1, 3, { except: new Set([2]) });
+    const statement = readRequirementStatement(ws.root, "REQ-keep-invoices");
+    const receiptFile = join(
+      ws.root,
+      String(
+        firmEditReceiptPath("REQ-keep-invoices", "src/rules.pl", "count/1"),
+      ),
+    );
+    mkdirSync(dirname(receiptFile), { recursive: true });
+    writeFileSync(
+      receiptFile,
+      serializeFirmEditReceipt({
+        version: 1,
+        requirementId: "REQ-keep-invoices",
+        sourceFile: "src/rules.pl",
+        symbol: "count/1",
+        verdict: "keeps",
+        note: "n",
+        statementHash: firmEditStatementHash(String(statement)),
+        codeHash: String(code?.hash),
+        codeLines: Number(code?.lines),
+        codeBlocks: [...(code?.blocks ?? [])],
+        startLine: 1,
+        endLine: 3,
+        recordedAt: new Date(Date.now() + 1000).toISOString(),
+      }),
+    );
+    assert.equal(call(), undefined);
   } finally {
     ws.cleanup();
   }

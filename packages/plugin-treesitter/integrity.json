@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 35321,
-      "sha256": "7e27b0ccfdde809df6ed080d17f15ac4dad9e58955e9f27f3970fa372ac0ecdd"
+      "bytes": 36147,
+      "sha256": "70bab243eda2ad0a4a54582ec4b53ff5f2cd79e3dfbd4c281832cfbb87954195"
     },
     {
       "path": "SBOM.spdx.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 80459,
-      "sha256": "9492ef9cdf6589c720a6c77bd8e4344af3c4c294276a2cd632044340c5b002c5"
+      "bytes": 84295,
+      "sha256": "4be20b0e43f7b619f40d757c7af05a3e8a88a5c3fb2516fad6ef7eea948e8b30"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -196,8 +196,8 @@
     },
     {
       "path": "dist/declarations-elixir.js",
-      "bytes": 14749,
-      "sha256": "5f84188049e89191e45fd31956a3ce90359cd1e0caa5e89a576c09be19e2599d"
+      "bytes": 14955,
+      "sha256": "d2cb831118243b5af08ab9382fb2be9abb07ec731e9167a5ca8a09ccd4961461"
     },
     {
       "path": "dist/declarations.d.ts",
@@ -321,13 +321,13 @@
     },
     {
       "path": "dist/syntax.d.ts",
-      "bytes": 1385,
-      "sha256": "cb9bcb72b5a52bfa4dad2b90c9a217e0a41436f40e2d36cf0653b4f89dfd3647"
+      "bytes": 1936,
+      "sha256": "5091923cfe12d9ac73bd1b12f045da2b803e848d66f661875fd6490e6e1146dc"
     },
     {
       "path": "dist/syntax.js",
-      "bytes": 2654,
-      "sha256": "ce1bc711906d563abfeb46ce6c2bd5c723baad32796b7aa06abbf066a69c62bb"
+      "bytes": 3486,
+      "sha256": "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917"
     },
     {
       "path": "licenses/web-tree-sitter-MIT.txt",

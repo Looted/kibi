@@ -31,6 +31,7 @@ import {
   type DefinitionCandidate,
   type Omission,
   ancestorsOf,
+  clauseRanges,
   namedChildren,
   normalizeTypeText,
   splitQualified,
@@ -1186,6 +1187,13 @@ function prologClauseHead(clause: Node): PrologHead | undefined {
     if (head === null) return undefined;
     /* node:coverage enable */
   }
+  const read = prologQualifiedHead(head);
+  return read && neck === "-->" ? { ...read, arity: read.arity + 2 } : read;
+}
+
+/** `Head` or `Module:Head` as the predicate it names. */
+function prologQualifiedHead(term: Node): PrologHead | undefined {
+  let head = term;
   let qualifier: string | undefined;
   if (head.type === "binary_operation" && prologOperator(head) === ":") {
     const module = head.childForFieldName("left");
@@ -1199,10 +1207,72 @@ function prologClauseHead(clause: Node): PrologHead | undefined {
   if (callable === undefined) return undefined;
   return {
     ...callable,
-    arity: neck === "-->" ? callable.arity + 2 : callable.arity,
     head,
     ...(qualifier === undefined ? {} : { qualifier }),
   };
+}
+
+/**
+ * The constraints in the head of a CHR rule (`Name @ Kept \\ Removed <=> Body`
+ * or `Head ==> Body`), or undefined when the clause is no rule. The rule name
+ * and each `# Id` or `# passive` are not constraints.
+ */
+function chrRuleHeads(clause: Node): (PrologHead | undefined)[] | undefined {
+  if (clause.childForFieldName("neck") !== null) return undefined;
+  const rule = clause.childForFieldName("head");
+  if (
+    rule?.type !== "binary_operation" ||
+    !["<=>", "==>"].includes(prologOperator(rule) ?? "")
+  )
+    return undefined;
+  // One list is filled as the head is walked: spreading a list per `,` would
+  // copy a wide head over and over.
+  const found: (PrologHead | undefined)[] = [];
+  const walk = (term: Node, module: string | undefined): void => {
+    if (term.type === "parenthesized_term") {
+      const inner = namedChildren(term).find(
+        (child) => child.type !== "comment",
+      ) as Node;
+      walk(inner, module);
+      return;
+    }
+    const operator =
+      term.type === "binary_operation" ? prologOperator(term) : undefined;
+    const left = term.childForFieldName("left") as Node;
+    const right = term.childForFieldName("right") as Node;
+    if (operator === "," || operator === "\\") {
+      walk(left, module);
+      walk(right, module);
+    } else if (operator === "@") walk(right, module);
+    else if (operator === "#") walk(left, module);
+    // `m:(a, b)` qualifies each of the constraints.
+    else if (operator === ":" && left.type === "atom")
+      walk(right, prologAtomText(left));
+    else {
+      const head = prologQualifiedHead(term);
+      found.push(
+        head && module !== undefined ? { ...head, qualifier: module } : head,
+      );
+    }
+  };
+  walk(rule.childForFieldName("left") as Node, undefined);
+  return found;
+}
+
+/** Whether a directive loads CHR or declares constraints. */
+function prologUsesChr(directive: Node): boolean {
+  const body = directive.childForFieldName("body");
+  if (body === null) return false;
+  if (body.type === "prefix_operation")
+    return prologOperator(body) === "chr_constraint";
+  if (body.type !== "compound_term") return false;
+  const functor = body.childForFieldName("functor")?.text;
+  // `:- chr_constraint(a/1).` declares as the prefix operator does.
+  if (functor === "chr_constraint") return true;
+  return (
+    (functor === "use_module" || functor === "ensure_loaded") &&
+    /\blibrary\(\s*'?chr'?\s*\)/.test(prologArguments(body)[0]?.text ?? "")
+  );
 }
 
 /** The module a `:- module(Name, Exports)` directive declares. */
@@ -1264,8 +1334,8 @@ interface PrologGroup {
   readonly kind: SourceSymbolKind;
   readonly nativeKind: string;
   readonly nameNode: Node;
-  readonly first: Node;
-  last: Node;
+  /** Its clauses in file order: never empty. */
+  readonly clauses: [Node, ...Node[]];
   readonly containerName?: string;
 }
 
@@ -1284,7 +1354,74 @@ function collectPrologCandidates(
   const units: DefinitionCandidate[] = [];
   let unit: { name: string; begin: Node; nameNode: Node } | undefined;
   let fileModule: string | undefined;
-  for (const node of namedChildren(root)) {
+  const nodes = namedChildren(root);
+  // Elsewhere `<=>` and `==>` are a program's own operators.
+  const chr = nodes.some(
+    (node) => node.type === "directive" && prologUsesChr(node),
+  );
+  const addPrologClause = (
+    node: Node,
+    head: PrologHead | undefined,
+    rule: boolean,
+  ): void => {
+    if (head === undefined) {
+      omissions.push({
+        node,
+        code: "TREESITTER_PROLOG_HEAD_UNSUPPORTED",
+        message:
+          "The clause head is not an atom, compound term or operator term, so its predicate is unknown.",
+        reason: "prolog-clause-head-unsupported",
+      });
+      return;
+    }
+    const indicator = `${head.name}/${head.arity}`;
+    const testName =
+      unit !== undefined &&
+      head.qualifier === undefined &&
+      head.name === "test" &&
+      (head.arity === 1 || head.arity === 2) &&
+      head.head.type === "compound_term"
+        ? prologArguments(head.head)[0]
+        : undefined;
+    // `m:p(...)` in module m's own file defines its p/N.
+    const qualifier =
+      head.qualifier === fileModule ? undefined : head.qualifier;
+    const prefix =
+      unit !== undefined
+        ? `${unit.name}:`
+        : qualifier !== undefined
+          ? `${qualifier}:`
+          : "";
+    const name =
+      testName === undefined
+        ? head.name
+        : testName.type === "atom"
+          ? prologAtomText(testName)
+          : testName.text;
+    const qualifiedName = `${prefix}${testName === undefined ? indicator : name}`;
+    const existing = groups.get(qualifiedName);
+    if (existing !== undefined) {
+      existing.clauses.push(node);
+      return;
+    }
+    groups.set(qualifiedName, {
+      name,
+      qualifiedName,
+      kind: testName !== undefined ? "method" : "function",
+      nativeKind:
+        testName !== undefined
+          ? "plunit_test"
+          : rule
+            ? "chr_constraint"
+            : node.childForFieldName("neck")?.text === "-->"
+              ? "dcg_rule"
+              : "predicate",
+      nameNode: testName ?? head.nameNode,
+      clauses: [node],
+      ...(unit === undefined ? {} : { containerName: unit.name }),
+    });
+  };
+  for (const node of nodes) {
     if (node.type === "directive") {
       fileModule ??= prologModuleName(node);
       const directive = prologTestUnitDirective(node);
@@ -1331,62 +1468,10 @@ function collectPrologCandidates(
       continue;
     }
     if (node.type !== "clause" || node.hasError) continue;
-    const head = prologClauseHead(node);
-    if (head === undefined) {
-      omissions.push({
-        node,
-        code: "TREESITTER_PROLOG_HEAD_UNSUPPORTED",
-        message:
-          "The clause head is not an atom, compound term or operator term, so its predicate is unknown.",
-        reason: "prolog-clause-head-unsupported",
-      });
-      continue;
-    }
-    const indicator = `${head.name}/${head.arity}`;
-    const testName =
-      unit !== undefined &&
-      head.qualifier === undefined &&
-      head.name === "test" &&
-      (head.arity === 1 || head.arity === 2) &&
-      head.head.type === "compound_term"
-        ? prologArguments(head.head)[0]
-        : undefined;
-    // `m:p(...)` in module m's own file defines its p/N.
-    const qualifier =
-      head.qualifier === fileModule ? undefined : head.qualifier;
-    const prefix =
-      unit !== undefined
-        ? `${unit.name}:`
-        : qualifier !== undefined
-          ? `${qualifier}:`
-          : "";
-    const name =
-      testName === undefined
-        ? head.name
-        : testName.type === "atom"
-          ? prologAtomText(testName)
-          : testName.text;
-    const qualifiedName = `${prefix}${testName === undefined ? indicator : name}`;
-    const existing = groups.get(qualifiedName);
-    if (existing !== undefined) {
-      existing.last = node;
-      continue;
-    }
-    groups.set(qualifiedName, {
-      name,
-      qualifiedName,
-      kind: testName !== undefined ? "method" : "function",
-      nativeKind:
-        testName !== undefined
-          ? "plunit_test"
-          : node.childForFieldName("neck")?.text === "-->"
-            ? "dcg_rule"
-            : "predicate",
-      nameNode: testName ?? head.nameNode,
-      first: node,
-      last: node,
-      ...(unit === undefined ? {} : { containerName: unit.name }),
-    });
+    // A CHR rule is a clause of each constraint in its head.
+    const rule = chr ? chrRuleHeads(node) : undefined;
+    for (const head of rule ?? [prologClauseHead(node)])
+      addPrologClause(node, head, rule !== undefined);
   }
   if (unit !== undefined) {
     omissions.push({
@@ -1396,14 +1481,23 @@ function collectPrologCandidates(
       reason: "prolog-test-unit-unclosed",
     });
   }
+  // A clause that is the first of any predicate starts at its PlDoc block,
+  // for every predicate it belongs to: a CHR rule with two heads has two.
+  const documented = new Map(
+    [...groups.values()].map(({ clauses: [first] }) => [
+      first.id,
+      rangeForNode(prologDocumentationStart(first)).startLine,
+    ]),
+  );
   const predicates = [...groups.values()].map((group): DefinitionCandidate => {
-    const start = rangeForNode(prologDocumentationStart(group.first));
-    const end = rangeForNode(group.last);
+    const first = group.clauses[0];
+    const start = rangeForNode(prologDocumentationStart(first));
+    const end = rangeForNode(group.clauses.at(-1) as Node);
     return {
       name: group.name,
       kind: group.kind,
       nativeKind: group.nativeKind,
-      definitionNode: group.first,
+      definitionNode: first,
       nameNode: group.nameNode,
       range: {
         startLine: start.startLine,
@@ -1413,6 +1507,13 @@ function collectPrologCandidates(
       },
       baseQualifiedName: group.qualifiedName,
       qualifiedName: group.qualifiedName,
+      ...clauseRanges(
+        group.clauses.map((clause) => ({
+          startLine:
+            documented.get(clause.id) ?? rangeForNode(clause).startLine,
+          endLine: rangeForNode(clause).endLine,
+        })),
+      ),
       ...(group.containerName === undefined
         ? {}
         : { containerName: group.containerName }),
@@ -1943,6 +2044,7 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
     qualifiedName: candidate.qualifiedName,
     nativeKind: candidate.nativeKind,
     nameRange: candidate.nameRange ?? rangeForNode(candidate.nameNode),
+    ...(candidate.clauses === undefined ? {} : { clauses: candidate.clauses }),
     ...(candidate.signature === undefined
       ? {}
       : { signature: candidate.signature }),

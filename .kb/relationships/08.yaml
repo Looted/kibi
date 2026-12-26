@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e4fe35487ecf
+  - type: implements
+    from: SYM-staged-declaration-change-declaration-texts
+    to: REQ-staged-gate-changed-declaration-definition
+    created_at: 2026-12-26T02:24:37.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-233b69dc3a6b
+  - type: covered_by
+    from: SYM-staged-declaration-change-declaration-texts
+    to: TEST-staged-gate-inherited-symbol-gaps
+    created_at: 2026-12-26T02:24:37.697Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15c56ee134ec

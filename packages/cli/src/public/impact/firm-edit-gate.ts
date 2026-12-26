@@ -24,12 +24,16 @@ import type {
   ExtractedEntity,
   ExtractionResult,
 } from "../../extractors/markdown.js";
+import {
+  type LineOwnership,
+  lineOwnership,
+} from "../../traceability/line-ownership.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
   type PairedSymbol,
+  pairedLines,
   symbolCode,
-  symbolSpans,
 } from "./firm-edit-code.js";
 
 /**
@@ -162,40 +166,27 @@ function symbolCodeHash(
 /**
  * Whether a change edits a symbol: a changed line it owns, or lines removed
  * between two of its own lines (not inside a declaration nested in it).
- * `deletedAfter` lists the new-file lines after which lines were removed.
+ * `deletedAfter` lists the new-file lines after which lines were removed. For
+ * a symbol made of clauses those are not asked: the lines it owned before the
+ * change decide (`deletionsFromBase`).
+ *
+ * Built for the symbols of one file, so that who owns its lines is worked out
+ * at most once; ask it only about members of `fileSymbols`.
  */
 export function firmSymbolEdited(
-  symbol: PairedSymbol,
   fileSymbols: readonly PairedSymbol[],
   deletedAfter: readonly number[] | undefined,
-): boolean {
-  if (symbol.hunkRanges.length > 0) return true;
-  const spans = symbolSpans(symbol);
-  const inside = (span: ExtractedSymbol["location"], line: number) =>
-    span.startLine <= line && line < span.endLine;
-  const nestedIn = (
-    outer: ExtractedSymbol["location"],
-    inner: ExtractedSymbol["location"],
-  ) =>
-    outer.startLine <= inner.startLine &&
-    inner.endLine <= outer.endLine &&
-    (inner.startLine !== outer.startLine || inner.endLine !== outer.endLine);
-  return (
-    deletedAfter?.some((line) =>
-      spans.some(
-        (span) =>
-          inside(span, line) &&
-          !fileSymbols.some(
-            (other) =>
-              other !== symbol &&
-              symbolSpans(other).some(
-                (otherSpan) =>
-                  nestedIn(span, otherSpan) && inside(otherSpan, line),
-              ),
-          ),
-      ),
-    ) ?? false
-  );
+): (symbol: PairedSymbol) => boolean {
+  let ownership: LineOwnership | undefined;
+  return (symbol) => {
+    if (symbol.hunkRanges.length > 0) return true;
+    if (symbol.deletionsFromBase || !deletedAfter?.length) return false;
+    ownership ??= lineOwnership(fileSymbols.map(pairedLines));
+    const index = fileSymbols.indexOf(symbol);
+    return deletedAfter.some((line) =>
+      (ownership as LineOwnership).ownsGapAfter(index, line),
+    );
+  };
 }
 
 /** A symbol record the change removes, with what it implemented before. */
@@ -482,8 +473,9 @@ export function createFirmEditGateDiagnostics(
   };
   for (const [file, symbols] of options.symbolsByFile) {
     const deletedAfter = options.deletedAfterByFile?.get(file);
+    const edited = firmSymbolEdited(symbols, deletedAfter);
     for (const symbol of symbols) {
-      if (!firmSymbolEdited(symbol, symbols, deletedAfter)) continue;
+      if (!edited(symbol)) continue;
       const commentOnly = options.plainCommentOnly?.has(symbol) === true;
       for (const id of implementedRequirementIds(symbol)) {
         const named = { sourceFile: symbol.location.file, name: symbol.name };

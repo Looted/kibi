@@ -628,6 +628,132 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
   });
 
+  it("reads CHR rules as clauses of the constraints in their heads", async () => {
+    const declared = async (content: string) => {
+      const source = await extractor.analyze({
+        path: "rules.pl",
+        content,
+        language: "swipl",
+      });
+      assert.equal(source.status, "ok", content);
+      return source.symbols.map(
+        (item) => `${item.qualifiedName} ${item.startLine}-${item.endLine}`,
+      );
+    };
+    const rules = [
+      ":- use_module(library(chr)).",
+      ":- chr_constraint a/1, b/1, c/0, idle/2.",
+      "%! a(+X) is det.",
+      "r1 @ a(X), b(Y) <=> X > Y | true.",
+      "a(X) \\ a(X) <=> true.",
+      "'keep c' @ c # Id \\ b(_) # passive ==> true | true pragma passive(Id).",
+      "(m:a(_), c) ==> true.",
+      "helper(X) :- a(X).",
+      "",
+    ].join("\n");
+    assert.deepEqual(await declared(rules), [
+      "a/1 3-5",
+      "b/1 3-6",
+      "c/0 6-7",
+      "m:a/1 7-7",
+      "helper/1 8-8",
+    ]);
+    // A `chr_constraint` directive says the same without the import.
+    assert.deepEqual(await declared(":- chr_constraint a/0.\na ==> true.\n"), [
+      "a/0 2-2",
+    ]);
+    for (const marker of [
+      ":- use_module([library(lists), library(chr)]).",
+      ":- ensure_loaded(library(chr)).",
+    ])
+      assert.deepEqual(await declared(`${marker}\na <=> true.\n`), ["a/0 2-2"]);
+    for (const marker of [
+      ":- chr_constraint(a/0).",
+      ":- chr_constraint((a/0, b/0)).",
+      ":- use_module(library('chr')).",
+    ])
+      assert.deepEqual(await declared(`${marker}\na <=> true.\n`), ["a/0 2-2"]);
+    // A module written before the whole head qualifies each constraint.
+    assert.deepEqual(
+      await declared(
+        ":- use_module(library(chr)).\nm:(a(X), b(X)) <=> true.\n",
+      ),
+      ["m:a/1 2-2", "m:b/1 2-2"],
+    );
+    // A clause with a body whose head is a `<=>` term is no rule.
+    assert.deepEqual(
+      await declared(":- use_module(library(chr)).\nA <=> B :- eq(A, B).\n"),
+      ["<=>/2 2-2"],
+    );
+    const source = await extractor.analyze({
+      path: "kinds.plt",
+      content: ":- chr_constraint a/0.\na ==> helper.\nhelper.\n",
+    });
+    assert.deepEqual(
+      source.symbols.map((item) => [item.qualifiedName, item.nativeKind]),
+      [
+        ["a/0", "chr_constraint"],
+        ["helper/0", "predicate"],
+      ],
+    );
+  });
+
+  it("gives a predicate or constraint of several clauses the lines of each", async () => {
+    const clauses = async (content: string) => {
+      const source = await extractor.analyze({
+        path: "rules.pl",
+        content,
+        language: "swipl",
+      });
+      assertValid(source, {
+        path: "rules.pl",
+        content,
+        language: "swipl",
+      });
+      return Object.fromEntries(
+        source.symbols.map((item) => [
+          item.qualifiedName,
+          item.clauses
+            ?.map((range) => `${range.startLine}-${range.endLine}`)
+            .join(" "),
+        ]),
+      );
+    };
+    assert.deepEqual(
+      await clauses(
+        "%! a is det.\na :-\n    true.\nb.\na.\nc. c.\nd. e.\nd.\n",
+      ),
+      {
+        "a/0": "1-3 5-5",
+        "b/0": undefined,
+        "c/0": undefined,
+        "d/0": "7-7 8-8",
+        "e/0": undefined,
+      },
+    );
+    // A rule under a PlDoc block is documented for both of its constraints,
+    // whether it is the first rule of each or not.
+    assert.deepEqual(
+      await clauses(
+        ":- use_module(library(chr)).\n:- chr_constraint a/0, b/0.\na <=> fail.\n%! the shared rule\na, b <=> true.\nb <=> true.\n",
+      ),
+      { "a/0": "3-3 4-5", "b/0": "4-5 6-6" },
+    );
+  });
+
+  it("keeps a program's own <=> and ==> operators outside CHR", async () => {
+    const source = await extractor.analyze({
+      path: "ops.plt",
+      content:
+        ":- use_module(library(lists)).\n:- op(700, xfx, <=>).\na <=> b.\nc ==> d.\ne \\ f.\n",
+    });
+    assert.equal(source.status, "ok");
+    assert.deepEqual(
+      source.symbols.map((item) => item.qualifiedName),
+      ["<=>/2", "==>/2", "\\/2"],
+    );
+  });
+
   it("returns one span per SWI-Prolog predicate and plunit test", async () => {
     assert.equal(extractor.supports({ path: "src/shapes.plt" }), true);
     assert.equal(extractor.supports({ path: "src/shapes.pl" }), false);

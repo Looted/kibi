@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-declaration-symbols",
+  "sourceFile": "packages/plugin-treesitter/src/syntax.ts",
+  "symbol": "clauseRanges",
+  "verdict": "keeps",
+  "note": "Only its ownership record moved to the clause-counting rule; the declarations reported and the locals left out are the same.",
+  "statementHash": "sha256:1bd1fe15e94e37c8b047a75f13d9cf2f8314ebe6d312326df5c8c5507b582c62",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-25T23:55:09.972Z"
+}
