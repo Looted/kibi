@@ -649,3 +649,36 @@ describe("appendCliDiagnosticUsage", () => {
     ).toHaveLength(2);
   });
 });
+
+describe("secrets in a usage row", () => {
+  test("are shown as <redacted>, by field name, by shape and as copies", () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-usage-secret-"));
+    const logPath = join(root, "usage.log");
+    // Made here, so the file itself holds no secret.
+    const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+    try {
+      appendCliDiagnosticUsage({
+        workspaceRoot: root,
+        logPath,
+        tool: "kb_record",
+        businessArgs: {
+          api_key: value,
+          note: `password=${value}`,
+          surplus: `use ${value} now`,
+        },
+        telemetry: null,
+        startedAt: new Date(0),
+        status: "error",
+        result: null,
+        error: "",
+      });
+      expect(JSON.parse(readFileSync(logPath, "utf8")).business_args).toEqual({
+        api_key: "<redacted>",
+        note: "<redacted>",
+        surplus: "use <redacted> now",
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

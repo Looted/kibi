@@ -155,8 +155,10 @@ describe("usage log rows", () => {
       tool: "kb_record",
       business_args: { api_key: value, surplus },
       error_message: surplus,
+      note: `password=${value}`,
     });
     const row = JSON.parse(readFileSync(log, "utf8"));
+    expect(row.note).toBe("<redacted>");
     expect(row.error_message).toBe("use <redacted> now");
     expect(row.business_args).toEqual({
       api_key: "<redacted>",

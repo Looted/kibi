@@ -532,6 +532,37 @@ describe("tool results", () => {
   });
 });
 
+describe("a refused call's secrets", () => {
+  // Made here, so the file itself holds no secret.
+  const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
+  const said = async (effects: Spec["effects"]) => {
+    const { tools } = runtime();
+    const spec: Spec = {
+      name: "kb_query",
+      effects,
+      requiresProlog: false,
+      execute: async () => {
+        throw new KbRejection("VALIDATION_FAILED", `use ${value} now`);
+      },
+    };
+    const result = await register("kb_query", async () => undefined, tools, {
+      spec,
+    }).call({ note: `password: "${value}"` });
+    return result.structuredContent.error.message;
+  };
+
+  test("are shown in no copy by a write's refusal", async () => {
+    clearEnv();
+    expect(await said(["kb-read", "kb-write"])).toBe("use <redacted> now");
+    expect(await said(["workspace-write"])).toBe("use <redacted> now");
+  });
+
+  test("leave a refused read's words alone", async () => {
+    clearEnv();
+    expect(await said(["kb-read"])).toBe(`use ${value} now`);
+  });
+});
+
 describe("KB dependency scope", () => {
   const withKb = { type: "object", properties: { kb: { type: "string" } } };
 
