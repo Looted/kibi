@@ -397,22 +397,39 @@ const cases = Object.keys(WRITES).flatMap((operation) =>
   Object.keys(FORMS).map((form) => [operation, form] as const),
 );
 
+/**
+ * Groups of places, asked about apart so that no group outlasts one test's
+ * time.
+ */
+const PLACES: Readonly<Record<string, (place: string) => boolean>> = {
+  "as an id": (place) => place.startsWith("an id"),
+  "as a field": (place) =>
+    !place.startsWith("an id") && !place.startsWith("a bare copy"),
+  "as a copy in another field": (place) => place.startsWith("a bare copy"),
+};
+
+/** The places of a refused call whose secret the answer repeats. */
+async function repeatedIn(operation: string, form: string, group: string) {
+  const places = placements(
+    WRITES[operation] as Write,
+    FORMS[form] as () => Written,
+  );
+  const repeated: string[] = [];
+  for (const [place, { value, input }] of Object.entries(places)) {
+    if (!PLACES[group]?.(place)) continue;
+    const said = await answer(operation as OperationName, input);
+    const at = said.indexOf(value);
+    if (at !== -1)
+      repeated.push(`${place}: ${said.slice(Math.max(0, at - 200), at + 60)}`);
+  }
+  return repeated;
+}
+
 describe("a refusal", () => {
-  test.each(cases)("of %s never repeats %s", async (operation, form) => {
-    const places = placements(
-      WRITES[operation] as Write,
-      FORMS[form] as () => Written,
-    );
-    const repeated: string[] = [];
-    for (const [place, { value, input }] of Object.entries(places)) {
-      const said = await answer(operation as OperationName, input);
-      const at = said.indexOf(value);
-      if (at !== -1)
-        repeated.push(
-          `${place}: ${said.slice(Math.max(0, at - 200), at + 60)}`,
-        );
-    }
-    expect(repeated).toEqual([]);
+  describe.each(Object.keys(PLACES))("sent %s", (group) => {
+    test.each(cases)("of %s never repeats %s", async (operation, form) => {
+      await expect(repeatedIn(operation, form, group)).resolves.toEqual([]);
+    });
   });
 
   // These pass the schema and are refused while the operation runs.
