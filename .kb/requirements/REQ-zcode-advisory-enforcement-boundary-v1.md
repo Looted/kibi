@@ -95,8 +95,9 @@ id: REQ-zcode-advisory-enforcement-boundary-v1
 type: req
 origin:
   kind: agent
-  ref: Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z (card "Approve the assumption rule with the PR-opening gate, and the REQ-firm-requirement-contradicted change?"), recorded as REQ-assumption-on-contested-firm-requirement.
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-25T13:41:11.574Z'
+  approved_by: Piotr
 firmness: default
 required_evidence: tested
 ---
@@ -123,4 +124,4 @@ Piotr approved that every host's hook refuses to open a pull request while an as
 
 ## Source
 
-> Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z (card "Approve the assumption rule with the PR-opening gate, and the REQ-firm-requirement-contradicted change?"), recorded as REQ-assumption-on-contested-firm-requirement.
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z

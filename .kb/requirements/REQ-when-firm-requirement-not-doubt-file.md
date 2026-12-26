@@ -5,8 +5,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  ref: Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z (card "Approve the assumption rule with the PR-opening gate, and the REQ-firm-requirement-contradicted change?"), recorded as REQ-assumption-on-contested-firm-requirement.
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-25T13:41:42.733Z'
+  approved_by: Piotr
 rationale: When a firm requirement does not match code that no commit has changed since it was recorded, an agent reading only the note can call the code drift, or read the record as a plan, and change the code to match it; the history of the edited lines shows the record is newer than the behaviour, so changing that behaviour is a question for the person.
 semantic_text: When a firm requirement is not in doubt and the file being edited last changed in a commit before the requirement was recorded, with no later commit changing the file, the pre-edit firm-edit note must follow the requirement's statement with a line naming the commit that introduced the current behaviour of the edited symbol's lines (the file's when those lines are unknown), its subject and date and the date the requirement was recorded, stating that the code has not drifted from the record, that only the person can say which holds, and that the agent goes on with the side it recommends as a recorded assumption and asks at the end, and also naming the last commit that touched those lines when it is a different one.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -35,7 +36,7 @@ When a firm requirement does not match code that no commit has changed since it 
 
 ## Source
 
-> Maintainer decision, 2026-12-10, on whether the history line should cite the commit that introduced the code's current behaviour rather than the last commit on the edited lines: "Yes, cite the behaviour commit".
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
 
 ## Why this changed
 
