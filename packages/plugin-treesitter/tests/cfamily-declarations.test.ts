@@ -632,6 +632,49 @@ describe("one spelling for a locator", () => {
       }
   });
 
+  it("reads no comment, literal or directive as the words", () => {
+    const stands = (content: string) => {
+      const inside = inExternTemplate(content);
+      return [...content].some((_, index) => inside(index));
+    };
+    const blanks = " \t\f\v";
+    for (const content of [
+      `// \\${blanks}\r\nextern template x`,
+      `s = "a \\${blanks}\nextern template x"`,
+      `s = 'a \\${blanks}\nextern template x'`,
+      's = "a \\\nextern template x"',
+      "s = 'a \\\nextern template x'",
+      `#define A \\${blanks}\n  extern template x`,
+      's = "\\t extern template x"',
+      "s = '\\t extern template x'",
+      's = "extern template x',
+      "s = 'extern template x",
+      "s = 'x extern template x'",
+      's = uR"(a " extern template x)"',
+      's = UR"(a " extern template x)"',
+      's = LR"(a " extern template x)"',
+      's = R"(\nextern template x',
+      'extern "C" template',
+      "\v#define A extern template x",
+    ])
+      assert.ok(!stands(content), JSON.stringify(content));
+    for (const content of [
+      "extern // why\ntemplate x",
+      "#define A 1\nextern template x",
+      "n = 1'000'000; extern template x",
+      "n = 10'000; extern template x",
+      "x %: extern template y",
+    ])
+      assert.ok(stands(content), JSON.stringify(content));
+    // Places are those of the file, whatever stood before them.
+    const content = "#define LONG_NAME 1\nint a; extern template x;\nint b;";
+    const inside = inExternTemplate(content);
+    assert.equal(
+      [...content].map((one, index) => (inside(index) ? "~" : one)).join(""),
+      "#define LONG_NAME 1\nint a; ~~~~~~~~~~~~~~~~~;\nint b;",
+    );
+  });
+
   it("judges a statement by the text since the one before it", () => {
     const at = (before: string) =>
       inExternTemplate(`${before} name`)(before.length + 1);

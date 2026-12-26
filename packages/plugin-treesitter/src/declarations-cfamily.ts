@@ -319,10 +319,8 @@ const DIRECTIVE = /^[ \t\f\v]*(?:#|%:|\?\?=)(?:\\[ \t\f\v]*\r?\n|[^\n])*/gm;
 const INSTANTIATION = /\bextern(?:\s|\\)+template\b[^;{}#]*/g;
 
 /** Text of the same length in which nothing of `match` reads as code. */
-const hidden = (match: string): string => {
-  if (match.startsWith("/")) return " ".repeat(match.length);
-  return /^\.?\d/.test(match) ? match : "0".repeat(match.length);
-};
+const hidden = (match: string): string =>
+  (match.startsWith("/") ? " " : "0").repeat(match.length);
 
 /**
  * Whether a place in a C or C++ file stands in an `extern template` statement,
