@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/traceability/symbol-extract.ts",
   "symbol": "declarationLines",
   "verdict": "not_applicable",
-  "note": "Works on the lines of one already inventoried file; it neither lists nor filters the paths in the Git index.",
+  "note": "It returns the lines of one declaration and does not inventory staged paths.",
   "statementHash": "sha256:91babd85dd93f107c085d81f4c490a41fff6e01cf6ccf2c77fbc7dd8c25efbfb",
-  "codeHash": "sha256:e5bd9de44942a3341e0777cff98f89509530d07ad7980ea624e8f6a514a9b392",
-  "recordedAt": "2026-12-25T22:40:56.395Z"
+  "codeHash": "sha256:28ded502efa8133c87a44d1ac590f951f15ae5a111f97e8156c4ac07d2bb9e03",
+  "recordedAt": "2026-12-26T09:04:21.515Z"
 }
