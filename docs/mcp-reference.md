@@ -1123,7 +1123,13 @@ Each entry writes a receipt under `.kb/firm-edit-reviews/<REQ-id>/`, bound to
 the requirement's statement and the symbol's code; stage it with the change.
 A `keeps` receipt clears `firm_edit_unreviewed` for that symbol, and a
 `changes` receipt turns it into `firm_edit_breaks_rule`, which blocks until
-the requirement is superseded with the person's words. A receipt is the
+the requirement is superseded with the person's words. A `changes` entry with
+`conflictQuestion` (and `side: "make_change"`) also records a `rule_change`
+assumption under `.kb/assumptions/`, returned in `assumptions`: the commit
+check then warns instead, and no pull request opens until the person answers.
+The other person-only decisions (a moved Kibi level, a lowered
+`required_evidence`, a firm requirement the agent would supersede or restate)
+are recorded as assumptions with `kibi signoff --assume -` (CLI reference). A receipt is the
 agent's judgment, never the person's approval, and `kibi signoff` lists it as
 such. Input rules, receipt matching and examples are in the CLI reference
 under `kibi review-firm-edit`.

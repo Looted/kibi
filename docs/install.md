@@ -435,7 +435,8 @@ other host plugins run (see [OpenCode v1 and v2](#opencode-v1-and-v2) for what
 each version needs). A message that states a rule is noted, and the note and a fill-in
 `kb_record` capture template are added to the result of the session's first
 source edit. An edit of code that implements a firm requirement is stopped once
-with the notice to ask the person first and, after the edit, to record a verdict
+with the notice to record a change that breaks the rule as an assumption for the
+person to settle before the pull request and, after the edit, to record a verdict
 with `kb_review_firm_edit` (the same edit tried again goes through;
 `KIBI_CONFIRM_FIRM_EDITS=0` turns the stop off, never the commit gate). When a
 session that changed source and recorded nothing goes idle, the plugin asks once

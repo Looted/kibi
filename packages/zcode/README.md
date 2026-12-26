@@ -81,8 +81,8 @@ All hooks are advisory; the hard enforcement gate remains the
   files per call, once per file per session; a superseded or retired lead
   requirement gets no "must keep true" or "Decision" line. When the edited
   code implements a firm requirement (a rule the person set), the context
-  first tells the agent to ask the person before an edit that breaks it, once
-  per requirement per session (`KIBI_CONFIRM_FIRM_EDITS=0` turns this off).
+  first tells the agent to record an edit that breaks it as an assumption for
+  the person to settle before the pull request, once per requirement per session (`KIBI_CONFIRM_FIRM_EDITS=0` turns this off).
 - **PostToolUse**: records `kb_*` MCP tool usage (including impact checks)
   and canonical workspace-relative paths from file-mutating tools only
   (`Edit`, `MultiEdit`, `Write`, `apply_patch`); read-only tool calls with
