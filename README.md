@@ -226,7 +226,7 @@ Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt
 <details>
 <summary>OpenClaw</summary>
 
-Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the Gateway. One OpenClaw agent works across many repositories, so the plugin finds the Kibi project of each tool call, sends `kibi__kb_*` calls to it, and warns about edits without blocking them. The [package README](packages/openclaw/README.md) has the exact configuration.
+Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the Gateway. One OpenClaw agent works across many repositories, so the plugin finds the Kibi project of each tool call, sends `kibi__kb_*` calls to it, and warns about edits without blocking them. The one call it blocks opens a pull request or marks one ready while an assumption you have not answered is open. The [package README](packages/openclaw/README.md) has the exact configuration.
 
 ```bash
 npm install -g @getkibi/cli @getkibi/mcp
@@ -238,7 +238,7 @@ openclaw plugins install npm:@getkibi/openclaw
 <details>
 <summary>Pi</summary>
 
-Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client, brings the bundled skills, and adds advisory hooks: a session brief, the rule note for a prompt that states a rule, the linked requirements with each read, search, edit or shell command, warnings for edits of firm code and level or evidence changes, and one reminder before the run ends. It never blocks a tool call:
+Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client, brings the bundled skills, and adds advisory hooks: a session brief, the rule note for a prompt that states a rule, the linked requirements with each read, search, edit or shell command, warnings for edits of firm code and level or evidence changes, and one reminder before the run ends. The one tool call it blocks opens a pull request or marks one ready while an assumption you have not answered is open:
 
 ```bash
 pi install npm:@getkibi/pi
@@ -352,7 +352,7 @@ tool_timeout_sec = 300
 <details>
 <summary>GitHub Copilot, Kiro and other Agent Plugins clients</summary>
 
-`packages/cursor/agent-plugin/` is a portable [Agent Plugins 1.1.0](https://agent-plugins.org) build: the Kibi skills, the MCP server entry and hooks. In a client that runs the standard's hooks, the agent gets the session brief, the rule note for a prompt that states a rule, the requirements behind the code it reads or edits, and one reminder before the turn ends. The hooks only add context: they never block or approve a tool call. Context arrives after a tool call, so the note about an edit of firm code follows the edit.
+`packages/cursor/agent-plugin/` is a portable [Agent Plugins 1.1.0](https://agent-plugins.org) build: the Kibi skills, the MCP server entry and hooks. In a client that runs the standard's hooks, the agent gets the session brief, the rule note for a prompt that states a rule, the requirements behind the code it reads or edits, and one reminder before the turn ends. The hooks add context and never approve a tool call. The one call they deny opens a pull request or marks one ready while an assumption you have not answered is open. Context arrives after a tool call, so the note about an edit of firm code follows the edit.
 
 GitHub Copilot CLI:
 

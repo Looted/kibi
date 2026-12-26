@@ -1,5 +1,5 @@
 ---
-title: A tool call is blocked or held for approval
+title: Another tool call is blocked or held for approval
 status: active
 expects: rejection
 tags:
@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-openclaw-warns-without-blocking
 type: scenario
 ---
-A call that writes under .kb/ or edits firm code is refused or waits for an approval.
+A call that opens no pull request, such as a write under .kb/ or an edit of firm code, is refused or waits for an approval.

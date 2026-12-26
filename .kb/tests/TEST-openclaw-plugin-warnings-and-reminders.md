@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-`bun test ./packages/openclaw/tests/warnings.test.ts` drives the plugin's registered OpenClaw hooks against temporary Kibi projects.
+`bun test ./packages/openclaw/tests/warnings.test.ts` drives the plugin's registered OpenClaw hooks against temporary Kibi projects. It also checks that only a call opening a pull request while an assumption is open is blocked.

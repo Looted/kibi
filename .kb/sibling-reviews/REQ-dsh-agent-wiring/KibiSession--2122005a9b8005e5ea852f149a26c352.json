@@ -3,9 +3,10 @@
   "requirementId": "REQ-dsh-agent-wiring",
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession",
-  "verdict": "not_applicable",
-  "note": "The wiring rule is about what the plugin mounts for an agent; this declaration mounts nothing.",
+  "verdict": "holds",
+  "testId": "TEST-dsh-plugin",
+  "note": "The brief, the MCP server and the skills are mounted as before; only a pull request refusal was added.",
   "statementHash": "sha256:ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a",
-  "codeHash": "sha256:1e84c07af324746e27f5078cd43b46ccc65d5309e617805a45d6a81ce94a423c",
-  "recordedAt": "2026-12-26T01:54:01.713Z"
+  "codeHash": "sha256:a5d599971bd49b5f0c81d9974f17fb75216a119d63af1bb514151ee277bf6663",
+  "recordedAt": "2026-12-26T04:00:12.139Z"
 }

@@ -885,7 +885,7 @@ verified with OpenClaw 2026.12.20. One Gateway serves an agent that works across
 many repositories, so the plugin finds the Kibi project of each tool call. It
 fills `workspaceRoot` on `kibi__kb_*` calls, adds the session brief, edit
 requirement context and warnings to tool results, and reminds once about edits no
-impact check covered. It warns and does not block; the commit gate blocks.
+impact check covered. It warns, and the one call it blocks opens a pull request or marks one ready while an assumption you have not answered is open; otherwise the commit gate blocks.
 
 ```bash
 npm install -g @getkibi/cli @getkibi/mcp
@@ -972,7 +972,7 @@ A client that runs the standard's hooks gets:
 | `PostToolUse` | The requirements behind the lines read or the file edited, the notice about an edit of firm code, and warnings about `.kb` edits and a changed Kibi level. |
 | `Stop` | One continuation when a stated decision was not recorded or edited source files were not checked. |
 
-The hooks act only in a workspace with a `.kb/` folder and never block or approve a tool call; `kibi check --staged` at commit stays the gate. Agent Plugins gives a hook no way to add context before a tool runs without also approving the call, so notes about an edit arrive after it. Reads, edits and shell commands are recognised from the tool profile the client sends; a client that sends none for a call gets no context for it, and searches have no profile.
+The hooks act only in a workspace with a `.kb/` folder and never approve a tool call. The one call they deny opens a pull request or marks one ready while an assumption you have not answered is open; otherwise `kibi check --staged` at commit stays the gate. Agent Plugins gives a hook no way to add context before a tool runs without also approving the call, so notes about an edit arrive after it. Reads, edits and shell commands are recognised from the tool profile the client sends; a client that sends none for a call gets no context for it, and searches have no profile.
 
 Install from the real directory, `packages/cursor/agent-plugin`. The repository's `plugins/kibi-agent-plugin` is a symlink to it for the marketplace, and some clients refuse to copy a symlinked folder.
 
@@ -1154,7 +1154,7 @@ Add `-l` to declare it in the project's `.pi/settings.json` instead of your pers
 - the bundled Kibi skills;
 - advisory hooks that add the session brief, note a stated rule, show the linked requirements with each read, search, edit or shell command, warn about edits of firm code, level or evidence changes and direct `.kb/` writes, and remind once before the run ends.
 
-No tool call is blocked or held: Pi delivers each note with the call's result, so the agent reads it after the call has run. The package stays silent in directories without `.kb/`. To connect Pi without it, add the server to `.pi/mcp.json`:
+The one call the extension blocks opens a pull request or marks one ready while an assumption you have not answered is open. No other call is blocked or held: Pi delivers each note with the call's result, so the agent reads it after the call has run. The package stays silent in directories without `.kb/`. To connect Pi without it, add the server to `.pi/mcp.json`:
 
 ```json
 {
@@ -1178,7 +1178,7 @@ dsh plugin --profile headless add @getkibi/dsh
 dsh plugin --profile web add @getkibi/dsh
 ```
 
-For an agent working in a Kibi repository it adds the session brief, the project-local MCP server (`mcp__kibi__kb_*`), the bundled skills, a note when a prompt states a rule, requirement context around reads, searches, edits and shell commands, and one reminder before a turn ends. It only warns. dsh takes no added context before a tool call, so an edit's notes arrive with its result. `kibi doctor` compares the version installed in each profile under `$DSH_HOME` (`~/.dsh`) with the release.
+For an agent working in a Kibi repository it adds the session brief, the project-local MCP server (`mcp__kibi__kb_*`), the bundled skills, a note when a prompt states a rule, requirement context around reads, searches, edits and shell commands, and one reminder before a turn ends. It warns, and the one call it denies opens a pull request or marks one ready while an assumption you have not answered is open. dsh takes no added context before a tool call, so an edit's notes arrive with its result. `kibi doctor` compares the version installed in each profile under `$DSH_HOME` (`~/.dsh`) with the release.
 
 ### Optional: languages beyond TypeScript and JavaScript
 

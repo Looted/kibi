@@ -12,8 +12,9 @@
  * The DeepSeek Harness (dsh) plugin. For an agent whose session directory is
  * in a Kibi workspace it mounts, in the agent's own scope, the session brief,
  * the project's Kibi MCP server and the Kibi skills, and adds Kibi context at
- * the lifecycle points below. It never rejects a step, never denies a tool
- * call, and swallows its own errors into a warning.
+ * the lifecycle points below. It never rejects a step, denies only a call
+ * that opens a pull request or marks one ready while an assumption is open,
+ * and swallows its own errors into a warning.
  */
 import { fileURLToPath } from "node:url";
 import type { Context } from "@deepseek-ai/cordis";
@@ -205,6 +206,10 @@ export function apply(context: Context, config: Config = {}): void {
   });
 
   ctx.on("tools/pre-execute", async (exec, next) => {
+    const refusal = await guarded(exec.agent, (held) =>
+      held.session.pullRequestRefusal(exec.name, exec.arguments),
+    );
+    if (refusal !== undefined) return { kind: "deny", reason: refusal };
     await guarded(exec.agent, (held) => {
       const note = held.session.beforeTool(
         exec.name,

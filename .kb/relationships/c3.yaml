@@ -846,13 +846,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-70cc6e8d865c
-  - type: assumes
-    from: SCEN-agent-plugin-portable-hooks
-    to: FACT-agent-plugin-portable-hooks-never-decide
-    created_at: 2026-12-25T01:34:49.213Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8a2927409cc2
   - type: verified_by
     from: SCEN-claude-compatible-host-tool-names
     to: TEST-claude-compatible-host-hooks
@@ -867,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cc612b6cb186
+  - type: assumes
+    from: SCEN-agent-plugin-portable-hooks
+    to: FACT-agent-plugin-decides-no-other-call
+    created_at: 2026-12-26T04:45:15.936Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96d802726e80

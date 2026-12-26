@@ -11,14 +11,15 @@
 /**
  * What Kibi says to one dsh agent session: the brief for the system prompt,
  * the note for a prompt that states a rule, the context around tool calls and
- * the one reminder before a turn ends. Everything here only advises; the
- * commit gate is what blocks. The logic is the shared kibi-agent-core code the
+ * the one reminder before a turn ends. Everything here only advises, except
+ * that a pull request is refused while an assumption is open. The logic is the shared kibi-agent-core code the
  * other host adapters use.
  */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
 import {
   commandEditPaths,
   shellToolReadViews,
@@ -203,6 +204,15 @@ export class KibiSession {
       .map((filePath) => this.owned(filePath, cwd))
       .filter((relative): relative is string => relative !== undefined);
     return [...new Set(owned)];
+  }
+
+  /**
+   * Why a call that opens a pull request or marks one ready may not run while
+   * an assumption is open; undefined for every other call.
+   */
+  pullRequestRefusal(toolName: string, args: unknown): string | undefined {
+    if (this.schemaRefusal() !== undefined) return undefined;
+    return pullRequestRefusal(this.workspaceRoot, toolName, args);
   }
 
   /**

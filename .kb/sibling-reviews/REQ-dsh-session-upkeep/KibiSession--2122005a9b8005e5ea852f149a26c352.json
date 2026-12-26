@@ -5,8 +5,8 @@
   "symbol": "KibiSession",
   "verdict": "holds",
   "testId": "TEST-dsh-plugin",
-  "note": "The compaction epoch is part of the key that decides whether a row was already shown.",
+  "note": "Compaction epochs and the newer knowledge base refusal are unchanged and gate the new method too.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:1e84c07af324746e27f5078cd43b46ccc65d5309e617805a45d6a81ce94a423c",
-  "recordedAt": "2026-12-26T01:54:01.713Z"
+  "codeHash": "sha256:a5d599971bd49b5f0c81d9974f17fb75216a119d63af1bb514151ee277bf6663",
+  "recordedAt": "2026-12-26T04:00:12.139Z"
 }

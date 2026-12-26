@@ -825,3 +825,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c6113e8377aa
+  - type: covered_by
+    from: SYM-session-kibi-session-pull-request-refusal
+    to: TEST-dsh-plugin
+    created_at: 2026-12-26T03:58:24.744Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e804c1a189e9
+  - type: implements
+    from: SYM-session-kibi-session-pull-request-refusal
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:46:52.199Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad5721afcdb4
+  - type: covered_by
+    from: SYM-session-kibi-session-pull-request-refusal
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T04:48:01.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19a013d96c57

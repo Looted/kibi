@@ -449,3 +449,46 @@ describe("Pi's tool inputs", () => {
 test("the package's default export is a Pi extension factory", () => {
   expect(typeof kibiExtension).toBe("function");
 });
+
+describe("a pull request while an assumption is open", () => {
+  const CREATE = { command: "gh pr create --fill" };
+
+  test("is refused with the question, from a shell or a tool", async () => {
+    const pi = harness(undefined, {
+      env: { KIBI_TELEMETRY: "0", KIBI_HOOK_TRACE: "1" },
+    });
+    await pi.start();
+    assumeOnFirmRequirement(pi.ctx.cwd);
+    for (const [tool, input] of [
+      ["bash", CREATE],
+      ["powershell", { command: "gh pr ready 4" }],
+      ["mcp__github__create_pull_request", { title: "t" }],
+    ] as const) {
+      const result = await pi.toolCall(tool, input);
+      expect(result.block).toBe(true);
+      expect(result.reason).toContain("Should totals round down?");
+      expect(result.reason).toContain("Keep rounding up.");
+      expect(result.reason).toContain("undo the uncommitted edit");
+    }
+    expect(
+      await pi.toolCall("bash", { command: "gh pr view 4" }),
+    ).toBeUndefined();
+  });
+
+  test("runs when nothing is open", async () => {
+    const pi = harness();
+    await pi.start();
+    expect(await pi.toolCall("bash", CREATE)).toBeUndefined();
+  });
+
+  test("is not judged in a knowledge base a newer Kibi wrote", async () => {
+    const pi = harness();
+    assumeOnFirmRequirement(pi.ctx.cwd);
+    fs.writeFileSync(
+      path.join(pi.ctx.cwd, ".kb/manifest.json"),
+      '{"schemaVersion":9999}',
+    );
+    await pi.start();
+    expect(await pi.toolCall("bash", CREATE)).toBeUndefined();
+  });
+});

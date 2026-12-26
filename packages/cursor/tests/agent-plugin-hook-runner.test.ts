@@ -504,6 +504,45 @@ describe("portable events", () => {
     expect(reason).not.toContain(SIGNOFF);
   });
 
+  test("refuses a pull request while an assumption is open", async () => {
+    const s = session();
+    const pending = (fields: Record<string, unknown>) =>
+      s.send("PreToolUse", { tool_use_id: "t1", ...fields });
+    const native = {
+      tool_name: "Bash",
+      tool_input: { command: "gh pr create --fill" },
+    };
+    const profiled = {
+      tool_name: "RunCommand",
+      tool_input: { line: "opaque" },
+      tool_profile: { name: "shell", input: { command: "gh pr ready 4" } },
+    };
+    const mcpCall = {
+      tool_name: "github-create_pull_request",
+      tool_input: {},
+      tool_profile: {
+        name: "mcp",
+        input: { name: "create_pull_request", arguments: {} },
+      },
+    };
+    expect(await pending(native)).toBe("");
+    assumeOnFirmRequirement(s.root);
+    for (const call of [native, profiled, mcpCall]) {
+      const result = JSON.parse(await pending(call));
+      expect(result.decision).toBe("deny");
+      expect(result.reason).toContain("Should totals round down?");
+      expect(result.reason).toContain("Keep rounding up.");
+      expect(result.reason).toContain("undo the uncommitted edit");
+    }
+    expect(
+      await pending({
+        tool_name: "RunCommand",
+        tool_input: {},
+        tool_profile: { name: "shell", input: { command: "gh pr view 4" } },
+      }),
+    ).toBe("");
+  });
+
   test("keeps the hook's answer when telemetry fails", async () => {
     const s = session();
     let failures = 0;
@@ -989,6 +1028,15 @@ describe("portable events", () => {
         await s.stop();
       }),
     ).toContain("stop_reminder");
+    expect(
+      await actions(async (s) => {
+        assumeOnFirmRequirement(s.root);
+        await s.send("PreToolUse", {
+          tool_name: "Bash",
+          tool_input: { command: "gh pr create --fill" },
+        });
+      }),
+    ).toEqual(["pull_request_refused"]);
   });
 });
 

@@ -1,5 +1,5 @@
 ---
-title: Warns without blocking
+title: Warns, and blocks only a contested pull request
 status: active
 origin:
   kind: agent
@@ -8,4 +8,4 @@ id: SCEN-openclaw-warns-without-blocking
 type: scenario
 expects: success
 ---
-The agent writes under .kb/ and edits code a firm requirement owns; both calls run with their parameters unchanged and the warnings arrive with their results.
+The agent writes under .kb/ and edits code a firm requirement owns; both calls run with their parameters unchanged and the warnings arrive with their results. While an assumption is open, a call that opens a pull request is refused with the question.

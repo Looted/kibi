@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
+import { assumeOnFirmRequirement } from "../../../test/host-matrix/workspace";
 import * as plugin from "../src/index.js";
 import { type Decision, boot, fakeAgent } from "./dsh-host.js";
 import { createKibiWorkspace, makeTempDir } from "./workspace-fixture.js";
@@ -238,5 +239,30 @@ describe("dsh plugin", () => {
         GIT_CONFIG_KEY_1: undefined,
       }),
     ).toEqual({ GIT_CONFIG_KEY_0: "safe.directory" });
+  });
+});
+
+describe("a pull request while an assumption is open", () => {
+  test("is denied before it runs, and allowed without one", async () => {
+    const root = createKibiWorkspace({ mcp: true });
+    const host = await boot();
+    const { agent } = fakeAgent(root);
+    await host.created(agent);
+    const decide = () =>
+      host.events.waterfall(
+        "tools/pre-execute",
+        {
+          agent,
+          name: "bash",
+          arguments: { command: "gh pr create --fill" },
+          callId: "pr",
+        },
+        async () => ({ kind: "allow" }),
+      );
+    expect(await decide()).toEqual({ kind: "allow" });
+    assumeOnFirmRequirement(root);
+    const denied = (await decide()) as { kind: string; reason?: string };
+    expect(denied.kind).toBe("deny");
+    expect(denied.reason).toContain("Should totals round down?");
   });
 });

@@ -411,3 +411,32 @@ describe("KibiSession", () => {
     expect(fs.existsSync(path.join(root, ".kb"))).toBe(true);
   });
 });
+
+describe("a pull request while an assumption is open", () => {
+  const CREATE = { command: "gh pr create --fill" };
+
+  test("is refused with the question, and only then", () => {
+    const root = createKibiWorkspace();
+    const session = open(root);
+    expect(session.pullRequestRefusal("bash", CREATE)).toBeUndefined();
+    assumeOnFirmRequirement(root);
+    const refusal = session.pullRequestRefusal("bash", CREATE);
+    expect(refusal).toContain("Should totals round down?");
+    expect(refusal).toContain("Keep rounding up.");
+    expect(refusal).toContain("undo the uncommitted edit");
+    expect(
+      session.pullRequestRefusal("mcp__github__update_pull_request", {
+        draft: false,
+      }),
+    ).toContain("Should totals round down?");
+    expect(
+      session.pullRequestRefusal("bash", { command: "gh pr view 4" }),
+    ).toBeUndefined();
+  });
+
+  test("is not judged in a knowledge base a newer Kibi wrote", () => {
+    const root = createKibiWorkspace({ schemaVersion: 9999 });
+    assumeOnFirmRequirement(root);
+    expect(open(root).pullRequestRefusal("bash", CREATE)).toBeUndefined();
+  });
+});

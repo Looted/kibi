@@ -79,8 +79,9 @@ function registerKibiMcp(
 
 /**
  * The Pi extension. It maps Pi's events onto the shared Kibi hook behaviour:
- * it only ever adds context, never blocks a tool call, stays silent outside a
- * Kibi workspace, and a failure of its own never reaches Pi.
+ * it adds context, blocks only a call that opens a pull request or marks one
+ * ready while an assumption is open, stays silent outside a Kibi workspace,
+ * and a failure of its own never reaches Pi.
  */
 export function createKibiExtension(options: KibiExtensionOptions = {}) {
   return function kibi(pi: ExtensionAPI): void {
@@ -147,12 +148,15 @@ export function createKibiExtension(options: KibiExtensionOptions = {}) {
       }),
     );
 
-    // Never returns a result, so no call is ever blocked.
-    pi.on("tool_call", (event, ctx) => {
-      guarded(ctx, (session) =>
-        session.beforeTool(event, event.parentToolCallId),
-      );
-    });
+    pi.on("tool_call", (event, ctx) =>
+      guarded(ctx, (session) => {
+        // The one call Kibi blocks, so that the person decides first.
+        const reason = session.pullRequestRefusal(event);
+        if (reason !== undefined) return { block: true, reason };
+        session.beforeTool(event, event.parentToolCallId);
+        return undefined;
+      }),
+    );
 
     pi.on("tool_result", (event, ctx) =>
       guarded(ctx, (session) => {

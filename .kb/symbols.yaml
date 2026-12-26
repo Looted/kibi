@@ -73766,3 +73766,39 @@ symbols:
         target: TEST-dsh-plugin
       - type: executable_for
         target: TEST-pi-extension-hooks
+  - id: SYM-dsh-types-d-dsh-pre-tool-decision
+    title: DshPreToolDecision
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T03:57:32.738Z
+  - id: SYM-session-kibi-session-pull-request-refusal
+    title: KibiSession.pullRequestRefusal
+    sourceFile: packages/dsh/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T03:58:23.595Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-assumption-on-contested-firm-requirement
+  - id: SYM-src-session-kibi-session-pull-request-refusal
+    title: KibiSession.pullRequestRefusal
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T03:58:29.895Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only

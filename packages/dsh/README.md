@@ -33,7 +33,7 @@ For each agent whose session directory is in a Kibi repository:
 - the requirements linked to code the agent reads, searches or edits, including through shell commands;
 - one reminder before a turn ends when source changed and nothing was recorded or checked.
 
-It only warns. It never denies a tool call or rejects a step; the Git commit gate is what blocks.
+It warns and never rejects a step. The one tool call it denies is one that opens a pull request or marks one ready for review while an assumption you have not answered is open. Otherwise the Git commit gate is what blocks.
 
 ## Differences from other hosts
 

@@ -126,7 +126,7 @@ agent-plugin/
 └── bin/          # hook-runner.mjs, the self-contained hook handler
 ```
 
-- The portable hooks add the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder at stop. They act only where `.kb/` exists and never block or approve a call. See the [portable plugin guide](https://getkibi.dev/guide/install.html#optional-portable-agent-plugin).
+- The portable hooks add the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder at stop. They act only where `.kb/` exists and never approve a call; the one call they deny opens a pull request or marks one ready while an assumption is open. See the [portable plugin guide](https://getkibi.dev/guide/install.html#optional-portable-agent-plugin).
 - In Cursor, use the `.cursor-plugin` Cursor Plugin build: it carries the Cursor rules and commands, and its hooks use Cursor's own events. Installing both runs both sets of hooks.
 - Both formats are listed in the same marketplace; pick the format your client needs.
 - The portable build still requires the project-local `@getkibi/cli`, `@getkibi/mcp`, and `@getkibi/core` packages plus SWI-Prolog 9+ (bundled on supported platforms; see Prerequisites above).

@@ -8,7 +8,10 @@ import {
 } from "@getkibi/agent-core/assumptions";
 import { claimStopDecisionNote } from "@getkibi/agent-core/decision-guard";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
+import { boot, fakeAgent } from "../../../dsh/tests/dsh-host.js";
+import { gateway } from "../../../openclaw/tests/fixtures.js";
 import { createDecisionHooks } from "../../../opencode/src/decision-hooks.js";
+import { createPiHarness } from "../../../pi/tests/harness.js";
 import { assumptionGuardRefusal } from "../../src/commands/assumption-guard.js";
 import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
 import {
@@ -188,7 +191,7 @@ describe("an assumption on a contested firm requirement", () => {
     ).toBeUndefined();
   }, 300_000);
 
-  test("each host's own hook refuses the pull request", () => {
+  test("each host's own hook refuses the pull request", async () => {
     assumeAndCommit();
     const root = workspace.root;
     const command = prCommand.command;
@@ -239,6 +242,17 @@ describe("an assumption on a contested firm requirement", () => {
           session_id: "v",
         },
       ],
+      [
+        "cursor/agent-plugin/bin/hook-runner.mjs",
+        {
+          ...call,
+          tool_name: "RunCommand",
+          tool_input: { cmd: command },
+          tool_profile: { name: "shell", input: { command } },
+          hook_event_name: "PreToolUse",
+          session_id: "p",
+        },
+      ],
     ];
     for (const [runner, payload] of hosts) {
       const out = execFileSync(
@@ -251,6 +265,28 @@ describe("an assumption on a contested firm requirement", () => {
         true,
       ]);
     }
+    // The plugin hosts, each through the entry point its host loads.
+    const state = path.join(root, ".kb/recovery/state");
+    const pi = createPiHarness({ cwd: root, stateRoot: state });
+    expect((await pi.toolCall("bash", { command }))?.reason).toContain(
+      "no pull request is opened",
+    );
+    const openclaw = gateway();
+    expect(
+      openclaw.before({
+        toolName: "exec",
+        params: { command, workdir: root },
+      })?.blockReason,
+    ).toContain("no pull request is opened");
+    const dsh = await boot();
+    const { agent } = fakeAgent(root);
+    await dsh.created(agent);
+    const decision = await dsh.events.waterfall(
+      "tools/pre-execute",
+      { agent, name: "bash", arguments: { command }, callId: "pr" },
+      async () => ({ kind: "allow" }),
+    );
+    expect(JSON.stringify(decision)).toContain("no pull request is opened");
     const opencode = createDecisionHooks({ workspaceRoot: root });
     expect(() =>
       opencode.beforeTool("bash", "o", { command: prCommand.command }),

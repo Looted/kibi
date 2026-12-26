@@ -5,8 +5,8 @@
   "symbol": "apply",
   "verdict": "holds",
   "testId": "TEST-dsh-plugin",
-  "note": "apply still marks rows due again after compaction and mounts only the upgrade notice for a newer knowledge base; the change only drops notes of calls that never finished.",
+  "note": "The compaction listener and the newer knowledge base path are unchanged; the new denial returns nothing on a newer knowledge base.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:4318e417a2bafa990a475d6e1c41b3181b063e0b3e6cb33fd9be47f94733847e",
-  "recordedAt": "2026-12-25T09:47:08.482Z"
+  "codeHash": "sha256:65543980da209598141e421c1a048d0a7a47851e581d7657bf200b2df82ff220",
+  "recordedAt": "2026-12-26T04:00:12.139Z"
 }
