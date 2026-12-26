@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { SyncError, normalizedEntityHash } from "../../../src/commands/sync.js";
 import {
@@ -223,6 +224,30 @@ describe("changed sources", () => {
       manifests: [".kb/other.yaml"],
       validateOnly: false,
     });
+  });
+
+  test("an unreadable store-write note names itself and recompiles every source", async () => {
+    sources([A]);
+    h.world.cache = emptyCache({
+      hashes: { [A]: `hash-${A}` },
+      seenAt: { [A]: recent() },
+      entityHashes: {},
+      sourceEntityIds: {},
+    });
+    const directory = path.join(
+      branchStorePath(h.world.root, "main"),
+      "store-writes",
+    );
+    mkdirSync(directory, { recursive: true });
+    const note = path.join(directory, "broken.json");
+    writeFileSync(note, "");
+
+    await h.run();
+
+    expect(changedFiles().markdown).toEqual([A]);
+    expect(h.warnings).toContain(
+      `Warning: kibi could not read ${note}, a note of a write to the store, so it compiles every source again. If the store still differs from the files, run kibi sync --rebuild.`,
+    );
   });
 
   test("a source without a sighting is expired", async () => {

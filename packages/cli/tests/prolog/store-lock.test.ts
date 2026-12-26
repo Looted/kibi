@@ -439,7 +439,8 @@ describe("when a process started", () => {
   });
 
   test("is unknown off Linux, where the stat is short or unreadable", () => {
-    expect(processStartTicks(12, "darwin", () => "12 (a) 1 2")).toBeNull();
+    const full = `12 (a) ${Array.from({ length: 30 }, (_, i) => i).join(" ")}`;
+    expect(processStartTicks(12, "darwin", () => full)).toBeNull();
     expect(processStartTicks(12, "linux", () => "12 (a) S 1")).toBeNull();
     expect(
       processStartTicks(12, "linux", () => {

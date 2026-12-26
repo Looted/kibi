@@ -194,11 +194,12 @@ export function noteAttachedStoreWrites(
 
 function parseNote(text: string): Note | null {
   try {
-    const note = JSON.parse(text) as Partial<Note> | null;
-    return Array.isArray(note?.writes) &&
-      typeof note.writer?.pid === "number" &&
+    // A text that is not a note throws here or fails the check.
+    const note = JSON.parse(text) as Note;
+    return Array.isArray(note.writes) &&
+      typeof note.writer.pid === "number" &&
       typeof note.at === "number"
-      ? (note as Note)
+      ? note
       : null;
   } catch {
     return null;
@@ -234,14 +235,13 @@ export function readStoreWrites(
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
     const file = path.join(directory, name);
-    let text = "";
+    let note: Note | null = null;
     try {
-      text = readFileSync(file, "utf8");
+      note = parseNote(String(readFileSync(file)));
     } catch {
       // Another sync consumed it since it was listed.
       if (!existsSync(file)) continue;
     }
-    const note = parseNote(text);
     if (note === null) {
       unreadable.push(file);
       files.push(file);

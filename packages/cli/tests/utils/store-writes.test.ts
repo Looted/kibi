@@ -94,6 +94,29 @@ describe("the notes of store writes", () => {
     expect(order).toStrictEqual(["fsync", "rename"]);
   });
 
+  test("close the file where it cannot be flushed, and fail the write", () => {
+    const store = directory();
+    const close = fs.closeSync;
+    let closed = 0;
+    const synced = spyOn(fs, "fsyncSync").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    const closing = spyOn(fs, "closeSync").mockImplementation((handle) => {
+      closed += 1;
+      close(handle);
+    });
+    try {
+      expect(() => noteStoreWrites(store, [{ id: "REQ-a" }])).toThrow(
+        "disk full",
+      );
+    } finally {
+      synced.mockRestore();
+      closing.mockRestore();
+    }
+    expect(closed).toBe(1);
+    expect(ids(store)).toStrictEqual([]);
+  });
+
   test("settle without failing the write where the store has gone", () => {
     const store = directory();
     const settle = noteStoreWrites(store, [{ id: "REQ-a" }]);
