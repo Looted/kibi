@@ -21,17 +21,17 @@ id: TEST-answers-never-repeat-sent-secrets
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d76257cf4105ff0eaa250794
+    receipt_id: PR-ada783bb039ee9d12388a651
     test_id: TEST-answers-never-repeat-sent-secrets
     scope: end_to_end
     outcome: passed
-    code_snapshot: a7ac8a693fa96354d32593d4f86140b28018fc1388353fab647295f2197f6365
+    code_snapshot: cadcb2281c8a2dc194177634959ae0a7c2bf967c61ec738573b12656bc583b9a
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-26T10:46:07.685Z'
-    finished_at: '2026-12-26T10:53:14.081Z'
-    artifact_digest: 9f7b4bdf278a5e9209a87aace947c4c8bdb2610323df5a2ba79fbc9f3cab322c
+    started_at: '2026-12-26T15:17:47.882Z'
+    finished_at: '2026-12-26T15:49:14.269Z'
+    artifact_digest: f06de57005b7990f6a1e1d14ca2d0ba110efebe2c2d920b96f685a6d9f689bef
     contract_hash: 45ab2193647abbffbccd9cc427e2f34f356ff8b909b291ba82507cfaec1ba484
-    binding_hash: 89786845cae71920a9ff20c5a08bd73411eefea26d2715f8d5ae78fdcad673e4
+    binding_hash: 97b525acb2e090ce02a9e36eb0eb515d3dcae0591249697a16002d49fbbdf62f
     fingerprint: d04edad3114e5bf6f82a798c2de5b142b55565826c93a56346ccff00abb2ac3f
     fingerprint_components:
       contract: 45ab2193647abbffbccd9cc427e2f34f356ff8b909b291ba82507cfaec1ba484
