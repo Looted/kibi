@@ -239,15 +239,22 @@ describe("changed sources", () => {
       "store-writes",
     );
     mkdirSync(directory, { recursive: true });
-    const note = path.join(directory, "broken.json");
-    writeFileSync(note, "");
+    const notes = ["a.json", "b.json"].map((name) =>
+      path.join(directory, name),
+    );
+    for (const note of notes) writeFileSync(note, "");
 
     await h.run();
 
     expect(changedFiles().markdown).toEqual([A]);
-    expect(h.warnings).toContain(
-      `Warning: kibi could not read ${note}, a note of a write to the store, so it compiles every source again. If the store still differs from the files, run kibi sync --rebuild.`,
-    );
+    const said = (named: readonly string[]) =>
+      `Warning: kibi could not read ${named.join(", ")}, a note of a write to the store, so it compiles every source again. If the store still differs from the files, run kibi sync --rebuild.`;
+    // In the order the directory lists them, which the file system decides.
+    expect(
+      h.warnings.filter(
+        (line) => line === said(notes) || line === said([...notes].reverse()),
+      ),
+    ).toHaveLength(1);
   });
 
   test("a source without a sighting is expired", async () => {
