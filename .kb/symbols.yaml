@@ -73529,8 +73529,6 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-declarations-installed
       - type: implements
-        target: REQ-c-c-c-files-kibi-report
-      - type: implements
         target: REQ-c-family-declarations
   - id: SYM-analysis-worker-cfamily-candidate
     title: cFamilyCandidate
@@ -73546,8 +73544,6 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-declarations-installed
       - type: implements
-        target: REQ-c-c-c-files-kibi-report
-      - type: implements
         target: REQ-c-family-declarations
   - id: SYM-analysis-worker-cfamily-reconcile
     title: reconcileDeclarations
@@ -73562,8 +73558,6 @@ symbols:
         target: TEST-cfamily-declaration-symbols
       - type: covered_by
         target: TEST-cfamily-declarations-installed
-      - type: implements
-        target: REQ-c-c-c-files-kibi-report
       - type: implements
         target: REQ-c-family-declarations
   - id: SYM-declarations-cfamily-c-family-declaration
@@ -73607,8 +73601,6 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-declarations-installed
       - type: implements
-        target: REQ-c-c-c-files-kibi-report
-      - type: implements
         target: REQ-c-family-declarations
   - id: SYM-declarations-cfamily-in-extern-template
     title: inExternTemplate
@@ -73623,8 +73615,6 @@ symbols:
         target: TEST-cfamily-declaration-symbols
       - type: covered_by
         target: TEST-cfamily-declarations-installed
-      - type: implements
-        target: REQ-c-c-c-files-kibi-report
       - type: implements
         target: REQ-c-family-declarations
   - id: SYM-preprocessor-idioms-read-source
@@ -73641,7 +73631,7 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-declarations-installed
       - type: implements
-        target: REQ-c-c-c-files-kibi-report
+        target: REQ-c-family-declarations
   - id: SYM-preprocessor-idioms-blank-for-parsing
     title: blankForParsing
     sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
@@ -73656,7 +73646,7 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-declarations-installed
       - type: implements
-        target: REQ-c-c-c-files-kibi-report
+        target: REQ-c-family-declarations
   - id: SYM-preprocessor-idioms-blank-idioms
     title: blankIdioms
     status: active
@@ -73671,4 +73661,4 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-declarations-installed
       - type: implements
-        target: REQ-c-c-c-files-kibi-report
+        target: REQ-c-family-declarations

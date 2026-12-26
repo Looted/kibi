@@ -594,13 +594,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e15799e9dbf7
-  - type: implements
-    from: SYM-preprocessor-idioms-read-source
-    to: REQ-c-c-c-files-kibi-report
-    created_at: 2026-12-26T14:21:21.469Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d0ad2d291d91
   - type: covered_by
     from: SYM-preprocessor-idioms-read-source
     to: TEST-cfamily-declaration-symbols
@@ -615,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5b826860d006
+  - type: implements
+    from: SYM-preprocessor-idioms-read-source
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T19:47:44.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03d3aaffe1c2
