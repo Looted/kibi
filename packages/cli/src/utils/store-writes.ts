@@ -22,28 +22,34 @@
  * describes the sources of the last compilation: a source put back to those
  * bytes would read as unchanged and the written entity would stay. Every such
  * write is noted here first, and the next sync compiles the noted entities
- * again from whatever their sources say then.
+ * again from whatever their sources say then. Each note is a file of its own,
+ * renamed into place whole and never changed: a sync removes the files it
+ * read, so a write noted while it runs waits for the next one.
  */
 
+import { randomUUID } from "node:crypto";
 import {
-  appendFileSync,
   existsSync,
+  mkdirSync,
   readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
 import { resolveBranchAttachment } from "./branch-resolver.js";
 import { branchStorePath } from "./branch-store-locator.js";
 
-export const STORE_WRITES_FILE = "store-writes.log";
+export const STORE_WRITES_DIRECTORY = "store-writes";
 
 /** An entity a write changed, and the authored file it wrote, if any. */
 export type StoreWrite = Readonly<{ id: string; source?: string }>;
 
 export type StoreWrites = Readonly<{
   writes: readonly StoreWrite[];
-  /** The bytes read, which a finished sync consumes. */
-  consumed: string;
+  /** The note files read, which a finished sync consumes. */
+  files: readonly string[];
 }>;
 
 type Row = Readonly<Record<string, unknown>>;
@@ -76,10 +82,11 @@ export function noteStoreWrites(
 ): void {
   // A store that does not exist yet has compiled nothing to diverge from.
   if (writes.length === 0 || !existsSync(storePath)) return;
-  appendFileSync(
-    path.join(storePath, STORE_WRITES_FILE),
-    writes.map((write) => `${JSON.stringify(write)}\n`).join(""),
-  );
+  const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
+  mkdirSync(directory, { recursive: true });
+  const note = path.join(directory, `${process.pid}-${randomUUID()}`);
+  writeFileSync(`${note}.tmp`, JSON.stringify(writes));
+  renameSync(`${note}.tmp`, `${note}.json`);
 }
 
 /** `noteStoreWrites` for the store of the branch a call is attached to. */
@@ -100,36 +107,28 @@ export function noteAttachedStoreWrites(
   );
 }
 
-function readLog(storePath: string): string {
+function noteFiles(directory: string): string[] {
   try {
-    return readFileSync(path.join(storePath, STORE_WRITES_FILE), "utf8");
+    return readdirSync(directory).filter((name) => name.endsWith(".json"));
   } catch {
-    return "";
+    return [];
   }
 }
 
 export function readStoreWrites(storePath: string): StoreWrites {
-  const consumed = readLog(storePath);
-  const writes: StoreWrite[] = [];
-  for (const line of consumed.split("\n")) {
-    try {
-      writes.push(JSON.parse(line) as StoreWrite);
-    } catch {
-      // An empty or cut-off line names no write.
-    }
-  }
-  return { writes, consumed };
+  const directory = path.join(storePath, STORE_WRITES_DIRECTORY);
+  const files = noteFiles(directory).map((name) => path.join(directory, name));
+  return {
+    writes: files.flatMap(
+      (file) => JSON.parse(readFileSync(file, "utf8")) as StoreWrite[],
+    ),
+    files,
+  };
 }
 
 /** Drop what a published sync compiled; writes noted since then stay. */
-export function consumeStoreWrites(storePath: string, read: StoreWrites): void {
-  if (read.consumed === "") return;
-  const current = readLog(storePath);
-  if (!current.startsWith(read.consumed)) return;
-  writeFileSync(
-    path.join(storePath, STORE_WRITES_FILE),
-    current.slice(read.consumed.length),
-  );
+export function consumeStoreWrites(read: StoreWrites): void {
+  for (const file of read.files) rmSync(file, { force: true });
 }
 
 /** The compiled sources that declare a noted entity, to compile again. */

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
+  createKbFreshnessEvidenceStore,
+  evaluateKbFreshness,
+} from "../src/kb-freshness-state.js";
+import {
   type KibiEventEnv,
   handleKbToolEvent,
   kibiToolName,
@@ -110,6 +114,42 @@ describe("kb tool evidence", () => {
         "s1",
       );
     expect(tools).toEqual(["kb_check", "kb_review_firm_edit"]);
+  });
+
+  it("does not count a kb_check of the index or a commit range as the check", () => {
+    const freshnessStore = createKbFreshnessEvidenceStore();
+    const env = {
+      input: { worktree: "/repo", sessionId: "s1" },
+      rootWorkContext: { branch: "main" },
+      freshnessStore,
+      log: { info: () => {}, warn: () => {} },
+    } as unknown as KibiEventEnv;
+    let scope: Parameters<typeof freshnessStore.getEvidence>[0] | undefined;
+    const record = freshnessStore.recordToolEvidence.bind(freshnessStore);
+    freshnessStore.recordToolEvidence = (used, tool, effect) => {
+      scope = used;
+      record(used, tool, effect);
+    };
+    const run = (tool: string, args: Record<string, unknown>) => {
+      handleKbToolEvent(
+        env,
+        { type: "tool.execute.after", properties: { tool, args } } as never,
+        "s1",
+      );
+      return evaluateKbFreshness(
+        freshnessStore.getEvidence(scope as NonNullable<typeof scope>, [
+          "src/a.ts",
+        ]),
+      );
+    };
+
+    run("kibi_kb_upsert", { id: "REQ-x" });
+    for (const args of [
+      { changed: true, base: "origin/develop" },
+      { staged: true },
+    ])
+      expect(run("kibi_kb_check", args).missingEvidence).toEqual(["kbCheck"]);
+    expect(run("kibi_kb_check", { changed: true }).state).toBe("updated");
   });
 
   it("maps host tool names to Kibi tool names", () => {

@@ -402,6 +402,45 @@ describe("Codex hook runner workspace opt-in", () => {
     });
   });
 
+  test.each([
+    { changed: true, base: "origin/develop" },
+    { changed: true, staged: true },
+  ])(
+    "Stop still reminds after a kb_check of %o, which judges none of the edit",
+    async (elsewhere) => {
+      const cwd = createTempRoot("kibi-codex-cwd-");
+      optInWorkspace(cwd);
+      const pluginData = createTempRoot("kibi-codex-data-");
+      tempRoots.push(cwd, pluginData);
+      await runHook(
+        {
+          event: "PostToolUse",
+          cwd,
+          toolName: "Edit",
+          toolInput: { file_path: "src/hook-runner.ts" },
+        },
+        { pluginData },
+      );
+      await runHook(
+        {
+          event: "PostToolUse",
+          cwd,
+          toolName: "CallMcpTool",
+          toolInput: {
+            toolName: "kb_check",
+            arguments: { ...elsewhere, sourceFiles: ["src/hook-runner.ts"] },
+          },
+        },
+        { pluginData },
+      );
+      await recordKbUpsert(cwd, pluginData);
+
+      expect(
+        await runHook({ event: "Stop", cwd }, { pluginData }),
+      ).toMatchObject({ decision: "block" });
+    },
+  );
+
   test("hooks fall back to the process cwd when the payload omits it", async () => {
     const pluginData = createTempRoot("kibi-codex-data-");
     tempRoots.push(pluginData);

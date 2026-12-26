@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Quarantine decisions are unchanged; written entities are recompiled, and removal skips failed and quarantined sources.",
+  "note": "Quarantine decisions are unchanged; written entities are recompiled, removal skips failed and quarantined sources, and a published sync removes the write notes it read.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:9a98fdf59a3f1b0fcc7cd6449734b330678f15c1f210b236a8ad414225bbb6fd",
+  "codeHash": "sha256:d0eb59d738e228b747d25e56fd7d25926e01836c7cfe0a1f73353dcb056a6351",
   "startLine": 660,
   "endLine": 2039,
   "codeLines": 1276,
-  "recordedAt": "2026-12-26T08:43:49.894Z"
+  "recordedAt": "2026-12-26T10:16:20.025Z"
 }

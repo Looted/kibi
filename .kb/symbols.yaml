@@ -73490,14 +73490,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T01:19:17.262Z
-  - id: SYM-store-writes-store-writes-file
-    title: STORE_WRITES_FILE
-    status: active
-    sourceFile: packages/cli/src/utils/store-writes.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-26T01:19:20.963Z
   - id: SYM-store-writes-store-write
     title: StoreWrite
     status: active
@@ -73678,3 +73670,11 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T04:05:25.851Z
+  - id: SYM-store-writes-store-writes-directory
+    title: STORE_WRITES_DIRECTORY
+    status: active
+    sourceFile: packages/cli/src/utils/store-writes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T10:15:12.605Z

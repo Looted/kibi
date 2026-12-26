@@ -936,7 +936,7 @@ export async function syncCommand(
       ? // rationale: a validation-only sync publishes nothing and consumes no
         // note, so what stands in for the log is never observed.
         // Stryker disable next-line ArrayDeclaration,StringLiteral
-        { writes: [], consumed: "" }
+        { writes: [], files: [] }
       : readStoreWrites(livePathForEngine);
     const writtenIds = new Set(storeWrites.writes.map(({ id }) => id));
     const writtenSourceKeys = sourcesOfStoreWrites(
@@ -1573,7 +1573,7 @@ export async function syncCommand(
         cachePath,
         compiledSyncCache(nextCache, (key) => failedCacheKeys.has(key)),
       );
-      consumeStoreWrites(livePathForEngine, storeWrites);
+      consumeStoreWrites(storeWrites);
 
       info("✓ Imported 0 entities, 0 relationships (no changes)");
       reportQuarantine();
@@ -1761,7 +1761,7 @@ export async function syncCommand(
             (key) => failedCacheKeys.has(key) || relationshipRetryKeys.has(key),
           ),
         );
-        consumeStoreWrites(livePath, storeWrites);
+        consumeStoreWrites(storeWrites);
 
         maybePushDocsNotIndexedDiagnostic(
           diagnostics,
@@ -1981,7 +1981,7 @@ export async function syncCommand(
         (key) => failedCacheKeys.has(key) || relationshipRetryKeys.has(key),
       ),
     );
-    consumeStoreWrites(livePath, storeWrites);
+    consumeStoreWrites(storeWrites);
 
     maybePushDocsNotIndexedDiagnostic(
       diagnostics,

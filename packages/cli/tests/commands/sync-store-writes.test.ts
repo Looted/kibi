@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { executeOperation } from "../../src/cli-protocol.js";
 import { engineStopCommand } from "../../src/commands/engine.js";
@@ -10,8 +10,8 @@ import { upsertSpec } from "../../src/public/operations/specs/upsert.js";
 import { createCliRuntime } from "../../src/runtime/cli-runtime.js";
 import { branchStorePath } from "../../src/utils/branch-store-locator.js";
 import {
-  STORE_WRITES_FILE,
   noteStoreWrites,
+  readStoreWrites,
 } from "../../src/utils/store-writes.js";
 import {
   createGitWorkspace,
@@ -72,10 +72,8 @@ const stored = (cwd: string, id: string) =>
 const sync = (cwd: string, options: Parameters<typeof syncCommand>[0] = {}) =>
   withCwd(cwd, () => syncCommand({ quiet: true, ...options }));
 
-const log = (cwd: string) =>
-  path.join(branchStorePath(cwd, "main"), STORE_WRITES_FILE);
 const noted = (cwd: string) =>
-  existsSync(log(cwd)) ? readFileSync(log(cwd), "utf8") : "";
+  readStoreWrites(branchStorePath(cwd, "main")).writes.map(({ id }) => id);
 
 async function syncedWorkspace(): Promise<string> {
   restores.push(isolateKibiEnv());
@@ -102,7 +100,7 @@ describe("syncCommand after a write it did not compile", () => {
     await sync(cwd);
 
     expect(await stored(cwd, "REQ-orders")).not.toContain("unlimited");
-    expect(noted(cwd)).toBe("");
+    expect(noted(cwd)).toStrictEqual([]);
   }, 180_000);
 
   test("removes a written symbol its reverted manifest no longer declares", async () => {
@@ -152,10 +150,10 @@ describe("syncCommand after a write it did not compile", () => {
 
     noteStoreWrites(store, [{ id: "REQ-never-written" }]);
     await sync(cwd);
-    expect(noted(cwd)).toBe("");
+    expect(noted(cwd)).toStrictEqual([]);
 
     noteStoreWrites(store, [{ id: "REQ-orders" }]);
     await sync(cwd, { rebuild: true });
-    expect(noted(cwd)).toBe("");
+    expect(noted(cwd)).toStrictEqual([]);
   }, 180_000);
 });

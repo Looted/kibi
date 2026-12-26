@@ -2,9 +2,9 @@
 title: A plain sync follows the files again after a written approval, symbol or relationship is reverted in them
 status: active
 origin:
-  kind: import
-  ref: packages/cli/src/utils/store-writes.ts
-  recorded_at: '2026-12-26T01:18:47.415Z'
+  kind: agent
+  ref: https://github.com/Looted/kibi/pull/1263
+  recorded_at: '2026-12-26T10:07:08.424Z'
 id: SCEN-kibi-sync-after-reverted-write
 type: scenario
 ---

@@ -5,9 +5,9 @@ tags:
   - negative-path
 expects: rejection
 origin:
-  kind: import
-  ref: packages/cli/src/utils/store-writes.ts
-  recorded_at: '2026-12-26T02:32:58.537Z'
+  kind: agent
+  ref: https://github.com/Looted/kibi/pull/1263
+  recorded_at: '2026-12-26T10:07:11.609Z'
 id: SCEN-NEG-kibi-sync-after-reverted-write-KEPT
 type: scenario
 ---

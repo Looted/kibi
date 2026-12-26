@@ -740,7 +740,7 @@ describe("copyCleanSnapshot", () => {
       "sync-cache.json",
       "source-analysis-cache.json",
       "freshness-memo.json",
-      "store-writes.log",
+      "store-writes/note.json",
       "branch.json",
       ".kibi-lock-owner.json",
       ".kibi-lock-takeover.json",

@@ -15,24 +15,24 @@ proof_bindings:
 title: Consumer CLI sync drops a written approval, symbol and relationship once their files are reverted
 status: passing
 origin:
-  kind: import
-  ref: packages/cli/src/utils/store-writes.ts
-  recorded_at: '2026-12-26T01:18:45.746Z'
+  kind: agent
+  ref: https://github.com/Looted/kibi/pull/1263
+  recorded_at: '2026-12-26T10:07:19.840Z'
 verification_scope: end_to_end
 verification_perspective: consumer
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8d2f19e10349dc08db535445
+    receipt_id: PR-0c839a4583c09cca962e9b1e
     test_id: TEST-kibi-sync-after-reverted-write-cli
     scope: end_to_end
     outcome: passed
-    code_snapshot: 0c3c93a903b9bf56bd0ab8fe91ebe143f806255c14520f649f823697eb500b0c
+    code_snapshot: 74567043eb946d3839725a9729641dcdb44c5813244454120aa28b809fcb0dad
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T08:59:08.618Z'
-    finished_at: '2026-12-26T08:59:41.031Z'
-    artifact_digest: 37616a0aa76ed55a96d422fd5ffe485cf61eb2d736e396dfd883ab78dd8ba439
+    started_at: '2026-12-26T10:11:28.863Z'
+    finished_at: '2026-12-26T10:12:03.228Z'
+    artifact_digest: 0138f06eafe3f3695de277934981af54e62bf638b41f051ec7185a0ec5b2e6a2
     contract_hash: 56cd1e84888609a7e55c7081e082f6634c21e36014ba2f81cafb87d203ea0627
-    binding_hash: 52658ca6c4d1d2a83fdc586e4260e3f07eb2f6600918016329841151d8e7eaf8
+    binding_hash: d20eabeae53cd120dc8e07114c514528c70f4a2cc129bfb51c73ca49005bc2f5
     fingerprint: bb4836929a1dca844a4d3652c67268f8c878188fdf3d230876c946aa13d4b0a5
     fingerprint_components:
       contract: 56cd1e84888609a7e55c7081e082f6634c21e36014ba2f81cafb87d203ea0627

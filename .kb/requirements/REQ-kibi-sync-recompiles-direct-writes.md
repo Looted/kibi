@@ -1,34 +1,34 @@
 ---
-title: Sync compiles again what a write put in the store without compiling it
+title: A plain sync leaves written knowledge as the authored files declare it
 status: open
 firmness: default
-semantic_text: Kibi sync MUST compile again an entity that a write changed in the compiled store without compiling it, even where its authored source reads as unchanged.
+semantic_text: A plain `kibi sync` MUST leave every entity and relationship that `kb_upsert`, `kb_delete`, an applied plan or a proof ingest wrote to the compiled store as its authored files declare them at that sync, also when those files hold the bytes the previous sync compiled.
 origin:
-  kind: import
-  ref: packages/cli/src/utils/store-writes.ts
-  recorded_at: '2026-12-26T01:18:53.342Z'
-rationale: A write changes the store directly while the sync cache still describes the last compiled bytes, so a reverted file would read as unchanged and the written entity would stay.
+  kind: agent
+  ref: https://github.com/Looted/kibi/pull/1263
+  recorded_at: '2026-12-26T10:13:49.270Z'
+rationale: A write changes the store directly while the sync cache still describes the last compiled bytes, so a reverted file would read as unchanged and the written record would stay.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 4acaff461e4756fe16f49e627909d612ffc3e7b0886258ca2f2155056ddfa152
+semantic_source_hash: e63f31e318869dc14b0bd166415062eb7cf6a7fab91e67b73d7279d2e80f68c7
 semantic_inventory:
-  - claim_key: CLAIM-F2120448A588C9AE
-    claim_text: Kibi sync MUST compile again an entity that a write changed in the compiled store without compiling it, even where its authored source reads as unchanged
+  - claim_key: CLAIM-4D38051A10BE0C68
+    claim_text: A plain `kibi sync` MUST leave every entity and relationship that `kb_upsert`, `kb_delete`, an applied plan or a proof ingest wrote to the compiled store as its authored files declare them at that sync, also when those files hold the bytes the previous sync compiled
     role: normative
     status: modeled
     span:
       start: 0
-      end: 153
+      end: 266
     subjects:
       - kibi.sync.direct_writes
 logic_claims:
-  - CLAIM-F2120448A588C9AE
+  - CLAIM-4D38051A10BE0C68
 id: REQ-kibi-sync-recompiles-direct-writes
 type: req
 required_evidence: tested
 ---
-Kibi sync MUST compile again an entity that a write changed in the compiled store without compiling it, even where its authored source reads as unchanged.
+A plain `kibi sync` MUST leave every entity and relationship that `kb_upsert`, `kb_delete`, an applied plan or a proof ingest wrote to the compiled store as its authored files declare them at that sync, also when those files hold the bytes the previous sync compiled.
 
 ## Context
 
-Recorded with the fix for a plain sync that kept a written approval after its file was reverted. Reason: the compiled store must follow the authored files. Source: packages/cli/tests/consumer/store-freshness.test.ts.
+Recorded with the fix for a plain sync that kept a written approval after its file was reverted. The compiled store must follow the authored files. Test: packages/cli/tests/consumer/store-freshness.test.ts.

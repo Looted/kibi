@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Unchanged body; the file only changed how read memos are keyed, so commits are attached, journaled and acknowledged as before.",
+  "note": "Body unchanged. kb.pl now wraps rdf_db:rdf_transaction/3 with wrap_predicate, so every commit transaction runs inside that wrapper; it calls the transaction as before and only marks the read memo in its cleanup, so commits are attached, journaled and acknowledged as before.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
   "codeHash": "sha256:92195ba0aa22184b4f2b5154e351cbfb457d1165383f17c79289e85fe34ffb39",
   "startLine": 1,
   "endLine": 4225,
   "stripFrom": 4225,
-  "recordedAt": "2026-12-26T01:19:57.879Z"
+  "recordedAt": "2026-12-26T10:10:40.058Z"
 }

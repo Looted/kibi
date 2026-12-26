@@ -1,17 +1,18 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
-  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { branchStorePath } from "../../src/utils/branch-store-locator.js";
 import {
-  STORE_WRITES_FILE,
+  STORE_WRITES_DIRECTORY,
   consumeStoreWrites,
   noteAttachedStoreWrites,
   noteStoreWrites,
@@ -32,56 +33,57 @@ function directory(): string {
   roots.push(root);
   return root;
 }
-const log = (store: string) => path.join(store, STORE_WRITES_FILE);
+const notes = (store: string) => path.join(store, STORE_WRITES_DIRECTORY);
+const ids = (store: string) =>
+  readStoreWrites(store)
+    .writes.map(({ id }) => id)
+    .sort();
 
-describe("the log of store writes", () => {
-  test("keeps each write on its own line until a sync consumes it", () => {
+describe("the notes of store writes", () => {
+  test("keep each batch in a whole file of its own", () => {
     const store = directory();
     noteStoreWrites(store, [{ id: "REQ-a", source: ".kb/requirements/a.md" }]);
-    noteStoreWrites(store, [{ id: "SYM-b" }, { id: "SYM-c" }]);
 
-    expect(readFileSync(log(store), "utf8")).toBe(
-      '{"id":"REQ-a","source":".kb/requirements/a.md"}\n{"id":"SYM-b"}\n{"id":"SYM-c"}\n',
+    const [name, ...rest] = readdirSync(notes(store));
+    expect(rest).toStrictEqual([]);
+    expect(name).toEndWith(".json");
+    expect(readFileSync(path.join(notes(store), String(name)), "utf8")).toBe(
+      '[{"id":"REQ-a","source":".kb/requirements/a.md"}]',
     );
-    const read = readStoreWrites(store);
-    expect(read.writes).toStrictEqual([
-      { id: "REQ-a", source: ".kb/requirements/a.md" },
-      { id: "SYM-b" },
-      { id: "SYM-c" },
-    ]);
-
-    noteStoreWrites(store, [{ id: "REQ-later" }]);
-    consumeStoreWrites(store, read);
-
-    expect(readFileSync(log(store), "utf8")).toBe('{"id":"REQ-later"}\n');
+    noteStoreWrites(store, [{ id: "SYM-b" }, { id: "SYM-c" }]);
+    expect(ids(store)).toStrictEqual(["REQ-a", "SYM-b", "SYM-c"]);
   });
 
-  test("writes nothing for no write or for a store not yet there", () => {
+  test("keep a write noted while a sync compiles the ones it read", () => {
+    const store = directory();
+    noteStoreWrites(store, [{ id: "REQ-read" }]);
+    const read = readStoreWrites(store);
+
+    noteStoreWrites(store, [{ id: "REQ-during" }]);
+    consumeStoreWrites(read);
+    consumeStoreWrites(read);
+
+    expect(ids(store)).toStrictEqual(["REQ-during"]);
+  });
+
+  test("are not written for no write or for a store not yet there", () => {
     const store = directory();
     noteStoreWrites(store, []);
-    expect(existsSync(log(store))).toBe(false);
+    expect(existsSync(notes(store))).toBe(false);
     const missing = path.join(store, "absent");
     noteStoreWrites(missing, [{ id: "REQ-a" }]);
     expect(existsSync(missing)).toBe(false);
   });
 
-  test("reads past a cut-off line and reads a missing log as empty", () => {
+  test("read as none where there are none, and skip a note not yet in place", () => {
     const store = directory();
-    expect(readStoreWrites(store)).toStrictEqual({ writes: [], consumed: "" });
-    consumeStoreWrites(store, { writes: [], consumed: "" });
-    expect(existsSync(log(store))).toBe(false);
-    appendFileSync(log(store), '{"id":"REQ-a"}\n{"id":');
-    expect(readStoreWrites(store).writes).toStrictEqual([{ id: "REQ-a" }]);
+    expect(readStoreWrites(store)).toStrictEqual({ writes: [], files: [] });
+    mkdirSync(notes(store));
+    writeFileSync(path.join(notes(store), "cut.tmp"), '[{"id":');
+    expect(readStoreWrites(store)).toStrictEqual({ writes: [], files: [] });
   });
 
-  test("leaves a log that no longer starts with what was read", () => {
-    const store = directory();
-    appendFileSync(log(store), '{"id":"REQ-other"}\n');
-    consumeStoreWrites(store, { writes: [], consumed: '{"id":"REQ-a"}\n' });
-    expect(readFileSync(log(store), "utf8")).toBe('{"id":"REQ-other"}\n');
-  });
-
-  test("notes a write in the store of the attached branch", () => {
+  test("go to the store of the attached branch", () => {
     const workspaceRoot = directory();
     const store = branchStorePath(workspaceRoot, "topic");
     mkdirSync(store, { recursive: true });
@@ -89,10 +91,10 @@ describe("the log of store writes", () => {
       { workspaceRoot, branchAttachment: { kbBranch: "topic" } },
       [{ id: "REQ-a" }],
     );
-    expect(readStoreWrites(store).writes).toStrictEqual([{ id: "REQ-a" }]);
+    expect(ids(store)).toStrictEqual(["REQ-a"]);
   });
 
-  test("notes nothing where no branch resolves", () => {
+  test("go nowhere where no branch resolves", () => {
     const workspaceRoot = directory();
     mkdirSync(path.join(workspaceRoot, ".git"));
     expect(() =>
