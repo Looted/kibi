@@ -172,6 +172,148 @@ describe("a knowledge write that holds a secret value", () => {
     }
   });
 
+  test("a public key line is written", () => {
+    const line = [
+      "ssh-ed25519 ",
+      "AAAAC3NzaC1lZDI1NTE5AAAAIGb4Kx9",
+      "Qm2Vt7Rc1Zp8Ls3Nd6Hw0Ye5Uj4Fa9Bo2",
+      " ci@build",
+    ].join("");
+    const result = ws.json(["upsert"], {
+      ...requirement("REQ-deploy-public", "The host must trust the job."),
+      document: { body: `The job signs in with this key:\n\n${line}\n` },
+    });
+
+    expect(result.status).toBe("success");
+    expect(written("REQ-deploy-public")).toBe(true);
+  });
+
+  test("a netrc line is refused", () => {
+    const error = refused(
+      ["upsert"],
+      {
+        ...requirement("REQ-deploy-netrc", "The job must read the registry."),
+        document: {
+          body: `machine registry.internal login ci password ${PASSWORD}\n`,
+        },
+      },
+      PASSWORD,
+    );
+
+    expect(error.message).toContain("REQ-deploy-netrc: document.body");
+    expect(written("REQ-deploy-netrc")).toBe(false);
+  });
+
+  test("the retry keeps the rest of the statement", () => {
+    const run = ws.kibi(["record"], {
+      input: {
+        statement: `The job must call db_password=${PASSWORD} once a day.`,
+        why: "Reason not stated",
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain(PASSWORD);
+    const output = JSON.parse(run.stdout) as Json;
+    expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    const [retry] = output.nextActions as Json[];
+    expect((retry?.input as Json).statement).toBe(
+      "The job must call db_password=<redacted> once a day.",
+    );
+  });
+
+  test("the retry replaces every copy of the value", () => {
+    const value = ["Xy7kQ2", "mWp9Lz"].join("");
+    const run = ws.kibi(["record"], {
+      input: {
+        statement: `The job must set PGPASSWORD=${value}; the staging password ${value} rotates monthly.`,
+        why: `The password ${value} is shared`,
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout).not.toContain(value);
+    expect(run.stderr).not.toContain(value);
+    const output = JSON.parse(run.stdout) as Json;
+    expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    const [retry] = output.nextActions as Json[];
+    expect((retry?.input as Json).statement).toBe(
+      "The job must set PGPASSWORD=<redacted> the staging password <redacted> rotates monthly.",
+    );
+
+    const again = ws.kibi(["record"], { input: retry?.input as Json });
+
+    expect(again.stdout + again.stderr).not.toContain(
+      "CREDENTIAL_VALUE_IN_KNOWLEDGE",
+    );
+  });
+
+  test("the retry leaves no part of a password with an @ in it", () => {
+    const value = ["P", "@ssw0rd", "Zq81"].join("");
+    const run = ws.kibi(["record"], {
+      input: {
+        statement: `The job must connect to postgres://app:${value}@db.internal/app.`,
+        why: "Reason not stated",
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain("ssw0rd");
+    const output = JSON.parse(run.stdout) as Json;
+    expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    const [retry] = output.nextActions as Json[];
+    expect((retry?.input as Json).statement).toBe(
+      "The job must connect to postgres://app:<redacted>@db.internal/app.",
+    );
+  });
+
+  test("a placeholder address and a named phrase are written", () => {
+    const result = ws.json(["upsert"], {
+      ...requirement("REQ-deploy-example", "The job must read its address."),
+      document: {
+        body: 'Set postgres://USER:PASSWORD@HOST:5432/DB and token = "Personal Access Token".\n',
+      },
+    });
+
+    expect(result.status).toBe("success");
+    expect(written("REQ-deploy-example")).toBe(true);
+  });
+
+  test("a table row is refused", () => {
+    const error = refused(
+      ["upsert"],
+      {
+        ...requirement("REQ-deploy-row", "The job must read the registry."),
+        document: { body: `| password | ${PASSWORD} |\n` },
+      },
+      PASSWORD,
+    );
+
+    expect(error.message).toContain("REQ-deploy-row: document.body");
+    expect(written("REQ-deploy-row")).toBe(false);
+  });
+
+  test("a field name that holds a value is not repeated", () => {
+    const run = ws.kibi(["upsert"], {
+      input: {
+        ...requirement("REQ-deploy-name", "The job must run."),
+        [`token=${PASSWORD}`]: true,
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain(PASSWORD);
+    expect((JSON.parse(run.stdout) as Json).error).toMatchObject({
+      message: expect.stringContaining("token=<redacted>"),
+    });
+  });
+
   test("approvals and firm-edit reviews refuse it", () => {
     ws.write(
       "approval.json",
@@ -449,6 +591,25 @@ describe("kibi check --staged and a knowledge file edited by hand", () => {
     expect(run.stdout + run.stderr).toContain("FACT-src: source");
     expect(run.stdout + run.stderr).not.toContain(token);
     ws.git("rm", "--cached", "-q", ".kb/facts/FACT-src.md");
+  }, 120_000);
+
+  test("a secret parameter in a source line blocks the commit", () => {
+    ws.write(
+      ".kb/facts/FACT-query.md",
+      doc(
+        `id: FACT-query\ntitle: Source\ntype: fact\nstatus: active\nfact_kind: observation\nsource: https://docs.internal/page?access_token=${PASSWORD}`,
+        "Read from the wiki.\n",
+      ),
+    );
+    ws.git("add", ".kb/facts/FACT-query.md");
+
+    const run = stagedCheck();
+
+    expect(run.status).toBe(1);
+    expect(run.stdout + run.stderr).toContain("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    expect(run.stdout + run.stderr).toContain("FACT-query: source");
+    expect(run.stdout + run.stderr).not.toContain(PASSWORD);
+    ws.git("rm", "--cached", "-q", ".kb/facts/FACT-query.md");
   }, 120_000);
 
   test("passes once the value is taken out", () => {

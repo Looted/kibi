@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-12a6ddb7b590
+  - type: implements
+    from: SYM-tool-input-fields-of
+    to: REQ-pi-requirement-context
+    created_at: 2026-12-25T02:34:51.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f1c789c203f
+  - type: covered_by
+    from: SYM-tool-input-fields-of
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:34:51.094Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33d2b6209b77

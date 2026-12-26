@@ -535,6 +535,38 @@ describe("antigravity MCP launcher (shared behavior) workspace gate", () => {
     expect(children[1]?.stdin.writable).toBe(true);
   });
 
+  test("leaves the plugin offer to the server for a host that may run no hooks", async () => {
+    const fixture = createFixtureWorkspace({
+      prefix: "kibi-antigravity-launcher-hookless-",
+      installPackage: true,
+    });
+    roots.push(fixture.base);
+    let serverEnv: NodeJS.ProcessEnv | undefined;
+    const child = makeFakeChild();
+    const stdin = new PassThrough();
+    const exit = launcher.proxyKibiMcp({
+      workspaceRoot: fixture.workspaceRoot,
+      env: hermeticEnv({}),
+      spawnImpl: (
+        _command: string,
+        _args: string[],
+        opts: { env: NodeJS.ProcessEnv },
+      ) => {
+        serverEnv = opts.env;
+        return child;
+      },
+      stdin,
+      stdout: new PassThrough(),
+      stderr: new PassThrough(),
+      identity: { label: "kibi-agent-plugin", mcpHost: null },
+    });
+    stdin.end();
+    child.emit("close", 0);
+    await exit;
+    expect(serverEnv?.KIBI_MCP_ATTACH_ROOT).toBe(fixture.workspaceRoot);
+    expect(serverEnv?.KIBI_OFFER_IN_SESSION_START).toBeUndefined();
+  });
+
   test("starts cleanly with missing-server instructions when nothing resolves", async () => {
     const fixture = createFixtureWorkspace({
       prefix: "kibi-antigravity-launcher-missing-",

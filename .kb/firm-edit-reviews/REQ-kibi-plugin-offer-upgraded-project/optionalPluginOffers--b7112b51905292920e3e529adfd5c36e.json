@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/plugin-offers.ts",
   "symbol": "optionalPluginOffers",
   "verdict": "keeps",
-  "note": "Only its parameter type narrowed; the fit rules and texts are unchanged.",
+  "note": "The local semantics offer is now built from the shared shadow-mode constant, so bootstrap and every offer surface use the same fit rules and texts.",
   "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
-  "codeHash": "sha256:4ee93955aa3003282470a5e4050148ee36cfcb9053d9233d45d67f7e11a6fa29",
-  "startLine": 191,
-  "endLine": 274,
-  "codeLines": 81,
-  "recordedAt": "2026-12-25T20:29:43.396Z"
+  "codeHash": "sha256:a44d76f36389c2f0e6558e0901aa97f48d1125964c0142e940ef5f38db137af0",
+  "startLine": 201,
+  "endLine": 282,
+  "codeLines": 79,
+  "recordedAt": "2026-12-26T00:45:04.990Z"
 }

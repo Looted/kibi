@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1801d3506d00
+  - type: implements
+    from: SYM-bootstrap-plugin-offers-local-semantic-offer-modes
+    to: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+    created_at: 2026-12-25T17:39:32.210Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7571664e7d29
+  - type: covered_by
+    from: SYM-bootstrap-plugin-offers-local-semantic-offer-modes
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-25T17:39:32.250Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1963c132582c

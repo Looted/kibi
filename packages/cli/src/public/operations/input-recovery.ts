@@ -58,10 +58,11 @@ export function retryAction(
   reason: string,
 ): RetryAction | undefined {
   // A retry repeats its input, so a secret value in it becomes a placeholder.
-  const sent = redactCredentialValues(input, placeholder("redacted")) as Record<
-    string,
-    unknown
-  >;
+  const sent = redactCredentialValues(
+    input,
+    placeholder("redacted"),
+    "values",
+  ) as Record<string, unknown>;
   return JSON.stringify(sent).length > RETRY_MAX_CHARS
     ? undefined
     : { operation, input: sent, reason };
@@ -166,4 +167,4 @@ export function retryFromSchemaErrors(
 
 /** What the reason of a retry says about its placeholders. */
 export const RETRY_REASON =
-  "The same input with Kibi's fixes applied; replace each <placeholder> with the real value (never invent one only the person can give) and send it again.";
+  "The same input with Kibi's fixes applied; replace each <placeholder> with the real value (never invent one only the person can give) and send it again. <redacted> is not one: it stands where a secret value was, so leave it there.";

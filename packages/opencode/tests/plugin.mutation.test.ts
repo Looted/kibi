@@ -1772,6 +1772,27 @@ describe("plugin offer in the system prompt", () => {
     expect(offered(await run.transform(null, ["host"]))).toBe(false);
   });
 
+  test("reaches Kilo Code, whose kilo.json server leaves it to the plugin", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    const run = await start(dir);
+    const config = {
+      mcp: {
+        kibi: {
+          type: "local",
+          enabled: true,
+          command: ["npx", "--no-install", "kibi-mcp"],
+        } as { environment?: Record<string, string> },
+      },
+    };
+    await run.hooks.config?.(config);
+    expect(config.mcp.kibi.environment).toEqual({
+      KIBI_OFFER_IN_SESSION_START: "1",
+    });
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+  });
+
   test("stays through unrelated changes until the answer is recorded", async () => {
     const dir = workspace();
     write(dir, "src/Button.tsx", "");

@@ -24,6 +24,10 @@
  *   an instructions hint instead of failing the MCP handshake.
  *
  * The launcher never initializes or writes to the workspace.
+ *
+ * The portable Agent Plugin ships a byte-identical copy of this file (see
+ * packages/cursor/scripts/build-agent-plugin.ts) and names its own host through
+ * runLauncher's `identity` option.
  */
 
 "use strict";
@@ -39,7 +43,15 @@ const KIBI_WORKSPACE_ENV_KEYS = [
   "KIBI_PROJECT_ROOT",
   "KIBI_ROOT",
 ];
-const SERVER_NAME = "kibi-antigravity-launcher";
+// How the launcher names itself; a host that reuses it passes its own.
+// `mcpHost` null leaves KIBI_MCP_HOST as the environment has it.
+// `offerAtSessionStart` keeps the plugin offer out of the server's
+// instructions; a host that may run no session-start hook leaves it unset.
+const ANTIGRAVITY_IDENTITY = {
+  label: "kibi-antigravity",
+  mcpHost: "antigravity",
+  offerAtSessionStart: true,
+};
 const SERVER_VERSION = "0.1.0";
 const PROBE_TIMEOUT_MS = 8000;
 const ROOTS_TIMEOUT_MS = 2500;
@@ -57,7 +69,7 @@ const MISSING_KIBI_MCP_INSTRUCTIONS =
   "This workspace is configured for Kibi (.kb/manifest.json found), but no " +
   "kibi-mcp executable is resolvable from the workspace. Install @getkibi/mcp " +
   "in the project (for example: npm install --save-dev @getkibi/mcp) or globally, " +
-  "then reload the Antigravity MCP server. No KB tools are exposed in this session.";
+  "then reload the Kibi MCP server. No KB tools are exposed in this session.";
 
 const LAUNCH_FAILED_INSTRUCTIONS_PREFIX =
   "This workspace is configured for Kibi and a kibi-mcp installation was " +
@@ -68,7 +80,7 @@ const NO_KIBI_MCP_INSTRUCTIONS =
   "No kibi-mcp executable is resolvable, so no KB tools are exposed in this " +
   "session. Install @getkibi/mcp globally (npm install --global @getkibi/mcp) " +
   "or in the project (npm install --save-dev @getkibi/mcp), then reload the " +
-  "Antigravity MCP server.";
+  "Kibi MCP server.";
 
 const UNCONFIGURED_WORKSPACE_TOOL_MESSAGE =
   "Kibi is not configured for this workspace, so no KB tools are available. " +
@@ -163,7 +175,10 @@ function silentServerResponse(message, options = {}) {
           ? params.protocolVersion
           : "2025-06-18",
       capabilities,
-      serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
+      serverInfo: {
+        name: `${options.identity?.label ?? ANTIGRAVITY_IDENTITY.label}-launcher`,
+        version: SERVER_VERSION,
+      },
     };
     if (instructions) result.instructions = instructions;
     return { jsonrpc: "2.0", id: message.id, result };
@@ -508,25 +523,26 @@ function proxyKibiMcp(options = {}) {
     stdin = process.stdin,
     stdout = process.stdout,
     stderr = process.stderr,
+    identity = ANTIGRAVITY_IDENTITY,
   } = options;
   const target = resolveLaunchTarget(workspaceRoot, env);
   if (!target) {
     stderr.write(
-      "[kibi-antigravity] kibi-mcp is no longer resolvable from the workspace\n",
+      `[${identity.label}] kibi-mcp is no longer resolvable from the workspace\n`,
     );
     return Promise.resolve(1);
   }
   if (target.via !== "project-local") {
-    stderr.write(
-      globalFallbackNotice("kibi-antigravity", workspaceRoot, target),
-    );
+    stderr.write(globalFallbackNotice(identity.label, workspaceRoot, target));
   }
   const childEnv = {
     ...env,
     KIBI_MCP_ATTACH_ROOT: workspaceRoot,
-    KIBI_MCP_HOST: "antigravity",
-    // This plugin's session-start hook shows the plugin offer.
-    KIBI_OFFER_IN_SESSION_START: "1",
+    ...(identity.mcpHost ? { KIBI_MCP_HOST: identity.mcpHost } : {}),
+    // A host whose plugin shows the offer at session start says so here.
+    ...(identity.offerAtSessionStart
+      ? { KIBI_OFFER_IN_SESSION_START: "1" }
+      : {}),
   };
   return new Promise((resolveExit) => {
     let child;
@@ -538,7 +554,7 @@ function proxyKibiMcp(options = {}) {
       });
     } catch (error) {
       stderr.write(
-        `[kibi-antigravity] Failed to start kibi-mcp: ${error?.message ?? String(error)}\n`,
+        `[${identity.label}] Failed to start kibi-mcp: ${error?.message ?? String(error)}\n`,
       );
       resolveExit(1);
       return;
@@ -604,7 +620,7 @@ function proxyKibiMcp(options = {}) {
 
     child.once("error", (error) => {
       stderr.write(
-        `[kibi-antigravity] Failed to start kibi-mcp: ${error?.message ?? String(error)}\n`,
+        `[${identity.label}] Failed to start kibi-mcp: ${error?.message ?? String(error)}\n`,
       );
       finish(1);
     });
@@ -642,6 +658,7 @@ function serveDeferred(options = {}) {
     rootsTimeoutMs = ROOTS_TIMEOUT_MS,
     childInitTimeoutMs = CHILD_INIT_TIMEOUT_MS,
     pluginRoot = DEFAULT_PLUGIN_ROOT,
+    identity = ANTIGRAVITY_IDENTITY,
   } = options;
 
   const write = (payload) => {
@@ -695,6 +712,7 @@ function serveDeferred(options = {}) {
       const answer = silentServerResponse(message, {
         toolMessage: silentReason,
         advertiseToolsListChanged: true,
+        identity,
       });
       if (answer) write(answer);
     };
@@ -734,7 +752,7 @@ function serveDeferred(options = {}) {
       }
       if (!routing && target.via !== "project-local") {
         stderr.write(
-          globalFallbackNotice("kibi-antigravity", workspaceRoot, target),
+          globalFallbackNotice(identity.label, workspaceRoot, target),
         );
       }
 
@@ -747,9 +765,11 @@ function serveDeferred(options = {}) {
             ...(routing
               ? { [NO_WORKSPACE_ENV]: "1" }
               : { KIBI_MCP_ATTACH_ROOT: workspaceRoot }),
-            KIBI_MCP_HOST: "antigravity",
-            // This plugin's session-start hook shows the plugin offer.
-            KIBI_OFFER_IN_SESSION_START: "1",
+            ...(identity.mcpHost ? { KIBI_MCP_HOST: identity.mcpHost } : {}),
+            // A host whose plugin shows the offer at session start says so here.
+            ...(identity.offerAtSessionStart
+              ? { KIBI_OFFER_IN_SESSION_START: "1" }
+              : {}),
           },
           stdio: ["pipe", "pipe", "pipe"],
         });
@@ -939,6 +959,7 @@ function serveDeferred(options = {}) {
         );
         const answer = silentServerResponse(message, {
           advertiseToolsListChanged: true,
+          identity,
         });
         if (answer) write(answer);
         return;
@@ -1058,6 +1079,7 @@ async function runLauncher(options = {}) {
     rootsTimeoutMs = ROOTS_TIMEOUT_MS,
     childInitTimeoutMs = CHILD_INIT_TIMEOUT_MS,
     pluginRoot = DEFAULT_PLUGIN_ROOT,
+    identity = ANTIGRAVITY_IDENTITY,
   } = options;
 
   let workspace = resolveKibiWorkspace(cwd, env);
@@ -1076,6 +1098,7 @@ async function runLauncher(options = {}) {
       rootsTimeoutMs,
       childInitTimeoutMs,
       pluginRoot,
+      identity,
     });
   }
 
@@ -1088,16 +1111,19 @@ async function runLauncher(options = {}) {
       stdin,
       stdout,
       stderr,
+      identity,
     });
   }
   if (probe.status === "launch_failed") {
     return serveSilent({
+      identity,
       stdin,
       stdout,
       instructions: `${LAUNCH_FAILED_INSTRUCTIONS_PREFIX}${probe.detail ?? "unknown error"}`,
     });
   }
   return serveSilent({
+    identity,
     stdin,
     stdout,
     instructions: MISSING_KIBI_MCP_INSTRUCTIONS,

@@ -28,7 +28,7 @@ import * as path from "node:path";
 import { sourceFit, workspacePackRelevance } from "./source-languages.js";
 import { findRepositoryMarker } from "./version-control.js";
 
-export type PluginMode = "augment" | "replace";
+export type PluginMode = "augment" | "replace" | "shadow";
 
 /** An optional plugin that looks like it fits the workspace. */
 export type OptionalPluginOffer = {
@@ -50,6 +50,16 @@ const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 const LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
 const JEV_PLUGIN = "@getkibi/plugin-jev";
 const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
+/**
+ * The mode the local semantics offer activates each capability in: shadow
+ * until retrained weights pass docs/ml-model-iteration.md.
+ */
+export const LOCAL_SEMANTIC_OFFER_MODES = {
+  "kibi.semantic-classifier.v1": "shadow",
+  "kibi.vocabulary-alignment.v1": "shadow",
+  "kibi.property-alignment.v1": "shadow",
+  "kibi.ontology-pack.v1": "shadow",
+} as const satisfies Readonly<Record<string, PluginMode>>;
 const REPO_MARKDOWN_SOURCE = /\.md$/i;
 const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 // Markdown nearly every repository carries, agent instruction files (kibi init
@@ -213,6 +223,8 @@ export function optionalPluginOffers(
       CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file),
   );
   const offers: OptionalPluginOffer[] = [];
+  const { "kibi.semantic-classifier.v1": localMode, ...localAlsoActivate } =
+    LOCAL_SEMANTIC_OFFER_MODES;
   if (uiFiles.length > 0 && !configured.has(UI_PLUGIN))
     offers.push({
       package: UI_PLUGIN,
@@ -233,13 +245,9 @@ export function optionalPluginOffers(
     offers.push({
       package: LOCAL_SEMANTIC_PLUGIN,
       capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
-      alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment",
-      },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      mode: localMode,
+      alsoActivate: localAlsoActivate,
+      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied`,
       fileCount: proseDocFiles.length,
       evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
     });

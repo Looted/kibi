@@ -748,3 +748,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b9006abdacf0
+  - type: implements
+    from: SYM-dsh-session-stop-reminder
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:40:01.896Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6de33df31b76
+  - type: covered_by
+    from: SYM-dsh-session-stop-reminder
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:40:01.937Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14ab2a143386

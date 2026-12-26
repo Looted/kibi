@@ -28,17 +28,17 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-802a541c9aa84fe9d5e1e53e
+    receipt_id: PR-da22ba07275d73569dead099
     test_id: TEST-cursor-agent-plugin-v1
     scope: end_to_end
     outcome: passed
-    code_snapshot: 0f118eb22ae607d264534c30fa29c7c1ee01c0cb95dd6f16c01f9dfd67f81f21
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-22T04:46:10.664Z'
-    finished_at: '2026-12-22T05:01:19.636Z'
-    artifact_digest: bac2d98bdfad91cc8297780e809697d4812632ec1ab4d987d5cd7062e5139058
+    code_snapshot: 06cf6dabfb6a1f6ef063eb675c276b34b3c221cc99b297565698032c098b1d14
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-25T13:29:49.574Z'
+    finished_at: '2026-12-25T13:30:56.486Z'
+    artifact_digest: 2110cde07e42a9ad88d3c8e5c42d9a789cef25b21afa60d323b18a00b83621bb
     contract_hash: 0aac345636937bdd9ce5c4e2aa8db27285162f421f307d69df3fbd66ad5fbe68
-    binding_hash: fdfb640951c29ad1dd73918c81dddd7d1e5d5c1f624358fa0c1294d86481b9c3
+    binding_hash: 51fba747c5752bc1a15b65fe75e005f2e6d2460599ceb7a3f80c98b27bee62fd
     fingerprint: 6c65d7222ec22bd95e3fe85dced1940edecb8f0713acff4ec85e019186ac8b29
     fingerprint_components:
       contract: 0aac345636937bdd9ce5c4e2aa8db27285162f421f307d69df3fbd66ad5fbe68
@@ -69,8 +69,9 @@ origin:
 ---
 Verification for the portable Agent Plugin artifact (`packages/cursor/tests/agent-plugin.test.ts`) includes:
 
-- Ensure `agent-plugin/plugin.json` declares the Agent Plugins 1.0.0 `$schema`, a schema-valid `name`, and only manifest-allowed top-level keys.
+- Ensure `agent-plugin/plugin.json` declares the Agent Plugins 1.1.0 `$schema`, a schema-valid `name`, and only manifest-allowed top-level keys.
 - Ensure `agent-plugin/mcp.json` declares the Agent Plugins MCP `$schema`, a `kibi` server with `type: "stdio"`, and a string `command`.
+- Ensure `agent-plugin/hooks.json` declares the 1.1.0 hooks schema and its handler is a bundle that imports only Node built-ins.
 - Ensure `agent-plugin/skills/` contains every canonical skill ID with its `SKILL.md`.
 - Ensure regenerating the artifact via `buildAgentPluginUnlocked` produces a tree identical to the committed artifact (no drift).
 - Ensure the artifact `version` tracks the `kibi-cursor` package.json version.

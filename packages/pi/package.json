@@ -1,0 +1,77 @@
+{
+  "name": "@getkibi/pi",
+  "version": "0.0.0",
+  "description": "Kibi package for the Pi coding agent: shows the requirements behind the code in Pi sessions, registers the Kibi MCP server and ships the Kibi skills. Part of Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "pi-package",
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "pi",
+    "mcp",
+    "hooks"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "pi": {
+    "extensions": ["./dist/index.js"],
+    "skills": ["./skills"]
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/pi"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && bun run ../../scripts/sync-agent-skills.ts --write --target pi",
+    "check:skills": "bun run ../../scripts/sync-agent-skills.ts --check --target pi",
+    "dev": "tsc -p tsconfig.json --watch",
+    "clean": "rm -rf dist",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@getkibi/agent-core": "^0.18.1"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.11.0",
+    "@types/node": "latest",
+    "typescript": "^5.7.0"
+  }
+}

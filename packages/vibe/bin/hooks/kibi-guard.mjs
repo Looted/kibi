@@ -9842,7 +9842,7 @@ function kbCallEffect(operation, payload) {
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
-  const lastSegment = trimmed.includes("__") ? trimmed.split("__").at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
+  const lastSegment = trimmed.includes("__") ? trimmed.split(/_{2,}/).at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
@@ -12238,6 +12238,17 @@ function ruleCaptureTemplate(rulePhrase, reason) {
   ].join(`
 `);
 }
+function firmEditAfterNotice(where, requirements, reviewInput) {
+  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
+  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
+  const one = requirements.length === 1;
+  return [
+    `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...reviewInput === undefined ? [] : [reviewInput]
+  ].join(`
+`);
+}
 var UNATTRIBUTED = "unattributed";
 var UNATTRIBUTED_IDLE_MS = 2 * 60 * 60 * 1000;
 var STALE_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -13879,6 +13890,12 @@ var UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 var LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
 var JEV_PLUGIN = "@getkibi/plugin-jev";
 var ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
+var LOCAL_SEMANTIC_OFFER_MODES = {
+  "kibi.semantic-classifier.v1": "shadow",
+  "kibi.vocabulary-alignment.v1": "shadow",
+  "kibi.property-alignment.v1": "shadow",
+  "kibi.ontology-pack.v1": "shadow"
+};
 var REPO_MARKDOWN_SOURCE = /\.md$/i;
 var TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 var BOILERPLATE_MARKDOWN = /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
@@ -13934,6 +13951,7 @@ function optionalPluginOffers(files, { names: configured, activated }) {
   const proseDocFiles = documentsToEnrich(files);
   const codeOrTestFiles = files.filter((file) => CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file));
   const offers = [];
+  const { "kibi.semantic-classifier.v1": localMode, ...localAlsoActivate } = LOCAL_SEMANTIC_OFFER_MODES;
   if (uiFiles.length > 0 && !configured.has(UI_PLUGIN))
     offers.push({
       package: UI_PLUGIN,
@@ -13947,13 +13965,9 @@ function optionalPluginOffers(files, { names: configured, activated }) {
     offers.push({
       package: LOCAL_SEMANTIC_PLUGIN,
       capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
-      alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment"
-      },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      mode: localMode,
+      alsoActivate: localAlsoActivate,
+      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied`,
       fileCount: proseDocFiles.length,
       evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT)
     });
@@ -14139,7 +14153,6 @@ function pluginOfferSessionNote(workspaceRoot, own) {
     return null;
   }
 }
-
 // src/guard.ts
 var EDIT_TOOLS = new Set(["edit", "write_file", "search_replace"]);
 function isEditTool(toolName) {
@@ -14162,17 +14175,6 @@ function sessionStateDir(workspaceRoot, sessionId, env = process.env) {
   const trimmed = sessionId?.trim();
   const sessionKey = trimmed ? createHash6("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
   return path20.join(base, workspaceKey, "sessions", sessionKey);
-}
-function firmEditAfterNotice(where, requirements, reviewInput) {
-  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
-  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
-  const one = requirements.length === 1;
-  return [
-    `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
-    ...reviewInput === undefined ? [] : [reviewInput]
-  ].join(`
-`);
 }
 function session(workspaceRoot, input, env) {
   return {

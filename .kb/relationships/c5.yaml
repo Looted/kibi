@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d0c679d5543e
+  - type: verified_by
+    from: SCEN-NEG-pi-mcp-server
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:37:49.622Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f755152b3b7
+  - type: assumes
+    from: SCEN-NEG-pi-mcp-server
+    to: FACT-NEG-PI-MCP-SERVER
+    created_at: 2026-12-25T02:47:44.850Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5524266cc9a7

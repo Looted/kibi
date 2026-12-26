@@ -1,13 +1,9 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import {
-  CHECKOUT_SOURCE,
-  COORDINATES_YAML,
-  SYMBOLS_YAML,
-} from "../../packages/claude/tests/fixture";
+import { tempDir, write } from "../../packages/claude/tests/fixture";
 import type { HostName } from "./capabilities";
+import { FIRM_FILE, SOURCE_FILE, createWorkspace } from "./workspace";
 
 const repoRoot = path.resolve(import.meta.dir, "../..");
 
@@ -38,60 +34,14 @@ export interface HostSession {
   close(): void;
 }
 
-export const FIRM_FILE = "src/checkout.ts";
-export const SOURCE_FILE = "src/helper.ts";
-
-const temporary: string[] = [];
-
-export function cleanupAll(): void {
-  for (const directory of temporary.splice(0)) {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-}
-
-function temp(prefix: string): string {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  temporary.push(directory);
-  return directory;
-}
-
-function write(root: string, relative: string, content: string): void {
-  const target = path.join(root, relative);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, content);
-}
-
-/**
- * A workspace that adopted Kibi, whose `computeTotal` implements a firm
- * requirement and whose `src/helper.ts` no requirement owns.
- */
-export function createWorkspace(): string {
-  const root = temp("kibi-matrix-ws-");
-  fs.mkdirSync(path.join(root, ".git"));
-  write(root, ".kb/manifest.json", '{"manifestVersion":1}\n');
-  write(root, ".kb/symbols.yaml", SYMBOLS_YAML);
-  write(root, ".kb/symbol-coordinates.yaml", COORDINATES_YAML);
-  write(
-    root,
-    ".kb/requirements/REQ-checkout-rounding.md",
-    "---\nid: REQ-checkout-rounding\ntitle: Checkout totals round to cents\nstatus: open\nlinks:\n  - type: constrains\n    target: FACT-checkout-total\n  - type: requires_property\n    target: FACT-total-rounding-cents\n  - ADR-money-as-decimal\n---\n\nTotals round half up to two decimals.\n\n## Why\n\nFinance reconciles every order to the cent.\n",
-  );
-  write(
-    root,
-    ".kb/facts/FACT-total-rounding-cents.md",
-    "---\nid: FACT-total-rounding-cents\ntitle: Totals round half up to two decimals\nstatus: active\n---\n",
-  );
-  write(
-    root,
-    ".kb/adr/ADR-money-as-decimal.md",
-    "---\nid: ADR-money-as-decimal\ntitle: Money is computed as decimal cents\nstatus: accepted\n---\n",
-  );
-  write(root, FIRM_FILE, CHECKOUT_SOURCE);
-  write(root, SOURCE_FILE, "export const helper = 1;\n");
-  return root;
-}
-
-type ToolCall = { name: string; input: Record<string, unknown> };
+type ToolCall = {
+  name: string;
+  input: Record<string, unknown>;
+  /** The portable view a host adds to the call (Agent Plugins). */
+  profile?: { name: string; input: Record<string, unknown> };
+  /** The portable result a completed call of that profile carries. */
+  result?: Record<string, unknown>;
+};
 
 /** How one bundled hook runner is spoken to. */
 type BundleSpec = {
@@ -115,6 +65,11 @@ type BundleSpec = {
    */
   readonly readEvent?: string;
   readonly queuesContext?: boolean;
+  /**
+   * The host's hooks say nothing before a tool call: reads and edits are sent
+   * as completed calls, and a level change is made before the hook sees it.
+   */
+  readonly speaksAfter?: boolean;
   readonly read: (absolute: string, relative: string) => ToolCall;
   readonly edit: (absolute: string, relative: string) => ToolCall;
   readonly shell: (command: string) => ToolCall;
@@ -161,7 +116,46 @@ const claudeLike = {
   }),
 };
 
+/** A call with the portable profile an Agent Plugins client adds. */
+const portable = (
+  name: string,
+  input: Record<string, unknown>,
+  result: Record<string, unknown>,
+): ToolCall => ({
+  name: "client-native",
+  input: {},
+  profile: { name, input },
+  result,
+});
+
 const BUNDLES: Readonly<Record<string, BundleSpec>> = {
+  "agent-plugin": {
+    directory: "cursor",
+    bundle: "agent-plugin/bin/hook-runner.mjs",
+    events: claudeEvents,
+    dataEnv: "PLUGIN_DATA",
+    stopPayload: { continuation_active: false },
+    speaksAfter: true,
+    read: (absolute) =>
+      portable("file.read", { path: absolute }, { content: [] }),
+    edit: (absolute) =>
+      portable(
+        "file.modify",
+        { operations: [{ kind: "edit", path: absolute }] },
+        {},
+      ),
+    shell: (command) =>
+      portable("shell", { command }, { output: "", exit_code: 0 }),
+    // The profile names no server: the client-native tool name does.
+    mcp: (operation, payload) => ({
+      ...portable(
+        "mcp",
+        { name: operation, arguments: payload },
+        { content: [] },
+      ),
+      name: `kibi-${operation}`,
+    }),
+  },
   claude: {
     directory: "claude",
     bundle: "lib/hook-runner.mjs",
@@ -237,8 +231,28 @@ const BUNDLES: Readonly<Record<string, BundleSpec>> = {
 
 /** The hosts whose hook runner is a built bundle run as a process. */
 export const BUNDLE_HOSTS = Object.keys(BUNDLES) as Array<
-  "claude" | "zcode" | "codex" | "cursor" | "antigravity"
+  "agent-plugin" | "claude" | "zcode" | "codex" | "cursor" | "antigravity"
 >;
+
+/** What `kibi init --level remember` leaves behind, after a commit. */
+function changeKibiLevel(root: string): void {
+  const git = (...args: string[]): void => {
+    const run = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    if (run.status !== 0) throw new Error(run.stderr);
+  };
+  git("init", "-q");
+  git("add", "-A");
+  git(
+    "-c",
+    "user.name=matrix",
+    "-c",
+    "user.email=matrix@example.com",
+    "commit",
+    "-qm",
+    "base",
+  );
+  write(root, ".kb/setup.json", '{"level":"remember"}\n');
+}
 
 function runBundle(
   bundle: string,
@@ -292,7 +306,7 @@ export function openBundleSession(
 ): HostSession {
   const spec = BUNDLES[host] as BundleSpec;
   const root = options?.root ?? createWorkspace();
-  const data = temp("kibi-matrix-data-");
+  const data = tempDir("kibi-matrix-data-");
   const bundle = path.join(
     repoRoot,
     "packages",
@@ -324,7 +338,20 @@ export function openBundleSession(
       }),
     );
   const tool = (event: string, call: ToolCall): Promise<string> =>
-    send(event, { tool_name: call.name, tool_input: call.input });
+    send(event, {
+      tool_name: call.name,
+      tool_input: call.input,
+      ...(call.profile === undefined
+        ? {}
+        : {
+            tool_use_id: "matrix-call",
+            tool_profile:
+              event === spec.events.postTool
+                ? { ...call.profile, result: call.result }
+                : call.profile,
+          }),
+    });
+  const before = spec.speaksAfter ? spec.events.postTool : spec.events.preTool;
   const abs = (relative: string): string => path.join(root, relative);
   return {
     root,
@@ -334,7 +361,7 @@ export function openBundleSession(
       const call = spec.read(abs(FIRM_FILE), FIRM_FILE);
       if (spec.readEvent !== undefined)
         return send(spec.readEvent, { file_path: abs(FIRM_FILE) });
-      const text = await tool(spec.events.preTool, call);
+      const text = await tool(before, call);
       // The rows wait for the agent's next turn.
       if (!spec.queuesContext) return text;
       return [
@@ -343,10 +370,7 @@ export function openBundleSession(
       ].join("\n");
     },
     editFirm: async () => {
-      const text = await tool(
-        spec.events.preTool,
-        spec.edit(abs(FIRM_FILE), FIRM_FILE),
-      );
+      const text = await tool(before, spec.edit(abs(FIRM_FILE), FIRM_FILE));
       // The notice waits for the agent's next turn.
       if (!spec.queuesContext) return text;
       return [
@@ -355,10 +379,9 @@ export function openBundleSession(
       ].join("\n");
     },
     changeLevel: async () => {
-      const text = await tool(
-        spec.events.preTool,
-        spec.shell("npx kibi init --level remember"),
-      );
+      const call = spec.shell("npx kibi init --level remember");
+      if (spec.speaksAfter) changeKibiLevel(root);
+      const text = await tool(before, call);
       // The notice waits for the agent's next turn.
       if (!spec.queuesContext) return text;
       return [

@@ -825,3 +825,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-715ef41c2992
+  - type: assumes
+    from: SCEN-NEG-dsh-bare-agent
+    to: FACT-NEG-dsh-bare-agent
+    created_at: 2026-12-25T02:44:39.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d19a3dbb65e
+  - type: verified_by
+    from: SCEN-NEG-dsh-bare-agent
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:44:39.729Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc3b7daa77b2

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "LOCAL_SEMANTIC_OFFER_MODES",
+  "verdict": "not_applicable",
+  "note": "The constant only names activation modes; the five document minimum is decided where the offers are built.",
+  "statementHash": "sha256:a40ddfa71b9921586dffdedf86849e5f927a49f91fc4bb2c5ab0095df0353dd8",
+  "codeHash": "sha256:86a43110151c28397dec492d0922ea92cfc4f4f234d470d1b941ad5d9c43ddb6",
+  "recordedAt": "2026-12-26T00:25:05.986Z"
+}

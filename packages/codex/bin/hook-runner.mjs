@@ -9602,7 +9602,7 @@ function kbCallEffect(operation, payload) {
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
-  const lastSegment = trimmed.includes("__") ? trimmed.split("__").at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
+  const lastSegment = trimmed.includes("__") ? trimmed.split(/_{2,}/).at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
@@ -9612,6 +9612,8 @@ function isKibiMcpToolName(toolName) {
   if (/^MCP:kb_[a-z_]+$/i.test(name))
     return true;
   if (/^mcp_[^.]*kibi[^.]*\.(?:kibi_)?kb_[a-z_]+$/i.test(name))
+    return true;
+  if (/^(?!mcp_)(?:[a-z0-9-]|_(?!_))*kibi(?:[a-z0-9-]|_(?!_))*_{2,3}kb_[a-z_]+$/i.test(name))
     return true;
   const segments = name.split("__");
   if (segments[0] !== "mcp")
@@ -13993,7 +13995,7 @@ function proposedContent(absolutePath, toolInput) {
   return text;
 }
 var PATCH_SECTION_HEADER2 = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-function patchLinesFor(toolInput, relativePath) {
+function patchLinesFor(workspaceRoot, toolInput, relativePath) {
   const target = normalizeWorkspacePath(relativePath);
   const found = { added: [], removed: [], sections: [] };
   let matched = false;
@@ -14003,7 +14005,7 @@ function patchLinesFor(toolInput, relativePath) {
     for (const line of patch.split(/\r?\n/)) {
       const header = PATCH_SECTION_HEADER2.exec(line.trim());
       if (header?.[1] && header[2]) {
-        current = normalizeWorkspacePath(header[2]);
+        current = toWorkspacePath(workspaceRoot, header[2])?.relative;
         if (current === target) {
           matched = true;
           currentSection = {
@@ -14106,7 +14108,7 @@ function levelChangeOfEdit(workspaceRoot, relativePath, toolInput) {
   if (after !== undefined) {
     to = levelInJson(after, settings);
   } else {
-    const lines = patchLinesFor(toolInput, normalized);
+    const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
     if (lines === undefined)
       return;
     const patched = applyPatchToText(readText6(absolutePath), lines);
@@ -14250,7 +14252,7 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
     const to = proposed === undefined ? "unverified" : floorOfDocument(proposed);
     return lowering(requirementId, from, to);
   }
-  const lines = patchLinesFor(toolInput, normalized);
+  const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
   if (lines === undefined)
     return;
   const patched = applyPatchToText(currentText, lines);
@@ -14702,6 +14704,12 @@ var UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 var LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
 var JEV_PLUGIN = "@getkibi/plugin-jev";
 var ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
+var LOCAL_SEMANTIC_OFFER_MODES = {
+  "kibi.semantic-classifier.v1": "shadow",
+  "kibi.vocabulary-alignment.v1": "shadow",
+  "kibi.property-alignment.v1": "shadow",
+  "kibi.ontology-pack.v1": "shadow"
+};
 var REPO_MARKDOWN_SOURCE = /\.md$/i;
 var TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 var BOILERPLATE_MARKDOWN = /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
@@ -14757,6 +14765,7 @@ function optionalPluginOffers(files, { names: configured, activated }) {
   const proseDocFiles = documentsToEnrich(files);
   const codeOrTestFiles = files.filter((file) => CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file));
   const offers = [];
+  const { "kibi.semantic-classifier.v1": localMode, ...localAlsoActivate } = LOCAL_SEMANTIC_OFFER_MODES;
   if (uiFiles.length > 0 && !configured.has(UI_PLUGIN))
     offers.push({
       package: UI_PLUGIN,
@@ -14770,13 +14779,9 @@ function optionalPluginOffers(files, { names: configured, activated }) {
     offers.push({
       package: LOCAL_SEMANTIC_PLUGIN,
       capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
-      alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment"
-      },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      mode: localMode,
+      alsoActivate: localAlsoActivate,
+      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied`,
       fileCount: proseDocFiles.length,
       evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT)
     });

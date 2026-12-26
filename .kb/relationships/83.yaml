@@ -545,3 +545,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aebec3bea69b
+  - type: verified_by
+    from: SCEN-bootstrap-local-semantic-offer-shadow-mode
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-25T17:39:34.995Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84a984c04c55
+  - type: assumes
+    from: SCEN-bootstrap-local-semantic-offer-shadow-mode
+    to: FACT-bootstrap-plugin-offer-local-semantic-mode
+    created_at: 2026-12-25T17:41:31.095Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2804770a3574

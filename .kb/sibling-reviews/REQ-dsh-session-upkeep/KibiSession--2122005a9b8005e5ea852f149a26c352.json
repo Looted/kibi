@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-session-upkeep",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession",
+  "verdict": "holds",
+  "testId": "TEST-dsh-plugin",
+  "note": "The compaction epoch still decides whether a row was shown, and a newer knowledge base gets the upgrade notice only.",
+  "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
+  "codeHash": "sha256:4c06e0064b1be45654379ed94aa0264f860c073c416feba445f4428f51fd28de",
+  "recordedAt": "2026-12-26T00:30:29.495Z"
+}

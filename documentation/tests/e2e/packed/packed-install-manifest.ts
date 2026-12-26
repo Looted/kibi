@@ -55,6 +55,7 @@ export function writePackedInstallManifest(
     "@getkibi/opencode": `file:${tarballs.opencode}`,
     "@getkibi/codex": `file:${tarballs.codex}`,
     "@getkibi/cursor": `file:${tarballs.cursor}`,
+    "@getkibi/pi": `file:${tarballs.pi}`,
     // Capability-plugin defaults required by kibi-cli; optional plugins stay
     // out unless a consumer explicitly needs the complete packed inventory.
     "@getkibi/plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
@@ -68,6 +69,7 @@ export function writePackedInstallManifest(
           "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
           "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
           "@getkibi/openclaw": `file:${tarballs.openclaw}`,
+          "@getkibi/dsh": `file:${tarballs.dsh}`,
           ...Object.fromEntries(
             languagePackDirs.map((pack) => [
               `@getkibi/${pack}`,

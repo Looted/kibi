@@ -240,14 +240,14 @@ describe("plugin fit rules", () => {
     expect(local).toEqual({
       package: LOCAL,
       capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
+      mode: "shadow",
       alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment",
+        "kibi.vocabulary-alignment.v1": "shadow",
+        "kibi.property-alignment.v1": "shadow",
+        "kibi.ontology-pack.v1": "shadow",
       },
       reason:
-        "6 prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching",
+        "6 prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied",
       fileCount: 6,
       evidence: docs.slice(0, 5),
     });

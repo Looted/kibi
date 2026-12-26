@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-agent-plugin-standard-v1",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "buildPluginManifest",
+  "verdict": "not_applicable",
+  "note": "buildPluginManifest only writes the portable plugin.json fields; what a client loads and which schemas it declares are decided elsewhere.",
+  "statementHash": "sha256:2de66b6fe287a8edb302d4f82e28830b5ecaff8cb0d94d10c6c20d60e39e70f3",
+  "codeHash": "sha256:c8841a574822eac8025b20397a2611dde3cb6be634b826e88816c6f0c2294ac4",
+  "recordedAt": "2026-12-25T02:25:53.898Z"
+}

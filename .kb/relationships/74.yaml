@@ -546,6 +546,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-23c28c5e370d
   - type: verified_by
+    from: SCEN-NEG-pi-decision-reminders
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:36:06.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0cb82e28cb02
+  - type: assumes
+    from: SCEN-NEG-pi-decision-reminders
+    to: FACT-NEG-PI-DECISION-REMINDERS
+    created_at: 2026-12-25T02:47:33.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-becc4b315a99
+  - type: verified_by
     from: SCEN-NEG-openclaw-adds-brief-and-requirements
     to: TEST-openclaw-plugin-warnings-and-reminders
     created_at: 2026-12-25T01:57:45.180Z

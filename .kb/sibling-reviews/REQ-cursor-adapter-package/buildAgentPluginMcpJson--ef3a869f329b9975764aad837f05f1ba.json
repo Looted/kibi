@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-adapter-package",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "buildAgentPluginMcpJson",
+  "verdict": "not_applicable",
+  "note": "This rule names the Cursor plugin's own launcher and its manual-config docs; the portable plugin's launcher is separate and touches neither.",
+  "statementHash": "sha256:4cd3ee5bc0147eb0cf9b4dfc1824ac925f289702c74866f34aad4c96695e35f8",
+  "codeHash": "sha256:aa6f12d7ed20e4bdbd24a75add6c95f960d9576a8d61a2c7730efaf379514f98",
+  "recordedAt": "2026-12-25T08:01:25.641Z"
+}

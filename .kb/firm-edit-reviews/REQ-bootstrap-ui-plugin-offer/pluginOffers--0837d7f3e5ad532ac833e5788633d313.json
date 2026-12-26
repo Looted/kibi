@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "UI is offered for component files and never when activated or declined; as for a malformed kibi block before, nothing is offered into a manifest that cannot be read.",
+  "note": "Only the local semantics offer reads its modes from a named constant and words its reason differently. The UI offer for component files, the skip of activated or declined plugins, and package name validation still hold.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:469f000769f874e41f644912b152b796924c5a1f9f52c3012461112fdbc6881f",
-  "startLine": 77,
-  "endLine": 157,
-  "codeLines": 77,
-  "recordedAt": "2026-12-25T20:29:43.396Z"
+  "codeHash": "sha256:b10c688bf89ef0f884ffd819c465b73bd7e4a4847d85878e61515de82db70075",
+  "startLine": 146,
+  "endLine": 271,
+  "codeLines": 121,
+  "recordedAt": "2026-12-25T17:45:54.786Z"
 }

@@ -132,7 +132,9 @@ describe("what a tool result carries", () => {
 
     expect(notes).toContain("999");
     expect(notes).not.toContain(UI_OFFER);
-    expect(fs.existsSync(path.join(shop, ".git/kibi/plugin-offer"))).toBe(false);
+    expect(fs.existsSync(path.join(shop, ".git/kibi/plugin-offer"))).toBe(
+      false,
+    );
   });
 
   test("the brief names missing Git hooks, and returns after the session ends", () => {

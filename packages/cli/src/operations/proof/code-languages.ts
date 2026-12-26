@@ -86,7 +86,10 @@ export const PLUGIN_REFERENCE_LANGUAGE_NAMES = (() => {
 })();
 
 export function pluginReferenceLanguage(file: string): string | null {
-  return PLUGIN_REFERENCE_LANGUAGES.find((language) => language.pattern.test(file))?.name ?? null;
+  return (
+    PLUGIN_REFERENCE_LANGUAGES.find((language) => language.pattern.test(file))
+      ?.name ?? null
+  );
 }
 
 export const CODE_LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
@@ -98,7 +101,9 @@ export const CODE_LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
 /** How a reason names the language of `file`. */
 export function languageName(file: string): string {
   const language = codeLanguage(file);
-  return language === null ? "an unsupported language" : CODE_LANGUAGE_NAMES[language];
+  return language === null
+    ? "an unsupported language"
+    : CODE_LANGUAGE_NAMES[language];
 }
 
 /**
@@ -111,9 +116,13 @@ export function unsupportedLanguageReason(
   files: readonly string[],
 ): string {
   const names = supported.map((language) =>
-    language === "js" ? "TypeScript, JavaScript" : CODE_LANGUAGE_NAMES[language],
+    language === "js"
+      ? "TypeScript, JavaScript"
+      : CODE_LANGUAGE_NAMES[language],
   );
   const listed =
-    names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "no");
+    names.length > 1
+      ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+      : (names[0] ?? "no");
   return `${reader} reads ${listed} files, not ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}`;
 }

@@ -14,7 +14,7 @@ graph TD
     CLI -->|Framed local RPC| ENG
     RT -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
     ENG -->|One interactive process| KB[SWI-Prolog KB (per branch)]
-    AD[Optional host plugins:\nkibi-antigravity, kibi-claude, @getkibi/cursor,\n@getkibi/codex, @getkibi/opencode, kibi-vibe, kibi-zcode] -->|calls| MCP
+    AD[Optional host plugins:\nkibi-antigravity, kibi-claude, @getkibi/cursor,\n@getkibi/codex, @getkibi/opencode, @getkibi/pi, @getkibi/dsh, kibi-vibe, kibi-zcode] -->|calls| MCP
     MCP -->|Tooling| VSCode[VS Code Extension]
     CLI -->|Git Hooks| GH[Git Hooks]
     GH -->|post-checkout/post-merge| KB
@@ -87,7 +87,9 @@ graph TD
 ### Other host adapters
 - `packages/antigravity/` (Antigravity), `packages/claude/` (Claude Code), `packages/vibe/` (Mistral Vibe), and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `@getkibi/mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
 - `packages/openclaw/` (OpenClaw) is a native Gateway plugin that finds the Kibi project of each tool call and only warns
+- `packages/pi/` (Pi) is one in-process extension on the same shared hook code; it registers the local `@getkibi/mcp` with Pi's MCP client and ships the skills
 - `packages/opencode/` (OpenCode) adds prompt guidance and background sync alongside the configured `@getkibi/mcp` server
+- `packages/dsh/` (DeepSeek Harness) is an in-process dsh plugin: per agent it mounts the session brief, the project-local MCP server and the bundled skills, and adds requirement context from dsh's tool and turn events
 - Each package README lists exactly what its hooks emit
 
 > **Entity Modeling:** `flag` entities represent runtime/config gates. Bug and workaround notes belong in `fact` entities with `fact_kind: observation` or `meta`. **Strict facts** drive contradiction checks; observation/meta are non-blocking notes. See [Entity Schema](entity-schema.md). `domain-contradictions` applies to strict lane; `strict-fact-shape` is a canonical blocking check as of schema 7.

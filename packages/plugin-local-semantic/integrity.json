@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 1366,
-      "sha256": "c265a6a2da9254af48afdf9d1ff90a51d68910beb63eb3bde5fec1f19fe77ae9"
+      "bytes": 1872,
+      "sha256": "9abaf8159c06d9d8fe3f9aaf684b3a5000971ddbb9a5594a28b644a272e50d3a"
     },
     {
       "path": "SBOM.spdx.json",
