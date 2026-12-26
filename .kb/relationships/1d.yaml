@@ -671,3 +671,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ae6402f1a1d6
+  - type: implements
+    from: SYM-dsh-session-before-tool
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:39:51.227Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ac3ccd7cbaf
+  - type: covered_by
+    from: SYM-dsh-session-before-tool
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:39:51.315Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0674150fac2b
+  - type: executable_for
+    from: SYM-test-dsh-temp-dir
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:16:00.091Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1a9cac3cc7a

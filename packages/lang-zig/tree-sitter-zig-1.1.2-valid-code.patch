@@ -1,0 +1,110 @@
+--- a/grammar.js
++++ b/grammar.js
+@@ -63,6 +63,8 @@
+ 
+     [$.comptime_type_expression, $.expression],
+     [$.comptime_type_expression, $.parameter],
++    [$.async_expression, $._removed_keyword],
++    [$.await_expression, $._removed_keyword],
+   ],
+ 
+   extras: $ => [
+@@ -122,11 +124,11 @@
+       optional('comptime'),
+       choice(
+         seq(
+-          field('name', choice($.identifier, $._reserved_identifier, alias($.builtin_type, $.identifier))),
++          field('name', choice($.identifier, $._reserved_identifier, alias($.builtin_type, $.identifier), alias($._removed_keyword, $.identifier))),
+           ':',
+-          field('type', choice($.primary_type_expression, $.if_type_expression, $.comptime_type_expression)),
++          field('type', choice($.primary_type_expression, $.error_set_declaration, $.if_type_expression, $.comptime_type_expression)),
+         ),
+-        field('name', choice($.primary_type_expression, $.if_type_expression, $.comptime_type_expression)),
++        field('name', choice($.primary_type_expression, $.error_set_declaration, $.if_type_expression, $.comptime_type_expression)),
+       ),
+       optional($.byte_alignment),
+       optional(seq('=', $.expression)),
+@@ -217,7 +219,7 @@
+       seq(
+         optional(choice('noalias', 'comptime')),
+         optional(seq(
+-          field('name', choice($.identifier, alias($.builtin_type, $.identifier))),
++          field('name', choice($.identifier, alias($.builtin_type, $.identifier), alias($._removed_keyword, $.identifier))),
+           ':',
+         )),
+         field('type', choice($.type_expression, $.if_type_expression, $.comptime_type_expression)),
+@@ -243,7 +245,7 @@
+       'struct',
+       optional(seq('(', $.expression, ')')),
+       '{',
+-      $._container_members,
++      optional($._container_members),
+       '}',
+     ),
+ 
+@@ -251,7 +253,7 @@
+       optional(choice('extern', 'packed')),
+       'opaque',
+       '{',
+-      $._container_members,
++      optional($._container_members),
+       '}',
+     ),
+ 
+@@ -260,7 +262,7 @@
+       'enum',
+       optional(seq('(', $.expression, ')')),
+       '{',
+-      $._container_members,
++      optional($._container_members),
+       '}',
+     ),
+ 
+@@ -276,7 +278,7 @@
+         ')',
+       )),
+       '{',
+-      $._container_members,
++      optional($._container_members),
+       '}',
+     ),
+ 
+@@ -454,7 +456,11 @@
+       $.expression,
+       ')',
+     ),
+-    asm_clobbers: $ => seq(':', optionalCommaSep(choice($.string, $.multiline_string))),
++    asm_clobbers: $ => seq(':', choice(
++      optionalCommaSep(choice($.string, $.multiline_string)),
++      seq($.anonymous_struct_initializer, optional(',')),
++      $.identifier,
++    )),
+ 
+     if_expression: $ => prec.right(seq(
+       $._if_prefix,
+@@ -617,6 +623,7 @@
+       $.call_expression,
+       prec.right(alias($._function_prototype, $.function_signature)),
+       $.identifier,
++      alias($._removed_keyword, $.identifier),
+       $.float,
+       $.integer,
+       $.boolean,
+@@ -660,7 +667,7 @@
+         'volatile',
+         'allowzero',
+       )),
+-      $.type_expression,
++      choice($.type_expression, $.if_type_expression),
+     )),
+ 
+     pointer_type: $ => prec.right(1, seq(
+@@ -853,6 +860,8 @@
+ 
+     identifier: $ => choice($._identifier, seq('@', $.string)),
+     _identifier: _ => /[A-Za-z_][A-Za-z0-9_]*/,
++    // Keywords of Zig before 0.14 that are ordinary names now.
++    _removed_keyword: _ => prec.dynamic(-1, choice('async', 'await')),
+     _reserved_identifier: _ => choice(
+       'undefined',
+       'null',

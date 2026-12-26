@@ -48,7 +48,7 @@ export const DIRECT_KB_ACCESS_NOTE =
 
 export function sessionStartContext(linkedFileCount: number): string {
   return sessionBriefWith([
-    `Kibi hooks show requirement snippets before reads and edits of the ${linkedFileCount} linked source files. MCP tools: mcp__plugin_kibi-claude_kibi__kb_*; CLI peer: \`npx --no-install kibi <route> --input -\`. Guidance: the kibi-claude:kibi-usage skill.`,
+    `Kibi hooks show requirement snippets with reads and edits of the ${linkedFileCount} linked source files. MCP tools: the kibi server's kb_* tools; CLI peer: \`npx --no-install kibi <route> --input -\`. Guidance: the kibi-usage skill.`,
   ]);
 }
 

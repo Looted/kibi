@@ -650,6 +650,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a2e857179444
+  - type: verified_by
+    from: SCEN-dsh-plugin-package
+    to: TEST-dsh-plugin-package
+    created_at: 2026-12-25T01:38:46.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be8c15bb06c1
+  - type: assumes
+    from: SCEN-dsh-plugin-package
+    to: FACT-dsh-ships-bundle-patch
+    created_at: 2026-12-25T01:42:26.312Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ee24c02bc89
+  - type: assumes
+    from: SCEN-dsh-plugin-package
+    to: FACT-dsh-declares-releases
+    created_at: 2026-12-25T01:42:26.364Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f77facdf242
   - type: implements
     from: SYM-tool-call-exec-command
     to: REQ-openclaw-plugin-add-kibi-project-session

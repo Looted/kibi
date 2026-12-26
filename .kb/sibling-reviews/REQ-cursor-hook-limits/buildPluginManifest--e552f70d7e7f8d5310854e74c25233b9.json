@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-hook-limits",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "buildPluginManifest",
+  "verdict": "not_applicable",
+  "note": "Build-time packaging of the agent plugin; it decides nothing at hook run time and writes no .kb file.",
+  "statementHash": "sha256:824528dda7eecc26085a414080fec139981b34443d6e03e40402d0663ca6cfa9",
+  "codeHash": "sha256:c8841a574822eac8025b20397a2611dde3cb6be634b826e88816c6f0c2294ac4",
+  "recordedAt": "2026-12-26T01:39:26.716Z"
+}

@@ -59,7 +59,7 @@ That watch mode updates `packages/cursor/dist/`, but version bumps and cross-pac
 3. Cursor loads `.cursor/mcp.json` from the workspace and starts `packages/mcp/bin/kibi-mcp` from the current worktree when built, otherwise from the primary checkout.
 4. Cursor loads `.cursor/hooks.json` from the workspace and runs the local hook runner on agent events.
 5. `./scripts/sync-cursor-dogfood.sh` runs `bun run build` first, then copies plugin rules into `.cursor/rules/` so rule dogfood does not require a marketplace install.
-6. `scripts/build-agent-plugin.ts` regenerates the committed portable Agent Plugin artifact at `packages/cursor/agent-plugin/` (root `plugin.json` + `skills/` + Agent-Plugins-compliant `mcp.json`). The repo marketplace serves it at `plugins/kibi-agent-plugin` (symlink → `packages/cursor/agent-plugin`).
+6. `scripts/build-agent-plugin.ts` regenerates the committed portable Agent Plugin artifact at `packages/cursor/agent-plugin/` (Agent Plugins 1.1.0: root `plugin.json` + `skills/` + `mcp.json` + `hooks.json`, with `src/agent-plugin-hook-runner.ts` bundled to `bin/hook-runner.mjs`; build with the Bun version CI uses, so the committed bundle matches). The repo marketplace serves it at `plugins/kibi-agent-plugin` (symlink → `packages/cursor/agent-plugin`).
 7. Reloading Cursor picks up the refreshed local artifacts.
 
 ## Linked Worktrees

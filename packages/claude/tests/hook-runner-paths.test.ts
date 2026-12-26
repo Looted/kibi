@@ -165,7 +165,13 @@ function hooks(
   const at = (relative: string) => path.join(fixture.root, relative);
   const call = (payload: Record<string, unknown>) =>
     runHook(
-      { session_id: sessionId, cwd: fixture.root, ...payload },
+      {
+        session_id: sessionId,
+        cwd: fixture.root,
+        // Claude Code names every tool call.
+        tool_use_id: "toolu_test",
+        ...payload,
+      },
       { pluginData: fixture.pluginData, env },
     );
   const pre = (toolName: string, toolInput: unknown, extra = {}) =>

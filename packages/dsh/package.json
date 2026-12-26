@@ -1,0 +1,93 @@
+{
+  "name": "@getkibi/dsh",
+  "version": "0.0.0",
+  "description": "Kibi plugin for DeepSeek Harness (dsh): shows the requirements behind the code the agent reads and edits, and connects the project's Kibi MCP server. Part of Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "deepseek-harness",
+    "dsh",
+    "cordis-plugin",
+    "mcp",
+    "hooks"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.4 <0.5.0",
+    "node": ">=22"
+  },
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/dsh"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && bun run ../../scripts/sync-agent-skills.ts --write --target dsh",
+    "check:skills": "bun run ../../scripts/sync-agent-skills.ts --check --target dsh",
+    "clean": "rm -rf dist",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@getkibi/agent-core": "^0.18.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.4 <0.5.0",
+    "@deepseek-ai/dsh-mcp-client": ">=0.3.0-rc.4 <0.5.0",
+    "@deepseek-ai/dsh-skill-filesystem": ">=0.3.0-rc.4 <0.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-mcp-client": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill-filesystem": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-mcp-client": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-skill-filesystem": "0.3.0-rc.4",
+    "@types/node": "^25.9.8",
+    "typescript": "^5.7.0",
+    "yaml": "^2.9.1"
+  }
+}

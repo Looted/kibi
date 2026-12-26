@@ -272,3 +272,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c6017da152d4
+  - type: validates
+    from: TEST-agent-plugin-portable-hooks
+    to: SCEN-agent-plugin-portable-hooks-no-decision
+    created_at: 2026-12-25T02:44:44.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5193df00e881
+  - type: verified_by
+    from: SCEN-pi-mcp-server
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:37:41.952Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0722d11a618b
+  - type: assumes
+    from: SCEN-pi-mcp-server
+    to: FACT-PROP-PI-MCP-SERVER-N01
+    created_at: 2026-12-25T02:37:42.011Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a298763c50b0

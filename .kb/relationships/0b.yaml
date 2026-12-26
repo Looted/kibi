@@ -650,3 +650,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b9b11923db1
+  - type: implements
+    from: SYM-dsh-session-context-compacted
+    to: REQ-dsh-session-upkeep
+    created_at: 2026-12-25T02:14:13.293Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b9d67b34129
+  - type: covered_by
+    from: SYM-dsh-session-context-compacted
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:14:13.339Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-baca69d9398a
+  - type: constrains
+    from: REQ-agent-plugin-mcp-project-server
+    to: FACT-SUBJ-AGENT-PLUGIN-PORTABLE
+    created_at: 2026-12-25T09:33:45.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d53d84758558
+  - type: requires_property
+    from: REQ-agent-plugin-mcp-project-server
+    to: FACT-PROP-AGENT-PLUGIN-MCP-PROJECT-SERVER
+    created_at: 2026-12-25T09:33:45.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e4006088280
+  - type: specified_by
+    from: REQ-agent-plugin-mcp-project-server
+    to: SCEN-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T09:33:45.092Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60c4170c56fb
+  - type: specified_by
+    from: REQ-agent-plugin-mcp-project-server
+    to: SCEN-NEG-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T09:33:45.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6909874c03d5

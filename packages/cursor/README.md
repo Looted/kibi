@@ -115,16 +115,19 @@ Manual MCP fallback (no plugin install required):
 
 ## Portable Agent Plugin (Agent Plugins standard)
 
-`@getkibi/cursor` also ships a portable [Agent Plugins](https://agent-plugins.org) build at `agent-plugin/`. The Agent Plugins open standard (v1.0.0) packages Agent Skills and MCP servers for any compatible client — Cursor, Copilot, OpenCode, and others — so the same Kibi capabilities load without client-specific adaptation.
+`@getkibi/cursor` also ships a portable [Agent Plugins](https://agent-plugins.org) build at `agent-plugin/`. The Agent Plugins open standard (v1.1.0) packages Agent Skills, MCP servers and hooks for any compatible client, such as GitHub Copilot and Kiro, so the same Kibi capabilities load without client-specific adaptation.
 
 ```
 agent-plugin/
-├── plugin.json   # agent-plugins.org/schemas/1.0.0/plugin.schema.json
+├── plugin.json   # agent-plugins.org/schemas/1.1.0/plugin.schema.json
 ├── skills/       # canonical Kibi Agent Skills (kibi-usage, kibi-bootstrap, ...)
-└── mcp.json      # agent-plugins.org/schemas/1.0.0/mcp.schema.json (stdio kibi-mcp)
+├── mcp.json      # agent-plugins.org/schemas/1.1.0/mcp.schema.json (stdio, bin/mcp-launcher.mjs)
+├── hooks.json    # agent-plugins.org/schemas/1.1.0/hooks.schema.json
+└── bin/          # hook-runner.mjs, the self-contained hook handler
 ```
 
-- Cursor loads the portable build directly; Cursor-only components (rules, commands, hooks) remain in the `.cursor-plugin` Cursor Plugin build.
+- The portable hooks add the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder at stop. They act only where `.kb/` exists and never block or approve a call. See the [portable plugin guide](https://getkibi.dev/guide/install.html#optional-portable-agent-plugin).
+- In Cursor, use the `.cursor-plugin` Cursor Plugin build: it carries the Cursor rules and commands, and its hooks use Cursor's own events. Installing both runs both sets of hooks.
 - Both formats are listed in the same marketplace; pick the format your client needs.
 - The portable build still requires the project-local `@getkibi/cli`, `@getkibi/mcp`, and `@getkibi/core` packages plus SWI-Prolog 9+ (bundled on supported platforms; see Prerequisites above).
 

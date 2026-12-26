@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-session-upkeep",
+  "sourceFile": "packages/dsh/src/index.ts",
+  "symbol": "SKILLS_DIR",
+  "verdict": "not_applicable",
+  "note": "It is the path of the bundled skills and decides nothing about compaction or schema.",
+  "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
+  "codeHash": "sha256:f329e21319062a84f137e6a82a506016b5f1b785726ca609d3d85b821ed0873c",
+  "recordedAt": "2026-12-25T02:21:57.845Z"
+}

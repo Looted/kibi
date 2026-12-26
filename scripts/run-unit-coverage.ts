@@ -491,6 +491,7 @@ export const COVERAGE_SHARDS: readonly {
   { label: "openclaw", paths: ["./packages/openclaw"] },
   { label: "codex", paths: ["./packages/codex"] },
   { label: "cursor", paths: ["./packages/cursor"] },
+  { label: "pi", paths: ["./packages/pi"] },
   { label: "runtime", paths: ["./packages/runtime"] },
   { label: "swipl", paths: ["./packages/swipl"] },
   {
@@ -502,6 +503,7 @@ export const COVERAGE_SHARDS: readonly {
   { label: "agent-core", paths: ["./packages/agent-core"] },
   { label: "claude", paths: ["./packages/claude"] },
   { label: "antigravity", paths: ["./packages/antigravity/tests"] },
+  { label: "dsh", paths: ["./packages/dsh/tests"] },
   {
     label: "skillopt",
     costSeconds: 337,

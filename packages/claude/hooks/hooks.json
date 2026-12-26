@@ -26,7 +26,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash|Skill|mcp__.*__kb_.*|mcp__.*__(create_pull_request|update_pull_request|[a-z_]*pull_request_ready[a-z_]*|mark_ready_for_review))$",
+        "matcher": "^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash|Skill|Execute|Create|ApplyPatch|.*__kb_.*|.*__(create_pull_request|update_pull_request|[a-z_]*pull_request_ready[a-z_]*|mark_ready_for_review))$",
         "hooks": [
           {
             "type": "command",
@@ -38,7 +38,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^(Edit|MultiEdit|Write|NotebookEdit|Bash|mcp__.*__kb_.*)$",
+        "matcher": "^(Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|Execute|Create|ApplyPatch|.*__kb_.*)$",
         "hooks": [
           {
             "type": "command",

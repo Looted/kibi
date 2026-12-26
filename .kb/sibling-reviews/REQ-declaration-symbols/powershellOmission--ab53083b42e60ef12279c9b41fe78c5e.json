@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-declaration-symbols",
+  "sourceFile": "packages/plugin-treesitter/src/declarations.ts",
+  "symbol": "powershellOmission",
+  "verdict": "holds",
+  "testId": "TEST-source-analysis-v2-contract",
+  "note": "The omission only adds findings; declarations reported and left out as local are unchanged by it.",
+  "statementHash": "sha256:1bd1fe15e94e37c8b047a75f13d9cf2f8314ebe6d312326df5c8c5507b582c62",
+  "codeHash": "sha256:bf5d6ad8f72bce3161a1a0724149396f240ff78efe05f59eecdebe7c3a902028",
+  "recordedAt": "2026-12-25T16:20:08.708Z"
+}

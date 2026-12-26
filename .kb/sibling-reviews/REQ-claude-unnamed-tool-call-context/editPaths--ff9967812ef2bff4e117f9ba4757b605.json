@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-unnamed-tool-call-context",
+  "sourceFile": "packages/claude/src/hook-runner.ts",
+  "symbol": "editPaths",
+  "verdict": "not_applicable",
+  "note": "Only lists the files an edit call targets; it repeats no hook context and gives no reminder.",
+  "statementHash": "sha256:c38e989e5140cfefe793830cbaff40e7abca8c1a1e2d0fd12f3cef87dcc0db46",
+  "codeHash": "sha256:819861c246bc3093822cf4d2c3a9c34ff022ad2561abb05a369ee460e8f9384b",
+  "recordedAt": "2026-12-26T01:39:26.716Z"
+}

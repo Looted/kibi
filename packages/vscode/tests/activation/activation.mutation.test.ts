@@ -500,6 +500,8 @@ describe("registerTraceability", () => {
     { language: "lua" },
     { language: "scala" },
     { language: "elixir" },
+    { language: "powershell" },
+    { language: "zig" },
     { language: "hcl" },
     { language: "terraform" },
     { language: "prolog" },

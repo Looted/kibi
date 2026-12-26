@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce7f24065e76
+  - type: assumes
+    from: SCEN-NEG-dsh-ships-no-patch
+    to: FACT-NEG-dsh-ships-no-patch
+    created_at: 2026-12-25T02:44:19.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce3320349beb
+  - type: verified_by
+    from: SCEN-NEG-dsh-ships-no-patch
+    to: TEST-dsh-plugin-package
+    created_at: 2026-12-25T02:44:19.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61b9a6dee0c4

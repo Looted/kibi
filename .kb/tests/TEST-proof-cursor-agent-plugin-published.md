@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-E598B71811986145
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-7b0e0249f2f0d737194a73da
+    receipt_id: PR-3f582fbf1a3320e73ff40077
     test_id: TEST-proof-cursor-agent-plugin-published
     scope: unit
     outcome: passed
-    code_snapshot: 64a062107979b17e36965dc907f9940d433b62428f04561a2ea9bbd5fce16089
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-24T04:45:34.271Z'
-    finished_at: '2026-12-24T05:05:38.551Z'
-    artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
+    code_snapshot: a80a1b1d316432ce6d7c5a57d66c163a36884c06a6da716c85af2a57916282d9
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-25T12:42:44.391Z'
+    finished_at: '2026-12-25T12:42:44.508Z'
+    artifact_digest: df641507b350882c3ece2711c0a4f86c41f72ec4a1fb02e034bbc40a98d40cc4
     contract_hash: 2ebb4160c0d882beef962ea8657282d898936f2be0e65c483d05fedf60838e3b
-    binding_hash: 96cf60a7112935658134ca94648a85a17cffc41983ec4f39d902bd8942177ebb
+    binding_hash: d74ccd6d3436dc43ba18ed185730f3075025636d3e03d42fb6b2945ce3e5e7d6
     fingerprint: b058fbdc092aeb52683bac781954be5166e7e3803e1d5a9bd8ae6b3c750bc8a9
     fingerprint_components:
       contract: 2ebb4160c0d882beef962ea8657282d898936f2be0e65c483d05fedf60838e3b
@@ -104,8 +104,8 @@ proof_receipts:
     certificate_digest: d9674df403936b955f7d208354741c0c7a20b98fa4654a20ac02377c2aead967
     claim_bindings:
       - claim_key: CLAIM-E598B71811986145
-        requirement_id: REQ-cursor-agent-plugin-package
-        fact_id: FACT-cursor-publishes-agent-plugin
+        requirement_id: REQ-cursor-agent-plugin-package-v2
+        fact_id: FACT-cursor-publishes-agent-plugin-844f5cbf
         binding: derived
         scope: source
         obligation:

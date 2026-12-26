@@ -1,0 +1,4 @@
+{
+  "test_id": "TEST-pi-extension-hooks",
+  "steps": [["bun", "test", "./packages/pi/tests/hooks.test.ts"]]
+}

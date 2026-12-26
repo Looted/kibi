@@ -2,12 +2,8 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  FIRM_FILE,
-  type HostSession,
-  SOURCE_FILE,
-  createWorkspace,
-} from "./drivers";
+import type { HostSession } from "./drivers";
+import { FIRM_FILE, SOURCE_FILE, createWorkspace } from "./workspace";
 
 const repoRoot = path.resolve(import.meta.dir, "../..");
 const vibeRoot = path.join(repoRoot, "packages/vibe");

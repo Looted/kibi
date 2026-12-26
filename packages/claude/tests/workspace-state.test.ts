@@ -213,6 +213,8 @@ describe("session journal replay", () => {
       sourceEdited: false,
       kbRecorded: false,
       contextResets: 0,
+      unnamedCalls: false,
+      held: [],
     });
   });
 

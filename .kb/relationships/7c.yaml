@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-44db6464ae47
+  - type: implements
+    from: SYM-session-kibi-session-prompt
+    to: REQ-pi-decision-reminders
+    created_at: 2026-12-25T02:35:40.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6895c87213a4
+  - type: covered_by
+    from: SYM-session-kibi-session-prompt
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:35:40.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fbfe38898c1

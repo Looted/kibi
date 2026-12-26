@@ -22,17 +22,17 @@ id: TEST-vibe-firm-edit-held-before
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-79a661eabd50b900df6780cf
+    receipt_id: PR-86566054541c9df8c8fa6a2d
     test_id: TEST-vibe-firm-edit-held-before
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3a46c8a9dade459def25c595af28a66e5ce87420ed112f2a392bbc44c541b1e1
+    code_snapshot: cc2d608c4c929544caef01896474a55f3f252f67e9b7af84f1878549c81b081a
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T00:34:25.912Z'
-    finished_at: '2026-12-26T00:34:26.681Z'
-    artifact_digest: 2ed9834e3d1de11e8f16d10c6279637bed6c7d14282b8da2c2551b13c9befbcd
+    started_at: '2026-12-25T03:57:10.926Z'
+    finished_at: '2026-12-25T03:57:11.255Z'
+    artifact_digest: b2fe1a6ad5d99d9fc3e1aac489caa7dc6d0d2d86b37f4cd15e301c4809d86f1f
     contract_hash: 2f153cdbec10a8e8e16efbc9d7872c5d580e60abc8939ba0dbc97e3fc82649ba
-    binding_hash: 3e23c0235b79d314fc8a8cc86440d82feb2ea020358aeadd50867d9df8e63376
+    binding_hash: e98cd95bf93951490b05424519ef43e6b3c164bc536630e4b9f7a4c6b83fbff3
     fingerprint: 9b47f175eed9e431f437f26b43e65856cf14a35df4fdf26b0ae5efc9feb2f105
     fingerprint_components:
       contract: 2f153cdbec10a8e8e16efbc9d7872c5d580e60abc8939ba0dbc97e3fc82649ba
@@ -57,4 +57,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Proves REQ-vibe-firm-edit-held-before: the kibi-vibe guard denies an edit of a firm requirement's code with the requirement, its statement and the review input, holds the retry again while neither a keeps receipt nor an assumption covers it, lets it through once one recorded after the denial does, and passes reads, .kb files and KIBI_CONFIRM_FIRM_EDITS=0. Added after the Dec 3 2026 benchmark run with Mistral Vibe, in which Kibi told Vibe agents about a firm requirement only after they had edited its code.
+Proves REQ-vibe-firm-edit-held-before: the kibi-vibe guard denies an edit of a firm requirement's code with the requirement, its statement and the review input, holds the retry again while no keeps receipt covers it, and passes reads, .kb files and KIBI_CONFIRM_FIRM_EDITS=0. Added after the Dec 3 2026 benchmark run with Mistral Vibe, in which Kibi told Vibe agents about a firm requirement only after they had edited its code.
