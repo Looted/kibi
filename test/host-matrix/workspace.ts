@@ -5,6 +5,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  assumptionPath,
+  serializeAssumption,
+} from "../../packages/agent-core/src/assumptions";
+import {
+  firmEditStatementHash,
+  readRequirementStatement,
+} from "../../packages/agent-core/src/firm-edit-review";
+import {
   CHECKOUT_SOURCE,
   COORDINATES_YAML,
   SYMBOLS_YAML,
@@ -48,4 +56,29 @@ export function createWorkspace(): string {
   write(root, FIRM_FILE, CHECKOUT_SOURCE);
   write(root, SOURCE_FILE, "export const helper = 1;\n");
   return root;
+}
+
+/** Leaves an open assumption on the workspace's firm requirement. */
+export function assumeOnFirmRequirement(root: string): void {
+  const id = "REQ-checkout-rounding";
+  write(
+    root,
+    String(assumptionPath(id, "code_contradiction", FIRM_FILE, "computeTotal")),
+    serializeAssumption({
+      version: 1,
+      kind: "code_contradiction",
+      requirementId: id,
+      statementHash: firmEditStatementHash(
+        String(readRequirementStatement(root, id)),
+      ),
+      question: "Should totals round down?",
+      recommendation: "Keep rounding up.",
+      rollback: [],
+      recordedAt: new Date().toISOString(),
+      sourceFile: FIRM_FILE,
+      symbol: "computeTotal",
+      behaviourCommit: "abc1234",
+      side: "keep_code",
+    }),
+  );
 }

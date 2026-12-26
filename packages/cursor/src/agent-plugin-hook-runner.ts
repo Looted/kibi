@@ -36,7 +36,7 @@ import {
   claimCaptureReminder,
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditAfterNotice,
   firmRequirementsTouched,
@@ -49,7 +49,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
@@ -704,9 +703,7 @@ function stop(
   const capture = claimCaptureReminder(session)
     ? captureReminder(sessionRulePhrase(session))
     : undefined;
-  const signoff = claimSignoffReminder(session, workspaceRoot)
-    ? signoffReminder()
-    : undefined;
+  const signoff = claimStopDecisionNote(session, workspaceRoot);
   const unchecked = createHookEngine({
     cwd: event.cwd,
     env,

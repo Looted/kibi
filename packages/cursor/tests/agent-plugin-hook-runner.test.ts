@@ -16,6 +16,7 @@ import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import {
   FIRM_FILE,
   SOURCE_FILE,
+  assumeOnFirmRequirement,
   cleanupAll,
   createWorkspace,
 } from "../../../test/host-matrix/workspace";
@@ -492,6 +493,15 @@ describe("portable events", () => {
     const reason = JSON.parse(await s.stop()).reason;
     expect(reason).toContain(SIGNOFF);
     expect(reason).not.toContain(CAPTURE);
+  });
+
+  test("asks about an open assumption instead of a signoff view", async () => {
+    const s = session();
+    assumeOnFirmRequirement(s.root);
+    await mcp(s, "kb_record", { statement: "x", saidBy: "user" });
+    const reason = JSON.parse(await s.stop()).reason;
+    expect(reason).toContain("Should totals round down?");
+    expect(reason).not.toContain(SIGNOFF);
   });
 
   test("keeps the hook's answer when telemetry fails", async () => {

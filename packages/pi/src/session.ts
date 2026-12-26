@@ -23,7 +23,7 @@ import {
   claimCaptureReminder,
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -36,7 +36,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
   takeRuleNote,
@@ -313,11 +312,10 @@ export class KibiSession {
           this.engine.onStop().advisory,
         ].filter((part): part is string => part !== undefined);
     if (unrecorded.length > 0) claimSnippetSlot(this.stateDir, slot);
+    const decisions = claimStopDecisionNote(this.session, this.workspaceRoot);
     const parts = [
       ...unrecorded,
-      ...(claimSignoffReminder(this.session, this.workspaceRoot)
-        ? [signoffReminder()]
-        : []),
+      ...(decisions === undefined ? [] : [decisions]),
     ];
     if (parts.length === 0) return undefined;
     this.continued = true;

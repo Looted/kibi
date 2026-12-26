@@ -30,7 +30,7 @@ import {
   claimCaptureReminder,
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
-  claimSignoffReminder,
+  claimStopDecisionNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -44,7 +44,6 @@ import {
   sessionRulePhrase,
   settleFirmRequirements,
   settledFirmRequirements,
-  signoffReminder,
   startDecisionSession,
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
@@ -496,14 +495,13 @@ export class KibiSession {
     const capture = claimCaptureReminder(this.decision())
       ? captureReminder(sessionRulePhrase(this.decision()))
       : undefined;
-    const signoff =
-      capture === undefined &&
-      claimSignoffReminder(this.decision(), this.workspaceRoot)
-        ? signoffReminder()
+    const decisions =
+      capture === undefined
+        ? claimStopDecisionNote(this.decision(), this.workspaceRoot)
         : undefined;
     const reminder = joined([
       capture,
-      signoff,
+      decisions,
       this.engine(this.workspaceRoot).onStop().advisory,
     ]);
     if (reminder !== undefined) claimSnippetSlot(this.stateDir, slot);

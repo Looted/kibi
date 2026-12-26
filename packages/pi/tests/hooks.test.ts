@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   FIRM_FILE,
   SOURCE_FILE,
+  assumeOnFirmRequirement,
   cleanupAll,
   createWorkspace,
 } from "../../../test/host-matrix/workspace";
@@ -313,6 +314,19 @@ describe("the end-of-turn reminder", () => {
     expect(result.entries[0].content).toContain("kibi signoff");
     expect(await pi.settle()).toBeUndefined();
     expect(await pi.settle()).toBeUndefined();
+  });
+
+  test("asks about an open assumption instead of a signoff view", async () => {
+    const pi = harness();
+    await pi.start();
+    assumeOnFirmRequirement(pi.ctx.cwd);
+    await pi.tool("mcp__kibi__kb_record", {
+      statement: "Totals must be positive.",
+      saidBy: "user",
+    });
+    const result = await pi.settle();
+    expect(result.entries[0].content).toContain("Should totals round down?");
+    expect(result.entries[0].content).not.toContain("kibi signoff");
   });
 
   test("a failed record is no record, and a check covers the edit", async () => {

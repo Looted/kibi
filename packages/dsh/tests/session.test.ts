@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
+import { assumeOnFirmRequirement } from "../../../test/host-matrix/workspace";
 import { KibiSession, defaultStateDir } from "../src/session.js";
 import { normalizeToolCall } from "../src/tool-calls.js";
 import {
@@ -345,6 +346,21 @@ describe("KibiSession", () => {
     const reminder = session.stopReminder();
     expect(reminder).toContain("signoff");
     expect(reminder).not.toContain("impact check");
+  });
+
+  test("an open assumption is asked about instead of a signoff view", () => {
+    const root = createKibiWorkspace();
+    assumeOnFirmRequirement(root);
+    const session = open(root);
+    session.afterTool(
+      "mcp__kibi__kb_record",
+      { statement: "Never round down", saidBy: "user" },
+      ok,
+      root,
+    );
+    const reminder = session.stopReminder();
+    expect(reminder).toContain("Should totals round down?");
+    expect(reminder).not.toContain("kibi signoff");
   });
 
   test("counts a CLI record, and ignores a failed or dry-run write", () => {
