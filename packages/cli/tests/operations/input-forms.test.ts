@@ -1005,7 +1005,10 @@ describe("a very large input", () => {
   test("a quoted text in such a list is judged as sent, not as JSON", () => {
     // Made here, so the file itself holds no secret.
     const value = ["Zx9v", "Q2wE77", "kLm4"].join("");
-    const filler = Array.from({ length: 600 }, (_, i) => `row[${i}] read as x`);
+    const filler = Array.from(
+      { length: 2000 },
+      (_, i) => `row[${i}] read as x`,
+    );
     const listed = (line: string) =>
       (
         withReadings({ content: [], structuredContent: {} }, [line, ...filler])
