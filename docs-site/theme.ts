@@ -14,6 +14,10 @@
  */
 
 import {
+  benchmarksChartSvg,
+  benchmarksOutcomesChartSvg,
+} from "./benchmarks-chart.js";
+import {
   AGENT_SETUP_PROMPT,
   OG_IMAGE,
   SITE_TAGLINE,
@@ -22,10 +26,6 @@ import {
   publishedLlmsIndexHref,
   publishedOgImageHref,
 } from "./catalog.js";
-import {
-  benchmarksChartSvg,
-  benchmarksOutcomesChartSvg,
-} from "./benchmarks-chart.js";
 import { terminalDemoHtml } from "./terminal-demo.js";
 
 export type Section = "guide" | "reference";
@@ -106,7 +106,11 @@ const HARNESSES: ReadonlyArray<{ id: string; name: string }> = [
   { id: "codex", name: "Codex" },
   { id: "cursor", name: "Cursor" },
   { id: "openclaw", name: "OpenClaw" },
+  { id: "deepseek-harness", name: "DeepSeek Harness" },
+  { id: "factory-droid", name: "Factory Droid" },
+  { id: "kilo-code", name: "Kilo Code" },
   { id: "opencode", name: "OpenCode" },
+  { id: "pi", name: "Pi" },
   { id: "vibe", name: "Mistral Vibe" },
   { id: "zcode", name: "ZCode" },
 ];
@@ -1862,7 +1866,7 @@ export function landingContent(args: {
     </details>
     <details>
       <summary>Which languages does Kibi understand?</summary>
-      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Lua, Scala, Elixir, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
+      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell, Zig, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
     </details>
     <details>
       <summary>Can Kibi stop agents drifting from our UI design?</summary>
@@ -1882,7 +1886,7 @@ export function landingContent(args: {
     </details>
     <details>
       <summary>What happens when an agent reads or edits code a requirement owns?</summary>
-      <p>With the Antigravity, Claude Code, Cursor, Codex, ZCode, OpenCode, or Mistral Vibe plugin, reading a file or line range, searching code, or reading files through shell commands (<code>cat</code>, <code>sed -n</code>, <code>head</code>, <code>tail</code>, <code>grep -n</code>, <code>rg</code>) shows compact requirement rows for the symbols in view and for linked symbols of other files that the lines in view call. Before an edit (after the edit in Vibe), the hook names the requirement the file implements, what it must keep true (from its linked facts), why it exists (its recorded reason, or that none is recorded), and the decision behind it (its ADR). Shell in-place edits get the same guard, and changing the project&rsquo;s Kibi level or lowering a requirement&rsquo;s <code>required_evidence</code> is guarded as a person-only decision across every host. A superseded or retired requirement is not shown as current. After each edit the hook asks for <code>kb_check</code> with <code>changed: true</code>, which gives the verdict the pre-commit hook will give on everything changed so far, before anything is staged, and marks each finding as blocking the commit or not. <code>kb_check</code> scoped to the changed files also names any changed function in a file no requirement owns, so the agent records what it now does without being asked; it quotes the statement and firmness of each requirement the changed code implements, and opens with "no structural violations" rather than "no violations", because it never compares code with a requirement's prose; for a file with no linked symbols, both the hook and the check name the requirements whose titles share the file's path words, so "nothing linked" is not read as "no rule applies"; and reports conflicts it can decide, such as an allow and a deny for the same actor, action and resource, and says when an analysis is incomplete instead of calling it clean. A scenario that assumes something a current requirement forbids, on its own or only in combination with its other assumptions, is flagged and blocks proof. Conditional requirements count: "checkout may happen only when the cart total is positive" becomes a typed rule, and a checkout scenario with a zero total is flagged unless a human approved an exception for it. The OpenCode plugin also registers the bundled Kibi skills as native OpenCode skills, and the server&rsquo;s instructions give the input of <code>kb_record</code> and of a new requirement&rsquo;s <code>kb_upsert</code> before any skill is loaded.</p>
+      <p>With the Antigravity, Claude Code, Cursor, Codex, ZCode, OpenCode, Mistral Vibe, Pi, or DeepSeek Harness plugin, reading a file or line range, searching code, or reading files through shell commands (<code>cat</code>, <code>sed -n</code>, <code>head</code>, <code>tail</code>, <code>grep -n</code>, <code>rg</code>) shows compact requirement rows for the symbols in view and for linked symbols of other files that the lines in view call. The portable Agent Plugin does the same for reads and edits in clients that run Agent Plugins 1.1 hooks, such as GitHub Copilot CLI and Kiro. Before an edit (with the edit&rsquo;s result in DeepSeek Harness, after the edit in Vibe, Pi, and the portable plugin), the hook names the requirement the file implements, what it must keep true (from its linked facts), why it exists (its recorded reason, or that none is recorded), and the decision behind it (its ADR). Shell in-place edits get the same guard, and changing the project&rsquo;s Kibi level or lowering a requirement&rsquo;s <code>required_evidence</code> is guarded as a person-only decision across every host. A superseded or retired requirement is not shown as current. After each edit the hook asks for <code>kb_check</code> with <code>changed: true</code>, which gives the verdict the pre-commit hook will give on everything changed so far, before anything is staged, and marks each finding as blocking the commit or not. <code>kb_check</code> scoped to the changed files also names any changed function in a file no requirement owns, so the agent records what it now does without being asked; it quotes the statement and firmness of each requirement the changed code implements, and opens with "no structural violations" rather than "no violations", because it never compares code with a requirement's prose; for a file with no linked symbols, both the hook and the check name the requirements whose titles share the file's path words, so "nothing linked" is not read as "no rule applies"; and reports conflicts it can decide, such as an allow and a deny for the same actor, action and resource, and says when an analysis is incomplete instead of calling it clean. A scenario that assumes something a current requirement forbids, on its own or only in combination with its other assumptions, is flagged and blocks proof. Conditional requirements count: "checkout may happen only when the cart total is positive" becomes a typed rule, and a checkout scenario with a zero total is flagged unless a human approved an exception for it. The OpenCode plugin also registers the bundled Kibi skills as native OpenCode skills, and the server&rsquo;s instructions give the input of <code>kb_record</code> and of a new requirement&rsquo;s <code>kb_upsert</code> before any skill is loaded.</p>
     </details>
     <details>
       <summary>Does Kibi work on a CI checkout or a detached commit?</summary>

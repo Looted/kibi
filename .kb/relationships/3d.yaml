@@ -468,3 +468,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c134ec54e05c
+  - type: verified_by
+    from: SCEN-opencode-kilo-plugin-entry
+    to: TEST-opencode-kilo-code
+    created_at: 2026-12-25T01:42:21.414Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8ffb2931449
+  - type: assumes
+    from: SCEN-opencode-kilo-plugin-entry
+    to: FACT-kilo-entry-found
+    created_at: 2026-12-25T01:51:20.154Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0bc116e77252
+  - type: assumes
+    from: SCEN-opencode-kilo-plugin-entry
+    to: FACT-kilo-entry-notice-only
+    created_at: 2026-12-25T01:51:22.644Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-443de913d4f1
+  - type: implements
+    from: SYM-dsh-session-prompt-note
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:39:45.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8efc1830a12e
+  - type: covered_by
+    from: SYM-dsh-session-prompt-note
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:39:45.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8205d504273f
+  - type: verified_by
+    from: SCEN-dsh-session-upkeep
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:19:02.720Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4966427e9f2d
+  - type: assumes
+    from: SCEN-dsh-session-upkeep
+    to: FACT-dsh-rows-after-compaction
+    created_at: 2026-12-25T02:19:04.865Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9026ec85c8c6
+  - type: assumes
+    from: SCEN-dsh-session-upkeep
+    to: FACT-dsh-newer-kb-notice-only
+    created_at: 2026-12-25T02:19:04.913Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54584a39d573

@@ -248,6 +248,10 @@ const BATCHES: readonly Batch[] = [
     args: ["test", "--timeout", "15000", "./packages/cursor"],
   },
   {
+    label: "pi",
+    args: ["test", "--timeout", "15000", "./packages/pi"],
+  },
+  {
     label: "zcode",
     args: ["test", "--timeout", "15000", "./packages/zcode"],
   },
@@ -278,6 +282,10 @@ const BATCHES: readonly Batch[] = [
   {
     label: "antigravity",
     args: ["test", "--timeout", "15000", "./packages/antigravity"],
+  },
+  {
+    label: "dsh",
+    args: ["test", "--timeout", "15000", "./packages/dsh"],
   },
   {
     // One event script against every host's built hook runner and both

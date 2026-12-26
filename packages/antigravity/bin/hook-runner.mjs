@@ -7091,6 +7091,8 @@ var codeExtensions = new Set([
   ".cts",
   ".php",
   ".pl",
+  ".ps1",
+  ".psm1",
   ".py",
   ".rb",
   ".rs",
@@ -7101,7 +7103,8 @@ var codeExtensions = new Set([
   ".ts",
   ".tsx",
   ".vue",
-  ".svelte"
+  ".svelte",
+  ".zig"
 ]);
 var ignoredSegments = new Set([
   "node_modules",
@@ -9601,7 +9604,7 @@ function kbCallEffect(operation, payload) {
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
-  const lastSegment = trimmed.includes("__") ? trimmed.split("__").at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
+  const lastSegment = trimmed.includes("__") ? trimmed.split(/_{2,}/).at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
@@ -9611,6 +9614,8 @@ function isKibiMcpToolName(toolName) {
   if (/^MCP:kb_[a-z_]+$/i.test(name))
     return true;
   if (/^mcp_[^.]*kibi[^.]*\.(?:kibi_)?kb_[a-z_]+$/i.test(name))
+    return true;
+  if (/^(?!mcp_)(?:[a-z0-9-]|_(?!_))*kibi(?:[a-z0-9-]|_(?!_))*_{2,3}kb_[a-z_]+$/i.test(name))
     return true;
   const segments = name.split("__");
   if (segments[0] !== "mcp")
@@ -14600,7 +14605,7 @@ function proposedContent(absolutePath, toolInput) {
   return text;
 }
 var PATCH_SECTION_HEADER2 = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-function patchLinesFor(toolInput, relativePath) {
+function patchLinesFor(workspaceRoot, toolInput, relativePath) {
   const target = normalizeWorkspacePath(relativePath);
   const found = { added: [], removed: [], sections: [] };
   let matched = false;
@@ -14610,7 +14615,7 @@ function patchLinesFor(toolInput, relativePath) {
     for (const line of patch.split(/\r?\n/)) {
       const header = PATCH_SECTION_HEADER2.exec(line.trim());
       if (header?.[1] && header[2]) {
-        current = normalizeWorkspacePath(header[2]);
+        current = toWorkspacePath(workspaceRoot, header[2])?.relative;
         if (current === target) {
           matched = true;
           currentSection = {
@@ -14713,7 +14718,7 @@ function levelChangeOfEdit(workspaceRoot, relativePath, toolInput) {
   if (after !== undefined) {
     to = levelInJson(after, settings);
   } else {
-    const lines = patchLinesFor(toolInput, normalized);
+    const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
     if (lines === undefined)
       return;
     const patched = applyPatchToText(readText6(absolutePath), lines);
@@ -14857,7 +14862,7 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
     const to = proposed === undefined ? "unverified" : floorOfDocument(proposed);
     return lowering(requirementId, from, to);
   }
-  const lines = patchLinesFor(toolInput, normalized);
+  const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
   if (lines === undefined)
     return;
   const patched = applyPatchToText(currentText, lines);

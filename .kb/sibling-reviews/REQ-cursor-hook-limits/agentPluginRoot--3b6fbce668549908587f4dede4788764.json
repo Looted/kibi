@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-hook-limits",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "agentPluginRoot",
+  "verdict": "not_applicable",
+  "note": "agentPluginRoot only returns the artifact directory path and runs in no hook.",
+  "statementHash": "sha256:f6012ce373b690aace0e881238806553fab40a752dae12a4b5fa7346496f45b8",
+  "codeHash": "sha256:bc53d8dbcf93b199d178489cd4e5fa478ac2545cfc278ba040cef924abd8db3c",
+  "recordedAt": "2026-12-25T02:19:01.733Z"
+}

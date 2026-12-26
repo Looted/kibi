@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-028f1a5b0392
+  - type: implements
+    from: SYM-hook-runner-relay-pre-tool-context
+    to: REQ-claude-unnamed-tool-call-context
+    created_at: 2026-12-25T01:41:43.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98253959f6fd
+  - type: covered_by
+    from: SYM-hook-runner-relay-pre-tool-context
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T01:41:43.631Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d09296d7714

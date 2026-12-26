@@ -713,6 +713,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6902c4d99dbf
+  - type: implements
+    from: SYM-session-kibi-session-before-settle
+    to: REQ-pi-decision-reminders
+    created_at: 2026-12-25T02:35:47.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3d055bac853
+  - type: covered_by
+    from: SYM-session-kibi-session-before-settle
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:35:47.650Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d194627b26f1
   - type: supersedes
     from: REQ-documentation-landing-page-display-fencebench-pass
     to: REQ-documentation-landing-page-readme-display-fencebench

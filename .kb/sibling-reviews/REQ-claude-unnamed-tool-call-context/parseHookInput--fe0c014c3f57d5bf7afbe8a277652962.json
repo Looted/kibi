@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-unnamed-tool-call-context",
+  "sourceFile": "packages/claude/src/hook-input.ts",
+  "symbol": "parseHookInput",
+  "verdict": "holds",
+  "testId": "TEST-claude-compatible-host-hooks",
+  "note": "parseHookInput still reads tool_use_id into callId unchanged, which the unnamed-call relay depends on; the alias tables only moved to Maps.",
+  "statementHash": "sha256:c38e989e5140cfefe793830cbaff40e7abca8c1a1e2d0fd12f3cef87dcc0db46",
+  "codeHash": "sha256:7fb86b08b5e4d58ea49fc4b0438579d333390aaa2801d0cbcde40dd31d3e1cce",
+  "recordedAt": "2026-12-25T05:02:14.914Z"
+}

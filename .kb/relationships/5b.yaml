@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-546f9760073c
+  - type: executable_for
+    from: SYM-test-dsh-workspace
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T02:16:19.090Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca62b7dc3ef9

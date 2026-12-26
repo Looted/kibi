@@ -3030,7 +3030,7 @@ symbols:
       - type: covered_by
         target: TEST-cursor-agent-plugin-v1
       - type: implements
-        target: REQ-cursor-agent-plugin-package
+        target: REQ-cursor-agent-plugin-package-v2
   - id: SYM-cursor-buildAgentPluginUnlocked
     title: buildAgentPluginUnlocked
     status: active
@@ -46915,7 +46915,11 @@ symbols:
       recorded_at: 2026-11-19T20:10:33.649Z
     relationships:
       - type: covered_by
+        target: TEST-pi-package-contract
+      - type: covered_by
         target: TEST-vibe-plugin-contract-v1
+      - type: implements
+        target: REQ-pi-package-contract
       - type: implements
         target: REQ-vibe-skills-mirror
   - id: SYM-vibe-kibi-runtime
@@ -48490,7 +48494,7 @@ symbols:
         target: REQ-vibe-hooks-firm-edit-notice
   - id: SYM-guard-firm-edit-after-notice
     title: firmEditAfterNotice
-    sourceFile: packages/vibe/src/guard.ts
+    sourceFile: packages/agent-core/src/decision-guard.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -58414,7 +58418,7 @@ symbols:
   - id: SYM-drivers-firm-file
     title: FIRM_FILE
     status: active
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -58422,7 +58426,7 @@ symbols:
   - id: SYM-drivers-source-file
     title: SOURCE_FILE
     status: active
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -58569,7 +58573,7 @@ symbols:
         target: REQ-opencode-registers-bundled-skills
   - id: SYM-drivers-cleanup-all
     title: cleanupAll
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -58582,7 +58586,7 @@ symbols:
         target: REQ-one-host-event-script-run-against
   - id: SYM-drivers-create-workspace
     title: createWorkspace
-    sourceFile: test/host-matrix/drivers.ts
+    sourceFile: test/host-matrix/workspace.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -70810,6 +70814,1088 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-proof-cursor-agent-plugin-hooks-schema
+    title: agentPluginHooksSchemaCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/cursor-agent-plugin.proof.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:29:59.209Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-cursor-agent-plugin-hooks-schema
+  - id: SYM-proof-cursor-agent-plugin-hook-events
+    title: agentPluginHookEventsCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/cursor-agent-plugin.proof.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:30:09.901Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-cursor-agent-plugin-hook-events
+  - id: SYM-e2e-agent-plugin-hooks
+    title: 'E2E: portable Agent Plugin hooks'
+    status: active
+    sourceFile: documentation/tests/e2e/packed/agent-plugin-hooks.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:31:19.583Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-plugin-portable-hooks
+  - id: SYM-agent-plugin-hook-runHook
+    title: runHook
+    status: active
+    sourceFile: packages/cursor/src/agent-plugin-hook-runner.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:31:25.870Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-portable-hooks
+      - type: implements
+        target: REQ-agent-plugin-portable-hooks
+  - id: SYM-cursor-buildAgentPluginHookBundle
+    title: buildAgentPluginHookBundle
+    status: active
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:31:55.779Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-portable-hooks
+      - type: implements
+        target: REQ-agent-plugin-portable-hooks
+  - id: SYM-build-agent-plugin-build-plugin-manifest
+    title: buildPluginManifest
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:24:19.961Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-cursor-agent-plugin-package-v2
+  - id: SYM-build-agent-plugin-format-agent-json
+    title: formatAgentJson
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:24:30.783Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
+  - id: SYM-stryker-conf-mutation-test-excludes
+    title: MUTATION_TEST_EXCLUDES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:24:36.857Z
+  - id: SYM-test-claude-compatible-host-hooks
+    title: Factory Droid and other compatible-host hook suite
+    status: active
+    sourceFile: packages/claude/tests/compatible-host.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:40:33.578Z
+    relationships:
+      - type: executable_for
+        target: TEST-claude-compatible-host-hooks
+  - id: SYM-test-opencode-kilo-code
+    title: Kilo Code plugin suite
+    status: active
+    sourceFile: packages/opencode/tests/load-state.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:40:41.355Z
+    relationships:
+      - type: executable_for
+        target: TEST-opencode-kilo-code
+  - id: SYM-hook-runner-relay-pre-tool-context
+    title: relayPreToolContext
+    sourceFile: packages/claude/src/hook-runner.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:41:41.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-compatible-host-hooks
+      - type: implements
+        target: REQ-claude-unnamed-tool-call-context
+  - id: SYM-src-hook-input-parse-hook-input
+    title: parseHookInput
+    sourceFile: packages/claude/src/hook-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:41:54.892Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-compatible-host-hooks
+      - type: implements
+        target: REQ-claude-compatible-host-tool-names
+  - id: SYM-hook-runner-edit-paths
+    title: editPaths
+    sourceFile: packages/claude/src/hook-runner.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:41:58.026Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-compatible-host-hooks
+      - type: implements
+        target: REQ-claude-compatible-host-tool-names
+  - id: SYM-load-state-mark-v1-loaded
+    title: markV1Loaded
+    sourceFile: packages/opencode/src/load-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:11.432Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-v1-load-across-copies
+  - id: SYM-load-state-is-v1-loaded
+    title: isV1Loaded
+    sourceFile: packages/opencode/src/load-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:15.096Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-v1-load-across-copies
+  - id: SYM-auto-update-config-paths
+    title: configPaths
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:28.141Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-kilo-plugin-entry
+  - id: SYM-hook-input-hook-input
+    title: HookInput
+    status: active
+    sourceFile: packages/claude/src/hook-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:54:55.440Z
+  - id: SYM-auto-update-auto-update-status
+    title: AutoUpdateStatus
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:55:04.075Z
+  - id: SYM-load-state-reset-v1-loaded
+    title: resetV1Loaded
+    sourceFile: packages/opencode/src/load-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:55:15.655Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-v1-load-across-copies
+  - id: SYM-pi-hooks-test-suite
+    title: Pi extension hook test suite
+    status: active
+    sourceFile: packages/pi/tests/hooks.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:32:46.961Z
+    relationships:
+      - type: executable_for
+        target: TEST-pi-extension-hooks
+  - id: SYM-pi-package-contract-test-suite
+    title: Pi package contract test suite
+    status: active
+    sourceFile: packages/pi/tests/package-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:32:59.527Z
+    relationships:
+      - type: executable_for
+        target: TEST-pi-package-contract
+  - id: SYM-session-kibi-session-run-context
+    title: KibiSession.runContext
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:27.819Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-session-kibi-session-after-tool
+    title: KibiSession.afterTool
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:32.143Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-tool-reads
+    title: toolReads
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:35.687Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-shared-input
+    title: sharedInput
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:38.813Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-pi-path
+    title: piPath
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:42.302Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-shell-name
+    title: shellName
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:45.736Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-fields-of
+    title: fieldsOf
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:49.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-session-kibi-session-prompt
+    title: KibiSession.prompt
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:37.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-session-kibi-session-before-tool
+    title: KibiSession.beforeTool
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:41.852Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-session-kibi-session-before-settle
+    title: KibiSession.beforeSettle
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:45.733Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-session-kibi-session-start
+    title: KibiSession.start
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:48.901Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-extension-create-kibi-extension
+    title: createKibiExtension
+    sourceFile: packages/pi/src/extension.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:38.186Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+      - type: implements
+        target: REQ-pi-mcp-server
+  - id: SYM-session-kibi-session-open
+    title: KibiSession.open
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:41.857Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-session-kibi-session-workspace-root
+    title: KibiSession.workspaceRoot
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:46.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-session-default-state-root
+    title: defaultStateRoot
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:50.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-pi-session-kibi-session
+    title: KibiSession
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: behavioral
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:37:56.214Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-pi-extension-brief-type
+    title: BRIEF_TYPE
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:00.529Z
+  - id: SYM-pi-extension-note-type
+    title: NOTE_TYPE
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:05.059Z
+  - id: SYM-pi-extension-reminder-type
+    title: REMINDER_TYPE
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:09.394Z
+  - id: SYM-pi-extension-kibi-extension-options
+    title: KibiExtensionOptions
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:13.637Z
+  - id: SYM-pi-session-kibi-access
+    title: KibiAccess
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:17.681Z
+  - id: SYM-pi-session-tool-call
+    title: ToolCall
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:22.388Z
+  - id: SYM-pi-session-tool-outcome
+    title: ToolOutcome
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:26.979Z
+  - id: SYM-pi-session-kibi-session-options
+    title: KibiSessionOptions
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:31.567Z
+  - id: SYM-pi-tool-input-file-tools
+    title: FILE_TOOLS
+    status: active
+    sourceFile: packages/pi/src/tool-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:36.216Z
+  - id: SYM-pi-tool-input-tool-fields
+    title: ToolFields
+    status: active
+    sourceFile: packages/pi/src/tool-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:40.696Z
+  - id: SYM-pi-harness-custom-message
+    title: CustomMessage
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:45.576Z
+  - id: SYM-pi-harness-pi-harness-options
+    title: PiHarnessOptions
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:49.949Z
+  - id: SYM-pi-harness-tool-run
+    title: ToolRun
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:57.636Z
+  - id: SYM-pi-harness-create-pi-harness
+    title: createPiHarness
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:39:07.537Z
+    relationships:
+      - type: executable_for
+        target: TEST-pi-extension-hooks
+  - id: SYM-pi-driver-open-pi-session
+    title: openPiSession
+    status: active
+    sourceFile: test/host-matrix/pi-driver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:39:16.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-dsh-plugin-name
+    title: name
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:16.280Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin-package
+      - type: implements
+        target: REQ-dsh-plugin-package
+  - id: SYM-dsh-apply
+    title: apply
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:20.866Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-skills-dir
+    title: SKILLS_DIR
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:25.503Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-git-config-keys
+    title: gitConfigKeys
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:30.177Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-mcp-server-name
+    title: MCP_SERVER_NAME
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:34.552Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-default-state-dir
+    title: defaultStateDir
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:40:05.593Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-normalize-tool-call
+    title: normalizeToolCall
+    status: active
+    sourceFile: packages/dsh/src/tool-calls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:40:09.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-test-dsh-package-contract
+    title: '@getkibi/dsh package'
+    status: active
+    sourceFile: packages/dsh/tests/package-contract.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:01.520Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin-package
+  - id: SYM-test-dsh-plugin
+    title: dsh plugin
+    status: active
+    sourceFile: packages/dsh/tests/plugin.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:06.295Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-session
+    title: KibiSession
+    status: active
+    sourceFile: packages/dsh/tests/session.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:11.109Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-dsh-session-brief
+    title: KibiSession.brief
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:38.974Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-agent-wiring
+  - id: SYM-dsh-session-prompt-note
+    title: KibiSession.promptNote
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:44.019Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-before-tool
+    title: KibiSession.beforeTool
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:49.272Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-after-tool
+    title: KibiSession.afterTool
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:39:54.896Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-stop-reminder
+    title: KibiSession.stopReminder
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T01:40:00.267Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-kibi-session
+    title: KibiSession
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:06.182Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
+  - id: SYM-dsh-session-context-compacted
+    title: KibiSession.contextCompacted
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:11.518Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-session-upkeep
+  - id: SYM-dsh-session-schema-refusal
+    title: KibiSession.schemaRefusal
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:16.577Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-session-upkeep
+  - id: SYM-dsh-type-contentblock
+    title: DshContentBlock
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:21.679Z
+  - id: SYM-dsh-type-usermessage
+    title: DshUserMessage
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:26.469Z
+  - id: SYM-dsh-type-session
+    title: DshSession
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:31.147Z
+  - id: SYM-dsh-type-agent
+    title: DshAgent
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:36.109Z
+  - id: SYM-dsh-type-toolexecution
+    title: DshToolExecution
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:41.628Z
+  - id: SYM-dsh-type-toolresult
+    title: DshToolResult
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:46.933Z
+  - id: SYM-dsh-type-prestepdecision
+    title: DshPreStepDecision
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:51.964Z
+  - id: SYM-dsh-type-posttooldecision
+    title: DshPostToolDecision
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:14:57.114Z
+  - id: SYM-dsh-type-events
+    title: DshEvents
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:02.705Z
+  - id: SYM-dsh-type-config
+    title: Config
+    status: active
+    sourceFile: packages/dsh/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:08.268Z
+  - id: SYM-dsh-type-session-options
+    title: KibiSessionOptions
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:13.966Z
+  - id: SYM-dsh-type-tool-outcome
+    title: ToolOutcome
+    status: active
+    sourceFile: packages/dsh/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:19.384Z
+  - id: SYM-dsh-type-normalized-call
+    title: NormalizedCall
+    status: active
+    sourceFile: packages/dsh/src/tool-calls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:24.672Z
+  - id: SYM-dsh-type-test-decision
+    title: Decision
+    status: active
+    sourceFile: packages/dsh/tests/dsh-host.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:30.307Z
+  - id: SYM-test-dsh-fake-agent
+    title: fakeAgent
+    status: active
+    sourceFile: packages/dsh/tests/dsh-host.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:37.004Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-boot
+    title: boot
+    status: active
+    sourceFile: packages/dsh/tests/dsh-host.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:47.541Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-temp-dir
+    title: makeTempDir
+    status: active
+    sourceFile: packages/dsh/tests/workspace-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:15:56.957Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-write
+    title: write
+    status: active
+    sourceFile: packages/dsh/tests/workspace-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:16:07.004Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-test-dsh-workspace
+    title: createKibiWorkspace
+    status: active
+    sourceFile: packages/dsh/tests/workspace-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:16:16.210Z
+    relationships:
+      - type: executable_for
+        target: TEST-dsh-plugin
+  - id: SYM-dsh-driver-open-dsh-session
+    title: openDshSession
+    status: active
+    sourceFile: test/host-matrix/dsh-driver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: 'Decision by Piotr Franczyk on 2026-12-25: chose "Both now" on the question "Build native Kibi packages for Pi and DeepSeek Harness now?". It approves building the package; the wording is the agent''s.'
+      recorded_at: 2026-12-25T02:16:24.140Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-dsh-type-listeners
+    title: Listeners
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T03:03:59.831Z
+  - id: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    title: runIfEntrypoint
+    sourceFile: packages/cursor/src/agent-plugin-mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T08:01:19.578Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-mcp-project-server
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-agent-plugin-mcp-project-server
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
+  - id: SYM-build-agent-plugin-build-agent-plugin-mcp-json
+    title: buildAgentPluginMcpJson
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T08:01:22.330Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-mcp-project-server
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-agent-plugin-mcp-project-server
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
   - id: SYM-test-openclaw-routing
     title: '@getkibi/openclaw routing suite'
     status: active
@@ -71667,6 +72753,18 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T11:55:08.533Z
+  - id: SYM-test-agent-plugin-mcp-project-server
+    title: Portable launcher suite
+    status: active
+    sourceFile: packages/cursor/tests/agent-plugin-mcp-launcher.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:33:35.871Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-plugin-mcp-project-server
   - id: SYM-host-api-prompt-build-event
     title: PromptBuildEvent
     status: active
@@ -72067,6 +73165,18 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T13:16:54.910Z
+  - id: SYM-declarations-powershell-omission
+    title: powershellOmission
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T14:27:39.100Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbol-names
   - id: SYM-decision-search-meaning-list-min-score
     sourceFile: packages/cli/src/decision-search.ts
     title: MEANING_LIST_MIN_SCORE

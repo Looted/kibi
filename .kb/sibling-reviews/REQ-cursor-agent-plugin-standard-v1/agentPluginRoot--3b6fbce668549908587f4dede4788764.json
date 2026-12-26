@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-agent-plugin-standard-v1",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "agentPluginRoot",
+  "verdict": "not_applicable",
+  "note": "agentPluginRoot only returns the artifact directory path; what a client loads is decided by the build function.",
+  "statementHash": "sha256:2de66b6fe287a8edb302d4f82e28830b5ecaff8cb0d94d10c6c20d60e39e70f3",
+  "codeHash": "sha256:bc53d8dbcf93b199d178489cd4e5fa478ac2545cfc278ba040cef924abd8db3c",
+  "recordedAt": "2026-12-25T02:19:01.733Z"
+}

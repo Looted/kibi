@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only the subprocess suites change, from two shards to three; the step that runs host-launchers-real-workspace.test.ts and the jobs ci-required waits for are untouched.",
+  "note": "The merge combines the Pi and DeepSeek Harness skill mirror checks with three subprocess shards; the real-workspace launcher test step and the jobs ci-required waits for are unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:40eddce5e27b880806c485215a04d1fa3176c1c432b74501695ccd37be63b0c5",
+  "codeHash": "sha256:5c2ebe38e6c4b9a1eb9d6eff9b22978dc58a15c35970cc1a9d60d667754cb4a0",
   "startLine": 1,
-  "endLine": 1462,
-  "stripFrom": 1462,
-  "recordedAt": "2026-12-25T13:12:15.422Z"
+  "endLine": 1468,
+  "stripFrom": 1468,
+  "recordedAt": "2026-12-25T16:47:01.336Z"
 }

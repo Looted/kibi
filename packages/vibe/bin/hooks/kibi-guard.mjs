@@ -7039,6 +7039,8 @@ var codeExtensions = new Set([
   ".cts",
   ".php",
   ".pl",
+  ".ps1",
+  ".psm1",
   ".py",
   ".rb",
   ".rs",
@@ -7049,7 +7051,8 @@ var codeExtensions = new Set([
   ".ts",
   ".tsx",
   ".vue",
-  ".svelte"
+  ".svelte",
+  ".zig"
 ]);
 var ignoredSegments = new Set([
   "node_modules",
@@ -9582,7 +9585,7 @@ function kbCallEffect(operation, payload) {
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
-  const lastSegment = trimmed.includes("__") ? trimmed.split("__").at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
+  const lastSegment = trimmed.includes("__") ? trimmed.split(/_{2,}/).at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
@@ -11985,6 +11988,17 @@ function ruleCaptureTemplate(rulePhrase, reason) {
   ].join(`
 `);
 }
+function firmEditAfterNotice(where, requirements, reviewInput) {
+  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
+  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
+  const one = requirements.length === 1;
+  return [
+    `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...reviewInput === undefined ? [] : [reviewInput]
+  ].join(`
+`);
+}
 var UNATTRIBUTED = "unattributed";
 var UNATTRIBUTED_IDLE_MS = 2 * 60 * 60 * 1000;
 var STALE_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -13400,7 +13414,6 @@ function recordRoute(route, name, env = process.env, pid = process.pid) {
 `);
   } catch {}
 }
-
 // src/guard.ts
 var EDIT_TOOLS = new Set(["edit", "write_file", "search_replace"]);
 function isEditTool(toolName) {
@@ -13423,17 +13436,6 @@ function sessionStateDir(workspaceRoot, sessionId, env = process.env) {
   const trimmed = sessionId?.trim();
   const sessionKey = trimmed ? createHash6("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
   return path19.join(base, workspaceKey, "sessions", sessionKey);
-}
-function firmEditAfterNotice(where, requirements, reviewInput) {
-  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
-  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
-  const one = requirements.length === 1;
-  return [
-    `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
-    ...reviewInput === undefined ? [] : [reviewInput]
-  ].join(`
-`);
 }
 function session(workspaceRoot, input, env) {
   return {

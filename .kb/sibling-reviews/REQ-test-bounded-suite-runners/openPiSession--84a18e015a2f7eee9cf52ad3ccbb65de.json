@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-bounded-suite-runners",
+  "sourceFile": "test/host-matrix/pi-driver.ts",
+  "symbol": "openPiSession",
+  "verdict": "not_applicable",
+  "note": "It drives the extension in process and runs no batch or packed worker.",
+  "statementHash": "sha256:565e6b08893db03553be4b1dd1245edb05aa671fcc3fc371db88dc4713c85e58",
+  "codeHash": "sha256:883fcd2ec2c4ec6d7aa245ad54b83cb6a05d3630918f62d0b32433aef5d05226",
+  "recordedAt": "2026-12-25T04:07:51.550Z"
+}

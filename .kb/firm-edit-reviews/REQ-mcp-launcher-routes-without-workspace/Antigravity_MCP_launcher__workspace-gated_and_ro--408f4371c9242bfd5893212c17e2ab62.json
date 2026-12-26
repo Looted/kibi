@@ -4,11 +4,11 @@
   "sourceFile": "packages/antigravity/bin/mcp-launcher.cjs",
   "symbol": "Antigravity MCP launcher (workspace-gated and roots/list kibi-mcp proxy)",
   "verdict": "keeps",
-  "note": "Keeps unattached workspace routing intact; only keeps stdout error handler attached, detaches child.stdout/stdin listeners, and pauses stdin on client disconnect EPIPE so the launcher exits 0 cleanly.",
+  "note": "Routing is unchanged: without roots or a Kibi cwd the launcher still starts an unattached kibi-mcp that lists tools and routes or refuses by workspaceRoot; the edit only lets a reusing host name itself and drops the host name from two reload hints.",
   "statementHash": "sha256:55d2dbc063b06df095c6ed9b8048edcd8758c86826025bbd111f6aee4298fdc9",
-  "codeHash": "sha256:8b42d4d192863777d23ff2d8b12e20d0a2781faa80e71b62a703d2a558184f1c",
+  "codeHash": "sha256:15a785523b4e497f14859083b478dd4889bc2e8626f03d20f285fff67b4eb7fd",
   "startLine": 1,
-  "endLine": 1133,
-  "stripFrom": 1133,
-  "recordedAt": "2026-12-21T11:57:48.460Z"
+  "endLine": 1152,
+  "stripFrom": 1152,
+  "recordedAt": "2026-12-25T06:51:26.899Z"
 }

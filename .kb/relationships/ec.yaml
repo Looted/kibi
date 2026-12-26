@@ -350,6 +350,34 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-c30d6022b808
   - type: implements
+    from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    to: REQ-cursor-agent-plugin-standard-v1
+    created_at: 2026-12-25T08:01:21.276Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56b7898fefcc
+  - type: covered_by
+    from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    to: TEST-cursor-agent-plugin-v1
+    created_at: 2026-12-25T08:01:21.296Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-baf6710bbb13
+  - type: implements
+    from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    to: REQ-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T09:33:49.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28438683ef7e
+  - type: covered_by
+    from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    to: TEST-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T10:37:29.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10f05d7e74da
+  - type: implements
     from: SYM-input-recovery-assert-call-holds-no-secret
     to: REQ-knowledge-write-refuses-credential-values
     created_at: 2026-12-25T01:12:46.737Z

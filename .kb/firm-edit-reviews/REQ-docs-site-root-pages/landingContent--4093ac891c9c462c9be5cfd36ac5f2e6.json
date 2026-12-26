@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "Only landing page wording and the listed harnesses and languages changed; where and when the site is published, how it is rendered and the link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:e13a04eb2fe17f1a8fd94e6e67014c9b0fffde0d079d7cc5551a501befad9581",
-  "startLine": 1488,
-  "endLine": 1919,
-  "recordedAt": "2026-12-25T21:33:52.806Z"
+  "codeHash": "sha256:9136547cc655281bd9a88b3b428f1afb1ca7658e43480e793cd535d4811a70e1",
+  "startLine": 1492,
+  "endLine": 1923,
+  "recordedAt": "2026-12-26T01:21:44.368Z"
 }

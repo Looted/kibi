@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-engine-isolation-and-cleanup",
+  "sourceFile": "test/host-matrix/pi-driver.ts",
+  "symbol": "openPiSession",
+  "verdict": "not_applicable",
+  "note": "It spawns no engine; the directory it removes on close holds only hook session state.",
+  "statementHash": "sha256:97057c25660232dbad77e595113cf650f4d5b98aaa284945c2180fcca6dd4d77",
+  "codeHash": "sha256:883fcd2ec2c4ec6d7aa245ad54b83cb6a05d3630918f62d0b32433aef5d05226",
+  "recordedAt": "2026-12-25T04:07:51.550Z"
+}

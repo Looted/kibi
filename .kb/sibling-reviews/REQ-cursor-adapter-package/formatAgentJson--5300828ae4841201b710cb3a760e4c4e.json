@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-adapter-package",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "formatAgentJson",
+  "verdict": "not_applicable",
+  "note": "formatAgentJson only formats the artifact JSON text; it adds no runtime, launcher or documentation behaviour.",
+  "statementHash": "sha256:4cd3ee5bc0147eb0cf9b4dfc1824ac925f289702c74866f34aad4c96695e35f8",
+  "codeHash": "sha256:b87ff64b5176fd5112961aca4a7e9865276109947edde4c7e5f79c05a81c86fc",
+  "recordedAt": "2026-12-25T02:25:53.898Z"
+}

@@ -7090,6 +7090,8 @@ var codeExtensions = new Set([
   ".cts",
   ".php",
   ".pl",
+  ".ps1",
+  ".psm1",
   ".py",
   ".rb",
   ".rs",
@@ -7100,7 +7102,8 @@ var codeExtensions = new Set([
   ".ts",
   ".tsx",
   ".vue",
-  ".svelte"
+  ".svelte",
+  ".zig"
 ]);
 var ignoredSegments = new Set([
   "node_modules",
@@ -7169,6 +7172,37 @@ function normalizeWorkspacePath(candidate) {
 function pathSegments(candidate) {
   return normalizeWorkspacePath(candidate).split("/").filter(Boolean);
 }
+function collectPathValues(value, output) {
+  if (typeof value === "string") {
+    const normalized = normalizeWorkspacePath(value);
+    if (normalized.length > 0)
+      output.push(normalized);
+    return;
+  }
+  if (!Array.isArray(value))
+    return;
+  for (const item of value)
+    collectPathValues(item, output);
+}
+function visitExplicitPathFields(value, output) {
+  if (Array.isArray(value)) {
+    for (const item of value)
+      visitExplicitPathFields(item, output);
+    return;
+  }
+  if (!isRecord(value))
+    return;
+  for (const [key, child] of Object.entries(value)) {
+    if (explicitPathKeys.has(key.toLowerCase()))
+      collectPathValues(child, output);
+    visitExplicitPathFields(child, output);
+  }
+}
+function extractExplicitPathFields(input) {
+  const paths = [];
+  visitExplicitPathFields(input, paths);
+  return [...new Set(paths)];
+}
 var patchFileHeader = /^\*\*\* (?:Update|Add|Delete) File: (.+)/;
 var patchTextKeys = ["command", "patch", "input", "patchText"];
 function extractPatchFilePaths(patch) {
@@ -7210,6 +7244,18 @@ function parsePatchSections(patch) {
     }
   }
   return sections;
+}
+function extractEditedPaths(toolInput) {
+  const paths = extractExplicitPathFields(toolInput);
+  if (isRecord(toolInput)) {
+    for (const key of patchTextKeys) {
+      const value = toolInput[key];
+      if (typeof value === "string") {
+        paths.push(...extractPatchFilePaths(value));
+      }
+    }
+  }
+  return [...new Set(paths)];
 }
 function canonicalizeWorkspacePath(workspaceRoot, options) {
   const trimmed = normalizeWorkspacePath(options.rawPath);
@@ -8202,6 +8248,36 @@ function readString(record, key) {
   const value = record[key];
   return typeof value === "string" ? value : undefined;
 }
+var TOOL_ALIASES = new Map([
+  ["Execute", "Bash"],
+  ["Create", "Write"]
+]);
+var FIELD_ALIASES = new Map([
+  [
+    "Edit",
+    new Map([
+      ["old_str", "old_string"],
+      ["new_str", "new_string"],
+      ["change_all", "replace_all"]
+    ])
+  ],
+  [
+    "Grep",
+    new Map([
+      ["glob_pattern", "glob"],
+      ["case_insensitive", "-i"]
+    ])
+  ]
+]);
+function withClaudeFields(toolName, toolInput) {
+  const aliases = FIELD_ALIASES.get(toolName);
+  if (!aliases || typeof toolInput !== "object" || toolInput === null)
+    return toolInput;
+  return Object.fromEntries(Object.entries(toolInput).map(([key, value]) => [
+    aliases.get(key) ?? key,
+    value
+  ]));
+}
 function parseHookInput(raw) {
   const input = raw ?? {};
   const parsed = {
@@ -8209,7 +8285,9 @@ function parseHookInput(raw) {
   };
   const sessionId = readString(input, "session_id");
   const cwd = readString(input, "cwd");
-  const toolName = readString(input, "tool_name");
+  const hostTool = readString(input, "tool_name");
+  const toolName = TOOL_ALIASES.get(hostTool) ?? hostTool;
+  const callId = readString(input, "tool_use_id");
   const source = readString(input, "source");
   if (sessionId !== undefined)
     parsed.sessionId = sessionId;
@@ -8222,8 +8300,10 @@ function parseHookInput(raw) {
     parsed.source = source;
   if (prompt !== undefined)
     parsed.prompt = prompt;
+  if (callId !== undefined)
+    parsed.callId = callId;
   if (input.tool_input !== undefined)
-    parsed.toolInput = input.tool_input;
+    parsed.toolInput = withClaudeFields(toolName, input.tool_input);
   if (input.stop_hook_active === true)
     parsed.stopHookActive = true;
   return parsed;
@@ -9648,7 +9728,7 @@ function kbCallEffect(operation, payload) {
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
-  const lastSegment = trimmed.includes("__") ? trimmed.split("__").at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
+  const lastSegment = trimmed.includes("__") ? trimmed.split(/_{2,}/).at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
@@ -9658,6 +9738,8 @@ function isKibiMcpToolName(toolName) {
   if (/^MCP:kb_[a-z_]+$/i.test(name))
     return true;
   if (/^mcp_[^.]*kibi[^.]*\.(?:kibi_)?kb_[a-z_]+$/i.test(name))
+    return true;
+  if (/^(?!mcp_)(?:[a-z0-9-]|_(?!_))*kibi(?:[a-z0-9-]|_(?!_))*_{2,3}kb_[a-z_]+$/i.test(name))
     return true;
   const segments = name.split("__");
   if (segments[0] !== "mcp")
@@ -12994,7 +13076,7 @@ function proposedContent(absolutePath, toolInput) {
   return text;
 }
 var PATCH_SECTION_HEADER2 = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-function patchLinesFor(toolInput, relativePath) {
+function patchLinesFor(workspaceRoot, toolInput, relativePath) {
   const target = normalizeWorkspacePath(relativePath);
   const found = { added: [], removed: [], sections: [] };
   let matched = false;
@@ -13004,7 +13086,7 @@ function patchLinesFor(toolInput, relativePath) {
     for (const line of patch.split(/\r?\n/)) {
       const header = PATCH_SECTION_HEADER2.exec(line.trim());
       if (header?.[1] && header[2]) {
-        current = normalizeWorkspacePath(header[2]);
+        current = toWorkspacePath(workspaceRoot, header[2])?.relative;
         if (current === target) {
           matched = true;
           currentSection = {
@@ -13107,7 +13189,7 @@ function levelChangeOfEdit(workspaceRoot, relativePath, toolInput) {
   if (after !== undefined) {
     to = levelInJson(after, settings);
   } else {
-    const lines = patchLinesFor(toolInput, normalized);
+    const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
     if (lines === undefined)
       return;
     const patched = applyPatchToText(readText6(absolutePath), lines);
@@ -13251,7 +13333,7 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
     const to = proposed === undefined ? "unverified" : floorOfDocument(proposed);
     return lowering(requirementId, from, to);
   }
-  const lines = patchLinesFor(toolInput, normalized);
+  const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
   if (lines === undefined)
     return;
   const patched = applyPatchToText(currentText, lines);
@@ -15256,7 +15338,9 @@ function emptySessionState() {
     firmConfirmed: new Set,
     sourceEdited: false,
     kbRecorded: false,
-    contextResets: 0
+    contextResets: 0,
+    unnamedCalls: false,
+    held: []
   };
 }
 function applyEvent(state, event) {
@@ -15349,6 +15433,16 @@ function applyEvent(state, event) {
       state.notices.clear();
       state.exploredPaths.clear();
       state.exploredIds.clear();
+      state.held = [];
+      return;
+    case "unnamed_call":
+      state.unnamedCalls = true;
+      return;
+    case "held":
+      state.held.push(event.text);
+      return;
+    case "held_said":
+      state.held = [];
       return;
   }
 }
@@ -15411,7 +15505,7 @@ function searchTip(linkedFileCount) {
 var DIRECT_KB_ACCESS_NOTE = "Kibi: .kb/ holds Kibi-managed knowledge. kb_query/kb_search read it and kb_upsert writes it while keeping the branch store, relationships, and validation consistent; direct file reads miss relationships and direct edits bypass validation.";
 function sessionStartContext(linkedFileCount) {
   return sessionBriefWith([
-    `Kibi hooks show requirement snippets before reads and edits of the ${linkedFileCount} linked source files. MCP tools: mcp__plugin_kibi-claude_kibi__kb_*; CLI peer: \`npx --no-install kibi <route> --input -\`. Guidance: the kibi-claude:kibi-usage skill.`
+    `Kibi hooks show requirement snippets with reads and edits of the ${linkedFileCount} linked source files. MCP tools: the kibi server's kb_* tools; CLI peer: \`npx --no-install kibi <route> --input -\`. Guidance: the kibi-usage skill.`
   ]);
 }
 function stopReminder(paths) {
@@ -15443,7 +15537,8 @@ var editTools = new Set([
   "Edit",
   "MultiEdit",
   "Write",
-  "NotebookEdit"
+  "NotebookEdit",
+  "ApplyPatch"
 ]);
 var searchTools = new Set(["Grep", "Glob"]);
 function context(event, text) {
@@ -15458,6 +15553,21 @@ function toolPath(toolInput) {
   const fields = fieldsOf(toolInput);
   const candidate = fields.file_path ?? fields.notebook_path;
   return typeof candidate === "string" ? candidate : undefined;
+}
+function editPaths(input) {
+  if (input.toolName === "ApplyPatch")
+    return extractEditedPaths(input.toolInput);
+  const single = toolPath(input.toolInput);
+  return single ? [single] : [];
+}
+function editTargets(input, workspace) {
+  return editPaths(input).flatMap((rawPath) => {
+    const target = toWorkspacePath2(workspace.root, rawPath, input.cwd);
+    return target ? [target] : [];
+  });
+}
+function editOf(input, relativePath) {
+  return editFingerprint(input.toolName, [relativePath, input.toolInput]);
 }
 function bashCommand(toolInput) {
   return String(fieldsOf(toolInput).command);
@@ -15476,9 +15586,6 @@ function readFocus(toolInput) {
     return;
   const start = Math.max(1, offset ?? 1);
   return [{ start, end: limit !== undefined ? start + limit - 1 : start }];
-}
-function editFocus2(absolutePath, toolInput) {
-  return editFocus(absolutePath, toolInput);
 }
 function isExplored(state, relativePath) {
   return state.exploredPaths.has(relativePath);
@@ -15577,16 +15684,17 @@ function guardedChangeOfCall(input, workspace) {
     return guardedChangeOfShellCommand(workspace.root, bashCommand(input.toolInput), input.cwd ?? workspace.root);
   if (!editTools.has(toolName))
     return;
-  const rawPath = toolPath(input.toolInput);
-  const target = rawPath ? toWorkspacePath2(workspace.root, rawPath, input.cwd) : undefined;
-  if (!target)
-    return;
-  return guardedChangeOf({
-    workspaceRoot: workspace.root,
-    toolName,
-    toolInput: input.toolInput,
-    relativePath: target.relative
-  });
+  for (const target of editTargets(input, workspace)) {
+    const change = guardedChangeOf({
+      workspaceRoot: workspace.root,
+      toolName,
+      toolInput: input.toolInput,
+      relativePath: target.relative
+    });
+    if (change)
+      return change;
+  }
+  return;
 }
 function preToolUse(input, workspace, trace = {}) {
   const output = preToolUseFlow(input, workspace, trace);
@@ -15630,14 +15738,20 @@ function preToolUseFlow(input, workspace, trace) {
     events.push({ kind: "notice", name: "search-tip" });
     return emit(searchTip(linked), "search_tip");
   }
+  if (!readTools.has(toolName) && !editTools.has(toolName))
+    return {};
+  const texts = editTargets(input, workspace).flatMap((target) => {
+    const output = fileCall(input, workspace, state, trace, events, emit, target);
+    events.length = 0;
+    return output.hookSpecificOutput?.additionalContext ?? [];
+  });
+  return texts.length > 0 ? context("PreToolUse", texts.join(`
+
+`)) : {};
+}
+function fileCall(input, workspace, state, trace, events, emit, target) {
+  const toolName = input.toolName;
   const isRead = readTools.has(toolName);
-  const isEdit = editTools.has(toolName);
-  if (!isRead && !isEdit)
-    return {};
-  const rawPath = toolPath(input.toolInput);
-  const target = rawPath ? toWorkspacePath2(workspace.root, rawPath, input.cwd) : undefined;
-  if (!target)
-    return {};
   const kind = classifyPath2(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
@@ -15668,8 +15782,8 @@ function preToolUseFlow(input, workspace, trace) {
     return emit(rows, "read_snippet");
   }
   trace.action = "edit_silent";
-  const focus = toolName === "Edit" || toolName === "MultiEdit" ? editFocus2(target.absolute, input.toolInput) : undefined;
-  const firm = removesOnlyDeadImplementsComments(target.absolute, input.toolInput, input.cwd ?? workspace.root) ? undefined : firmEdit(relativePath, symbols, focus, toolName === "Write", state, workspace, editFingerprint(toolName, input.toolInput));
+  const focus = toolName === "Edit" || toolName === "MultiEdit" || toolName === "ApplyPatch" ? editFocus(target.absolute, input.toolInput, input.cwd ?? workspace.root) : undefined;
+  const firm = removesOnlyDeadImplementsComments(target.absolute, input.toolInput, input.cwd ?? workspace.root) ? undefined : firmEdit(relativePath, symbols, focus, toolName === "Write", state, workspace, editOf(input, relativePath));
   const output = editPreToolUse(relativePath, kind, symbols, focus, state, workspace, events, emit);
   return firm ? withFirmConfirmation(output, firm, workspace, trace) : output;
 }
@@ -15935,15 +16049,13 @@ function postToolUse(input, workspace, trace = {}) {
     recordKbUsage(usage, workspace, events);
   };
   if (editTools.has(toolName)) {
-    const rawPath = toolPath(input.toolInput);
-    const target = rawPath ? toWorkspacePath2(workspace.root, rawPath, input.cwd) : undefined;
-    if (target) {
+    for (const target of editTargets(input, workspace)) {
       const pathKind = classifyPath2(target.relative);
       events.push({
         kind: "edited",
         path: target.relative,
         pathKind,
-        edit: editFingerprint(toolName, input.toolInput)
+        edit: editOf(input, target.relative)
       });
       if (pathKind !== "other") {
         trace.kbUsedBefore = kbUsedBefore();
@@ -16006,8 +16118,29 @@ function stop(input, workspace, trace = {}) {
   appendSessionEvents(workspace.stateDir, events);
   trace.action = capture ? "stop_capture_reminder" : signoff ? "stop_signoff_reminder" : "stop_reminder";
   trace.kbUsedBefore = state.kbUsed;
-  return context("Stop", parts.join(`
+  const reminder = parts.join(`
+`);
+  return state.unnamedCalls ? { decision: "block", reason: reminder } : context("Stop", reminder);
+}
+function relayPreToolContext(input, workspace, output) {
+  const event = input.event;
+  if (input.callId !== undefined || event !== "PreToolUse" && event !== "PostToolUse")
+    return output;
+  const state = loadSessionState(workspace.stateDir);
+  const events = state.unnamedCalls ? [] : [{ kind: "unnamed_call" }];
+  const own = output.hookSpecificOutput?.additionalContext;
+  let relayed = output;
+  if (event === "PreToolUse") {
+    if (own !== undefined)
+      events.push({ kind: "held", text: own });
+  } else if (state.held.length > 0) {
+    events.push({ kind: "held_said" });
+    relayed = context("PostToolUse", [...state.held, ...own === undefined ? [] : [own]].join(`
+
 `));
+  }
+  appendSessionEvents(workspace.stateDir, events);
+  return relayed;
 }
 function userPromptSubmit(input, workspace, trace) {
   const prompt = input.prompt ?? "";
@@ -16033,6 +16166,8 @@ function userPromptSubmit(input, workspace, trace) {
 async function runHook(rawInput, environment = {}) {
   const startedAt = new Date;
   const input = parseHookInput(rawInput);
+  if (input.event === "PostToolUse" && input.callId !== undefined && (readTools.has(input.toolName) || searchTools.has(input.toolName)))
+    return {};
   const pluginData = environment.pluginData ?? process.env.CLAUDE_PLUGIN_DATA ?? path24.join(os2.tmpdir(), `kibi-claude-${process.getuid?.() ?? "user"}`);
   const projectDir = environment.projectDir ?? process.env.CLAUDE_PROJECT_DIR;
   const resolved = resolveKibiWorkspace(input.cwd ?? projectDir ?? process.cwd());
@@ -16056,7 +16191,7 @@ async function runHook(rawInput, environment = {}) {
     summarize: createEntitySummarizer(resolved.root)
   };
   const trace = {};
-  const output = dispatchHook(input, workspace, trace);
+  const output = relayPreToolContext(input, workspace, dispatchHook(input, workspace, trace));
   appendHookUsage2({
     workspaceRoot: resolved.root,
     event: input.event,
@@ -16131,11 +16266,12 @@ async function runHookCliIfMain(isMain = isInvokedAsCli(process.argv[1], import.
 runHookCliIfMain();
 export {
   CONFIRM_FIRM_EDITS_ENV,
-  editFocus2 as editFocus,
+  editPaths,
   guardedChangeWarn,
   isInvokedAsCli,
   main,
   readFocus,
+  relayPreToolContext,
   requirementRows,
   runHook,
   runHookCli,

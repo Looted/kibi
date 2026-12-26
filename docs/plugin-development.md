@@ -175,7 +175,8 @@ cannot transfer an existing ID.
 `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`,
 `@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-gdscript`, `@getkibi/lang-kotlin`,
 `@getkibi/lang-swift`, `@getkibi/lang-dart`, `@getkibi/lang-lua`,
-`@getkibi/lang-scala`, `@getkibi/lang-elixir`, `@getkibi/lang-hcl`,
+`@getkibi/lang-scala`, `@getkibi/lang-elixir`, `@getkibi/lang-powershell`,
+`@getkibi/lang-zig`, `@getkibi/lang-hcl`,
 `@getkibi/lang-prolog`) installed next to it. The plugin pins each
 pack's version and grammar SHA-256 in its catalog and checks the bytes before
 loading them; a file whose pack is missing, another version or modified is
