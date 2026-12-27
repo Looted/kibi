@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "recordedDefaultBranch",
+  "verdict": "not_applicable",
+  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it writes no keeps receipt and reads no statement version.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:cd29d5dd45ebb4f121948965a2d4e1cab6398433b21ec308fe3d845c71401435",
+  "recordedAt": "2026-12-27T20:34:54.193Z"
+}

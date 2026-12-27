@@ -2,11 +2,18 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  codeOriginOf,
+  describeCodeOrigin,
+} from "@getkibi/agent-core/code-drift";
+import {
   FIRM_EDIT_REVIEWS_DIR,
   parseFirmEditReceipt,
 } from "@getkibi/agent-core/firm-edit-review";
 import { kibiLevelInSettings } from "@getkibi/agent-core/kibi-level";
-import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
+import {
+  linkedCodeOf,
+  supersedingRequirement,
+} from "@getkibi/agent-core/knowledge-index";
 import {
   EVIDENCE_LEVELS,
   evidenceFloor,
@@ -846,6 +853,32 @@ export async function loadAffectedForScope(
 }
 
 /**
+ * A conflicting requirement as the question quotes it, with the commit behind
+ * the current behaviour of the first code linked to it.
+ */
+export function conflictRef(
+  workspaceRoot: string,
+  entity: ExtractedEntity,
+): SignoffStatementRef {
+  const ref = statementRef(entity);
+  const [code] = linkedCodeOf(workspaceRoot, entity.id);
+  if (code === undefined) return ref;
+  const origin = codeOriginOf(
+    workspaceRoot,
+    code.sourceFile,
+    // A symbol with no stored span gives line 0, which is no span.
+    [{ line: code.line ?? 0, endLine: code.endLine ?? 0 }],
+    ref.statement,
+  );
+  return origin === undefined
+    ? ref
+    : {
+        ...ref,
+        codeOrigin: `${code.sourceFile}: ${describeCodeOrigin(origin)}`,
+      };
+}
+
+/**
  * The mid-work decision questions, numbered, with the recorded requirement a
  * question would change and the recorded rules it conflicts with quoted from
  * the knowledge base rather than from the agent's memory.
@@ -862,7 +895,7 @@ export function collectSignoffQuestions(
     const conflicts: SignoffStatementRef[] = [];
     for (const id of input.conflictsWith ?? []) {
       const entity = readRequirement(id);
-      if (entity) conflicts.push(statementRef(entity));
+      if (entity) conflicts.push(conflictRef(workspaceRoot, entity));
       else
         notes.push(
           `Question ${index + 1}: ${id} is not a recorded requirement.`,

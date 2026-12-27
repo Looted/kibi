@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-signoff-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "recordedDefaultBranch",
+  "verdict": "not_applicable",
+  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it shows no receipt in a signoff view.",
+  "statementHash": "sha256:fd7052500c3dcd2af09fac892fbbcd894e682252b06449c3589c5c9b40a889e9",
+  "codeHash": "sha256:cd29d5dd45ebb4f121948965a2d4e1cab6398433b21ec308fe3d845c71401435",
+  "recordedAt": "2026-12-27T20:34:54.193Z"
+}

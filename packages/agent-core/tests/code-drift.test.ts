@@ -13,13 +13,19 @@ import {
   clearCodeChangeMemo,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  contradictedCodeNote,
   describeCodeChange,
   describeCodeChangeShort,
   describeLastTouch,
   originRef,
 } from "../src/code-drift";
+import { firmStatementLines } from "../src/decision-guard";
 import { firmEditStatementHash } from "../src/firm-edit-review";
-import { linkedCodeOf, readEntitySummary } from "../src/knowledge-index";
+import {
+  codePredatingRecord,
+  linkedCodeOf,
+  readEntitySummary,
+} from "../src/knowledge-index";
 import { createEntitySummarizer, describeEntity } from "../src/snippets";
 
 const dirs: string[] = [];
@@ -966,6 +972,22 @@ describe("the commit cited for the code's current behaviour", () => {
     expect(history(root)?.commit).toBe(shas[21] as string);
   });
 
+  test("code committed together with the record does not predate it", () => {
+    clearCodeChangeMemo();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-history-"));
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    write(root, "src/serve.ts", INLINE);
+    write(root, ".kb/requirements/REQ-a.md", doc);
+    commit(root, "feat: serve inline", "2026-01-01T00:00:00Z");
+    expect(history(root)).toBeUndefined();
+    // A later commit that only reformats leaves the behaviour with the record's own commit.
+    write(root, "src/serve.ts", INLINE.replace("name };", "name  };"));
+    commit(root, "style: space", "2026-01-02T00:00:00Z");
+    clearCodeChangeMemo();
+    expect(history(root)).toBeUndefined();
+  });
+
   test("a file with no history has none", () => {
     const { root } = served([{ message: "feat: serve", text: INLINE }]);
     expect(history(root, [], "src/missing.ts")).toBeUndefined();
@@ -998,5 +1020,82 @@ describe("describeCodeChangeShort", () => {
     expect(short.length).toBeLessThanOrEqual(70);
     expect(short).toBe(`947338e9 changed ${"a".repeat(40)}`);
     expect(describeCodeChangeShort(change(["+ }"]))).toBe("947338e9");
+  });
+});
+
+describe("code older than a firm record that is otherwise not in doubt", () => {
+  const statement = "A document file must be served inline to the browser.";
+  const serve = (disposition: string) =>
+    `export function serveDocument(name: string): string {\n  return \`${disposition}; filename=\${name}\`;\n}\n`;
+  const requirement = (id: string) =>
+    `---\nid: ${id}\ntitle: Inline\ntype: req\nstatus: open\nfirmness: firm\nsemantic_text: ${statement}\n---\n\n${statement}\n`;
+
+  function served(span: string): { root: string; behaviour: string } {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-predating-"));
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    write(root, "src/serve.ts", serve("inline"));
+    commit(root, "feat: serve inline", "2026-01-01T00:00:00Z");
+    write(root, "src/serve.ts", serve("attachment"));
+    commit(root, "fix: serve as attachments", "2026-02-01T00:00:00Z");
+    const behaviour = git(root, "rev-parse", "--short", "HEAD").trim();
+    write(root, ".kb/manifest.json", "{}\n");
+    write(root, ".kb/requirements/REQ-inline.md", requirement("REQ-inline"));
+    write(root, ".kb/requirements/REQ-bare.md", requirement("REQ-bare"));
+    write(
+      root,
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-serve\n    title: serveDocument\n    sourceFile: src/serve.ts\n${span}    relationships:\n      - type: implements\n        target: REQ-inline\n`,
+    );
+    commit(root, "docs: record the rule", "2026-03-01T00:00:00Z");
+    return { root, behaviour };
+  }
+
+  test("is read from the symbol's span, or the file without one", () => {
+    for (const span of ["    sourceLine: 1\n    sourceEndLine: 3\n", ""]) {
+      const { root, behaviour } = served(span);
+      expect(
+        codePredatingRecord(root, readEntitySummary(root, "REQ-inline"))
+          ?.commit,
+      ).toBe(behaviour);
+      // A rule no symbol implements has no code to predate it.
+      expect(
+        codePredatingRecord(root, readEntitySummary(root, "REQ-bare")),
+      ).toBeUndefined();
+    }
+  });
+
+  test("says nothing for a decision that is no rule, or code with no history", () => {
+    const { root } = served("");
+    const summary = readEntitySummary(root, "REQ-inline");
+    expect(
+      codePredatingRecord(root, { ...summary, id: "ADR-inline" }),
+    ).toBeUndefined();
+    expect(
+      contradictedCodeNote(root, {
+        requirementId: "REQ-inline",
+        sourceFile: "src/untracked.ts",
+        startLine: 1,
+        endLine: 1,
+      }),
+    ).toBe("");
+    expect(
+      contradictedCodeNote(root, {
+        requirementId: "REQ-inline",
+        sourceFile: "src/serve.ts",
+        startLine: 1,
+        endLine: 3,
+      }),
+    ).toContain("fix: serve as attachments");
+  });
+
+  test("a rule not committed yet names the commit behind its code", () => {
+    const { root, behaviour } = served("");
+    write(root, ".kb/requirements/REQ-draft.md", requirement("REQ-draft"));
+    const lines = firmStatementLines(root, ["REQ-draft"], "src/serve.ts").join(
+      "\n",
+    );
+    expect(lines).toContain("REQ-draft is not committed yet");
+    expect(lines).toContain(behaviour);
   });
 });

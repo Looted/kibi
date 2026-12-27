@@ -972,3 +972,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2f8de6e2c2cd
+  - type: validates
+    from: TEST-search-notes-code-predating-record
+    to: SCEN-search-notes-code-predating-record
+    created_at: 2026-12-25T12:43:44.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6deb187c4895
+  - type: validates
+    from: TEST-search-notes-code-predating-record
+    to: SCEN-NEG-code-age-note-missing-or-doubting
+    created_at: 2026-12-25T19:08:12.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54f578dcf913
