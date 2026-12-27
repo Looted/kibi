@@ -25,17 +25,17 @@ id: TEST-impact-policy-stage-e-installed-e2e
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6ac315b160e55a1cc4a63b3d
+    receipt_id: PR-9d5e12bef434c0b38ac6c5cf
     test_id: TEST-impact-policy-stage-e-installed-e2e
     scope: end_to_end
     outcome: passed
-    code_snapshot: e7f51114484561f340f0a10fb381305e16dc2bde2c5d5da13fba1474a7b7b176
+    code_snapshot: a807e1f6fff0ca9dd2c60a317563b82ad0f17b18bac84cd6b0bd2407537febda
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-27T18:51:11.467Z'
-    finished_at: '2026-12-27T19:24:20.437Z'
-    artifact_digest: b77bc03cb77f485cc14515291a55d81d733a82a64f8e4a5d8c09f5a1fcbb1f4b
+    started_at: '2026-12-27T19:36:14.126Z'
+    finished_at: '2026-12-27T19:40:21.334Z'
+    artifact_digest: b95a3261fe4fd03c8c17b73e77a910d4bd5b4ccb7a515efc8557f68aac8b9bc7
     contract_hash: c2eb1035aa4e92933096678876e955f9a13300287f2cfecd6b5ba038aaed6454
-    binding_hash: d9919dfda54b58dd786307837ff5b4395acfee3654d419b8a98cdef74927eeaa
+    binding_hash: 381443395ac1de2699b50d0e219e1fbb1ab534c4925553f97cd6d64a58d2b53e
     fingerprint: 707a71967bb43296116fef56f996bdb2bc0f728c88acfe5c1812b6cf3415d654
     fingerprint_components:
       contract: c2eb1035aa4e92933096678876e955f9a13300287f2cfecd6b5ba038aaed6454
