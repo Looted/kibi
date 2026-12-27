@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "blankIdioms",
+  "verdict": "keeps",
+  "note": "Writes over include-guard and linkage-guard lines, `#if 0` blocks, and an instantiation that starts its line after the end of a statement, brace or directive, stands on one line outside brackets and reads as one whole statement; others stay as written, and a file with a trigraph has nothing blanked. Limit: where a macro supplies the `;` and the next declaration is on the same line, it looks like an export macro, so that declaration is blanked too and the file can read `ok`. A bare carriage return does not count as a line end.",
+  "statementHash": "sha256:2a5021706f42649cfcd27f501a157391375e093a23a1b1a6d02883bd07655692",
+  "codeHash": "sha256:5dde9378593f16c4f0bd45135841b3ea79a8454c2bf79dde979108987f4323b9",
+  "startLine": 459,
+  "endLine": 470,
+  "recordedAt": "2026-12-27T03:58:23.846Z"
+}

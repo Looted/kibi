@@ -582,6 +582,40 @@ describe("one spelling for a locator", () => {
     );
   });
 
+  it("reads past an extern template, which declares nothing", async () => {
+    assert.deepEqual(
+      await declared("a.cpp", [
+        "extern template void g<char>(char);",
+        "  extern  template class Box<int>;",
+        "extern template void Box<int>::put(",
+        "  int);",
+        "using X = int;",
+      ]),
+      ["type typedef.X"],
+    );
+    const kept = await analyze(
+      "a.cpp",
+      "extern template A& A::operator<<(const char& v);\n",
+    );
+    assert.deepEqual(
+      kept.symbols.map((item) => item.qualifiedName),
+      ["A.operator<<(const char&)"],
+    );
+  });
+
+  it("blanks only a statement that starts its line, in place", async () => {
+    const after = await analyze(
+      "a.cpp",
+      "extern template void g<char>(char); using X = int;\n",
+    );
+    assert.equal(after.symbols[0]?.nameRange?.startColumn, 42);
+    const inside = await analyze(
+      "a.cpp",
+      "using Y = int; extern template void g<char>(char);\n",
+    );
+    assert.equal(inside.status, "partial");
+  });
+
   it("adds nothing for a declaration of an extern template statement", async () => {
     for (const statement of [
       "extern template void* make<long>(void*);",
@@ -590,6 +624,7 @@ describe("one spelling for a locator", () => {
       "namespace n {\nextern template void* make<long>(void*);\n}",
       "extern template void* \\\nmake<long>(void*);",
       "extern \\\ntemplate void* make<long>(void*);",
+      "extern \\\r\ntemplate void* \\\r\nmake<long>(void*);",
       // First on its line is a start too: a macro written with no `;` often
       // stands on the line before, and it does not end a statement.
       "BEGIN_NAMESPACE\nextern template void* make<long>(void*);",
@@ -690,11 +725,12 @@ describe("one spelling for a locator", () => {
     ])
       assert.ok(stands(content), JSON.stringify(content));
     // Places are those of the file, whatever stood before them.
-    const content = "#define LONG_NAME 1\nint a; extern template x;\nint b;";
+    const content =
+      "#define LONG_NAME 1\nint \\\nz;\nint a; extern template x;\nint b;";
     const inside = inExternTemplate(content);
     assert.equal(
       [...content].map((one, index) => (inside(index) ? "~" : one)).join(""),
-      "#define LONG_NAME 1\nint a; ~~~~~~~~~~~~~~~~~;\nint b;",
+      "#define LONG_NAME 1\nint \\\nz;\nint a; ~~~~~~~~~~~~~~~~~;\nint b;",
     );
   });
 
@@ -712,27 +748,6 @@ describe("one spelling for a locator", () => {
     }
   });
 
-  // Node's engine reads these as written, where Bun's may step around a slow
-  // pattern: a look back from every place in a long run is quadratic.
-  it("reads long comments, runs of space and unended statements in one pass", () => {
-    const inputs = [
-      `// ${"x".repeat(300_000)}\n`,
-      `/* ${"x".repeat(300_000)} */`,
-      " ".repeat(300_000),
-      "\n".repeat(300_000),
-      `extern${" ".repeat(300_000)}x`,
-      `extern${"\n".repeat(300_000)}x`,
-      `${" ".repeat(300_000)}__extension__${" ".repeat(300_000)}extern x`,
-      `\\${" ".repeat(300_000)}x`,
-      "extern template int x\n".repeat(20_000),
-      "extern template void f(\n".repeat(20_000),
-    ];
-    const startedAt = performance.now();
-    for (const content of inputs) inExternTemplate(content)(content.length - 1);
-    // Quadratic reading takes minutes on these.
-    assert.ok(performance.now() - startedAt < 8_000);
-  });
-
   it("judges a statement by the text since the one before it", () => {
     const at = (before: string) =>
       inExternTemplate(`${before} name`)(before.length + 1);
@@ -742,11 +757,12 @@ describe("one spelling for a locator", () => {
       "int a;\nextern /* ; */ template // }\n  void*",
       "#define A 1\nextern template",
       "extern/* */template void",
-      "extern template void f(char c = '#',",
-      `extern template ${" ".repeat(2_000)}`,
       "extern \\\ntemplate void",
+      "extern \\ \t\f\v\ntemplate void",
       "extern \\\r\ntemplate void",
       "  extern template void f(T (*g)(int),",
+      "extern template void f(char c = '#',",
+      `extern template ${" ".repeat(2_000)}`,
       "int n = 1'000; extern template void f(char c = ';',",
       "extern template void f(int n = 1'000, char c = ';',",
       'extern template void f(const char* s = "a;\\"b}",',
@@ -767,6 +783,7 @@ describe("one spelling for a locator", () => {
       "xextern template",
       "extern template void f(Box b = {",
       "ABSL_X(\nextern template void f(int)\n)",
+      "ABSL_X(extern template class V<int>)",
       "ABSL_X(extern template class V<int>)",
       "ABSL_X(\n  extern template class V<int>\n)\n",
       "int i = sizeof(extern template",
@@ -789,6 +806,27 @@ describe("one spelling for a locator", () => {
       'auto s = "a \\ \r\nextern template",',
     ])
       assert.ok(!at(outside), outside);
+  });
+
+  // Node's engine reads these as written, where Bun's may step around a slow
+  // pattern: a look back from every place in a long run is quadratic.
+  it("reads long comments, runs of space and unended statements in one pass", () => {
+    const inputs = [
+      `// ${"x".repeat(300_000)}\n`,
+      `/* ${"x".repeat(300_000)} */`,
+      " ".repeat(300_000),
+      "\n".repeat(300_000),
+      `extern${" ".repeat(300_000)}x`,
+      `extern${"\n".repeat(300_000)}x`,
+      `${" ".repeat(300_000)}__extension__${" ".repeat(300_000)}extern x`,
+      `\\${" ".repeat(300_000)}x`,
+      "extern template int x\n".repeat(20_000),
+      "extern template void f(\n".repeat(20_000),
+    ];
+    const startedAt = performance.now();
+    for (const content of inputs) inExternTemplate(content)(content.length - 1);
+    // Quadratic reading takes minutes on these.
+    assert.ok(performance.now() - startedAt < 8_000);
   });
 
   it("reads a parenthesized qualified name", async () => {
