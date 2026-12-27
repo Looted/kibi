@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-passes.ts",
+  "symbol": "passTexts",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-conditional-passes",
+  "note": "A nested branch counts as read only in a reading that holds its parent. None of 2,250 generated nested C# files with a branch that cannot be parsed came out `ok`.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:bb6c8a006fdf5fad47e5dcedbbff3f08760f77a5524ccf3d31fae36d6eb9ff61",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

@@ -575,8 +575,15 @@ relationships:
     id: rel-280c7280db58
   - type: implements
     from: SYM-cfamily-locatortext
-    to: REQ-c-family-declarations
-    created_at: 2026-12-26T18:30:14.555Z
+    to: REQ-cfamily-branch-copies-one-symbol
+    created_at: 2026-12-27T10:17:58.119Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-36f8d5e607c7
+    id: rel-34ad90f1d77b
+  - type: covered_by
+    from: SYM-cfamily-locatortext
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:17:58.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba444b255092

@@ -8,7 +8,8 @@
  * - the C++ linkage guard (`#ifdef __cplusplus` / `extern "C" {` / `#endif`
  *   and its closing `}` twin), which only opens or closes a linkage block
  *   and declares nothing, and
- * - `#if 0` ... `#endif` without an `#else`, whose body is never compiled.
+ * - `#if 0` ... `#endif` without an `#else`, whose body is never compiled and
+ *   which the analyzer reads all the same where it is code.
  *
  * Blanking replaces characters with spaces and keeps every newline, so all
  * line and column positions in the tree stay those of the original file.
@@ -179,7 +180,7 @@ export function readSource(content: string) {
  * `blanked` with every comment of `content` put back. Blanking writes over
  * code only: half a blanked comment would comment out what follows it.
  */
-function keepComments(
+export function keepComments(
   blanked: string,
   content: string,
   comments: readonly (readonly [number, number])[],
@@ -199,13 +200,13 @@ function keepComments(
   return out + blanked.slice(done);
 }
 
-interface Directive {
+export interface Directive {
   readonly line: number;
   readonly name: string;
   readonly rest: string;
 }
 
-function directiveAt(code: readonly string[], line: number) {
+export function directiveAt(code: readonly string[], line: number) {
   const match = DIRECTIVE.exec((code[line] as string).replace(/\r$/, ""));
   if (match === null) return undefined;
   return {
@@ -376,6 +377,7 @@ function withoutExternTemplates(blanked: string, statements: string): string {
 function withoutHeaderIdioms(
   content: string,
   { code, goesOn }: ReturnType<typeof readSource>,
+  blankDisabled: boolean,
 ): string {
   const endifs = plainEndifs(code);
   const lines = content.split("\n");
@@ -435,7 +437,7 @@ function withoutHeaderIdioms(
     const endif = endifs.get(line);
     if (endif === undefined || spills(line) || spills(endif)) continue;
     if (disabled) {
-      blankLines(lines, line, endif);
+      if (blankDisabled) blankLines(lines, line, endif);
       line = endif;
       continue;
     }
@@ -460,19 +462,30 @@ function withoutHeaderIdioms(
 export function blankIdioms(
   content: string,
   wanted: { readonly header: boolean; readonly externTemplates: boolean },
+  blankDisabled = true,
 ): string {
   if (TRIGRAPH.test(content)) return content;
   const source = readSource(content);
-  let out = wanted.header ? withoutHeaderIdioms(content, source) : content;
+  let out = wanted.header
+    ? withoutHeaderIdioms(content, source, blankDisabled)
+    : content;
   if (wanted.externTemplates)
     out = withoutExternTemplates(out, source.statements);
   return keepComments(out, content, source.comments);
 }
 
-/** A C or C++ file as the grammar is given it. */
-export function blankForParsing(content: string, language: "c" | "cpp") {
-  return blankIdioms(content, {
-    header: true,
-    externTemplates: language === "cpp",
-  });
+/**
+ * A C or C++ file as the grammar is given it, with `#if 0` blocks blanked
+ * unless they are to be read.
+ */
+export function blankForParsing(
+  content: string,
+  language: "c" | "cpp",
+  blankDisabled = true,
+) {
+  return blankIdioms(
+    content,
+    { header: true, externTemplates: language === "cpp" },
+    blankDisabled,
+  );
 }

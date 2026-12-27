@@ -797,6 +797,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8a58431ad9f7
+  - type: assumes
+    from: SCEN-cfamily-staged-refuses-unread-branch
+    to: FACT-NEG-CFAMILY-UNREAD-BRANCH-COMPLETE
+    created_at: 2026-12-27T10:16:56.251Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f89dc998374
+  - type: verified_by
+    from: SCEN-cfamily-staged-refuses-unread-branch
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:18:18.353Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d95f763348c
   - type: executable_for
     from: SYM-secret-echo-calls-use-workspace
     to: TEST-answers-never-repeat-sent-secrets
