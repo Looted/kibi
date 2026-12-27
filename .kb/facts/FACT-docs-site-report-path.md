@@ -6,7 +6,7 @@ tags:
   - pages
   - report
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: report.path
 operator: eq
 value_type: string

@@ -3,7 +3,7 @@ title: A firm statement change is not returned ready
 status: active
 fact_kind: property_value
 subject_key: kibi.compile.firm_statement_guard
-property_key: returns_needs_review_for_firm_statement_change
+property_key: firm_statement_change_needs_review
 operator: eq
 value_type: bool
 value_bool: false

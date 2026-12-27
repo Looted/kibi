@@ -2,7 +2,7 @@
 title: Hook state is kept outside an append-only session journal
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: session_journal_append_only
 operator: eq
 value_type: bool

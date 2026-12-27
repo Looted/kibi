@@ -3,7 +3,7 @@ title: 'A test keeps receipts beyond the keep window after prune'
 status: active
 fact_kind: property_value
 subject_key: kibi.proof.receipt_maintenance
-property_key: tests_with_receipts_beyond_keep_after_prune
+property_key: tests_with_unpruned_receipt_history
 operator: eq
 value_type: int
 value_int: 1

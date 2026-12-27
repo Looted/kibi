@@ -1,5 +1,5 @@
 ---
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 value_type: set
 claim_text: The root plugin.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema, name, version, description, author, homepage, repository, license, keywords and extensions fields
 claim_key: CLAIM-C7B0F78EAB07CB58

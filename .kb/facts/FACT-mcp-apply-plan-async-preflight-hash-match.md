@@ -3,7 +3,7 @@ title: An asynchronous kb_apply_plan call must fail as a call error when the app
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap_apply
-property_key: async_apply_hash_match_checked_before_receipt
+property_key: async_hash_mismatch_fails_call
 operator: eq
 value_type: bool
 value_bool: true

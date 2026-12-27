@@ -3,7 +3,7 @@ title: Read, edit, search or Kibi call records without the prior Kibi use flag =
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.hook_usage_records
-property_key: read_edit_search_or_kibi_records_without_kb_used_before
+property_key: usage_records_without_kb_used_before
 operator: eq
 value_type: int
 value_int: 0

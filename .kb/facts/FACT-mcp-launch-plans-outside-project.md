@@ -3,7 +3,7 @@ title: The shared MCP launch plan must run the kibi-mcp bin of the project's own
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.mcp_launch_plan
-property_key: launch_plans_outside_the_project_installation_or_opt_in
+property_key: launch_plans_outside_project_install
 operator: eq
 value_type: int
 value_int: 0

@@ -3,7 +3,7 @@ title: A test whose receipt expires inside the window is not selected
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.prove_expiring_within
-property_key: tests_with_receipt_expiring_in_window_not_selected
+property_key: expiring_receipts_left_unselected
 operator: eq
 value_type: int
 value_int: 1

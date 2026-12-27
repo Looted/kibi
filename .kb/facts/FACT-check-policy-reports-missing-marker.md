@@ -8,7 +8,7 @@ tags:
   - provenance:req-capability-check-policy
 text_ref: REQ-capability-check-policy
 fact_kind: property_value
-subject_key: check_policy.evaluation
+subject_key: kibi.check_policy.evaluation
 property_key: reports_missing_pattern_marker
 operator: eq
 value_type: bool
@@ -24,4 +24,4 @@ type: fact
 ---
 The kb_check operation must report an implementing file that lacks a pattern marker declared for its requirement pattern.
 
-Recorded as a strict boolean semantic fact about `check_policy.evaluation` so REQ-capability-check-policy can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.check_policy.evaluation` so REQ-capability-check-policy can be checked for contradictions.

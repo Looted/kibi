@@ -3,7 +3,7 @@ title: Symbol traceability exempts a behavioral symbol that implements nothing
 status: active
 fact_kind: property_value
 subject_key: kibi.symbols.traceability
-property_key: linkless_non_behavioral_symbols_exempt_from_traceability
+property_key: linkless_non_behavioral_symbols_exempt
 operator: neq
 value_type: bool
 value_bool: true

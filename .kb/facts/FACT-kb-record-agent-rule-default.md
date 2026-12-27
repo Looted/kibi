@@ -3,7 +3,7 @@ title: A rule the agent chose is recorded default with an agent origin
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_record
-property_key: agent_rules_recorded_without_default_agent_origin
+property_key: agent_rules_without_agent_origin
 operator: eq
 value_type: int
 value_int: 0

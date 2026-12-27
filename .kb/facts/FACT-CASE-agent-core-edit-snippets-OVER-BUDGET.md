@@ -3,7 +3,7 @@ title: A host's file knowledge snippet would run past that host's size budget
 status: active
 fact_kind: property_value
 subject_key: kibi.host.edit_snippets
-property_key: hosts_with_snippet_over_own_size_budget
+property_key: hosts_exceeding_own_snippet_budget
 operator: eq
 value_type: int
 value_int: 1

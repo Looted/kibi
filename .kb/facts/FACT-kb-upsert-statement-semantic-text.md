@@ -2,7 +2,7 @@
 title: A requirement's statement body becomes its semantic_text
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: statement_bodies_left_without_semantic_text
 operator: eq
 value_type: int

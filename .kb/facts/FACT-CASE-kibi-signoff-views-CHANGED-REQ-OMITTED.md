@@ -3,7 +3,7 @@ title: One requirement added by the change is at risk of being left out of the s
 status: active
 fact_kind: property_value
 subject_key: kibi.signoff_views
-property_key: changed_or_implemented_requirements_missing_from_signoff
+property_key: changed_requirements_missing_from_signoff
 operator: eq
 value_type: int
 value_int: 1

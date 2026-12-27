@@ -2,7 +2,7 @@
 title: A requirement upsert changes the prose but sends no new proposition ledger
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: requirement_upserts_not_checked_as_sent
 operator: eq
 value_type: int

@@ -3,7 +3,7 @@ title: A line comment is plain only when it is `//` followed by a space and pros
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: plain_line_comment_is_slash_space_prose_without_directive
+property_key: plain_line_comment_is_prose_only
 operator: eq
 value_type: bool
 value_bool: true

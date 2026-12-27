@@ -3,7 +3,7 @@ title: One ADR ledger does not cover the statement of the ADR
 status: active
 fact_kind: property_value
 subject_key: kibi.adr_evidence
-property_key: accepted_adr_ledgers_not_matching_their_statement
+property_key: mismatched_adr_ledgers_accepted
 operator: eq
 value_type: int
 value_int: 1

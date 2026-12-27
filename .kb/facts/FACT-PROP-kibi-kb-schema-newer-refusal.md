@@ -3,7 +3,7 @@ title: Kibi refuses a newer knowledge base schema and says to upgrade
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_schema.newer_refusal
-property_key: surfaces_refusing_newer_schema_with_upgrade_message
+property_key: surfaces_refusing_newer_schema
 operator: eq
 value_type: set
 value_set:

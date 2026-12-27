@@ -3,7 +3,7 @@ title: A requirement of a called symbol is never shown
 status: active
 fact_kind: property_value
 subject_key: kibi.host.read_rows
-property_key: called_symbol_requirements_shown_after_in_view_rows
+property_key: shows_requirements_of_called_symbols
 operator: eq
 value_type: bool
 value_bool: false

@@ -2,7 +2,7 @@
 title: An operation input field is advertised with a description longer than 120 characters
 status: active
 fact_kind: property_value
-subject_key: mcp.tool_input_schemas
+subject_key: kibi.mcp.tool_input_schemas
 property_key: field_descriptions_over_120_chars
 operator: eq
 value_type: int

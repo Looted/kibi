@@ -3,7 +3,7 @@ title: A file of another checkout counts as the workspace's own
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.workspace_ownership
-property_key: files_owned_below_a_nested_boundary_or_through_an_unresolved_symlink
+property_key: foreign_or_symlinked_files_owned
 operator: eq
 value_type: int
 value_int: 1

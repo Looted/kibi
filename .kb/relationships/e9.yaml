@@ -818,3 +818,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d16dc2153a9f
+  - type: implements
+    from: SYM-split-controls-transactions
+    to: REQ-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:17:59.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca1cfcce690c
+  - type: covered_by
+    from: SYM-split-controls-transactions
+    to: TEST-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:17:59.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1addc4de4a98

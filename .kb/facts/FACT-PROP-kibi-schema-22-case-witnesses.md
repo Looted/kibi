@@ -3,7 +3,7 @@ title: The schema 22 upgrade rewrites nothing and warns that older releases quar
 status: active
 fact_kind: property_value
 subject_key: kibi.proof_receipt.case_witnesses
-property_key: schema_22_upgrade_notes_older_releases_quarantine_test
+property_key: upgrade_note_names_witness_quarantine
 operator: eq
 value_type: bool
 value_bool: true

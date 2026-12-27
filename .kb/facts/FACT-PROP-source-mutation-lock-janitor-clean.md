@@ -3,7 +3,7 @@ title: kibi engine janitor cleans stale or corrupt source locks on apply while k
 status: active
 fact_kind: property_value
 subject_key: kibi.source_mutation_lock_recovery
-property_key: engine_janitor_cleans_stale_source_locks_safely
+property_key: janitor_cleans_only_stale_locks
 operator: eq
 value_type: bool
 value_bool: true

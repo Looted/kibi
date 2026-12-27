@@ -8,7 +8,7 @@ tags:
   - fact:property_value
   - provenance:req-kibi-upsert-preserves-requirement-semantics
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: keeps_stored_ledger_without_prose_change
 operator: eq
 value_type: bool

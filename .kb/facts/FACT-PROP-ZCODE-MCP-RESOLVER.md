@@ -9,7 +9,7 @@ claim_key: CLAIM-EBB199E9155E693A
 claim_text: The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary
 claim_span_start: 811
 claim_span_end: 887
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 property_key: mcp_configuration_resolver
 canonical_key: kibi_zcode_adapter:mcp_configuration_resolver:eq:project_local_kibi_mcp_binary
 operator: eq

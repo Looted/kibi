@@ -3,7 +3,7 @@ title: One unbound predicate argument would get no type and example hint
 status: active
 fact_kind: property_value
 subject_key: kibi.predicate_suggestion.plan
-property_key: unbound_arguments_without_type_and_example_hints
+property_key: unbound_arguments_without_type_hints
 operator: eq
 value_type: int
 value_int: 1

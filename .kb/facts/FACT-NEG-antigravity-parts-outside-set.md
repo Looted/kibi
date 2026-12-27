@@ -2,7 +2,7 @@
 title: The package ships a file outside its plugin parts
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: shipped_parts
 operator: includes
 value_type: set

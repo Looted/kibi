@@ -2,7 +2,7 @@
 title: kibi-cursor documents a manual MCP configuration
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: documents_manual_mcp_configuration
 operator: eq
 value_type: bool

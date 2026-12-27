@@ -3,7 +3,7 @@ title: Firm requirements of code that imports the file in view are shown within 
 status: active
 fact_kind: property_value
 subject_key: kibi.host.read_rows
-property_key: downstream_firm_requirements_shown_once_per_session
+property_key: downstream_firm_requirements_once_per_session
 operator: eq
 value_type: bool
 value_bool: true

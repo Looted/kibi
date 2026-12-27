@@ -10,7 +10,7 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: summary_counts_per_suppression_reason
 operator: eq
 value_type: int

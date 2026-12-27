@@ -3,11 +3,11 @@ title: compilable sources left out when others fail
 status: active
 fact_kind: property_value
 subject_key: kibi.sync.quarantine
-property_key: compilable_sources_left_out_when_others_fail
+property_key: compilable_sources_dropped_by_failures
 operator: eq
 value_type: int
 value_int: 0
-canonical_key: kibi.sync.quarantine.compilable_sources_left_out_when_others_fail.eq.0
+canonical_key: kibi.sync.quarantine.compilable_sources_dropped_by_failures.eq.0
 claim_key: CLAIM-937F1D76CCBB3A37
 claim_text: kibi sync must compile and publish every authored source it can compile when other sources fail
 text_ref: packages/cli/src/commands/sync.ts

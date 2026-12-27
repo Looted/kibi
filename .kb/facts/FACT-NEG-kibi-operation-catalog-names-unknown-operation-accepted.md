@@ -2,8 +2,8 @@
 title: An operation outside the catalog is accepted by a Kibi interface
 status: active
 fact_kind: property_value
-subject_key: kibi.operation_catalog.unknown_operation_accepted
-property_key: accepted
+subject_key: kibi.operations.catalog_names
+property_key: unknown_operation_accepted
 operator: eq
 value_type: bool
 value_bool: false

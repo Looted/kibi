@@ -2,7 +2,7 @@
 title: The bootstrap planner must report why each declared intent claim was not planned for each knowledge source
 status: active
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: unplanned_intent_claims_without_reason
 operator: eq
 value_type: int

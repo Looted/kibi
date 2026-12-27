@@ -3,7 +3,7 @@ title: The kibi-commit-review skill must tell the agent not to edit .kb files by
 status: active
 fact_kind: property_value
 subject_key: kibi.skills.bundled
-property_key: commit_review_forbids_hand_edits_and_expects_staging
+property_key: commit_review_forbids_hand_edits
 operator: eq
 value_type: bool
 value_bool: true

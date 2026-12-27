@@ -38,10 +38,12 @@ import {
   type PropertyAlignmentV1,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   type ReferenceExtractorV1,
+  SCHEMA_OBJECTS_CAPABILITY_ID,
   SEARCH_HINTS_CAPABILITY_ID,
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
+  type SchemaObjectsV1,
   type SearchHintsV1,
   type SemanticClassifierV1,
   type SymbolExtractorV1,
@@ -109,7 +111,8 @@ type CapabilitySlot =
   | "onboardingHarvester"
   | "checkPolicy"
   | "searchHints"
-  | "referenceExtractor";
+  | "referenceExtractor"
+  | "schemaObjects";
 
 const CAPABILITY_SLOT: Record<CapabilityId, CapabilitySlot> = {
   [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: "semanticClassifier",
@@ -123,6 +126,7 @@ const CAPABILITY_SLOT: Record<CapabilityId, CapabilitySlot> = {
   [SEARCH_HINTS_CAPABILITY_ID]: "searchHints",
   // Read only by source proofs, through the qualified loader.
   [REFERENCE_EXTRACTOR_CAPABILITY_ID]: "referenceExtractor",
+  [SCHEMA_OBJECTS_CAPABILITY_ID]: "schemaObjects",
 };
 
 /** The package Kibi ships as the default search hints provider. */
@@ -393,6 +397,7 @@ function capabilityFromPlugin(
   | CheckPolicyV1
   | SearchHintsV1
   | ReferenceExtractorV1
+  | SchemaObjectsV1
   | undefined {
   const slot = CAPABILITY_SLOT[capabilityId];
   return plugin.capabilities[slot];

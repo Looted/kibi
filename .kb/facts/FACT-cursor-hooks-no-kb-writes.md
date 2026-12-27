@@ -2,7 +2,7 @@
 title: kibi-cursor hooks do not write to .kb
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: hooks_write_kb
 operator: eq
 value_type: bool

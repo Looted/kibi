@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 36147,
-      "sha256": "70bab243eda2ad0a4a54582ec4b53ff5f2cd79e3dfbd4c281832cfbb87954195"
+      "bytes": 38770,
+      "sha256": "d63d50110d589ed5bcc1664c9d5e845f2b9f6c188653a381842a0b590f08e794"
     },
     {
       "path": "SBOM.spdx.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 84295,
-      "sha256": "4be20b0e43f7b619f40d757c7af05a3e8a88a5c3fb2516fad6ef7eea948e8b30"
+      "bytes": 96139,
+      "sha256": "f9203954986315da7d2f19f467c5acafd4e38035fb89cc1bc199512364c3f3dd"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -188,6 +188,16 @@
       "path": "dist/catalog.js",
       "bytes": 2534,
       "sha256": "34b4400664cbd933840a04cf242b4551f65457a870b0e4825b1e988b54271d18"
+    },
+    {
+      "path": "dist/declarations-cfamily.d.ts",
+      "bytes": 1648,
+      "sha256": "2f8ac44f753f4c971cba8fc32b722418230acee8d57b574c74b67c0097eefd3f"
+    },
+    {
+      "path": "dist/declarations-cfamily.js",
+      "bytes": 11484,
+      "sha256": "8ed8c36ff96f19a847abae38a4d65cf274d70f149ef5c2f3b0f5a8eafa19def3"
     },
     {
       "path": "dist/declarations-elixir.d.ts",
@@ -251,13 +261,13 @@
     },
     {
       "path": "dist/preprocessor-idioms.d.ts",
-      "bytes": 953,
-      "sha256": "29a6216b66f717027546f54b5ffae11a0c663473cec133d75ee39bf43f325e50"
+      "bytes": 1979,
+      "sha256": "c4e1a37a4dd0e2a8870f14f634a455249f928d5e5b3fc3d30ec9012a3af42ae6"
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 8007,
-      "sha256": "de8fd7562f67351d91207e2e9e5e1ad758cb87263db3d14b8b953e6e77891885"
+      "bytes": 18280,
+      "sha256": "50850213f421c40bfa8195ff548937b16081025e12347eae9c3f355ad440a4d7"
     },
     {
       "path": "dist/reference-nodes.d.ts",
@@ -321,8 +331,8 @@
     },
     {
       "path": "dist/syntax.d.ts",
-      "bytes": 1936,
-      "sha256": "5091923cfe12d9ac73bd1b12f045da2b803e848d66f661875fd6490e6e1146dc"
+      "bytes": 2151,
+      "sha256": "6356de5f6a41c969846c259fe0b7b04381f361e48396fb6596d410323a10e8c7"
     },
     {
       "path": "dist/syntax.js",

@@ -2,7 +2,7 @@
 title: When a kb_upsert or kb_validate_upsert names a relationship endpoint that does not exist in the KB, Kibi refuses the write as a rejection, not an operation failure, naming the missing entity, whether it is the source or the target
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: missing_endpoint_writes_reported_as_failures
 operator: eq
 value_type: int

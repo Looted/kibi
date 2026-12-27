@@ -1,0 +1,166 @@
+# @getkibi/plugin-sql
+
+Optional `kibi.schema-objects.v1` provider. It runs a project's Postgres
+migrations in order in a throwaway in-memory database
+([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5) and reads
+back the objects they leave behind, so that requirements can be linked to a
+policy, constraint, trigger or function rather than to one migration file.
+Nothing in Kibi reads the result yet: configuring the package has no effect in
+this release.
+
+It opens no network connection, needs no secrets and never touches your
+database.
+
+## Configuration
+
+```json
+{
+  "kibi": {
+    "schemas": [
+      {
+        "files": ["supabase/migrations/*.sql"],
+        "dialect": "postgresql",
+        "extensions": ["vector"],
+        "exclude": ["**/*.down.sql"]
+      }
+    ],
+    "plugins": [
+      {
+        "package": "@getkibi/plugin-sql",
+        "capabilities": { "kibi.schema-objects.v1": { "mode": "augment" } }
+      }
+    ]
+  }
+}
+```
+
+- `files`: globs of the migrations, run in path order (see below).
+- `dialect`: `postgresql`, the only dialect read.
+- `extensions`: extensions the migrations create, from `vector` and the
+  PostgreSQL contrib modules PGlite bundles.
+- `exclude`: files to leave out, such as down migrations kept beside the up ones.
+
+## What runs, and in which order
+
+Files run in path order, the plain string order of their paths. That is the
+contract: name files so that path order is the order your tool runs them in. A
+path passed twice is refused. Where the files show their tool, a path order the
+tool would not follow is refused:
+
+- goose and sql-migrate files, golang-migrate `.up.sql` files and postgrator
+  `.do.` files, whose numbers run in another order within one directory, such
+  as `10_` before `2_`. goose and golang-migrate also reject one number used
+  twice.
+- A `.down.sql` file beside its `.up.sql` file, and postgrator's `.undo.` file
+  beside its `.do.` file. Leave them out with `exclude`.
+- Flyway names (`V<version>__` and `R__`) in another order than Flyway's, such
+  as `V10__` beside `V2__`, one version or repeatable name used twice, undo
+  (`U<version>__`) files, versions a baseline (`B<version>__`) makes Flyway
+  skip, a callback file such as `afterMigrate.sql`, and a `${...}` placeholder
+  outside a comment.
+
+A file with goose, dbmate or sql-migrate section markers runs its Up sections
+only, read by that tool's own rules, and in a transaction unless the file says
+otherwise (`NO TRANSACTION`, `notransaction`, `transaction:false`). A file the
+tool would reject or read another way is refused: a marker inside a string or
+comment, statements above the first goose or dbmate marker, an indented or
+unknown goose annotation, `+goose ENVSUB ON`, a byte order mark before a goose
+or sql-migrate marker, markers of two tools, and for goose and sql-migrate an
+unterminated statement (in a Down section too for sql-migrate), an unmatched
+`StatementBegin` or a body whose line ends in `;` outside `StatementBegin`.
+
+A comment that only reads like a marker is refused too, so that sections are
+never run as one. In a file with a tool's markers that means a comment naming
+that tool's own, such as `-- +goose Up migration` or `-- goose down`; others,
+such as `-- Down Migration`, are comments to the tool. A file without markers
+runs whole, unless a comment names goose or migrate with up or down (`--
+migrate down`) or says that what follows goes down between two statements: `--
+Down Migration`, `-- down`, `-- undo`, Play's `!Downs`, or down or undo after
+one other word, as rambler and micrate write it (`-- rambler down`).
+
+Each file starts from a new session: settings, role and temporary tables do not
+reach the next one. Migration tools differ in this, so a file that is not the
+last is refused when it leaves another role behind, or a `search_path` that
+reaches other schemas than the default does, unless the files have Flyway names,
+as Flyway resets the session itself. An empty `search_path`, as `pg_dump` writes
+it, is only reset.
+
+Each file must close the transactions it opens: what a rollback undid is left
+out, and a file that ends inside a transaction is refused.
+
+`COPY ... FROM STDIN` and `COPY ... FROM PROGRAM` are refused: the read has no
+client to send data and runs no programs. psql meta commands such as
+`\restrict` are not SQL and fail. A read that outlives its budget is stopped and
+reports the file it was running.
+
+`RESET SESSION AUTHORIZATION`, `SET SESSION AUTHORIZATION DEFAULT`, and
+`DISCARD ALL` in a file that takes another user, are refused, as the database
+ignores the way back they take. For the same reason every file, the last one
+too, has to end with the session user it started with, `postgres`: end it with
+`SET SESSION AUTHORIZATION postgres`. Inside a `DO` block or a function, such
+a way back is noticed only through that: after one that is followed by `SET
+SESSION AUTHORIZATION postgres` in the same file, what was created in between
+shows the other owner.
+
+Migrations written in code are not run. The read then fails at a later file that
+needs what they did, or the schema silently lacks it. A SQL file of your own,
+named to sort where the code migration runs, can stand in for its schema
+changes.
+
+## Object names
+
+`table documents`, `column documents.tenant_id`,
+`constraint documents.documents_pkey`, `unique index documents_slug`,
+`policy documents.tenant_isolation`, `trigger documents.touch`,
+`function share(doc uuid, who text, VARIADIC roles integer[])` (argument modes,
+names and types, as Postgres identifies a function), `aggregate total(integer)`,
+`enum status`, `composite type address`, `sequence documents_id_seq`,
+`view open_documents`. A schema other than `public` prefixes the name:
+`table auth.users`. A partition is a table of its own.
+
+Tables, columns and foreign keys also come with `shape`, their facts as data:
+the table's schema and name; a column's name, `nullable` (false for `NOT NULL`
+on the column or its domain type) and `hasDefault` (a default, identity or
+generated value, or a domain default); and a foreign key's columns, target
+table and target columns.
+
+## What a definition holds
+
+A definition changes when what the object enforces changes.
+
+- Table: kind, persistence, row level security, grants and column grants, privileges
+  taken from the owner, owner, a foreign table's server name and options,
+  partition key and bounds, inheritance, disabled constraint triggers and rules.
+- Column: type, collation when it is not the database's, the constraints and
+  default of its domain, `NOT NULL`, identity, default or generation
+  expression. A collation the project declares is written with its provider,
+  locale and rules.
+- Constraint and unique index: what Postgres writes for them, the collation of
+  their columns and disabled triggers.
+- View and materialized view: query, options, grants, owner, column defaults and
+  rules.
+- Function and aggregate: the whole definition, grants and owner.
+- Policy, trigger, enum, composite type and sequence: what they declare, and the
+  owner of a type or sequence.
+
+An owner is written only when it is not the user that runs the migrations.
+
+A collation that only an expression names, as in `check (e <> 'a' collate
+ci)`, shows by name: changing how it compares does not change the definition.
+
+Not read: role attributes and membership (such as `BYPASSRLS`), default
+privileges, schema ownership, `USAGE` and `CREATE`, `USAGE` on types, event
+triggers, indexes that are not unique, domains no column or composite type uses, range types themselves,
+domain ownership, replica identity, casts, operators and operator classes, foreign servers and user mappings,
+publications, database and role settings, extended statistics, text search
+configuration, comments, rows of data, and what an extension owns.
+
+## Platforms that provide their own schema
+
+The database starts empty. If the migrations use roles or schemas the platform
+creates, such as Supabase's `auth` schema and `authenticated` role, list a
+prelude file of your own in `files`, named so that it sorts first, that creates
+stubs of them.
+
+A migration that does not run fails the whole read, naming the file and the
+database message.

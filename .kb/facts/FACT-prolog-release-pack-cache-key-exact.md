@@ -10,11 +10,11 @@ tags:
   - release
 fact_kind: property_value
 subject_key: kibi.prolog.release_pack_archive_cache
-property_key: cache_key_is_exact_hash_of_build_inputs
+property_key: cache_key_hashes_build_inputs
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: kibi.prolog.release_pack_archive_cache:cache_key_is_exact_hash_of_build_inputs:eq:true
+canonical_key: kibi.prolog.release_pack_archive_cache:cache_key_hashes_build_inputs:eq:true
 claim_key: CLAIM-8BC0884795FDBEF7
 claim_text: The cache key must be the target plus a hash of the version pins, build scripts, source patches and the build workflow, and it must have no fallback key
 claim_span_start: 174

@@ -2,7 +2,7 @@
 title: An entry that resolves to no symbol or to several must be refused with the candidate symbols
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: implemented_by_unresolved_refused_with_candidates
 operator: eq
 value_type: bool

@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:13:17.706Z'
 property_key: non_kibi_auto_approves_mutations
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-hook-lifecycle-and-scoping
 title: kibi-antigravity hooks do not auto-approve mutating or shell tool calls outside Kibi workspaces
 value_bool: false

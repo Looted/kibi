@@ -89,6 +89,11 @@ export interface SourceSymbolAnalysisV2 extends SourceSymbolAnalysis {
    * declaration written in one piece.
    */
   readonly clauses?: readonly SourceAnalysisClauseRangeV2[];
+  /**
+   * The lines between the `clauses` are not part of the declaration, as
+   * between a member's declaration in its class and its definition outside.
+   */
+  readonly apart?: true;
 }
 
 export interface SourceAnalysisDiagnosticV2 {

@@ -3,7 +3,7 @@ title: commits refused for added requirement below floor is above 0
 status: active
 fact_kind: property_value
 subject_key: kibi.level
-property_key: commits_refused_for_added_requirement_below_floor
+property_key: added_below_floor_requirement_refused
 operator: gt
 value_type: int
 value_int: 0

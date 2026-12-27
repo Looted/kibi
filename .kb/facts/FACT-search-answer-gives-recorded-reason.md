@@ -6,7 +6,7 @@ origin:
   kind: agent
   recorded_at: '2026-11-16T10:20:52.230Z'
 subject_key: kibi.search_answer.requirement_reasons
-property_key: governing_requirements_with_recorded_reason_left_out
+property_key: recorded_reasons_left_out_of_answer
 operator: eq
 value_type: int
 value_int: 0

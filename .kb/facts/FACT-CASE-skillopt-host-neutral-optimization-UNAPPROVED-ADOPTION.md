@@ -3,7 +3,7 @@ title: A candidate is adopted from local evidence without passing gates and an a
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.host_neutral_optimization
-property_key: adoptions_without_passing_gates_and_exact_approval
+property_key: adoptions_without_gates_and_approval
 operator: eq
 value_type: int
 value_int: 1

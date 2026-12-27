@@ -3,7 +3,7 @@ title: 'Not so: A kb_record code entry that names only a file is refused with th
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_record
-property_key: file_only_code_entry_refused_with_declarations
+property_key: file_only_code_entry_refused
 operator: eq
 value_type: bool
 value_bool: false

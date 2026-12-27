@@ -552,3 +552,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3fc6d80b605b
+  - type: implements
+    from: SYM-run-run-snapshot
+    to: REQ-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:17:55.920Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-facd569f36a3
+  - type: covered_by
+    from: SYM-run-run-snapshot
+    to: TEST-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:17:55.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0e22525dc41
+  - type: implements
+    from: SYM-run-run-snapshot
+    to: REQ-kibi-schema-object-data
+    created_at: 2026-12-26T07:18:12.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e43f4bafba0
+  - type: covered_by
+    from: SYM-run-run-snapshot
+    to: TEST-kibi-schema-object-data
+    created_at: 2026-12-26T07:18:12.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a8ca50521b8

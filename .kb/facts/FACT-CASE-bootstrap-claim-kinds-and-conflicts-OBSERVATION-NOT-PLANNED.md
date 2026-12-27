@@ -3,7 +3,7 @@ title: One declared observation or open question claim is not planned as an obse
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap_knowledge_sources
-property_key: review_claims_not_planned_as_observation_facts
+property_key: review_claims_without_observation_fact
 operator: eq
 value_type: int
 value_int: 1

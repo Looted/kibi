@@ -531,3 +531,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-24dc1a3196cd
+  - type: specified_by
+    from: REQ-kibi-schema-migration-tool-files
+    to: SCEN-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:17.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38d41fede3c0
+  - type: specified_by
+    from: REQ-kibi-schema-migration-tool-files
+    to: SCEN-kibi-schema-migration-tool-files-rejected
+    created_at: 2026-12-26T13:51:17.859Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19c3f9b9c130
+  - type: specified_by
+    from: REQ-kibi-schema-migration-tool-files
+    to: SCEN-kibi-schema-migration-tool-files-flyway
+    created_at: 2026-12-26T13:51:17.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b321c054710e
+  - type: verified_by
+    from: REQ-kibi-schema-migration-tool-files
+    to: TEST-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:17.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e041e8ad08fe
+  - type: requires_property
+    from: REQ-kibi-schema-migration-tool-files
+    to: FACT-kibi-schema-tool-files-up-only
+    created_at: 2026-12-26T13:51:17.915Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d2533c932c4
+  - type: requires_property
+    from: REQ-kibi-schema-migration-tool-files
+    to: FACT-kibi-schema-tool-files-flyway-order
+    created_at: 2026-12-26T13:51:17.928Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55e1fabde61f
+  - type: constrains
+    from: REQ-kibi-schema-migration-tool-files
+    to: FACT-SUBJ-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:17.941Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98ec6eaf5a52

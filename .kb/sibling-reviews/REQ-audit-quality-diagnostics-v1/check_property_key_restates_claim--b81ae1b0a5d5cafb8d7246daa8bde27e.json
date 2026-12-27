@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-audit-quality-diagnostics-v1",
+  "sourceFile": "packages/core/src/semantic_quality.pl",
+  "symbol": "check_property_key_restates_claim",
+  "verdict": "holds",
+  "testId": "TEST-kibi-property-key-restates-claim",
+  "note": "The long-key signal stays advisory and never enters the blocking violations lane.",
+  "statementHash": "sha256:07e3d1f0af1afee358f1ac8eeb08424dcd92f1adf81def39d28c2d490f0995a7",
+  "codeHash": "sha256:6cd2cbdfe1c146bb8bc1cf694e0332dc3e6a6bb99c042cd8e5ff438cdbf37ed9",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

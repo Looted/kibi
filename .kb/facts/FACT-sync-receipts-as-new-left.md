@@ -2,7 +2,7 @@
 status: active
 fact_kind: property_value
 subject_key: kibi.sync.quarantine
-property_key: receipts_as_new_left_to_remove_a_committed_receipt
+property_key: newer_receipts_left_on_history_rewrite
 value_type: int
 origin:
   kind: agent
@@ -17,7 +17,7 @@ tags:
   - proof
 operator: gte
 value_int: 1
-canonical_key: kibi.sync.quarantine:receipts_as_new_left_to_remove_a_committed_receipt:gte:1
+canonical_key: kibi.sync.quarantine:newer_receipts_left_on_history_rewrite:gte:1
 id: FACT-sync-receipts-as-new-left
 type: fact
 ---

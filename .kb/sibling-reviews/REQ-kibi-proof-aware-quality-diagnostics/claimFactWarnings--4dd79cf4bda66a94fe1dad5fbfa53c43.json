@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-aware-quality-diagnostics",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "claimFactWarnings",
+  "verdict": "not_applicable",
+  "note": "This rule covers coverage-depth diagnostics and receipts, which this code never reads.",
+  "statementHash": "sha256:4bb30360585205e2d2a31e0480dbf249b0e9bdae92e0fb89ecd467c4bb57689b",
+  "codeHash": "sha256:5e90e9282a783e03829f990ee1b80d41de13eaa37b4f405a7cb3e4596984bf57",
+  "recordedAt": "2026-12-27T03:15:16.497Z"
+}

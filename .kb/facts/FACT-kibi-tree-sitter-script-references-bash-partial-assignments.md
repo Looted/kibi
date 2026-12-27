@@ -3,7 +3,7 @@ title: 'Tree-sitter script references: Kibi must refuse a Bash environment read 
 status: active
 fact_kind: property_value
 subject_key: kibi.tree_sitter_script_references
-property_key: refuses_bash_reads_set_on_some_paths
+property_key: refuses_bash_reads_set_conditionally
 operator: eq
 claim_key: CLAIM-FBC9E87CABBA438B
 claim_text: Kibi must refuse a Bash environment read of a variable the script sets only on some paths
