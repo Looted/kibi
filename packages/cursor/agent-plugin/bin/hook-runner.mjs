@@ -8471,6 +8471,19 @@ function jsonSourceFiles(text) {
     return [];
   }
 }
+function judgesElsewhere(word) {
+  return /^--(?:staged|base)(?:=|$)/.test(word);
+}
+function requestChecksWorkingTree(request) {
+  return request.staged !== true && request.base === undefined;
+}
+function inputChecksElsewhere(text) {
+  let elsewhere = false;
+  try {
+    elsewhere = !requestChecksWorkingTree(jsonRequest(text));
+  } catch {}
+  return elsewhere;
+}
 function kibiCheckArgs(words) {
   let [program, ...args] = words;
   if (["npx", "bunx", "bun", "pnpm", "yarn", "npm"].includes(String(program))) {
@@ -8526,8 +8539,8 @@ function shellKibiChecks(command, cwd = ".", root = cwd) {
       found.push(...shellKibiChecks(unquote(script), dir, root));
     }
     const args = kibiCheckArgs(words);
-    const inert = ["--help", "-h", "--schema", "--certificates", "--staged"];
-    if (args && !args.some((arg) => inert.includes(arg))) {
+    const inert = ["--help", "-h", "--schema", "--certificates"];
+    if (args && !args.some((arg) => inert.includes(arg) || judgesElsewhere(arg))) {
       const sourceFiles = [];
       const changed = args.indexOf("--changed");
       let probe = changed === -1 && args.some((arg) => /^--rules(?:=|$)/.test(arg));
@@ -8540,7 +8553,7 @@ function shellKibiChecks(command, cwd = ".", root = cwd) {
       }
       if (args.includes("--input")) {
         sourceFiles.push(...jsonSourceFiles(fed));
-        probe ||= isRuleProbe(fed);
+        probe ||= isRuleProbe(fed) || inputChecksElsewhere(fed);
       }
       if (!probe)
         found.push({ sourceFiles, editedAfter: [] });
@@ -9647,6 +9660,8 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
 function reviewedSourceFiles(operation, payload) {
@@ -9665,7 +9680,10 @@ function extractKbMcpToolCall(toolName, toolInput) {
     const nested = input.arguments ?? input.args;
     const nestedTool = isRecord2(nested) ? readString(nested, TOOL_NAME_KEYS) : undefined;
     return nestedTool?.startsWith("kb_") ? {
-      toolName: effectiveKbOperation(nestedTool, nested),
+      toolName: effectiveKbOperation(nestedTool, readRecord(nested, [
+        "arguments",
+        "args"
+      ]) ?? nested),
       effect: kbCallEffect(nestedTool, nested),
       impactCheckRun: false,
       sourceFiles: []
@@ -13011,6 +13029,8 @@ function createHookEngine(options = {}) {
     const input = event.toolInput ?? {};
     const payload = input.arguments ?? input.args ?? input;
     if (operation === "kb_check") {
+      if (!requestChecksWorkingTree(payload))
+        return;
       const files = [payload.sourceFiles, payload.sourceFile].flat().filter((file) => typeof file === "string");
       if (files.length > 0 || payload.changed === true || payload.includeWorkingTreeDiff === true) {
         acknowledge(files, cwd);

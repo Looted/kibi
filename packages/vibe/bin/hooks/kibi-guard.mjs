@@ -8460,6 +8460,9 @@ function kibiInitLevelTarget(command) {
   };
   return find(scanned, 0);
 }
+function requestChecksWorkingTree(request) {
+  return request.staged !== true && request.base === undefined;
+}
 
 // ../agent-core/dist/checkout-hooks.js
 import { spawnSync } from "node:child_process";
@@ -9890,6 +9893,8 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
 var KIBI_CLI_ROUTES = new Map([

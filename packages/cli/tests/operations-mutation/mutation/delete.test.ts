@@ -29,6 +29,8 @@ import type {
 } from "../../../src/public/operations/runtime-types.js";
 import * as shards from "../../../src/relationships/shards.js";
 import * as branchResolver from "../../../src/utils/branch-resolver.js";
+import { branchStorePath } from "../../../src/utils/branch-store-locator.js";
+import { readStoreWrites } from "../../../src/utils/store-writes.js";
 import { scratch } from "../../operations-coverage/helpers.js";
 
 type Row = Record<string, unknown>;
@@ -818,6 +820,35 @@ describe("relationship delete dry run", () => {
 });
 
 describe("relationship delete commit", () => {
+  test("notes the store write of each retracted edge's source", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    let notedAtRetraction: unknown;
+    routes.push([
+      retractGoal(rel("REQ-1", "SYM-b")),
+      () => {
+        notedAtRetraction = readStoreWrites(store).writes;
+        return ok();
+      },
+    ]);
+    await executeRelationshipDelete([rel("REQ-1", "SYM-b")], context());
+    expect(notedAtRetraction).toStrictEqual([{ id: "SYM-b" }]);
+    // Settled: the store has answered, so the next sync may drop the note.
+    expect(readStoreWrites(store).files).toHaveLength(2);
+  });
+
+  test("settles the note of a retraction whose save fails", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    saveFailure = new Error("disk full");
+    await expect(
+      executeRelationshipDelete([rel("REQ-1", "SYM-b")], context()),
+    ).rejects.toThrow("disk full");
+    expect(
+      readStoreWrites(store).files.filter((file) => file.endsWith(".done")),
+    ).toHaveLength(1);
+  });
+
   test("retracts live edges, saves once and binds changed shards", async () => {
     const a = write(".kb/rel/a.yaml", "a-before");
     const b = write(".kb/rel/b.yaml", "b-same");
@@ -1413,6 +1444,31 @@ describe("direct entity delete", () => {
     expect(goals).toContain(
       "findall(['O''K',Type,Props], kb_entity('O''K', Type, Props), Results)",
     );
+  });
+
+  test("notes the store write of each deleted entity before saving", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    routes.push(["dependents(", ok({ Dependents: "[]" })]);
+    entityRow("RUN-1", "fact", "mcp://runtime");
+    await executeDelete({ ids: ["RUN-1"] } as never, context());
+    expect(readStoreWrites(store).writes).toStrictEqual([{ id: "RUN-1" }]);
+    // Settled: the store has answered, so the next sync may drop the note.
+    expect(readStoreWrites(store).files).toHaveLength(2);
+  });
+
+  test("settles the note of a delete whose save fails", async () => {
+    const store = branchStorePath(root, "develop");
+    mkdirSync(store, { recursive: true });
+    routes.push(["dependents(", ok({ Dependents: "[]" })]);
+    entityRow("RUN-1", "fact", "mcp://runtime");
+    saveFailure = new Error("disk full");
+    await executeDelete({ ids: ["RUN-1"] } as never, context()).catch(
+      () => undefined,
+    );
+    expect(
+      readStoreWrites(store).files.filter((file) => file.endsWith(".done")),
+    ).toHaveLength(1);
   });
 
   test("treats a missing dependents binding as none", async () => {
@@ -2056,6 +2112,12 @@ describe("entity delete locking and recovery", () => {
               reclaimedAt: 1,
               reclaimedByPid: process.pid,
             },
+            {
+              pid: 99999,
+              acquiredAt: 0,
+              reclaimedAt: 1,
+              reclaimedByPid: process.pid,
+            },
           ],
         }) as never,
     );
@@ -2065,7 +2127,7 @@ describe("entity delete locking and recovery", () => {
         context({ fs: nodeFilesystem }),
       );
       expect(result.content[0]?.text).toContain(
-        "Reclaimed stale source-authoring lock from dead pid(s): 88888.",
+        "Reclaimed stale source-authoring lock from dead pid(s): 88888, 99999.",
       );
     } finally {
       spy.mockRestore();
