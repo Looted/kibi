@@ -841,8 +841,8 @@ relationships:
     id: rel-18ca7867e28e
   - type: assumes
     from: SCEN-cfamily-installed-names-declarations
-    to: FACT-PROP-CFAMILY-FILE-DECLARATIONS
-    created_at: 2026-12-26T18:29:53.747Z
+    to: FACT-PROP-CFAMILY-UNREPORTED-BRANCH-DECLARATIONS
+    created_at: 2026-12-27T09:47:27.505Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-abb7830499a8
+    id: rel-06759749542e

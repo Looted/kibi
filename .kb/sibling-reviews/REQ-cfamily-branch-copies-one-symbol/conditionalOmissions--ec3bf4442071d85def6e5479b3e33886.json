@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "conditionalOmissions",
+  "verdict": "not_applicable",
+  "note": "Only builds findings, so it cannot add, drop or split a symbol.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:f545de050888b660c8154a99dd1f91d975cbff43dbbc8bd46f01ea634571cd87",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

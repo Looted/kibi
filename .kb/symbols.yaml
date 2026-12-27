@@ -74171,6 +74171,33 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cfamily-declarations-installed
+  - id: SYM-cfamily-conditional-passes-tests
+    title: Conditional pass suite
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/preprocessor-passes.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:19:18.680Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-conditional-passes
+  - id: SYM-preprocessor-passes-passtexts
+    title: passTexts
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:19:29.237Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-family-declarations
   - id: SYM-cfamily-locatortext
     title: locatorText
     status: active
@@ -74184,8 +74211,10 @@ symbols:
         target: TEST-cfamily-declaration-symbols
       - type: covered_by
         target: TEST-cfamily-declarations-installed
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
       - type: implements
-        target: REQ-c-family-declarations
+        target: REQ-cfamily-branch-copies-one-symbol
   - id: SYM-declarations-cfamily-in-extern-template
     title: inExternTemplate
     sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
@@ -74311,12 +74340,12 @@ symbols:
         target: REQ-c-family-declarations
   - id: SYM-preprocessor-idioms-blank-for-parsing
     title: blankForParsing
-    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
     status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-26T15:00:30.692Z
+      recorded_at: 2026-12-27T10:18:03.747Z
     relationships:
       - type: covered_by
         target: TEST-cfamily-declaration-symbols
@@ -74324,6 +74353,22 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-family-declarations
+  - id: SYM-preprocessor-idioms-directive
+    title: Directive
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:07.503Z
+  - id: SYM-preprocessor-passes-conditional
+    title: Conditional
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:11.236Z
   - id: SYM-preprocessor-idioms-blank-idioms
     title: blankIdioms
     status: active
@@ -74339,6 +74384,169 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-family-declarations
+  - id: SYM-preprocessor-passes-passes
+    title: Passes
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T05:03:49.730Z
+  - id: SYM-preprocessor-passes-dead-branch
+    title: DeadBranch
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T06:47:07.978Z
+  - id: SYM-cfamily-staged-branches-tests
+    title: Staged C family branch suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-cfamily-branches.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:16:32.735Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-staged-branches
+  - id: SYM-analysis-worker-readtrees
+    title: readTrees
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:10.984Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-analysis-worker-conditionalomissions
+    title: conditionalOmissions
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:15.301Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-passes-conditionals
+    title: conditionals
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:20.627Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-passes-dead-branches
+    title: deadBranches
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:26.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-idioms-directiveat
+    title: directiveAt
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:31.342Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-idioms-keep-comments
+    title: keepComments
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:36.016Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-passes-exclusive
+    title: exclusive
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:40.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-branch-copies-one-symbol
+  - id: SYM-analysis-worker-mergebranchdeclarations
+    title: mergeBranchDeclarations
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:45.841Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-branch-copies-one-symbol
+  - id: SYM-analysis-worker-collectcfamilycandidates
+    title: collectCFamilyCandidates
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:51.277Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-branch-copies-one-symbol
   - id: SYM-approved-source-analyzers-generated-qualified-schema-readers
     title: qualifiedSchemaReaders
     status: active

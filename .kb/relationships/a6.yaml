@@ -741,3 +741,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91e04b1ca74e
+  - type: implements
+    from: SYM-preprocessor-idioms-directiveat
+    to: REQ-cfamily-unread-branch-partial
+    created_at: 2026-12-27T10:17:32.896Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0fb19c1cbfc
+  - type: covered_by
+    from: SYM-preprocessor-idioms-directiveat
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:17:32.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16f47577683d
+  - type: covered_by
+    from: SYM-preprocessor-idioms-directiveat
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-27T10:17:32.961Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9666c6adc4a6

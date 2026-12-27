@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-passes.ts",
+  "symbol": "deadBranches",
+  "verdict": "not_applicable",
+  "note": "Only lists `#if 0` and `#if false` branches; it merges nothing.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:b04c27ebdf0812777a63ae631b13cd7ec04bdc397bb234a5333a1330b9f8cbc6",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

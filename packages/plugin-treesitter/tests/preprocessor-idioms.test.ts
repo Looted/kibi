@@ -19,6 +19,7 @@ const blankHeaderIdioms = (content: string): string =>
 // Loaded before the first analysis, like the idioms above: see
 // stryker.treesitter.conf.mjs.
 await import("../dist/declarations-cfamily.js");
+await import("../dist/preprocessor-passes.js");
 const extractor = createTreeSitterSymbolExtractor();
 
 async function analyze(
@@ -72,6 +73,7 @@ describe("C and C++ header idioms", () => {
         [
           ["score_t", 9],
           ["has_match", 11],
+          ["retired", 14],
         ],
       );
     }
