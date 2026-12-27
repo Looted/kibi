@@ -276,6 +276,7 @@ export function assumptionReversed(
     // nothing below: the read fails, or no hash equals a missing one.
     // Stryker disable next-line ConditionalExpression,LogicalOperator
     record.sourceFile !== undefined &&
+    // rationale: without the earlier hash no hash equals it, as above.
     // Stryker disable next-line ConditionalExpression
     record.baseFileHash !== undefined &&
     record.baseFileHash !== record.workFileHash

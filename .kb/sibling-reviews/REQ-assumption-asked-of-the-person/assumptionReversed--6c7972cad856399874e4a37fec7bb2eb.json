@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-asked-of-the-person",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "not_applicable",
-  "note": "assumptionReversed tells whether the work of an assumption was undone; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Only a comment was added; how a reversed assumption closes is unchanged.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:2252fdc533e3540544fa97e61c21b630bea6a979771e410c7ad6f6ee96ddaf1e",
-  "recordedAt": "2026-12-26T14:09:13.408Z"
+  "codeHash": "sha256:dfb6f65c41e60ab8b00431a24dc4a38df15ba887b0ffbfeaded33b592bfdb7bc",
+  "recordedAt": "2026-12-27T11:32:04.494Z"
 }

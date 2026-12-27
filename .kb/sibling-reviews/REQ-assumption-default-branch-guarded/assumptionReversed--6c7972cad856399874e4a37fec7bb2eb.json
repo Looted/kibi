@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-default-branch-guarded",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "not_applicable",
-  "note": "assumptionReversed tells whether the work of an assumption was undone; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Only a comment was added; how a reversed assumption closes is unchanged.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
-  "codeHash": "sha256:2252fdc533e3540544fa97e61c21b630bea6a979771e410c7ad6f6ee96ddaf1e",
-  "recordedAt": "2026-12-26T14:09:13.408Z"
+  "codeHash": "sha256:dfb6f65c41e60ab8b00431a24dc4a38df15ba887b0ffbfeaded33b592bfdb7bc",
+  "recordedAt": "2026-12-27T11:32:04.494Z"
 }

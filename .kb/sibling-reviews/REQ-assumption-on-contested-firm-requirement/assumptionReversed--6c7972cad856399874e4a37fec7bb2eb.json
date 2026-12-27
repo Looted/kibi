@@ -5,8 +5,8 @@
   "symbol": "assumptionReversed",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "assumptionReversed tells whether the work of an assumption was undone; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "note": "Only a comment was added; how a reversed assumption closes is unchanged.",
   "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:2252fdc533e3540544fa97e61c21b630bea6a979771e410c7ad6f6ee96ddaf1e",
-  "recordedAt": "2026-12-26T14:09:13.408Z"
+  "codeHash": "sha256:dfb6f65c41e60ab8b00431a24dc4a38df15ba887b0ffbfeaded33b592bfdb7bc",
+  "recordedAt": "2026-12-27T11:32:04.494Z"
 }

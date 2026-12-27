@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-records-choice",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "not_applicable",
-  "note": "assumptionReversed tells whether the work of an assumption was undone; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Only a comment was added; how a reversed assumption closes is unchanged.",
   "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
-  "codeHash": "sha256:2252fdc533e3540544fa97e61c21b630bea6a979771e410c7ad6f6ee96ddaf1e",
-  "recordedAt": "2026-12-26T14:09:13.408Z"
+  "codeHash": "sha256:dfb6f65c41e60ab8b00431a24dc4a38df15ba887b0ffbfeaded33b592bfdb7bc",
+  "recordedAt": "2026-12-27T11:32:04.494Z"
 }
