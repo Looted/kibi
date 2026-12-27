@@ -3,9 +3,10 @@
   "requirementId": "REQ-kibi-firm-edit-receipts",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "firmSymbolEdited",
-  "verdict": "not_applicable",
-  "note": "firmSymbolEdited tells whether the change touches a symbol; it does not decide recording receipts or when a receipt stops matching.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Only a comment was added; which lines count as editing a symbol is unchanged.",
   "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
-  "codeHash": "sha256:4e376f6eb1c500cbd01f34fe9b5dfa3072b8e761adcc56ce8f7891ec78e45e9b",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:61e00c17c915e291d84f457d56ddc29b6fbd5a266db2c5cfa7e66dd4d094e8a2",
+  "recordedAt": "2026-12-27T01:56:23.026Z"
 }

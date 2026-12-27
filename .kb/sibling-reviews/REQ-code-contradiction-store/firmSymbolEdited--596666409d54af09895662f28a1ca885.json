@@ -3,9 +3,10 @@
   "requirementId": "REQ-code-contradiction-store",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "firmSymbolEdited",
-  "verdict": "not_applicable",
-  "note": "firmSymbolEdited tells whether the change touches a symbol; it does not decide storing or reading code contradiction files.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Only a comment was added; which lines count as editing a symbol is unchanged.",
   "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
-  "codeHash": "sha256:4e376f6eb1c500cbd01f34fe9b5dfa3072b8e761adcc56ce8f7891ec78e45e9b",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "codeHash": "sha256:61e00c17c915e291d84f457d56ddc29b6fbd5a266db2c5cfa7e66dd4d094e8a2",
+  "recordedAt": "2026-12-27T01:56:23.026Z"
 }

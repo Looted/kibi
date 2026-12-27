@@ -985,6 +985,73 @@ describe("kibi signoff --assume", () => {
     );
   }
 
+  test("names each file it wrote, one to a line", () => {
+    lowerBoth();
+    const out = capture();
+    const written = assume([level, evidence], out);
+    expect(out.chunks.join("")).toStartWith(
+      `Recorded 2 assumptions:\n  ${written[0]}\n  ${written[1]}\nStage them (git add)`,
+    );
+    const one = capture();
+    assume([supersede], one);
+    expect(one.chunks.join("")).toStartWith("Recorded 1 assumption:\n  ");
+  });
+
+  test("reads standard input as utf8 by default, and says how to pipe it", () => {
+    lowerBoth();
+    const seen: unknown[][] = [];
+    const real = nodeFs.readFileSync;
+    let failure: Error | undefined;
+    const spy = spyOn(nodeFs, "readFileSync").mockImplementation(((
+      file: unknown,
+      ...rest: unknown[]
+    ) => {
+      if (file !== 0)
+        return (real as (...args: unknown[]) => unknown)(file, ...rest);
+      seen.push([file, ...rest]);
+      if (failure) throw failure;
+      return JSON.stringify({ assumptions: [level] });
+    }) as never);
+    try {
+      const deps = { cwd: () => root, write: () => undefined };
+      expect(assumeDecisionsCommand("-", deps)).toHaveLength(1);
+      failure = new Error("EAGAIN");
+      expect(() => assumeDecisionsCommand("-", deps)).toThrow(
+        /^Unable to read the assumptions from standard input: EAGAIN\. Pipe the JSON in, for example: echo '.+' \| kibi signoff --assume -$/,
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect(seen).toStrictEqual([
+      [0, "utf8"],
+      [0, "utf8"],
+    ]);
+  });
+
+  test("prints to stdout and records from the current directory by default", () => {
+    lowerBoth();
+    const chunks: string[] = [];
+    const realWrite = process.stdout.write.bind(process.stdout);
+    const realCwd = process.cwd();
+    writeFileSync(
+      path.join(root, "assume.json"),
+      JSON.stringify({ assumptions: [level] }),
+    );
+    process.stdout.write = ((text: string) => {
+      chunks.push(text);
+      return true;
+    }) as typeof process.stdout.write;
+    process.chdir(root);
+    try {
+      assumeDecisionsCommand("assume.json");
+    } finally {
+      process.chdir(realCwd);
+      process.stdout.write = realWrite;
+    }
+    expect(chunks.join("")).toStartWith("Recorded 1 assumption:\n  ");
+    expect(existsSync(path.join(root, ".kb", "assumptions"))).toBe(true);
+  });
+
   test("writes one open assumption per choice, which signoff lists", async () => {
     lowerBoth();
     const out = capture();

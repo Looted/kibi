@@ -368,7 +368,7 @@ type Planned = {
   /** The assumption this review records, at `path`. */
   assumption?: Assumption;
   /** The assumption a `changes` review records beside its receipt. */
-  ruleChange?: { path: string; assumption: Assumption };
+  ruleChange?: { path: string; assumption: Assumption } | undefined;
   /** Assumptions this review's holds answers, rewritten as confirmed. */
   answers?: readonly { path: string; assumption: Assumption }[];
 };
@@ -844,7 +844,7 @@ async function planReceipt(
   return {
     path: receiptPath,
     unattested,
-    ...(ruleChange === undefined ? {} : { ruleChange }),
+    ruleChange,
     ...(legacy?.sourceFile === sourceFile && legacy.symbol === name
       ? { legacyPath: legacyPath as string }
       : {}),
@@ -857,10 +857,13 @@ function sliceLines(
   text: string | undefined,
   span: Pick<ReviewedCode, "startLine" | "endLine">,
 ): string {
-  const lines = (text ?? "").split("\n");
-  return span.startLine >= 1
-    ? lines.slice(span.startLine - 1, span.endLine).join("\n")
-    : lines.join("\n");
+  // A missing file reads as "undefined", which no rule's words match.
+  const all = String(text);
+  if (span.startLine < 1) return all;
+  return all
+    .split("\n")
+    .slice(span.startLine - 1, span.endLine)
+    .join("\n");
 }
 
 /**

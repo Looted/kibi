@@ -115,6 +115,14 @@ describe("registerReportingCommands", () => {
     expect(signoffSpy.mock.calls.length).toBe(0);
   });
 
+  test("signoff --assume records the assumptions and shows no view", async () => {
+    const signoffSpy = stub(signoff, "signoffCommand");
+    const assumeSpy = stub(signoff, "assumeDecisionsCommand", []);
+    await run("signoff", "--assume", "-");
+    expect(plainCalls(assumeSpy)).toStrictEqual([["-"]]);
+    expect(signoffSpy.mock.calls.length).toBe(0);
+  });
+
   test("find-gaps, coverage and graph take the human path or the JSON route", async () => {
     const gapsSpy = stub(gaps, "gapsCommand");
     const coverageSpy = stub(coverage, "coverageCommand");

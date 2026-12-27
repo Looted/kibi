@@ -1021,17 +1021,15 @@ function nonBlockingFloorLines(reported: readonly Violation[]): string[] {
     (finding) => finding.rule === AGENT_REQUIREMENT_UNAPPROVED_IMPLEMENTED_RULE,
   );
   const floor = reported.filter((finding) => !unapproved.includes(finding));
-  return [
-    ...(floor.length > 0
-      ? formatConsistencyViolations(floor, "non-blocking evidence floor")
-      : []),
-    ...(unapproved.length > 0
-      ? formatConsistencyViolations(
-          unapproved,
-          "non-blocking unapproved requirement",
-        )
-      : []),
+  const groups: Array<[Violation[], string]> = [
+    [floor, "non-blocking evidence floor"],
+    [unapproved, "non-blocking unapproved requirement"],
   ];
+  return groups
+    .filter(([findings]) => findings.length > 0)
+    .flatMap(([findings, label]) =>
+      formatConsistencyViolations(findings, label),
+    );
 }
 
 export async function checkCommand(
@@ -1517,8 +1515,7 @@ export async function checkCommand(
             floorFindings,
             addedRequirementIds(markdownFiles, readStagedBase),
           );
-        if (reportedFloor.length > 0)
-          baselineNotes.push(...nonBlockingFloorLines(reportedFloor));
+        baselineNotes.push(...nonBlockingFloorLines(reportedFloor));
         if (floor.length > 0) {
           printSnapshotResult({
             format: options.format,

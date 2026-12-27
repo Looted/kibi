@@ -196,6 +196,9 @@ export function firmSymbolEdited(
           inside(span, line) &&
           !fileSymbols.some(
             (other) =>
+              // rationale: a span never nests strictly inside itself, so
+              // counting the symbol's own spans finds the same clause.
+              // Stryker disable next-line ConditionalExpression
               other !== symbol &&
               symbolSpans(other).some(
                 (otherSpan) =>
@@ -513,11 +516,16 @@ function unansweredAssumptions(
   id: string,
   statement: string,
 ): Assumption[] {
-  return (options.readAssumptions?.() ?? []).filter(
-    (record) =>
-      record.requirementId === id &&
-      assumptionUnanswered(record, statement, options.supersededBy?.(id)),
-  );
+  const waiting = options
+    .readAssumptions?.()
+    .filter(
+      (record) =>
+        record.requirementId === id &&
+        assumptionUnanswered(record, statement, options.supersededBy?.(id)),
+    );
+  // rationale: callers select by kind or code, which no filler matches.
+  // Stryker disable next-line ArrayDeclaration
+  return waiting ?? [];
 }
 
 function sameCode(

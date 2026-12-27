@@ -5,8 +5,8 @@
   "symbol": "assumptionWaiting",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "Unanswered records of every kind stay open, so each host gate keeps refusing the pull request.",
+  "note": "It still reads an assumption as waiting until the person confirms it or its work is reversed.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:82a6bb0e052f0e3c51d19432cfaeabf95a9c9a9d91abeb31f724889c331b1655",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "codeHash": "sha256:e7f3982fdbd6cbb5826ee15321427de920bffdb409f549895a8cc1d27c300114",
+  "recordedAt": "2026-12-27T00:15:56.983Z"
 }

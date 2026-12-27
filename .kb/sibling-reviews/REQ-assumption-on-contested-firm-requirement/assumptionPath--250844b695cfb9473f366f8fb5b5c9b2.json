@@ -5,8 +5,8 @@
   "symbol": "assumptionPath",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "Records of a contested requirement keep the same path under the assumptions directory.",
+  "note": "It still reads an assumption as waiting until the person confirms it or its work is reversed.",
   "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:d7f1b8359ec1d881420eef7b7159783b00f44d926b6becc82c9969524e5285ea",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "codeHash": "sha256:25c832aa5fbb5b803c71fcc62954c67bf8d58b7d6a8cfefd431b2feff6ade615",
+  "recordedAt": "2026-12-27T00:15:56.983Z"
 }

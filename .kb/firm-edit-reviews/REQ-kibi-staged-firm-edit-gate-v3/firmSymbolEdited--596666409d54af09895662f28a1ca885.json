@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v3",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmSymbolEdited",
+  "verdict": "keeps",
+  "note": "Only a comment was added beside the condition; which edits of firm code are judged is unchanged.",
+  "statementHash": "sha256:763c2975f082c3247b290083b50335314943c8866269c197fd18e7670039ceb0",
+  "codeHash": "sha256:61e00c17c915e291d84f457d56ddc29b6fbd5a266db2c5cfa7e66dd4d094e8a2",
+  "startLine": 171,
+  "endLine": 211,
+  "codeLines": 40,
+  "recordedAt": "2026-12-27T01:56:31.321Z"
+}

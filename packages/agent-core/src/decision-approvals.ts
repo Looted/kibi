@@ -54,7 +54,7 @@ export function parseDecisionApproval(
   try {
     value = JSON.parse(text as string);
   } catch {
-    return undefined;
+    // No text, or not JSON: nothing to read.
   }
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return undefined;
@@ -74,8 +74,8 @@ export function parseDecisionApproval(
     fields.version !== DECISION_APPROVAL_VERSION ||
     (kind !== "level" && kind !== "evidence") ||
     (kind === "evidence" &&
-      (requirementId === undefined ||
-        !DECISION_REQUIREMENT_ID.test(requirementId))) ||
+      // A missing id reads as "undefined", which is not a requirement id.
+      !DECISION_REQUIREMENT_ID.test(String(requirementId))) ||
     from === undefined ||
     to === undefined ||
     approvedBy === undefined ||
@@ -123,13 +123,14 @@ export function readWorkspaceApprovals(
     return [];
   }
   return readApprovals(names, (name) => {
+    let text: string | undefined;
     try {
-      return readFileSync(
+      text = readFileSync(
         path.join(workspaceRoot, DECISION_APPROVALS_DIR, name),
-        "utf8",
-      );
+      ).toString();
     } catch {
-      return undefined;
+      // An unreadable file is read as no approval.
     }
+    return text;
   });
 }

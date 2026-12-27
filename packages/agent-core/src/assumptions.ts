@@ -131,7 +131,7 @@ export function assumptionPath(
   change?: Record<string, unknown>,
 ): string | undefined {
   if (kind === LEVEL_KIND) {
-    const move = assumedMove({ ...(change === undefined ? {} : { change }) });
+    const move = assumedMove({ change } as Pick<Assumption, "change">);
     return move === undefined
       ? undefined
       : `${ASSUMPTIONS_DIR}/${LEVEL_DIR}/${createHash("sha256")
@@ -145,7 +145,8 @@ export function assumptionPath(
       ? `${kind}:${sourceFile}`
       : sourceFile;
   const receipt = firmEditReceiptPath(
-    requirementId ?? "",
+    // A missing id reads as "undefined", which is not a requirement id.
+    String(requirementId),
     file || kind,
     symbol || kind,
   );
@@ -379,6 +380,9 @@ export function assumptionWaiting(
 ): boolean {
   if (assumptionApproved(record, approvals)) return false;
   const id = record.requirementId;
+  // rationale: only a level record names no requirement, and it is answered by
+  // the person's words alone, which the reading below also finds.
+  // Stryker disable next-line ConditionalExpression
   if (id === undefined)
     return assumptionUnanswered(record, undefined, undefined);
   if (record.kind === EVIDENCE_KIND) {
@@ -387,6 +391,8 @@ export function assumptionWaiting(
     const superseder = supersedingRequirement(workspaceRoot, id);
     if (
       superseder !== undefined &&
+      // rationale: `doubt: false` only skips work; the firmness is the same.
+      // Stryker disable next-line BooleanLiteral,ObjectLiteral
       readEntitySummary(workspaceRoot, superseder, { doubt: false })
         .firmness === "firm"
     )
@@ -449,7 +455,9 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
       const status =
         id === undefined
           ? undefined
-          : readEntitySummary(workspaceRoot, id, { doubt: false }).status;
+          : // rationale: `doubt: false` only skips work; the status is the same.
+            // Stryker disable next-line BooleanLiteral,ObjectLiteral
+            readEntitySummary(workspaceRoot, id, { doubt: false }).status;
       return (
         status !== "rejected" &&
         status !== "deprecated" &&

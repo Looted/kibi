@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "kibi check still validates, filters by rule or staged changes, and exits non-zero with violation logs.",
+  "note": "Behaviour is unchanged: the two non-blocking groups are printed under the same headings, built from one list, and an empty group prints nothing.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:3b415aaf931c27842621e5a14f4a45adb7f01a26ba101b70fa69dc240208a5cc",
-  "startLine": 1037,
-  "endLine": 2349,
-  "codeLines": 1226,
-  "recordedAt": "2026-12-26T06:58:54.856Z"
+  "codeHash": "sha256:826e660ace68f29074ae96601917a217d95b1b1a71ea34813fa277a5ff5c27d6",
+  "startLine": 1035,
+  "endLine": 2346,
+  "codeLines": 1225,
+  "recordedAt": "2026-12-27T00:16:05.553Z"
 }

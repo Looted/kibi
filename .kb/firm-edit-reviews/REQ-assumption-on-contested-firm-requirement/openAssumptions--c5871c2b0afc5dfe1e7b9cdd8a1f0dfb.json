@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "openAssumptions",
   "verdict": "keeps",
-  "note": "Recorded assumptions are read and listed exactly as before; unapproved requirements are only appended after them.",
+  "note": "Behaviour is unchanged: only rationale comments were added beside the status read; the same assumptions are listed.",
   "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:2e40bdce1f8bb3e952370880fd1afbc046d09fe05fb9629e97abc5deadf5d919",
-  "startLine": 438,
-  "endLine": 466,
-  "recordedAt": "2026-12-26T14:59:58.500Z"
+  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
+  "startLine": 444,
+  "endLine": 474,
+  "recordedAt": "2026-12-27T00:16:05.553Z"
 }

@@ -34,6 +34,8 @@ import {
 } from "../../../src/public/impact/firm-edit-gate.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
 
+import { describeAssumption } from "@getkibi/agent-core/assumptions";
+
 const SOURCE = [
   "export function expireKey(at: number, now: number): boolean {",
   "  return now - at > 90;",
@@ -728,6 +730,27 @@ describe("createFirmEditGateDiagnostics", () => {
     ).toEqual([]);
   });
 
+  test("a removal counts in any of a symbol's clauses, unless another owns the line", () => {
+    const span = (startLine: number, endLine: number) => ({
+      file: "src/keys.ts",
+      startLine,
+      endLine,
+    });
+    const edited = (target: ExtractedSymbol, others: ExtractedSymbol[] = []) =>
+      firmSymbolEdited({ ...target, hunkRanges: [] }, [target, ...others], [4]);
+    const clauses = symbol("expireKey", {
+      spans: [span(1, 2), span(3, 9)],
+    });
+    expect(edited(clauses)).toBe(true);
+    // A nested declaration with several clauses owns the line in one of them.
+    const nested = symbol("renderKey", { spans: [span(12, 13), span(4, 5)] });
+    expect(edited(clauses, [nested])).toBe(false);
+    // The symbol's own inner clause does not take the line away from it.
+    expect(
+      edited(symbol("expireKey", { spans: [span(1, 9), span(4, 5)] })),
+    ).toBe(true);
+  });
+
   test("a removed symbol record that implemented a firm rule needs a review of its removal", () => {
     const removed = {
       sourceFile: "src/keys.ts",
@@ -916,6 +939,38 @@ describe("code contradictions", () => {
         },
       },
     ]);
+  });
+
+  test("assumed code is named, and every contradiction needs its assumption", () => {
+    const assumption = (symbol: string): Assumption => ({
+      version: 1,
+      kind: "code_contradiction",
+      requirementId: "REQ-key-expiry",
+      sourceFile: "src/keys.ts",
+      symbol,
+      statementHash: firmEditStatementHash(STATEMENT),
+      question: "Which holds?",
+      recommendation: "The code.",
+      rollback: [],
+      recordedAt: "2026-12-02T10:00:00.000Z",
+    });
+    const found = (...assumed: Assumption[]) =>
+      createCodeContradictionDiagnostics({
+        readContradictions: () => [
+          contradiction(),
+          contradiction({ symbol: "renderKey" }),
+        ],
+        readRequirement: () => req("REQ-key-expiry"),
+        readAssumptions: () => assumed,
+      })[0];
+    const one = assumption("expireKey");
+    const two = assumption("renderKey");
+    expect(found(one)?.blocking).toBe(true);
+    const both = found(one, two);
+    expect(both?.blocking).toBe(false);
+    expect(both?.message).toEndWith(
+      `${firmEditStatementLabel(STATEMENT)} Assumed until they answer: ${describeAssumption(one)} Assumed until they answer: ${describeAssumption(two)}`,
+    );
   });
 
   test("only a contradiction assumption turns the finding into a warning", () => {

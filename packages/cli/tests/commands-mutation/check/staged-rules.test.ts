@@ -381,6 +381,13 @@ describe("knowledge consistency", () => {
         [added],
         "non-blocking evidence floor",
       ]);
+      const labels = () =>
+        (h.calls.formatConsistencyViolations ?? []).map((call) => call[1]);
+      expect(labels()).not.toContain("non-blocking unapproved requirement");
+      const floorCalls = () =>
+        labels().filter((label) => label === "non-blocking evidence floor")
+          .length;
+      const before = floorCalls();
       const unapproved = {
         rule: "agent-requirement-unapproved-implemented",
         entityId: "REQ-2",
@@ -391,6 +398,8 @@ describe("knowledge consistency", () => {
         [unapproved],
         "non-blocking unapproved requirement",
       ]);
+      // It is listed under its own heading only, never as a floor finding.
+      expect(floorCalls()).toBe(before);
       h.set("readKibiLevel", () => ({ level: "remember", source: "default" }));
       await h.run({ kbPath: undefined });
       const input = h.calls.collectStagedEvidenceFloorViolations?.at(

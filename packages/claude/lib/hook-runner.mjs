@@ -8278,9 +8278,7 @@ function parseDecisionApproval(text) {
   let value;
   try {
     value = JSON.parse(text);
-  } catch {
-    return;
-  }
+  } catch {}
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return;
   const fields = value;
@@ -8292,7 +8290,7 @@ function parseDecisionApproval(text) {
   const approvedBy = text_("approvedBy");
   const ref = text_("ref");
   const recordedAt = text_("recordedAt");
-  if (fields.version !== DECISION_APPROVAL_VERSION || kind !== "level" && kind !== "evidence" || kind === "evidence" && (requirementId === undefined || !DECISION_REQUIREMENT_ID.test(requirementId)) || from === undefined || to === undefined || approvedBy === undefined || ref === undefined || recordedAt === undefined)
+  if (fields.version !== DECISION_APPROVAL_VERSION || kind !== "level" && kind !== "evidence" || kind === "evidence" && !DECISION_REQUIREMENT_ID.test(String(requirementId)) || from === undefined || to === undefined || approvedBy === undefined || ref === undefined || recordedAt === undefined)
     return;
   return {
     version: DECISION_APPROVAL_VERSION,
@@ -8324,11 +8322,11 @@ function readWorkspaceApprovals(workspaceRoot) {
     return [];
   }
   return readApprovals(names, (name) => {
+    let text;
     try {
-      return readFileSync(path4.join(workspaceRoot, DECISION_APPROVALS_DIR, name), "utf8");
-    } catch {
-      return;
-    }
+      text = readFileSync(path4.join(workspaceRoot, DECISION_APPROVALS_DIR, name)).toString();
+    } catch {}
+    return text;
   });
 }
 
@@ -11832,11 +11830,11 @@ function assumedMove(record) {
 }
 function assumptionPath(requirementId, kind, sourceFile = "", symbol = "", change) {
   if (kind === LEVEL_KIND) {
-    const move = assumedMove({ ...change === undefined ? {} : { change } });
+    const move = assumedMove({ change });
     return move === undefined ? undefined : `${ASSUMPTIONS_DIR}/${LEVEL_DIR}/${createHash3("sha256").update(`${move.from}\x00${move.to}`).digest("hex").slice(0, 32)}.json`;
   }
   const file = sourceFile !== "" && kind !== CODE_CONTRADICTION_KIND ? `${kind}:${sourceFile}` : sourceFile;
-  const receipt = firmEditReceiptPath(requirementId ?? "", file || kind, symbol || kind);
+  const receipt = firmEditReceiptPath(String(requirementId), file || kind, symbol || kind);
   return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path13.basename(receipt)}`;
 }
 function assumptionFile(record) {
