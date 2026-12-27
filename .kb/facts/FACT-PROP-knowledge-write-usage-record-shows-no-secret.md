@@ -3,7 +3,7 @@ title: A refused write's usage record shows <redacted> for each secret
 status: active
 fact_kind: property_value
 subject_key: kibi.knowledge_write
-property_key: kibi.knowledge_write.usage_record_shows_for_secret_value
+property_key: kibi.knowledge_write.usage_record_secret_mask
 operator: eq
 value_type: string
 origin:

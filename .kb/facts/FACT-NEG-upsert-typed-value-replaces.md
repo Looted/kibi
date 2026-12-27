@@ -3,7 +3,7 @@ title: 'One of: stored values of another type left after a typed value update'
 status: active
 fact_kind: property_value
 subject_key: kibi.fact_value_update
-property_key: typed_values_of_another_type_left_stored
+property_key: stale_typed_values_left_stored
 operator: eq
 value_type: int
 value_int: 1

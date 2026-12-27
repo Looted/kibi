@@ -3,7 +3,7 @@ title: 'One of: an accepted input whose two forms of one field differ'
 status: active
 fact_kind: property_value
 subject_key: kibi.operation_result
-property_key: inputs_accepted_with_differing_forms_of_one_field
+property_key: differing_field_forms_accepted
 operator: eq
 value_type: int
 value_int: 1

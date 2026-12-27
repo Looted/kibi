@@ -3,7 +3,7 @@ title: Writes refused because they send back a derived value
 status: active
 fact_kind: property_value
 subject_key: kibi.sent_back_values
-property_key: writes_refused_for_a_derived_value_sent_back
+property_key: writes_refused_for_derived_values
 operator: eq
 value_type: int
 value_int: 0

@@ -3,7 +3,7 @@ title: Values a refused write drops from its retry without naming them
 status: active
 fact_kind: property_value
 subject_key: kibi.operation_result
-property_key: values_dropped_from_retry_without_being_named
+property_key: unnamed_values_dropped_from_retry
 operator: eq
 value_type: int
 value_int: 0
