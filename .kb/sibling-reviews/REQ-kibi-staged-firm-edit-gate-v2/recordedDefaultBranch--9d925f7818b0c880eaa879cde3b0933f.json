@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v2",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "recordedDefaultBranch",
+  "verdict": "not_applicable",
+  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it blocks no commit and judges no staged edit.",
+  "statementHash": "sha256:78835e54e31ee6fdc358cff2a869ceccf798d8393a3c2c7fa202be60f939b4b9",
+  "codeHash": "sha256:cd29d5dd45ebb4f121948965a2d4e1cab6398433b21ec308fe3d845c71401435",
+  "recordedAt": "2026-12-27T20:49:29.477Z"
+}
