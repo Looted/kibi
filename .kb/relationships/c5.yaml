@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5524266cc9a7
+  - type: assumes
+    from: SCEN-kibi-schema-object-snapshot-failed
+    to: FACT-kibi-schema-snapshot-failed-no-objects-broken
+    created_at: 2026-12-26T07:16:40.395Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2cadab4810b

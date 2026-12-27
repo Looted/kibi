@@ -36,6 +36,7 @@ export const packagesForPack = [
   "plugin-search-hints",
   "plugin-local-semantic",
   "plugin-onboarding",
+  "plugin-sql",
   "plugin-treesitter",
   ...languagePackDirs,
   "swipl",

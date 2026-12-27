@@ -73739,6 +73739,219 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T04:05:25.851Z
+  - id: SYM-test-plugin-sql-snapshot
+    title: snapshot.test.ts
+    status: active
+    sourceFile: packages/plugin-sql/tests/snapshot.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:16:47.670Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-shapes
+    title: shapes.test.ts
+    status: active
+    sourceFile: packages/plugin-sql/tests/shapes.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:12.398Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-data
+  - id: SYM-plugin-sql-catalog-catalog-stamp-query
+    title: CATALOG_STAMP_QUERY
+    status: active
+    sourceFile: packages/plugin-sql/src/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:24.645Z
+  - id: SYM-plugin-sql-catalog-catalog-query
+    title: CATALOG_QUERY
+    status: active
+    sourceFile: packages/plugin-sql/src/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:27.907Z
+  - id: SYM-plugin-sql-catalog-shape-query
+    title: SHAPE_QUERY
+    status: active
+    sourceFile: packages/plugin-sql/src/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:31.388Z
+  - id: SYM-plugin-sql-index-default-timeout-ms
+    title: DEFAULT_TIMEOUT_MS
+    status: active
+    sourceFile: packages/plugin-sql/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:34.939Z
+  - id: SYM-plugin-sql-index-schema-objects
+    title: schemaObjects
+    status: active
+    sourceFile: packages/plugin-sql/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:38.433Z
+  - id: SYM-plugin-sql-index-kibi-plugin
+    title: kibiPlugin
+    status: active
+    sourceFile: packages/plugin-sql/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:42.222Z
+  - id: SYM-plugin-sql-split-sql-statement
+    title: SqlStatement
+    status: active
+    sourceFile: packages/plugin-sql/src/split.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:45.714Z
+  - id: SYM-stryker-plugin-mutation-modules
+    title: PLUGIN_MUTATION_MODULES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:49.373Z
+  - id: SYM-run-run-snapshot
+    title: runSnapshot
+    sourceFile: packages/plugin-sql/src/run.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:54.892Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-data
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-data
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-split-split-statements
+    title: splitStatements
+    sourceFile: packages/plugin-sql/src/split.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:56.781Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-split-controls-transactions
+    title: controlsTransactions
+    sourceFile: packages/plugin-sql/src/split.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:58.676Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-extensions-load-extensions
+    title: loadExtensions
+    sourceFile: packages/plugin-sql/src/extensions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:00.379Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-index-snapshot
+    title: snapshot
+    sourceFile: packages/plugin-sql/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:02.161Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-index-worker-beside
+    title: workerBeside
+    sourceFile: packages/plugin-sql/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:03.820Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-worker-answer
+    title: answer
+    sourceFile: packages/plugin-sql/src/worker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:05.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-support-objects
+    title: objects
+    status: active
+    sourceFile: packages/plugin-sql/tests/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:38:33.915Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-support-input
+    title: input
+    status: active
+    sourceFile: packages/plugin-sql/tests/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:38:37.817Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-snapshot
+  - id: SYM-plugin-sql-worker-started
+    title: Started
+    status: active
+    sourceFile: packages/plugin-sql/src/worker.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:38:44.774Z
   - id: SYM-cfamily-declaration-symbols-tests
     title: declared
     status: active
@@ -73852,6 +74065,19 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-family-declarations
+  - id: SYM-worker-serve
+    title: serve
+    sourceFile: packages/plugin-sql/src/worker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T23:12:05.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
   - id: SYM-preprocessor-idioms-read-source
     title: readSource
     sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts

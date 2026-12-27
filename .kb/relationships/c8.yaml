@@ -594,6 +594,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e15799e9dbf7
+  - type: executable_for
+    from: SYM-test-plugin-sql-shapes
+    to: TEST-kibi-schema-object-data
+    created_at: 2026-12-26T07:17:13.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-376df9cc21ce
   - type: covered_by
     from: SYM-preprocessor-idioms-read-source
     to: TEST-cfamily-declaration-symbols

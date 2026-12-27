@@ -28,6 +28,7 @@ describe("canonical package catalog", () => {
       "plugin-search-hints",
       "plugin-local-semantic",
       "plugin-onboarding",
+      "plugin-sql",
       "swipl-linux-x64-gnu",
       "swipl-linux-arm64-gnu",
       "swipl-darwin-arm64",
@@ -182,6 +183,7 @@ describe("canonical package catalog", () => {
       "plugin-search-hints",
       "plugin-local-semantic",
       "plugin-onboarding",
+      "plugin-sql",
       "plugin-treesitter",
     ]) {
       const manifest = JSON.parse(

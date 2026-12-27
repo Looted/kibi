@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-db5c0d9655dc
+  - type: implements
+    from: SYM-extensions-load-extensions
+    to: REQ-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:18:01.390Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85d739d171dd
+  - type: covered_by
+    from: SYM-extensions-load-extensions
+    to: TEST-kibi-schema-object-snapshot
+    created_at: 2026-12-26T07:18:01.399Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-288a77577298

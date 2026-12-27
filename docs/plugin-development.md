@@ -1,6 +1,6 @@
 # Developing Kibi capability plugins
 
-Kibi capability plugins extend seven host-owned seams without taking over
+Kibi capability plugins extend these host-owned seams without taking over
 validation, Prolog, mutation, or proof:
 
 1. `kibi.semantic-classifier.v1` — lane / ambiguity classification over host
@@ -20,6 +20,8 @@ validation, Prolog, mutation, or proof:
    calls, environment variables, first arguments, thrown errors, property
    values), read without running it, for `source` proofs over languages Kibi
    does not read itself (see [Reference extractor](#reference-extractor))
+9. `kibi.schema-objects.v1` — the objects a schema's migrations leave behind
+   (see [Schema objects](#schema-objects))
 
 Every capability is optional for third-party plugins: a plugin declares only
 the capabilities it provides, and plugins written before a capability existed
@@ -385,6 +387,37 @@ match, and a staged change to one gets a whole-file review instead of blocking
 on the missing pack. A generated file whose pack is missing gets the same
 review. A pack declined in the same commit as a source change in its language
 takes effect from the next commit, like other analyzer settings.
+
+## Schema objects
+
+`kibi.schema-objects.v1` runs a project's schema migrations and reports the
+objects they leave behind: each with a name, a definition that changes when what
+the object enforces changes, the file that last changed it and, for tables,
+columns and foreign keys, its facts as data. A provider refuses instead of
+returning part of a schema, and names what its definitions leave out. Only
+`augment` is accepted.
+
+The files come from `package.json` `kibi.schemas`: `files` (globs relative to
+the repository root), `dialect` (`postgresql`, the only one read), and
+optionally `extensions` and `exclude`. Nothing in Kibi calls the capability yet,
+so configuring it has no effect in this release.
+
+`@getkibi/plugin-sql` is the PostgreSQL provider; see
+[packages/plugin-sql/README.md](../packages/plugin-sql/README.md).
+
+```json
+{
+  "kibi": {
+    "schemas": [{ "files": ["db/migrations/*.sql"], "dialect": "postgresql" }],
+    "plugins": [
+      {
+        "package": "@getkibi/plugin-sql",
+        "capabilities": { "kibi.schema-objects.v1": { "mode": "augment" } }
+      }
+    ]
+  }
+}
+```
 
 ## Search hints plugin
 

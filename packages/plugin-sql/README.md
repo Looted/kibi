@@ -1,0 +1,130 @@
+# @getkibi/plugin-sql
+
+Optional `kibi.schema-objects.v1` provider. It runs a project's Postgres
+migrations in order in a throwaway in-memory database
+([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5) and reads
+back the objects they leave behind, so that requirements can be linked to a
+policy, constraint, trigger or function rather than to one migration file.
+Nothing in Kibi reads the result yet: configuring the package has no effect in
+this release.
+
+It opens no network connection, needs no secrets and never touches your
+database.
+
+## Configuration
+
+```json
+{
+  "kibi": {
+    "schemas": [
+      {
+        "files": ["supabase/migrations/*.sql"],
+        "dialect": "postgresql",
+        "extensions": ["vector"],
+        "exclude": ["**/*.down.sql"]
+      }
+    ],
+    "plugins": [
+      {
+        "package": "@getkibi/plugin-sql",
+        "capabilities": { "kibi.schema-objects.v1": { "mode": "augment" } }
+      }
+    ]
+  }
+}
+```
+
+- `files`: globs of the migrations, run in path order (see below).
+- `dialect`: `postgresql`, the only dialect read.
+- `extensions`: extensions the migrations create, from `vector` and the
+  PostgreSQL contrib modules PGlite bundles.
+- `exclude`: files to leave out, such as down migrations kept beside the up ones.
+
+## What runs, and in which order
+
+Files run in path order, the plain string order of their paths. That is the
+contract: name files so that path order is the order your tool runs them in.
+Numeric prefixes are not compared. A path passed twice is refused.
+
+The files of migration tools are not read yet, and are refused rather than half
+read: a section marker or a comment that reads like one (`-- +goose Up`,
+`-- migrate:up`, `-- Down Migration`, `-- down`), a Flyway name (`V1__`, `R__`),
+and a `.down.sql` file beside its `.up.sql` file. Leave down migrations out with
+`exclude`.
+
+Each file starts from a new session: settings, role and temporary tables do not
+reach the next one. Migration tools differ in this, so a file that is not the
+last is refused when it leaves another role behind, or a `search_path` that
+reaches other schemas than the default does. An empty `search_path`, as
+`pg_dump` writes it, is only reset.
+
+Each file must close the transactions it opens: what a rollback undid is left
+out, and a file that ends inside a transaction is refused.
+
+`COPY ... FROM STDIN` and `COPY ... FROM PROGRAM` are refused: the read has no
+client to send data and runs no programs. psql meta commands such as
+`\restrict` are not SQL and fail. A read that outlives its budget is stopped and
+reports the file it was running.
+
+Migrations written in code are not run. The read then fails at a later file that
+needs what they did, or the schema silently lacks it. A SQL file of your own,
+named to sort where the code migration runs, can stand in for its schema
+changes.
+
+## Object names
+
+`table documents`, `column documents.tenant_id`,
+`constraint documents.documents_pkey`, `unique index documents_slug`,
+`policy documents.tenant_isolation`, `trigger documents.touch`,
+`function share(doc uuid, who text, VARIADIC roles integer[])` (argument modes,
+names and types, as Postgres identifies a function), `aggregate total(integer)`,
+`enum status`, `composite type address`, `sequence documents_id_seq`,
+`view open_documents`. A schema other than `public` prefixes the name:
+`table auth.users`. A partition is a table of its own.
+
+Tables, columns and foreign keys also come with `shape`, their facts as data:
+the table's schema and name; a column's name, `nullable` (false for `NOT NULL`
+on the column or its domain type) and `hasDefault` (a default, identity or
+generated value, or a domain default); and a foreign key's columns, target
+table and target columns.
+
+## What a definition holds
+
+A definition changes when what the object enforces changes.
+
+- Table: kind, persistence, row level security, grants and column grants, privileges
+  taken from the owner, owner, a foreign table's server name and options,
+  partition key and bounds, inheritance, disabled constraint triggers and rules.
+- Column: type, collation when it is not the database's, the constraints and
+  default of its domain, `NOT NULL`, identity, default or generation
+  expression. A collation the project declares is written with its provider,
+  locale and rules.
+- Constraint and unique index: what Postgres writes for them, the collation of
+  their columns and disabled triggers.
+- View and materialized view: query, options, grants, owner, column defaults and
+  rules.
+- Function and aggregate: the whole definition, grants and owner.
+- Policy, trigger, enum, composite type and sequence: what they declare, and the
+  owner of a type or sequence.
+
+An owner is written only when it is not the user that runs the migrations.
+
+A collation that only an expression names, as in `check (e <> 'a' collate
+ci)`, shows by name: changing how it compares does not change the definition.
+
+Not read: role attributes and membership (such as `BYPASSRLS`), default
+privileges, schema ownership, `USAGE` and `CREATE`, `USAGE` on types, event
+triggers, indexes that are not unique, domains no column or composite type uses, range types themselves,
+domain ownership, replica identity, casts, operators and operator classes, foreign servers and user mappings,
+publications, database and role settings, extended statistics, text search
+configuration, comments, rows of data, and what an extension owns.
+
+## Platforms that provide their own schema
+
+The database starts empty. If the migrations use roles or schemas the platform
+creates, such as Supabase's `auth` schema and `authenticated` role, list a
+prelude file of your own in `files`, named so that it sorts first, that creates
+stubs of them.
+
+A migration that does not run fails the whole read, naming the file and the
+database message.
