@@ -96,6 +96,42 @@ describe("a firm requirement recorded after its code", () => {
     expect(entity?.doubt).toBeUndefined();
   }, 300_000);
 
+  test("kb_search reads the default branch only from a valid origin/HEAD", () => {
+    const stale = workspace.git("rev-parse", `${commit}~1`).trim();
+    const merged = workspace.git("rev-parse", "HEAD").trim();
+    const ref = (branch: string) => `refs/remotes/origin/${branch}`;
+    const point = (branch: string, at: string) =>
+      workspace.git("update-ref", ref(branch), at);
+    const head = (branch: string) =>
+      workspace.git("symbolic-ref", ref("HEAD"), ref(branch));
+    const note = () => {
+      const found = data("search", { query: "document file served inline" });
+      const { governing } = found.answer as { governing: Json[] };
+      return governing.find((row) => row.id === id)?.codeNote;
+    };
+    const cited = `${commit} "${SUBJECT}"`;
+
+    // No remote at all.
+    expect(workspace.git("for-each-ref", "refs/remotes").trim()).toBe("");
+    expect(note()).toContain(cited);
+    // A stale master and no origin/HEAD.
+    point("master", stale);
+    expect(note()).toContain(cited);
+    // origin/HEAD naming a branch that is gone, beside a main.
+    point("main", stale);
+    head("gone");
+    expect(note()).toContain(cited);
+    // A valid origin/HEAD is the default branch.
+    head("main");
+    expect(note()).toBeUndefined();
+    point("develop", merged);
+    head("develop");
+    expect(note()).toContain(cited);
+
+    for (const branch of ["HEAD", "main", "master", "develop"])
+      workspace.git("update-ref", "--no-deref", "-d", ref(branch));
+  }, 300_000);
+
   test("a later write on the same code warns that no-conflict compares records only", () => {
     const written = record(
       "A document file served inline must keep its filename.",
@@ -155,4 +191,5 @@ describe("a firm requirement recorded after its code", () => {
     const found = data("search", { query: "document file served inline" });
     expect(JSON.stringify(found)).toContain(from);
   }, 300_000);
+
 });

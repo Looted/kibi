@@ -74571,3 +74571,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T22:51:12.438Z
+  - id: SYM-code-drift-recorded-default-branch
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: recordedDefaultBranch
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:27:04.502Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-when-firm-requirement-not-doubt-file

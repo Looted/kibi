@@ -595,30 +595,33 @@ function strictlyBefore(
 }
 
 /**
- * True when the clone records a default branch of `origin` and `commit` is not
- * on it, so the commit is work that is still unmerged. The branch is the one
- * `origin/HEAD` names, or else `origin/main` or `origin/master`; a clone with
- * none of them says nothing, and no commit counts as unmerged.
+ * The default branch of `remote` as this clone records it: the ref its
+ * `HEAD` names, when that ref exists. Undefined when the clone records none:
+ * no `remote/HEAD`, or one naming a branch that is gone (say, renamed and
+ * pruned). No branch is guessed from its name, and nothing is fetched.
+ */
+export function recordedDefaultBranch(
+  workspaceRoot: string,
+  remote = "origin",
+): string | undefined {
+  const head = `refs/remotes/${remote}/HEAD`;
+  // Resolves only when the ref HEAD names exists.
+  if (git(workspaceRoot, ["rev-parse", "--verify", "-q", head]) === undefined)
+    return undefined;
+  return git(workspaceRoot, ["symbolic-ref", "-q", head])?.trim();
+}
+
+/**
+ * True when the clone records a default branch of `origin` (see
+ * `recordedDefaultBranch`) and `commit` is not on it, so the commit is work
+ * that is still unmerged. Where it records none, no commit counts as unmerged.
  */
 function isUnmerged(workspaceRoot: string, commit: string): boolean {
-  const head = git(workspaceRoot, [
-    "symbolic-ref",
-    "-q",
-    "refs/remotes/origin/HEAD",
-  ])?.trim();
-  const branches = (
-    head ? [head] : ["refs/remotes/origin/main", "refs/remotes/origin/master"]
-  ).filter(
-    (ref) =>
-      git(workspaceRoot, ["rev-parse", "--verify", "-q", ref]) !== undefined,
-  );
+  const branch = recordedDefaultBranch(workspaceRoot);
   return (
-    branches.length > 0 &&
-    branches.every(
-      (ref) =>
-        git(workspaceRoot, ["merge-base", "--is-ancestor", commit, ref]) ===
-        undefined,
-    )
+    branch !== undefined &&
+    git(workspaceRoot, ["merge-base", "--is-ancestor", commit, branch]) ===
+      undefined
   );
 }
 

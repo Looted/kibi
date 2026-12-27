@@ -19,6 +19,7 @@ import {
   codeOriginOf,
   contradictedCodeNote,
   isUncommittedRecord,
+  recordedDefaultBranch,
 } from "../src/code-drift";
 import { firmStatementLines } from "../src/decision-guard";
 import { firmEditStatementHash } from "../src/firm-edit-review";
@@ -200,46 +201,62 @@ describe("code on a branch that is not merged", () => {
     ]);
 
   test("says nothing of a commit the default branch does not have", () => {
-    for (const branch of ["main", "master"]) {
+    for (const branch of ["main", "develop"]) {
       const { root, base } = branchWork();
       origin(root, branch, base);
+      originHead(root, branch);
       clearCodeChangeMemo();
       expect(history(root)).toBeUndefined();
     }
   });
 
   test("cites a commit that is merged into the default branch", () => {
+    const { root, base, code } = branchWork();
+    origin(root, "main", base);
+    origin(root, "develop", code);
+    originHead(root, "develop");
+    expect(history(root)?.commit).toBe(code);
+  });
+
+  test("cites the commit beside a stale main or master and no origin/HEAD", () => {
     for (const branch of ["main", "master"]) {
-      const { root, code } = branchWork();
-      origin(root, branch, code);
+      const { root, base, code } = branchWork();
+      origin(root, branch, base);
       clearCodeChangeMemo();
       expect(history(root)?.commit).toBe(code);
     }
   });
 
-  test("cites a commit either of main and master has", () => {
+  test("cites the commit where origin/HEAD names a branch that is gone", () => {
     const { root, base, code } = branchWork();
-    origin(root, "main", code);
-    origin(root, "master", base);
-    expect(history(root)?.commit).toBe(code);
-  });
-
-  test("asks the branch origin/HEAD names, not main", () => {
-    const { root, base, code } = branchWork();
-    origin(root, "main", code);
-    origin(root, "develop", base);
-    originHead(root, "develop");
-    expect(history(root)).toBeUndefined();
     origin(root, "main", base);
-    origin(root, "develop", code);
-    clearCodeChangeMemo();
+    originHead(root, "gone");
     expect(history(root)?.commit).toBe(code);
   });
 
-  test("cites the commit where the clone records no default branch", () => {
+  test("cites the commit where origin/HEAD names no branch", () => {
     const { root, base, code } = branchWork();
-    origin(root, "feature", base);
+    origin(root, "HEAD", base);
     expect(history(root)?.commit).toBe(code);
+  });
+
+  test("cites the commit where the clone has no remote", () => {
+    const { root, code } = branchWork();
+    expect(history(root)?.commit).toBe(code);
+  });
+
+  test("records the default branch of the remote asked about", () => {
+    const { root, base } = branchWork();
+    git(root, ["update-ref", "refs/remotes/upstream/trunk", base]);
+    git(root, [
+      "symbolic-ref",
+      "refs/remotes/upstream/HEAD",
+      "refs/remotes/upstream/trunk",
+    ]);
+    expect(recordedDefaultBranch(root, "upstream")).toBe(
+      "refs/remotes/upstream/trunk",
+    );
+    expect(recordedDefaultBranch(root)).toBeUndefined();
   });
 });
 
