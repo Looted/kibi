@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 37960,
-      "sha256": "a3f1b5b99817d1ee42bb548cc930ad714bb0cc6255062eff84fadd33ce2cc28a"
+      "bytes": 38770,
+      "sha256": "d63d50110d589ed5bcc1664c9d5e845f2b9f6c188653a381842a0b590f08e794"
     },
     {
       "path": "SBOM.spdx.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 96100,
-      "sha256": "3aad9b20b3f3186d63dd66569315eb352474e54500360f5f0ecbf4703864c2fd"
+      "bytes": 96139,
+      "sha256": "f9203954986315da7d2f19f467c5acafd4e38035fb89cc1bc199512364c3f3dd"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -191,13 +191,13 @@
     },
     {
       "path": "dist/declarations-cfamily.d.ts",
-      "bytes": 1960,
-      "sha256": "29f5b5d38028b3192ac1fa7d5bd30bddb7ccfdca24f2bac46d708f950629c07c"
+      "bytes": 1648,
+      "sha256": "2f8ac44f753f4c971cba8fc32b722418230acee8d57b574c74b67c0097eefd3f"
     },
     {
       "path": "dist/declarations-cfamily.js",
-      "bytes": 11614,
-      "sha256": "7b93b3c958d05d340208279817f1d8ad816ebd768553cad2eb8b15f24caab889"
+      "bytes": 11484,
+      "sha256": "8ed8c36ff96f19a847abae38a4d65cf274d70f149ef5c2f3b0f5a8eafa19def3"
     },
     {
       "path": "dist/declarations-elixir.d.ts",
@@ -261,13 +261,13 @@
     },
     {
       "path": "dist/preprocessor-idioms.d.ts",
-      "bytes": 953,
-      "sha256": "29a6216b66f717027546f54b5ffae11a0c663473cec133d75ee39bf43f325e50"
+      "bytes": 1979,
+      "sha256": "c4e1a37a4dd0e2a8870f14f634a455249f928d5e5b3fc3d30ec9012a3af42ae6"
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 8007,
-      "sha256": "de8fd7562f67351d91207e2e9e5e1ad758cb87263db3d14b8b953e6e77891885"
+      "bytes": 18280,
+      "sha256": "50850213f421c40bfa8195ff548937b16081025e12347eae9c3f355ad440a4d7"
     },
     {
       "path": "dist/reference-nodes.d.ts",

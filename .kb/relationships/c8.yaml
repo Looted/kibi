@@ -594,6 +594,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e15799e9dbf7
+  - type: covered_by
+    from: SYM-preprocessor-idioms-read-source
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T14:21:21.492Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b83fabc1d6f3
+  - type: covered_by
+    from: SYM-preprocessor-idioms-read-source
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T17:16:04.814Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b826860d006
+  - type: implements
+    from: SYM-preprocessor-idioms-read-source
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T19:47:44.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03d3aaffe1c2
   - type: verified_by
     from: REQ-kibi-report-property-key-seven-more
     to: TEST-kibi-property-key-restates-claim
