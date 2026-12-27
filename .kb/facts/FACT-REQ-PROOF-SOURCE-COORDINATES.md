@@ -12,7 +12,7 @@ tags:
   - coordinates
 fact_kind: property_value
 subject_key: kibi.proof.requirement
-property_key: proof_bearing_symbols_without_exact_current_coordinates
+property_key: proof_symbols_without_current_coordinates
 operator: eq
 value_type: int
 value_int: 0

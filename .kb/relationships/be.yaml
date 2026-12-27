@@ -713,13 +713,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-051492aebd4e
-  - type: constrains
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: FACT-SUBJ-kibi-agent-hooks-guarded-change
-    created_at: 2026-12-18T21:00:08.105Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-adb86dbed9c1
   - type: verified_by
     from: REQ-claude-antigravity-guarded-change-warns-agent
     to: TEST-claude-antigravity-guarded-change-warns
@@ -797,3 +790,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b85d03e2773
+  - type: constrains
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: FACT-SUBJ-kibi-agent-hooks-guarded-change-claude-antigravity
+    created_at: 2026-12-26T18:34:52.398Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2860f42baef

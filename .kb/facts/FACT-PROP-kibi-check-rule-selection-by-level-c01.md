@@ -3,7 +3,7 @@ title: A plain kibi check runs the canonical and advisory rules of the knowledge
 status: active
 fact_kind: property_value
 subject_key: kibi.check.rule_selection
-property_key: plain_check_runs_knowledge_rules_at_every_level
+property_key: plain_check_runs_knowledge_rules
 operator: eq
 value_type: bool
 value_bool: true

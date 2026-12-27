@@ -3,7 +3,7 @@ title: Bootstrap would plan one intent claim without a dotted component and aspe
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan
-property_key: planned_claims_without_component_aspect_subject_key
+property_key: claims_without_component_aspect_key
 operator: eq
 value_type: int
 value_int: 1

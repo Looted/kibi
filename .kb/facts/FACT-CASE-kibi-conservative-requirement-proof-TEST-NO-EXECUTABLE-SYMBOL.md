@@ -3,7 +3,7 @@ title: One qualifying end-to-end test has no executable test symbol linked throu
 status: active
 fact_kind: property_value
 subject_key: kibi.proof.requirement
-property_key: qualifying_e2e_tests_without_executable_for_symbols
+property_key: e2e_tests_without_executable_symbols
 operator: eq
 value_type: int
 value_int: 1

@@ -15,17 +15,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8dacb0134129f6a92e6f54cc
+    receipt_id: PR-24cd2424bbff819b3ac1bfe8
     test_id: TEST-kibi-vocabulary-convergence-e2e
     scope: end_to_end
     outcome: passed
-    code_snapshot: 6eab86fcd24320ce7de4d7a6584dab996ebaa66f30fe1a195f305d53faeff37e
+    code_snapshot: 5f1c22724a844eed662392545dfbae432da75b7168bf606b238b7749db33856f
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T01:16:02.345Z'
-    finished_at: '2026-12-26T02:07:34.273Z'
-    artifact_digest: 13959864c888d4bf1fb15e51fcda17e1ecbf8e94b7258d234483aa778c6abfb8
+    started_at: '2026-12-27T01:26:00.123Z'
+    finished_at: '2026-12-27T01:29:54.679Z'
+    artifact_digest: c1981b2b08d223a85cbf81d6dc7061b9c07612916e8162ccaaa3e2972d08b20d
     contract_hash: 38388f8b6f77547335812590975f70eecc5e7b53c48d8adfe6378fdf1f7ac13e
-    binding_hash: a333a7aeecb4b32f70b4a590fe9958f0b6bec419af50390933d6f25ee86c0185
+    binding_hash: b061c7ffe701377aeeb1875b08266b977672ec3f3a3e3252a5f5cfc6942e9e60
     fingerprint: 5406c2fad7d914cb86444da8bc034d4c12e354df557edb73a53714eb5e3a287a
     fingerprint_components:
       contract: 38388f8b6f77547335812590975f70eecc5e7b53c48d8adfe6378fdf1f7ac13e

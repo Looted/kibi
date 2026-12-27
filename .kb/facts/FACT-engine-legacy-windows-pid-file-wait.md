@@ -10,11 +10,11 @@ claim_text: For one release, the engine client on Windows must also wait for the
 text_ref: .kb/requirements/REQ-one-release-engine-client-windows-also.md
 fact_kind: property_value
 subject_key: kibi.engine.stop
-property_key: previous_release_windows_pid_file_waited_for
+property_key: old_windows_pid_file_waited_for
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: kibi.engine.stop:previous_release_windows_pid_file_waited_for:eq:true
+canonical_key: kibi.engine.stop:old_windows_pid_file_waited_for:eq:true
 origin:
   kind: agent
   recorded_at: '2026-12-22T21:40:52.429Z'

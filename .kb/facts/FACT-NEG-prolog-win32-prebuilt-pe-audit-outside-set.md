@@ -3,7 +3,7 @@ title: the audited PE set includes *.sys, outside the pinned [*.exe, *.dll] set
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.win32_prebuilt
-property_key: clean_runner_repack_with_pe_import_audit
+property_key: repack_runner_and_import_audit
 operator: includes
 value_type: set
 value_set:

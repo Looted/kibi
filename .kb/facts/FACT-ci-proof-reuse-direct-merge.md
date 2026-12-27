@@ -3,7 +3,7 @@ title: A develop push reuses a directly merged pull request's proof only for its
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: develop_push_reuses_directly_merged_pull_request_proof
+property_key: direct_merge_proof_reused
 operator: eq
 value_type: bool
 value_bool: true

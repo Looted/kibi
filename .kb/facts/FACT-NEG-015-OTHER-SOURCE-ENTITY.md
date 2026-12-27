@@ -2,7 +2,7 @@
 status: active
 title: A query by source file path meets an entity whose source is a different file
 fact_kind: property_value
-subject_key: mcp.public_surface.query
+subject_key: kibi.mcp.public_surface.query
 property_key: source_file_query
 operator: neq
 value_type: string

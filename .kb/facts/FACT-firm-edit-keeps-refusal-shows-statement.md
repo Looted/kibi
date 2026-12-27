@@ -3,7 +3,7 @@ title: The refusal of an unattested keeps review shows the full current statemen
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: keeps_refusal_shows_full_statement_with_version
+property_key: keeps_refusal_shows_full_statement
 operator: eq
 value_type: bool
 value_bool: true

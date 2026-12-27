@@ -2,7 +2,7 @@
 title: A workspace lacks a project-local kibi-mcp and the kibi-codex launcher would start a registry or global kibi-mcp instead
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: mcp_server_target
 operator: eq
 value_type: string

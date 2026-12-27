@@ -3,7 +3,7 @@ title: No selected test is outside exactly one shard part
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.prove_shard
-property_key: selected_tests_not_in_exactly_one_shard_part
+property_key: tests_not_in_exactly_one_shard
 operator: eq
 value_type: int
 value_int: 0

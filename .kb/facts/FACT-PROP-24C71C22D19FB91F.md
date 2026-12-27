@@ -11,8 +11,8 @@ tags:
   - fact:property_value
 fact_kind: property_value
 subject_key: kibi.cli.doctor
-property_key: host_plugin_versions_unchecked_with_readable_version
-canonical_key: mcp-kibi-model-requirement:kibi.cli.doctor:host_plugin_versions_unchecked_with_readable_version:eq:0
+property_key: installed_plugin_versions_left_unchecked
+canonical_key: mcp-kibi-model-requirement:kibi.cli.doctor:installed_plugin_versions_left_unchecked:eq:0
 operator: eq
 value_type: int
 value_int: 0

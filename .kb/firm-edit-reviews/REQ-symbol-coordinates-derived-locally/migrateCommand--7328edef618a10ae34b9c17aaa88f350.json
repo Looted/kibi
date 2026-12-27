@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "After merging develop (#1159), migrateCommand still derives symbol coordinates locally; this branch adds schema-23 domain coverage migration alongside develop error categories.",
+  "note": "Adds a schema 24 step and its note; the schema 13 gitignore step and coordinate handling are unchanged.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:22177f1929cb3698d5939b369ab33d9644af10086eb51fe8a0062194ad3ad7cb",
-  "startLine": 1046,
-  "endLine": 1814,
-  "codeLines": 742,
-  "recordedAt": "2026-12-22T03:54:37.698Z"
+  "codeHash": "sha256:0683bdfb12bd0ef156dafa25d9202030458fea6c49e178fc96702533e41f8cc9",
+  "startLine": 1061,
+  "endLine": 1834,
+  "codeLines": 747,
+  "recordedAt": "2026-12-26T08:51:18.349Z"
 }

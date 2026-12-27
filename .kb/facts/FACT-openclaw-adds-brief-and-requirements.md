@@ -3,7 +3,7 @@ title: The OpenClaw plugin must add the session brief once per Kibi project per 
 status: active
 fact_kind: property_value
 subject_key: kibi.openclaw.tool_result_context
-property_key: touched_projects_or_linked_edits_without_context
+property_key: touched_projects_without_context
 operator: eq
 value_type: int
 value_int: 0

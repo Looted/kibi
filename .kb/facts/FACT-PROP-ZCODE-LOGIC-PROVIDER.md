@@ -9,7 +9,7 @@ claim_key: CLAIM-FDBE13D6A04C2708
 claim_text: Project-local Kibi logic used through kibi-zcode must remain provided by @getkibi/core
 claim_span_start: 127
 claim_span_end: 209
-subject_key: zcode.kibi_adapter.local_operations
+subject_key: kibi.zcode.kibi_adapter.local_operations
 property_key: logic_provider
 canonical_key: project_local_kibi_operations:logic_provider:eq:kibi_core
 operator: eq

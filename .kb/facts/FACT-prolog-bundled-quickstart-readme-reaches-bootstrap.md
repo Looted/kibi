@@ -8,7 +8,7 @@ tags:
 text_ref: scripts/simulate-readme-quickstart.mjs
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_quickstart
-property_key: launch_platforms_where_readme_quickstart_misses_bootstrap_without_swipl
+property_key: platforms_where_quickstart_misses_bootstrap
 operator: eq
 value_type: int
 value_int: 0

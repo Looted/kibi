@@ -3,7 +3,7 @@ title: A hook call is held by a direct .kb edit or a broken state store
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.hook_engine
-property_key: hook_events_not_answered_with_an_advisory_allow
+property_key: hook_events_without_advisory_allow
 operator: eq
 value_type: int
 value_int: 1

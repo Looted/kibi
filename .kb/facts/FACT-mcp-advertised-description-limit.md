@@ -2,7 +2,7 @@
 title: The advertised field description limit shall be 120 characters
 status: active
 fact_kind: property_value
-subject_key: mcp.tool_input_schemas
+subject_key: kibi.mcp.tool_input_schemas
 property_key: advertised_description_limit
 operator: eq
 value_type: int

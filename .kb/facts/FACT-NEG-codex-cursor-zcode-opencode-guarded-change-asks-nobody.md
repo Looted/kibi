@@ -2,8 +2,8 @@
 title: 'Refused: One of the Codex, Cursor, ZCode and OpenCode hooks still prompts the person, den'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: codex_cursor_zcode_opencode_hooks_that_ask_deny_or_stop_the_call
+subject_key: kibi.agent_hooks.guarded_change.codex_cursor_zcode_opencode
+property_key: hooks_that_ask_deny_or_stop
 operator: eq
 value_type: int
 tags:

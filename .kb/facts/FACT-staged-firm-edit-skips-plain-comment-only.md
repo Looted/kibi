@@ -3,7 +3,7 @@ title: Apart from the exception in the next sentence, kibi check --staged must b
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: staged_gate_skips_plain_line_comment_only_change
+property_key: plain_comment_change_skips_gate
 operator: eq
 value_type: bool
 value_bool: true

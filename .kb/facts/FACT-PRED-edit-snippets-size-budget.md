@@ -10,7 +10,7 @@ claim_text: Each host must cap the shared snippet at its own size budget
 text_ref: .kb/requirements/REQ-agent-core-edit-snippets.md
 fact_kind: property_value
 subject_key: kibi.host.edit_snippets
-property_key: hosts_with_snippet_over_own_size_budget
+property_key: hosts_exceeding_own_snippet_budget
 operator: eq
 value_type: int
 value_int: 0

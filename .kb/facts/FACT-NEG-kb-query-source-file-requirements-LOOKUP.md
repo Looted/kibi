@@ -2,7 +2,7 @@
 title: 'Forbidden: implemented requirements missing from file lookup'
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_query
+subject_key: kibi.mcp.kb_query
 property_key: implemented_requirements_missing_from_file_lookup
 operator: eq
 value_type: int

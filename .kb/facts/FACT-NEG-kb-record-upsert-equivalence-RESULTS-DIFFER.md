@@ -3,7 +3,7 @@ title: A kb_record whose result differs from kb_upsert then the changed check
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_record
-property_key: record_results_unlike_upsert_then_changed_check
+property_key: record_results_differing_from_upsert
 operator: eq
 value_type: int
 value_int: 1

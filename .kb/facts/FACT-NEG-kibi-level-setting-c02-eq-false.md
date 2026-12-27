@@ -3,7 +3,7 @@ title: level is remember or test default test is false
 status: active
 fact_kind: property_value
 subject_key: kibi.level
-property_key: level_is_remember_or_test_default_test
+property_key: level_values_and_default
 operator: eq
 value_type: bool
 value_bool: false

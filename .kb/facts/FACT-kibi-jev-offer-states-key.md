@@ -2,8 +2,8 @@
 title: The Jev offer must say that the plugin calls the TypeSafe service and needs TYPESAFE_API_KEY, and that the agent decline
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.jev
-property_key: jev_offer_states_service_key_and_self_decline
+subject_key: kibi.plugin_offer.jev
+property_key: offer_states_key_and_self_decline
 operator: eq
 value_type: bool
 value_bool: true

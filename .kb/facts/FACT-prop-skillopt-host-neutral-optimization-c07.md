@@ -3,8 +3,8 @@ title: Public feedback for the next revision must carry that missing call withou
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.host_neutral_optimization
-property_key: public_feedback_carries_missing_call_without_private_content
-canonical_key: req.req_skillopt_host_neutral_optimization.public_feedback_carries_missing_call_without_private_content.eq.true
+property_key: feedback_names_missing_call_only
+canonical_key: req.req_skillopt_host_neutral_optimization.feedback_names_missing_call_only.eq.true
 operator: eq
 value_type: bool
 value_bool: true

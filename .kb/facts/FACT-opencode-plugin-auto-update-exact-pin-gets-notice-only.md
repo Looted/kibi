@@ -3,7 +3,7 @@ title: An exact semver pin must only get a notice that a newer version exists
 status: active
 text_ref: REQ-opencode-plugin-auto-update
 fact_kind: property_value
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 property_key: exact_pin_gets_notice_only
 operator: eq
 value_type: bool

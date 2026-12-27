@@ -3,7 +3,7 @@ title: A withheld documentation line is listed by location only
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.offline_enrichment
-property_key: kibi.bootstrap.offline_enrichment.credential_lines_listed_by_location_only
+property_key: credential_lines_listed_by_location_only
 operator: eq
 value_type: bool
 value_bool: true

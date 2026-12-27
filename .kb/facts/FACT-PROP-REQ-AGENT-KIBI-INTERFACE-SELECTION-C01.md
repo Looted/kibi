@@ -5,12 +5,12 @@ tags:
   - strict-lane
 fact_kind: property_value
 subject_key: kibi.agent.interface_selection
-property_key: guidance_treats_mcp_and_cli_as_peers
+property_key: guidance_treats_surfaces_as_peers
 operator: eq
 value_type: bool
 value_bool: true
 polarity: require
-canonical_key: req.req_agent_kibi_interface_selection.guidance_treats_mcp_and_cli_as_peers.eq.true
+canonical_key: req.req_agent_kibi_interface_selection.guidance_treats_surfaces_as_peers.eq.true
 claim_key: CLAIM-C1862263F103BE07
 claim_text: Agent-facing guidance must treat the Kibi public MCP and CLI surfaces as peers
 id: FACT-PROP-REQ-AGENT-KIBI-INTERFACE-SELECTION-C01

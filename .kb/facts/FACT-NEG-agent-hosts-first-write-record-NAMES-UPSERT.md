@@ -3,7 +3,7 @@ title: A host capture template that sends the first write of a rule to kb_upsert
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_hosts_decision_guard
-property_key: first_write_guidance_not_naming_kb_record
+property_key: first_write_guidance_without_kb_record
 operator: eq
 value_type: int
 value_int: 1

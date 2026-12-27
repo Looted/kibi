@@ -10,11 +10,11 @@ tags:
   - ci
 fact_kind: property_value
 subject_key: kibi.repository.cla_check
-property_key: runs_on_pull_requests_and_sign_comments_without_checkout
+property_key: cla_check_runs_without_checkout
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: kibi.repository.cla_check:runs_on_pull_requests_and_sign_comments_without_checkout:eq:true
+canonical_key: kibi.repository.cla_check:cla_check_runs_without_checkout:eq:true
 claim_key: CLAIM-76365DF756687271
 claim_text: The CLA workflow must run the CLA check when a pull request is opened, updated or closed, and when a pull request comment is the CLA sign sentence or recheck, without checking out pull request code
 claim_span_start: 0

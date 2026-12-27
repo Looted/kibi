@@ -2,7 +2,7 @@
 title: The kibi-codex MCP launcher starts the project-local kibi-mcp
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: mcp_server_target
 operator: eq
 value_type: string

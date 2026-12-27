@@ -2,7 +2,7 @@
 title: Kibi MCP calls go out without a stamped workspaceRoot
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: stamps_mcp_workspace_root
 operator: eq
 value_type: bool

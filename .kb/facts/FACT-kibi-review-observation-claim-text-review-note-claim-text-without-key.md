@@ -8,7 +8,7 @@ tags:
   - fact:property_value
   - provenance:req-kibi-review-observation-claim-text
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: review_note_claim_text_without_key
 operator: eq
 value_type: bool

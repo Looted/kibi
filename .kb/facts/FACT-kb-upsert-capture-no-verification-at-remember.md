@@ -2,8 +2,8 @@
 title: At level remember a requirement write asks for no scenario, test or proof
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
-property_key: verification_steps_in_next_actions_at_remember
+subject_key: kibi.mcp.kb_upsert
+property_key: verification_steps_asked_at_remember
 operator: eq
 value_type: int
 value_int: 0

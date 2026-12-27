@@ -6,9 +6,9 @@ operator: eq
 origin:
   kind: agent
   recorded_at: '2026-11-22T05:12:23.298Z'
-property_key: mcp_discovers_via_roots_or_workspace_root
+property_key: mcp_discovers_via_workspace_roots
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-mcp-workspace-discovery
 title: kibi-antigravity MCP launcher discovers Kibi repos via roots/list or an explicit workspaceRoot
 value_bool: true

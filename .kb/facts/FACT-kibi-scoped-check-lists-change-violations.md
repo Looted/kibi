@@ -2,7 +2,7 @@
 title: 'A kb_check scoped to sourceFiles without selected rules must list only these blocking violations: those on entities the changed symbols link to, on entities whose KB document differs from HEAD, on relationships with either end among them, on the checked files, and from store-level rules'
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: lists_only_change_violations
 operator: eq
 value_type: bool

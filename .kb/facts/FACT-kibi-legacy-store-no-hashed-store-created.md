@@ -3,7 +3,7 @@ title: The KB engine must not create a hashed branch store beside an unmigrated 
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: hashed_store_created_beside_unmigrated_legacy_store
+property_key: creates_store_beside_legacy_store
 operator: eq
 value_type: bool
 value_bool: false

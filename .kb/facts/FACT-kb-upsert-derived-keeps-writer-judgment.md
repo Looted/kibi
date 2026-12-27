@@ -2,7 +2,7 @@
 title: An unlinked derived claim must keep the status and subjects the write's semantic_inventory gives its claim key, otherwise those the stored ledger gives it
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: derived_keeps_writer_then_stored_judgment
 operator: eq
 value_type: bool

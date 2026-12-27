@@ -5,7 +5,7 @@ tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: lifecycle_modifier_pattern
 operator: eq
 value_type: string

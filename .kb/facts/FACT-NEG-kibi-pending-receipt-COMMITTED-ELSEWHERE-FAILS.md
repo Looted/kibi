@@ -3,7 +3,7 @@ title: A file committed on another local branch makes this branch's sync fail as
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: pending_receipt_committed_on_other_branch_retired
+property_key: other_branch_pending_receipt_retired
 operator: neq
 value_type: bool
 value_bool: true

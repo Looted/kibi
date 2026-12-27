@@ -52,8 +52,8 @@ semantic_inventory:
     role: normative
     status: ontology_gap
     subjects:
-      - opencode.kibi_plugin
-      - opencode.plugin.package_root
+      - kibi.opencode.kibi_plugin
+      - kibi.opencode.plugin.package_root
     span:
       start: 0
       end: 81
@@ -62,7 +62,7 @@ semantic_inventory:
     role: normative
     status: ontology_gap
     subjects:
-      - opencode.plugin.package_root
+      - kibi.opencode.plugin.package_root
     span:
       start: 83
       end: 229
@@ -78,7 +78,7 @@ semantic_inventory:
     role: normative
     status: ontology_gap
     subjects:
-      - opencode.kibi_plugin
+      - kibi.opencode.kibi_plugin
     span:
       start: 278
       end: 340
@@ -87,7 +87,7 @@ semantic_inventory:
     role: normative
     status: ontology_gap
     subjects:
-      - opencode.kibi_plugin
+      - kibi.opencode.kibi_plugin
     span:
       start: 342
       end: 460

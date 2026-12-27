@@ -3,7 +3,7 @@ status: active
 subject_key: kibi.adr_evidence
 fact_kind: property_value
 title: Sync and upsert keep the fields an ADR is graded from
-property_key: adr_fields_kept_through_sync_and_upsert
+property_key: adr_fields_kept_through_writes
 operator: includes
 value_type: set
 value_set:

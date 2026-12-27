@@ -3,7 +3,7 @@ title: Counts the uncovered added or changed executable lines the merge job lets
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.unit_coverage_gate
-property_key: uncovered_added_lines_accepted_in_pull_requests
+property_key: uncovered_added_lines_accepted
 operator: eq
 value_type: int
 value_int: 0

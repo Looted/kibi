@@ -33,6 +33,7 @@ import {
   readSubjectNeighbours,
 } from "../../public/operations/subject-domain.js";
 import {
+  INACTIVE_FACT_STATUSES,
   MIN_DEFINITION_WORDS,
   SUBJECT_DUPLICATE_JACCARD,
   type SubjectEntry,
@@ -64,7 +65,30 @@ const MAX_NEIGHBOURS_NAMED = 8;
 /** How many existing subjects a claim without anchors is offered. */
 const SUGGESTED_SUBJECTS = 3;
 
+/** The fact kind each grounding relationship states a claim with. */
+const GROUNDING_KINDS = new Map([
+  ["constrains", "subject"],
+  ["requires_property", "property_value"],
+  ["requires_predicate", "predicate"],
+  ["requires_rule", "rule"],
+]);
+/** The fact kinds that state a claim about their subject. */
+const CLAIM_KINDS = new Set(
+  [...GROUNDING_KINDS.values()].filter((kind) => kind !== "subject"),
+);
+/** The relationships whose facts property-key-restates-claim judges. */
+const PROPERTY_GROUNDING_TYPES = new Set([
+  "requires_property",
+  "requires_predicate",
+]);
+/** A property key of this many words or more restates a claim. */
+const RESTATING_PROPERTY_WORDS = 7;
+/** How many claims left on a retired subject a note names. */
+const MAX_FACTS_NAMED = 8;
+
 type Entry = Readonly<Record<string, unknown>>;
+/** A write's relationships, as the payload carries them. */
+type LinkedRelationships = readonly Entry[];
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -160,13 +184,20 @@ export function pairReviewPartners(
  * the check pairs with it (on that subject, a narrower or a broader one), so
  * the writer compares them first; and a pair review whose partner is not a
  * current requirement. For a subject fact: a body that does not define it,
- * another active subject fact with the same key, and existing subjects it
- * reads as a duplicate of. A store below schema 16 has no subject layer and
- * gets no notes. Best effort: a store read that fails leaves the notes out,
- * never the write.
+ * another active subject fact with the same key, existing subjects it
+ * reads as a duplicate of, an area it writes under a second form, and, when
+ * it is retired, the claims left on its key. For any other fact, and for each
+ * fact a requirement links: a subject no active subject fact defines; and for
+ * a fact, a property key that restates a claim. A store below schema 16 has
+ * no subject layer and gets no notes. Best effort: a store read that fails
+ * leaves the notes out, never the write.
  */
 export async function subjectLayerWarnings(
-  input: Readonly<{ id: string; type: string }>,
+  input: Readonly<{
+    id: string;
+    type: string;
+    relationships?: LinkedRelationships | undefined;
+  }>,
   entity: Readonly<Record<string, unknown>>,
   body: string,
   prolog: Pick<PrologPort, "query"> | undefined,
@@ -177,7 +208,19 @@ export async function subjectLayerWarnings(
   if (schemaVersion < SUBJECT_LAYER_SCHEMA_VERSION) return [];
   try {
     if (input.type === "req") {
-      return await requirementWarnings(input.id, entity, prolog, workspaceRoot);
+      const warnings = await requirementWarnings(
+        input.id,
+        entity,
+        prolog,
+        workspaceRoot,
+      );
+      return [
+        ...warnings,
+        ...(await linkedFactWarnings(input, entity, prolog, workspaceRoot)),
+      ];
+    }
+    if (input.type === "fact" && entity.fact_kind !== "subject") {
+      return await claimFactWarnings(input.id, entity, prolog, workspaceRoot);
     }
     if (input.type === "fact" && entity.fact_kind === "subject") {
       return await subjectFactWarnings(
@@ -334,9 +377,18 @@ async function readUnpairedReviewPartners(
   // json_write is module-qualified: SWI-Prolog 9.0 resolves it in `user` before
   // the use_module runs, and its toplevel then waits on a "correct to
   // json:json_write?" prompt instead of answering.
-  const result = await prolog.query(
+  return await readIdList(
+    prolog,
     `(use_module(library(http/json)), ${loadGoal}, kb:current_req(${req}), findall(W, (member(W, [${withIds.map(toPrologAtom).join(",")}]), W \\== ${req}, kb:current_req(W), \\+ ( call(domain_subjects:requirement_subject_pair(${req}, W, _)) ; call(domain_subjects:requirement_subject_pair(W, ${req}, _)) ; kb:kb_relationship(relates_to, ${req}, W) ; kb:kb_relationship(relates_to, W, ${req}) )), Found), sort(Found, Unpaired), with_output_to(string(Json), json:json_write(current_output, Unpaired, [width(0)])))`,
   );
+}
+
+/** The ids a query binds as a JSON list in Json; none when it fails. */
+async function readIdList(
+  prolog: Pick<PrologPort, "query">,
+  goal: string,
+): Promise<string[]> {
+  const result = await prolog.query(goal);
   if (!result.success) return [];
   let parsed: unknown = result.bindings.Json;
   // The binding is the JSON text, sometimes quoted once more.
@@ -402,7 +454,246 @@ async function subjectFactWarnings(
     );
   }
   warnings.push(...hierarchyWarnings(id, written, workspaceRoot));
+  warnings.push(
+    ...(INACTIVE_FACT_STATUSES.has(text(entity.status))
+      ? orphanedClaimWarnings(id, subjectKey, workspaceRoot)
+      : namespaceSplitWarnings(id, subjectKey, workspaceRoot)),
+  );
   return warnings;
+}
+
+type StoredFact = Readonly<{
+  id: string;
+  kind: string;
+  subjectKey: string;
+  status: string;
+  title: string;
+  propertyKey: string;
+}>;
+
+/** The facts authored in the workspace and the active subjects among them. */
+function storedFacts(workspaceRoot: string): {
+  facts: StoredFact[];
+  subjects: SubjectEntry[];
+} {
+  const entities = listLaneMarkdownSources(workspaceRoot, ["facts"]).flatMap(
+    (file) => {
+      const entity = readAuthoredEntity(file.content, file.relativePath);
+      return entity === null ? [] : [entity];
+    },
+  );
+  return {
+    facts: entities.map((entity) => ({
+      id: entity.id,
+      kind: text(entity.data.fact_kind),
+      subjectKey: text(entity.data.subject_key),
+      status: text(entity.data.status),
+      title: text(entity.data.title),
+      propertyKey: text(entity.data.property_key),
+    })),
+    subjects: activeSubjects(entities, new Set()),
+  };
+}
+
+/**
+ * claim-subject-undefined for one fact: what its subject key is missing, and
+ * the existing subjects its words suggest. Null when the key is defined.
+ */
+function undefinedSubjectNote(
+  fact: Readonly<{ id: string; subjectKey: string; title: string }>,
+  stored: ReturnType<typeof storedFacts>,
+): string | null {
+  if (stored.subjects.some((entry) => entry.subjectKey === fact.subjectKey))
+    return null;
+  const retired = stored.facts.find(
+    (entry) =>
+      entry.kind === "subject" &&
+      entry.subjectKey === fact.subjectKey &&
+      INACTIVE_FACT_STATUSES.has(entry.status),
+  );
+  const nearest = rankSubjectCandidates(
+    `${fact.subjectKey.replaceAll(/[._]/g, " ")} ${fact.title}`,
+    stored.subjects.map((entry) => ({
+      factId: entry.id,
+      subjectKey: entry.subjectKey,
+      title: entry.title,
+    })),
+    { limit: SUGGESTED_SUBJECTS },
+  ).map((candidate) => candidate.subjectKey);
+  return `claim-subject-undefined: fact ${fact.id} is on subject ${fact.subjectKey}, which no active subject fact defines${retired === undefined ? "" : ` (subject fact ${retired.id} is ${retired.status})`}. ${retired === undefined ? "Define it (fact_kind subject, a body that says what it is and is not)" : `Reactivate ${retired.id}`} or move the fact to an existing subject${nearest.length > 0 ? `; the nearest are ${nearest.join(", ")}` : ""}. kb_check reports a current requirement grounded on it (KB schema 24).`;
+}
+
+/** Notes on a fact that states a claim about a subject. */
+export async function claimFactWarnings(
+  id: string,
+  entity: Readonly<Record<string, unknown>>,
+  prolog: Pick<PrologPort, "query">,
+  workspaceRoot: string,
+): Promise<string[]> {
+  const subjectKey = text(entity.subject_key);
+  const inactive = INACTIVE_FACT_STATUSES.has(text(entity.status));
+  // An observation or meta fact states no claim, as kb_check reads it.
+  const claims = CLAIM_KINDS.has(text(entity.fact_kind));
+  if (subjectKey === "" || inactive || !claims) return [];
+  const note = undefinedSubjectNote(
+    { id, subjectKey, title: text(entity.title) },
+    storedFacts(workspaceRoot),
+  );
+  return [
+    ...(note === null ? [] : [note]),
+    ...(await restatingKeyNotes(
+      [{ id, subjectKey, propertyKey: text(entity.property_key) }],
+      prolog,
+    )),
+  ];
+}
+
+/**
+ * property-key-restates-claim for the facts among these that a current
+ * requirement grounds on, which is what kb_check reports.
+ */
+async function restatingKeyNotes(
+  facts: readonly Readonly<{
+    id: string;
+    subjectKey: string;
+    propertyKey: string;
+  }>[],
+  prolog: Pick<PrologPort, "query">,
+): Promise<string[]> {
+  const long = facts.flatMap((fact) => {
+    const words = fact.propertyKey.split("_").filter(Boolean).length;
+    return words >= RESTATING_PROPERTY_WORDS && fact.subjectKey !== ""
+      ? [{ ...fact, words }]
+      : [];
+  });
+  if (long.length === 0) return [];
+  const grounded = await readIdList(
+    prolog,
+    `(use_module(library(http/json)), findall(F, (member(F, [${long.map((fact) => toPrologAtom(fact.id)).join(",")}]), once((kb:current_req(R), member(T, [requires_property, requires_predicate]), kb:kb_relationship(T, R, F)))), Found), with_output_to(string(Json), json:json_write(current_output, Found, [width(0)])))`,
+  );
+  return long
+    .filter((fact) => grounded.includes(fact.id))
+    .map(
+      (fact) =>
+        `property-key-restates-claim: property key ${fact.propertyKey} of ${fact.id} has ${fact.words} words and restates one claim, so no other requirement can share it. Put the member of the collection in the subject_key and keep the property short (for example subject proof.gold_question, property asked_outside_built_cli_count eq 0), reusing a property_key the subject already has when one fits (kb_query {"factKind":"subject","subjectKey":"${fact.subjectKey}"}).`,
+    );
+}
+
+/** The claim notes for the facts a requirement write links. */
+async function linkedFactWarnings(
+  input: Readonly<{
+    id: string;
+    relationships?: LinkedRelationships | undefined;
+  }>,
+  entity: Readonly<Record<string, unknown>>,
+  prolog: Pick<PrologPort, "query">,
+  workspaceRoot: string,
+): Promise<string[]> {
+  const links = (input.relationships ?? [])
+    .filter((r) => r.from === input.id)
+    .map((r) => ({ type: text(r.type), to: text(r.to) }))
+    .filter((link) => GROUNDING_KINDS.has(link.type));
+  if (links.length === 0) return [];
+  // An anchored subject that is undefined already has its own note.
+  const anchored = new Set(anchoredSubjects(entity));
+  const stored = storedFacts(workspaceRoot);
+  const linkedBy = (fact: StoredFact) =>
+    links.filter((link) => link.to === fact.id).map((link) => link.type);
+  const undefinedNotes = stored.facts
+    .filter(
+      (fact) =>
+        linkedBy(fact).some(
+          (type) => GROUNDING_KINDS.get(type) === fact.kind,
+        ) &&
+        fact.subjectKey !== "" &&
+        !anchored.has(fact.subjectKey),
+    )
+    .flatMap((fact) => undefinedSubjectNote(fact, stored) ?? []);
+  return [
+    ...undefinedNotes,
+    ...(await restatingKeyNotes(
+      stored.facts.filter((fact) =>
+        linkedBy(fact).some((type) => PROPERTY_GROUNDING_TYPES.has(type)),
+      ),
+      prolog,
+    )),
+  ];
+}
+
+/** The claims a retired subject fact leaves on an undefined key. */
+function orphanedClaimWarnings(
+  id: string,
+  subjectKey: string,
+  workspaceRoot: string,
+): string[] {
+  const stored = storedFacts(workspaceRoot);
+  if (
+    stored.subjects.some(
+      (entry) => entry.id !== id && entry.subjectKey === subjectKey,
+    )
+  )
+    return [];
+  const left = stored.facts
+    .filter(
+      (fact) =>
+        fact.id !== id &&
+        CLAIM_KINDS.has(fact.kind) &&
+        fact.subjectKey === subjectKey &&
+        !INACTIVE_FACT_STATUSES.has(fact.status),
+    )
+    .map((fact) => fact.id)
+    .sort();
+  if (left.length === 0) return [];
+  const more =
+    left.length > MAX_FACTS_NAMED
+      ? ` and ${left.length - MAX_FACTS_NAMED} more`
+      : "";
+  return [
+    `claim-subject-undefined: retiring ${id} leaves ${left.slice(0, MAX_FACTS_NAMED).join(", ")}${more} on subject ${subjectKey}, which no active subject fact then defines. Move those facts to another subject, retire them with the requirements that no longer hold, or keep ${id} active.`,
+  ];
+}
+
+/** The keys that start with `parent`, or are it. */
+function under(keys: readonly string[], parent: string): string[] {
+  return keys.filter((key) => key === parent || key.startsWith(`${parent}.`));
+}
+
+/**
+ * subject-namespace-split for the subject just written, as kb_check reads it:
+ * its area is used both with and without the first segment that most
+ * subject keys share.
+ */
+export function namespaceSplitWarnings(
+  id: string,
+  subjectKey: string,
+  workspaceRoot: string,
+): string[] {
+  const keys = [
+    ...new Set([
+      ...storedFacts(workspaceRoot)
+        .subjects.filter((entry) => entry.id !== id)
+        .map((entry) => entry.subjectKey),
+      subjectKey,
+    ]),
+  ].sort();
+  const segments = subjectKey.split(".");
+  const first = segments[0] as string;
+  const counts = new Map<string, number>();
+  for (const key of keys) {
+    const segment = key.split(".")[0] as string;
+    counts.set(segment, (counts.get(segment) ?? 0) + 1);
+  }
+  const common = [...counts].find(([, count]) => count * 2 > keys.length)?.[0];
+  // A first segment that is a subject of its own is a broader subject.
+  if (common === undefined || keys.includes(common)) return [];
+  const area = first === common ? segments[1] : first;
+  if (area === undefined) return [];
+  const bare = under(keys, area);
+  const prefixed = under(keys, `${common}.${area}`);
+  if (area === common || bare.length === 0 || prefixed.length === 0) return [];
+  return [
+    `subject-namespace-split: subject area ${area} is written two ways: ${bare.join(", ")} beside ${prefixed.length} subject(s) under ${common}.${area}. Most subjects here are under ${common}, so requirements on the two forms never share a subject. Keep one form: put ${area} subjects under ${common}.${area}, or move the others.`,
+  ];
 }
 
 /**

@@ -2,7 +2,7 @@
 title: OpenCode plugin auto-update
 status: active
 fact_kind: subject
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 canonical_key: opencode_plugin_auto_update
 origin:
   kind: agent

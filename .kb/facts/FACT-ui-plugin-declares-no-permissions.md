@@ -8,7 +8,7 @@ tags:
   - provenance:req-ui-plugin-design-policy
 text_ref: REQ-ui-plugin-design-policy
 fact_kind: property_value
-subject_key: ui_plugin.design_policy
+subject_key: kibi.ui_plugin.design_policy
 property_key: declared_permissions
 operator: eq
 value_type: int
@@ -24,4 +24,4 @@ type: fact
 ---
 The kibi-plugin-ui package must declare no permissions.
 
-Recorded as a typed semantic fact about `ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.
+Recorded as a typed semantic fact about `kibi.ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.
