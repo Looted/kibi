@@ -72,6 +72,10 @@ const GROUNDING_KINDS = new Map([
   ["requires_predicate", "predicate"],
   ["requires_rule", "rule"],
 ]);
+/** The fact kinds that state a claim about their subject. */
+const CLAIM_KINDS = new Set(
+  [...GROUNDING_KINDS.values()].filter((kind) => kind !== "subject"),
+);
 /** The relationships whose facts property-key-restates-claim judges. */
 const PROPERTY_GROUNDING_TYPES = new Set([
   "requires_property",
@@ -528,7 +532,9 @@ export async function claimFactWarnings(
 ): Promise<string[]> {
   const subjectKey = text(entity.subject_key);
   const inactive = INACTIVE_FACT_STATUSES.has(text(entity.status));
-  if (subjectKey === "" || inactive) return [];
+  // An observation or meta fact states no claim, as kb_check reads it.
+  const claims = CLAIM_KINDS.has(text(entity.fact_kind));
+  if (subjectKey === "" || inactive || !claims) return [];
   const note = undefinedSubjectNote(
     { id, subjectKey, title: text(entity.title) },
     storedFacts(workspaceRoot),
@@ -631,7 +637,7 @@ function orphanedClaimWarnings(
     .filter(
       (fact) =>
         fact.id !== id &&
-        fact.kind !== "subject" &&
+        CLAIM_KINDS.has(fact.kind) &&
         fact.subjectKey === subjectKey &&
         !INACTIVE_FACT_STATUSES.has(fact.status),
     )

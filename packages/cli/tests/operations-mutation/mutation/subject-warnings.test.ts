@@ -666,6 +666,9 @@ describe("claims on undefined subjects", () => {
     for (const entity of [
       { fact_kind: "property_value", subject_key: "shop.cart" },
       { fact_kind: "observation" },
+      { fact_kind: "observation", subject_key: "x.y" },
+      { fact_kind: "meta", subject_key: "x.y" },
+      { subject_key: "x.y" },
       { fact_kind: "property_value", subject_key: "x.y", status: "retired" },
     ]) {
       expect(
@@ -762,12 +765,18 @@ describe("claims on undefined subjects", () => {
     const one = factWorkspace([
       subject("F-CART", "shop.cart"),
       value("V-CART", "shop.cart"),
+      { ...value("F-SEEN", "shop.cart"), fact_kind: "observation" },
+      { ...value("F-NOTE", "shop.cart"), fact_kind: "meta" },
     ]);
     expect(await notes({ id: "F-CART", type: "fact" }, written, one)).toContain(
       "claim-subject-undefined: retiring F-CART leaves V-CART on subject shop.cart, which no active subject fact then defines. Move those facts to another subject, retire them with the requirements that no longer hold, or keep F-CART active.",
     );
     for (const quiet of [
       factWorkspace([subject("F-CART", "shop.cart")]),
+      factWorkspace([
+        subject("F-CART", "shop.cart"),
+        { ...value("F-SEEN", "shop.cart"), fact_kind: "observation" },
+      ]),
       factWorkspace([
         subject("F-TWIN", "shop.cart"),
         value("V-CART", "shop.cart"),
