@@ -72941,7 +72941,7 @@ symbols:
       - type: covered_by
         target: TEST-search-notes-code-predating-record
       - type: implements
-        target: REQ-search-notes-code-predating-record
+        target: REQ-conflict-texts-name-behaviour-commit
   - id: SYM-discovery-executors-predating-note
     title: predatingNote
     sourceFile: packages/cli/src/public/operations/discovery-executors.ts
@@ -72954,7 +72954,7 @@ symbols:
       - type: covered_by
         target: TEST-search-notes-code-predating-record
       - type: implements
-        target: REQ-search-notes-code-predating-record
+        target: REQ-conflict-texts-name-behaviour-commit
   - id: SYM-implemented-by-predating-code-warnings
     title: predatingCodeWarnings
     sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
@@ -72967,7 +72967,7 @@ symbols:
       - type: covered_by
         target: TEST-record-warns-code-predating-record
       - type: implements
-        target: REQ-record-warns-code-predating-record
+        target: REQ-conflict-texts-name-behaviour-commit
   - id: SYM-code-drift-code-origin
     title: CodeOrigin
     status: active
