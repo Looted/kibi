@@ -9,7 +9,7 @@ tags:
   - provenance:req-model-predicates-requirement-subject-v2
 fact_kind: property_value
 subject_key: kibi.predicate_suggestion.plan
-property_key: predicate_subject_key_recorded_without_subject_argument
+property_key: subject_key_recorded_without_argument
 operator: eq
 value_type: bool
 value_bool: true

@@ -3,7 +3,7 @@ title: A merge action runs a merged-tree command with a GitHub token
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: merged_tree_commands_run_with_github_token
+property_key: merged_tree_commands_with_token
 operator: eq
 value_type: int
 value_int: 1

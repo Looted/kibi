@@ -13,4 +13,4 @@ type: scenario
 ---
 Given a kb_search whose answer quotes REQ-QUOTA-CALL's whole statement, when the search runs with the default summary fields, then the REQ-QUOTA-CALL result carries only entity, score and reasons, so a result that still carried its snippet or evidence beside the answer is caught.
 
-This covers one violating item past the invariant, `gt 0` on `answered_results_with_more_than_identity_score_and_reasons`. packages/cli/tests/consumer/search-answer-layer.test.ts exercises it by asserting the exact keys of every quoted result.
+This covers one violating item past the invariant, `gt 0` on `quoted_results_beyond_identity`. packages/cli/tests/consumer/search-answer-layer.test.ts exercises it by asserting the exact keys of every quoted result.

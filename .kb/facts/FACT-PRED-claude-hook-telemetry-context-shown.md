@@ -3,7 +3,7 @@ title: Read or edit hook usage records without the context shown or suppressed s
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.hook_usage_records
-property_key: read_or_edit_records_without_context_shown_state
+property_key: usage_records_without_context_state
 operator: eq
 value_type: int
 value_int: 0

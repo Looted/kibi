@@ -4,7 +4,7 @@ status: active
 fact_kind: property_value
 operator: eq
 property_key: tree_opens_symbol_source
-subject_key: vscode.kibi_extension
+subject_key: kibi.vscode.kibi_extension
 value_type: bool
 value_bool: false
 origin:

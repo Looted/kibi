@@ -3,7 +3,7 @@ title: The engine starts in a workspace folder with non-ASCII letters under any 
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.engine
-property_key: starts_in_non_ascii_workspace_folder_under_any_locale
+property_key: starts_in_non_ascii_workspace
 operator: eq
 value_type: bool
 claim_key: CLAIM-696FA3B5172728A4

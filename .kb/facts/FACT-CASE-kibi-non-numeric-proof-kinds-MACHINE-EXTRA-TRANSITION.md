@@ -3,7 +3,7 @@ title: The code's transition table has one transition the set fact does not name
 status: active
 fact_kind: property_value
 subject_key: kibi.non_numeric_proof
-property_key: machine_projection_members_differing_from_set_fact
+property_key: machine_members_differing_from_set
 operator: eq
 value_type: int
 value_int: 1

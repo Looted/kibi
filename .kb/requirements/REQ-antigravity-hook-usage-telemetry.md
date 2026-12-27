@@ -26,7 +26,7 @@ semantic_inventory:
       start: 0
       end: 208
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
   - claim_key: CLAIM-0F735F866C2494AB
     claim_text: When KIBI_DIAGNOSTIC_MODE is disabled, kibi-antigravity hooks must write no usage telemetry
     role: condition
@@ -35,7 +35,7 @@ semantic_inventory:
       start: 210
       end: 301
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
 logic_claims:
   - CLAIM-5BB511AC420FCB38
   - CLAIM-0F735F866C2494AB

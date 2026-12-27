@@ -3,7 +3,7 @@ title: A path in the question is named only in the text
 status: active
 fact_kind: property_value
 subject_key: kibi.search.next_step
-property_key: names_search_with_source_locations_for_path
+property_key: path_question_names_source_search
 operator: eq
 value_type: bool
 value_bool: false

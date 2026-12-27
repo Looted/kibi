@@ -24,7 +24,7 @@ semantic_inventory:
       start: 0
       end: 210
     subjects:
-      - cursor.kibi_plugin.agent_plugin
+      - kibi.cursor.kibi_plugin.agent_plugin
 logic_claims:
   - CLAIM-CDBE158A4A1D40C5
 id: REQ-agent-plugin-mcp-project-server

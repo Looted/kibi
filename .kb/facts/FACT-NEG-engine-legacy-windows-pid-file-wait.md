@@ -7,7 +7,7 @@ tags:
   - upgrade
 fact_kind: property_value
 subject_key: kibi.engine.stop
-property_key: previous_release_windows_pid_file_waited_for
+property_key: old_windows_pid_file_waited_for
 operator: eq
 value_type: bool
 value_bool: false

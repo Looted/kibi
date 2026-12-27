@@ -3,7 +3,7 @@ title: A firm-edit note for one touched symbol spells out one review entry
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: firm_edit_note_spelled_out_review_entries
+property_key: review_entries_spelled_out_in_note
 operator: eq
 value_type: int
 value_int: 1

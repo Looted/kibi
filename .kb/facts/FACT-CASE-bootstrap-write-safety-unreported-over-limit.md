@@ -2,8 +2,8 @@
 title: Bootstrap planning meets candidates past maxCandidates that could go unreported
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
-property_key: unreported_over_limit_candidates_and_extraction_failures
+subject_key: kibi.bootstrap.write_safety
+property_key: unreported_skipped_candidates_and_failures
 operator: eq
 value_type: int
 value_int: 1

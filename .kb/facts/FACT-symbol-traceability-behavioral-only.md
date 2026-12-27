@@ -3,7 +3,7 @@ title: The symbol-traceability and symbol-coverage rules must not flag a symbol 
 status: active
 fact_kind: property_value
 subject_key: kibi.symbols.traceability
-property_key: linkless_non_behavioral_symbols_exempt_from_traceability
+property_key: linkless_non_behavioral_symbols_exempt
 operator: eq
 value_type: bool
 value_bool: true

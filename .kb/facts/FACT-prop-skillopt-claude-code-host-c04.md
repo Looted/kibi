@@ -3,8 +3,8 @@ title: revise must run its optimizer step through the Claude Code CLI with no to
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.claude_code_host
-property_key: revise_optimizer_runs_on_claude_code_without_tools
-canonical_key: req.req_skillopt_claude_code_host.revise_optimizer_runs_on_claude_code_without_tools.eq.true
+property_key: revise_runs_without_tools
+canonical_key: req.req_skillopt_claude_code_host.revise_runs_without_tools.eq.true
 operator: eq
 value_type: bool
 value_bool: true

@@ -2,7 +2,7 @@
 title: The bootstrap planner must preserve an invalid or ungroundable claim as a cited requirement authoring follow-up
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: ungrounded_followups
 operator: eq
 value_type: bool

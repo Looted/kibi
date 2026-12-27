@@ -3,7 +3,7 @@ title: The release dry run builds, packs and installs from a clean clone
 status: active
 fact_kind: property_value
 subject_key: kibi.release.dry_run_clean_clone
-property_key: builds_packs_and_installs_from_clean_clone
+property_key: release_dry_run_uses_clean_clone
 operator: eq
 value_type: bool
 value_bool: true

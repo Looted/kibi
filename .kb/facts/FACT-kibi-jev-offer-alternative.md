@@ -2,7 +2,7 @@
 title: Kibi must offer @getkibi/plugin-jev as an alternative to @getkibi/plugin-local-semantic when the repository holds the do
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.jev
+subject_key: kibi.plugin_offer.jev
 property_key: offers_jev_beside_local_semantics
 operator: eq
 value_type: bool

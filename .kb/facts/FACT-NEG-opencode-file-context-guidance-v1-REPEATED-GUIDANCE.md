@@ -2,7 +2,7 @@
 title: The same path is edited again in a session that already showed its file-context guidance
 status: active
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: guidance_once_per_path
 operator: eq
 value_type: bool

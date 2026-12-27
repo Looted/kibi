@@ -9,7 +9,7 @@ tags:
 text_ref: REQ-model-predicates-replacement-diagnostics
 fact_kind: property_value
 subject_key: kibi.predicate_suggestion.plan
-property_key: replacement_plan_rollback_on_unclean_final_check
+property_key: replacement_plan_rolls_back_unclean
 operator: eq
 value_type: bool
 value_bool: true

@@ -3,11 +3,11 @@ title: Sets Swi Home Dir For Bundled Child = true
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime
-property_key: sets_swi_home_dir_for_bundled_child
+property_key: sets_swi_home_for_bundled_child
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: packages-cli-src-prolog-swipl-resolver-ts:kibi.prolog.bundled_runtime:sets_swi_home_dir_for_bundled_child:eq:true
+canonical_key: packages-cli-src-prolog-swipl-resolver-ts:kibi.prolog.bundled_runtime:sets_swi_home_for_bundled_child:eq:true
 claim_key: CLAIM-DD0EC27D9AD705EC
 claim_text: Kibi must set SWI_HOME_DIR for the SWI-Prolog child process when the bundled build is used
 claim_span_start: 529

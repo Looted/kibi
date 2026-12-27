@@ -3,7 +3,7 @@ title: The staged overlay would drop one typed predicate field
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.check.staged
-property_key: typed_predicate_fields_dropped_by_staged_overlay
+property_key: predicate_fields_dropped_by_overlay
 operator: eq
 value_type: int
 value_int: 1

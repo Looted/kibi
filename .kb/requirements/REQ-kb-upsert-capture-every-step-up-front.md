@@ -28,7 +28,7 @@ semantic_inventory:
       start: 0
       end: 225
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
     reason: Grounded by FACT-kb-upsert-capture-every-step-up-front via requires_property.
   - claim_key: CLAIM-3B61CEE66A4FD2A6
     claim_text: When the requirement is below its evidence floor at level test, its nextActions must also include a failure-side scenario that the same test validates
@@ -38,7 +38,7 @@ semantic_inventory:
       start: 227
       end: 377
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
     reason: Grounded by FACT-kb-upsert-capture-failure-scenario-at-test via requires_property.
   - claim_key: CLAIM-55C40C803E898D01
     claim_text: At level remember, a requirement write's nextActions must not ask for a scenario, a test or a proof
@@ -48,7 +48,7 @@ semantic_inventory:
       start: 379
       end: 478
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
     reason: Grounded by FACT-kb-upsert-capture-no-verification-at-remember via requires_property.
 logic_claims:
   - CLAIM-580DB1193B4C8588

@@ -3,7 +3,7 @@ title: No train merges without its checks passing on the head it assembled
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: trains_merged_without_passing_checks_on_assembled_head
+property_key: unchecked_trains_merged
 operator: eq
 value_type: int
 value_int: 0

@@ -3,7 +3,7 @@ title: The schema 21 upgrade rewrites files or does not warn about older release
 status: active
 fact_kind: property_value
 subject_key: kibi.requirement.rests_on
-property_key: schema_21_upgrade_notes_older_releases_drop_field
+property_key: upgrade_note_names_dropped_rests_on
 operator: eq
 value_type: bool
 value_bool: false

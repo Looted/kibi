@@ -3,7 +3,7 @@ title: The plugin must update OpenCode's cached install of the entry's package t
 status: active
 text_ref: REQ-opencode-plugin-auto-update
 fact_kind: property_value
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 property_key: updates_cached_install_from_channel_tag
 operator: eq
 value_type: bool

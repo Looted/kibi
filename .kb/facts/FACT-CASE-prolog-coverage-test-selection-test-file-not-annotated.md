@@ -3,7 +3,7 @@ title: A later selected Prolog test file is missing from the annotated coverage 
 status: active
 fact_kind: property_value
 subject_key: kibi.testing.prolog_coverage
-property_key: selected_test_files_missing_from_annotated_coverage
+property_key: selected_tests_missing_from_coverage
 operator: eq
 value_type: int
 value_int: 1

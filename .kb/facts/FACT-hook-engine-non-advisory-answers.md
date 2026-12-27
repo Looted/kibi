@@ -3,7 +3,7 @@ title: The shared hook engine must answer every hook event with an advisory allo
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.hook_engine
-property_key: hook_events_not_answered_with_an_advisory_allow
+property_key: hook_events_without_advisory_allow
 operator: eq
 value_type: int
 value_int: 0

@@ -3,7 +3,7 @@ title: A drifted inventory holds one modeled claim whose key and text still matc
 status: active
 fact_kind: property_value
 subject_key: kibi.migration.schema6
-property_key: matching_claims_with_changed_status_or_grounding
+property_key: matching_claims_losing_status_or_grounding
 operator: eq
 value_type: int
 value_int: 1

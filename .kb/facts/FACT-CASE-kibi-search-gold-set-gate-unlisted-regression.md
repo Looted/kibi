@@ -3,7 +3,7 @@ title: One gold-set regression would be missing from the gate output
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: gold_set_regressions_missing_from_gate_output
+property_key: gate_output_omits_regressions
 operator: eq
 value_type: int
 value_int: 1

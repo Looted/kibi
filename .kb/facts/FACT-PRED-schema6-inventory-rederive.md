@@ -11,7 +11,7 @@ claim_text: kibi migrate must re-derive a drifted semantic inventory with the cu
 text_ref: .kb/requirements/REQ-kibi-schema6-migration.md
 fact_kind: property_value
 subject_key: kibi.migration.schema6
-property_key: matching_claims_with_changed_status_or_grounding
+property_key: matching_claims_losing_status_or_grounding
 operator: eq
 value_type: int
 value_int: 0

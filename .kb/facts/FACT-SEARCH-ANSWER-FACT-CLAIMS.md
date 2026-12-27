@@ -3,7 +3,7 @@ title: kb_search answer facts without their typed claim, or without their kb_que
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: linked_facts_without_typed_claim_or_ask_call
+property_key: linked_facts_without_claim_or_call
 operator: eq
 value_type: int
 value_int: 0

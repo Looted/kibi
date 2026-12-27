@@ -2,7 +2,7 @@
 title: A workspace holds a Kibi tree only inside a vendored directory, not at the repository root
 status: active
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: posture_vendored_only
 operator: eq
 value_type: bool

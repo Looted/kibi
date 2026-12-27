@@ -11,8 +11,8 @@ tags:
   - fact:property_value
 fact_kind: property_value
 subject_key: kibi.prolog.build_pipeline_validation
-property_key: launch_targets_with_separate_build_and_smoke_jobs
-canonical_key: scripts-swipl-spike-py:kibi.prolog.build_pipeline_validation:launch_targets_with_separate_build_and_smoke_jobs:eq:4
+property_key: launch_targets_with_separate_jobs
+canonical_key: scripts-swipl-spike-py:kibi.prolog.build_pipeline_validation:launch_targets_with_separate_jobs:eq:4
 operator: eq
 value_type: int
 value_int: 4

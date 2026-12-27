@@ -17,4 +17,5 @@ origin:
   recorded_at: '2026-12-20T13:04:36.087Z'
 id: FACT-NEG-engine-read-goal-classification-typed-read-request
 type: fact
+subject_key: kibi.engine.read_classification
 ---

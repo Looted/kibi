@@ -10,7 +10,10 @@ false` means the planned grounding hides the dimension. When
 `mode: "predicates"` finds no schema for such a claim, do not stop at the
 ontology-gap observation: call `kb_model` with `mode: "requirement"` and an
 int `subjectKey`/`propertyKey`/`operator`/`value` for the count, and keep the
-gap only when no count, set or rule expresses the claim.
+gap only when no count, set or rule expresses the claim. Name the count after
+the member and the property that varies (subject `proof.gold_question`,
+property `asked_outside_built_cli_count`), and reuse a `property_key` the
+subject already has when one fits.
 
 Specify the requirement with scenarios that carry their inputs. Each scenario
 sets `expects` and `assumes` its own `property_value` fact: same `subject_key`

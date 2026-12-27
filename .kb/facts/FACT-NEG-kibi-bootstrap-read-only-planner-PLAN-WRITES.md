@@ -5,7 +5,7 @@ tags:
   - negative-path
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan
-property_key: plan_is_deterministic_read_only_and_hash_bound
+property_key: plan_determinism_and_binding
 operator: eq
 value_type: string
 value_string: planning_writes_workspace

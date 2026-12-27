@@ -3,7 +3,7 @@ title: The OpenClaw plugin must not block a tool call or ask for approval
 status: active
 fact_kind: property_value
 subject_key: kibi.openclaw.tool_guard
-property_key: tool_calls_blocked_or_held_for_approval
+property_key: tool_calls_blocked_or_held
 operator: eq
 value_type: int
 value_int: 0

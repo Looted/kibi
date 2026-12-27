@@ -4,7 +4,10 @@ import type { ExtractionResult } from "../extractors/markdown.js";
 import type { Violation } from "../public/check-types.js";
 import { isEntityLanePath } from "../utils/kb-paths.js";
 import { readSnapshotKnowledge } from "./snapshot-knowledge.js";
-import type { stagedRequirementRules } from "./staged-requirement-rules.js";
+import {
+  readTreeManifest,
+  type stagedRequirementRules,
+} from "./staged-requirement-rules.js";
 
 /** The requirement-scoped rules a staged tree's KB schema enables. */
 type StagedRequirementRules = NonNullable<
@@ -86,12 +89,14 @@ async function consistencyViolations(
   tree: string,
   scoped: StagedRequirementRules | undefined,
   cacheDir: string | undefined,
+  schemaVersion: number,
 ): Promise<Violation[]> {
   const ctx = await projectedTempKb(withoutSymbols(knowledge), cacheDir);
   try {
     const found = await runAggregatedChecks(
       ctx.prolog,
       new Set([...STAGED_CONSISTENCY_RULES, ...(scoped?.rules ?? [])]),
+      schemaVersion,
     );
     if (scoped !== undefined)
       found.push(...(await scoped.evaluate(ctx.prolog, tree, knowledge)));
@@ -106,6 +111,10 @@ async function consistencyViolations(
  * A violation already present at the base commit does not block an
  * unrelated commit; full `kibi check` still reports it. The base tree is
  * only analyzed when the staged tree has violations.
+ *
+ * Both trees are judged at the KB schema the staged tree's manifest declares,
+ * so a rule a later schema introduced does not judge a knowledge base that has
+ * not taken the upgrade; a tree without a manifest predates every such rule.
  *
  * With `cacheDir` each tree's projected knowledge is cached between runs
  * (see temp-kb.ts projectBase); the violations are the same without it.
@@ -129,6 +138,7 @@ export async function collectIntroducedConsistencyViolations(
   const headCache = cacheIn("consistency-head");
   const baseCache = cacheIn("consistency-base");
   const consistencyRules = new Set(STAGED_CONSISTENCY_RULES);
+  const schemaVersion = readTreeManifest(snapshot)?.schemaVersion ?? 0;
   const key = (violation: Violation): string =>
     consistencyRules.has(violation.rule)
       ? violationKey(violation)
@@ -139,6 +149,7 @@ export async function collectIntroducedConsistencyViolations(
       snapshot.headTree,
       scoped,
       headCache,
+      schemaVersion,
     )
   ).filter(
     (violation) =>
@@ -155,6 +166,7 @@ export async function collectIntroducedConsistencyViolations(
     snapshot.baseTree,
     scoped,
     baseCache,
+    schemaVersion,
   );
   const existing = new Set(base.map(key));
   return head.filter((violation) => !existing.has(key(violation)));
