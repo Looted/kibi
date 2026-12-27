@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-sql-source-proofs",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/proofs/sql-schema-reader.test.ts"
+    ]
+  ]
+}

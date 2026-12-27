@@ -265,3 +265,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e4ac06f8ee2e
+  - type: implements
+    from: SYM-schema-sources-schema-dependencies
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-27T18:47:34.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9953fc386ceb
+  - type: covered_by
+    from: SYM-schema-sources-schema-dependencies
+    to: TEST-kibi-sql-source-proofs
+    created_at: 2026-12-27T18:47:34.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-207eb0099f00
