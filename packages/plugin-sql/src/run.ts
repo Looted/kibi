@@ -62,41 +62,31 @@ function refuseClientCopy({ words }: SqlStatement): void {
     );
 }
 
-/** How a statement gives up the user SET SESSION AUTHORIZATION named. */
-const RETURNS_TO_FIRST_USER =
-  /\breset\s+session[\s_]+authorization\b|\bsession[\s_]+authorization(?:\s*=\s*|\s+to\s+|\s+)default\b/i;
+/** The words, however they are spaced, with any comment between them. */
+const SESSION_AUTHORIZATION =
+  /session(?:[\s_]|\/\*[\s\S]*?\*\/|--[^\n]*\n)+authorization/i;
 
-/** `sql` with its comments, strings, quoted names and dollar bodies blank. */
-function bareCode(sql: string): string {
-  // rationale: equivalent, a stray entry that is no pair of offsets blanks nothing.
-  // Stryker disable next-line ArrayDeclaration
-  const spans: Array<readonly [number, number]> = [];
+/** `sql` with the comments between its statements blank. */
+function withoutComments(sql: string): string {
   // rationale: equivalent, a stray entry that is no pair of offsets blanks nothing.
   // Stryker disable next-line ArrayDeclaration
   const comments: Array<readonly [number, number]> = [];
-  splitStatements(sql, spans, comments);
+  splitStatements(sql, undefined, comments);
   const code = sql.split("");
-  for (const [from, to] of [...spans, ...comments]) code.fill(" ", from, to);
+  for (const [from, to] of comments) code.fill(" ", from, to);
   return code.join("");
 }
 
 /**
- * PGlite ignores both ways back to the first user, so what follows one would be
- * owned by the wrong user. DISCARD ALL takes the same way back.
+ * PGlite ignores RESET SESSION AUTHORIZATION and its other ways back to the
+ * first user, so what follows one would be owned by the wrong user. Which way a
+ * file takes cannot be told from a body or a string, so all are refused.
  */
-function refuseSessionReset(sql: string): void {
-  const code = bareCode(sql);
-  const named = /session[\s_]+authorization/i.test(code);
-  for (const { words, text } of splitStatements(code)) {
-    if (
-      (["reset", "set"].includes(words[0] as string) &&
-        RETURNS_TO_FIRST_USER.test(text)) ||
-      (named && words[0] === "discard" && words[1] === "all")
-    )
-      throw new Error(
-        "the database this runs in cannot return to the first user with RESET SESSION AUTHORIZATION, SET SESSION AUTHORIZATION DEFAULT or DISCARD ALL; name the user instead: set session authorization postgres",
-      );
-  }
+function refuseSessionAuthorization(sql: string): void {
+  if (SESSION_AUTHORIZATION.test(withoutComments(sql)))
+    throw new Error(
+      "the file uses session authorization, and the embedded database cannot switch the session user back; use SET ROLE instead",
+    );
 }
 
 /**
@@ -111,7 +101,7 @@ async function requireFirstUser(database: PGlite): Promise<void> {
   const { login } = row as { login: string };
   if (login !== "postgres")
     throw new Error(
-      `the file ends as the session user ${login}; end it with set session authorization postgres, as the database this runs in ignores the other ways back`,
+      `the file ends as the session user ${login}, and the embedded database cannot switch the session user back; use SET ROLE instead`,
     );
 }
 
@@ -120,7 +110,7 @@ async function runFile(database: PGlite, migration: Migration): Promise<void> {
   const { sql, runs } = migration;
   const statements = splitStatements(sql);
   statements.forEach(refuseClientCopy);
-  refuseSessionReset(sql);
+  refuseSessionAuthorization(sql);
   const oneByOne = async () => {
     for (const statement of statements) await database.exec(statement.text);
   };
@@ -150,12 +140,11 @@ async function select<Row>(database: PGlite, sql: string): Promise<Row[]> {
 
 /**
  * Give the connection the settings of a new one. Time zone would otherwise
- * follow the host's. PGlite does not undo SET SESSION AUTHORIZATION on RESET,
- * so the user it starts as is named.
+ * follow the host's.
  */
 async function resetSession(database: PGlite): Promise<void> {
   await database.exec(
-    "set session authorization postgres; reset role; reset all; discard temp; set timezone = 'UTC'",
+    "reset role; reset all; discard temp; set timezone = 'UTC'",
   );
 }
 

@@ -50,7 +50,7 @@ export const CATALOG_STAMP_QUERY = [
 
 /** `name`, quoted only when it would be read as more than one part. */
 const part = (name: string) =>
-  `case when ${name} ~ '[.( "]' then quote_ident(${name}) else ${name}::text end`;
+  `case when ${name} ~ '[.() "]' then quote_ident(${name}) else ${name}::text end`;
 
 /** `name` under its schema, which `public` leaves out. */
 const scoped = (name: string) =>
@@ -267,10 +267,12 @@ export const SHAPE_QUERY = [
    from ${COLUMNS}
    where a.attnum > 0 and not a.attisdropped and ${TABLE}`,
   `select 'constraint ' || ${scoped("c.relname")} || '.' || ${part("o.conname")},
-     json_build_object('kind', 'foreignKey', 'table', ${tableRef("n.nspname", "c.relname")},
+     json_strip_nulls(json_build_object('kind', 'foreignKey', 'table', ${tableRef("n.nspname", "c.relname")},
        'columns', ${columnNames("o.conrelid", "o.conkey")},
        'target', (select ${tableRef("tn.nspname", "tc.relname")} from pg_catalog.pg_class tc join pg_catalog.pg_namespace tn on tn.oid = tc.relnamespace where tc.oid = o.confrelid),
-       'targetColumns', ${columnNames("o.confrelid", "o.confkey")})
+       'targetColumns', ${columnNames("o.confrelid", "o.confkey")},
+       'onDelete', case o.confdeltype when 'r' then 'restrict' when 'c' then 'cascade' when 'n' then 'set null' when 'd' then 'set default' else 'no action' end,
+       'onDeleteColumns', ${columnNames("o.conrelid", "o.confdelsetcols")}))
    from ${CONSTRAINTS}
    where o.contype = 'f' and ${DECLARED} and ${TABLE}`,
 ].join("\nunion all\n");
