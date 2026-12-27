@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "mergeBranchDeclarations",
+  "verdict": "not_applicable",
+  "note": "Runs after reading and adds or removes no finding about an unread branch.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:f545de050888b660c8154a99dd1f91d975cbff43dbbc8bd46f01ea634571cd87",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

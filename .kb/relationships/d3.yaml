@@ -461,3 +461,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7c241c1ac367
+  - type: constrains
+    from: REQ-cfamily-branch-copies-one-symbol
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-27T10:17:07.065Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b91ff1a71241
+  - type: requires_property
+    from: REQ-cfamily-branch-copies-one-symbol
+    to: FACT-PROP-CFAMILY-BRANCH-COPY-SYMBOLS
+    created_at: 2026-12-27T10:17:07.092Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f4063c99488
+  - type: specified_by
+    from: REQ-cfamily-branch-copies-one-symbol
+    to: SCEN-cfamily-staged-one-symbol-for-branch-copies
+    created_at: 2026-12-27T10:17:07.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bccd36890123
+  - type: specified_by
+    from: REQ-cfamily-branch-copies-one-symbol
+    to: SCEN-cfamily-staged-positional-branch-copies-rejected
+    created_at: 2026-12-27T10:17:07.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac06ec4000b5
+  - type: verified_by
+    from: REQ-cfamily-branch-copies-one-symbol
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:17:07.146Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb1522e54215
+  - type: verified_by
+    from: REQ-cfamily-branch-copies-one-symbol
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-27T10:17:07.159Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68096ddc32bf

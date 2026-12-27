@@ -1,0 +1,9 @@
+---
+"@getkibi/plugin-treesitter": patch
+"@getkibi/cli": patch
+---
+
+<!-- release: behaviour -->
+**C, C++ and C# files that `#if` blocks cut apart are now read, and one declaration written in several branches is one symbol.** A file such as one that opens a block in each branch and closes it once used to be refused. <!-- test: packages/cli/tests/commands/check-staged-cfamily-branches.test.ts::reads a file that only its branches can parse --> Kibi now reads it branch by branch. A locator with a position, such as `f@2:11`, becomes `f` when its declarations are in different branches of one `#if`: give a record that still has the old title the new one; the check names it. <!-- test: packages/cli/tests/commands/check-staged-cfamily-branches.test.ts::blocks an edit and names the locator the record has to take -->
+
+No condition is evaluated. The conditionals that cut the syntax are read every way the conditions of those conditionals can come out, tied through the names they test, and every locator of every reading is reported. A branch that is in no reading is named as partly analyzed. This happens only for a file that does not parse as written; a file in which some branch parses in no reading is refused as before, and one that needs more readings than one analysis makes says so. <!-- test: packages/cli/tests/commands/check-staged-cfamily-branches.test.ts::refuses a file that a branch still cannot parse --> A C# locator can gain its namespace: a record titled `K` may need `ns.K`. A C# file that ends on a directive without a final newline is read too. Declarations in an `#if 0` block are now reported; a block that is no code is named as partly analyzed. <!-- test: packages/plugin-treesitter/tests/preprocessor-passes.test.ts::names a block that is no code and reads the rest --> Reference reads and source proofs still read the file as written.

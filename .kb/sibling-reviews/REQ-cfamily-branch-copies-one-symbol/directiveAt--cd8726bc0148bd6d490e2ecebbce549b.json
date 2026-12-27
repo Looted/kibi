@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "directiveAt",
+  "verdict": "not_applicable",
+  "note": "Exported only, body unchanged; it reads one directive and merges nothing.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:e6f61a8d7622b89f8ff1d18d6e3e2f5e89239bf6c572367327b76efb7ae61fcb",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

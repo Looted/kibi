@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-passes.ts",
+  "symbol": "conditionals",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-conditional-passes",
+  "note": "C# copies and cut files with `??=` now merge and read; what it refuses matches the exception in the statement.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:8ccb7c77d539deb39269ffafcb20ca9fccb1c2a87efcbd3014f113caf4598b26",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

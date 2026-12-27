@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 const { blankIdioms } = await import("../dist/preprocessor-idioms.js");
+const { passTexts } = await import("../dist/preprocessor-passes.js");
 
 /** Only the extern template statements blanked. */
 const blankExternTemplates = (content: string): string =>
@@ -189,5 +190,33 @@ describe("blanking keeps what the file declares", () => {
     }
     // Quadratic reading takes minutes on these.
     assert.ok(performance.now() - startedAt < 8_000);
+  });
+});
+
+// Comments and continuations around the directives of a conditional.
+const CONDITIONALS = [
+  "#if A\nint left(void) {\n#else\nint right(void) {\n#endif\n  return 0;\n}",
+  "#if A /* a\n b */\nvoid left();\n#else /* c\n d */\nvoid right();\n#endif /* e\n f */",
+  "#if A /* a\n */ && B\nvoid left();\n#else\nvoid right();\n#endif",
+  "#if A \\\n  && B\nvoid left();\n#elif C // d\nvoid right();\n#endif",
+  "#if 0 /*\n*/ || 1\nvoid left();\nvoid right();\n#endif",
+  "/* g\n */ #if A\nvoid left(); /* h\n */\n#else\n/* i */ void right();\n#endif",
+];
+
+describe("a pass over one branch of each conditional", () => {
+  it("writes spaces over code only, and reads every branch", async () => {
+    for (const conditional of CONDITIONALS) {
+      const content = `${conditional}\n${AFTER}\n`;
+      for (const text of passTexts(content)?.branches ?? []) {
+        assert.equal(text.length, content.length, content);
+        for (const [index, char] of [...text].entries())
+          if (char !== content[index]) assert.equal(char, " ", content);
+        for (const comment of content.match(/\/\*[\s\S]*?\*\/|\/\/.*/g) ?? [])
+          assert.ok(text.includes(comment), content);
+      }
+      const read = await names(content);
+      for (const name of ["left", "right", "kept_one", "Kept"])
+        assert.ok(read.includes(name), `${name} is gone from\n${content}`);
+    }
   });
 });
