@@ -5,7 +5,7 @@
   "symbol": "assumptionGuardRefusal",
   "verdict": "not_applicable",
   "note": "assumptionGuardRefusal decides the merge and push refusals; recording the choice is done by the review operation and the record type, not by this symbol.",
-  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
   "codeHash": "sha256:ec49d6346f9de362acebc869e6e0b2bea837c77593fde8b47d5bc5eacd3f0747",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "recordedAt": "2026-12-27T18:53:16.535Z"
 }

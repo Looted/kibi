@@ -5,7 +5,7 @@
   "symbol": "toolOpensPullRequest",
   "verdict": "not_applicable",
   "note": "toolOpensPullRequest recognises tool calls that open or ready a pull request; refusing keeps on older code is decided by the review operation, not by this symbol.",
-  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
   "codeHash": "sha256:6995de18e47f6e210477d3f16bf194a7d7aa84a2178646ed92c23d256dafe991",
-  "recordedAt": "2026-12-26T14:09:13.408Z"
+  "recordedAt": "2026-12-27T18:54:36.333Z"
 }

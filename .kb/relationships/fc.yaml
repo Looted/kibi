@@ -708,13 +708,6 @@ relationships:
     id: rel-8918151d0bb4
   - type: requires_property
     from: REQ-assumption-keeps-verdict-refused
-    to: FACT-assumption-assumptions-that-change-the-requirement
-    created_at: 2026-12-26T04:52:55.385Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c6c3e0a32ef2
-  - type: requires_property
-    from: REQ-assumption-keeps-verdict-refused
     to: FACT-assumption-keeps-accepted-on-older-code
     created_at: 2026-12-26T04:52:55.397Z
     created_by: kibi/upsert
@@ -727,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83e06443126a
+  - type: requires_property
+    from: REQ-assumption-keeps-verdict-refused
+    to: FACT-assumption-assumptions-that-change-the-requirement
+    created_at: 2026-12-27T18:47:52.241Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6c3e0a32ef2
