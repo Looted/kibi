@@ -693,10 +693,17 @@ check_subject_namespace_split(Violations) :-
     findall(Violation, subject_namespace_split(Rows, Violation), Violations0),
     sort(Violations0, Violations).
 
+% The status is normalised as domain_subjects reads it, so a key is active here
+% exactly when it defines a subject there.
 active_subject_key(SubjectKey, FactId) :-
     fact_subject_key_of_kind(FactId, subject, SubjectKey),
-    entity_text(FactId, fact, status, Status),
-    \+ memberchk(Status, ["superseded", "deprecated", "closed", "removed", "retired", "inactive", "archived"]).
+    \+ retired_fact_status(FactId).
+
+retired_fact_status(FactId) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(status=Raw, Props),
+    kb:normalize_term_atom(Raw, Status),
+    memberchk(Status, [superseded, deprecated, closed, removed, retired, inactive, archived]).
 
 subject_namespace_split(Rows, violation(
     'subject-namespace-split',
@@ -708,6 +715,9 @@ subject_namespace_split(Rows, violation(
     pairs_keys(Rows, Keys0),
     sort(Keys0, Keys),
     common_prefix_segment(Keys, Prefix),
+    % A first segment that is a subject of its own is a broader subject, and
+    % what nests under it is not the same area as the bare key.
+    \+ memberchk(Prefix, Keys),
     bare_area(Keys, Prefix, Area),
     atomic_list_concat([Prefix, Area], '.', Prefixed),
     include(under_key(Prefixed), Keys, PrefixedKeys),

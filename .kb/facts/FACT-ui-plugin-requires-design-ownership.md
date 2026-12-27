@@ -24,4 +24,4 @@ type: fact
 ---
 The kibi-plugin-ui policy must require React and Angular components to implement a requirement grounded in UI design predicates.
 
-Recorded as a strict boolean semantic fact about `ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.

@@ -3,7 +3,7 @@ title: 'Vibe: no hook asks the person, denies the call or stops it'
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_hooks.guarded_change.vibe
-property_key: hooks_that_block_the_call
+property_key: hooks_that_ask_deny_or_stop
 operator: eq
 value_type: int
 claim_key: CLAIM-BC28145BA21D98A7

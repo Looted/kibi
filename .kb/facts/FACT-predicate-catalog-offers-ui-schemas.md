@@ -24,4 +24,4 @@ type: fact
 ---
 The built-in predicate catalog must offer the ui_pattern, same_pattern, pattern_marker and ui_container schemas.
 
-Recorded as a strict boolean semantic fact about `predicate_catalog.ui_patterns` so REQ-ui-pattern-vocabulary can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.predicate_catalog.ui_patterns` so REQ-ui-pattern-vocabulary can be checked for contradictions.

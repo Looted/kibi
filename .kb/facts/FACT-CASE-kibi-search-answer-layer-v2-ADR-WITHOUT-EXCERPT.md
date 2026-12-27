@@ -3,7 +3,7 @@ title: One rationale ADR in a search answer lacks its source path or decision ex
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: rationale_adrs_without_source_excerpt
+property_key: rationale_adrs_without_source_or_decision
 operator: eq
 value_type: int
 value_int: 1

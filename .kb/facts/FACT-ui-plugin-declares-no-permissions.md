@@ -24,4 +24,4 @@ type: fact
 ---
 The kibi-plugin-ui package must declare no permissions.
 
-Recorded as a typed semantic fact about `ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.
+Recorded as a typed semantic fact about `kibi.ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.

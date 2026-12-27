@@ -3,7 +3,7 @@ title: 'Refused: One of the Codex, Cursor, ZCode and OpenCode hooks still prompt
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_hooks.guarded_change.codex_cursor_zcode_opencode
-property_key: hooks_that_block_the_call
+property_key: hooks_that_ask_deny_or_stop
 operator: eq
 value_type: int
 tags:

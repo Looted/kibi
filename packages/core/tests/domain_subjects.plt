@@ -193,6 +193,28 @@ test(grounded_subject_undefined, Rows == [
                 Rows)
     )).
 
+% Each grounding link judges only the fact kind it states a claim with: an
+% observation or meta fact a requirement points at names no claim.
+test(grounded_subject_undefined_by_fact_kind, Facts == ['F-PRED', 'F-RULE']) :-
+    ds_kb((
+        ds_raw(fact, 'F-OBS', [title="Seen", status=active, fact_kind=observation, subject_key="seen"]),
+        ds_raw(fact, 'F-META', [title="Note", status=active, fact_kind=meta, subject_key="noted"]),
+        ds_raw(fact, 'F-PRED', [title="Predicate", status=active, fact_kind=predicate, subject_key="pred"]),
+        ds_raw(fact, 'F-RULE', [title="Rule", status=active, fact_kind=rule, subject_key="ruled"]),
+        ds_req('REQ-A', open, []),
+        fixture_rel(constrains, 'REQ-A', 'F-OBS'),
+        fixture_rel(constrains, 'REQ-A', 'F-META'),
+        fixture_rel(requires_predicate, 'REQ-A', 'F-PRED'),
+        fixture_rel(requires_rule, 'REQ-A', 'F-RULE'),
+        check_grounded_subject_undefined(Violations),
+        findall(Fact,
+                (   member(violation(_, _, _, _, _, Evidence), Violations),
+                    get_dict(factId, Evidence, Fact)
+                ),
+                Facts0),
+        sort(Facts0, Facts)
+    )).
+
 % The suggestion names the retired subject fact when there is one.
 test(grounded_subject_undefined_suggestions, Suggestions == [
         "Define missing as a subject fact (fact_kind subject, subject_key missing) whose body says what it is and what it is not, or move fact V-MISSING to an existing subject",

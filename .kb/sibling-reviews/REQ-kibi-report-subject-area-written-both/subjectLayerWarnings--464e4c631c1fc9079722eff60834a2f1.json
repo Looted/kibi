@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
   "symbol": "subjectLayerWarnings",
   "verdict": "not_applicable",
-  "note": "The rule is the kibi check diagnostic; this function only adds non-blocking write warnings.",
+  "note": "This dispatcher only awaits the advisory notes; other functions word and decide them.",
   "statementHash": "sha256:79ed5c965c897395f156d6c2abfccaa472490cc6ca26b572920d3d2dd4db5d11",
-  "codeHash": "sha256:06f98be501618744d693073bab0c92f34f4a66555bd3b0a317b9da87a319382c",
-  "recordedAt": "2026-12-26T22:23:40.811Z"
+  "codeHash": "sha256:64c1a0485fc11fe80076c334fb39f5f58cdbd12d82cc264c57c1a9a304cd2337",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
 }

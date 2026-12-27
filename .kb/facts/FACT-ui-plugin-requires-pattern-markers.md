@@ -24,4 +24,4 @@ type: fact
 ---
 The kibi-plugin-ui policy must require implementing component files and their html templates to contain every pattern marker of their requirement pattern.
 
-Recorded as a count of missing pattern markers on `ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.
+Recorded as a count of missing pattern markers on `kibi.ui_plugin.design_policy` so REQ-ui-plugin-design-policy can be checked for contradictions.

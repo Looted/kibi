@@ -674,6 +674,28 @@ describe("claims on undefined subjects", () => {
     }
   });
 
+  test("a fact a link states no claim with is not told", async () => {
+    const seen = factWorkspace([
+      { ...value("F-SEEN", "shop.seen"), fact_kind: "observation" },
+      value("V-WISH", "shop.wishlist"),
+    ]);
+    expect(
+      await notes(
+        {
+          id: "REQ-A",
+          type: "req",
+          relationships: [
+            { type: "constrains", from: "REQ-A", to: "F-SEEN" },
+            { type: "requires_property", from: "REQ-A", to: "F-SEEN" },
+            { type: "constrains", from: "REQ-A", to: "V-WISH" },
+          ],
+        },
+        {},
+        seen,
+      ),
+    ).toEqual([]);
+  });
+
   test("a requirement write names the undefined subjects of the facts it links", async () => {
     const link = (type: string, to: string, from = "REQ-A") => ({
       type,
@@ -761,29 +783,82 @@ describe("claims on undefined subjects", () => {
 });
 
 describe("property keys that restate a claim", () => {
-  test("seven words are one claim, six are a property", async () => {
-    const root = factWorkspace([subject("F-P", "proof.workflow")]);
-    const entity = (property_key: string) => ({
-      fact_kind: "property_value",
-      subject_key: "proof.workflow",
-      property_key,
-    });
-    expect(
-      await notes(
-        { id: "V-NEW", type: "fact" },
-        entity("questions_not_asked_through_built_cli"),
-        root,
-      ),
-    ).toEqual([]);
-    expect(
-      await notes(
-        { id: "V-NEW", type: "fact" },
-        entity("gold_questions_not_asked_through_built_cli"),
-        root,
-      ),
-    ).toEqual([
-      'property-key-restates-claim: property key gold_questions_not_asked_through_built_cli of V-NEW has 7 words and restates one claim, so no other requirement can share it. Put the member of the collection in the subject_key and keep the property short (for example subject proof.gold_question, property asked_outside_built_cli_count eq 0), reusing a property_key the subject already has when one fits (kb_query {"factKind":"subject","subjectKey":"proof.workflow"}).',
+  const SEVEN = "gold_questions_not_asked_through_built_cli";
+  const note = (id: string) =>
+    `property-key-restates-claim: property key ${SEVEN} of ${id} has 7 words and restates one claim, so no other requirement can share it. Put the member of the collection in the subject_key and keep the property short (for example subject proof.gold_question, property asked_outside_built_cli_count eq 0), reusing a property_key the subject already has when one fits (kb_query {"factKind":"subject","subjectKey":"proof.workflow"}).`;
+  const long = (id: string) => ({
+    ...value(id, "proof.workflow"),
+    property_key: SEVEN,
+  });
+  const write = async (
+    property_key: string,
+    grounded: PrologQueryResult,
+  ): Promise<{ warnings: string[]; goals: string[] }> => {
+    const { prolog, goals } = scriptedProlog([grounded]);
+    const warnings = await subjectLayerWarnings(
+      { id: "V-NEW", type: "fact" },
+      {
+        fact_kind: "property_value",
+        subject_key: "proof.workflow",
+        property_key,
+      },
+      DEFINITION,
+      prolog,
+      factWorkspace([subject("F-P", "proof.workflow")]),
+    );
+    return { warnings, goals };
+  };
+
+  test("seven words on a grounded fact are one claim, six are a property", async () => {
+    const six = await write(
+      "questions_not_asked_through_built_cli",
+      json(["V-NEW"]),
+    );
+    expect(six.warnings).toEqual([]);
+    expect(six.goals).toEqual([]);
+    const seven = await write(SEVEN, json(["V-NEW"]));
+    expect(seven.warnings).toEqual([note("V-NEW")]);
+    expect(seven.goals).toHaveLength(1);
+    expect(seven.goals[0]).toContain("member(F, ['V-NEW'])");
+    expect(seven.goals[0]).toContain(
+      "member(T, [requires_property, requires_predicate])",
+    );
+    expect(seven.goals[0]).toContain("kb:current_req(R)");
+  });
+
+  test("a fact no current requirement grounds on is not told", async () => {
+    expect((await write(SEVEN, json([]))).warnings).toEqual([]);
+    expect((await write(SEVEN, fail())).warnings).toEqual([]);
+  });
+
+  test("a requirement write names the long keys of the facts it grounds on", async () => {
+    const root = factWorkspace([
+      subject("F-P", "proof.workflow"),
+      long("V-A"),
+      long("V-B"),
+      long("V-OTHER"),
+      { ...long("V-BARE"), subject_key: '""' },
     ]);
+    const { prolog, goals } = scriptedProlog([json(["V-A"])]);
+    const link = (type: string, to: string) => ({ type, from: "REQ-A", to });
+    const warnings = await subjectLayerWarnings(
+      {
+        id: "REQ-A",
+        type: "req",
+        relationships: [
+          link("requires_property", "V-A"),
+          link("requires_predicate", "V-B"),
+          link("requires_property", "V-BARE"),
+          link("constrains", "V-OTHER"),
+        ],
+      },
+      {},
+      DEFINITION,
+      prolog,
+      root,
+    );
+    expect(warnings).toEqual([note("V-A")]);
+    expect(goals.at(-1)).toContain("member(F, ['V-A','V-B'])");
   });
 });
 
@@ -821,6 +896,8 @@ describe("an area written under two forms", () => {
     expect(await split("billing.invoice")).toEqual([]);
     expect(await split("acme.cli.init")).toEqual([]);
     expect(await split("acme")).toEqual([]);
+    // A first segment that is a subject of its own is no mere prefix.
+    expect(await split("cli.init", [subject("F-A", "acme")])).toEqual([]);
     expect(
       await split("cli.init", [
         subject("F-4", "shop.cart"),

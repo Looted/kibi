@@ -23,4 +23,4 @@ type: fact
 ---
 The search answer layer must not list a provenance stub as a note.
 
-Recorded as a strict boolean semantic fact about `bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.

@@ -3,7 +3,7 @@ title: 'Refused: One of the Vibe hooks still prompts the person, denies the tool
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_hooks.guarded_change.vibe
-property_key: hooks_that_block_the_call
+property_key: hooks_that_ask_deny_or_stop
 operator: eq
 value_type: int
 tags:

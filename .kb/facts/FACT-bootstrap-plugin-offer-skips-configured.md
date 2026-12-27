@@ -24,4 +24,4 @@ type: fact
 ---
 The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins.
 
-Recorded as a strict boolean semantic fact about `bootstrap.plugin_offer` so REQ-bootstrap-ui-plugin-offer can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.bootstrap.plugin_offer` so REQ-bootstrap-ui-plugin-offer can be checked for contradictions.

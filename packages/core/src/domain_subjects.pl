@@ -483,9 +483,10 @@ fact_source(FactId, Source) :-
 %% check_grounded_subject_undefined(-Violations)
 % A grounded claim names its subject through its fact's subject_key, so the
 % facts a current requirement constrains or grounds on must be on a defined
-% (active) subject too.  An archived subject fact defines nothing, and the
-% finding says so.  Reported under claim-subject-undefined, once per
-% requirement and fact.
+% (active) subject too.  Only the fact kind each link grounds on counts: an
+% observation or meta fact a requirement merely points at states no claim.
+% An archived subject fact defines nothing, and the finding says so.
+% Reported under claim-subject-undefined, once per requirement and fact.
 check_grounded_subject_undefined(Violations) :-
     domain_index(index(Defined, _, _, _)),
     findall(ReqId-FactId-SubjectKey,
@@ -496,10 +497,22 @@ check_grounded_subject_undefined(Violations) :-
 
 grounded_undefined_subject(Defined, ReqId, FactId, SubjectKey) :-
     kb:current_req(ReqId),
-    member(Type, [constrains, requires_property, requires_predicate, requires_rule]),
+    grounding_link(Type, Kind),
     kb_relationship(Type, ReqId, FactId),
+    fact_is_kind(FactId, Kind),
     grounding_fact_subject(FactId, SubjectKey),
     \+ defined_in(Defined, SubjectKey).
+
+% The fact kind each grounding link states its claim with.
+grounding_link(constrains, subject).
+grounding_link(requires_property, property_value).
+grounding_link(requires_predicate, predicate).
+grounding_link(requires_rule, rule).
+
+fact_is_kind(FactId, Kind) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(fact_kind=Raw, Props),
+    kb:normalize_term_atom(Raw, Kind).
 
 grounded_undefined_violation(ReqId-FactId-SubjectKey, violation(
     'claim-subject-undefined',

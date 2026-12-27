@@ -93,7 +93,8 @@ describe("knowledge hygiene through the kibi CLI", () => {
     expect(starting(warned, "claim-subject-undefined:")[0]).toContain(
       "the nearest are shop.cart",
     );
-    expect(starting(warned, "property-key-restates-claim:")).toHaveLength(1);
+    // Nothing grounds on the fact yet, so its long key is not reported.
+    expect(starting(warned, "property-key-restates-claim:")).toHaveLength(0);
 
     const linked = upsert(ws, {
       type: "req",
@@ -108,6 +109,7 @@ describe("knowledge hygiene through the kibi CLI", () => {
       ],
     });
     expect(starting(linked, "claim-subject-undefined:")).toHaveLength(1);
+    expect(starting(linked, "property-key-restates-claim:")).toHaveLength(1);
 
     const found = () =>
       checkViolations(ws, "claim-subject-undefined").map(
@@ -151,9 +153,9 @@ describe("knowledge hygiene through the kibi CLI", () => {
     workspace = ws;
     subject(ws, "FACT-SUBJ-CART", "shop.cart", "Shopping cart");
     const warned = claim(ws, "FACT-CART-LINES", "shop.cart");
-    expect(starting(warned, "property-key-restates-claim:")).toHaveLength(1);
+    expect(starting(warned, "property-key-restates-claim:")).toHaveLength(0);
     expect(diagnostics(ws, "property-key-restates-claim")).toEqual([0, []]);
-    upsert(ws, {
+    const linked = upsert(ws, {
       type: "req",
       id: "REQ-CART-LINES",
       properties: { title: "Saved lines survive sign-out", status: "open" },
@@ -165,6 +167,14 @@ describe("knowledge hygiene through the kibi CLI", () => {
         },
       ],
     });
+    expect(starting(linked, "property-key-restates-claim:")).toHaveLength(1);
+    // Grounded now, so writing the fact again says it too.
+    expect(
+      starting(
+        claim(ws, "FACT-CART-LINES", "shop.cart"),
+        "property-key-restates-claim:",
+      ),
+    ).toHaveLength(1);
     expect(diagnostics(ws, "property-key-restates-claim")).toEqual([
       0,
       ["rule.property-key-restates-claim FACT-CART-LINES"],

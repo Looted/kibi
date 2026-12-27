@@ -24,4 +24,4 @@ type: fact
 ---
 The kb_check operation must block when an activated check policy cannot be read.
 
-Recorded as a strict boolean semantic fact about `check_policy.evaluation` so REQ-capability-check-policy can be checked for contradictions.
+Recorded as a strict boolean semantic fact about `kibi.check_policy.evaluation` so REQ-capability-check-policy can be checked for contradictions.

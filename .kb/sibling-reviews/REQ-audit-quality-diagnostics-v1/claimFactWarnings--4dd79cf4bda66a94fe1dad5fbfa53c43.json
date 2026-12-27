@@ -5,8 +5,8 @@
   "symbol": "claimFactWarnings",
   "verdict": "holds",
   "testId": "TEST-kibi-property-key-restates-claim",
-  "note": "The long-key signal is advice only and never enters the blocking violations lane.",
+  "note": "The long-key signal stays advisory and never enters the blocking violations lane.",
   "statementHash": "sha256:07e3d1f0af1afee358f1ac8eeb08424dcd92f1adf81def39d28c2d490f0995a7",
-  "codeHash": "sha256:8f79d4121fba9b8c060fe3bedf800ec61842af16b0639723929e91b0d25357e7",
-  "recordedAt": "2026-12-26T09:29:39.948Z"
+  "codeHash": "sha256:88a6c2565b9b041945beafdc03608847299f67b71bcfb332b7692d5eed8ee1dc",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
 }

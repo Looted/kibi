@@ -629,6 +629,34 @@ test(no_finding, [V1, V2] == [[], []]) :-
         sqx_split(V2)
     )).
 
+% A first segment that is a subject of its own is a broader subject, so
+% billing.auth is its sub-area, not auth written another way.
+test(sub_area_of_a_defined_subject, Violations == []) :-
+    with_fixture_kb((
+        sqx_subject('F-B', "billing"),
+        sqx_subject('F-B1', "billing.invoice"),
+        sqx_subject('F-B2', "billing.payment"),
+        sqx_subject('F-B3', "billing.auth.token"),
+        sqx_subject('F-A', "auth.session"),
+        sqx_split(Violations)
+    )).
+
+% Several areas split by a project prefix are each reported.
+test(project_prefix_split_in_several_areas, Facts == ['F-CI', 'F-CLI', 'F-MCP']) :-
+    with_fixture_kb((
+        sqx_subject('F-P1', "kibi.cli.gc"),
+        sqx_subject('F-P2', "kibi.cli.check"),
+        sqx_subject('F-P3', "kibi.mcp.tools"),
+        sqx_subject('F-P4', "kibi.ci.cache"),
+        sqx_subject('F-P5', "kibi.core"),
+        sqx_subject('F-CLI', "cli.init"),
+        sqx_subject('F-MCP', "mcp.server"),
+        sqx_subject('F-CI', "ci.release"),
+        sqx_split(Violations),
+        findall(Fact, member(violation(_, Fact, _, _, _), Violations), Facts0),
+        sort(Facts0, Facts)
+    )).
+
 :- end_tests(semantic_quality_namespace).
 
 % --- property-key-restates-claim ---------------------------------------------------

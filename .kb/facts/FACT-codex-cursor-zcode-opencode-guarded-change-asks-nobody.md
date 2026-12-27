@@ -3,7 +3,7 @@ title: 'Codex, Cursor, ZCode and OpenCode: no hook asks the person, denies the c
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_hooks.guarded_change.codex_cursor_zcode_opencode
-property_key: hooks_that_block_the_call
+property_key: hooks_that_ask_deny_or_stop
 operator: eq
 value_type: int
 claim_key: CLAIM-DEE248B78447C046
