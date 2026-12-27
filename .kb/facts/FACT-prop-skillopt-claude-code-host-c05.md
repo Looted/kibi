@@ -3,8 +3,8 @@ title: A Claude Code target cell must expose only the evaluator broker as its MC
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.claude_code_host
-property_key: only_broker_mcp_and_no_shell_or_web
-canonical_key: req.req_skillopt_claude_code_host.only_broker_mcp_and_no_shell_or_web.eq.true
+property_key: cell_exposes_only_broker_mcp
+canonical_key: req.req_skillopt_claude_code_host.cell_exposes_only_broker_mcp.eq.true
 operator: eq
 value_type: bool
 value_bool: true

@@ -3,7 +3,7 @@ title: One validated capability method runs with another this value
 status: active
 fact_kind: property_value
 subject_key: kibi.capability_plugins.validated_capability
-property_key: methods_run_without_exported_object_as_this
+property_key: methods_without_exported_this
 operator: eq
 value_type: int
 value_int: 1

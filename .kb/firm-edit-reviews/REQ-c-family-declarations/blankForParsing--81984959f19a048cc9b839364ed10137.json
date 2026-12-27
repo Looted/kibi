@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "blankForParsing",
+  "verdict": "keeps",
+  "note": "Takes a new `blankDisabled` argument, default true, passed to `blankIdioms`. With the default it does what it did on develop (diff read).",
+  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "codeHash": "sha256:519ebbabeb055f313a0ad0bb49c42a46ca4289dd2b85b122c603e2404e49db2f",
+  "startLine": 477,
+  "endLine": 491,
+  "recordedAt": "2026-12-27T09:37:38.846Z"
+}

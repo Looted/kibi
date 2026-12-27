@@ -3,7 +3,7 @@ title: kibi migrate --apply-safe must apply an approved legacy branch migration 
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: cli_apply_safe_migrates_previewed_legacy_store
+property_key: apply_safe_migrates_previewed_store
 operator: eq
 value_type: bool
 value_bool: true

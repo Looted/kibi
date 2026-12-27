@@ -3,7 +3,7 @@ title: A scored cell would run with a description other than the recorded one
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.candidate_description
-property_key: scored_cells_bindings_packages_with_unrecorded_description
+property_key: uses_of_unrecorded_description
 operator: eq
 value_type: int
 value_int: 1

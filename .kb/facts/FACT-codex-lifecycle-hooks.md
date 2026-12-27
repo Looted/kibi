@@ -2,7 +2,7 @@
 title: The kibi-codex hooks cover the session lifecycle
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: lifecycle_hooks
 operator: includes
 value_type: set

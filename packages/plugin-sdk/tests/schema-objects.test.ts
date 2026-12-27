@@ -156,11 +156,13 @@ describe("a schema snapshot result", () => {
     columns: ["a", "b"],
     target: { schema: "app", name: "u" },
     targetColumns: ["x", "y"],
+    onDelete: "cascade",
   };
   const shaped = (shape: unknown) => ok([{ ...object, shape }]);
 
   test("keeps the data of a table, column and foreign key", () => {
-    for (const shape of [{ kind: "table", table }, column, key])
+    const limited = { ...key, onDelete: "set null", onDeleteColumns: ["b"] };
+    for (const shape of [{ kind: "table", table }, column, key, limited])
       expect(check(shaped(shape))).toStrictEqual(shaped(shape) as never);
     const extra = { ...table, extra: 1 };
     expect(
@@ -203,6 +205,14 @@ describe("a schema snapshot result", () => {
       ": columns and targetColumns must pair up",
     ],
     [{ ...key, target: null }, ": target must name a schema and a table"],
+    [
+      { ...key, onDelete: "nothing" },
+      ": onDelete must be one of no action, restrict, cascade, set null, set default",
+    ],
+    [
+      { ...key, onDeleteColumns: [] },
+      ": onDeleteColumns must be a non-empty array of column names",
+    ],
   ])("refuses a malformed shape (%#)", (shape, message) => {
     expect(reason(() => check(shaped(shape)))).toBe(
       `INVALID_CAPABILITY_RESULT: shape of table t${message}`,

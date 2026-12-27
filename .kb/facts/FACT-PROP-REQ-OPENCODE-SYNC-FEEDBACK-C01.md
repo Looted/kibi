@@ -4,13 +4,13 @@ status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: sync_events_without_structured_log
 operator: eq
 value_type: int
 value_int: 0
 polarity: require
-canonical_key: opencode.kibi_plugin:sync_events_without_structured_log:eq:0
+canonical_key: kibi.opencode.kibi_plugin:sync_events_without_structured_log:eq:0
 claim_key: CLAIM-A0A1297FF5D5F271
 claim_text: The OpenCode plugin must log every sync-related event as a structured log entry
 id: FACT-PROP-REQ-OPENCODE-SYNC-FEEDBACK-C01

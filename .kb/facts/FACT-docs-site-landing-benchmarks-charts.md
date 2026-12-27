@@ -2,7 +2,7 @@
 title: Landing page displays FenceBench scatter and outcomes charts linking to the benchmarks page
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: landing_benchmarks_scatter_and_outcomes_charts
 operator: eq
 value_type: bool

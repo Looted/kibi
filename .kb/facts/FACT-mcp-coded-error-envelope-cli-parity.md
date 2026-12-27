@@ -6,7 +6,7 @@ origin:
   ref: Onboarding test finding on MCP error codes (2026-10-14)
   recorded_at: '2026-10-14T08:56:49.701Z'
 fact_kind: property_value
-subject_key: mcp.coded_error_envelope
+subject_key: kibi.mcp.coded_error_envelope
 property_key: cli_error_parity
 operator: eq
 value_type: bool

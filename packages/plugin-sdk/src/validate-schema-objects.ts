@@ -17,6 +17,7 @@
 */
 
 import type {
+  SchemaDeleteActionV1,
   SchemaObjectV1,
   SchemaObjectsV1,
   SchemaShapeV1,
@@ -29,6 +30,13 @@ const MAX_OBJECTS = 200_000;
 // A function's name carries every argument's name and type, up to 100 of them.
 const MAX_NAME = 32_000;
 const MAX_DEFINITION = 1_000_000;
+const DELETE_ACTIONS: readonly string[] = [
+  "no action",
+  "restrict",
+  "cascade",
+  "set null",
+  "set default",
+];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -87,12 +95,27 @@ function shapeOf(value: unknown, object: string): SchemaShapeV1 {
   );
   if (columns.length !== targetColumns.length)
     failResult(`${field}: columns and targetColumns must pair up`);
+  const target = tableRef(value.target, `${field}: target`);
+  const onDelete = value.onDelete as string;
+  if (!DELETE_ACTIONS.includes(onDelete))
+    failResult(
+      `${field}: onDelete must be one of ${DELETE_ACTIONS.join(", ")}`,
+    );
   return {
     kind: "foreignKey",
     table,
     columns,
-    target: tableRef(value.target, `${field}: target`),
+    target,
     targetColumns,
+    onDelete: onDelete as SchemaDeleteActionV1,
+    ...(value.onDeleteColumns === undefined
+      ? {}
+      : {
+          onDeleteColumns: columnList(
+            value.onDeleteColumns,
+            `${field}: onDeleteColumns`,
+          ),
+        }),
   };
 }
 

@@ -26,7 +26,7 @@ semantic_inventory:
       start: 0
       end: 87
     subjects:
-      - vscode.hover
+      - kibi.vscode.hover
 logic_claims:
   - CLAIM-8FC3767A388019DA
 id: REQ-vscode-hover-no-command-links-from-kb-text

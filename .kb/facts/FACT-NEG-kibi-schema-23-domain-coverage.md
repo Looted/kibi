@@ -3,7 +3,7 @@ title: The schema 23 upgrade does not warn about older releases
 status: active
 fact_kind: property_value
 subject_key: kibi.domain_coverage
-property_key: schema_23_upgrade_notes_older_releases_ignore_domain_source
+property_key: upgrade_note_names_ignored_domain_source
 operator: eq
 value_type: bool
 value_bool: false

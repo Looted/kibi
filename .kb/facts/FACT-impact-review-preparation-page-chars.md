@@ -24,6 +24,6 @@ distinct_from:
   - kibi.operation_result.result_data_chars
   - kibi.check.rule_selection_page_chars
   - kibi.check.unscoped_result_budget_chars
-  - mcp.kb_check.scoped_check_budget_chars
+  - kibi.mcp.kb_check.scoped_check_budget_chars
 ---
 The file rows a preparation returns are cut so the page's data stays within the 24,000-character result budget. Grounds the clause of REQ-impact-review-preparation-paging.

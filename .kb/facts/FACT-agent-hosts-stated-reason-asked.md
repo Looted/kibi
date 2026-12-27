@@ -3,7 +3,7 @@ title: A stated reason is asked for in why
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_hosts_decision_guard
-property_key: stated_reasons_not_asked_for_in_why
+property_key: why_not_asked_for_reasons
 operator: eq
 value_type: int
 value_int: 0

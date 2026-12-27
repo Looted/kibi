@@ -15,4 +15,5 @@ origin:
   recorded_at: '2026-12-23T02:35:28.719Z'
 id: FACT-kibi-test-obligation-stated-values
 type: fact
+subject_key: kibi.proof.test_obligation
 ---

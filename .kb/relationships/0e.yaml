@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb20092f6d45
+  - type: validates
+    from: TEST-cfamily-conditional-passes
+    to: REQ-c-c-c-files-kibi-report
+    created_at: 2026-12-26T08:19:16.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-660e7355dce2

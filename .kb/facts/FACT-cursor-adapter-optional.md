@@ -2,7 +2,7 @@
 title: kibi-cursor is an optional adapter
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: adapter_role
 operator: eq
 value_type: string

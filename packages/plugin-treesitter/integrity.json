@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 37960,
-      "sha256": "a3f1b5b99817d1ee42bb548cc930ad714bb0cc6255062eff84fadd33ce2cc28a"
+      "bytes": 41564,
+      "sha256": "4fdc2237e52b857d8e1f6fb400b5e433d469fde05cf9380c165b5eb2ceb3fd16"
     },
     {
       "path": "SBOM.spdx.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 96100,
-      "sha256": "3aad9b20b3f3186d63dd66569315eb352474e54500360f5f0ecbf4703864c2fd"
+      "bytes": 109994,
+      "sha256": "24014c32e8002b515d514b3c72d0b96796081b95d51e459e833db2037fde49a4"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -191,13 +191,13 @@
     },
     {
       "path": "dist/declarations-cfamily.d.ts",
-      "bytes": 1960,
-      "sha256": "29f5b5d38028b3192ac1fa7d5bd30bddb7ccfdca24f2bac46d708f950629c07c"
+      "bytes": 1648,
+      "sha256": "2f8ac44f753f4c971cba8fc32b722418230acee8d57b574c74b67c0097eefd3f"
     },
     {
       "path": "dist/declarations-cfamily.js",
-      "bytes": 11614,
-      "sha256": "7b93b3c958d05d340208279817f1d8ad816ebd768553cad2eb8b15f24caab889"
+      "bytes": 11484,
+      "sha256": "8ed8c36ff96f19a847abae38a4d65cf274d70f149ef5c2f3b0f5a8eafa19def3"
     },
     {
       "path": "dist/declarations-elixir.d.ts",
@@ -261,13 +261,23 @@
     },
     {
       "path": "dist/preprocessor-idioms.d.ts",
-      "bytes": 953,
-      "sha256": "29a6216b66f717027546f54b5ffae11a0c663473cec133d75ee39bf43f325e50"
+      "bytes": 2701,
+      "sha256": "c6f7f1a0a6049331166e77f9e727fcd2d09443826629379c9037932a5c8981ef"
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 8007,
-      "sha256": "de8fd7562f67351d91207e2e9e5e1ad758cb87263db3d14b8b953e6e77891885"
+      "bytes": 18540,
+      "sha256": "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1"
+    },
+    {
+      "path": "dist/preprocessor-passes.d.ts",
+      "bytes": 1966,
+      "sha256": "bbcc48356200df098f60f3d1b0160c77733658a7cd25d9ae6b31c4e45e549b36"
+    },
+    {
+      "path": "dist/preprocessor-passes.js",
+      "bytes": 18611,
+      "sha256": "cdce3f58938a7dd1bf7c7d9224a87ea9eb6f6d62a8cfdb8a2cba23bdf4c04323"
     },
     {
       "path": "dist/reference-nodes.d.ts",

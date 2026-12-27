@@ -3,7 +3,7 @@ title: The check mutates lines beyond the changed ones, or files no lane gates, 
 status: active
 fact_kind: property_value
 subject_key: kibi.repository.staged_mutation_check
-property_key: mutates_only_changed_lines_with_mapped_tests
+property_key: mutates_changed_lines_with_mapped_tests
 operator: eq
 value_type: bool
 value_bool: false

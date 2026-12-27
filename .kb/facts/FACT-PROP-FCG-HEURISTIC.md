@@ -6,7 +6,7 @@ tags:
   - property-value
 text_ref: .kb/requirements/REQ-opencode-file-context-guidance-v1.md
 fact_kind: property_value
-subject_key: opencode.kibi_plugin.e2e_reminder
+subject_key: kibi.opencode.kibi_plugin.e2e_reminder
 property_key: heuristic_cue_policy
 operator: eq
 value_string: advisory_soft_worded_clearly_labeled

@@ -3,7 +3,7 @@ title: A warning keeps the exit code and writes no receipt, status or knowledge 
 status: active
 fact_kind: property_value
 subject_key: kibi.staged_weakening_warning
-property_key: warning_keeps_exit_code_and_writes_nothing
+property_key: warning_keeps_exit_code_without_writes
 operator: eq
 value_type: bool
 claim_key: CLAIM-40404FF1E902A5CC

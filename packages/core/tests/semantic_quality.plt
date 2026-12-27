@@ -389,7 +389,7 @@ test(req_derived_subject_keys) :-
         Violations = [violation(Rule, _, Description, Suggestion, Source)|_],
         Rule == 'subject-key-identity',
         Description == "Subject key req.cli_gc.orphan is derived from requirement ID REQ-cli-gc, so no other requirement can share this subject",
-        Suggestion == "Use a shared dotted component.aspect subject key (for example kibi.cli.check.staged) that other requirements about the same component can reuse; update the subject fact and its property_value facts together",
+        Suggestion == "Use a shared dotted component.aspect subject key (for example cli.check.staged) that other requirements about the same component can reuse; update the subject fact and its property_value facts together",
         Source == "test://semantic_quality.plt"
     )).
 
@@ -577,7 +577,7 @@ test(shape_violations) :-
                       "facts/F-CLAUSE.md"),
             violation('subject-key-shape', 'F-FLAT',
                       "Subject key kibi_plugin does not follow the component.aspect[.sub] convention",
-                      "Rename the subject key to dotted component.aspect[.sub] with lowercase snake segments (for example kibi.cli.check.staged or opencode.kibi_plugin.guidance)",
+                      "Rename the subject key to dotted component.aspect[.sub] with lowercase snake segments (for example cli.check.staged or billing.invoice.due_date)",
                       "facts/F-FLAT.md"),
             violation('subject-key-shape', 'F-OBS',
                       "Property key note_clause_9 numbers a clause instead of naming a property",
@@ -587,6 +587,99 @@ test(shape_violations) :-
     )).
 
 :- end_tests(semantic_quality_shape).
+
+% --- subject-namespace-split -------------------------------------------------------
+
+:- begin_tests(semantic_quality_namespace).
+
+sqx_split(Violations) :-
+    check_subject_namespace_split(Violations).
+
+test(one_area_under_two_forms, Violations == [
+        violation('subject-namespace-split', 'F-BARE-1',
+                  "Subject area cli is written two ways: cli.gc, cli.init beside 2 subject(s) under acme.cli. Most subjects here (4 of 7) are under acme.",
+                  "Keep one form, so requirements about cli share subjects: move cli.gc, cli.init under acme.cli, updating the subject facts and the facts on them together",
+                  "facts/F-BARE-1.md")
+    ]) :-
+    with_fixture_kb((
+        sqx_subject('F-P1', "acme.cli.gc"),
+        sqx_subject('F-P2', "acme.cli"),
+        sqx_subject('F-P3', "acme.core"),
+        sqx_subject('F-P4', "acme.core.kb"),
+        sqx_entity(fact, 'F-BARE-1', [fact_kind=subject, subject_key="cli.gc", source="facts/F-BARE-1.md"]),
+        sqx_subject('F-BARE-2', "cli.init"),
+        sqx_subject('F-OTHER', "ci.cache"),
+        sqx_split(Violations)
+    )).
+
+% No finding without a majority prefix, for an area used under one form only,
+% or for a retired subject.
+test(no_finding, [V1, V2] == [[], []]) :-
+    with_fixture_kb((
+        sqx_subject('F-A', "shop.cli"),
+        sqx_subject('F-B', "cli.gc"),
+        sqx_split(V1)
+    )),
+    with_fixture_kb((
+        sqx_subject('F-P1', "acme.cli"),
+        sqx_subject('F-P2', "acme.core"),
+        sqx_subject('F-P3', "acme.ui"),
+        sqx_subject('F-B', "billing.invoice"),
+        sqx_entity(fact, 'F-OLD', [fact_kind=subject, subject_key="cli.gc", status=archived]),
+        sqx_split(V2)
+    )).
+
+% A first segment that is a subject of its own is a broader subject, so
+% billing.auth is its sub-area, not auth written another way.
+test(sub_area_of_a_defined_subject, Violations == []) :-
+    with_fixture_kb((
+        sqx_subject('F-B', "billing"),
+        sqx_subject('F-B1', "billing.invoice"),
+        sqx_subject('F-B2', "billing.payment"),
+        sqx_subject('F-B3', "billing.auth.token"),
+        sqx_subject('F-A', "auth.session"),
+        sqx_split(Violations)
+    )).
+
+% Several areas split by a project prefix are each reported.
+test(project_prefix_split_in_several_areas, Facts == ['F-CI', 'F-CLI', 'F-MCP']) :-
+    with_fixture_kb((
+        sqx_subject('F-P1', "kibi.cli.gc"),
+        sqx_subject('F-P2', "kibi.cli.check"),
+        sqx_subject('F-P3', "kibi.mcp.tools"),
+        sqx_subject('F-P4', "kibi.ci.cache"),
+        sqx_subject('F-P5', "kibi.core"),
+        sqx_subject('F-CLI', "cli.init"),
+        sqx_subject('F-MCP', "mcp.server"),
+        sqx_subject('F-CI', "ci.release"),
+        sqx_split(Violations),
+        findall(Fact, member(violation(_, Fact, _, _, _), Violations), Facts0),
+        sort(Facts0, Facts)
+    )).
+
+:- end_tests(semantic_quality_namespace).
+
+% --- property-key-restates-claim ---------------------------------------------------
+
+:- begin_tests(semantic_quality_restating_keys).
+
+test(grounded_seven_word_key, Violations == [
+        violation('property-key-restates-claim', 'F-LONG',
+                  "Property key gold_questions_not_asked_through_built_cli has 7 words and restates one claim, so no other requirement can share it",
+                  "Put the member of the collection in the subject_key and keep the property short (for example subject proof.gold_question, property asked_outside_built_cli_count eq 0), reusing a property_key the subject already has when one fits (kb_query {\"factKind\":\"subject\",\"subjectKey\":\"proof.workflow\"})",
+                  "facts/F-LONG.md")
+    ]) :-
+    with_fixture_kb((
+        sqx_req('REQ-a'),
+        sqx_property('F-LONG', "proof.workflow", "gold_questions_not_asked_through_built_cli", eq, int, 0, [source="facts/F-LONG.md"]),
+        sqx_property('F-SIX', "proof.workflow", "questions_not_asked_through_built_cli", eq, int, 0, []),
+        sqx_property('F-LOOSE', "proof.workflow", "another_long_key_that_no_requirement_grounds", eq, int, 0, []),
+        fixture_rel(requires_property, 'REQ-a', 'F-LONG'),
+        fixture_rel(requires_property, 'REQ-a', 'F-SIX'),
+        check_property_key_restates_claim(Violations)
+    )).
+
+:- end_tests(semantic_quality_restating_keys).
 
 % --- ontology-quality --------------------------------------------------------------
 

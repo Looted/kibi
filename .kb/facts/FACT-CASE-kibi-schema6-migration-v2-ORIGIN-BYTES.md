@@ -3,7 +3,7 @@ title: An authored entity without an origin gets its migration origin in a way t
 status: active
 fact_kind: property_value
 subject_key: kibi.migration.schema6
-property_key: authored_entities_not_original_bytes_plus_trailing_origin
+property_key: authored_bytes_changed_beyond_origin
 operator: eq
 value_type: int
 value_int: 1

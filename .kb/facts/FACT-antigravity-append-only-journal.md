@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:12:56.558Z'
 property_key: session_journal_append_only
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-session-journal
 title: kibi-antigravity persists hook state in an append-only session journal
 value_bool: true

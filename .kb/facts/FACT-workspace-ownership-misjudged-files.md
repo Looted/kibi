@@ -3,7 +3,7 @@ title: The shared workspace ownership check must resolve symlinks and must not o
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.workspace_ownership
-property_key: files_owned_below_a_nested_boundary_or_through_an_unresolved_symlink
+property_key: foreign_or_symlinked_files_owned
 operator: eq
 value_type: int
 value_int: 0

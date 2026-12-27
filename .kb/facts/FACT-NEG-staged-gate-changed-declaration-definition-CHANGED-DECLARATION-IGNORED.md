@@ -3,7 +3,7 @@ title: The staged gate ignores a real text change to a declaration
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.check.staged
-property_key: changed_declaration_means_new_title_or_normalized_text_change
+property_key: changed_means_title_or_text
 operator: neq
 value_type: bool
 value_bool: true

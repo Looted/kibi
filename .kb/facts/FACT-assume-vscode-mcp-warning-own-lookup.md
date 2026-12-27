@@ -2,7 +2,7 @@
 title: Assumed activation check with its own server lookup
 status: active
 fact_kind: property_value
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 property_key: missing_server_warning_source
 operator: neq
 value_type: string

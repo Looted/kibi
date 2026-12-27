@@ -3,7 +3,7 @@ title: A cancelled run still starts another job or step
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.cancelled_runs
-property_key: jobs_or_steps_started_besides_the_aggregate_check
+property_key: work_started_after_cancellation
 operator: eq
 value_type: int
 value_int: 1

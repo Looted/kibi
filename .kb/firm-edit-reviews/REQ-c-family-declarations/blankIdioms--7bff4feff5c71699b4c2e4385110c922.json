@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "blankIdioms",
+  "verdict": "keeps",
+  "note": "Passes `blankDisabled` to the header-idiom step, so `#if 0` blocks can be left to be read. Guards and linkage guards are blanked as before (diff read; include guard, `extern \"C\"` guard and `#if 0` cases run).",
+  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "codeHash": "sha256:c2e822346da3c1c583518c60052e2d802323441bcece5c859d29c961c991a2e5",
+  "startLine": 461,
+  "endLine": 475,
+  "recordedAt": "2026-12-27T09:38:16.457Z"
+}

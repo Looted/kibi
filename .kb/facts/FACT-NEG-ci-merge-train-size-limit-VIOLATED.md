@@ -3,7 +3,7 @@ title: The merge train boards an oversized pull request
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: pull_requests_boarded_over_the_size_limit_without_override
+property_key: oversize_pull_requests_boarded
 operator: eq
 value_type: int
 value_int: 1

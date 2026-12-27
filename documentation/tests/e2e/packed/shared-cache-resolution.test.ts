@@ -149,6 +149,7 @@ if (fixtureChild) {
       "plugin-search-hints": archive("plugin-search-hints"),
       "plugin-local-semantic": archive("plugin-local-semantic"),
       "plugin-onboarding": archive("plugin-onboarding"),
+      "plugin-sql": archive("plugin-sql"),
       "plugin-treesitter": archive("plugin-treesitter"),
       "lang-go": archive("lang-go"),
       "lang-rust": archive("lang-rust"),

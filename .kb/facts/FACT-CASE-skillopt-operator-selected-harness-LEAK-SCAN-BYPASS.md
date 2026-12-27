@@ -3,7 +3,7 @@ title: One supported harness would let a hidden marker leak past the shared leak
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.harness_selection
-property_key: supported_harnesses_bypassing_shared_scorers_replay_or_leak_scans
+property_key: harnesses_bypassing_shared_evaluation
 operator: eq
 value_type: int
 value_int: 1

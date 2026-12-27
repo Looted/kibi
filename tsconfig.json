@@ -30,6 +30,9 @@
       "path": "./packages/plugin-onboarding"
     },
     {
+      "path": "./packages/plugin-sql"
+    },
+    {
       "path": "./packages/cli"
     },
     {

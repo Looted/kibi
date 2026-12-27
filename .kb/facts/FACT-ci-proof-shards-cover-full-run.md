@@ -3,7 +3,7 @@ title: The proof workflow accepts no contracted test without a shard receipt
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.proof_shards
-property_key: contracted_tests_accepted_without_a_shard_receipt
+property_key: tests_without_shard_receipt_accepted
 operator: eq
 value_type: int
 value_int: 0

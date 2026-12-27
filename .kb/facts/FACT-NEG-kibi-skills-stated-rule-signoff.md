@@ -3,7 +3,7 @@ title: A skill has the agent ask the person to confirm the wording of a rule the
 status: active
 fact_kind: property_value
 subject_key: kibi.skills.bundled
-property_key: skills_stated_rule_approved_by_own_words
+property_key: stated_rule_approved_by_own_words
 operator: eq
 value_type: bool
 value_bool: false

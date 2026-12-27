@@ -27,10 +27,10 @@ const fixtures = [
   },
   {
     path: "src/sample.cpp",
-    // A member declared and defined is one declaration, and a specialization
-    // is named with its arguments.
+    // A member declared and defined is one declaration, a specialization is
+    // named with its arguments, and an extern template declares nothing.
     source:
-      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\ntemplate <class T> concept Small = sizeof(T) < 8;\nFlag::operator int() const { return 0; }\n",
+      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\ntemplate <class T> concept Small = sizeof(T) < 8;\nFlag::operator int() const { return 0; }\nextern template void* make<long>(void*);\n",
     names: [
       "typedef.Items",
       "struct.Outer.Inner",
@@ -54,6 +54,13 @@ const fixtures = [
       "Money.this[int]",
       "Handler",
     ],
+  },
+  {
+    // Neither branch parses together with the other; each is read on its own.
+    path: "src/branches.c",
+    source:
+      "#ifdef WIDE\nint widen(void) {\n#else\nint narrow(void) {\n#endif\n  return 0;\n}\n",
+    names: ["narrow", "widen"],
   },
   {
     // An explicit instantiation declares nothing of its own, so nothing here

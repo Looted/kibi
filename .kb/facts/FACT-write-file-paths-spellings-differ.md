@@ -3,7 +3,7 @@ title: Spellings of one workspace file that give a different record or verdict
 status: active
 fact_kind: property_value
 subject_key: kibi.write_file_paths
-property_key: spellings_of_one_workspace_file_with_different_results
+property_key: path_spellings_with_differing_results
 operator: eq
 value_type: int
 claim_key: CLAIM-A3C965EFF2D4C58D

@@ -3,7 +3,7 @@ title: One gold question is not answered through the built CLI
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: gold_questions_not_asked_through_built_cli_in_proof_workflow
+property_key: gold_questions_not_asked_in_proof
 operator: eq
 value_type: int
 value_int: 1

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-passes.ts",
+  "symbol": "exclusive",
+  "verdict": "not_applicable",
+  "note": "Only answers whether two lines are in different branches; it affects no finding about unread branches.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:e5d06a1c3fb87e1276980e190ab9e12a73916acee966f36b33aebdad0cbc373f",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

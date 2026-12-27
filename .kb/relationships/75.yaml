@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-958d2aab7c3c
+  - type: implements
+    from: SYM-subject-warnings-namespace-split-warnings
+    to: REQ-kibi-report-subject-area-written-both
+    created_at: 2026-12-26T09:08:52.327Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a43a4ff16d7
+  - type: covered_by
+    from: SYM-subject-warnings-namespace-split-warnings
+    to: TEST-kibi-subject-namespace-split
+    created_at: 2026-12-26T09:08:52.365Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91c70b6a8858

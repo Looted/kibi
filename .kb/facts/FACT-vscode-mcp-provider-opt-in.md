@@ -2,7 +2,7 @@
 title: VS Code MCP provider gates on .kb/manifest.json
 status: active
 fact_kind: property_value
-subject_key: vscode.mcp_provider
+subject_key: kibi.vscode.mcp_provider
 property_key: opt_in_gate
 operator: eq
 value_type: string

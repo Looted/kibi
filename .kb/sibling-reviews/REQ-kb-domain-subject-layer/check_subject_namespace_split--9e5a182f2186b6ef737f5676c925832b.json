@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-layer",
+  "sourceFile": "packages/core/src/semantic_quality.pl",
+  "symbol": "check_subject_namespace_split",
+  "verdict": "not_applicable",
+  "note": "Advice beside the subject layer; its blocking definition, duplicate and undefined findings are unchanged.",
+  "statementHash": "sha256:6ad82f631998797bbe6fe062190ba571ade0367496b87c2882a4ae4ffec6daeb",
+  "codeHash": "sha256:6cd2cbdfe1c146bb8bc1cf694e0332dc3e6a6bb99c042cd8e5ff438cdbf37ed9",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

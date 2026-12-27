@@ -2,7 +2,7 @@
 title: kibi-codex documents a manual MCP configuration
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: documents_manual_mcp_configuration
 operator: eq
 value_type: bool

@@ -3,7 +3,7 @@ title: A requirement in view or reached by the lines in view is shown within the
 status: active
 fact_kind: property_value
 subject_key: kibi.host.read_rows
-property_key: in_view_requirements_dropped_by_session_characters
+property_key: in_view_requirements_dropped_by_budget
 operator: eq
 value_type: int
 value_int: 0

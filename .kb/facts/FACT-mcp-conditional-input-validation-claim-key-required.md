@@ -9,7 +9,7 @@ tags:
   - provenance:req-mcp-conditional-input-validation
 fact_kind: property_value
 subject_key: kibi.mcp_input_validation
-property_key: claim_text_fact_kinds_accepted_without_claim_key
+property_key: claim_text_facts_without_key_accepted
 operator: includes
 value_type: set
 value_set:

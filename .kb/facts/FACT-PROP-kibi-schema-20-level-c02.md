@@ -3,7 +3,7 @@ title: The schema 20 upgrade notes say how to choose remember
 status: active
 fact_kind: property_value
 subject_key: kibi.level
-property_key: schema_20_note_says_how_to_choose_remember
+property_key: upgrade_note_says_choosing_remember
 operator: eq
 value_type: bool
 value_bool: true

@@ -3,8 +3,8 @@ title: It must allow file tools only inside its workspace and must deny the priv
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.opencode_host
-property_key: file_tools_workspace_only_private_roots_denied
-canonical_key: req.req_skillopt_opencode_host.file_tools_workspace_only_private_roots_denied.eq.true
+property_key: file_tools_confined_to_workspace
+canonical_key: req.req_skillopt_opencode_host.file_tools_confined_to_workspace.eq.true
 operator: eq
 value_type: bool
 value_bool: true

@@ -2,7 +2,7 @@
 title: kibi-cursor depends on @getkibi/cli and @getkibi/mcp as peers
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: peer_dependencies
 operator: eq
 value_type: set

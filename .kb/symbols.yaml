@@ -73557,6 +73557,123 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-sync-after-reverted-write-cli
+  - id: SYM-subject-warnings-subject-layer-warnings
+    title: subjectLayerWarnings
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:28.407Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-undefined-subject-write-warning
+      - type: implements
+        target: REQ-kibi-write-claim-subject-no-active
+  - id: SYM-domain-subjects-check-grounded-subject-undefined
+    title: check_grounded_subject_undefined
+    status: active
+    sourceFile: packages/core/src/domain_subjects.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:31.809Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-grounded-subjects-schema-gate
+      - type: implements
+        target: REQ-kibi-schema-24-grounded-subjects
+  - id: SYM-core-check-subject-namespace-split
+    title: check_subject_namespace_split
+    status: active
+    sourceFile: packages/core/src/semantic_quality.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:37.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-subject-namespace-split
+      - type: implements
+        target: REQ-kibi-report-subject-area-written-both
+  - id: SYM-core-check-property-key-restates-claim
+    title: check_property_key_restates_claim
+    status: active
+    sourceFile: packages/core/src/semantic_quality.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:43.018Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-property-key-restates-claim
+      - type: implements
+        target: REQ-kibi-report-property-key-seven-more
+  - id: SYM-migrate-grounded-subjects-note
+    title: groundedSubjectsNote
+    status: active
+    sourceFile: packages/cli/src/commands/migrate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:20:52.959Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-grounded-subjects-schema-gate
+      - type: implements
+        target: REQ-kibi-schema-24-grounded-subjects
+  - id: SYM-test-kibi-grounded-subjects
+    title: Knowledge hygiene consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/grounded-subjects.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:08:07.310Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-grounded-subjects-schema-gate
+      - type: executable_for
+        target: TEST-kibi-property-key-restates-claim
+      - type: executable_for
+        target: TEST-kibi-subject-namespace-split
+      - type: executable_for
+        target: TEST-kibi-undefined-subject-write-warning
+  - id: SYM-subject-layer-inactive-fact-statuses
+    title: INACTIVE_FACT_STATUSES
+    status: active
+    sourceFile: packages/cli/src/public/operations/subject-layer.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:54:23.485Z
+  - id: SYM-subject-warnings-claim-fact-warnings
+    title: claimFactWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T09:08:42.195Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-property-key-restates-claim
+      - type: implements
+        target: REQ-kibi-report-property-key-seven-more
+  - id: SYM-subject-warnings-namespace-split-warnings
+    title: namespaceSplitWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T09:08:50.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-subject-namespace-split
+      - type: implements
+        target: REQ-kibi-report-subject-area-written-both
   - id: SYM-test-plugin-sdk-schema-objects
     title: schema-objects.test.ts
     status: active
@@ -73832,6 +73949,219 @@ symbols:
         target: TEST-kibi-sync-after-reverted-write-cli
       - type: implements
         target: REQ-kibi-sync-recompiles-direct-writes
+  - id: SYM-test-plugin-sql-snapshot
+    title: snapshot.test.ts
+    status: active
+    sourceFile: packages/plugin-sql/tests/snapshot.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:16:47.670Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-shapes
+    title: shapes.test.ts
+    status: active
+    sourceFile: packages/plugin-sql/tests/shapes.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:12.398Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-data
+  - id: SYM-plugin-sql-catalog-catalog-stamp-query
+    title: CATALOG_STAMP_QUERY
+    status: active
+    sourceFile: packages/plugin-sql/src/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:24.645Z
+  - id: SYM-plugin-sql-catalog-catalog-query
+    title: CATALOG_QUERY
+    status: active
+    sourceFile: packages/plugin-sql/src/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:27.907Z
+  - id: SYM-plugin-sql-catalog-shape-query
+    title: SHAPE_QUERY
+    status: active
+    sourceFile: packages/plugin-sql/src/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:31.388Z
+  - id: SYM-plugin-sql-index-default-timeout-ms
+    title: DEFAULT_TIMEOUT_MS
+    status: active
+    sourceFile: packages/plugin-sql/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:34.939Z
+  - id: SYM-plugin-sql-index-schema-objects
+    title: schemaObjects
+    status: active
+    sourceFile: packages/plugin-sql/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:38.433Z
+  - id: SYM-plugin-sql-index-kibi-plugin
+    title: kibiPlugin
+    status: active
+    sourceFile: packages/plugin-sql/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:42.222Z
+  - id: SYM-plugin-sql-split-sql-statement
+    title: SqlStatement
+    status: active
+    sourceFile: packages/plugin-sql/src/split.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:45.714Z
+  - id: SYM-stryker-plugin-mutation-modules
+    title: PLUGIN_MUTATION_MODULES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:49.373Z
+  - id: SYM-run-run-snapshot
+    title: runSnapshot
+    sourceFile: packages/plugin-sql/src/run.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:54.892Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-data
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-data
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-split-split-statements
+    title: splitStatements
+    sourceFile: packages/plugin-sql/src/split.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:56.781Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-split-controls-transactions
+    title: controlsTransactions
+    sourceFile: packages/plugin-sql/src/split.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:17:58.676Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-extensions-load-extensions
+    title: loadExtensions
+    sourceFile: packages/plugin-sql/src/extensions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:00.379Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-index-snapshot
+    title: snapshot
+    sourceFile: packages/plugin-sql/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:02.161Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-index-worker-beside
+    title: workerBeside
+    sourceFile: packages/plugin-sql/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:03.820Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-worker-answer
+    title: answer
+    sourceFile: packages/plugin-sql/src/worker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:18:05.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-support-objects
+    title: objects
+    status: active
+    sourceFile: packages/plugin-sql/tests/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:38:33.915Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-support-input
+    title: input
+    status: active
+    sourceFile: packages/plugin-sql/tests/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:38:37.817Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-snapshot
+  - id: SYM-plugin-sql-worker-started
+    title: Started
+    status: active
+    sourceFile: packages/plugin-sql/src/worker.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T07:38:44.774Z
   - id: SYM-cfamily-declaration-symbols-tests
     title: declared
     status: active
@@ -73915,6 +74245,33 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cfamily-declarations-installed
+  - id: SYM-cfamily-conditional-passes-tests
+    title: Conditional pass suite
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/preprocessor-passes.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:19:18.680Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-conditional-passes
+  - id: SYM-preprocessor-passes-passtexts
+    title: passTexts
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T08:19:29.237Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-family-declarations
   - id: SYM-cfamily-locatortext
     title: locatorText
     status: active
@@ -73928,8 +74285,10 @@ symbols:
         target: TEST-cfamily-declaration-symbols
       - type: covered_by
         target: TEST-cfamily-declarations-installed
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
       - type: implements
-        target: REQ-c-family-declarations
+        target: REQ-cfamily-branch-copies-one-symbol
   - id: SYM-declarations-cfamily-in-extern-template
     title: inExternTemplate
     sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
@@ -73945,3 +74304,344 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-family-declarations
+  - id: SYM-worker-serve
+    title: serve
+    sourceFile: packages/plugin-sql/src/worker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T23:12:05.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-tool-files
+    title: tool-files.test.ts
+    status: active
+    sourceFile: packages/plugin-sql/tests/tool-files.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:11.924Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-migration-tool-files
+  - id: SYM-up-section-up-section
+    title: upSection
+    sourceFile: packages/plugin-sql/src/up-section.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:23.566Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-flyway-flyway-conflict
+    title: flywayConflict
+    sourceFile: packages/plugin-sql/src/flyway.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:25.469Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-flyway-names-flyway
+    title: namesFlyway
+    sourceFile: packages/plugin-sql/src/flyway.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:27.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-order-order-conflict
+    title: orderConflict
+    sourceFile: packages/plugin-sql/src/order.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:29.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-plugin-sql-up-section-migration
+    title: Migration
+    status: active
+    sourceFile: packages/plugin-sql/src/up-section.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:35.310Z
+  - id: SYM-plugin-sql-order-tool-file
+    title: ToolFile
+    status: active
+    sourceFile: packages/plugin-sql/src/order.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:38.812Z
+  - id: SYM-preprocessor-idioms-read-source
+    title: readSource
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T14:21:20.166Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-family-declarations
+  - id: SYM-preprocessor-idioms-blank-for-parsing
+    title: blankForParsing
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:03.747Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-family-declarations
+  - id: SYM-preprocessor-idioms-directive
+    title: Directive
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:07.503Z
+  - id: SYM-preprocessor-passes-conditional
+    title: Conditional
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:11.236Z
+  - id: SYM-preprocessor-idioms-blank-idioms
+    title: blankIdioms
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T17:15:58.753Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-family-declarations
+  - id: SYM-preprocessor-passes-passes
+    title: Passes
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T05:03:49.730Z
+  - id: SYM-preprocessor-passes-dead-branch
+    title: DeadBranch
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T06:47:07.978Z
+  - id: SYM-cfamily-staged-branches-tests
+    title: Staged C family branch suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-cfamily-branches.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:16:32.735Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-staged-branches
+  - id: SYM-analysis-worker-readtrees
+    title: readTrees
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:10.984Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-analysis-worker-conditionalomissions
+    title: conditionalOmissions
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:15.301Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-passes-conditionals
+    title: conditionals
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:20.627Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-passes-dead-branches
+    title: deadBranches
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:26.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-idioms-directiveat
+    title: directiveAt
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:31.342Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-idioms-keep-comments
+    title: keepComments
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:36.016Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-unread-branch-partial
+  - id: SYM-preprocessor-passes-exclusive
+    title: exclusive
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:40.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-branch-copies-one-symbol
+  - id: SYM-analysis-worker-mergebranchdeclarations
+    title: mergeBranchDeclarations
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:45.841Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-branch-copies-one-symbol
+  - id: SYM-analysis-worker-collectcfamilycandidates
+    title: collectCFamilyCandidates
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:17:51.277Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-staged-branches
+      - type: implements
+        target: REQ-cfamily-branch-copies-one-symbol
+  - id: SYM-approved-source-analyzers-generated-qualified-schema-readers
+    title: qualifiedSchemaReaders
+    status: active
+    sourceFile: packages/cli/src/plugins/approved-source-analyzers.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:06.057Z
+  - id: SYM-approved-source-analyzers-approved-schema-readers
+    title: APPROVED_SCHEMA_READERS
+    status: active
+    sourceFile: packages/cli/src/plugins/approved-source-analyzers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:09.240Z
+  - id: SYM-schema-objects-schema-delete-action-v1
+    title: SchemaDeleteActionV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:12.438Z

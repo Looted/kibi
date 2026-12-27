@@ -664,3 +664,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-56213c2fc72b
+  - type: assumes
+    from: SCEN-kibi-schema-object-snapshot-connection
+    to: FACT-kibi-schema-snapshot-no-network-broken
+    created_at: 2026-12-26T07:16:35.843Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-726924505150

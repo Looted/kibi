@@ -580,3 +580,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57ef2c38946f
+  - type: implements
+    from: SYM-analysis-worker-collectcfamilycandidates
+    to: REQ-cfamily-branch-copies-one-symbol
+    created_at: 2026-12-27T10:17:52.924Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62b6397c99a3
+  - type: covered_by
+    from: SYM-analysis-worker-collectcfamilycandidates
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:17:52.972Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-756c4ff68ac9
+  - type: covered_by
+    from: SYM-analysis-worker-collectcfamilycandidates
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-27T10:17:53.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-829e7967024e

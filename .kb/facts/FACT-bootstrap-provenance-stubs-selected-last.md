@@ -8,7 +8,7 @@ tags:
   - provenance:req-bootstrap-provenance-stubs
 text_ref: REQ-bootstrap-provenance-stubs
 fact_kind: property_value
-subject_key: bootstrap.provenance_stubs
+subject_key: kibi.bootstrap.provenance_stubs
 property_key: provenance_stubs_selected_before_claim_candidates
 operator: eq
 value_type: int
@@ -23,4 +23,4 @@ type: fact
 ---
 The bootstrap planner must select provenance stubs after every discovered candidate that states a claim.
 
-Recorded as a strict count fact about `bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.
+Recorded as a strict count fact about `kibi.bootstrap.provenance_stubs` so REQ-bootstrap-provenance-stubs can be checked for contradictions.

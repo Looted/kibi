@@ -3,7 +3,7 @@ title: The firm-edit note cites the commit behind the edited lines when its requ
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: states_file_history_when_not_in_doubt
+property_key: note_states_file_history
 operator: eq
 value_type: bool
 value_bool: true
