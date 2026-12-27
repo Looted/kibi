@@ -410,6 +410,26 @@ function code(...lines: string[]): string[] {
 }
 
 describe("reading the file before blanking", () => {
+  it("lists no comment where there is none", () => {
+    assert.deepEqual(readSource('int a = "/* b */";\n').comments, []);
+  });
+
+  it("blanks only what it is asked for", () => {
+    const guard = "#ifdef __cplusplus\n}\n#endif\n";
+    const instantiation = "extern template class V<int>;\n";
+    const content = `${guard}${instantiation}`;
+    assert.ok(blankHeaderIdioms(content).endsWith(instantiation));
+    assert.ok(blankExternTemplates(content).startsWith(guard));
+  });
+
+  it("ends a statement before the line of the next instantiation", () => {
+    // Inside brackets, where the shape alone would let the first one through.
+    for (const next of ["extern template", " \t extern  template"]) {
+      const content = `extern template class V<\n${next}>;`;
+      assert.equal(blankExternTemplates(content), content);
+    }
+  });
+
   it("makes comments spaces and literals zeros, line by line", () => {
     const lines = ["a /* b", "c */ d // e", "f \"g\" 'h';"];
     assert.deepEqual(statements(...lines), [
@@ -758,6 +778,34 @@ describe("what counts as one explicit instantiation", () => {
 });
 
 describe("blanking leaves comments as they are", () => {
+  it("reads a block whose last line goes on past the end of the file", async () => {
+    const before = "int before();\n";
+    for (const [content, names] of [
+      [`${before}#if 0\n#endif // x \\`, ["before()"]],
+      [`${before}#if 0\n#endif /* x`, ["before()"]],
+      [`${before}#if 0\n#endif /* x\nint ghost;\n`, ["before()"]],
+      [`#ifndef G\n#define G\n${before}#endif // x \\`, ["before()"]],
+      ["#ifdef __cplusplus\n}\n#endif // x \\", []],
+    ] as const) {
+      // Blanked, the comment with it, and every line kept.
+      const given = blankForParsing(content, "cpp");
+      assert.equal(given.length, content.length);
+      assert.equal(given.split("\n").length, content.split("\n").length);
+      assert.doesNotMatch(given, /#|x|ghost/);
+      const result = await analyze("a.cpp", content);
+      assert.equal(result.status, "ok", content);
+      assert.deepEqual(
+        result.symbols.map((symbol) => symbol.qualifiedName),
+        names,
+      );
+    }
+  });
+
+  it("leaves a comment that ends the file where nothing is blanked", () => {
+    for (const content of ["#if 0\n#endif\nint a; // x \\", "int a; /* x"])
+      assert.ok(blankHeaderIdioms(content).endsWith(content.slice(-6)));
+  });
+
   it("blanks around a comment that crosses what is blanked", () => {
     assert.equal(
       blankExternTemplates("/* a\n b */ extern template class V<int>;\nx;"),

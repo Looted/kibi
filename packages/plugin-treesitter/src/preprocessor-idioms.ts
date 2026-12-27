@@ -107,7 +107,6 @@ export function readSource(content: string) {
   let text = "";
   // Line ends inside a comment or a literal, which do not end a directive.
   const enclosed = new Set<number>();
-  // Stryker disable next-line ArrayDeclaration: no other entry puts text back.
   const comments: [number, number][] = [];
   let index = 0;
   for (;;) {
@@ -149,8 +148,7 @@ export function readSource(content: string) {
   const written = content.split("\n");
   let offset = 0;
   let continued = false;
-  // Stryker disable next-line BooleanLiteral: nothing goes on into line one.
-  let directive = false;
+  let directive = continued;
   const goesOn: boolean[] = [];
   for (const [line, source] of written.entries()) {
     const starts: boolean =
@@ -189,7 +187,13 @@ function keepComments(
   let out = "";
   let done = 0;
   for (const [start, stop] of comments) {
-    out += blanked.slice(done, start) + content.slice(start, stop);
+    // A comment that ends the file hides nothing, and the grammar cannot read
+    // every one left open there: where blanking wrote over it, it stays blank.
+    const gone = stop === content.length && blanked[start] !== content[start];
+    const comment = content.slice(start, stop);
+    out +=
+      blanked.slice(done, start) +
+      (gone ? comment.replace(NOT_A_LINE_END, " ") : comment);
     done = stop;
   }
   return out + blanked.slice(done);
@@ -221,18 +225,23 @@ const SPLITS = new Set(["else", "elif", "elifdef", "elifndef"]);
  */
 function plainEndifs(code: readonly string[]): ReadonlyMap<number, number> {
   const ends = new Map<number, number>();
-  const open: { line: number; split: boolean }[] = [];
-  let continued = -1;
+  const open: { line: number; split: boolean; spliced: number }[] = [];
+  // The directive lines so far that go on with a backslash.
+  const spliced = new Set<number>();
   for (let line = 0; line < code.length; line += 1) {
     const directive = directiveAt(code, line);
     if (directive === undefined) continue;
-    if (directive.rest.endsWith("\\")) continued = line;
-    if (OPENS.has(directive.name)) open.push({ line, split: false });
+    if (directive.rest.endsWith("\\")) spliced.add(line);
+    if (OPENS.has(directive.name))
+      open.push({ line, split: false, spliced: spliced.size });
     else if (directive.name === "endif") {
       const closed = open.pop();
-      // Stryker disable next-line EqualityOperator: a condition that ends in a
-      // backslash matches no idiom.
-      if (closed !== undefined && !closed.split && continued < closed.line)
+      // As many as at its opening: none of them stands inside it.
+      if (
+        closed !== undefined &&
+        !closed.split &&
+        closed.spliced === spliced.size
+      )
         ends.set(closed.line, line);
     } else if (SPLITS.has(directive.name)) {
       const inside = open.at(-1);
@@ -321,7 +330,7 @@ function isOneInstantiation(statement: string): boolean {
 
 const EXTERN_TEMPLATE = /^[ \t]*extern\s+template\b/gm;
 // What ends a statement or breaks it off: `::` does neither.
-const ENDS_STATEMENT = /[;{}#\\]|(?<!:):(?!:)/g;
+const ENDS_STATEMENT = /[;{}#\\]|(?<!:):(?!:)/;
 // Longer statements stay as written, which bounds the reading of each.
 const MAX_STATEMENT = 2_000;
 
@@ -341,20 +350,12 @@ function withoutExternTemplates(blanked: string, statements: string): string {
   );
   let out = "";
   let done = 0;
-  let stop = -1;
   for (const [index, start] of starts.entries()) {
-    // Searched again only past the last end found, so the file is read once.
-    // Stryker disable next-line ConditionalExpression,EqualityOperator: only
-    // saves time.
-    if (stop < start) {
-      ENDS_STATEMENT.lastIndex = start;
-      stop = ENDS_STATEMENT.exec(statements)?.index ?? statements.length;
-    }
+    // Looked for up to where the next one starts, so each place is read once.
+    // With no end there, `stop` is the line end before, which is no `;`.
+    const stop =
+      start + statements.slice(start, starts[index + 1]).search(ENDS_STATEMENT);
     if (statements[stop] !== ";" || stop - start >= MAX_STATEMENT) continue;
-    // Another one starts first: this one is not whole. The shape check says so
-    // too; asking here keeps each statement read once.
-    // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator
-    if ((starts[index + 1] ?? stop) < stop) continue;
     // A macro, an attribute or a template head above may belong to the
     // statement, or lose what follows once it is gone. Only the space back to
     // the last code is read, which no other statement reads again.
@@ -381,12 +382,14 @@ function withoutHeaderIdioms(
   // Code that a comment carries into a directive's line would be left behind.
   const spills = (line: number): boolean => {
     for (let at = line; goesOn[at]; at += 1)
-      if (!isBlank(code[at + 1] as string)) return true;
+      if (!isBlank(code[at + 1] ?? "")) return true;
     return false;
   };
   const used = code
     .map((line, index) => (isBlank(line) ? -1 : index))
     .filter((index) => index >= 0);
+  // Where each of those lines stands among them.
+  const rank = new Map(used.map((line, at) => [line, at]));
   // Include guard: the first code line opens it, the second defines the
   // guard name and the last code line is its own `#endif`.
   // With a second code line there are a first and a last one.
@@ -436,17 +439,15 @@ function withoutHeaderIdioms(
       line = endif;
       continue;
     }
-    // Two lines of code already say it is no linkage guard.
-    const body: string[] = [];
-    // Stryker disable next-line ConditionalExpression,EqualityOperator: only
-    // saves time.
-    for (let at = line + 1; at < endif && body.length < 2; at += 1) {
-      const entry = code[at] as string;
-      if (!isBlank(entry)) body.push(entry.replace(/\s+/g, " ").trim());
-    }
+    // A linkage guard holds one line of code: the next of them after its
+    // opening, with the `#endif` right after that.
+    const at = rank.get(line) as number;
+    const body = (code[used[at + 1] as number] as string)
+      .replace(/\s+/g, " ")
+      .trim();
     if (
-      body.length === 1 &&
-      ['extern "C" {', 'extern "C"{', "}"].includes(body[0] as string)
+      rank.get(endif) === at + 2 &&
+      ['extern "C" {', 'extern "C"{', "}"].includes(body)
     ) {
       blankLines(lines, line, endif);
       line = endif;
@@ -455,27 +456,16 @@ function withoutHeaderIdioms(
   return lines.join("\n");
 }
 
-// Without one of these no header idiom can be there.
-const IDIOM_WORDS = /ifndef|defined|__cplusplus|if[ \t]*(?:0|\/\*)/;
-
 /** Blanks what is asked for, reading the file once. */
 export function blankIdioms(
   content: string,
   wanted: { readonly header: boolean; readonly externTemplates: boolean },
 ): string {
   if (TRIGRAPH.test(content)) return content;
-  // Stryker disable ConditionalExpression,LogicalOperator,StringLiteral: a
-  // file without the words has nothing to blank; skipping it only saves time.
-  const header = wanted.header && IDIOM_WORDS.test(content);
-  const externTemplates =
-    wanted.externTemplates &&
-    content.includes("extern") &&
-    content.includes("template");
-  if (!header && !externTemplates) return content;
-  // Stryker restore ConditionalExpression,LogicalOperator,StringLiteral
   const source = readSource(content);
-  let out = header ? withoutHeaderIdioms(content, source) : content;
-  if (externTemplates) out = withoutExternTemplates(out, source.statements);
+  let out = wanted.header ? withoutHeaderIdioms(content, source) : content;
+  if (wanted.externTemplates)
+    out = withoutExternTemplates(out, source.statements);
   return keepComments(out, content, source.comments);
 }
 

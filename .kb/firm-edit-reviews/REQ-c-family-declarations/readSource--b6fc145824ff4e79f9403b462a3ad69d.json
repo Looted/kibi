@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Separates comments, string, character and raw string literals, digit separators and continued directives from code, so what is only inside a comment is no longer reported as declared. Limits: conditions are not evaluated, and `R\"` is read as a raw string in C files too.",
   "statementHash": "sha256:2a5021706f42649cfcd27f501a157391375e093a23a1b1a6d02883bd07655692",
-  "codeHash": "sha256:23ad590647a8f8899384f9b175b391bf488b21059606fb08b8f4458397ad4e61",
+  "codeHash": "sha256:a2a6b78e140ad9f7d2c4ce7e3671cda08e6c72017a00f2a2b1bff747e89cbcc6",
   "startLine": 92,
-  "endLine": 178,
-  "codeLines": 82,
-  "recordedAt": "2026-12-27T01:17:19.670Z"
+  "endLine": 176,
+  "codeLines": 80,
+  "recordedAt": "2026-12-27T03:58:36.487Z"
 }

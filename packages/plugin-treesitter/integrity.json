@@ -266,8 +266,8 @@
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 19038,
-      "sha256": "0a3e3be9164101aec0d189d4921c0c20829632c3699504699e5b857ae38e3f40"
+      "bytes": 18280,
+      "sha256": "50850213f421c40bfa8195ff548937b16081025e12347eae9c3f355ad440a4d7"
     },
     {
       "path": "dist/reference-nodes.d.ts",
