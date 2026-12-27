@@ -2,7 +2,7 @@
 status: active
 fact_kind: property_value
 subject_key: kibi.sync.direct_writes
-property_key: written_records_differing_from_authored_files_after_plain_sync
+property_key: records_differing_after_sync_count
 operator: gt
 value_type: int
 title: A written record still differs from its authored files after a plain sync

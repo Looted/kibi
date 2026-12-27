@@ -2,7 +2,7 @@
 status: active
 fact_kind: property_value
 subject_key: kibi.sync.direct_writes
-property_key: written_records_differing_from_authored_files_after_plain_sync
+property_key: records_differing_after_sync_count
 operator: eq
 value_type: int
 title: No written record outside a quarantined source differs from its authored files after a plain sync
