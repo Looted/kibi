@@ -80,9 +80,19 @@ function definesRoutine(words: readonly string[]): boolean {
 /**
  * Split SQL into statements the way psql does: a `;` ends a statement only
  * outside strings, quoted names, dollar quotes, comments, parentheses and the
- * `BEGIN ATOMIC ... END` body of a routine.
+ * `BEGIN ATOMIC ... END` body of a routine. `spans` collects where the block
+ * comments, strings, quoted names and dollar quoted bodies are, and `comments`
+ * where the line and block comments are.
  */
-export function splitStatements(sql: string): SqlStatement[] {
+export function splitStatements(
+  sql: string,
+  // rationale: equivalent, the default is only written to, never read.
+  // Stryker disable next-line ArrayDeclaration
+  spans: Array<readonly [number, number]> = [],
+  // rationale: equivalent, the default is only written to, never read.
+  // Stryker disable next-line ArrayDeclaration
+  comments: Array<readonly [number, number]> = [],
+): SqlStatement[] {
   const statements: SqlStatement[] = [];
   let start = 0;
   let parens = 0;
@@ -104,11 +114,16 @@ export function splitStatements(sql: string): SqlStatement[] {
       const newline = sql.indexOf("\n", at);
       // rationale: equivalent, a newline after `--` is never at index 0.
       // Stryker disable next-line EqualityOperator
-      at = newline < 0 ? sql.length : newline;
+      const end = newline < 0 ? sql.length : newline;
+      comments.push([at, end]);
+      at = end;
       continue;
     }
     if (sql.startsWith("/*", at)) {
-      at = blockCommentEnd(sql, at);
+      const end = blockCommentEnd(sql, at);
+      spans.push([at, end]);
+      comments.push([at, end]);
+      at = end;
       continue;
     }
     if (char === ";" && parens === 0 && blocks === 0) {
@@ -122,7 +137,9 @@ export function splitStatements(sql: string): SqlStatement[] {
     }
     code = true;
     if (char === "'" || char === '"') {
-      at = quotedEnd(sql, at, char, false);
+      const end = quotedEnd(sql, at, char, false);
+      spans.push([at, end]);
+      at = end;
       continue;
     }
     const tag =
@@ -131,9 +148,11 @@ export function splitStatements(sql: string): SqlStatement[] {
       char === "$" ? DOLLAR_QUOTE.exec(sql.slice(at))?.[0] : undefined;
     if (tag !== undefined) {
       const close = sql.indexOf(tag, at + tag.length);
+      const from = at;
       // rationale: equivalent, a closing tag is never at index 0.
       // Stryker disable next-line EqualityOperator
       at = close < 0 ? sql.length : close + tag.length;
+      spans.push([from, at]);
       continue;
     }
     if (WORD_START.test(char)) {
@@ -145,6 +164,7 @@ export function splitStatements(sql: string): SqlStatement[] {
       // E'...' is the one string that reads backslash escapes.
       if (word === "e" && sql[end] === "'") {
         at = quotedEnd(sql, end, "'", true);
+        spans.push([end, at]);
         continue;
       }
       if (words.length < KEPT_WORDS || (words[0] === "copy" && parens === 0))

@@ -43,20 +43,47 @@ database.
 ## What runs, and in which order
 
 Files run in path order, the plain string order of their paths. That is the
-contract: name files so that path order is the order your tool runs them in.
-Numeric prefixes are not compared. A path passed twice is refused.
+contract: name files so that path order is the order your tool runs them in. A
+path passed twice is refused. Where the files show their tool, a path order the
+tool would not follow is refused:
 
-The files of migration tools are not read yet, and are refused rather than half
-read: a section marker or a comment that reads like one (`-- +goose Up`,
-`-- migrate:up`, `-- Down Migration`, `-- down`), a Flyway name (`V1__`, `R__`),
-and a `.down.sql` file beside its `.up.sql` file. Leave down migrations out with
-`exclude`.
+- goose and sql-migrate files, golang-migrate `.up.sql` files and postgrator
+  `.do.` files, whose numbers run in another order within one directory, such
+  as `10_` before `2_`. goose and golang-migrate also reject one number used
+  twice.
+- A `.down.sql` file beside its `.up.sql` file, and postgrator's `.undo.` file
+  beside its `.do.` file. Leave them out with `exclude`.
+- Flyway names (`V<version>__` and `R__`) in another order than Flyway's, such
+  as `V10__` beside `V2__`, one version or repeatable name used twice, undo
+  (`U<version>__`) files, versions a baseline (`B<version>__`) makes Flyway
+  skip, a callback file such as `afterMigrate.sql`, and a `${...}` placeholder
+  outside a comment.
+
+A file with goose, dbmate or sql-migrate section markers runs its Up sections
+only, read by that tool's own rules, and in a transaction unless the file says
+otherwise (`NO TRANSACTION`, `notransaction`, `transaction:false`). A file the
+tool would reject or read another way is refused: a marker inside a string or
+comment, statements above the first goose or dbmate marker, an indented or
+unknown goose annotation, `+goose ENVSUB ON`, a byte order mark before a goose
+or sql-migrate marker, markers of two tools, and for goose and sql-migrate an
+unterminated statement (in a Down section too for sql-migrate), an unmatched
+`StatementBegin` or a body whose line ends in `;` outside `StatementBegin`.
+
+A comment that only reads like a marker is refused too, so that sections are
+never run as one. In a file with a tool's markers that means a comment naming
+that tool's own, such as `-- +goose Up migration` or `-- goose down`; others,
+such as `-- Down Migration`, are comments to the tool. A file without markers
+runs whole, unless a comment names goose or migrate with up or down (`--
+migrate down`) or says that what follows goes down between two statements: `--
+Down Migration`, `-- down`, `-- undo`, Play's `!Downs`, or down or undo after
+one other word, as rambler and micrate write it (`-- rambler down`).
 
 Each file starts from a new session: settings, role and temporary tables do not
 reach the next one. Migration tools differ in this, so a file that is not the
 last is refused when it leaves another role behind, or a `search_path` that
-reaches other schemas than the default does. An empty `search_path`, as
-`pg_dump` writes it, is only reset.
+reaches other schemas than the default does, unless the files have Flyway names,
+as Flyway resets the session itself. An empty `search_path`, as `pg_dump` writes
+it, is only reset.
 
 Each file must close the transactions it opens: what a rollback undid is left
 out, and a file that ends inside a transaction is refused.
@@ -65,6 +92,15 @@ out, and a file that ends inside a transaction is refused.
 client to send data and runs no programs. psql meta commands such as
 `\restrict` are not SQL and fail. A read that outlives its budget is stopped and
 reports the file it was running.
+
+`RESET SESSION AUTHORIZATION`, `SET SESSION AUTHORIZATION DEFAULT`, and
+`DISCARD ALL` in a file that takes another user, are refused, as the database
+ignores the way back they take. For the same reason every file, the last one
+too, has to end with the session user it started with, `postgres`: end it with
+`SET SESSION AUTHORIZATION postgres`. Inside a `DO` block or a function, such
+a way back is noticed only through that: after one that is followed by `SET
+SESSION AUTHORIZATION postgres` in the same file, what was created in between
+shows the other owner.
 
 Migrations written in code are not run. The read then fails at a later file that
 needs what they did, or the schema silently lacks it. A SQL file of your own,

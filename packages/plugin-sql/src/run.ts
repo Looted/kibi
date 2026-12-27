@@ -25,56 +25,24 @@ import type {
 } from "@getkibi/plugin-sdk";
 import { CATALOG_QUERY, CATALOG_STAMP_QUERY, SHAPE_QUERY } from "./catalog.js";
 import { loadExtensions } from "./extensions.js";
+import { flywayConflict, namesFlyway } from "./flyway.js";
+import { type ToolFile, orderConflict } from "./order.js";
 import {
   type SqlStatement,
   controlsTransactions,
   splitStatements,
 } from "./split.js";
+import { type Migration, upSection } from "./up-section.js";
 
 const CONTRACT = "kibi.schema-objects.v1";
+
+type Refusal = Readonly<{ path: string; message: string }>;
 
 /**
  * SQLSTATEs a file raises only because it ran inside one transaction: a command
  * that cannot run in one, a new enum value used in it, a procedure that commits.
  */
 const NEEDS_NO_TRANSACTION = new Set(["25001", "2D000", "55P04"]);
-
-/** A comment a migration tool reads as where its Up or Down part starts. */
-const MARKER_LINE =
-  /^\s*--(?:.*(?:\+goose|\+migrate|migrate:(?:up|down)|drop below|@undo)|\s*down migration\s*$)/i;
-
-/** Flyway's versioned, baseline, undo and repeatable names. */
-const FLYWAY_NAME = /(?:^|\/)(?:[BUV]\d[\d._]*|R)__[^/]*$/;
-
-/**
- * Why a file cannot be read here. Migration tools run parts of their files, or
- * run files in their own order, and none of their rules are read.
- */
-function toolFileRefusal(
-  files: SchemaSnapshotInput["files"],
-): { path: string; message: string } | undefined {
-  const paths = new Set<string>();
-  for (const { path, content } of files) {
-    const refused = (message: string) => ({ path, message });
-    if (paths.has(path)) return refused("the file is passed twice");
-    paths.add(path);
-    if (FLYWAY_NAME.test(path))
-      return refused(
-        "this is a Flyway name, and Flyway's own order and rules are not read",
-      );
-    const up = path.replace(/\.down\.sql$/, ".up.sql");
-    if (up !== path && files.some((other) => other.path === up))
-      return refused(
-        "this down migration stands beside its up migration; leave it out with kibi.schemas exclude",
-      );
-    const marker = content.split("\n").find((line) => MARKER_LINE.test(line));
-    if (marker !== undefined)
-      return refused(
-        `"${marker.trim()}" reads as a migration tool's section marker, and tool sections are not read`,
-      );
-  }
-  return undefined;
-}
 
 /** Where a COPY ... FROM reads what only a client or a shell can give it. */
 const CLIENT_SOURCES = new Set(["program", "stdin", "stdout"]);
@@ -96,22 +64,33 @@ function refuseClientCopy({ words }: SqlStatement): void {
 
 /** How a statement gives up the user SET SESSION AUTHORIZATION named. */
 const RETURNS_TO_FIRST_USER =
-  /\breset\s+session\s+authorization\b|\bsession\s+authorization\s+default\b/i;
+  /\breset\s+session[\s_]+authorization\b|\bsession[\s_]+authorization(?:\s*=\s*|\s+to\s+|\s+)default\b/i;
+
+/** `sql` with its comments, strings, quoted names and dollar bodies blank. */
+function bareCode(sql: string): string {
+  // rationale: equivalent, a stray entry that is no pair of offsets blanks nothing.
+  // Stryker disable next-line ArrayDeclaration
+  const spans: Array<readonly [number, number]> = [];
+  // rationale: equivalent, a stray entry that is no pair of offsets blanks nothing.
+  // Stryker disable next-line ArrayDeclaration
+  const comments: Array<readonly [number, number]> = [];
+  splitStatements(sql, spans, comments);
+  const code = sql.split("");
+  for (const [from, to] of [...spans, ...comments]) code.fill(" ", from, to);
+  return code.join("");
+}
 
 /**
  * PGlite ignores both ways back to the first user, so what follows one would be
  * owned by the wrong user. DISCARD ALL takes the same way back.
  */
-function refuseSessionReset(
-  statements: readonly SqlStatement[],
-  sql: string,
-): void {
-  const named = /session\s+authorization/i.test(sql);
-  for (const { words, text } of statements) {
-    const code = text.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+function refuseSessionReset(sql: string): void {
+  const code = bareCode(sql);
+  const named = /session[\s_]+authorization/i.test(code);
+  for (const { words, text } of splitStatements(code)) {
     if (
-      (["do", "reset", "set"].includes(words[0] as string) &&
-        RETURNS_TO_FIRST_USER.test(code)) ||
+      (["reset", "set"].includes(words[0] as string) &&
+        RETURNS_TO_FIRST_USER.test(text)) ||
       (named && words[0] === "discard" && words[1] === "all")
     )
       throw new Error(
@@ -120,22 +99,45 @@ function refuseSessionReset(
   }
 }
 
-/** Run one migration as the usual tools do: whole, or statement by statement. */
-async function runFile(database: PGlite, sql: string): Promise<void> {
+/**
+ * A way back that no statement shows, as in a function the file calls, leaves
+ * the other user in place, so a file has to end as the user it started as.
+ */
+async function requireFirstUser(database: PGlite): Promise<void> {
+  const [row] = await select<{ login: string }>(
+    database,
+    "select session_user as login",
+  );
+  const { login } = row as { login: string };
+  if (login !== "postgres")
+    throw new Error(
+      `the file ends as the session user ${login}; end it with set session authorization postgres, as the database this runs in ignores the other ways back`,
+    );
+}
+
+/** Run one migration as its tool does: whole, or statement by statement. */
+async function runFile(database: PGlite, migration: Migration): Promise<void> {
+  const { sql, runs } = migration;
   const statements = splitStatements(sql);
   statements.forEach(refuseClientCopy);
-  refuseSessionReset(statements, sql);
+  refuseSessionReset(sql);
   const oneByOne = async () => {
     for (const statement of statements) await database.exec(statement.text);
   };
-  if (controlsTransactions(statements)) await oneByOne();
-  else
+  if (runs === "each" || controlsTransactions(statements)) await oneByOne();
+  else if (runs === "transaction") {
+    // A failed file fails the whole read, so nothing has to be rolled back.
+    await database.exec("begin");
+    await database.exec(sql);
+    await database.exec("commit");
+  } else
     try {
       // One query runs as one transaction, so a failure leaves nothing behind.
       await database.exec(sql);
     } catch (error) {
       const { code } = error as { code: string };
-      if (!NEEDS_NO_TRANSACTION.has(code)) throw error;
+      // Where the tool is unknown, the file may be one it runs one by one.
+      if (runs === "query" || !NEEDS_NO_TRANSACTION.has(code)) throw error;
       await oneByOne();
     }
 }
@@ -163,17 +165,19 @@ type Session = Readonly<{
   /** A schema the path names that does not exist, other than "$user". */
   missing: boolean;
   role: string;
-  login: string;
 }>;
 
 /** Whether a name on the path, quoted or folded, is no schema yet. */
 const MISSING_SCHEMA = `exists (select 1 from (select coalesce(replace(m[1], '""', '"'), lower(m[2])) as name from regexp_matches(current_setting('search_path'), '"((?:[^"]|"")*)"|([^",[:space:]]+)', 'g') as m) named where named.name <> '$user' and named.name !~ '^pg_(catalog|temp)$' and to_regnamespace(quote_ident(named.name)) is null)`;
 
+/** An empty path as set_config and SET ... TO '' leave it. */
+const EMPTY_PATHS = new Set(["", '""']);
+
 /** `schemas` is what the path resolves to, without the implied pg_catalog. */
 async function session(database: PGlite): Promise<Session> {
   const [state] = await select<Session>(
     database,
-    `select current_setting('search_path') as path, array_remove(current_schemas(false), 'pg_catalog')::text as schemas, ${MISSING_SCHEMA} as missing, current_user as role, session_user as login`,
+    `select current_setting('search_path') as path, array_remove(current_schemas(false), 'pg_catalog')::text as schemas, ${MISSING_SCHEMA} as missing, current_user as role`,
   );
   return state as Session;
 }
@@ -189,9 +193,9 @@ async function requireNothingCarried(database: PGlite): Promise<void> {
   await resetSession(database);
   const fresh = await session(database);
   const what =
-    left.role !== fresh.role || left.login !== fresh.login
+    left.role !== fresh.role
       ? `the role ${left.role}`
-      : left.path !== "" &&
+      : !EMPTY_PATHS.has(left.path) &&
           left.path !== fresh.path &&
           (left.missing || left.schemas !== fresh.schemas)
         ? `search_path ${left.path}`
@@ -293,29 +297,44 @@ export async function runSnapshot(
       code: "extension",
       message: `PGlite does not bundle the Postgres extension(s) ${unknown.join(", ")}`,
     };
-  const refused = toolFileRefusal(input.files);
-  if (refused)
-    return {
-      contractVersion: CONTRACT,
-      status: "failed",
-      code: "tool-file",
-      message: refused.message,
-      file: refused.path,
-    };
+  const refused = (code: string, { path, message }: Refusal) =>
+    failure(code, message, path);
+  const paths = new Set<string>();
+  for (const { path } of input.files) {
+    if (paths.has(path))
+      return refused("input", { path, message: "the file is passed twice" });
+    paths.add(path);
+  }
+  const flyway = flywayConflict(input.files);
+  if (flyway) return refused("order", flyway);
+  const files: (ToolFile & Readonly<{ migration: Migration }>)[] = [];
+  for (const file of input.files) {
+    try {
+      const migration = upSection(file.content);
+      files.push({ ...file, tool: migration.tool, migration });
+    } catch (error) {
+      return failure("migration", error, file.path);
+    }
+  }
+  const order = orderConflict(files);
+  if (order) return refused("order", order);
+  // Flyway starts every file in a new session itself.
+  const carries = !namesFlyway([...paths]);
   const database = await PGlite.create({ extensions });
   try {
     let objects = new Map<string, SchemaObjectV1>();
     await resetSession(database);
     let last = await stamp(database);
-    for (const [index, file] of input.files.entries()) {
+    for (const [index, file] of files.entries()) {
       await resetSession(database);
       started?.(file.path);
       try {
-        await runFile(database, file.content);
+        await runFile(database, file.migration);
         await requireClosedTransaction(database);
+        await requireFirstUser(database);
         // rationale: equivalent, what the last file leaves behind reaches no other file.
         // Stryker disable next-line ConditionalExpression,EqualityOperator,ArithmeticOperator
-        if (index < input.files.length - 1)
+        if (carries && index < files.length - 1)
           await requireNothingCarried(database);
       } catch (error) {
         return failure("migration", error, file.path);
