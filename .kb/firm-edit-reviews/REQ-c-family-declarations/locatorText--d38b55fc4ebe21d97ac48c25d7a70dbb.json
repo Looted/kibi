@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "locatorText",
+  "verdict": "keeps",
+  "note": "Only formats a locator's text.",
+  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-27T12:00:00.662Z"
+}

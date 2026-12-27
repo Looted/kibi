@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "keepComments",
+  "verdict": "not_applicable",
+  "note": "Exported only, body unchanged. It restores comments and touches no code.",
+  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "codeHash": "sha256:c066668e7db89290abeb8a267010b60d2f37e60dd5054f15747733903961c63a",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

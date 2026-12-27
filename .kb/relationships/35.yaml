@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-365675c87a3a
+  - type: assumes
+    from: SCEN-cfamily-staged-one-symbol-for-branch-copies
+    to: FACT-PROP-CFAMILY-BRANCH-COPY-SYMBOLS
+    created_at: 2026-12-27T10:16:57.792Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-517bfaf7ee01
+  - type: verified_by
+    from: SCEN-cfamily-staged-one-symbol-for-branch-copies
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:18:19.938Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06969c9bf162

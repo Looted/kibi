@@ -56,6 +56,13 @@ const fixtures = [
     ],
   },
   {
+    // Neither branch parses together with the other; each is read on its own.
+    path: "src/branches.c",
+    source:
+      "#ifdef WIDE\nint widen(void) {\n#else\nint narrow(void) {\n#endif\n  return 0;\n}\n",
+    names: ["narrow", "widen"],
+  },
+  {
     // An explicit instantiation declares nothing of its own, so nothing here
     // is named; read as a declaration it would be a conversion of `Box`.
     path: "src/instantiate.cpp",

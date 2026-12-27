@@ -650,13 +650,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c5fc860a94d1
-  - type: requires_property
-    from: REQ-c-family-declarations
-    to: FACT-PROP-CFAMILY-FILE-DECLARATIONS
-    created_at: 2026-12-26T18:33:29.702Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d97076e342fc
   - type: specified_by
     from: REQ-c-family-declarations
     to: SCEN-cfamily-installed-names-declarations
@@ -692,3 +685,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-754d55b8e936
+  - type: verified_by
+    from: REQ-c-family-declarations
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-26T20:39:57.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e446ac675ca
+  - type: requires_property
+    from: REQ-c-family-declarations
+    to: FACT-PROP-CFAMILY-UNREPORTED-BRANCH-DECLARATIONS
+    created_at: 2026-12-27T09:47:51.138Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5146dc5c8124

@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 38770,
-      "sha256": "d63d50110d589ed5bcc1664c9d5e845f2b9f6c188653a381842a0b590f08e794"
+      "bytes": 41564,
+      "sha256": "4fdc2237e52b857d8e1f6fb400b5e433d469fde05cf9380c165b5eb2ceb3fd16"
     },
     {
       "path": "SBOM.spdx.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 96139,
-      "sha256": "f9203954986315da7d2f19f467c5acafd4e38035fb89cc1bc199512364c3f3dd"
+      "bytes": 109994,
+      "sha256": "24014c32e8002b515d514b3c72d0b96796081b95d51e459e833db2037fde49a4"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -261,13 +261,23 @@
     },
     {
       "path": "dist/preprocessor-idioms.d.ts",
-      "bytes": 1979,
-      "sha256": "c4e1a37a4dd0e2a8870f14f634a455249f928d5e5b3fc3d30ec9012a3af42ae6"
+      "bytes": 2701,
+      "sha256": "c6f7f1a0a6049331166e77f9e727fcd2d09443826629379c9037932a5c8981ef"
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 18280,
-      "sha256": "50850213f421c40bfa8195ff548937b16081025e12347eae9c3f355ad440a4d7"
+      "bytes": 18540,
+      "sha256": "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1"
+    },
+    {
+      "path": "dist/preprocessor-passes.d.ts",
+      "bytes": 1966,
+      "sha256": "bbcc48356200df098f60f3d1b0160c77733658a7cd25d9ae6b31c4e45e549b36"
+    },
+    {
+      "path": "dist/preprocessor-passes.js",
+      "bytes": 18611,
+      "sha256": "cdce3f58938a7dd1bf7c7d9224a87ea9eb6f6d62a8cfdb8a2cba23bdf4c04323"
     },
     {
       "path": "dist/reference-nodes.d.ts",
