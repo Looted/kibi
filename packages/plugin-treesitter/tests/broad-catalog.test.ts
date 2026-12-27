@@ -345,15 +345,12 @@ describe("qualified offline Tree-sitter catalog", () => {
         (item) => item.code === "TREESITTER_MACRO_EXPANSION_UNAVAILABLE",
       ),
     );
-    assert(
-      c.diagnostics.some(
-        (item) => item.code === "TREESITTER_LOCATOR_COLLISION",
-      ),
-    );
+    // Both branches of one `#if` are one declaration with a range each.
     assert.equal(
       c.symbols.filter((item) => item.name === "branch_symbol").length,
-      2,
+      1,
     );
+    assert.equal(symbol(c, "branch_symbol")?.clauses?.length, 2);
     assert.equal(symbol(c, "pointer_func")?.signature, "(const char*)");
 
     const cppContent = await fixture("cpp/Declarations.cpp");
@@ -372,7 +369,7 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
     assert.equal(
       cpp.symbols.filter((item) => item.name === "branch_symbol").length,
-      2,
+      1,
     );
 
     const cvContent =

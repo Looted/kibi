@@ -9,7 +9,7 @@ import type {
   SourceSymbolKind,
 } from "@getkibi/plugin-sdk";
 import { Language, Parser, Query } from "web-tree-sitter";
-import type { Node } from "web-tree-sitter";
+import type { Node, QueryMatch, Tree } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";
 import {
   type CFamilyDeclaration,
@@ -27,6 +27,14 @@ import {
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
 import { blankForParsing } from "./preprocessor-idioms.js";
+import {
+  type Conditional,
+  type DeadBranch,
+  conditionals,
+  deadBranches,
+  exclusive,
+  passTexts,
+} from "./preprocessor-passes.js";
 import {
   type ReferenceRead,
   type ReferenceRequest,
@@ -2277,6 +2285,59 @@ function collapseExactCDeclarations(
     .map((candidate) => both.get(candidate) ?? candidate);
 }
 
+/**
+ * One declaration for the ones that would share a locator and that no build
+ * has together, such as `f` written in both branches of an `#if`: it spans
+ * them and has a clause range for each.
+ */
+function mergeBranchDeclarations(
+  language: TreeSitterLanguage,
+  candidates: readonly DefinitionCandidate[],
+  branches: readonly Conditional[],
+): DefinitionCandidate[] {
+  if (branches.length === 0) return [...candidates];
+  const together = exclusive(branches);
+  const groups = new Map<string, DefinitionCandidate[]>();
+  for (const candidate of candidates) {
+    const key = `${candidate.kind}:${locatorKey(language, candidate)}`;
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [candidate]);
+    else group.push(candidate);
+  }
+  const merged = new Map<DefinitionCandidate, DefinitionCandidate>();
+  const dropped = new Set<DefinitionCandidate>();
+  for (const group of groups.values()) {
+    const rows = group.map((candidate) => candidate.nameNode.startPosition.row);
+    const apart = rows.every((row, index) =>
+      rows.slice(index + 1).every((other) => together(row, other)),
+    );
+    if (group.length < 2 || !apart) continue;
+    const [first, ...rest] = group as [
+      DefinitionCandidate,
+      ...DefinitionCandidate[],
+    ];
+    const ranges = group.map(linesOf).sort((a, b) => a.startLine - b.startLine);
+    // One already written in two places brings the lines of each.
+    const parts = group.flatMap(
+      (candidate) => candidate.clauses ?? [linesOf(candidate)],
+    );
+    merged.set(first, {
+      ...first,
+      range: spanOf(ranges),
+      ...clauseRanges(
+        parts.map(({ startLine, endLine }) => ({ startLine, endLine })),
+      ),
+      ...(group.some((candidate) => candidate.apart)
+        ? { apart: true as const }
+        : {}),
+    });
+    for (const candidate of rest) dropped.add(candidate);
+  }
+  return candidates
+    .filter((candidate) => !dropped.has(candidate))
+    .map((candidate) => merged.get(candidate) ?? candidate);
+}
+
 function appendPartialCollisionLocators(
   language: TreeSitterLanguage,
   candidates: readonly DefinitionCandidate[],
@@ -2370,51 +2431,293 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
   };
 }
 
-function analyzeInput(
+const C_FAMILY: ReadonlySet<TreeSitterLanguage> = new Set([
+  "c",
+  "cpp",
+  "csharp",
+]);
+
+/** The declarations of C, C++ and C# from every tree the file was read as. */
+function collectCFamilyCandidates(
+  language: "c" | "cpp" | "csharp",
+  content: string,
+  roots: readonly Node[],
+  query: Query,
+): { candidates: DefinitionCandidate[]; exceeded: boolean } {
+  const trees: DefinitionCandidate[][] = [];
+  let exceeded = false;
+  // C# has no extern templates.
+  const instantiated =
+    language === "csharp" ? () => false : inExternTemplate(content);
+  for (const root of roots) {
+    const context = candidateContext(language, root);
+    const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
+    const queried = queryCandidates(language, content, root, matches, context);
+    const added: DefinitionCandidate[] = [];
+    exceeded ||= query.didExceedMatchLimit();
+    for (const found of cFamilyDeclarations(language, root)) {
+      // What a queried declaration reads there stays; nothing is added.
+      if (instantiated(found.nameNode.startIndex)) continue;
+      const candidate = cFamilyCandidate(language, root, context, found);
+      if (candidate !== undefined) added.push(candidate);
+    }
+    // Queried declarations come first, so they keep their ranges.
+    trees.push(uniqueByNameRange([...queried, ...added]));
+  }
+  return { candidates: acrossTrees(language, trees.flat()), exceeded };
+}
+
+// Every locator of every tree, once, spanning what each tree gives it.
+function acrossTrees(
+  language: TreeSitterLanguage,
+  candidates: readonly DefinitionCandidate[],
+): DefinitionCandidate[] {
+  const found = new Map<string, DefinitionCandidate>();
+  for (const candidate of candidates) {
+    const key = `${rangeKey(rangeForNode(candidate.nameNode))}:${locatorKey(language, candidate)}`;
+    const previous = found.get(key);
+    if (previous === undefined) {
+      found.set(key, candidate);
+      continue;
+    }
+    const chosen =
+      candidate.kind === "method" && previous.kind !== "method"
+        ? candidate
+        : previous;
+    const ranges = [linesOf(previous), linesOf(candidate)].sort(
+      (a, b) => a.startLine - b.startLine,
+    );
+    found.set(key, { ...chosen, range: spanOf(ranges) });
+  }
+  return [...found.values()].sort(
+    (left, right) => left.nameNode.startIndex - right.nameNode.startIndex,
+  );
+}
+
+/** The part of a locator that tells declarations apart, without its kind. */
+function locatorKey(
+  language: TreeSitterLanguage,
+  candidate: DefinitionCandidate,
+): string {
+  const signature =
+    SIGNATURE_IDENTITY_LANGUAGES.has(language) &&
+    CALLABLE_KINDS.includes(candidate.kind)
+      ? (candidate.signature ?? "")
+      : "";
+  return `${candidate.baseQualifiedName}${signature}`;
+}
+
+function queryCandidates(
   language: TreeSitterLanguage,
   content: string,
   root: Node,
+  matches: readonly QueryMatch[],
+  context: CandidateContext,
+): DefinitionCandidate[] {
+  return matches.flatMap(
+    ({ captures }) =>
+      candidateFromMatch(language, content, root, context, captures) ?? [],
+  );
+}
+
+/** What the trees of a C, C++ or C# file were read from. */
+interface Reading {
+  /** The conditionals a declaration may depend on, when read by passes. */
+  readonly depends: readonly Conditional[];
+  /** Where a limit stopped the passes. */
+  readonly stopped?: Conditional;
+  /** Where conditions could not be tied to each other. */
+  readonly untied?: Conditional;
+  /** The branches no reading compiles, their declarations unread. */
+  readonly unreached?: readonly DeadBranch[];
+  /** Whether some combination of branches did not read. */
+  readonly failed?: boolean;
+  /** The dead branches that were blanked, their declarations unread. */
+  readonly omitted?: readonly DeadBranch[];
+  /** The dead branches of the file. */
+  readonly dead?: readonly DeadBranch[];
+}
+
+const AS_WRITTEN: Reading = { depends: [] };
+
+// In C and C++ a finding for each conditional a declaration may depend on; in
+// every language one where conditions could not be tied.
+function conditionalOmissions(
+  language: TreeSitterLanguage,
+  content: string,
+  { depends, untied, failed }: Reading,
+): Omission[] {
+  const at = placesIn(content);
+  // C# is read in full from its passes, unless a combination is left out.
+  const open = language !== "csharp" || failed;
+  const found: Omission[] = (open ? depends : []).map((conditional) => ({
+    node: at(conditional),
+    code: "TREESITTER_PREPROCESSOR_CONDITION_UNRESOLVED",
+    message:
+      "Conditional compilation is not evaluated; branch declarations may be mutually exclusive.",
+    reason: "conditional-compilation-unresolved",
+  }));
+  if (untied !== undefined)
+    found.unshift({
+      node: at(untied),
+      code: "TREESITTER_CONDITIONAL_UNTIED",
+      message:
+        "This condition cannot be tied to others that test the same name; some reported declarations may exist in no build.",
+      reason: "conditions-not-tied-may-list-absent-declarations",
+    });
+  return found;
+}
+
+/** The place of a conditional, from its `#if` to the end of its `#endif`. */
+function placesIn(content: string): (conditional: Conditional) => Node {
+  const lines = content.split("\n");
+  return ({ directives, ends }) => {
+    const last = ends.at(-1) as number;
+    return {
+      startPosition: { row: directives[0] as number, column: 0 },
+      endPosition: {
+        row: last,
+        column: (lines[last] as string).trimEnd().length,
+      },
+    } as Node;
+  };
+}
+
+/** Where a limit stopped the passes over a file. */
+function passLimitOmission(content: string, stopped: Conditional): Omission {
+  return {
+    node: placesIn(content)(stopped),
+    code: "TREESITTER_CONDITIONAL_PASS_LIMIT",
+    message:
+      "This file needs more readings of its conditional branches than one analysis makes; declarations in them may be missing.",
+    reason: "conditional-pass-limit-may-hide-declarations",
+  };
+}
+
+/** A dead branch whose text could not be read as code. */
+const DEAD_UNREAD = {
+  code: "TREESITTER_DISABLED_BLOCK_UNREAD",
+  message:
+    "This `#if 0` block could not be read; declarations in it are not reported.",
+  reason: "disabled-block-not-read",
+};
+
+/** A branch that is in no reading of the file, for whatever reason. */
+const UNREACHED = {
+  code: "TREESITTER_CONDITIONAL_BRANCH_UNREAD",
+  message:
+    "No reading of this file compiles this branch; declarations in it are not reported.",
+  reason: "conditional-branch-not-read",
+};
+
+function branchOmission(
+  at: (place: Conditional) => Node,
+  { conditional: { directives, ends }, branch }: DeadBranch,
+  finding: typeof UNREACHED,
+): Omission {
+  const lines = {
+    directives: [directives[branch] as number],
+    ends: [ends[branch + 1] as number],
+  };
+  return { node: at(lines), ...finding };
+}
+
+/** The branches of the text that none of the readings keeps. */
+function unreachedBranches(
+  text: string,
+  kept: ReadonlySet<number>,
+  never: ReadonlySet<number> | undefined,
+  csharp: boolean,
+): DeadBranch[] {
+  return (conditionals(text, csharp) ?? []).flatMap((conditional) =>
+    conditional.directives
+      .slice(0, -1)
+      .flatMap((line, branch) =>
+        kept.has(line) || never?.has(line) ? [] : [{ conditional, branch }],
+      ),
+  );
+}
+
+/** The lines inside these dead branches. */
+function rowsInside(dead: readonly DeadBranch[]): Set<number> {
+  const rows = new Set<number>();
+  for (const { conditional, branch } of dead)
+    for (
+      let row = (conditional.ends[branch] as number) + 1;
+      row < (conditional.directives[branch + 1] as number);
+      row += 1
+    )
+      rows.add(row);
+  return rows;
+}
+
+/** An `#if 0` that is the whole of its conditional. */
+const closedOff = ({ conditional }: DeadBranch) =>
+  conditional.directives.length === 2;
+
+/**
+ * Leaves out what an `#if 0` block declares again: an old copy of a live
+ * declaration is never compiled and must not change what names the live one.
+ */
+function withoutDisabledCopies(
+  language: TreeSitterLanguage,
+  candidates: readonly DefinitionCandidate[],
+  dead: readonly DeadBranch[],
+): DefinitionCandidate[] {
+  const rows = rowsInside(dead.filter(closedOff));
+  const disabled = (candidate: DefinitionCandidate) =>
+    rows.has(candidate.nameNode.startPosition.row);
+  const key = (candidate: DefinitionCandidate) =>
+    `${candidate.kind}:${locatorKey(language, candidate)}`;
+  const live = new Set(
+    candidates.filter((candidate) => !disabled(candidate)).map(key),
+  );
+  return candidates.filter(
+    (candidate) => !disabled(candidate) || !live.has(key(candidate)),
+  );
+}
+
+function analyzeInput(
+  language: TreeSitterLanguage,
+  content: string,
+  roots: readonly [Node, ...Node[]],
   query: Query,
   path: string,
+  reading: Reading,
 ): AnalysisWorkerSuccess {
-  const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
-  const exceededQueryLimit = query.didExceedMatchLimit();
-  const context = candidateContext(language, root);
+  const [root] = roots;
   const omissions: Omission[] = [];
+  let exceededQueryLimit = false;
   let candidates: DefinitionCandidate[];
-  if (language === "terraform" || language === "hcl") {
-    candidates = collectHclCandidates(root, language, matches, omissions);
-  } else if (language === "prolog") {
-    candidates = collectPrologCandidates(content, root, omissions);
-  } else if (language === "elixir") {
-    candidates = collectElixirCandidates(root, omissions);
+  if (C_FAMILY.has(language)) {
+    ({ candidates, exceeded: exceededQueryLimit } = collectCFamilyCandidates(
+      language as "c" | "cpp" | "csharp",
+      content,
+      roots,
+      query,
+    ));
   } else {
-    candidates = [];
-    for (const match of matches) {
-      const candidate = candidateFromMatch(
+    const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
+    exceededQueryLimit = query.didExceedMatchLimit();
+    if (language === "terraform" || language === "hcl") {
+      candidates = collectHclCandidates(root, language, matches, omissions);
+    } else if (language === "prolog") {
+      candidates = collectPrologCandidates(content, root, omissions);
+    } else if (language === "elixir") {
+      candidates = collectElixirCandidates(root, omissions);
+    } else {
+      candidates = queryCandidates(
         language,
         content,
         root,
-        context,
-        match.captures,
+        matches,
+        candidateContext(language, root),
       );
-      if (candidate !== undefined) candidates.push(candidate);
-    }
-    if (language === "c" || language === "cpp" || language === "csharp") {
-      // C# has no extern templates.
-      const instantiated =
-        language === "csharp" ? () => false : inExternTemplate(content);
-      // Queried declarations come first, so they keep their ranges.
-      for (const found of cFamilyDeclarations(language, root)) {
-        // What a queried declaration reads there stays; nothing is added.
-        if (instantiated(found.nameNode.startIndex)) continue;
-        const candidate = cFamilyCandidate(language, root, context, found);
-        if (candidate !== undefined) candidates.push(candidate);
-      }
     }
   }
-  // One `defimpl ... for: [A, B]` defines each function once per target.
-  if (language !== "elixir") candidates = uniqueByNameRange(candidates);
+  // `defimpl ... for:` repeats names per target; the C family is unique already.
+  if (language !== "elixir" && !C_FAMILY.has(language))
+    candidates = uniqueByNameRange(candidates);
   const cleanCandidates: DefinitionCandidate[] = [];
   for (const candidate of candidates) {
     if (
@@ -2440,6 +2743,9 @@ function analyzeInput(
     reconcileDeclarations(cleanCandidates),
   );
 
+  if (reading.dead !== undefined)
+    candidates = withoutDisabledCopies(language, candidates, reading.dead);
+
   if (root.hasError) {
     const damaged = errorRanges(root);
     /* node:coverage disable */
@@ -2463,11 +2769,38 @@ function analyzeInput(
       }
     }
   }
-  omissions.push(...dynamicOmissions(language, root, path));
+  // `#if 0` is no open condition: a block that reads is no finding.
+  const closed = new Set(
+    reading.dead
+      ?.filter(closedOff)
+      .map(({ conditional }) => conditional.directives[0]),
+  );
+  const stillOpen = ({ code, node }: Omission) =>
+    code !== "TREESITTER_PREPROCESSOR_CONDITION_UNRESOLVED" ||
+    !closed.has(node.startPosition.row);
+  for (const tree of roots)
+    omissions.push(...dynamicOmissions(language, tree, path).filter(stillOpen));
+  const branches = C_FAMILY.has(language)
+    ? conditionals(content, language === "csharp")
+    : undefined;
+  omissions.push(
+    ...conditionalOmissions(language, content, reading).filter(stillOpen),
+  );
+  // Right after the first finding, so that the cap keeps both.
+  const at = placesIn(content);
+  omissions.splice(
+    1,
+    0,
+    ...(reading.unreached ?? []).map((i) => branchOmission(at, i, UNREACHED)),
+    ...(reading.omitted ?? []).map((i) => branchOmission(at, i, DEAD_UNREAD)),
+  );
+  // First, so that the cap on findings cannot drop it.
+  if (reading.stopped !== undefined)
+    omissions.unshift(passLimitOmission(content, reading.stopped));
 
   const uniqueCandidates = appendPartialCollisionLocators(
     language,
-    candidates,
+    mergeBranchDeclarations(language, candidates, branches ?? []),
     omissions,
   );
   const limitedCandidates = uniqueCandidates.slice(0, MAX_SYMBOLS);
@@ -2757,6 +3090,142 @@ function grammarFor(language: TreeSitterLanguage): Promise<LoadedGrammar> {
   return loaded;
 }
 
+// Dead branches are read too; those that are no code are blanked if need be.
+function readTrees(
+  parser: Parser,
+  language: TreeSitterLanguage,
+  content: string,
+): { trees: Tree[]; reading: Reading } | null {
+  // The C# grammar needs the newline that ends a last `#endif`.
+  const text =
+    language === "c" || language === "cpp"
+      ? blankForParsing(content, language, false)
+      : language === "csharp" && !content.endsWith("\n")
+        ? `${content}\n`
+        : content;
+  const csharp = language === "csharp";
+  const dead = C_FAMILY.has(language) ? deadBranches(text, csharp) : [];
+  if (dead.length === 0) return readText(parser, language, text);
+  const lines = text.split("\n");
+  const span = ({ conditional, branch }: DeadBranch) =>
+    [
+      (conditional.ends[branch] as number) + 1,
+      conditional.directives[branch + 1] as number,
+    ] as const;
+  const readsAlone = (item: DeadBranch) => {
+    parser.reset();
+    const tree = parser.parse(`${lines.slice(...span(item)).join("\n")}\n`);
+    const clean = tree?.rootNode.hasError === false;
+    tree?.delete();
+    return clean;
+  };
+  const without = (omitted: readonly DeadBranch[]) => {
+    const rows = rowsInside(omitted);
+    const read = readText(
+      parser,
+      language,
+      lines
+        .map((line, row) =>
+          rows.has(row) ? line.replace(/[^\r]/g, " ") : line,
+        )
+        .join("\n"),
+      new Set(
+        omitted.map(
+          ({ conditional, branch }) => conditional.directives[branch] as number,
+        ),
+      ),
+    );
+    return (
+      read && {
+        trees: read.trees,
+        reading: { ...read.reading, omitted, dead },
+      }
+    );
+  };
+  const clean = (read: ReturnType<typeof without>) =>
+    read?.trees.every((tree) => !tree.rootNode.hasError) === true;
+  const drop = (read: ReturnType<typeof without>) => {
+    for (const tree of read?.trees ?? []) tree.delete();
+  };
+  let kept = without([]);
+  if (clean(kept)) return kept;
+  const prose = dead.filter((item) => !readsAlone(item));
+  if (prose.length > 0) {
+    drop(kept);
+    kept = without(prose);
+    if (clean(kept)) return kept;
+  }
+  if (prose.length === dead.length) return kept;
+  // The file has errors with the branches read. Without them it may have none.
+  const bare = without(dead);
+  const [used, unused] = clean(bare) ? [bare, kept] : [kept, bare];
+  drop(unused);
+  return used;
+}
+
+// A C, C++ or C# file that does not parse as written is read once for each
+// pass, where those read every branch; else its own tree stays, with errors.
+function readText(
+  parser: Parser,
+  language: TreeSitterLanguage,
+  text: string,
+  never?: ReadonlySet<number>,
+): { trees: Tree[]; reading: Reading } | null {
+  const parse = (text: string) => {
+    parser.reset();
+    return parser.parse(text);
+  };
+  const whole = (text: string) => {
+    const tree = parse(text);
+    if (tree !== null && !tree.rootNode.hasError) return tree;
+    tree?.delete();
+    return undefined;
+  };
+  const written = parse(text);
+  /* node:coverage disable */
+  if (written === null) return null;
+  /* node:coverage enable */
+  const asWritten = { trees: [written], reading: AS_WRITTEN };
+  if (!C_FAMILY.has(language) || !written.rootNode.hasError) return asWritten;
+  const csharp = language === "csharp";
+  const nodes = written.rootNode.descendantCount;
+  const passes = passTexts(text, nodes, never, csharp);
+  if (passes === undefined) return asWritten;
+  const { depends, stopped, untied, keeps } = passes;
+  const trees: Tree[] = [];
+  // The branches no reading has read so far.
+  const unread = new Set(keeps.flat());
+  let failed = false;
+  for (const [index, pass] of passes.branches.entries()) {
+    const tree = whole(pass);
+    if (tree === undefined) failed = true;
+    else {
+      trees.push(tree);
+      for (const line of keeps[index] as number[]) unread.delete(line);
+    }
+  }
+  // An unread combination is no build, if its branches are read in others.
+  if (trees.length === 0 || unread.size > 0) {
+    for (const read of trees) read.delete();
+    return {
+      trees: [written],
+      reading: { ...AS_WRITTEN, ...(stopped && { stopped }) },
+    };
+  }
+  written.delete();
+  const kept = new Set(keeps.flat());
+  const unreached = unreachedBranches(text, kept, never, csharp);
+  return {
+    trees,
+    reading: {
+      depends,
+      ...(unreached.length > 0 && { unreached }),
+      ...(untied && { untied }),
+      ...(failed && { failed }),
+    },
+  };
+}
+
 async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
   const timingEnabled = input.performanceTimingEnabled === true;
   const totalAnalysisStartedAt = timingEnabled ? performance.now() : 0;
@@ -2767,15 +3236,10 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
       ? performance.now() - parserInitializationStartedAt
       : 0;
     const parseStartedAt = timingEnabled ? performance.now() : 0;
-    parser.reset();
-    const tree = parser.parse(
-      input.language === "cpp" || input.language === "c"
-        ? blankForParsing(input.content, input.language)
-        : input.content,
-    );
+    const read = readTrees(parser, input.language, input.content);
     const parseWallMs = timingEnabled ? performance.now() - parseStartedAt : 0;
     /* node:coverage disable */
-    if (tree === null) {
+    if (read === null) {
       return {
         ok: false,
         code: "TREESITTER_PARSE_FAILED",
@@ -2783,14 +3247,16 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
       };
     }
     /* node:coverage enable */
+    const { trees, reading } = read;
     try {
       const analysisStartedAt = timingEnabled ? performance.now() : 0;
       const result = analyzeInput(
         input.language,
         input.content,
-        tree.rootNode,
+        trees.map((tree) => tree.rootNode) as [Node, ...Node[]],
         query,
         input.path ?? "",
+        reading,
       );
       if (!timingEnabled) return result;
       return {
@@ -2803,7 +3269,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
         },
       };
     } finally {
-      tree.delete();
+      for (const tree of trees) tree.delete();
     }
   } catch (error) {
     if (error instanceof LanguagePackError)
