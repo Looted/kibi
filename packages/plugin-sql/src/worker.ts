@@ -39,14 +39,18 @@ export function answer(
   }));
 }
 
-// rationale: these lines run only in the worker thread, whose coverage is not collected; the plugin tests take a snapshot through them.
-// Stryker disable all
-if (parentPort) {
-  const port = parentPort;
+/** Say each file before it runs, then post the result of the snapshot. */
+export async function serve(
+  port: Readonly<{ postMessage: (message: unknown) => void }>,
+  input: SchemaSnapshotInput,
+): Promise<void> {
   port.postMessage(
-    await answer(workerData as SchemaSnapshotInput, (started) =>
+    await answer(input, (started) =>
       port.postMessage({ started } satisfies Started),
     ),
   );
 }
-// Stryker restore all
+
+// rationale: the line runs only in the worker thread, where a mutant cannot be switched on; the plugin tests take a snapshot through it.
+// Stryker disable next-line all
+if (parentPort) await serve(parentPort, workerData);

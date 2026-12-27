@@ -94,10 +94,37 @@ function refuseClientCopy({ words }: SqlStatement): void {
     );
 }
 
+/** How a statement gives up the user SET SESSION AUTHORIZATION named. */
+const RETURNS_TO_FIRST_USER =
+  /\breset\s+session\s+authorization\b|\bsession\s+authorization\s+default\b/i;
+
+/**
+ * PGlite ignores both ways back to the first user, so what follows one would be
+ * owned by the wrong user. DISCARD ALL takes the same way back.
+ */
+function refuseSessionReset(
+  statements: readonly SqlStatement[],
+  sql: string,
+): void {
+  const named = /session\s+authorization/i.test(sql);
+  for (const { words, text } of statements) {
+    const code = text.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+    if (
+      (["do", "reset", "set"].includes(words[0] as string) &&
+        RETURNS_TO_FIRST_USER.test(code)) ||
+      (named && words[0] === "discard" && words[1] === "all")
+    )
+      throw new Error(
+        "the database this runs in cannot return to the first user with RESET SESSION AUTHORIZATION, SET SESSION AUTHORIZATION DEFAULT or DISCARD ALL; name the user instead: set session authorization postgres",
+      );
+  }
+}
+
 /** Run one migration as the usual tools do: whole, or statement by statement. */
 async function runFile(database: PGlite, sql: string): Promise<void> {
   const statements = splitStatements(sql);
   statements.forEach(refuseClientCopy);
+  refuseSessionReset(statements, sql);
   const oneByOne = async () => {
     for (const statement of statements) await database.exec(statement.text);
   };
@@ -133,15 +160,20 @@ async function resetSession(database: PGlite): Promise<void> {
 type Session = Readonly<{
   path: string;
   schemas: string;
+  /** A schema the path names that does not exist, other than "$user". */
+  missing: boolean;
   role: string;
   login: string;
 }>;
+
+/** Whether a name on the path, quoted or folded, is no schema yet. */
+const MISSING_SCHEMA = `exists (select 1 from (select coalesce(replace(m[1], '""', '"'), lower(m[2])) as name from regexp_matches(current_setting('search_path'), '"((?:[^"]|"")*)"|([^",[:space:]]+)', 'g') as m) named where named.name <> '$user' and named.name !~ '^pg_(catalog|temp)$' and to_regnamespace(quote_ident(named.name)) is null)`;
 
 /** `schemas` is what the path resolves to, without the implied pg_catalog. */
 async function session(database: PGlite): Promise<Session> {
   const [state] = await select<Session>(
     database,
-    "select current_setting('search_path') as path, array_remove(current_schemas(false), 'pg_catalog')::text as schemas, current_user as role, session_user as login",
+    `select current_setting('search_path') as path, array_remove(current_schemas(false), 'pg_catalog')::text as schemas, ${MISSING_SCHEMA} as missing, current_user as role, session_user as login`,
   );
   return state as Session;
 }
@@ -159,7 +191,9 @@ async function requireNothingCarried(database: PGlite): Promise<void> {
   const what =
     left.role !== fresh.role || left.login !== fresh.login
       ? `the role ${left.role}`
-      : left.path !== "" && left.schemas !== fresh.schemas
+      : left.path !== "" &&
+          left.path !== fresh.path &&
+          (left.missing || left.schemas !== fresh.schemas)
         ? `search_path ${left.path}`
         : undefined;
   if (what !== undefined)
