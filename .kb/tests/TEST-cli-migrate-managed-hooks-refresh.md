@@ -17,15 +17,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-304f51d902353417ee05cec8
+    receipt_id: PR-2fc432d54c17c601f593bf54
     test_id: TEST-cli-migrate-managed-hooks-refresh
     scope: end_to_end
     outcome: passed
-    code_snapshot: b99e9ff78d78a9bbda7d63d047bf70e72e185ce494ab47c14b6cf92edf8ff053
+    code_snapshot: 67bf4b7591644af4d4277b0fd22d94341278b444a0c6f129a6ef77c3b79ab75a
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-26T10:24:32.107Z'
-    finished_at: '2026-12-26T10:24:36.227Z'
-    artifact_digest: 79a5aaac510d6ff02034b3a8b327bcb5e03802cf5851975662c1663ac4af7b7c
+    started_at: '2026-12-27T19:07:44.395Z'
+    finished_at: '2026-12-27T19:07:50.119Z'
+    artifact_digest: 2fdf883cfba922722ee9137e0e04d081671964a5c10d644eaf71f191f90635d9
     contract_hash: 35a3d9b1cf5a3fc90f53e549b68be8d7a0b68f3d42904cba22a48f5d18f7135f
     binding_hash: d8c6cc5f5d43e18f02723df923e4d4f31a1d7a79df27ece75c8147bb4fa1c056
     fingerprint: 38c2eab98b5308f9f9b2f50ea5d3871bc590c31e22da50e4c9bfc2ee231c7dcb

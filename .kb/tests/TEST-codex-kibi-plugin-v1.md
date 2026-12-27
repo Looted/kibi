@@ -28,15 +28,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2400bdbbd02183fa81526f03
+    receipt_id: PR-1f6514d36bc64bd8a25ce627
     test_id: TEST-codex-kibi-plugin-v1
     scope: end_to_end
     outcome: passed
-    code_snapshot: 1aad1bdae69c84ce06acc5f469ea5aa4e3e4853145e5a9d93c3a9605d469436e
+    code_snapshot: 67bf4b7591644af4d4277b0fd22d94341278b444a0c6f129a6ef77c3b79ab75a
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-26T18:04:09.734Z'
-    finished_at: '2026-12-26T18:05:23.365Z'
-    artifact_digest: 96ad00ee3918eb3e839653808380943bf411563686ae2465f709ba016ef97f0f
+    started_at: '2026-12-27T19:08:15.240Z'
+    finished_at: '2026-12-27T19:08:15.635Z'
+    artifact_digest: 17d3f13055eb87af68e811a10fbe8eaeaed3b95a07b67ec0a311ea6ec407e819
     contract_hash: 225185634f9f1b9816a2d74ea7a65dc18ff99a36f9b771a6dc769e60a80590a4
     binding_hash: 1ccdc84d677b87c0eadfa3b080ccec4af4d8ea07a7bbb4d8d01d1ffe7fea1644
     fingerprint: 133a62efa1887f07110626727e5ba988871f147fbd9c990bc4ebf9db489ac263
