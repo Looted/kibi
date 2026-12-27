@@ -671,6 +671,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-330457576b07
+  - type: verified_by
+    from: SCEN-kibi-sync-after-reverted-write
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T01:18:47.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db7c4c342490
   - type: implements
     from: SYM-workspace-plugin-offers-workspace-plugin-offer-report
     to: REQ-kibi-plugin-offer-upgraded-project

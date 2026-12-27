@@ -83,6 +83,34 @@ describe("splitRanges", () => {
   });
 });
 
+describe("a part of a few lines", () => {
+  const long = (name: string, lines: number) =>
+    [
+      `function ${name}() {`,
+      ...Array.from({ length: lines - 2 }, () => "  run();"),
+      "}",
+    ].join("\n");
+  const joinedAt = SPLIT_PART_LINES / 10;
+
+  test.each([
+    ["after a long function", [long("a", 600), long("b", 1400), "export {};"]],
+    ["before one", ["export {};", long("b", 1400), long("a", 600)]],
+  ])("%s joins its neighbour", (_label, blocks) => {
+    const source = `${blocks.join("\n")}\n`;
+    const ranges = splitModule("a.ts", source, 8);
+    expectCover(ranges, lineCount(source));
+    expect(ranges).toHaveLength(2);
+  });
+
+  test("starts at a tenth of the lines of a part", () => {
+    const tail = (lines: number) =>
+      splitModule("a.ts", `${long("a", 1000)}\n${long("b", lines)}\n`, 8)
+        .length;
+    expect(tail(joinedAt - 1)).toBe(1);
+    expect(tail(joinedAt)).toBe(2);
+  });
+});
+
 describe("splitting engine.ts for the sharded plan", () => {
   const ranges = splitModule(ENGINE, engine, 8);
 

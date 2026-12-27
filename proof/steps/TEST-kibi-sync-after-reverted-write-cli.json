@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-sync-after-reverted-write-cli",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/store-freshness.test.ts"
+    ]
+  ]
+}

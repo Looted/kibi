@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-legacy-attachment-engine-refusal",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "A detached snapshot attachment is never a legacy literal-path store, so no refusal is decided here.",
+  "statementHash": "sha256:8b976e16f4b7ad40fab4f9f0d181935ba5f8370ee6390f9e1d7043607113727d",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}

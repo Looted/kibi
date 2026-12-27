@@ -472,3 +472,43 @@ describe("Factory Droid's MCP tool names, without the mcp__ prefix", () => {
     expect(isKibiMcpToolName("kibi__other__kb_search")).toBe(false);
   });
 });
+
+describe("a kb_check of the index or a commit range", () => {
+  test.each([
+    ["mcp__kibi__kb_check", { changed: true, base: "origin/develop" }],
+    ["mcp__kibi__kb_check", { changed: true, staged: true }],
+    ["CallMcpTool", { toolName: "kb_check", arguments: { staged: true } }],
+    ["Wrapper", { arguments: { name: "kb_check", staged: true } }],
+    ["Wrapper", { args: { name: "kb_check", args: { base: "main" } } }],
+    [
+      "Wrapper",
+      { arguments: { name: "kb_check", arguments: { base: "main" } } },
+    ],
+  ])(
+    "through %s with %o is not the check that settles edits",
+    (tool, input) => {
+      const call = extractKbMcpToolCall(tool, {
+        sourceFiles: ["src/a.ts"],
+        ...input,
+      });
+      expect(call?.toolName).toBe("kb_check_index_or_range");
+      expect(call?.impactCheckRun).toBe(false);
+      expect(ranCommitGate(String(call?.toolName), call?.impactCheckRun)).toBe(
+        false,
+      );
+    },
+  );
+
+  test("leaves the working tree's check and other operations named as they were", () => {
+    expect(effectiveKbOperation("kb_check", { changed: true })).toBe(
+      "kb_check",
+    );
+    expect(effectiveKbOperation("kb_upsert", { base: "main" })).toBe(
+      "kb_upsert",
+    );
+    expect(
+      extractKbMcpToolCall("Wrapper", { arguments: { name: "kb_check" } })
+        ?.toolName,
+    ).toBe("kb_check");
+  });
+});
