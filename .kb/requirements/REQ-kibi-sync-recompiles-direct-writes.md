@@ -5,7 +5,8 @@ firmness: default
 semantic_text: A plain `kibi sync` MUST leave every entity and relationship that `kb_upsert`, `kb_delete`, an applied plan or a proof ingest wrote to the compiled store as its authored files declare them at that sync, also when those files hold the bytes the previous sync compiled, except where Kibi has quarantined the source.
 origin:
   kind: agent
-  ref: https://github.com/Looted/kibi/pull/1263
+  ref: 'Maintainer decision, 2026-12-27, on the sync rule for the store freshness fix: "Approve the rule".'
+  approved_by: maintainer
   recorded_at: '2026-12-26T10:13:49.270Z'
 rationale: A write changes the store directly while the sync cache still describes the last compiled bytes, so a reverted file would read as unchanged and the written record would stay.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -26,9 +27,14 @@ logic_claims:
 id: REQ-kibi-sync-recompiles-direct-writes
 type: req
 required_evidence: tested
+approved_by: maintainer
 ---
 A plain `kibi sync` MUST leave every entity and relationship that `kb_upsert`, `kb_delete`, an applied plan or a proof ingest wrote to the compiled store as its authored files declare them at that sync, also when those files hold the bytes the previous sync compiled, except where Kibi has quarantined the source.
 
 ## Context
 
 Recorded with the fix for a plain sync that kept a written approval after its file was reverted. The compiled store must follow the authored files; a quarantined source keeps what compiled before, as REQ-kibi-sync-quarantines-failed-sources says. Test: packages/cli/tests/consumer/store-freshness.test.ts.
+
+## Source
+
+> Maintainer decision, 2026-12-27, on the sync rule for the store freshness fix: "Approve the rule".
