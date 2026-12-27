@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-plugin-package",
+  "sourceFile": "packages/cursor/bin/launch-kibi-mcp.mjs",
+  "symbol": "launchKibiMcp",
+  "verdict": "keeps",
+  "note": "Only adds one environment variable to the spawned server; publishing, bundled skills and how kibi-mcp is found and started are unchanged.",
+  "statementHash": "sha256:763cb63d1518a49fe3c72a4fbd0f68e7e49a56fe49996637a0fddbb02689f7d2",
+  "codeHash": "sha256:5046f1fffe3cc8b531815c8871dbb9eea9bb965c8293021575646d47283540f8",
+  "startLine": 349,
+  "endLine": 423,
+  "codeLines": 70,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
+}

@@ -5,6 +5,7 @@ import type { Node } from "web-tree-sitter";
 import {
   type DefinitionCandidate,
   type Omission,
+  clauseRanges,
   namedChildren,
 } from "./syntax.js";
 
@@ -37,8 +38,8 @@ interface Clauses {
   readonly kind: "function" | "type";
   readonly module: string;
   readonly nameNode: Node;
-  readonly first: Node;
-  last: Node;
+  /** Its clauses in file order: never empty. */
+  readonly clauses: [Node, ...Node[]];
 }
 
 /** The named children that are code: a reader picks some of them by place. */
@@ -270,15 +271,11 @@ export function collectElixirCandidates(
         visit(child, module);
   };
 
-  const addClause = (clause: Omit<Clauses, "first" | "last">, node: Node) => {
-    const clauses = functions.get(clause.qualifiedName);
-    if (clauses === undefined)
-      functions.set(clause.qualifiedName, {
-        ...clause,
-        first: node,
-        last: node,
-      });
-    else clauses.last = node;
+  const addClause = (clause: Omit<Clauses, "clauses">, node: Node) => {
+    const known = functions.get(clause.qualifiedName);
+    if (known === undefined)
+      functions.set(clause.qualifiedName, { ...clause, clauses: [node] });
+    else known.clauses.push(node);
   };
 
   /** `@type`, `@opaque` and `@callback` in a module. */
@@ -463,24 +460,32 @@ export function collectElixirCandidates(
   visit(root, undefined);
   return [
     ...modules,
-    ...[...functions.values()].map((clauses): DefinitionCandidate => {
-      const start = documentationStart(clauses.first).startPosition;
-      const end = clauses.last.endPosition;
+    ...[...functions.values()].map((group): DefinitionCandidate => {
+      const first = group.clauses[0];
+      const start = documentationStart(first).startPosition;
+      const end = (group.clauses.at(-1) as Node).endPosition;
       return {
-        name: clauses.name,
-        kind: clauses.kind,
-        nativeKind: clauses.definer,
-        definitionNode: clauses.first,
-        nameNode: clauses.nameNode,
+        name: group.name,
+        kind: group.kind,
+        nativeKind: group.definer,
+        definitionNode: first,
+        nameNode: group.nameNode,
         range: {
           startLine: start.row + 1,
           startColumn: start.column,
           endLine: end.row + 1,
           endColumn: end.column,
         },
-        baseQualifiedName: clauses.qualifiedName,
-        qualifiedName: clauses.qualifiedName,
-        containerName: clauses.module,
+        ...clauseRanges(
+          group.clauses.map((clause) => ({
+            startLine:
+              clause === first ? start.row + 1 : clause.startPosition.row + 1,
+            endLine: clause.endPosition.row + 1,
+          })),
+        ),
+        baseQualifiedName: group.qualifiedName,
+        qualifiedName: group.qualifiedName,
+        containerName: group.module,
         isDefinition: true,
       };
     }),

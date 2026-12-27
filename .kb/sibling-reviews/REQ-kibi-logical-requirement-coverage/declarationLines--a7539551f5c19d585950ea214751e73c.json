@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-logical-requirement-coverage",
+  "sourceFile": "packages/cli/src/traceability/symbol-extract.ts",
+  "symbol": "declarationLines",
+  "verdict": "not_applicable",
+  "note": "Concerns claim keys and logic facts of requirements, which this source line helper never reads or writes.",
+  "statementHash": "sha256:87003dac88644af22d647267a5892a3f7771a473d27bed5209fc182514778cad",
+  "codeHash": "sha256:e5bd9de44942a3341e0777cff98f89509530d07ad7980ea624e8f6a514a9b392",
+  "recordedAt": "2026-12-25T22:40:56.395Z"
+}

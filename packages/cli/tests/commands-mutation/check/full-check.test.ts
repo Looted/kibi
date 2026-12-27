@@ -314,6 +314,37 @@ describe("explicit store", () => {
     expect(errors).toEqual(["Error: plain failure"]);
   });
 
+  test("an open assumption is annotated in GitHub Actions", async () => {
+    const env = {
+      GITHUB_ACTIONS: process.env.GITHUB_ACTIONS,
+      GITHUB_STEP_SUMMARY: process.env.GITHUB_STEP_SUMMARY,
+    };
+    process.env.GITHUB_ACTIONS = "true";
+    Reflect.deleteProperty(process.env, "GITHUB_STEP_SUMMARY");
+    const written: string[] = [];
+    spies.push(
+      spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => {
+        written.push(String(chunk));
+        return true;
+      }),
+    );
+    checkResult = {
+      structuredContent: {
+        violations: [
+          { rule: "open-assumption", entityId: "REQ-1", description: "Which?" },
+        ],
+      },
+    };
+    try {
+      await checkCommand({ kbPath: "/kb" });
+    } finally {
+      for (const [name, value] of Object.entries(env))
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
+        else process.env[name] = value;
+    }
+    expect(written).toContain("::error title=Open assumption::Which?\n");
+  });
+
   test("a reported failure does not repeat an issued key", async () => {
     const key = ["sk_", "live_", "4eC39HqLyjWZ"].join("");
     spies.push(

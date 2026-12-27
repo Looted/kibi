@@ -2791,3 +2791,22 @@ describe("Codex Kibi level and required evidence notices", () => {
     expect(contextOf(edit)).toContain("from tested to unverified");
   });
 });
+
+test("SessionStart offers a plugin that fits, once per release", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-codex-offer-"));
+  fs.mkdirSync(path.join(root, ".kb"));
+  fs.writeFileSync(path.join(root, ".kb", "manifest.json"), "{}");
+  fs.mkdirSync(path.join(root, "src"));
+  fs.writeFileSync(path.join(root, "src", "Button.tsx"), "");
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  spawnSync("git", ["add", "."], { cwd: root });
+  const pluginData = createTempRoot("kibi-codex-data-");
+  tempRoots.push(root, pluginData);
+  const start = async () =>
+    JSON.stringify(
+      await runHook({ event: "SessionStart", cwd: root }, { pluginData }),
+    );
+
+  expect(await start()).toContain("- @getkibi/plugin-ui (");
+  expect(await start()).not.toContain("@getkibi/plugin-ui");
+});

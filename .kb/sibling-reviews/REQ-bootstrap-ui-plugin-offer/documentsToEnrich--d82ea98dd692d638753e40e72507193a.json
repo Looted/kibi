@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-ui-plugin-offer",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "documentsToEnrich",
+  "verdict": "not_applicable",
+  "note": "It only counts prose Markdown documents and decides nothing about UI offers.",
+  "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
+  "codeHash": "sha256:777be530ed1359e929dfece0b6a619ea4a245b1fda6cfb4ddd6b4ae213e3d203",
+  "recordedAt": "2026-12-25T01:22:52.439Z"
+}

@@ -28,15 +28,15 @@ proof_contract:
     - CLAIM-3C03F93E59BE963F
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e46cb3378a2580a93d04faad
+    receipt_id: PR-dc693fddfd5e6b271e87c79b
     test_id: TEST-proof-codex-skills
     scope: unit
     outcome: passed
-    code_snapshot: ed0e56098e6ed8ea2fb7092e8b1e7e56bf9207162795f0e3b9a2ddb91a4ae4ec
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T02:07:33.851Z'
-    finished_at: '2026-12-26T02:09:02.887Z'
-    artifact_digest: db8605a5643a346f05ee5dc30f82861debd9e765ce88594c3d86ba1711291a2c
+    code_snapshot: 1aad1bdae69c84ce06acc5f469ea5aa4e3e4853145e5a9d93c3a9605d469436e
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-26T18:20:48.550Z'
+    finished_at: '2026-12-26T18:20:48.650Z'
+    artifact_digest: b68463eb6dcbbafef4ff1a72009282e45ef6ac624187986e3d42a7cdda1bdd4e
     contract_hash: 12d8554dc021d85eae53c2b7bb5c82e94024a60f425408ab61d248b65dbbfd91
     binding_hash: e75d341c622eee32471161549c2490316a65e5a2f4cb173f2acef282c3b6dd0a
     fingerprint: 46f041ca04a8be8226856a0dbfb0b541d9dab4b372eea5e46bfa723e42058cea

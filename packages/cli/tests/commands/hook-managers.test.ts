@@ -611,3 +611,45 @@ describe("existing git hook managers", () => {
     });
   });
 });
+
+describe("the lefthook snippet's standard input", () => {
+  test("is asked for by the pre-push command alone", () => {
+    const snippet = parseYaml(
+      hookManagerSnippet("lefthook", ["pre-commit", "pre-push"]),
+    ) as Record<string, { commands: Record<string, { use_stdin?: boolean }> }>;
+    const stdin = (hook: string) =>
+      Object.values(snippet[hook]?.commands ?? {}).map(
+        (command) => command.use_stdin,
+      );
+    expect(stdin("pre-push")).toEqual([true]);
+    expect(stdin("pre-commit")).toEqual([undefined]);
+  });
+});
+
+describe("the names of the assumption guard entries", () => {
+  const hooks = ["pre-merge-commit", "pre-push"] as const;
+
+  test("are kibi-assumptions under lefthook", () => {
+    const snippet = parseYaml(
+      hookManagerSnippet("lefthook", [...hooks]),
+    ) as Record<string, { commands: Record<string, unknown> }>;
+    for (const hook of hooks)
+      expect(Object.keys(snippet[hook]?.commands ?? {})).toEqual([
+        "kibi-assumptions",
+      ]);
+  });
+
+  test("say where they guard under the pre-commit framework", () => {
+    const snippet = parseYaml(hookManagerSnippet("pre-commit", [...hooks])) as {
+      repos: { hooks: { id: string; name: string }[] }[];
+    };
+    expect(
+      snippet.repos
+        .flatMap((repo) => repo.hooks)
+        .map(({ id, name }) => [id, name]),
+    ).toEqual([
+      ["kibi-assumptions-merge", "kibi assumptions (merge to default branch)"],
+      ["kibi-assumptions-push", "kibi assumptions (push to default branch)"],
+    ]);
+  });
+});

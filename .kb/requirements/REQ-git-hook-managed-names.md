@@ -11,8 +11,9 @@ tags:
   - proof
 origin:
   kind: agent
-  ref: 'Adds pre-merge-commit and pre-push to the managed hooks, which the approved assumption rule needs. Earlier wording: maintainer decision 2026-10-27 on provable structural claims; the maintainer has not seen this added wording.'
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-25T18:52:04.549Z'
+  approved_by: Piotr
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: b19aceae84b5e621c17f5bdcaf2302960248a6331814b34fb27a48158e153bd8
@@ -48,7 +49,7 @@ packages/cli/src/commands/init-helpers.ts names the hooks REQ-git-hook-effective
 
 ## Source
 
-Maintainer decision, 2026-10-27, approving requirement rewrites and splits that let structural claims be proved: "Please work towards full proof." Restated 2026-10-28: "Can we do more than 7? Kibi doesn't have a UI, so it should be possible to proove more?"
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
 
 ## Why this changed
 

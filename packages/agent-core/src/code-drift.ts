@@ -595,14 +595,45 @@ function strictlyBefore(
 }
 
 /**
+ * True when the clone records a default branch of `origin` and `commit` is not
+ * on it, so the commit is work that is still unmerged. The branch is the one
+ * `origin/HEAD` names, or else `origin/main` or `origin/master`; a clone with
+ * none of them says nothing, and no commit counts as unmerged.
+ */
+function isUnmerged(workspaceRoot: string, commit: string): boolean {
+  const head = git(workspaceRoot, [
+    "symbolic-ref",
+    "-q",
+    "refs/remotes/origin/HEAD",
+  ])?.trim();
+  const branches = (
+    head ? [head] : ["refs/remotes/origin/main", "refs/remotes/origin/master"]
+  ).filter(
+    (ref) =>
+      git(workspaceRoot, ["rev-parse", "--verify", "-q", ref]) !== undefined,
+  );
+  return (
+    branches.length > 0 &&
+    branches.every(
+      (ref) =>
+        git(workspaceRoot, ["merge-base", "--is-ancestor", commit, ref]) ===
+        undefined,
+    )
+  );
+}
+
+/**
  * The commit that introduced the current behaviour of `spans` (the edited
  * code's lines in `sourceFile`; the whole file when none are given or they
  * cannot be followed; see `lastTouching`), when that commit is strictly older
  * than the change the requirement records and the file has not changed since
  * that change: the code cannot have drifted from the requirement, because the
  * requirement was written after the code last changed. The last commit that touched them is carried too when it differs.
+ * A commit that is not yet on the default branch (see `isUnmerged`) is part of
+ * the work in progress, not history the record can have missed.
  * Undefined when the file has no history, the anchor is unknown, any commit
- * changed the file after the anchor, or Git is unavailable. At most seven `git`
+ * changed the file after the anchor, the commit is unmerged, or Git is
+ * unavailable. At most twelve `git`
  * calls beyond the shared anchor lookup; never throws.
  */
 export function codeHistoryBeforeRecord(
@@ -616,6 +647,18 @@ export function codeHistoryBeforeRecord(
     return undefined;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   if (anchor === undefined) return undefined;
+  // A record in a commit with no parent (every commit of a one-commit clone)
+  // has nothing strictly older, so the file's history is not read for it.
+  // rationale: with no parent no commit is strictly older, so the check below
+  // answers the same and this only spares Git calls; Git naming the commit
+  // above, it does not fail here.
+  // Stryker disable MethodExpression,StringLiteral,ConditionalExpression,LogicalOperator,ArrayDeclaration,OptionalChaining
+  const [recorded, parents] =
+    git(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])
+      ?.trim()
+      .split("\x1f") ?? [];
+  if (!recorded || !parents) return undefined;
+  // Stryker restore MethodExpression,StringLiteral,ConditionalExpression,LogicalOperator,ArrayDeclaration,OptionalChaining
   const since = git(workspaceRoot, [
     "rev-list",
     "--count",
@@ -637,16 +680,11 @@ export function codeHistoryBeforeRecord(
   if (!found) return undefined;
   const [commit, date, ...subject] = found.cited.split("\x1f");
   const [lastCommit, , ...lastSubject] = found.last.split("\x1f");
-  const recorded = git(workspaceRoot, [
-    "show",
-    "-s",
-    "--format=%cs",
-    anchor.commit,
-  ])?.trim();
   if (!commit || !date || !recorded) return undefined;
   // Code committed together with the record (or with the restated statement)
   // was not made before it, so only a strictly older commit is history.
   if (!strictlyBefore(workspaceRoot, commit, anchor.commit)) return undefined;
+  if (isUnmerged(workspaceRoot, commit)) return undefined;
   return {
     file: sourceFile,
     span: found.span,
@@ -680,17 +718,20 @@ export function codeOriginOf(
   spans: readonly LineSpan[],
   statement: string,
 ): CodeOrigin | undefined {
-  if (sourceFile.trim() === "") return undefined;
+  // Git refuses an empty or unknown path, which leaves nothing to cite.
   const found = lastTouching(
     workspaceRoot,
     sourceFile,
     spans,
     new Set(termsOf(statement)),
   );
-  const [commit, date, ...subject] = found?.cited.split("\x1f") ?? [];
-  return commit && date
-    ? { commit, date, subject: subject.join("\x1f").trim() }
-    : undefined;
+  if (found === undefined) return undefined;
+  const [commit, date, ...subject] = found.cited.split("\x1f") as [
+    string,
+    string,
+    ...string[],
+  ];
+  return { commit, date, subject: subject.join("\x1f") };
 }
 
 /**
@@ -730,6 +771,8 @@ export function editTouchesStatement(
 ): boolean {
   const code = (text: string) =>
     changedCodeLines(text.split("\n").map((line) => `+${line}`));
+  // rationale: the comparison below reads an empty rename list either way.
+  // Stryker disable next-line ArrayDeclaration
   const renames = detectNameRenames([before], [after]) ?? [];
   const unmatched = (from: readonly string[], to: readonly string[]) => {
     const left = new Map<string, number>();
@@ -745,6 +788,8 @@ export function editTouchesStatement(
     });
   };
   const old = code(before).map((line) =>
+    // rationale: renaming with an empty list leaves a line as it is.
+    // Stryker disable next-line ConditionalExpression
     renames.length === 0 ? line : renameWords(line, renames),
   );
   const next = code(after);

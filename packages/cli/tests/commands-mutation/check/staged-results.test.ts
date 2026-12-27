@@ -293,6 +293,8 @@ describe("snapshot symbols for granularity", () => {
     expect(call("readChanged", REQ)).toBe(`blob HEAD:${REQ}`);
     expect(call("readBase", REQ)).toBe(`blob BASE:${REQ}`);
     expect(call("readReceipt", "r.json")).toBe("blob HEAD:r.json");
+    // A tree with no assumption records holds an empty list of them.
+    expect((input.readAssumptions as () => unknown)()).toEqual([]);
     // The base declarations come from the base tree, at the old path of a
     // rename, analyzed as before the change; a file the change did not
     // analyze (skipped, or renamed to a path that is not source) has its

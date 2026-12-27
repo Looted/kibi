@@ -39,6 +39,7 @@ import {
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
 import { extractEditedPaths } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   globFilter,
   hookReadRows,
@@ -1402,6 +1403,7 @@ function dispatchHook(
         [
           sessionStartContext(linkedFileCount(workspace.index())),
           checkoutSessionNote(workspace.root),
+          pluginOfferSessionNote(workspace.root),
         ]
           .filter((line): line is string => line !== null)
           .join("\n"),

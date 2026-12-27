@@ -404,3 +404,23 @@ describe("MCP tool profile", () => {
     expect(withSparql).not.toContain("kb_sparql_remote");
   });
 });
+
+test("the initialize instructions carry the plugin offer right after the brief", () => {
+  const offer = "Kibi: optional experimental plugins fit this repository";
+  const plain = serverInstructions();
+  const withOffer = (pluginOffer: string | null) =>
+    serverInstructions(
+      undefined,
+      undefined,
+      new Set(),
+      undefined,
+      false,
+      pluginOffer,
+    );
+
+  expect(withOffer(null)).toBe(plain);
+  // Before the MCP specifics, where a client that cuts long instructions keeps it.
+  expect(withOffer(offer)).toBe(
+    plain.replace(SESSION_BRIEF, `${SESSION_BRIEF}\n${offer}`),
+  );
+});

@@ -1,5 +1,6 @@
 // Syntax-tree helpers shared by the analysis worker and the declaration readers.
 import type {
+  SourceAnalysisClauseRangeV2,
   SourceAnalysisRangeV2,
   SourceSymbolKind,
 } from "@getkibi/plugin-sdk";
@@ -14,6 +15,8 @@ export interface DefinitionCandidate {
   readonly nameRange?: SourceAnalysisRangeV2;
   /** Span when it differs from definitionNode, e.g. all clauses of a Prolog predicate. */
   readonly range?: SourceAnalysisRangeV2;
+  /** The lines of each clause, when the declaration is made of several. */
+  readonly clauses?: readonly SourceAnalysisClauseRangeV2[];
   readonly baseQualifiedName: string;
   readonly qualifiedName: string;
   readonly signature?: string;
@@ -26,6 +29,29 @@ export interface Omission {
   readonly code: string;
   readonly message: string;
   readonly reason: string;
+}
+
+/** The contract's limit; this plugin takes only types from the SDK. */
+const MAX_CLAUSE_RANGES = 10_000;
+
+/**
+ * The `clauses` of a declaration from the lines of each, in any order: ranges
+ * that share a line are one. A declaration in one piece has none, and neither
+ * has one with more than the contract carries, which is then read by its span.
+ */
+export function clauseRanges(lines: readonly SourceAnalysisClauseRangeV2[]): {
+  clauses?: SourceAnalysisClauseRangeV2[];
+} {
+  const merged: { startLine: number; endLine: number }[] = [];
+  for (const range of [...lines].sort((a, b) => a.startLine - b.startLine)) {
+    const last = merged.at(-1);
+    if (last !== undefined && range.startLine <= last.endLine)
+      last.endLine = Math.max(last.endLine, range.endLine);
+    else merged.push({ ...range });
+  }
+  return merged.length < 2 || merged.length > MAX_CLAUSE_RANGES
+    ? {}
+    : { clauses: merged };
 }
 
 /** Every grammar's comment nodes. */

@@ -5,8 +5,8 @@
   "symbol": "firmSymbolEdited",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "Only a comment was added; which lines count as editing a symbol is unchanged.",
+  "note": "Merging the two reviewed changes leaves which edits are judged, and how, as each side had them.",
   "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
-  "codeHash": "sha256:61e00c17c915e291d84f457d56ddc29b6fbd5a266db2c5cfa7e66dd4d094e8a2",
-  "recordedAt": "2026-12-27T01:56:23.026Z"
+  "codeHash": "sha256:96bdd66e1b1456703c7ff736e85b765599b21e3640df74f8beab42b25ebfe212",
+  "recordedAt": "2026-12-27T08:40:30.415Z"
 }

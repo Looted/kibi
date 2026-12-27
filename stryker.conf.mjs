@@ -99,10 +99,6 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/telemetry-details.ts": [
     "packages/cli/tests/telemetry-details.test.ts",
   ],
-  "packages/cli/src/plugins/generated-sources.ts": [
-    "packages/cli/tests/plugins/generated-sources-mutation.test.ts",
-    "packages/cli/tests/plugins/language-pack-relevance.test.ts",
-  ],
   "packages/cli/src/utils/canonical-path.ts": [
     "packages/cli/tests/utils/canonical-path.test.ts",
   ],
@@ -205,16 +201,19 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/signoff/model-pure.test.ts",
     "packages/cli/tests/signoff/render-waiting.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/signoff/markdown.ts": [
     "packages/cli/tests/signoff/markdown-render.test.ts",
     "packages/cli/tests/signoff/render-waiting.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/signoff/html.ts": [
     "packages/cli/tests/signoff/html-render.test.ts",
     "packages/cli/tests/signoff/render-waiting.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/proof/evaluate.ts": [
     "packages/cli/tests/proof/evaluate-contract.test.ts",
@@ -547,6 +546,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands/signoff.test.ts",
     "packages/cli/tests/commands-coverage/signoff.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/commands/report.ts": [
     "packages/cli/tests/commands/report-command-mutation.test.ts",
@@ -1444,6 +1444,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
     "packages/cli/tests/public/impact/firm-edit-review-plan.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
     "packages/cli/tests/commands-coverage/check-staged.test.ts",
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
@@ -1453,6 +1454,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public/operations/sibling-review.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
     "packages/cli/tests/public/operations/other-rules-results.test.ts",
     "packages/cli/tests/public-mutation/operations/finding-blocks.mutation.test.ts",
   ],
@@ -1532,6 +1534,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/discovery-executors.ts": [
     "packages/cli/tests/public-mutation/operations/discovery-freshness.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/discovery-predating.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-query-reasons.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-query.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-search.mutation.test.ts",
@@ -1567,6 +1570,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands/check-projection-cache-directory.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-secrets.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",
@@ -1771,7 +1775,6 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/firm-decision-edit.ts",
     "packages/cli/src/diagnostics.ts",
     "packages/cli/src/decision-firmness.ts",
-    "packages/cli/src/plugins/generated-sources.ts",
     "packages/cli/src/utils/first-sentence.ts",
     "packages/cli/src/utils/prolog-query-plan-safety.ts",
     "packages/cli/src/utils/repo-relative-path.ts",

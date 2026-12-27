@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local-2",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "configuredPlugins",
+  "verdict": "not_applicable",
+  "note": "It only reads which plugins package.json activates or declines and sets no activation mode.",
+  "statementHash": "sha256:5a422561c2f38c68a7b8a3213857cb0d5414cdc2627b15d9cfe954c18c2f11e1",
+  "codeHash": "sha256:53af992665150792a7e8df4fbe05f65e4cf1b9b5500713af15f0ea9a49dd67e4",
+  "recordedAt": "2026-12-26T02:32:55.380Z"
+}

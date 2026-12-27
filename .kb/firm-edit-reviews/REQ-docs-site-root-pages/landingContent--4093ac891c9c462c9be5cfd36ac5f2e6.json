@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only landing page wording changed; publishing, rendering and link checks are untouched.",
+  "note": "Where and how the site is published and built is unchanged; only landing-page wording from both sides was combined.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:8f52c5decea35d2d65ab787c25871f08a1b8612db4cea3efa18296c34f4a3f01",
+  "codeHash": "sha256:4c231dc9353af24317893fdbaa40bd0457c7bb6386be3cfb6801103de35a79fe",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-26T06:58:54.856Z"
+  "recordedAt": "2026-12-27T08:40:43.111Z"
 }

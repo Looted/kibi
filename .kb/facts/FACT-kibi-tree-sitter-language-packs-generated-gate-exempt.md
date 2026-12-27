@@ -12,9 +12,9 @@ value_bool: true
 tags:
   - strict-modeling
   - lane:strict
-  - provenance:req-kibi-tree-sitter-language-packs
+  - provenance:req-kibi-generated-source-files
   - fact:property_value
-text_ref: REQ-kibi-tree-sitter-language-packs
+text_ref: REQ-kibi-generated-source-files
 origin:
   kind: agent
   recorded_at: '2026-11-02T12:11:56.942Z'

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plugin-offer-upgraded-project",
+  "sourceFile": "packages/agent-core/src/plugin-offers.ts",
+  "symbol": "canonicalPluginName",
+  "verdict": "keeps",
+  "note": "Now module-private; behaviour is unchanged and the offer still reaches every surface through its public callers.",
+  "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
+}

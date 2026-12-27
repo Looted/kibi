@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "keeps",
-  "note": "Only forwards the note function; which changes are blocked is unchanged.",
+  "note": "The merged function only adds the code note to the options and counts removed clause lines; a staged change to firm code still passes only with a kept review.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:d96ccdf8336b37a8f44ac91951ff7d63268da51e50e6581bfd05abce019b001d",
-  "startLine": 401,
-  "endLine": 506,
-  "codeLines": 102,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "codeHash": "sha256:5e4e20d4ba26a88dd011de27735fd5e0bffcc4772e19f157c48e75c7bac95609",
+  "startLine": 371,
+  "endLine": 483,
+  "codeLines": 109,
+  "recordedAt": "2026-12-26T12:07:02.863Z"
 }

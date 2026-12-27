@@ -1087,7 +1087,10 @@ code as they are when it is recorded. It stops matching when the statement
 changes, when the requirement is superseded or retired, or when the symbol's
 code changes, so record it after the edit and again after a later edit.
 Stage it with the change: `kibi check --staged` reads receipts from the
-index.
+index. Where clauses of another predicate or function stand between
+those of the reviewed one, the hash covers only its own lines, and the receipt
+also lists each run of them (`codeBlocks`), so the agent hooks find the code
+however far apart the runs have moved.
 
 - `keeps` clears `firm_edit_unreviewed` for that symbol.
 - `changes` turns the finding into `firm_edit_breaks_rule`, which stays
@@ -1374,6 +1377,7 @@ Verifies environment setup and diagnostics.
 - Warns ("Manifest merge driver"), once `.kb/symbols.yaml` holds a symbol, when Git does not route `.kb/symbols.yaml` to `kibi merge-driver` (`merge=kibi` in `.gitattributes`) or `merge.kibi.driver` is not set, and prints only the setup steps that are missing (the `.gitattributes` lines, the `git config` command, or both); merges still work without it, with ordinary line conflicts; the driver command names the project's package manager (from its lockfile)
 - Fails ("Capability plugins") when a plugin `package.json#kibi.plugins` declares is not installed in the workspace (run `npm install`), and when an installed release-qualified source analyzer such as `@getkibi/plugin-treesitter` is not the exact build this Kibi pins (its pinned file hashes or version differ, for example an older build published under the same version): the remediation is to remove `node_modules/<package>` and install the qualified build. Doctor resolves and hashes the package; it never imports plugin code
 - Warns, rather than fails, when the secret of an activated plugin is missing and every capability of that plugin is in `augment` mode (for example `TYPESAFE_API_KEY` for `@getkibi/plugin-jev`): the plugin is skipped and builtin providers keep answering. In `replace` mode the missing secret is a failure
+- Warns ("Plugin offers"), without failing, about each optional plugin that fits the project and that `package.json` neither activates nor declines, with why it fits and how to enable or decline it (for `@getkibi/plugin-treesitter`, why it fits is under "Capability plugins"). `kibi status` prints the same offers, and agents hear them once per Kibi release at session start ([fit rules](mcp-reference.md#optional-plugin-offers))
 - Reports issues with remediation suggestions
 
 **Examples:**

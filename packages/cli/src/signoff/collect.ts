@@ -967,8 +967,8 @@ export function conflictRef(
   const origin = codeOriginOf(
     workspaceRoot,
     code.sourceFile,
-    // Without both line numbers Git's reader takes the whole file.
-    [code as Parameters<typeof codeOriginOf>[2][number]],
+    // A symbol with no stored span gives line 0, which is no span.
+    [{ line: code.line ?? 0, endLine: code.endLine ?? 0 }],
     ref.statement,
   );
   return origin === undefined

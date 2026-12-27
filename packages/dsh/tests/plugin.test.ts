@@ -35,6 +35,8 @@ describe("dsh plugin", () => {
       serverName: "kibi",
       cwd: root,
       args: [path.join(root, "node_modules/@getkibi/mcp/mcp.js")],
+      // The system prompt carries the plugin offer, so the server does not.
+      env: { KIBI_OFFER_IN_SESSION_START: "1" },
     });
   });
 

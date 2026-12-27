@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
+import { PLUGIN_OFFER_HEADER } from "@getkibi/agent-core/plugin-offers";
 import { describeOtherRules } from "@getkibi/agent-core/read-context";
 import { coverageCommand } from "../../src/commands/coverage.js";
 import * as discovery from "../../src/commands/discovery-shared.js";
@@ -780,5 +781,43 @@ describe("queryCommand", () => {
         "└────────────────────┴──────────────────┴──────────────────┘",
       ].join("\n"),
     );
+  });
+});
+
+describe("statusCommand plugin offer", () => {
+  test("prints the computed note under the table only, and nothing without one", async () => {
+    const note = `${PLUGIN_OFFER_HEADER}\n- the offer`;
+    const offered = result(`branch: main\n${note}`, { pluginOffers: [] });
+    stubOperation(
+      offered,
+      offered,
+      offered,
+      result("Kibi status", {}),
+      result(undefined, undefined),
+    );
+    const hint = spyOn(
+      migrateHint,
+      "printSchemaMigrationHint",
+    ).mockImplementation(() => {});
+    const printed = spyOn(discovery, "printDiscoveryResult").mockImplementation(
+      () => {},
+    );
+    restores.push(
+      () => hint.mockRestore(),
+      () => printed.mockRestore(),
+    );
+
+    await statusCommand({});
+    expect(logs).toEqual([note]);
+
+    logs = [];
+    await statusCommand({ format: "table" });
+    expect(logs).toEqual([note]);
+
+    logs = [];
+    await statusCommand({ format: "json" });
+    await statusCommand({});
+    await statusCommand({});
+    expect(logs).toEqual([]);
   });
 });

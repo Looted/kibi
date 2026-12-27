@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It builds the system prompt section and takes no part in tool call decisions.",
   "statementHash": "sha256:ed95bac65448ffc126b745a6be45b8da0457e8da81ea022f39c1f593c70e0743",
-  "codeHash": "sha256:2347f867fef895413865bfc9639ee2d62a728cce0978f5c8269be17e43c3095d",
-  "recordedAt": "2026-12-26T04:00:12.139Z"
+  "codeHash": "sha256:85cf069d9a8be0235079083267259a3b91c4eb8f5499151d431d9bb45f762ccf",
+  "recordedAt": "2026-12-26T08:50:17.066Z"
 }

@@ -28,12 +28,18 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  ASSUMPTION_VERSION,
+  assumptionPath,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   collectChangeDecisions,
   collectDecisions,
   collectSignoffQuestions,
   collectSignoffSummary,
+  conflictRef,
   loadAffectedForScope,
   parseSignoffQuestionsInput,
   requirementStatement,
@@ -2171,6 +2177,156 @@ describe("signoffLevel", () => {
     expect(calls).toStrictEqual([
       "show basesha:package.json",
       "show basesha:.kb/setup.json",
+    ]);
+  });
+});
+
+describe("conflictRef", () => {
+  const rule = "Uploads keep their name.";
+  const entity = (id: string) =>
+    ({ id, type: "req", title: "T", semantic_text: rule }) as never;
+
+  test("names the commit behind the first linked code, when there is one", () => {
+    const { root, git } = repo();
+    git("config", "user.name", "t");
+    git("config", "user.email", "t@example.com");
+    const put = (file: string, text: string) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    };
+    const save = (message: string) => {
+      git("add", "-A");
+      git("commit", "-qm", message);
+      return git("rev-parse", "--short", "HEAD").trim();
+    };
+    const two = (top: string, bottom: string) =>
+      `function top() {\n  return "${top}";\n}\n\n\n\n\n\n\n\nfunction bottom() {\n  return "${bottom}";\n}\n`;
+    put(".kb/manifest.json", "{}\n");
+    put("src/two.ts", two("a", "a"));
+    save("feat: both");
+    put("src/two.ts", two("b", "a"));
+    const top = save("fix: top");
+    put("src/two.ts", two("b", "b"));
+    const bottom = save("fix: bottom");
+    const symbol = (id: string, file: string, lines: string) =>
+      `  - id: SYM-${id}\n    title: ${id}\n    sourceFile: ${file}\n${lines}    relationships:\n      - type: implements\n        target: ${id}\n`;
+    put(
+      ".kb/symbols.yaml",
+      `symbols:\n${symbol("REQ-span", "src/two.ts", "    sourceLine: 1\n    sourceEndLine: 3\n")}${symbol("REQ-file", "src/two.ts", "    sourceLine: 1\n")}${symbol("REQ-lost", "src/none.ts", "")}`,
+    );
+    expect(conflictRef(root, entity("REQ-span")).codeOrigin).toBe(
+      `src/two.ts: ${top} "fix: top"`,
+    );
+    expect(conflictRef(root, entity("REQ-file")).codeOrigin).toBe(
+      `src/two.ts: ${bottom} "fix: bottom"`,
+    );
+    for (const id of ["REQ-lost", "REQ-unlinked"]) {
+      const ref = conflictRef(root, entity(id));
+      expect(ref).toMatchObject({ id, statement: rule });
+      expect(ref).not.toHaveProperty("codeOrigin");
+    }
+  });
+});
+
+describe("an open assumption in the view", () => {
+  test("says the change was made where that side was taken", async () => {
+    const { root, git } = repo();
+    const statement = "Uploads keep their name.";
+    writeReq(root, "REQ-upload", statement);
+    git("add", "-A");
+    git("commit", "-q", "-m", "record");
+    write(
+      root,
+      assumptionPath(
+        "REQ-upload",
+        "code_contradiction",
+        "src/upload.ts",
+        "upload",
+      ) as string,
+      serializeAssumption({
+        version: ASSUMPTION_VERSION,
+        kind: "code_contradiction",
+        requirementId: "REQ-upload",
+        statementHash: firmEditStatementHash(statement),
+        question: "Keep the rename?",
+        recommendation: "Rename.",
+        rollback: [],
+        recordedAt: "2026-11-16T00:00:00.000Z",
+        sourceFile: "src/upload.ts",
+        symbol: "upload",
+        behaviourCommit: "abc1234",
+        side: "make_change",
+      }),
+    );
+    const view = await collectSignoffSummary(root, "working", { now });
+    expect(view.assumptions?.[0]?.took).toBe("made the change");
+  });
+});
+
+describe("the rows of open assumptions", () => {
+  test("carry exactly what each record holds", async () => {
+    const { root, git } = repo();
+    const statement = "Uploads keep their name.";
+    for (const id of ["REQ-a", "REQ-b", "REQ-c"]) writeReq(root, id, statement);
+    git("add", "-A");
+    git("commit", "-q", "-m", "record");
+    const record = (
+      requirementId: string,
+      kind: string,
+      fields: Record<string, unknown>,
+    ) =>
+      write(
+        root,
+        assumptionPath(requirementId, kind) as string,
+        serializeAssumption({
+          version: ASSUMPTION_VERSION,
+          kind,
+          requirementId,
+          statementHash: firmEditStatementHash(statement),
+          question: "Which?",
+          recommendation: "Keep.",
+          rollback: [],
+          recordedAt: "2026-11-16T00:00:00.000Z",
+          ...fields,
+        }),
+      );
+    record("REQ-a", "code_contradiction", {
+      sourceFile: "src/upload.ts",
+      symbol: "upload",
+      behaviourCommit: "abc1234",
+      behaviourSubject: "feat: rename",
+      side: "keep_code",
+      rollback: ["c1", "c2"],
+    });
+    record("REQ-b", "later_kind", {});
+    record("REQ-c", "later_kind", { behaviourCommit: "def5678" });
+    const view = await collectSignoffSummary(root, "working", { now });
+    const confirm = (id: string) =>
+      `say so: a "holds" verdict with your words, or a requirement that supersedes ${id}`;
+    const plain = { question: "Which?", recommendation: "Keep." };
+    expect(view.assumptions).toStrictEqual([
+      {
+        requirement: "REQ-a",
+        ...plain,
+        took: "kept the code",
+        code: "upload in src/upload.ts",
+        behaviourCommit: 'abc1234 "feat: rename"',
+        confirm: confirm("REQ-a"),
+        reverse: "git revert c1 c2",
+      },
+      {
+        requirement: "REQ-b",
+        ...plain,
+        confirm: confirm("REQ-b"),
+        reverse: "undo the uncommitted edit",
+      },
+      {
+        requirement: "REQ-c",
+        ...plain,
+        behaviourCommit: "def5678",
+        confirm: confirm("REQ-c"),
+        reverse: "undo the uncommitted edit",
+      },
     ]);
   });
 });

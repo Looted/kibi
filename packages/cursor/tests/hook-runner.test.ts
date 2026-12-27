@@ -86,6 +86,18 @@ function writeKeepsReceipt(root: string): void {
   );
 }
 
+/**
+ * A workspace with an empty Kibi KB, so what a stop says does not depend on
+ * what this repository's own KB holds.
+ */
+function emptyWorkspace(): string {
+  const cwd = createTempRoot("kibi-cursor-cwd-");
+  tempRoots.push(cwd);
+  fs.mkdirSync(path.join(cwd, ".kb"));
+  fs.writeFileSync(path.join(cwd, ".kb", "manifest.json"), "{}");
+  return cwd;
+}
+
 describe("Cursor hook runner", () => {
   test("a workspace without Kibi gets nothing and keeps no state", async () => {
     const cwd = createTempRoot("kibi-cursor-cwd-");
@@ -480,12 +492,12 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet for test-only edits", async () => {
-    // Its own workspace: the stop hook reads the open assumptions of the cwd.
-    process.chdir(kibiWorkspaceRoot());
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "Write",
         tool_input: { file_path: "packages/mcp/tests/tools/check.test.ts" },
@@ -493,9 +505,9 @@ describe("Cursor hook runner", () => {
       { pluginData },
     );
 
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
   });
 
   test("stop prompts impact-enabled kb_check after source edits without impact check", async () => {
@@ -597,12 +609,12 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet after Read or Grep of source files", async () => {
-    // Its own workspace: the stop hook reads the open assumptions of the cwd.
-    process.chdir(kibiWorkspaceRoot());
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "Read",
         tool_input: { file_path: "packages/cursor/src/hook-runner.ts" },
@@ -611,6 +623,7 @@ describe("Cursor hook runner", () => {
     );
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "Grep",
         tool_input: { path: "packages/cursor/src/messages.ts" },
@@ -619,18 +632,18 @@ describe("Cursor hook runner", () => {
     );
 
     expect(loadHookState(pluginData).dirtyPaths).toEqual([]);
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
   });
 
   test("stop stays quiet after CreatePlan without edits", async () => {
-    // Its own workspace: the stop hook reads the open assumptions of the cwd.
-    process.chdir(kibiWorkspaceRoot());
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "CreatePlan",
         tool_input: {
@@ -642,9 +655,9 @@ describe("Cursor hook runner", () => {
 
     expect(loadHookState(pluginData).planDelivered).toBe(true);
     expect(loadHookState(pluginData).dirtyPaths).toEqual([]);
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
     expect(loadHookState(pluginData).planDelivered).toBe(false);
   });
 
@@ -712,12 +725,12 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop does not treat SwitchMode as plan delivery", async () => {
-    // Its own workspace: the stop hook reads the open assumptions of the cwd.
-    process.chdir(kibiWorkspaceRoot());
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "SwitchMode",
         tool_input: {
@@ -730,9 +743,9 @@ describe("Cursor hook runner", () => {
 
     expect(loadHookState(pluginData).planDelivered).toBe(false);
     expect(loadHookState(pluginData).dirtyPaths).toEqual([]);
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
   });
 
   test("stop stays quiet when status is aborted even after source edits", async () => {
@@ -2078,4 +2091,28 @@ describe("Cursor read, search and shell rows", () => {
       ),
     ).toEqual({});
   });
+});
+
+test("sessionStart offers a plugin that fits, once per release", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-cursor-offer-"));
+  fs.mkdirSync(path.join(root, ".kb"));
+  fs.writeFileSync(path.join(root, ".kb", "manifest.json"), "{}");
+  fs.mkdirSync(path.join(root, "src"));
+  fs.writeFileSync(path.join(root, "src", "Button.tsx"), "");
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  spawnSync("git", ["add", "."], { cwd: root });
+  const pluginData = createTempRoot("kibi-cursor-data-");
+  tempRoots.push(root, pluginData);
+  const start = async () =>
+    String(
+      (
+        await runHook(
+          { hook_event_name: "sessionStart", cwd: root },
+          { pluginData, workspaceTrusted: false },
+        )
+      ).additional_context,
+    );
+
+  expect(await start()).toContain("- @getkibi/plugin-ui (");
+  expect(await start()).not.toContain("@getkibi/plugin-ui");
 });

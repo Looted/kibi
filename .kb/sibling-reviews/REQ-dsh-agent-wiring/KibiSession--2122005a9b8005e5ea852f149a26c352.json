@@ -5,8 +5,8 @@
   "symbol": "KibiSession",
   "verdict": "holds",
   "testId": "TEST-dsh-plugin",
-  "note": "The brief, the MCP server and the skills are mounted as before; only a pull request refusal was added.",
+  "note": "The session brief, MCP server and skills are given as before; the brief gained only the plugin offer note.",
   "statementHash": "sha256:ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a",
-  "codeHash": "sha256:a5d599971bd49b5f0c81d9974f17fb75216a119d63af1bb514151ee277bf6663",
-  "recordedAt": "2026-12-26T04:00:12.139Z"
+  "codeHash": "sha256:eacecdc7ce6f9e691fd55318fc1baabd43193a3022069b9994a68b4f62f16f36",
+  "recordedAt": "2026-12-26T08:50:17.066Z"
 }

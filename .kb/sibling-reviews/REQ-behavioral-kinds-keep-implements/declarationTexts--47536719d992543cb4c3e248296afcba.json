@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-behavioral-kinds-keep-implements",
+  "sourceFile": "packages/cli/src/traceability/staged-declaration-change.ts",
+  "symbol": "declarationTexts",
+  "verdict": "not_applicable",
+  "note": "Says which lines a declaration holds; it does not decide which kinds or roles need an implements link.",
+  "statementHash": "sha256:654750a8dd5932328130bdaba5e12eccf7e8c7890b42256241f72c96e3b1f7a3",
+  "codeHash": "sha256:9e3b50f432754f8241edf26b865b3d17dce2f2f3c8befd115d551dfe26c3520e",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

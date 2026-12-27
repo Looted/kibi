@@ -1,7 +1,7 @@
 import {
   type DeclarationSource,
   declarationLocator,
-  declarationOwnText,
+  declarationTexts,
 } from "./staged-declaration-change.js";
 
 /**
@@ -47,10 +47,9 @@ function definesTitle(symbol: AnalyzedSymbol, title: string): boolean {
   return declarationLocator(symbol) === title || symbol.name === title;
 }
 
-function ownText(source: DeclarationSource, symbol: AnalyzedSymbol): string {
-  return declarationOwnText(
+function ownTexts(source: DeclarationSource) {
+  return declarationTexts(
     source.content,
-    symbol,
     source.analysis.symbols,
     source.analysis.language,
   );
@@ -72,6 +71,8 @@ export function detectDeclarationRenames(
   elsewhere: readonly DeclarationRename[] = [],
 ): DeclarationRenameDetection {
   const recorded = new Set(titles);
+  const beforeText = ownTexts(before);
+  const afterText = ownTexts(after);
   const definedAfter = (symbol: AnalyzedSymbol) =>
     after.analysis.symbols.some(
       (other) =>
@@ -107,7 +108,7 @@ export function detectDeclarationRenames(
       const old = before.analysis.symbols.find((symbol) =>
         definesTitle(symbol, title),
       ) as AnalyzedSymbol;
-      let oldText = ownText(before, old);
+      let oldText = beforeText(old);
       for (const rename of [...seed, ...renames])
         oldText = renameIdentifier(oldText, rename.from, rename.to);
       const expected = renameIdentifier(oldText, old.name, PLACEHOLDER);
@@ -117,11 +118,8 @@ export function detectDeclarationRenames(
           (symbol) =>
             !claimed.has(symbol) &&
             symbol.kind === old.kind &&
-            renameIdentifier(
-              ownText(after, symbol),
-              symbol.name,
-              PLACEHOLDER,
-            ) === expected &&
+            renameIdentifier(afterText(symbol), symbol.name, PLACEHOLDER) ===
+              expected &&
             expected.includes(PLACEHOLDER),
         ),
       );

@@ -68,6 +68,7 @@ import {
   classifyPath,
   extractEditedPaths,
 } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import { hookReadRows } from "@getkibi/agent-core/read-context";
 import { requirementCandidatesForPath } from "@getkibi/agent-core/requirement-candidates";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
@@ -667,6 +668,7 @@ export async function runHook(
             additionalContext: sessionBriefWith([
               CODEX_SESSION_NOTE,
               checkoutSessionNote(workspace.root) ?? "",
+              pluginOfferSessionNote(workspace.root) ?? "",
             ]),
           },
         };

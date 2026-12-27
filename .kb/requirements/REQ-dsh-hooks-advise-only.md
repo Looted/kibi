@@ -10,8 +10,9 @@ tags:
   - agent-hosts
 origin:
   kind: agent
-  ref: Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-26T03:54:36.392Z'
+  approved_by: Piotr
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: ed95bac65448ffc126b745a6be45b8da0457e8da81ea022f39c1f593c70e0743
@@ -57,4 +58,4 @@ Piotr approved that every host's hook refuses to open a pull request while an as
 
 ## Source
 
-> Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z

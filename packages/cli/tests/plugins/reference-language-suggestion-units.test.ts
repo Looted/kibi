@@ -46,6 +46,7 @@ describe("manifestDeclares", () => {
     ])
       expect(manifestDeclares({ [field]: { pkg: "1" } }, "pkg")).toBe(true);
     for (const manifest of [
+      undefined,
       null,
       "pkg",
       {},

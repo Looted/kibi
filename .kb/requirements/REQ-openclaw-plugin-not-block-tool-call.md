@@ -4,8 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  ref: Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-26T03:54:25.793Z'
+  approved_by: Piotr
 rationale: During work Kibi only warns the agent; the commit gate is what blocks. Piotr approved that every host's hook refuses to open a pull request while an assumption the person has not answered is open.
 semantic_text: The OpenClaw plugin must not block a tool call or ask for approval, except that it refuses a call that opens a pull request or marks one ready while an assumption is open.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -37,4 +38,4 @@ Piotr approved that every host's hook refuses to open a pull request while an as
 
 ## Source
 
-> Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z

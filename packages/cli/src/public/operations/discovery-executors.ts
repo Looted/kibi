@@ -11,6 +11,7 @@ import {
   isRetiredStatus,
   readEntitySummary,
 } from "@getkibi/agent-core/knowledge-index";
+import type { PluginOfferNotice } from "@getkibi/agent-core/plugin-offers";
 import type { OtherRule } from "@getkibi/agent-core/read-context";
 import { earlierReasonsText } from "@getkibi/agent-core/reason-text";
 import {
@@ -50,6 +51,7 @@ import {
 } from "../../intent-search.js";
 import type { NegativePathMarker } from "../../negative-path-facts.js";
 import { classifyActivation } from "../../operations/bootstrap/activation.js";
+import { workspacePluginOfferReport } from "../../operations/workspace-plugin-offers.js";
 import { normalizeEntityId, parseAtomList } from "../../prolog/codec.js";
 import { SwiplResolutionError } from "../../prolog/swipl-resolver.js";
 import {
@@ -799,6 +801,8 @@ export type StatusPayload = {
   readonly migrationPlan?: MigrationPlan;
   /** The Kibi session brief (kibi-agent-core), the same on every surface. */
   readonly sessionBrief?: string;
+  /** Optional plugins that fit and are neither activated nor declined. */
+  readonly pluginOffers?: readonly PluginOfferNotice[];
   readonly bootstrap?: {
     readonly incompleteApplications?: readonly Readonly<
       Record<string, unknown>
@@ -2013,6 +2017,9 @@ function predatingCards(
 ): Map<string, string> {
   const notes = new Map<string, string>();
   for (const card of cards) {
+    // rationale: codePredatingRecord answers nothing for a card that is no
+    // current firm requirement; this only spares reading its record.
+    // Stryker disable next-line ConditionalExpression
     if (card.type !== "req" || !card.firm) continue;
     const note = predatingNote(
       workspaceRoot,
@@ -2691,6 +2698,32 @@ export async function executeSearch(
     if (message.startsWith("Search execution failed:")) throw error;
     throw new Error(`Search execution failed: ${message}`);
   }
+}
+
+/**
+ * `kb_status` itself: the status, plus the optional plugins that fit the
+ * project. The operations that call `executeStatus` only for freshness do not
+ * list the workspace for offers.
+ */
+export async function executeStatusWithPluginOffers(
+  input: StatusInput,
+  context: OperationContext,
+): Promise<OperationResult<StatusPayload>> {
+  const result = await executeStatus(input, context);
+  const { notices, note } = await workspacePluginOfferReport(
+    context.workspaceRoot,
+  );
+  if (note === null) return result;
+  return {
+    content: result.content.map((entry) => ({
+      ...entry,
+      text: `${entry.text}\n${note}`,
+    })),
+    structuredContent: {
+      ...(result.structuredContent as StatusPayload),
+      pluginOffers: notices,
+    },
+  };
 }
 
 export async function executeStatus(

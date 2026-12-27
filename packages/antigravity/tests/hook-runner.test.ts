@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -738,4 +739,27 @@ describe("Kibi level and required evidence warning", () => {
       "changes the Kibi level from test to remember",
     );
   });
+});
+
+test("SessionStart offers a plugin that fits, once per release", async () => {
+  const { root, pluginData } = createKibiWorkspace();
+  fs.rmSync(path.join(root, ".git"), { recursive: true, force: true });
+  fs.writeFileSync(path.join(root, "src", "Button.tsx"), "");
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  spawnSync("git", ["add", "."], { cwd: root });
+  const start = async () =>
+    JSON.stringify(
+      await runHook(
+        {
+          hookEventName: "SessionStart",
+          conversationId: "conv-offer",
+          cwd: root,
+          workspacePaths: [root],
+        },
+        { pluginData, env: {} },
+      ),
+    );
+
+  expect(await start()).toContain("- @getkibi/plugin-ui (");
+  expect(await start()).not.toContain("@getkibi/plugin-ui");
 });

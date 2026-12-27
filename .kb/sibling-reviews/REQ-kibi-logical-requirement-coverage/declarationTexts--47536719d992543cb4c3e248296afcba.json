@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-logical-requirement-coverage",
+  "sourceFile": "packages/cli/src/traceability/staged-declaration-change.ts",
+  "symbol": "declarationTexts",
+  "verdict": "not_applicable",
+  "note": "Concerns claim keys and logic facts of requirements, which this source line helper never reads or writes.",
+  "statementHash": "sha256:87003dac88644af22d647267a5892a3f7771a473d27bed5209fc182514778cad",
+  "codeHash": "sha256:9e3b50f432754f8241edf26b865b3d17dce2f2f3c8befd115d551dfe26c3520e",
+  "recordedAt": "2026-12-26T02:25:46.409Z"
+}

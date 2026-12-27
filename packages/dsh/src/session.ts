@@ -69,6 +69,7 @@ import {
   extractPatchFilePaths,
   toWorkspacePath,
 } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   globFilter,
   hookReadRows,
@@ -166,6 +167,7 @@ export class KibiSession {
     return [
       sessionBriefWith([HOST_LINE], readKibiLevel(this.workspaceRoot).level),
       checkoutSessionNote(this.workspaceRoot),
+      pluginOfferSessionNote(this.workspaceRoot),
     ]
       .filter((part): part is string => part !== null)
       .join("\n");

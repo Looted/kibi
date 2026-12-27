@@ -1085,3 +1085,54 @@ describe("init-helpers", () => {
     });
   });
 });
+
+describe("the recipe for a foreign assumption guard hook", () => {
+  test("names the guard command for that hook", () => {
+    const hooksDir = mkdtempSync(
+      path.join(tmpdir(), "kibi-test-guard-recipe-"),
+    );
+    try {
+      for (const hook of ["pre-merge-commit", "pre-push"])
+        writeFileSync(path.join(hooksDir, hook), "#!/bin/sh\necho mine\n");
+      const lines: string[] = [];
+      installGitHooks(hooksDir, { log: (line) => lines.push(line) });
+      for (const hook of ["pre-merge-commit", "pre-push"])
+        expect(lines).toContain(
+          `! ${hook}: existing non-Kibi hook left untouched; Kibi enforcement is NOT installed for this hook. To integrate: delegate from that hook to 'kibi hooks guard ${hook} "$@"'; print a copy-paste snippet that resolves a project-local kibi with 'kibi init --print-hook ${hook}'.`,
+        );
+    } finally {
+      rmSync(hooksDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the installed assumption guard hooks", () => {
+  test("say what they refuse and run the guard only with records", () => {
+    const hooksDir = mkdtempSync(path.join(tmpdir(), "kibi-test-guard-hook-"));
+    try {
+      installGitHooks(hooksDir, { log: () => {} });
+      for (const [hook, refuses] of [
+        ["pre-merge-commit", "a merge commit on"],
+        ["pre-push", "a push to"],
+      ] as const) {
+        const script = readFileSync(path.join(hooksDir, hook), "utf8");
+        expect(script).toStartWith("#!/bin/sh\n");
+        expect(script).toContain(
+          [
+            `# ${hook} hook for kibi`,
+            `# Refuses ${refuses} the default branch while the person has not`,
+            "# answered an assumption the change was made on. Other branches go through.",
+            "",
+            "if [ -d .kb/assumptions ]; then",
+            "  set -e",
+          ].join("\n"),
+        );
+        expect(script).toContain("kibi_run()");
+        expect(script).toContain(`\n  kibi_run hooks guard ${hook} "$@"\nfi\n`);
+        expect(script).not.toContain("${KIBI_BIN_RESOLVER}");
+      }
+    } finally {
+      rmSync(hooksDir, { recursive: true, force: true });
+    }
+  });
+});

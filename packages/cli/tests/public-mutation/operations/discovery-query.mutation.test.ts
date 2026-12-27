@@ -538,6 +538,16 @@ describe("executeQuery typed fact questions", () => {
     await expect(
       executeQuery({ factKind: "rule" } as never, context()),
     ).rejects.toThrow(/^Query execution failed: plain$/);
+    const cause = new TypeError("the engine stopped");
+    run.mockRejectedValue(cause);
+    const failure = await executeQuery(
+      { factKind: "rule" } as never,
+      context(),
+    ).catch((error: unknown) => error as Error);
+    expect((failure as Error).message).toBe(
+      "Query execution failed: the engine stopped",
+    );
+    expect((failure as Error).cause).toBe(cause);
   });
 
   test("names where pairs and wildcard args as atoms", async () => {

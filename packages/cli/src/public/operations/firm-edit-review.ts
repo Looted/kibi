@@ -380,6 +380,7 @@ type ReviewedCode = {
   /** How the hash was taken (see `firmEditCode`); absent for a removal. */
   codeLines?: number;
   stripFrom?: number;
+  codeBlocks?: NonNullable<FirmEditCode["blocks"]>;
 };
 
 /**
@@ -400,6 +401,7 @@ function reviewedSpan(
       ? {}
       : { codeLines: code.lines }),
     ...(code.stripFrom === 0 ? {} : { stripFrom: code.stripFrom }),
+    ...(code.blocks === undefined ? {} : { codeBlocks: code.blocks }),
   };
 }
 
@@ -857,13 +859,13 @@ function sliceLines(
   text: string | undefined,
   span: Pick<ReviewedCode, "startLine" | "endLine">,
 ): string {
-  // A missing file reads as "undefined", which no rule's words match.
-  const all = String(text);
-  if (span.startLine < 1) return all;
-  return all
-    .split("\n")
-    .slice(span.startLine - 1, span.endLine)
-    .join("\n");
+  // rationale: a file that cannot be read has no lines, and any stand-in text
+  // without a word of the statement is judged the same as none.
+  // Stryker disable next-line StringLiteral
+  const lines = (text ?? "").split("\n");
+  return span.startLine >= 1
+    ? lines.slice(span.startLine - 1, span.endLine).join("\n")
+    : lines.join("\n");
 }
 
 /**

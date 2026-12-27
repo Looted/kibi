@@ -8,8 +8,9 @@ semantic_text: The Pi extension must never block a tool call, except that it ref
 rationale: Only the commit gate blocks; a hook that stops a call halts a session nobody is watching, and Pi runs extensions in its own process, in any project. Piotr approved that every host's hook refuses to open a pull request while an assumption the person has not answered is open.
 origin:
   kind: agent
-  ref: Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+  ref: Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z
   recorded_at: '2026-12-26T03:54:31.435Z'
+  approved_by: Piotr
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: f0fc7784ba1cc42eda3c6282c2e64ab4944c0bb5aeeccc8c18d6d81752b5e2f9
@@ -39,4 +40,4 @@ Piotr approved that every host's hook refuses to open a pull request while an as
 
 ## Source
 
-> Follows from the statement Piotr approved on "Approve both as worded", 2026-12-25T11:59:17Z, recorded as REQ-assumption-on-contested-firm-requirement.
+> Piotr chose "Approve all, four hosts refuse too" on the card "Approve the nine rule wordings and the PR refusal on the four advise-only hosts?", 2026-12-26T06:43:18Z

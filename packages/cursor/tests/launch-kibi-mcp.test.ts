@@ -93,7 +93,8 @@ function installFakeMcp(
 ) {
   const packageName = options.packageName ?? "kibi-mcp";
   const packageRoot =
-    options.packageRoot ?? path.join(workspaceRoot, "node_modules", packageName);
+    options.packageRoot ??
+    path.join(workspaceRoot, "node_modules", packageName);
   const binRoot = path.join(packageRoot, "bin");
   mkdirSync(binRoot, { recursive: true });
   writeFileSync(
@@ -120,7 +121,7 @@ if (args.includes("--signal-test")) {
 } else if (args.includes("--exit-7")) {
   process.exit(7);
 } else {
-  const result = JSON.stringify({ label: ${JSON.stringify(label)}, cwd: process.cwd(), workspace: process.env.KIBI_MCP_ATTACH_ROOT });
+  const result = JSON.stringify({ label: ${JSON.stringify(label)}, cwd: process.cwd(), workspace: process.env.KIBI_MCP_ATTACH_ROOT, offer: process.env.KIBI_OFFER_IN_SESSION_START });
   if (process.env.KIBI_LAUNCH_TEST_OUTPUT) writeFileSync(process.env.KIBI_LAUNCH_TEST_OUTPUT, result);
   process.stdout.write(result);
 }
@@ -195,6 +196,8 @@ describe("Cursor consumer workspace MCP launcher", () => {
       label: "consumer",
       cwd: fixture.consumerRoot,
       workspace: fixture.consumerRoot,
+      // The session-start hook shows the plugin offer, not this server.
+      offer: "1",
     });
   });
 
@@ -243,6 +246,8 @@ describe("Cursor consumer workspace MCP launcher", () => {
       label: "consumer",
       cwd: fixture.consumerRoot,
       workspace: fixture.consumerRoot,
+      // The session-start hook shows the plugin offer, not this server.
+      offer: "1",
     });
   });
 

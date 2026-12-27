@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "relayPreToolContext",
   "verdict": "not_applicable",
-  "note": "Relays held context by event and call id; tool names and fields are aliased earlier by parseHookInput.",
+  "note": "It relays held context by event and call id; tool names are aliased earlier.",
   "statementHash": "sha256:f2a2d117a82387dd0f34a41209b69d4f0d621038126a975a2f8152cf44608332",
-  "codeHash": "sha256:819861c246bc3093822cf4d2c3a9c34ff022ad2561abb05a369ee460e8f9384b",
-  "recordedAt": "2026-12-26T01:39:26.716Z"
+  "codeHash": "sha256:4dfdd94146b9302743ae3d704e1ac88cafd4e7927238c8ec11bfa414d579a447",
+  "recordedAt": "2026-12-26T08:50:17.066Z"
 }

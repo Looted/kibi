@@ -327,6 +327,52 @@ describe("plugin hook registration", () => {
       );
   });
 
+  test("tells the Kibi MCP server it starts to leave the plugin offer to it", async () => {
+    const server = (command: unknown) => ({
+      type: "local",
+      command,
+      environment: { KEPT: "1" },
+    });
+    const mcp = () => ({
+      mcp: {
+        kibi: server(["sh", "-c", "exec bun run packages/mcp/bin/kibi-mcp"]),
+        scoped: server(["npx", "@getkibi/mcp"]),
+        other: server(["npx", "other-server"]),
+        remote: { type: "remote", url: "https://example.test" },
+        off: null,
+      },
+    });
+    const offered = { KEPT: "1", KIBI_OFFER_IN_SESSION_START: "1" };
+
+    const run = await start(workspace());
+    const config = mcp();
+    await run.hooks.config?.(config);
+    expect(config.mcp.kibi.environment).toEqual(offered);
+    expect(config.mcp.scoped.environment).toEqual(offered);
+    expect(config.mcp.other.environment).toEqual({ KEPT: "1" });
+    expect(config.mcp.remote).toEqual(mcp().mcp.remote);
+
+    // "system-transform" shows it in the system prompt, as the default does.
+    const transform = await start(
+      workspace({ prompt: { hookMode: "system-transform" } }),
+    );
+    const transformed = mcp();
+    await transform.hooks.config?.(transformed);
+    expect(transformed.mcp.kibi.environment).toEqual(offered);
+
+    // Without the system prompt transform the server carries the offer.
+    const silent = await start(
+      workspace({ prompt: { hookMode: "chat-params" } }),
+    );
+    const untouched = mcp();
+    await silent.hooks.config?.(untouched);
+    expect(untouched.mcp).toEqual(mcp().mcp);
+    const off = await start(workspace({ prompt: { enabled: false } }));
+    const disabled = mcp();
+    await off.hooks.config?.(disabled);
+    expect(disabled.mcp).toEqual(mcp().mcp);
+  });
+
   test("registers the skills but no command when the host lacks the command", async () => {
     const host = tempDir("kibi-plugin-host-");
     for (const name of ["plugin", "sdk"]) {
@@ -1702,5 +1748,82 @@ describe("plugin reminders folded into source links", () => {
       run.of("smart-enforcement.e2e-reminder").map((b) => b.lifecycle),
     ).toEqual(["deleted", "deleted"]);
     expect(run.of("smart-enforcement.file-operation-reminder")).toHaveLength(0);
+  });
+});
+
+describe("plugin offer in the system prompt", () => {
+  const offered = (system: readonly string[]) =>
+    system.some((line) => line.includes("- @getkibi/plugin-ui ("));
+
+  test("stays for the process that showed it until it is answered", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    const run = await start(dir);
+
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    write(
+      dir,
+      "package.json",
+      '{"kibi":{"declinedPlugins":["@getkibi/plugin-ui"]}}',
+    );
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+  });
+
+  test("reaches Kilo Code, whose kilo.json server leaves it to the plugin", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    const run = await start(dir);
+    const config = {
+      mcp: {
+        kibi: {
+          type: "local",
+          enabled: true,
+          command: ["npx", "--no-install", "kibi-mcp"],
+        } as { environment?: Record<string, string> },
+      },
+    };
+    await run.hooks.config?.(config);
+    expect(config.mcp.kibi.environment).toEqual({
+      KIBI_OFFER_IN_SESSION_START: "1",
+    });
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+  });
+
+  test("stays through unrelated changes until the answer is recorded", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    const manifest = path.join(dir, "package.json");
+    const record = (content: string, seconds: number) => {
+      write(dir, "package.json", content);
+      fs.utimesSync(manifest, seconds, seconds);
+    };
+    record("{}", 1000);
+    const run = await start(dir);
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    // package.json is unchanged, so the workspace is not listed again.
+    execSync("git rm -q --cached src/Button.tsx", { cwd: dir });
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    execSync("git add src", { cwd: dir });
+    record('{"name":"x"}', 2000);
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    record('{"kibi":{"declinedPlugins":["@getkibi/plugin-ui"]}}', 3000);
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+  });
+
+  test("stays absent where the release already showed it", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    write(dir, ".git/kibi/plugin-offer/unknown", "");
+    const run = await start(dir);
+
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+    write(dir, "package.json", "{}");
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
   });
 });
