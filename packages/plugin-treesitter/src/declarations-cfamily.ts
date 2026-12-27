@@ -1,11 +1,12 @@
+import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
+import type { Node } from "web-tree-sitter";
 /**
  * The C, C++ and C# declarations the tag queries do not name: unions, aliases,
  * the typedef shapes behind a pointer, array or function declarator, types and
  * functions defined out of line or specialized, conversion functions, and C#
  * enums, operators, conversions, indexers, delegates and events.
  */
-import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
-import type { Node } from "web-tree-sitter";
+import { readSource } from "./preprocessor-idioms.js";
 import { namedChildren, normalizeTypeText } from "./syntax.js";
 
 type CFamilyLanguage = "c" | "cpp" | "csharp";
@@ -308,22 +309,15 @@ function csharpDeclarations(node: Node): CFamilyDeclaration[] {
   }
 }
 
-// A comment, a raw string, a number (whose `'` opens no literal) or a literal.
-const LEXEME =
-  /\/\*[\s\S]*?(?:\*\/|$)|\/\/(?:\\[ \t\f\v]*\r?\n|[^\n])*|(?<!\w)(?:u8|[uUL])?R"([^\s()\\]{0,16})\([\s\S]*?(?:\)\1"|$)|(?<![\w.])\.?\d(?:'?[\w.])*|"(?:\\(?:[ \t\f\v]*\r?\n|[^\n])|[^"\\\n])*"?|'(?:\\(?:[ \t\f\v]*\r?\n|[^\n])|[^'\\\n])*'?/g;
-// A directive, with every line a backslash continues it on.
-const DIRECTIVE = /^[ \t\f\v]*(?:#|%:|\?\?=)(?:\\[ \t\f\v]*\r?\n|[^\n])*/gm;
 // The words where a statement starts: after the end of one, a brace or a
 // directive, or first on their line, as after a macro written with no `;`.
 // `__extension__` may stand before them. The look back stands behind `extern`,
 // so only that word is looked back from: ahead of it, every place in a long
 // run of spaces would read the whole run again.
 const INSTANTIATION =
-  /extern(?<=(?:^|[;{}#\n])[^\S\n]*(?:__extension__[^\S\n]+)?extern)(?:\s|\\)+template\b/g;
-
-/** Text of the same length in which nothing of `match` reads as code. */
-const hidden = (match: string): string =>
-  (match.startsWith("/") ? " " : "0").repeat(match.length);
+  /extern(?<=(?:^|[;{}#\n])[^\S\n]*(?:__extension__[^\S\n]+)?extern)\s+template\b/g;
+// A backslash that joins a line to the next.
+const SPLICE = /\\[ \t\f\v]*\r?\n/g;
 
 /**
  * Whether a place in a C or C++ file stands in an `extern template` statement,
@@ -331,9 +325,10 @@ const hidden = (match: string): string =>
  * read as code. The file is read once, whatever is asked of it afterwards.
  */
 export function inExternTemplate(content: string): (index: number) => boolean {
-  const statements = content
-    .replace(LEXEME, hidden)
-    .replace(DIRECTIVE, (line) => "#".repeat(line.length));
+  // Joined lines keep their places, so a directive still hides all of its own.
+  const { statements } = readSource(
+    content.replace(SPLICE, (splice) => " ".repeat(splice.length)),
+  );
   const marked = new Uint8Array(content.length);
   const marks = /[;{}#()]/g;
   let end = 0;

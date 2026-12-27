@@ -12,7 +12,7 @@ tags:
   - concurrency
 fact_kind: property_value
 subject_key: kibi.testing.harness
-property_key: root_suite_batches_unbounded_unawaited_or_uncleaned
+property_key: unbounded_or_uncleaned_suite_batches
 operator: eq
 value_type: int
 value_int: 0

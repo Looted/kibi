@@ -3,7 +3,7 @@ title: At level test kibi check --staged refuses no commit for a requirement it 
 status: active
 fact_kind: property_value
 subject_key: kibi.level
-property_key: commits_refused_for_added_requirement_below_floor
+property_key: added_below_floor_requirement_refused
 operator: eq
 value_type: int
 value_int: 0

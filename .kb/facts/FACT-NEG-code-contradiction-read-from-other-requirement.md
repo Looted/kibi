@@ -3,7 +3,7 @@ title: A record filed under another requirement or in another format is read as 
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: code_contradiction_stored_per_requirement_and_symbol
+property_key: contradictions_stored_per_symbol
 operator: eq
 value_type: bool
 value_bool: false

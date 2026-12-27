@@ -3,7 +3,7 @@ title: A kb_record statement that matches a current requirement returns it and w
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_record
-property_key: duplicate_statement_returns_current_requirement_and_writes_nothing
+property_key: duplicate_statement_writes_nothing
 operator: eq
 value_type: bool
 value_bool: true

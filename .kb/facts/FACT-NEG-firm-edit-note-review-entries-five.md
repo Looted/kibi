@@ -3,7 +3,7 @@ title: A firm-edit note spells out more than four review entries
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: firm_edit_note_spelled_out_review_entries
+property_key: review_entries_spelled_out_in_note
 operator: gt
 value_type: int
 value_int: 4

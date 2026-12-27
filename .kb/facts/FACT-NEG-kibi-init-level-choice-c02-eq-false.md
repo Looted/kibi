@@ -3,7 +3,7 @@ title: init without terminal records flag or test is false
 status: active
 fact_kind: property_value
 subject_key: kibi.level
-property_key: init_without_terminal_records_flag_or_test
+property_key: headless_init_records_flag_or_test
 operator: eq
 value_type: bool
 value_bool: false

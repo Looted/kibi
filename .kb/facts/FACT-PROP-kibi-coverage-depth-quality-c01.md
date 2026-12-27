@@ -3,7 +3,7 @@ title: 'Kibi check classifies coverage depth and reports shallow coverage as a n
 status: active
 fact_kind: property_value
 subject_key: kibi.check.coverage_depth
-property_key: requirements_with_unclassified_or_unreported_shallow_coverage
+property_key: coverage_depth_unclassified_or_unreported
 operator: eq
 value_type: int
 value_int: 0

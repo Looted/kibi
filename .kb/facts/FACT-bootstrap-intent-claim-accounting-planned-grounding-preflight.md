@@ -2,7 +2,7 @@
 title: The bootstrap planner must run the claim key grounding check against planned writes before offering write actions
 status: active
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
+subject_key: kibi.bootstrap.intent_claim_accounting
 property_key: planned_grounding_preflight
 operator: eq
 value_type: bool

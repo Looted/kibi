@@ -3,7 +3,7 @@ title: No code file below src is classed as test code by a directory name alone
 status: active
 fact_kind: property_value
 subject_key: kibi.host.path_class
-property_key: src_code_files_classed_test_by_directory_name_alone
+property_key: source_files_misclassed_as_test
 operator: eq
 value_type: int
 value_int: 0

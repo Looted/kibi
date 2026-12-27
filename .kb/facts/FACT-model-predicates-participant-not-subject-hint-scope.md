@@ -9,7 +9,7 @@ tags:
 text_ref: REQ-model-predicates-participant-not-subject
 fact_kind: property_value
 subject_key: kibi.predicate_suggestion.plan
-property_key: constrained_identifiers_offered_for_topic_and_entity_arguments_only
+property_key: identifiers_offered_beyond_topic_arguments
 operator: eq
 value_type: bool
 value_bool: true

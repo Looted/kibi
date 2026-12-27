@@ -3,7 +3,7 @@ title: Commit review guidance that forbids opening any .kb file
 status: active
 fact_kind: property_value
 subject_key: kibi.skills.bundled
-property_key: commit_review_forbids_hand_edits_and_expects_staging
+property_key: commit_review_forbids_hand_edits
 operator: eq
 value_type: bool
 value_bool: false

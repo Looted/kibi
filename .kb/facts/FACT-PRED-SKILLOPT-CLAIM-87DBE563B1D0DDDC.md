@@ -3,7 +3,7 @@ title: 'SkillOpt evidence: exact entity query targets dropped for a repeated rel
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.logical_evidence
-property_key: exact_query_targets_dropped_for_repeated_relationship_type
+property_key: targets_dropped_for_repeated_relationship
 operator: eq
 value_type: int
 value_int: 0

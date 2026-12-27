@@ -4,7 +4,7 @@ status: active
 tags:
   - negative-path
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: omitted_blocking_violations_left_uncounted
 operator: eq
 value_type: int

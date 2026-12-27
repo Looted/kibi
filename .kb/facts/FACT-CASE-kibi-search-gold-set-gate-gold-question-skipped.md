@@ -3,7 +3,7 @@ title: A gold question would not be asked after the warm-up
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: asks_per_gold_question_after_off_gold_set_warmup
+property_key: asks_per_gold_question
 operator: eq
 value_type: int
 value_int: 0

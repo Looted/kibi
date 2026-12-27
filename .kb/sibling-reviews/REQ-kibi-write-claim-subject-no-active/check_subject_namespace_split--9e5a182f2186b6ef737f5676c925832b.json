@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-write-claim-subject-no-active",
+  "sourceFile": "packages/core/src/semantic_quality.pl",
+  "symbol": "check_subject_namespace_split",
+  "verdict": "not_applicable",
+  "note": "This code does not warn about or refuse claims on undefined subjects.",
+  "statementHash": "sha256:790da53db813dac7e33cb88cd0391277924ecfbe5c7e20c0e59b8d2ee01ca9f2",
+  "codeHash": "sha256:6cd2cbdfe1c146bb8bc1cf694e0332dc3e6a6bb99c042cd8e5ff438cdbf37ed9",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

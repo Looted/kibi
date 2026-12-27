@@ -3,7 +3,7 @@ title: The merge train boards a pull request that nobody reviewed
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: pull_requests_boarded_without_a_passing_review_of_their_current_head
+property_key: unreviewed_heads_boarded
 operator: eq
 value_type: int
 value_int: 1

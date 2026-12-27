@@ -2,7 +2,7 @@
 title: A minted symbol id is one another record already holds
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: minted_symbol_ids_already_held
 operator: eq
 value_type: int

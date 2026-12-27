@@ -67,6 +67,7 @@ export function writePackedInstallManifest(
           "@getkibi/plugin-ui": `file:${tarballs["plugin-ui"]}`,
           "@getkibi/plugin-local-semantic": `file:${tarballs["plugin-local-semantic"]}`,
           "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
+          "@getkibi/plugin-sql": `file:${tarballs["plugin-sql"]}`,
           "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
           "@getkibi/openclaw": `file:${tarballs.openclaw}`,
           "@getkibi/dsh": `file:${tarballs.dsh}`,

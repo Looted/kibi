@@ -1,4 +1,7 @@
-import { qualifiedSourceAnalyzers } from "./approved-source-analyzers.generated.js";
+import {
+  qualifiedSchemaReaders,
+  qualifiedSourceAnalyzers,
+} from "./approved-source-analyzers.generated.js";
 
 /** Release-qualified executable and asset closure. Updated only after qualification. */
 export interface ApprovedSourceAnalyzer {
@@ -14,3 +17,7 @@ export interface ApprovedSourceAnalyzer {
 
 export const APPROVED_SOURCE_ANALYZERS: readonly ApprovedSourceAnalyzer[] =
   qualifiedSourceAnalyzers;
+
+/** The schema readers a proof may run, qualified the same way. */
+export const APPROVED_SCHEMA_READERS: readonly ApprovedSourceAnalyzer[] =
+  qualifiedSchemaReaders;

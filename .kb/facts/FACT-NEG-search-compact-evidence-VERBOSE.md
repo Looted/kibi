@@ -3,7 +3,7 @@ title: A summary search response carries every graph path and fact call
 status: active
 fact_kind: property_value
 subject_key: kibi.search.result_detail
-property_key: summary_results_with_graph_paths_or_fact_calls
+property_key: summary_results_with_graph_or_calls
 operator: eq
 value_type: int
 value_int: 1

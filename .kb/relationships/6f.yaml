@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2281cf2e4ec3
+  - type: implements
+    from: SYM-flyway-names-flyway
+    to: REQ-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:28.362Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77c656023363
+  - type: covered_by
+    from: SYM-flyway-names-flyway
+    to: TEST-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:28.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fb057059bf4

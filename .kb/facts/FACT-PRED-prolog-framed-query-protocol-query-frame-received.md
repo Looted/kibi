@@ -23,4 +23,5 @@ origin:
   recorded_at: '2026-12-20T10:48:19.940Z'
 id: FACT-PRED-prolog-framed-query-protocol-query-frame-received
 type: fact
+subject_key: kibi.engine.framed_query_protocol
 ---

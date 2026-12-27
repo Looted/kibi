@@ -797,6 +797,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-940548c1f215
+  - type: specified_by
+    from: REQ-kibi-schema-object-data
+    to: SCEN-kibi-schema-object-data
+    created_at: 2026-12-26T07:17:18.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a53ca8baef2b
+  - type: specified_by
+    from: REQ-kibi-schema-object-data
+    to: SCEN-kibi-schema-object-data-incomplete
+    created_at: 2026-12-26T07:17:18.630Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0beb12bf7e77
+  - type: verified_by
+    from: REQ-kibi-schema-object-data
+    to: TEST-kibi-schema-object-data
+    created_at: 2026-12-26T07:17:18.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f66c1276a8e
+  - type: requires_property
+    from: REQ-kibi-schema-object-data
+    to: FACT-kibi-schema-object-data-complete
+    created_at: 2026-12-26T07:17:18.668Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0540cbf3b25f
+  - type: constrains
+    from: REQ-kibi-schema-object-data
+    to: FACT-SUBJ-kibi-schema-object-data
+    created_at: 2026-12-26T07:17:18.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d184ef92bfe8
   - type: covered_by
     from: SYM-input-recovery-redacted-input
     to: TEST-answers-never-repeat-sent-secrets

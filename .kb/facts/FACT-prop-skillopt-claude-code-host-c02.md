@@ -3,8 +3,8 @@ title: confirm must run their preflight, target-model canary
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.claude_code_host
-property_key: target_side_commands_run_on_claude_code
-canonical_key: req.req_skillopt_claude_code_host.target_side_commands_run_on_claude_code.eq.true
+property_key: target_commands_run_on_claude_code
+canonical_key: req.req_skillopt_claude_code_host.target_commands_run_on_claude_code.eq.true
 operator: eq
 value_type: bool
 value_bool: true

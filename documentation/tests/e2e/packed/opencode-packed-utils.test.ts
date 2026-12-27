@@ -99,6 +99,7 @@ describe("opencode packed utility helpers", () => {
       "plugin-search-hints": "/tmp/kibi/plugin-search-hints.tgz",
       "plugin-local-semantic": "/tmp/kibi/plugin-local-semantic.tgz",
       "plugin-onboarding": "/tmp/kibi/plugin-onboarding.tgz",
+      "plugin-sql": "/tmp/kibi/plugin-sql.tgz",
       "plugin-treesitter": "/tmp/kibi/plugin-treesitter.tgz",
       ...Object.fromEntries(
         languagePackDirs.map((pack) => [pack, `/tmp/kibi/${pack}.tgz`]),
@@ -161,6 +162,7 @@ describe("opencode packed utility helpers", () => {
         "@getkibi/plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
         "@getkibi/plugin-local-semantic": `file:${tarballs["plugin-local-semantic"]}`,
         "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
+        "@getkibi/plugin-sql": `file:${tarballs["plugin-sql"]}`,
         "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
         "@getkibi/openclaw": `file:${tarballs.openclaw}`,
         "@getkibi/dsh": `file:${tarballs.dsh}`,
@@ -173,7 +175,7 @@ describe("opencode packed utility helpers", () => {
       });
       assert.equal(
         Object.keys(completePackageJson.dependencies).length,
-        20 + languagePackDirs.length,
+        21 + languagePackDirs.length,
       );
     } finally {
       rmSync(prefix, { recursive: true, force: true });

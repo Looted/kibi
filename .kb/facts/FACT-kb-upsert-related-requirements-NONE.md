@@ -2,7 +2,7 @@
 title: No related requirement listed
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: related_current_requirements_listed_max
 operator: eq
 value_type: int

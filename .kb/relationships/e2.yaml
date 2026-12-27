@@ -629,6 +629,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-35541105d910
+  - type: assumes
+    from: SCEN-kibi-schema-migration-tool-files-rejected
+    to: FACT-kibi-schema-tool-files-up-only-broken
+    created_at: 2026-12-26T13:51:04.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c888d1b0ab05
   - type: covered_by
     from: SYM-input-forms-path-name
     to: TEST-write-input-other-spellings

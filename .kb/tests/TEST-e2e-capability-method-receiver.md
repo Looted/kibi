@@ -20,15 +20,15 @@ id: TEST-e2e-capability-method-receiver
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c94f70858eab3fdc1c1af55d
+    receipt_id: PR-f8b171909520766a6c51d5dc
     test_id: TEST-e2e-capability-method-receiver
     scope: end_to_end
     outcome: passed
-    code_snapshot: 95309d4961b0b235204f7377fa888e17c1f9a1c2bdd06883eb809ff131accd99
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-26T23:49:40.811Z'
-    finished_at: '2026-12-27T00:08:03.193Z'
-    artifact_digest: 7af095da347b0ddc55babc41f3ac703fed75149c80d8dfc7bcc0c39558388b25
+    code_snapshot: 8d6ee3ce18de8d8f846812b1ce222e1993ee5b281de2c36f219890bc80fe6200
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-26T23:53:34.129Z'
+    finished_at: '2026-12-27T00:02:20.952Z'
+    artifact_digest: 67f5d88f88c74ac67456ae96984c347129d84253b7c79f9dbb5b926974774f4f
     contract_hash: 5e40e3cb98d8589edaa204e3435fddc49a40f77299abaab96b53133f6b504858
     binding_hash: 1f6adc5ae3158adf1882f8457774409bdf8ab09f123733332e337b14457c420a
     fingerprint: 225ab630e46fce29ac18dc84da0d7e3593f2d0edd2cef3d09512f8ef2017e2e9

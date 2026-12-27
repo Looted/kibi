@@ -2,8 +2,8 @@
 title: A second stop reminder for the same unchecked source file
 status: active
 fact_kind: property_value
-subject_key: claude.kibi_plugin
-property_key: max_stop_reminders_per_unchecked_source_file
+subject_key: kibi.claude.kibi_plugin
+property_key: stop_reminders_per_unchecked_file
 operator: eq
 value_type: int
 value_int: 2

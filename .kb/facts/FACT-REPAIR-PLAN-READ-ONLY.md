@@ -11,7 +11,7 @@ tags:
   - planning
 fact_kind: property_value
 subject_key: kibi.coverage.repair_plan
-property_key: returned_gap_requirements_without_read_only_repair_plan
+property_key: gap_requirements_without_repair_plan
 operator: eq
 value_type: int
 value_int: 0

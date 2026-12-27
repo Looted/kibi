@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "The merge only keeps download retry flags beside the merged branch's jobs; the real-workspace launcher test still runs and is still required.",
+  "note": "Only the build and test of the new plugin package are added; the real-workspace launcher contract test runs as before.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:4ea27bd3cf72424c6a58fab28d4879df1ae58c02fc1e9c00c6751a4d731f367d",
+  "codeHash": "sha256:1913576998633797617a600a016c8bad5084cc0f3cdd64ef1a708a5f4306b0df",
   "startLine": 1,
-  "endLine": 1472,
-  "stripFrom": 1472,
-  "recordedAt": "2026-12-25T22:22:25.638Z"
+  "endLine": 1474,
+  "stripFrom": 1474,
+  "recordedAt": "2026-12-26T18:44:46.788Z"
 }

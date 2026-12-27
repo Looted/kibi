@@ -2,7 +2,7 @@
 title: A discovery tool result sent to Codex must carry the text summary alone without a copy of the data JSON
 status: active
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: codex_gets_text_summary_alone
 operator: eq
 value_type: bool

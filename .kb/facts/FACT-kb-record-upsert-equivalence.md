@@ -3,7 +3,7 @@ title: kb_record equals kb_upsert of its payload then kb_check changed:true
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_record
-property_key: record_results_unlike_upsert_then_changed_check
+property_key: record_results_differing_from_upsert
 operator: eq
 value_type: int
 value_int: 0

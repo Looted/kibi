@@ -25,7 +25,7 @@ semantic_inventory:
       start: 0
       end: 241
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
 logic_claims:
   - CLAIM-4C96FA3C35B54E63
 id: REQ-antigravity-session-journal

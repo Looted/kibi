@@ -3,7 +3,7 @@ title: Recorded code contradictions are read from the working tree and from a Gi
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: code_contradictions_read_from_working_and_git_tree
+property_key: contradictions_read_from_git_trees
 operator: eq
 value_type: bool
 value_bool: true

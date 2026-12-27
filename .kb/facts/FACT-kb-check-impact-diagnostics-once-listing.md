@@ -8,7 +8,7 @@ tags:
   - fact:property_value
   - provenance:req-kb-check-impact-diagnostics-once
 fact_kind: property_value
-subject_key: mcp.kb_check
+subject_key: kibi.mcp.kb_check
 property_key: impact_diagnostic_listed_in
 operator: eq
 value_type: string

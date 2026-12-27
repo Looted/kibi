@@ -2,7 +2,7 @@
 title: One or more repository test files lack an automatic pull-request CI owner
 status: active
 fact_kind: property_value
-subject_key: ci.suite_wiring
+subject_key: kibi.ci.suite_wiring
 property_key: orphaned_repository_test_suites
 operator: gt
 value_type: int

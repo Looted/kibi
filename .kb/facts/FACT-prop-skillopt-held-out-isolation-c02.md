@@ -3,8 +3,8 @@ title: A held-out result is not accepted as revise feedback
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.held_out_isolation
-property_key: held_out_result_accepted_as_revise_feedback
-canonical_key: req.req_skillopt_held_out_isolation.held_out_result_accepted_as_revise_feedback.eq.false
+property_key: held_out_result_feeds_revise
+canonical_key: req.req_skillopt_held_out_isolation.held_out_result_feeds_revise.eq.false
 operator: eq
 value_type: bool
 value_bool: false

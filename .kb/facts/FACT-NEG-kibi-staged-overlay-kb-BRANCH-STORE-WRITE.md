@@ -3,7 +3,7 @@ title: 'The staged check writes staged knowledge into the branch store'
 status: active
 fact_kind: property_value
 subject_key: kibi.staged_check.overlay_kb
-property_key: evaluates_in_overlay_without_branch_store_writes
+property_key: overlay_leaves_branch_store_untouched
 operator: eq
 value_type: bool
 value_bool: false

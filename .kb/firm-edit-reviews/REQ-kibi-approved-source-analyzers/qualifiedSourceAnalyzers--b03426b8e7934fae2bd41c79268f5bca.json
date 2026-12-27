@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "The approval lists the new hashes of dist/declarations-cfamily.js and integrity.json; both match a clean build and the release qualification check passes. Only approved hashes change: matching stays exact and deadline handling is untouched.",
+  "note": "The approval lists the hashes of the rebuilt analyzer files, which match a clean build and pass the release qualification check. Only approved hashes change: matching stays exact and deadline handling is untouched.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:0d0daccf2f436701744481482aa6e16d0825b4e3bb7aae3b7bdc3d54e75f310f",
+  "codeHash": "sha256:8f27e65ea51a3df055d51bb00f0b7523a92173e102f3e2282caf82491cd742b0",
   "startLine": 3,
   "endLine": 132,
-  "recordedAt": "2026-12-26T22:02:58.031Z"
+  "recordedAt": "2026-12-27T03:58:49.048Z"
 }

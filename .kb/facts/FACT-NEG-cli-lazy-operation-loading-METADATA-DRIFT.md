@@ -3,7 +3,7 @@ title: The lightweight CLI registration metadata differs from the authoritative 
 status: active
 fact_kind: property_value
 operator: eq
-property_key: registration_metadata_entries_differing_from_operation_catalog
+property_key: registration_entries_differing_from_catalog
 subject_key: kibi.cli.startup
 value_type: int
 value_int: 1

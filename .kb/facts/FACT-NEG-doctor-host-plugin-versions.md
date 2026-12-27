@@ -3,7 +3,7 @@ title: 'Violation: a host plugin with a readable version is not compared'
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.doctor
-property_key: host_plugin_versions_unchecked_with_readable_version
+property_key: installed_plugin_versions_left_unchecked
 operator: gt
 value_type: int
 value_int: 0

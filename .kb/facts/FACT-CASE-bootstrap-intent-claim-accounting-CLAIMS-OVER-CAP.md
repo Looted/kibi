@@ -2,8 +2,8 @@
 title: Ten declared intent claims fall past the maxCandidates cap
 status: active
 fact_kind: property_value
-subject_key: bootstrap.intent_claim_accounting
-property_key: declared_intent_claims_dropped_by_max_candidates
+subject_key: kibi.bootstrap.intent_claim_accounting
+property_key: declared_claims_dropped_by_candidate_cap
 operator: eq
 value_type: int
 value_int: 10

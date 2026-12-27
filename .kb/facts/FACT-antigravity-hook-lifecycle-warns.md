@@ -2,7 +2,7 @@
 title: kibi-antigravity runs progressive-disclosure, firm-edit warning, and stop-reminder lifecycle hooks in Kibi workspaces
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: in_kibi_hook_lifecycle_enabled
 operator: eq
 value_type: bool

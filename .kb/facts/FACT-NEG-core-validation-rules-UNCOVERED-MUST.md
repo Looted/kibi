@@ -3,7 +3,7 @@ title: A must-priority requirement has no scenario and no test and the coverage 
 status: active
 fact_kind: property_value
 subject_key: kibi.checks.core_rules
-property_key: must_priority_requirements_lacking_scenario_or_test_accepted
+property_key: uncovered_must_requirements_accepted
 operator: eq
 value_type: int
 value_int: 1

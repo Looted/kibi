@@ -3,7 +3,7 @@ title: verification rules run only at level test is false
 status: active
 fact_kind: property_value
 subject_key: kibi.check.rule_selection
-property_key: verification_rules_run_only_at_level_test
+property_key: verification_rules_only_at_test
 operator: eq
 value_type: bool
 value_bool: false

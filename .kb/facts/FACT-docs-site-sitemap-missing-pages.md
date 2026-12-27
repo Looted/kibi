@@ -2,7 +2,7 @@
 title: No published documentation page is missing from the sitemap
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: published_pages_missing_from_sitemap
 operator: eq
 value_type: int

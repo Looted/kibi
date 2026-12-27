@@ -12,7 +12,7 @@ tags:
   - parity
 fact_kind: property_value
 subject_key: kibi.cli.startup
-property_key: registration_metadata_entries_differing_from_operation_catalog
+property_key: registration_entries_differing_from_catalog
 operator: eq
 value_type: int
 value_int: 0

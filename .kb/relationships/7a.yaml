@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-146c2790c1a5
+  - type: validates
+    from: TEST-kibi-schema-object-data
+    to: SCEN-kibi-schema-object-data
+    created_at: 2026-12-26T07:17:10.962Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5e660d969b6
+  - type: validates
+    from: TEST-kibi-schema-object-data
+    to: SCEN-kibi-schema-object-data-incomplete
+    created_at: 2026-12-26T07:17:10.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a79917e466de

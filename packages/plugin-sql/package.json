@@ -1,0 +1,56 @@
+{
+  "name": "@getkibi/plugin-sql",
+  "version": "0.0.0",
+  "description": "Reads the objects Postgres SQL migrations leave behind (tables, constraints, policies, triggers, functions, views) so Kibi can link requirements to them",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test --timeout 120000 .",
+    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/plugin-sql"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "AGPL-3.0-or-later",
+  "author": "Piotr Franczyk",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/plugin-sql"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["kibi", "kibi-plugin", "sql", "postgres", "migrations"],
+  "dependencies": {
+    "@electric-sql/pglite": "0.4.6"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@getkibi/plugin-sdk": "^0.10.1",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "@getkibi/plugin-sdk": "^0.10.1"
+  }
+}

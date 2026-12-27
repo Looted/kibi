@@ -21,7 +21,7 @@ semantic_inventory:
       start: 0
       end: 201
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
 logic_claims:
   - CLAIM-C8CB7C5E2584EEA0
 id: REQ-symbol-id-kb-upsert-implementedby-kibi

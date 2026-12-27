@@ -10,11 +10,11 @@ tags:
   - release
 fact_kind: property_value
 subject_key: kibi.prolog.release_pack_archive_cache
-property_key: pull_request_drops_run_binding_only_on_cache_hit
+property_key: binding_dropped_only_on_cache_hit
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: kibi.prolog.release_pack_archive_cache:pull_request_drops_run_binding_only_on_cache_hit:eq:true
+canonical_key: kibi.prolog.release_pack_archive_cache:binding_dropped_only_on_cache_hit:eq:true
 claim_key: CLAIM-7813F93A42785030
 claim_text: A pull-request dry run must drop the commit and run binding only when the restored archive's cache status says hit
 claim_span_start: 461

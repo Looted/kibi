@@ -2,7 +2,7 @@
 title: kibi-mcp is started with --help together with a flag that configures the stdio server
 status: active
 fact_kind: property_value
-subject_key: mcp.binary.help
+subject_key: kibi.mcp.binary.help
 property_key: help_skips_stdio_server
 operator: eq
 value_type: bool

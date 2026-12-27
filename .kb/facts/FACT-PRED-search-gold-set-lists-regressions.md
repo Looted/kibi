@@ -10,7 +10,7 @@ claim_text: The repository search gate must list every missed question, supersed
 text_ref: .kb/requirements/REQ-kibi-search-gold-set-gate.md
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: gold_set_regressions_missing_from_gate_output
+property_key: gate_output_omits_regressions
 operator: eq
 value_type: int
 value_int: 0
