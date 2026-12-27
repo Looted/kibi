@@ -1,4 +1,4 @@
-import { shellToolCommand } from "./bash-command.js";
+import { requestChecksWorkingTree, shellToolCommand } from "./bash-command.js";
 import {
   type KbEffect,
   OPERATION_REGISTRY,
@@ -231,13 +231,16 @@ export function isAppliedSupersede(
 /**
  * The operation a Kibi call amounts to for the hooks: a dry run of kb_upsert
  * or kb_record only validates, so it is kb_validate_upsert and writes
- * nothing. Every other call keeps its name; what it writes is
- * {@link kbCallEffect}.
+ * nothing, and a kb_check of the index or a commit range judges none of the
+ * pending edits, so it is not the kb_check that settles them. Every other call
+ * keeps its name; what it writes is {@link kbCallEffect}.
  */
 export function effectiveKbOperation(
   operation: string,
   payload: Readonly<Record<string, unknown>>,
 ): string {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") &&
     payload.dryRun === true
     ? "kb_validate_upsert"
@@ -323,7 +326,11 @@ export function extractKbMcpToolCall(
           // nestedTool is set only when nested is a record.
           toolName: effectiveKbOperation(
             nestedTool,
-            nested as Record<string, unknown>,
+            // The request's own arguments, where the wrapper nests them.
+            readRecord(nested as Record<string, unknown>, [
+              "arguments",
+              "args",
+            ]) ?? (nested as Record<string, unknown>),
           ),
           effect: kbCallEffect(nestedTool, nested as Record<string, unknown>),
           impactCheckRun: false,

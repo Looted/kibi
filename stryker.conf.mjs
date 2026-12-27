@@ -99,6 +99,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/telemetry-details.ts": [
     "packages/cli/tests/telemetry-details.test.ts",
   ],
+  "packages/cli/src/utils/store-writes.ts": [
+    "packages/cli/tests/utils/store-writes.test.ts",
+  ],
   "packages/cli/src/utils/canonical-path.ts": [
     "packages/cli/tests/utils/canonical-path.test.ts",
   ],
@@ -1519,6 +1522,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/discovery-executors.ts": [
     "packages/cli/tests/public-mutation/operations/discovery-freshness.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/discovery-predating.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-query-reasons.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-query.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-search.mutation.test.ts",
@@ -1568,6 +1572,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands/sync-coverage.test.ts",
     "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
     "packages/cli/tests/commands-coverage/sync-command.test.ts",
+    "packages/cli/tests/commands/sync-store-writes.test.ts",
   ],
   "packages/cli/src/engine.ts": [
     "packages/cli/tests/engine-mutation.test.ts",

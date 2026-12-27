@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plugin-offer-upgraded-project",
+  "sourceFile": "packages/cli/src/public/operations/discovery-executors.ts",
+  "symbol": "executeStatusWithPluginOffers",
+  "verdict": "keeps",
+  "note": "kb_status adds each fitting, unanswered plugin with reason, enable and decline text; kibi status and doctor read the same report, and host session start and MCP instructions claim the offer once per release with the ask-once text.",
+  "statementHash": "sha256:b0d15f5c750ac8236409e107b276cd326fa9392c0808931d6d302ef07a538842",
+  "codeHash": "sha256:0be7a6acd744880a7c13748c29379cddece7a76931d9fcad74c664da52d69af8",
+  "startLine": 2700,
+  "endLine": 2724,
+  "recordedAt": "2026-12-26T05:21:21.393Z"
+}

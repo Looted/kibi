@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "recordedDefaultBranch",
+  "verdict": "not_applicable",
+  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it returns no review result or gate verdict.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:cd29d5dd45ebb4f121948965a2d4e1cab6398433b21ec308fe3d845c71401435",
+  "recordedAt": "2026-12-27T20:34:54.193Z"
+}

@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-113d386ee7b8
+  - type: implements
+    from: SYM-store-writes-consume-store-writes
+    to: REQ-kibi-sync-recompiles-direct-writes
+    created_at: 2026-12-26T01:19:04.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c26b2ee35668
+  - type: covered_by
+    from: SYM-store-writes-consume-store-writes
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T01:19:04.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f26ecfd6a249

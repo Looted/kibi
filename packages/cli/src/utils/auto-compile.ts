@@ -23,6 +23,7 @@ import {
   compilerFingerprintReason,
   hashManifestWithCoordinates,
 } from "../commands/sync/cache.js";
+import { readSourceQuarantine } from "../commands/sync/quarantine.js";
 import { adoptNoGitStore } from "../vcs/no-git-adoption.js";
 import {
   type AuthoredSources,
@@ -233,8 +234,16 @@ function hasCompiledSyncableDrift(
       }
     }
 
+    // Syncing again cannot lift a quarantine that still holds, so its source
+    // is no drift.
+    const quarantined = new Set(
+      readSourceQuarantine(workspaceRoot, storePath, syncCache).map(
+        ({ source }) => source,
+      ),
+    );
     let drifted = 0;
     for (const key of tracked) {
+      if (quarantined.has(key)) continue;
       const currentHash = memo.fileSha256(workspaceRoot, key);
       if (currentHash === null) continue;
       if (pending.get(key) === currentHash) continue;

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "recordedDefaultBranch",
+  "verdict": "not_applicable",
+  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it looks up no requirement for a review call.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:cd29d5dd45ebb4f121948965a2d4e1cab6398433b21ec308fe3d845c71401435",
+  "recordedAt": "2026-12-27T20:34:54.193Z"
+}

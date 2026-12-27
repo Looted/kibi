@@ -28,8 +28,13 @@ import {
   computeShardPath,
 } from "../../relationships/shards.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
+import { branchStorePath } from "../../utils/branch-store-locator.js";
 import { canonicalFilesystemPath } from "../../utils/canonical-path.js";
 import { entityIdStyleWarnings } from "../../utils/entity-id-style.js";
+import {
+  noteStoreWrites,
+  transactionStoreWrites,
+} from "../../utils/store-writes.js";
 import { analyzeSemanticAdvisorInput } from "../semantic-advisor/analyze-prose.js";
 import {
   assertLogicalGroundingClaimKeys,
@@ -1363,6 +1368,25 @@ export async function executeUpsert(
       };
     }
 
+    const payloadEntry = {
+      entity: commitEntity ?? validated.entity,
+      relationships: validated.relationships,
+      skipContradictionCheck: input._skipContradictionCheck === true,
+    };
+    const factEntries = (facts?.steps ?? []).map((step, index) => ({
+      entity: factEntities[index] ?? step.entity,
+      relationships: step.relationships,
+      skipContradictionCheck: false,
+    }));
+    // Noted before any commit, a deferred one too, so the next sync compiles
+    // these again even if their files go back to what it compiled last. The
+    // note is settled when the write is over, so a sync that runs first leaves
+    // it for the next one.
+    const settleStoreWrites = noteStoreWrites(
+      branchStorePath(context.workspaceRoot, branchAttachment.kbBranch),
+      transactionStoreWrites([...factEntries, payloadEntry], retractions),
+    );
+
     if (options.deferCompiledCommit === true) {
       let deferredState:
         | "prepared"
@@ -1386,6 +1410,7 @@ export async function executeUpsert(
             );
           }
           deferredState = "committed";
+          settleStoreWrites();
         },
         rollback: () => {
           if (deferredState === "committed") {
@@ -1398,6 +1423,8 @@ export async function executeUpsert(
           if (deferredState === "rolled_back") return Promise.resolve([]);
           if (rollbackPromise !== undefined) return rollbackPromise;
           deferredState = "rolling_back";
+          // Its batch failed or never ran; one recompile puts the store right.
+          settleStoreWrites();
           rollbackPromise = saga.rollback().then((failures) => {
             deferredState = "rolled_back";
             return failures;
@@ -1424,28 +1451,21 @@ export async function executeUpsert(
         },
       };
     }
-    const payloadEntry = {
-      entity: commitEntity ?? validated.entity,
-      relationships: validated.relationships,
-      skipContradictionCheck: input._skipContradictionCheck === true,
-    };
     // A batch commits its facts, the payload and the retracted edges in one
     // store transaction that checks contradictions once, after all of them.
-    const transaction =
-      batchModule === undefined
-        ? buildUpsertCommitGoal(payloadEntry)
-        : buildUpsertBatchCommitGoal(
-            [
-              ...(facts?.steps ?? []).map((step, index) => ({
-                entity: factEntities[index] ?? step.entity,
-                relationships: step.relationships,
-                skipContradictionCheck: false,
-              })),
-              payloadEntry,
-            ],
-            retractions,
-          );
-    const written = await prolog.query(transaction);
+    let written: Awaited<ReturnType<typeof prolog.query>>;
+    try {
+      written = await prolog.query(
+        batchModule === undefined
+          ? buildUpsertCommitGoal(payloadEntry)
+          : buildUpsertBatchCommitGoal(
+              [...factEntries, payloadEntry],
+              retractions,
+            ),
+      );
+    } finally {
+      settleStoreWrites();
+    }
     if (!written.success) {
       throw upsertFailure(input.id, written.error, written.errorRecord);
     }

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-record-warns-code-predating-record",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/code-predates-record.test.ts"
+    ]
+  ]
+}
