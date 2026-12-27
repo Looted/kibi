@@ -30,6 +30,7 @@ export const CATALOG_STAMP_QUERY = [
   "pg_constraint",
   "pg_depend",
   "pg_enum",
+  "pg_foreign_server",
   "pg_foreign_table",
   "pg_index",
   "pg_inherits",

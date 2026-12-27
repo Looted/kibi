@@ -109,6 +109,9 @@ A definition changes when what the object enforces changes.
 
 An owner is written only when it is not the user that runs the migrations.
 
+A collation that only an expression names, as in `check (e <> 'a' collate
+ci)`, shows by name: changing how it compares does not change the definition.
+
 Not read: role attributes and membership (such as `BYPASSRLS`), default
 privileges, schema ownership, `USAGE` and `CREATE`, `USAGE` on types, event
 triggers, indexes that are not unique, domains no column or composite type uses, range types themselves,

@@ -47,6 +47,8 @@ describe("each file starts from a new session", () => {
 
   test.each([
     ["create schema app; set search_path = app;", "search_path app"],
+    ["set search_path = app, public;", "search_path app, public"],
+    ['set search_path to public, "No Such";', 'search_path public, "No Such"'],
     ['set search_path = "$user";', 'search_path "$user"'],
     ["create role app; set role app;", "the role app"],
     ["create role app; set session authorization app;", "the role app"],
@@ -80,6 +82,50 @@ describe("each file starts from a new session", () => {
       "set session authorization app;",
     ]);
     expect([...found.keys()]).toEqual(["table t"]);
+  }, 60_000);
+});
+
+describe("a way back to the first user that the database ignores", () => {
+  const taken = "create role r superuser; set session authorization r;";
+
+  // biome-ignore format: one case a line.
+  test.each([
+    "reset session authorization;",
+    "RESET /* back */ SESSION AUTHORIZATION;",
+    "set session authorization default;",
+    "set local session authorization default;",
+    "do $$ begin reset session authorization; end $$;",
+    "discard all;",
+    "reset  session\n authorization;",
+    "reset/* to me */session authorization;",
+    "set session  authorization  default;",
+    "set session\n\tauthorization default; discard all;",
+  ])(
+    "%s is refused with the file",
+    async (back) => {
+      expect(await runSnapshot(input([`${taken} ${back}`]))).toMatchObject({
+        status: "failed",
+        file: "1.sql",
+        message: expect.stringContaining("name the user instead"),
+      });
+    },
+    60_000,
+  );
+
+  test("discard all after a user taken with any spacing is refused", async () => {
+    const sql =
+      "create role r superuser; set session\n  authorization r; discard all;";
+    expect(await runSnapshot(input([sql]))).toMatchObject({ status: "failed" });
+  }, 60_000);
+
+  test("naming the user, or discarding with none taken, runs", async () => {
+    const found = await objects([
+      `${taken} set session authorization postgres; create table t ();`,
+      "discard all;",
+      "set session authorization postgres; discard plans; reset all;",
+      "do $$ begin -- never reset session authorization here\n null; end $$;",
+    ]);
+    expect(found.get("table t")?.definition).not.toContain("owner");
   }, 60_000);
 });
 

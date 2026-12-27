@@ -8,7 +8,7 @@ import {
   snapshot,
   workerBeside,
 } from "../src/index.js";
-import { answer } from "../src/worker.js";
+import { answer, serve } from "../src/worker.js";
 import { input, objects } from "./support.js";
 
 const BASE = `
@@ -378,6 +378,22 @@ describe("the plugin", () => {
       code: "database",
       message: expect.stringContaining("iterable"),
     });
+  }, 60_000);
+
+  test("the worker posts each file it starts, then the result", async () => {
+    const posted: unknown[] = [];
+    const port = { postMessage: (message: unknown) => posted.push(message) };
+    await serve(port, input(["select 1;", "create table t ();"]));
+    expect(posted.slice(0, 2)).toEqual([
+      { started: "1.sql" },
+      { started: "2.sql" },
+    ]);
+    expect(posted[2]).toMatchObject({ status: "ok" });
+    expect(posted).toHaveLength(3);
+
+    posted.length = 0;
+    await serve(port, { dialect: "postgresql", files: 1 } as never);
+    expect(posted).toMatchObject([{ status: "failed", code: "database" }]);
   }, 60_000);
 
   test("takes a snapshot in a worker thread", async () => {
