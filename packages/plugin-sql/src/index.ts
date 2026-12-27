@@ -98,3 +98,4 @@ export const kibiPlugin = defineKibiPlugin({
 
 export { runSnapshot } from "./run.js";
 export { splitStatements } from "./split.js";
+export { upSection } from "./up-section.js";

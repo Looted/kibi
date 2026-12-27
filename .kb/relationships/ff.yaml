@@ -769,3 +769,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6273ee656a8b
+  - type: executable_for
+    from: SYM-test-plugin-sql-tool-files
+    to: TEST-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:12.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dfd0e2e06abf

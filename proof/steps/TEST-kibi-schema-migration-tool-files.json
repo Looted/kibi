@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-kibi-schema-migration-tool-files",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/plugin-sql/tests/tool-files.test.ts",
+      "./packages/plugin-sql/tests/up-section.test.ts",
+      "./packages/plugin-sql/tests/flyway.test.ts",
+      "./packages/plugin-sql/tests/order.test.ts"
+    ]
+  ]
+}

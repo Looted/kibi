@@ -24,6 +24,8 @@ describe("the stamp that says whether a file changed the catalog", () => {
       (match) => match[1] as string,
     );
     expect(used).toContain("pg_class");
+    // Role names are read through pg_get_userbyid, which names no catalog.
+    used.push("pg_authid");
     expect(
       [...new Set(used)].filter(
         (name) => !stamped.has(name) && !(name in CANNOT_CHANGE_ALONE),

@@ -74078,6 +74078,86 @@ symbols:
         target: TEST-kibi-schema-object-snapshot
       - type: implements
         target: REQ-kibi-schema-object-snapshot
+  - id: SYM-test-plugin-sql-tool-files
+    title: tool-files.test.ts
+    status: active
+    sourceFile: packages/plugin-sql/tests/tool-files.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:11.924Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-migration-tool-files
+  - id: SYM-up-section-up-section
+    title: upSection
+    sourceFile: packages/plugin-sql/src/up-section.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:23.566Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-flyway-flyway-conflict
+    title: flywayConflict
+    sourceFile: packages/plugin-sql/src/flyway.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:25.469Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-flyway-names-flyway
+    title: namesFlyway
+    sourceFile: packages/plugin-sql/src/flyway.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:27.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-order-order-conflict
+    title: orderConflict
+    sourceFile: packages/plugin-sql/src/order.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:29.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-plugin-sql-up-section-migration
+    title: Migration
+    status: active
+    sourceFile: packages/plugin-sql/src/up-section.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:35.310Z
+  - id: SYM-plugin-sql-order-tool-file
+    title: ToolFile
+    status: active
+    sourceFile: packages/plugin-sql/src/order.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T13:51:38.812Z
   - id: SYM-preprocessor-idioms-read-source
     title: readSource
     sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
