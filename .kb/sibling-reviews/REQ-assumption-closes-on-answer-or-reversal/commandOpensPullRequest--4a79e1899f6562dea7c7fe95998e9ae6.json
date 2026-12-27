@@ -5,7 +5,7 @@
   "symbol": "commandOpensPullRequest",
   "verdict": "not_applicable",
   "note": "commandOpensPullRequest recognises shell commands that open or ready a pull request; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:f685b59d9394742392c7cc1c06117d30e36d5feff54786a2936f07948926f2b5",
-  "recordedAt": "2026-12-26T05:03:26.417Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a345da8277a6
+  - type: implements
+    from: SYM-unapproved-requirements
+    to: REQ-assumption-closes-on-answer-or-reversal
+    created_at: 2026-12-27T17:44:05.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab2bfe12da91
+  - type: covered_by
+    from: SYM-unapproved-requirements
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-27T17:49:12.391Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e866d0e76b89

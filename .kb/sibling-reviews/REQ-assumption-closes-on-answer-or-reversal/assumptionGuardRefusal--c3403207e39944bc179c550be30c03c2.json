@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
   "note": "A derived item is computed from the pushed commit, so approval or reverted work drops it.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:3b180d81aac1ccc03c60da6a0d52ad44bc19bfebfb7f2814c16cb0cc3b50462d",
-  "recordedAt": "2026-12-26T15:04:41.375Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

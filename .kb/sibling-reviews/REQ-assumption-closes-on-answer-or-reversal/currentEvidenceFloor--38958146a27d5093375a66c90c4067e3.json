@@ -5,7 +5,7 @@
   "symbol": "currentEvidenceFloor",
   "verdict": "not_applicable",
   "note": "currentEvidenceFloor reads the evidence floor a requirement document holds now; it does not decide when an assumption closes.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:7aa87d222f0228fa1ad9b0c7e9ccb930153557d33aceb2924b157a818b84c17e",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

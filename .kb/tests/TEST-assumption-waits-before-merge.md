@@ -17,23 +17,25 @@ proof_contract:
       target: default
     - symbol_id: SYM-test-assumption-guard
       target: default
+    - symbol_id: SYM-unit-test-agent-core-unapproved-requirements
+      target: default
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5f17e5a75e102913b38e9ac1
+    receipt_id: PR-4ec884a3a96bc7666cb37bd0
     test_id: TEST-assumption-waits-before-merge
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3f4dc5b171e517f8692b6b05afd572a568adb5a11412506cb67888e54637dde3
+    code_snapshot: de70b145b2f178855231adf445314ac5f9e923a7fcbec8c250e852960bcbda52
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-27T11:37:19.274Z'
-    finished_at: '2026-12-27T11:38:26.690Z'
-    artifact_digest: c36db7be2e3410f20aa2f7facaf429739121c20110361bdcdf2c7b559a40a1d9
-    contract_hash: 2f5d4683a93afe2db1a5ccd5b049b21676bdf249c3ed3d344b4c22864904a3c9
-    binding_hash: 6f0210121867d680b407dc1035d93ddb109c60cd3aacf1fb56be860bf36f8b91
-    fingerprint: df5d2f1eb89831127a59ad5b92f6d7ffc9cede874a31573dec4b69251f2ab3cf
+    started_at: '2026-12-27T17:49:33.825Z'
+    finished_at: '2026-12-27T17:51:37.853Z'
+    artifact_digest: bbea8044b98259ccb9879383fb9cca25c4ab4d356318a305d6a7808a7aaf011f
+    contract_hash: d39b1236a3339e059bd5daac4b584e9384d8cc091b6d739efb968c6ec8bcc6e1
+    binding_hash: be553356ed8af310d1135816597a89dd81b9025615d51b4f678c66330ef8e588
+    fingerprint: 47b73963eb878f5e0183146fc6d725a53b74e282de66f6a08508ec1ae3dc98b0
     fingerprint_components:
-      contract: 2f5d4683a93afe2db1a5ccd5b049b21676bdf249c3ed3d344b4c22864904a3c9
+      contract: d39b1236a3339e059bd5daac4b584e9384d8cc091b6d739efb968c6ec8bcc6e1
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -59,6 +61,12 @@ proof_receipts:
         attempts:
           status: unavailable
       - symbol_id: SYM-test-assumption-guard
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+      - symbol_id: SYM-unit-test-agent-core-unapproved-requirements
         target: default
         outcome: passed
         binding: aggregate_run

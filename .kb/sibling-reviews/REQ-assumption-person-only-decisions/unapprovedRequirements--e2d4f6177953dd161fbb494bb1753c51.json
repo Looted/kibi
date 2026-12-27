@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-person-only-decisions",
+  "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
+  "symbol": "unapprovedRequirements",
+  "verdict": "not_applicable",
+  "note": "unapprovedRequirements derives items for unapproved requirements; it records none of the choices that rule lets an agent record.",
+  "statementHash": "sha256:a1fe51d78b31a52c1a771e8ff16d4c196c0a73cc16ebca9a2151d95ef6b6710d",
+  "codeHash": "sha256:97d1f8ab69036ce00e756c504bb15a4767b85443c1c7396f3786dedf4b9cf11f",
+  "recordedAt": "2026-12-27T17:55:35.372Z"
+}

@@ -74408,7 +74408,11 @@ symbols:
       recorded_at: 2026-12-26T14:52:59.844Z
     relationships:
       - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: covered_by
         target: TEST-kibi-approval-evidence-floor
+      - type: implements
+        target: REQ-assumption-closes-on-answer-or-reversal
       - type: implements
         target: REQ-kibi-unapproved-implemented-commit-warns
   - id: SYM-unapproved-question
@@ -74563,3 +74567,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T04:05:25.851Z
+  - id: SYM-unit-test-agent-core-unapproved-requirements
+    title: unapproved-requirements.test
+    status: active
+    sourceFile: packages/agent-core/tests/unapproved-requirements.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T17:47:58.578Z
+    relationships:
+      - type: executable_for
+        target: TEST-assumption-waits-before-merge

@@ -5,7 +5,7 @@
   "symbol": "defaultBranches",
   "verdict": "not_applicable",
   "note": "It only names the default branch and decides nothing about an assumption.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:49aa2d911b809403f53ed3da7f7d695e71e1ffeb14f98fc84d8083198d6c3add",
-  "recordedAt": "2026-12-26T16:51:30.460Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

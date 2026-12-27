@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
   "note": "Violations are built only from the open records, so a closed assumption is not reported.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:e31fc2928c475b21446ab21edebb6528219b8b3e4a50918fe316efa59840bb3f",
-  "recordedAt": "2026-12-26T07:30:01.198Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

@@ -5,7 +5,7 @@
   "symbol": "ASSUME_AND_CARRY_ON",
   "verdict": "not_applicable",
   "note": "ASSUME_AND_CARRY_ON is the instruction text given on a conflict; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:98acd50b4697cd7b3cad1d6787a029125b5c621195605dd71bb816ab4e316335",
-  "recordedAt": "2026-12-26T04:59:04.836Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

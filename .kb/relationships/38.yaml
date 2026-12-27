@@ -444,3 +444,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ba70ada6f1b
+  - type: requires_property
+    from: REQ-assumption-closes-on-answer-or-reversal
+    to: FACT-assumption-closed-unapproved-items-left-open
+    created_at: 2026-12-27T17:48:04.617Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57bee6e2c06b

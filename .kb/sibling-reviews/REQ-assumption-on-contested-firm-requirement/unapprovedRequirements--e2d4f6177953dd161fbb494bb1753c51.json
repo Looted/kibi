@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
+  "symbol": "unapprovedRequirements",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It writes nothing and drops an item only once approval is recorded or the branch no longer moves it, or nothing is left to approve.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:97d1f8ab69036ce00e756c504bb15a4767b85443c1c7396f3786dedf4b9cf11f",
+  "recordedAt": "2026-12-27T17:55:35.372Z"
+}

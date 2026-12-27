@@ -5,7 +5,7 @@
   "symbol": "treeAssumptions",
   "verdict": "not_applicable",
   "note": "treeAssumptions reads the records a Git tree holds; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:a740f69bf3bd9e47d5c6d803df7b45b759baea6950c5422ca854a82f5b5568d8",
-  "recordedAt": "2026-12-26T05:05:01.664Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

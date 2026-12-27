@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
   "note": "It still reads an assumption as waiting until the person confirms it or its work is reversed.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:25c832aa5fbb5b803c71fcc62954c67bf8d58b7d6a8cfefd431b2feff6ade615",
-  "recordedAt": "2026-12-27T00:15:56.983Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

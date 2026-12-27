@@ -527,4 +527,18 @@ describe("as an open assumption", () => {
     );
     expect(openAssumptions(root)).toEqual([]);
   });
+
+  test("closes when the change no longer touches the requirement", () => {
+    write(DOC, requirement());
+    commit("on the default branch");
+    git("checkout", "-q", "main");
+    git("merge", "-q", "--ff-only", "work");
+    git("checkout", "-q", "work");
+    write(DOC, requirement({ priority: "p0-must" }));
+    commit("move");
+    expect(openAssumptions(root)).toHaveLength(1);
+    write(DOC, requirement());
+    commit("move back");
+    expect(openAssumptions(root)).toEqual([]);
+  });
 });

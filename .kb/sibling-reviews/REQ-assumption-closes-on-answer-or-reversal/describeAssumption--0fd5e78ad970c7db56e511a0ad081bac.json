@@ -5,7 +5,7 @@
   "symbol": "describeAssumption",
   "verdict": "not_applicable",
   "note": "describeAssumption writes the message text of one assumption with its question; it does not decide when an assumption closes.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:10841e5da6c807de82a4ed6433f9f8b783a119f775d7dc14005ac7abccc5fecd",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

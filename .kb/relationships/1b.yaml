@@ -741,3 +741,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b4f24dcc4048
+  - type: assumes
+    from: SCEN-NEG-assumption-flow-breaks
+    to: FACT-NEG-assumption-closed-unapproved-items-left-open-any
+    created_at: 2026-12-27T17:49:16.341Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d69d0d9ebe8
