@@ -74202,6 +74202,37 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-family-declarations
+  - id: SYM-preprocessor-idioms-blank-for-parsing
+    title: blankForParsing
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:03.747Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: implements
+        target: REQ-c-family-declarations
+  - id: SYM-preprocessor-idioms-directive
+    title: Directive
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:07.503Z
+  - id: SYM-preprocessor-passes-conditional
+    title: Conditional
+    status: active
+    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T10:18:11.236Z
   - id: SYM-preprocessor-idioms-blank-idioms
     title: blankIdioms
     status: active
@@ -74380,34 +74411,27 @@ symbols:
         target: TEST-cfamily-staged-branches
       - type: implements
         target: REQ-cfamily-branch-copies-one-symbol
-  - id: SYM-preprocessor-idioms-blank-for-parsing
-    title: blankForParsing
+  - id: SYM-approved-source-analyzers-generated-qualified-schema-readers
+    title: qualifiedSchemaReaders
     status: active
-    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-27T10:18:03.747Z
-    relationships:
-      - type: covered_by
-        target: TEST-cfamily-declaration-symbols
-      - type: covered_by
-        target: TEST-cfamily-declarations-installed
-      - type: implements
-        target: REQ-c-family-declarations
-  - id: SYM-preprocessor-idioms-directive
-    title: Directive
-    status: active
-    sourceFile: packages/plugin-treesitter/src/preprocessor-idioms.ts
+    sourceFile: packages/cli/src/plugins/approved-source-analyzers.generated.ts
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-27T10:18:07.503Z
-  - id: SYM-preprocessor-passes-conditional
-    title: Conditional
+      recorded_at: 2026-12-26T22:51:06.057Z
+  - id: SYM-approved-source-analyzers-approved-schema-readers
+    title: APPROVED_SCHEMA_READERS
     status: active
-    sourceFile: packages/plugin-treesitter/src/preprocessor-passes.ts
+    sourceFile: packages/cli/src/plugins/approved-source-analyzers.ts
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-27T10:18:11.236Z
+      recorded_at: 2026-12-26T22:51:09.240Z
+  - id: SYM-schema-objects-schema-delete-action-v1
+    title: SchemaDeleteActionV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:12.438Z

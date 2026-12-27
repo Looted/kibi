@@ -80,85 +80,65 @@ describe("each file starts from a new session", () => {
   }, 60_000);
 });
 
-describe("a way back to the first user that the database ignores", () => {
-  const taken = "create role r superuser; set session authorization r;";
-
+describe("a session user the database cannot switch back", () => {
   // biome-ignore format: one case a line.
   test.each([
-    "reset session authorization;",
-    "RESET /* back */ SESSION AUTHORIZATION;",
-    "set session authorization default;",
-    "set local session authorization default;",
-    "discard all;",
-    "reset  session\n authorization;",
-    "reset/* to me */session authorization;",
+    "set session authorization r;",
+    "RESET   Session\n\tAUTHORIZATION;",
     "reset session_authorization;",
-    "set session_authorization to default;",
-    "set session_authorization = default;",
-    "set session_authorization=default;",
-    "set session_authorization  to  default;",
-    "set session  authorization  default;",
-    "set session\n\tauthorization default; discard all;",
+    "set session /* back */ authorization default;",
+    "set session/* back */authorization default;",
+    "select set_config('session_authorization', 'r', false);",
+    "do $$ begin reset session authorization; end $$;",
+    "do $$ begin reset session /* to me */ authorization; end $$;",
+    "do $$ begin reset session -- the first\n  authorization; end $$;",
+    "set app.note = 'session authorization';",
+    'create table "session authorization" ();',
+    "select '--'; reset session authorization;",
   ])(
-    "%s is refused with the file",
-    async (back) => {
-      expect(await runSnapshot(input([`${taken} ${back}`]))).toMatchObject({
+    "the words refuse the file whole: %s",
+    async (words) => {
+      const sql = `create role r superuser; ${words}`;
+      expect(await runSnapshot(input([sql]))).toMatchObject({
         status: "failed",
         file: "1.sql",
-        message: expect.stringContaining("name the user instead"),
+        message: expect.stringContaining("use SET ROLE instead"),
       });
     },
     60_000,
   );
 
+  test("the words in a comment are not read", async () => {
+    const found = await objects([
+      "-- reset session authorization\ncreate table t ();",
+      "/* session authorization */ discard all;",
+      "select 1; -- session authorization\nselect 2; /* session authorization */",
+    ]);
+    expect(found.has("table t")).toBe(true);
+  }, 60_000);
+
+  // Words the file puts together as it runs, which no reading of it shows.
+  const taken =
+    "do $$ begin execute 'set session ' || 'authorization r'; end $$;";
   const back =
-    "create function back() returns void language plpgsql as $$ begin reset session authorization; end $$;";
+    "create function back() returns void language plpgsql as $$ begin execute 'reset session ' || 'authorization'; end $$;";
 
   // biome-ignore format: one case a line.
   test.each([
-    `${taken} do $$ begin reset session authorization; end $$;`,
-    `${back} ${taken} select back(); create table t ();`,
-    "create role r; set session authorization r;",
-    "create role r superuser; set session authorization r; set role postgres;",
+    `create role r; ${taken}`,
+    `create role r superuser; ${back} ${taken} select back(); create table t ();`,
+    `create role r superuser; ${taken} set role postgres;`,
   ])(
     "a file that ends as another session user is refused: %s",
     async (sql) => {
       expect(await runSnapshot(input(["create table a ();", sql]))).toMatchObject({
         status: "failed",
         file: "2.sql",
-        message: expect.stringContaining("ends as the session user r;"),
+        message: expect.stringContaining("ends as the session user r, and"),
       });
     },
     60_000,
   );
-
-  test("the words in a string or a comment are not a way back", async () => {
-    const found = await objects([
-      "set app.note = 'session authorization default'; create table t ();",
-      `${taken} set session authorization postgres; do $$ begin raise notice 'no reset session authorization here'; end $$;`,
-      "-- session authorization stays\ndiscard all;",
-    ]);
-    expect(found.has("table t")).toBe(true);
-  }, 60_000);
-
-  test("discard all after a user taken with any spacing is refused", async () => {
-    const sql =
-      "create role r superuser; set session\n  authorization r; discard all;";
-    expect(await runSnapshot(input([sql]))).toMatchObject({
-      status: "failed",
-      message: expect.stringContaining("name the user instead"),
-    });
-  }, 60_000);
-
-  test("naming the user, or discarding with none taken, runs", async () => {
-    const found = await objects([
-      `${taken} set session authorization postgres; create table t ();`,
-      "discard all;",
-      "set session authorization postgres; discard plans; reset all;",
-      "do $$ begin -- never reset session authorization here\n null; end $$;",
-    ]);
-    expect(found.get("table t")?.definition).not.toContain("owner");
-  }, 60_000);
 });
 
 describe("what the read says instead of guessing", () => {

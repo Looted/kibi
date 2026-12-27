@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { qualifiedSourceAnalyzers } from "../../src/plugins/approved-source-analyzers.generated.js";
-import { APPROVED_SOURCE_ANALYZERS } from "../../src/plugins/approved-source-analyzers.js";
+import {
+  APPROVED_SCHEMA_READERS,
+  APPROVED_SOURCE_ANALYZERS,
+} from "../../src/plugins/approved-source-analyzers.js";
+import { verifyApprovedSourceAnalyzer } from "../../src/plugins/maintenance-source-analysis.js";
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const TREESITTER_PACKAGE_VERSION = (
@@ -109,5 +113,35 @@ describe("approved source analyzers", () => {
     expect(analyzer.files["licenses/web-tree-sitter-MIT.txt"]).toBe(
       analyzer.dependencies[0].files.LICENSE,
     );
+  });
+});
+
+describe("approved schema readers", () => {
+  const plugin = path.resolve(import.meta.dirname, "../../../plugin-sql");
+
+  test("pins plugin-sql at the version the repository builds, with its database", () => {
+    const manifest = JSON.parse(
+      readFileSync(path.join(plugin, "package.json"), "utf8"),
+    ) as { version: string; dependencies: Record<string, string> };
+    expect(
+      APPROVED_SCHEMA_READERS.map((reader) => [
+        reader.packageName,
+        reader.version,
+      ]),
+    ).toStrictEqual([["@getkibi/plugin-sql", manifest.version]]);
+    const [reader] = APPROVED_SCHEMA_READERS;
+    expect(Object.keys(reader.files)).toContain("dist/worker.js");
+    expectDigests(reader.files);
+    expect(
+      reader.dependencies.map((item) => [item.packageName, item.version]),
+    ).toStrictEqual(Object.entries(manifest.dependencies));
+    const database = Object.keys(reader.dependencies[0]?.files ?? {});
+    expect(database).toContain("dist/pglite.wasm");
+    expect(database).toContain("dist/vector.tar.gz");
+  });
+
+  test("the built plugin and its database match the approval", () => {
+    const [reader] = APPROVED_SCHEMA_READERS;
+    expect(verifyApprovedSourceAnalyzer(plugin, reader)).toMatch(SHA256);
   });
 });
