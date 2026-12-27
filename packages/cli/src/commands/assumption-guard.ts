@@ -6,6 +6,7 @@ import {
   describeAssumption,
   openAssumptions,
 } from "@getkibi/agent-core/assumptions";
+import { recordedDefaultBranch } from "@getkibi/agent-core/code-drift";
 import { readRequirementStatement } from "@getkibi/agent-core/firm-edit-review";
 import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
 import { treeAssumptions } from "../public/impact/firm-edit-gate.js";
@@ -34,19 +35,15 @@ function gitText(root: string, args: readonly string[]): string | undefined {
 }
 
 /**
- * The remote's default branch as this clone records it, or `main` and
- * `master` where it records none.
+ * The branches the guard holds: the remote's default branch as this clone
+ * records it (see `recordedDefaultBranch`). Where it records none, `main` and
+ * `master` are both held, so the guard does not fall silent.
  */
 export function defaultBranches(root: string, remote = "origin"): string[] {
-  const head = gitText(root, [
-    "symbolic-ref",
-    "--short",
-    "-q",
-    `refs/remotes/${remote}/HEAD`,
-  ]);
-  return head === undefined || head === ""
+  const ref = recordedDefaultBranch(root, remote);
+  return ref === undefined
     ? ["main", "master"]
-    : [head.slice(remote.length + 1)];
+    : [ref.slice(`refs/remotes/${remote}/`.length)];
 }
 
 /** The assumptions the commit being pushed carries that nothing has answered. */

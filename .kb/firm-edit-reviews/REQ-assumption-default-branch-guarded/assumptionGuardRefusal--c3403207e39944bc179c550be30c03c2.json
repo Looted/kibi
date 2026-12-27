@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardRefusal",
+  "verdict": "keeps",
+  "note": "Unchanged: it still refuses a merge commit on, or a push to, every branch defaultBranches names while an assumption is open.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:ec49d6346f9de362acebc869e6e0b2bea837c77593fde8b47d5bc5eacd3f0747",
+  "startLine": 89,
+  "endLine": 140,
+  "recordedAt": "2026-12-27T20:52:07.055Z"
+}

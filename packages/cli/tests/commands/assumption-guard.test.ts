@@ -91,7 +91,30 @@ describe("assumption guard", () => {
   test("reads the default branch from the remote, else main and master", () => {
     expect(defaultBranches(root)).toEqual(["main", "master"]);
     git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/dev");
+    // A branch that is gone is not a default branch the clone records.
+    expect(defaultBranches(root)).toEqual(["main", "master"]);
+    git("update-ref", "refs/remotes/origin/dev", "HEAD");
     expect(defaultBranches(root)).toEqual(["dev"]);
+    git(
+      "symbolic-ref",
+      "refs/remotes/fork/HEAD",
+      "refs/remotes/fork/feature/trunk",
+    );
+    git("update-ref", "refs/remotes/fork/feature/trunk", "HEAD");
+    expect(defaultBranches(root, "fork")).toEqual(["feature/trunk"]);
+  });
+
+  test("holds main while origin/HEAD is missing or names a branch gone", () => {
+    assume();
+    const head = commit("assume");
+    git("update-ref", "refs/remotes/origin/master", "HEAD~1");
+    expect(push(head)).toContain("nothing is pushed to main");
+    expect(assumptionGuardRefusal(root, "pre-merge-commit")).toContain("main");
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone");
+    git("update-ref", "refs/remotes/origin/main", "HEAD~1");
+    expect(push(head)).toContain("nothing is pushed to main");
+    expect(push(head, "refs/heads/gone")).toBeUndefined();
+    expect(assumptionGuardRefusal(root, "pre-merge-commit")).toContain("main");
   });
 
   test("goes ahead with nothing open", () => {
