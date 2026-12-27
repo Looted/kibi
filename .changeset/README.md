@@ -105,6 +105,7 @@ A sentence that claims an equivalence ("the same output"), a refusal ("refuses w
    bunx biome format --write packages/*/package.json
    bun run --cwd packages/plugin-treesitter build && node packages/plugin-treesitter/scripts/verify-assets.mjs --write
    bun run --cwd packages/plugin-search-hints build && node packages/plugin-search-hints/scripts/verify-assets.mjs --write
+   bun run --cwd packages/plugin-sql build   # its bytes are qualified next
    node scripts/qualify-source-analyzers.mjs --write
    bun run build
    npx --no-install kibi sync --refresh-symbol-coordinates

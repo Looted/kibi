@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { qualifiedSourceAnalyzers } from "../../src/plugins/approved-source-analyzers.generated.js";
 import {
@@ -138,6 +146,41 @@ describe("approved schema readers", () => {
     const database = Object.keys(reader.dependencies[0]?.files ?? {});
     expect(database).toContain("dist/pglite.wasm");
     expect(database).toContain("dist/vector.tar.gz");
+  });
+
+  test("refuses packages beside the approved files", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-approved-"));
+    try {
+      const files = {
+        "package.json": '{"name":"reader","version":"1.0.0"}',
+        "dist/sub/index.js": "export {};\n",
+      };
+      mkdirSync(path.join(root, "dist/sub"), { recursive: true });
+      mkdirSync(path.join(root, "node_modules"));
+      for (const [file, content] of Object.entries(files))
+        writeFileSync(path.join(root, file), content);
+      const approval = {
+        packageName: "reader",
+        version: "1.0.0",
+        files: Object.fromEntries(
+          Object.entries(files).map(([file, content]) => [
+            file,
+            createHash("sha256").update(content).digest("hex"),
+          ]),
+        ),
+        dependencies: [],
+      };
+      expect(verifyApprovedSourceAnalyzer(root, approval)).toMatch(SHA256);
+      for (const folder of ["dist", "dist/sub"]) {
+        mkdirSync(path.join(root, folder, "node_modules"));
+        expect(() => verifyApprovedSourceAnalyzer(root, approval)).toThrow(
+          `Unapproved packages beside approved files: ${folder}/node_modules`,
+        );
+        rmSync(path.join(root, folder, "node_modules"), { recursive: true });
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("the built plugin and its database match the approval", () => {

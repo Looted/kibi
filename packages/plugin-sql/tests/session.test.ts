@@ -95,6 +95,9 @@ describe("a session user the database cannot switch back", () => {
     "set app.note = 'session authorization';",
     'create table "session authorization" ();',
     "select '--'; reset session authorization;",
+    "set session-- back\rauthorization default;",
+    "do $$ begin reset session /* to /* me */ */ authorization; end $$;",
+    "do $$ begin reset session -- back\r authorization; end $$;",
   ])(
     "the words refuse the file whole: %s",
     async (words) => {
@@ -115,6 +118,22 @@ describe("a session user the database cannot switch back", () => {
       "select 1; -- session authorization\nselect 2; /* session authorization */",
     ]);
     expect(found.has("table t")).toBe(true);
+  }, 60_000);
+
+  test("a longer word is not session authorization", async () => {
+    const found = await objects([
+      "create table session_authorizations ();",
+      "create table my_session_authorization ();",
+      "create table sessionauthorization ();",
+      "-- next line\rcreate table after_return ();",
+    ]);
+    for (const name of [
+      "session_authorizations",
+      "my_session_authorization",
+      "sessionauthorization",
+      "after_return",
+    ])
+      expect(found.has(`table ${name}`)).toBe(true);
   }, 60_000);
 
   // Words the file puts together as it runs, which no reading of it shows.

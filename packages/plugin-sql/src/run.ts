@@ -62,10 +62,6 @@ function refuseClientCopy({ words }: SqlStatement): void {
     );
 }
 
-/** The words, however they are spaced, with any comment between them. */
-const SESSION_AUTHORIZATION =
-  /session(?:[\s_]|\/\*[\s\S]*?\*\/|--[^\n]*\n)+authorization/i;
-
 /** `sql` with the comments between its statements blank. */
 function withoutComments(sql: string): string {
   // rationale: equivalent, a stray entry that is no pair of offsets blanks nothing.
@@ -78,12 +74,56 @@ function withoutComments(sql: string): string {
 }
 
 /**
+ * Where the code goes on after the spaces, `_` and comments at `start`, block
+ * comments nested as Postgres nests them.
+ */
+function afterGap(code: string, start: number): number {
+  let depth = 0;
+  let line = false;
+  let at = start;
+  // rationale: equivalent, one step past the end is no space and no comment.
+  // Stryker disable next-line EqualityOperator
+  for (; at < code.length; at += 1) {
+    const char = code[at] as string;
+    const pair = code.slice(at, at + 2);
+    if (line) line = char !== "\n" && char !== "\r";
+    else if (pair === "/*") {
+      depth += 1;
+      at += 1;
+    } else if (depth > 0) {
+      if (pair === "*/") {
+        depth -= 1;
+        at += 1;
+      }
+    } else if (pair === "--") line = true;
+    else if (!/[\s_]/.test(char)) break;
+  }
+  return at;
+}
+
+/**
+ * Whether `session` and `authorization` stand together, however they are
+ * spaced and with any comments between them. The gap is scanned, not matched by
+ * one pattern, so comments cost no backtracking.
+ */
+function namesSessionAuthorization(code: string): boolean {
+  return Array.from(code.matchAll(/(?<![\w$])session/gi)).some((found) => {
+    const from = found.index + "session".length;
+    const at = afterGap(code, from);
+    AUTHORIZATION.lastIndex = at;
+    return at > from && AUTHORIZATION.test(code);
+  });
+}
+
+const AUTHORIZATION = /authorization(?![\w$])/iy;
+
+/**
  * PGlite ignores RESET SESSION AUTHORIZATION and its other ways back to the
  * first user, so what follows one would be owned by the wrong user. Which way a
  * file takes cannot be told from a body or a string, so all are refused.
  */
 function refuseSessionAuthorization(sql: string): void {
-  if (SESSION_AUTHORIZATION.test(withoutComments(sql)))
+  if (namesSessionAuthorization(withoutComments(sql)))
     throw new Error(
       "the file uses session authorization, and the embedded database cannot switch the session user back; use SET ROLE instead",
     );

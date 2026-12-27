@@ -147,13 +147,13 @@ export const qualifiedSchemaReaders = [
       "dist/flyway.js":
         "d1508eb2e949b011cf2c0f40feb4f4475692eb3c0da9a75fc17189be1aa4513d",
       "dist/index.js":
-        "d6139a19d0994c0c8cf6dac43553fdc6bff46d41183fa9894949fe2559c209a3",
+        "6ad6d8e741fbe86490c0031b253ed58f15365afdd1eaf86c46b21ff289a7fa3e",
       "dist/order.js":
         "7e55a5e35702ed45d7f048c97d03651b59b224822596068e54102268bb32b2e5",
       "dist/run.js":
-        "0a8fdb6b893ae3a5cdb74cf3f3e16cea290aedb8df98011dbdda447469e7d6a7",
+        "714cad975cf440b2d87c21af195d49549e4cadf3101a576a9caaebb4b8e82a71",
       "dist/split.js":
-        "dd2265438ef910e43f1f38983547f9fc1fd7cdc220bc899d783c00393889bf87",
+        "295bb5d4f7bcc6034654dad00eef71c09e395842e763c7ffab1ecb6bd3768b06",
       "dist/up-section.js":
         "d708c5d1306694d8ccb1901124b8c011eff9b1be4560e89eaee34622d4ed0c79",
       "dist/worker.js":
