@@ -39,6 +39,13 @@ export interface SchemaTableRefV1 {
   readonly name: string;
 }
 
+export type SchemaDeleteActionV1 =
+  | "no action"
+  | "restrict"
+  | "cascade"
+  | "set null"
+  | "set default";
+
 /**
  * The facts of a table, column or foreign key as data, so a host does not parse
  * a name or a definition to get them.
@@ -61,6 +68,10 @@ export type SchemaShapeV1 =
       target: SchemaTableRefV1;
       /** The referenced columns, in the order of `columns`. */
       targetColumns: readonly string[];
+      /** What deleting a referenced row does. */
+      onDelete: SchemaDeleteActionV1;
+      /** The columns SET NULL or SET DEFAULT is limited to, when it is. */
+      onDeleteColumns?: readonly string[];
     }>;
 
 export interface SchemaObjectV1 {

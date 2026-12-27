@@ -52,7 +52,9 @@ tool would not follow is refused:
   as `10_` before `2_`. goose and golang-migrate also reject one number used
   twice.
 - A `.down.sql` file beside its `.up.sql` file, and postgrator's `.undo.` file
-  beside its `.do.` file. Leave them out with `exclude`.
+  beside its `.do.` file. Leave them out with `exclude`. Up and down, or do and
+  undo, files in separate folders are not paired: leave the down or undo folder
+  out with `exclude`.
 - Flyway names (`V<version>__` and `R__`) in another order than Flyway's, such
   as `V10__` beside `V2__`, one version or repeatable name used twice, undo
   (`U<version>__`) files, versions a baseline (`B<version>__`) makes Flyway
@@ -93,14 +95,13 @@ client to send data and runs no programs. psql meta commands such as
 `\restrict` are not SQL and fail. A read that outlives its budget is stopped and
 reports the file it was running.
 
-`RESET SESSION AUTHORIZATION`, `SET SESSION AUTHORIZATION DEFAULT`, and
-`DISCARD ALL` in a file that takes another user, are refused, as the database
-ignores the way back they take. For the same reason every file, the last one
-too, has to end with the session user it started with, `postgres`: end it with
-`SET SESSION AUTHORIZATION postgres`. Inside a `DO` block or a function, such
-a way back is noticed only through that: after one that is followed by `SET
-SESSION AUTHORIZATION postgres` in the same file, what was created in between
-shows the other owner.
+A file that holds the words `session authorization`, in any case, spaced or
+joined by an underscore, is refused, also when only a function body, a string or
+a quoted name holds them; comments are not read. The embedded database cannot
+switch the session user back, so what followed would show the wrong owner. Use
+`SET ROLE` instead. Every file, the last one too, also has to end with the
+session user it started with, which catches words that a file puts together
+while it runs.
 
 Migrations written in code are not run. The read then fails at a later file that
 needs what they did, or the schema silently lacks it. A SQL file of your own,

@@ -74339,3 +74339,27 @@ symbols:
         target: TEST-cfamily-declarations-installed
       - type: implements
         target: REQ-c-family-declarations
+  - id: SYM-approved-source-analyzers-generated-qualified-schema-readers
+    title: qualifiedSchemaReaders
+    status: active
+    sourceFile: packages/cli/src/plugins/approved-source-analyzers.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:06.057Z
+  - id: SYM-approved-source-analyzers-approved-schema-readers
+    title: APPROVED_SCHEMA_READERS
+    status: active
+    sourceFile: packages/cli/src/plugins/approved-source-analyzers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:09.240Z
+  - id: SYM-schema-objects-schema-delete-action-v1
+    title: SchemaDeleteActionV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/schema-objects.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-26T22:51:12.438Z
