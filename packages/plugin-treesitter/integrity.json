@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 38326,
-      "sha256": "cf301f82fe14469613b87e277a23b720fc0f1b27fe622eba4706922931a6d45a"
+      "bytes": 38770,
+      "sha256": "d63d50110d589ed5bcc1664c9d5e845f2b9f6c188653a381842a0b590f08e794"
     },
     {
       "path": "SBOM.spdx.json",
@@ -266,8 +266,8 @@
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 18809,
-      "sha256": "95ac9d2bf05208994c507671a348fe40a3678583d31767a4d5a60c88e6462c5f"
+      "bytes": 19038,
+      "sha256": "0a3e3be9164101aec0d189d4921c0c20829632c3699504699e5b857ae38e3f40"
     },
     {
       "path": "dist/reference-nodes.d.ts",

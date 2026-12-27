@@ -178,6 +178,9 @@ describe("blanking keeps what the file declares", () => {
       "// a \\\n".repeat(100_000),
       "extern template class V<int>;\n#ifdef __cplusplus\n".repeat(20_000),
       "#if 0\n".repeat(40_000),
+      `extern template class V<int>;\n${" ".repeat(300_000)}extern template class V<int>;`,
+      `int a;\n/* ${"x".repeat(300_000)} */\nextern template class V<int>;`,
+      `extern template void${"\n".repeat(1_900)}f<int>(int);\n`.repeat(100),
     ];
     const startedAt = performance.now();
     for (const content of inputs) {

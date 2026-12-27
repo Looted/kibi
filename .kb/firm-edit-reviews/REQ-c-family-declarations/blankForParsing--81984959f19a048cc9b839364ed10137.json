@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "blankForParsing",
+  "verdict": "keeps",
+  "note": "The grammar is given C and C++ files with the header idioms written over with spaces, and in C++ only plain `extern template` instantiations too, line for line with comments kept. C files get no instantiation blanking and C# files are not passed through it. Its limits are those of the blanking it asks for.",
+  "statementHash": "sha256:2a5021706f42649cfcd27f501a157391375e093a23a1b1a6d02883bd07655692",
+  "codeHash": "sha256:3c1330c5f377af9a2ce625986cb357df8c94fa84d2309de9f59fe443eb8754dc",
+  "startLine": 482,
+  "endLine": 488,
+  "recordedAt": "2026-12-27T01:16:51.227Z"
+}

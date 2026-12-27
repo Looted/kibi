@@ -554,6 +554,94 @@ function blanked(statement: string): boolean {
   return true;
 }
 
+describe("an instantiation that may not stand alone", () => {
+  // A break outside brackets may stand between an instantiation that lost its
+  // `;` and the next declaration, however the two lines read.
+  it("leaves a head that another declaration may follow", async () => {
+    for (const content of [
+      "extern template MY_INSTANTIATION\nstd::vector<int> Kept();\n",
+      "extern template MY_INSTANTIATION\n::std::vector<int> Kept();\n",
+      "extern template MY_INSTANTIATION\nstd::vector<int> (Kept)(int);\n",
+      "extern template MY_INSTANTIATION\nstd::vector<int> (*Kept())(int);\n",
+      "extern template MY_INSTANTIATION\nstd::vector<int> (max)(int);\n",
+      "extern template MY_INSTANTIATION(x)\n(max)(int);\n",
+      "extern template void\nVec<int> Kept();\n",
+      "extern template MY_INSTANTIATION\nvoid\nKept<int>();\n",
+      "extern template MY_INSTANTIATION\ndecltype(x) Kept<int>();\n",
+      "extern template MY_INSTANTIATION\nVec<int>\nKept();\n",
+      "extern template\n  MY_INSTANTIATION\n  Vec<int> Kept();\n",
+      "extern template class\n  EXPORT\n  V<int>\n  Kept<int>;\n",
+      "extern template class EXPORT\nV<int>\nKept<int>;\n",
+      "extern template void f<int>(int)\nBEGIN_NS;\n",
+      "extern\ntemplate void f<int>(int);\n",
+      "extern template\n  void f<int>(int);\n",
+      "extern template\n\n  class ns::V<int>;\n",
+      "extern template void f<int>(int)\n;\n",
+      "extern template class V<int>\n;\n",
+      // One declaration each, which a rule about lines cannot tell from two.
+      "extern template void\n  f<int>(int);\n",
+      "extern template CORE_EXPORT void\n  Box<int>::put(int);\n",
+      "extern template void\n  ns::\n  f<int>(int);\n",
+      "extern template void f\n<int>(int);\n",
+      "extern template class\n  ns::V<int>;\n",
+    ])
+      assert.equal(blankExternTemplates(content), content);
+  });
+
+  it("reads past a break inside brackets", () => {
+    for (const statement of [
+      "extern template void f<int,\n  char>(int,\n  char);",
+      "extern template class V<\n  int>;",
+      "extern template void f<int>(int) noexcept(true);",
+      "extern template void f<int>(int) const;",
+    ])
+      assert.equal(blankExternTemplates(statement).trim(), "", statement);
+  });
+
+  // Without the instantiation, what stands above it would take what follows.
+  it("blanks only after a statement, brace or directive has ended", async () => {
+    const instantiation = "extern template class V<int>;\n";
+    const namespace = "namespace ns { void Kept(); }\n";
+    for (const [above, below, kept] of [
+      ["ABSL_NAMESPACE_BEGIN", "using Kept = int;\n", ["typedef.Kept"]],
+      [
+        "ABSL_NAMESPACE_BEGIN",
+        "template <class T> void Kept(T);\n",
+        ["Kept(T)"],
+      ],
+      ["ABSL_NAMESPACE_BEGIN", "template <class T> class Kept {};\n", ["Kept"]],
+      // Read as written, this one yields no name, rather than a wrong one.
+      ["ABSL_NAMESPACE_BEGIN", namespace, []],
+      ["__declspec(dllexport)", namespace, ["ns.Kept()"]],
+      ["[[gnu::x]]", namespace, ["ns.Kept()"]],
+      ["__extension__", namespace, ["ns.Kept()"]],
+      ["template <class T>", namespace, ["ns.Kept()"]],
+    ] as const) {
+      const content = `${above}\n${instantiation}${below}`;
+      assert.equal(blankExternTemplates(content), content, above);
+      const read = await analyze("a.cpp", content);
+      assert.deepEqual(
+        read.symbols.map((symbol) => symbol.qualifiedName),
+        kept,
+        content,
+      );
+    }
+    for (const above of [
+      "",
+      " \n\n",
+      "int a;\n// why\n",
+      "namespace n {\n",
+      "}\n",
+      "#define A 1\n",
+    ])
+      assert.equal(
+        blankExternTemplates(`${above}${instantiation}`).trim(),
+        above.trim(),
+        above,
+      );
+  });
+});
+
 describe("what counts as one explicit instantiation", () => {
   it("takes a class named with its template arguments", () => {
     for (const statement of [
@@ -574,15 +662,12 @@ describe("what counts as one explicit instantiation", () => {
       "extern template class API  V<int>;",
       "extern template class :: V<int>;",
       "extern template class A <T>::B<U>;",
+      "extern template class A<T> ::B<U>;",
       "extern template class A<T>:: B<U>;",
       "extern template class A<T>::template  B<U>;",
-      "extern template class V<int>\n ::W<int>;",
       "extern template class V<a[1 > 0]>;",
       "extern template class V<A<B<int>>>;",
-      "extern template\nclass V<int>;",
       "extern template class V<int,\n  int>;",
-      "extern template class V<int>\n::W<int>;",
-      "extern template class V<int>\n;",
     ])
       assert.ok(blanked(statement), statement);
   });
@@ -598,6 +683,9 @@ describe("what counts as one explicit instantiation", () => {
       "extern template class V<int>);",
       "extern template class V<int> f(int);",
       "extern template classes V<int>;",
+      "extern template class V<int>\n ::W<int>;",
+      "extern template\nclass V<int>;",
+      "extern template class V<int>\n::W<int>;",
     ])
       assert.ok(!blanked(statement), statement);
   });
@@ -618,8 +706,6 @@ describe("what counts as one explicit instantiation", () => {
       "extern template __declspec (dllexport) void f<int>(int);",
       "extern template __attribute__((weak)) void f<int>(int);",
       "extern template alignas(8) int f<int>(int);",
-      "extern template void\nf<int>(int);",
-      "extern template void f<int>\n(int);",
       "extern template classy f<int>(int);",
       "extern template const struct S* f<int>(int);",
       "extern template void f<int>(int)noexcept(true);",
@@ -640,6 +726,8 @@ describe("what counts as one explicit instantiation", () => {
       "extern template void f<int>(int) Xy;",
       "extern template void f<int>(int) x(int);",
       "extern template int value<int>;",
+      "extern template void\nf<int>(int);",
+      "extern template void f<int>\n(int);",
     ])
       assert.ok(!blanked(statement), statement);
   });

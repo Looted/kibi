@@ -295,25 +295,20 @@ function foldBrackets(text: string): string {
 // `class Name<>`, after any export macros or attributes.
 const CLASS_INSTANTIATION =
   /^\s*(?:class|struct|union)\s+(?:(?:[A-Za-z_]\w*(?:\s*\(\))?|\[\])\s+)*(?:::\s*)?(?:[A-Za-z_]\w*(?:\s*<>)?\s*::\s*(?:template\s+)?)*[A-Za-z_]\w*\s*<>\s*$/;
-// A head, one parameter list, then only qualifiers and upper-case macros. A
-// head that names no template arguments must be on the one line, so that
-// `extern template void` without its `;` never takes the next declaration.
+// A head, one parameter list, then only qualifiers and upper-case macros.
 const FUNCTION_INSTANTIATION =
-  /^(?:[^()]*<>[^()]*|[^()\n]*)\(\)(?:\s|&|\(\)|(?:const|volatile|override|final|[A-Z][A-Z0-9_]+)\b)*$/;
+  /^[^()]*\(\)(?:\s|&|\(\)|(?:const|volatile|override|final|[A-Z][A-Z0-9_]+)\b)*$/;
 
 /**
  * Whether `extern template ...;` is one explicit instantiation and nothing
  * more, so that a statement missing its `;` cannot take the next one with it.
  */
 function isOneInstantiation(statement: string): boolean {
-  const folded = foldBrackets(
-    statement.slice(statement.indexOf("template") + "template".length, -1),
-  );
-  // Once it names arguments or parameters it could end, so only `::` or a
-  // parenthesis may start a later line.
-  const complete = folded.search(/<>|\(\)/);
-  // Where it names neither, only the last character is looked at.
-  if (/\n(?!\s*(?:::|\(|$))/.test(folded.slice(complete))) return false;
+  const head = statement.indexOf("template") + "template".length;
+  const folded = foldBrackets(statement.slice(head, -1));
+  // Outside brackets it stands on one line: any break may stand between a
+  // statement that lost its `;` and the next declaration.
+  if (`${statement.slice(0, head)}${folded}`.includes("\n")) return false;
   if (/^\s*(?:class|struct|union)\b/.test(folded))
     return CLASS_INSTANTIATION.test(folded);
   return FUNCTION_INSTANTIATION.test(
@@ -334,8 +329,9 @@ const MAX_STATEMENT = 2_000;
  * `blanked` without each explicit instantiation the file declares extern:
  * `extern template void g<int>(int);` declares nothing new, and the grammar
  * cannot read it for a function. Only a whole statement on real code is
- * blanked: never a directive or a backslash continuation, and never past a
- * brace, a directive or what might be the next statement. One that names an
+ * blanked: never a directive or a backslash continuation, only after a
+ * statement, brace or directive has ended, and never past a brace, a
+ * directive or what might be the next statement. One that names an
  * operator stays: the grammar reads some of those, and their records keep.
  */
 function withoutExternTemplates(blanked: string, statements: string): string {
@@ -359,6 +355,12 @@ function withoutExternTemplates(blanked: string, statements: string): string {
     // too; asking here keeps each statement read once.
     // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator
     if ((starts[index + 1] ?? stop) < stop) continue;
+    // A macro, an attribute or a template head above may belong to the
+    // statement, or lose what follows once it is gone. Only the space back to
+    // the last code is read, which no other statement reads again.
+    let before = start - 1;
+    while (/\s/.test(statements[before] ?? "")) before -= 1;
+    if (!";{}#".includes(statements[before] ?? "")) continue;
     const statement = statements.slice(start, stop + 1);
     if (/\boperator\b/.test(statement) || !isOneInstantiation(statement))
       continue;

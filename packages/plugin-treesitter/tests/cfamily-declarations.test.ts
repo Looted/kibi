@@ -587,8 +587,8 @@ describe("one spelling for a locator", () => {
       await declared("a.cpp", [
         "extern template void g<char>(char);",
         "  extern  template class Box<int>;",
-        "extern template void",
-        "  Box<int>::put(int);",
+        "extern template void Box<int>::put(",
+        "  int);",
         "using X = int;",
       ]),
       ["type typedef.X"],
