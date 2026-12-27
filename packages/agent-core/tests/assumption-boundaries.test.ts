@@ -176,7 +176,16 @@ describe("what answers a record", () => {
   });
 
   test("a lowered floor with no move to compare stays open", () => {
-    save(assumption({ kind: "evidence" }));
+    write(
+      `.kb/requirements/${ID}.md`,
+      `---\nid: ${ID}\ntitle: Inline\ntype: req\nstatus: open\nrequired_evidence: proved\n---\n\nText.\n`,
+    );
+    save(
+      assumption({
+        kind: "evidence",
+        statementHash: firmEditStatementHash("Text."),
+      }),
+    );
     expect(open()).toEqual(["evidence"]);
   });
 
