@@ -3,7 +3,7 @@ title: The refresh proposes a file that is not a receipt
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.receipt_refresh
-property_key: proposed_files_not_receipts_of_reproved_tests
+property_key: proposed_files_beyond_refreshed_receipts
 operator: eq
 value_type: int
 value_int: 1

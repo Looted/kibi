@@ -17,4 +17,5 @@ origin:
   recorded_at: '2026-12-20T13:04:28.409Z'
 id: FACT-NEG-engine-read-write-queue-read-queued
 type: fact
+subject_key: kibi.engine.read_write_queue
 ---

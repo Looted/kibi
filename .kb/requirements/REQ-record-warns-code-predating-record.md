@@ -1,6 +1,6 @@
 ---
 title: Writes warn when a related firm rule's code predates its record
-status: active
+status: closed
 firmness: default
 origin:
   kind: agent
@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-61F9773185C6E043
     claim_text: A kb_record or requirement kb_upsert result must warn when a related current firm requirement's implementing code got its current behaviour in a commit older than that record, naming the requirement, the commit and its subject, and saying that the no-conflict outcome compares records and not code
     role: normative
-    status: modeled
+    status: missing
     span:
       start: 0
       end: 297
@@ -27,6 +27,8 @@ logic_claims:
 id: REQ-record-warns-code-predating-record
 type: req
 required_evidence: tested
+tags:
+  - historical-status:superseded
 ---
 A kb_record or requirement kb_upsert result must warn when a related current firm requirement's implementing code got its current behaviour in a commit older than that record, naming the requirement, the commit and its subject, and saying that the no-conflict outcome compares records and not code.
 

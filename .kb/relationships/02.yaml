@@ -636,3 +636,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-803f555d9f74
+  - type: constrains
+    from: REQ-kibi-schema-24-grounded-subjects
+    to: FACT-SUBJECT-kibi-domain-subjects
+    created_at: 2026-12-26T09:07:22.363Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbb272a2c8c2
+  - type: requires_property
+    from: REQ-kibi-schema-24-grounded-subjects
+    to: FACT-kibi-grounded-subject-not-reported-before-schema-24
+    created_at: 2026-12-26T09:07:22.394Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e75f8721b027
+  - type: specified_by
+    from: REQ-kibi-schema-24-grounded-subjects
+    to: SCEN-kibi-grounded-subjects-schema-gate
+    created_at: 2026-12-26T09:07:22.426Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-314bbd854dd6
+  - type: specified_by
+    from: REQ-kibi-schema-24-grounded-subjects
+    to: SCEN-NEG-kibi-grounded-subjects-schema-gate
+    created_at: 2026-12-26T09:07:22.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0684a083ab5
+  - type: verified_by
+    from: REQ-kibi-schema-24-grounded-subjects
+    to: TEST-kibi-grounded-subjects-schema-gate
+    created_at: 2026-12-26T09:07:22.466Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fc2b37046d2

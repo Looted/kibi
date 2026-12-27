@@ -5,10 +5,10 @@ fact_kind: property_value
 subject_key: kibi.sync.quarantine
 operator: eq
 text_ref: packages/cli/src/commands/sync.ts
-property_key: compilable_sources_left_out_when_others_fail
+property_key: compilable_sources_dropped_by_failures
 value_type: int
 value_int: 1
-canonical_key: kibi.sync.quarantine.compilable_sources_left_out_when_others_fail.eq.1
+canonical_key: kibi.sync.quarantine.compilable_sources_dropped_by_failures.eq.1
 origin:
   kind: agent
   recorded_at: '2026-12-14T13:32:59.140Z'

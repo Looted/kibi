@@ -2,7 +2,7 @@
 title: 'kibi in a subdirectory: The init command and an explicit KIBI_WORKSPACE must keep the given di'
 status: active
 fact_kind: property_value
-subject_key: cli.subdirectory_workspace
+subject_key: kibi.cli.subdirectory_workspace
 property_key: init_and_env_keep_directory
 operator: eq
 value_type: bool

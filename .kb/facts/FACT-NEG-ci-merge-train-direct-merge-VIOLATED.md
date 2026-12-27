@@ -3,7 +3,7 @@ title: The merge train merges a pull request directly that a train had to prove
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: pull_requests_merged_directly_without_up_to_date_passing_head
+property_key: stale_heads_merged_directly
 operator: eq
 value_type: int
 value_int: 1

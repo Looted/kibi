@@ -3,7 +3,7 @@ title: A Codex edit hook would describe the same linked file twice in one sessio
 status: active
 fact_kind: property_value
 subject_key: kibi.host.edit_snippets
-property_key: codex_zcode_descriptions_per_linked_file_per_session
+property_key: codex_zcode_descriptions_per_file_session
 operator: eq
 value_type: int
 value_int: 2

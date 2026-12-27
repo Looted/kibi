@@ -643,3 +643,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a298baf489b5
+  - type: verified_by
+    from: REQ-kibi-report-subject-area-written-both
+    to: TEST-kibi-subject-namespace-split
+    created_at: 2026-12-26T07:17:26.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9324573ae6d1
+  - type: specified_by
+    from: REQ-kibi-report-subject-area-written-both
+    to: SCEN-kibi-subject-namespace-split
+    created_at: 2026-12-26T08:08:18.374Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05c93191422c
+  - type: constrains
+    from: REQ-kibi-report-subject-area-written-both
+    to: FACT-SUBJECT-kibi-domain-subjects
+    created_at: 2026-12-26T08:17:05.624Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1558c9c4023b
+  - type: requires_property
+    from: REQ-kibi-report-subject-area-written-both
+    to: FACT-kibi-subject-namespace-split-not-blocking
+    created_at: 2026-12-26T08:17:05.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4df9c2ce70a7
+  - type: specified_by
+    from: REQ-kibi-report-subject-area-written-both
+    to: SCEN-NEG-kibi-subject-namespace-split
+    created_at: 2026-12-26T08:22:38.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7579d37c1d20

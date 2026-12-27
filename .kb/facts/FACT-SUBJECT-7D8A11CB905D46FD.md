@@ -10,8 +10,8 @@ tags:
   - lane:strict
   - fact:subject
 fact_kind: subject
-subject_key: claude.kibi_plugin
-canonical_key: claude.kibi_plugin
+subject_key: kibi.claude.kibi_plugin
+canonical_key: kibi.claude.kibi_plugin
 claim_key: CLAIM-94B3A133D10BFB98
 claim_text: The kibi-claude package must remain optional
 id: FACT-SUBJECT-7D8A11CB905D46FD

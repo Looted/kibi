@@ -3,7 +3,7 @@ title: kibi sync must retire a pending-source receipt whose file is absent from 
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: pending_receipt_committed_on_other_branch_retired
+property_key: other_branch_pending_receipt_retired
 operator: eq
 value_type: bool
 value_bool: true

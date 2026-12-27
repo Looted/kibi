@@ -15945,7 +15945,7 @@ function parseStdinJson(rawInput) {
 // ../agent-core/dist/kb-schema.js
 import fs19 from "node:fs";
 import path23 from "node:path";
-var SUPPORTED_KB_SCHEMA_VERSION = 23;
+var SUPPORTED_KB_SCHEMA_VERSION = 24;
 var SUPPORTED_KB_MANIFEST_VERSION = 1;
 var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VERSION) {

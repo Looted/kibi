@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/utils/rule-registry.generated.ts",
   "symbol": "GENERATED_RULES",
   "verdict": "keeps",
-  "note": "One rule entry added; must-priority-coverage, no-dangling-refs and no-cycles are unchanged.",
+  "note": "Merge adds the open-assumption entry beside the other branch's advisory rules; must-priority-coverage, no-dangling-refs and no-cycles are unchanged.",
   "statementHash": "sha256:3aa5519df701e1c4e14fa6a2cbe7b85dcaeab159813aaf4ecbd345badd15aaab",
-  "codeHash": "sha256:ee0674868788debae741d24fdbdb41dde21845dbd1e4d5360a3f47dee9f0e1ab",
+  "codeHash": "sha256:6042fc45a3c88ac3f1600299a1ca9ee32f38f044d673c083d5d832694b23be66",
   "startLine": 10,
-  "endLine": 608,
-  "recordedAt": "2026-12-25T21:10:32.572Z"
+  "endLine": 625,
+  "recordedAt": "2026-12-27T18:43:15.330Z"
 }

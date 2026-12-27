@@ -2,7 +2,7 @@
 title: Bootstrap offers local semantics for four documents besides the boilerplate
 status: active
 fact_kind: property_value
-subject_key: bootstrap.plugin_offer
+subject_key: kibi.bootstrap.plugin_offer
 property_key: local_semantic_min_prose_documents
 operator: eq
 value_type: int

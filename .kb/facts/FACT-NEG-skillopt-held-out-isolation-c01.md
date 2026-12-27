@@ -3,8 +3,8 @@ title: The evaluate command materializes or runs held-out tasks
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.held_out_isolation
-property_key: other_commands_materialize_or_run_held_out_tasks
-canonical_key: req.req_skillopt_held_out_isolation.other_commands_materialize_or_run_held_out_tasks.eq.true
+property_key: other_commands_touch_held_out_tasks
+canonical_key: req.req_skillopt_held_out_isolation.other_commands_touch_held_out_tasks.eq.true
 operator: eq
 value_type: bool
 value_bool: true

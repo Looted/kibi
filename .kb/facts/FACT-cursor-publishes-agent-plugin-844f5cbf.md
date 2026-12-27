@@ -1,6 +1,6 @@
 ---
 operator: includes
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 value_type: set
 claim_text: The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin manifest directory
 text_ref: REQ-cursor-agent-plugin-package-v2

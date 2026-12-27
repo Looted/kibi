@@ -2,7 +2,7 @@
 title: A committed kb_upsert must report the semantic advisor's verdict without its per-clause analysis
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: committed_reply_omits_per_clause_analysis
 operator: eq
 value_type: bool

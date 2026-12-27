@@ -1025,3 +1025,64 @@ describe("coordinate-only decorator refresh", () => {
     ).toBe(2);
   });
 });
+
+describe("a declaration written apart from its definition", () => {
+  const entry = { id: "S1", title: "run", sourceFile: "a.cpp" };
+  const source = "class A {\n  void run();\n};\n\nvoid\nA::run()\n{ }  \n";
+  const member = (named: number, patch: Record<string, unknown> = {}) => ({
+    ...symbol("run", 2, 7),
+    nameRange: {
+      startLine: named,
+      startColumn: 3,
+      endLine: named,
+      endColumn: 6,
+    },
+    clauses: [
+      { startLine: 2, endLine: 2 },
+      { startLine: 5, endLine: 7 },
+    ],
+    apart: true,
+    ...patch,
+  });
+  const whole = { startLine: 2, startColumn: 4, endLine: 7, endColumn: 9 };
+
+  async function place(found: unknown) {
+    const root = workspace({ "a.cpp": source });
+    const { output } = await enrich(
+      [entry],
+      root,
+      analysis({ language: "cpp", symbols: [found] }),
+    );
+    return output[0];
+  }
+
+  test("is placed at the part that holds its name", async () => {
+    const definition = {
+      startLine: 5,
+      startColumn: 0,
+      endLine: 7,
+      endColumn: 3,
+    };
+    for (const named of [5, 6])
+      expect(await place(member(named))).toStrictEqual(
+        placed(entry, definition),
+      );
+    expect(await place(member(2))).toStrictEqual(
+      placed(entry, {
+        startLine: 2,
+        startColumn: 0,
+        endLine: 2,
+        endColumn: 13,
+      }),
+    );
+  });
+
+  test("keeps its whole range when its clauses are not apart", async () => {
+    expect(await place(member(6, { apart: undefined }))).toStrictEqual(
+      placed(entry, whole),
+    );
+    expect(await place(member(6, { clauses: undefined }))).toStrictEqual(
+      placed(entry, whole),
+    );
+  });
+});

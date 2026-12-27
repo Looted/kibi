@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-layer",
+  "sourceFile": "packages/core/src/domain_subjects.pl",
+  "symbol": "check_grounded_subject_undefined",
+  "verdict": "holds",
+  "testId": "TEST-kibi-grounded-subjects-schema-gate",
+  "note": "Claims on undefined subjects are still reported under the claim-subject-undefined rule.",
+  "statementHash": "sha256:6ad82f631998797bbe6fe062190ba571ade0367496b87c2882a4ae4ffec6daeb",
+  "codeHash": "sha256:f6ab57c17c2104d3dacf73be46cb5a8682101e455063df55bc08954a61af0ef5",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-domain-subject-view",
+  "sourceFile": "packages/core/src/domain_subjects.pl",
+  "symbol": "check_grounded_subject_undefined",
+  "verdict": "not_applicable",
+  "note": "This code neither answers subject queries nor plans suggested claim subjects.",
+  "statementHash": "sha256:40bbe4e012f643348ef06bcf988419d11c95153aba327aa678ad7eea40c4935d",
+  "codeHash": "sha256:f6ab57c17c2104d3dacf73be46cb5a8682101e455063df55bc08954a61af0ef5",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

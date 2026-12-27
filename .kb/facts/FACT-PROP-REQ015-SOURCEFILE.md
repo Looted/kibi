@@ -5,7 +5,7 @@ tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: mcp.public_surface.query
+subject_key: kibi.mcp.public_surface.query
 property_key: source_file_filter
 operator: eq
 value_type: string

@@ -3,11 +3,11 @@ title: Each run must record its harness and the harness CLI version in the campa
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.host_neutral_optimization
-property_key: runs_without_harness_and_cli_version_records
+property_key: runs_without_harness_version_records
 operator: eq
 value_type: int
 value_int: 0
-canonical_key: kibi.skillopt.host_neutral_optimization:runs_without_harness_and_cli_version_records:eq:0
+canonical_key: kibi.skillopt.host_neutral_optimization:runs_without_harness_version_records:eq:0
 polarity: require
 claim_key: CLAIM-80E2220C68C6E70C
 claim_text: Each run must record its harness and the harness CLI version in the campaign record, the evaluation context and the package receipt

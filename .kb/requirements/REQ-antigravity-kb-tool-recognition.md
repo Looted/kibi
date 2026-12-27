@@ -26,7 +26,7 @@ semantic_inventory:
       start: 0
       end: 208
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
   - claim_key: CLAIM-4E49BD1A4203271B
     claim_text: Before a Kibi MCP call runs in an opted-in workspace, kibi-antigravity must stamp workspaceRoot onto calls that omit it
     role: normative
@@ -35,7 +35,7 @@ semantic_inventory:
       start: 210
       end: 329
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
 logic_claims:
   - CLAIM-A96DA830847A2FD5
   - CLAIM-4E49BD1A4203271B

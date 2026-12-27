@@ -3,7 +3,7 @@ title: A batch is checked fact by fact so a contradiction between its own member
 status: active
 fact_kind: property_value
 subject_key: kibi.upsert.batch
-property_key: batches_written_without_a_joint_contradiction_check
+property_key: batches_without_joint_contradiction_check
 operator: eq
 value_type: int
 value_int: 1

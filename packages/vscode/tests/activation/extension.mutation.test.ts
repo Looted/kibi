@@ -154,7 +154,7 @@ describe("activate", () => {
     const root = workspaceRoot();
     fs.writeFileSync(
       path.join(root, ".kb", "manifest.json"),
-      JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 25 }),
     );
     const warnings: string[] = [];
     const { lines } = taggedMock({ root, warnings });
@@ -163,7 +163,7 @@ describe("activate", () => {
     activate(context as never);
 
     const message =
-      "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+      "This knowledge base uses Kibi schema 25, but this Kibi supports schema 24 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
     expect(warnings).toEqual([message]);
     expect(lines).toContain(message);
     expect(lines).not.toContain("Kibi extension activation complete.");

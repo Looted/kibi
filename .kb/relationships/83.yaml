@@ -559,3 +559,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2804770a3574
+  - type: covered_by
+    from: SYM-cfamily-locatortext
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T11:02:37.606Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c3143d77e07
+  - type: covered_by
+    from: SYM-cfamily-locatortext
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T16:59:53.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-280c7280db58
+  - type: implements
+    from: SYM-cfamily-locatortext
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T18:30:14.555Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36f8d5e607c7

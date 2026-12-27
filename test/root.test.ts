@@ -172,6 +172,7 @@ const BATCHES: readonly Batch[] = [
       "./packages/plugin-local-semantic/tests",
       "./packages/plugin-ui/tests",
       "./packages/plugin-onboarding/tests",
+      "./packages/plugin-sql/tests",
     ],
   },
   ...CLI_UNIT_BATCHES,

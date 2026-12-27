@@ -13,5 +13,6 @@ origin:
   recorded_at: '2026-12-23T09:24:21.913Z'
 id: FACT-kibi-test-obligation-unstated-values-accepted
 type: fact
+subject_key: kibi.proof.test_obligation
 ---
 The case the coverage rule forbids, stated so that the scenario that rejects it can assume it. It is not a claim of any requirement.

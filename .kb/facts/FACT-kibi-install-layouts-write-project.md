@@ -3,7 +3,7 @@ title: The install layouts write a project for every package manager and layout
 status: active
 fact_kind: property_value
 subject_key: kibi.install_layouts
-property_key: writes_installable_project_per_manager_and_layout
+property_key: writes_installable_project_per_layout
 operator: eq
 value_type: bool
 value_bool: true

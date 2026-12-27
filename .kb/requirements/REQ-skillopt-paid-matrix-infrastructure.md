@@ -27,7 +27,7 @@ semantic_inventory:
     role: normative
     status: ontology_gap
     subjects:
-      - skillopt.paid_launch.fixture_signer
+      - kibi.skillopt.paid_launch.fixture_signer
       - kibi.skillopt.paid_launch
     span:
       start: 219

@@ -3,7 +3,7 @@ title: Context built from a newer knowledge base
 status: active
 fact_kind: property_value
 subject_key: kibi.dsh_plugin
-property_key: gives_only_upgrade_notice_for_newer_kb
+property_key: newer_kb_gets_upgrade_notice_only
 value_bool: false
 value_type: bool
 operator: eq
@@ -14,4 +14,4 @@ origin:
 id: FACT-NEG-dsh-newer-kb-used
 type: fact
 ---
-Opposing assumption for the negative scenario of REQ-dsh-session-upkeep: it assumes the value of kibi.dsh_plugin.gives_only_upgrade_notice_for_newer_kb that REQ-dsh-session-upkeep forbids.
+Opposing assumption for the negative scenario of REQ-dsh-session-upkeep: it assumes the value of kibi.dsh_plugin.newer_kb_gets_upgrade_notice_only that REQ-dsh-session-upkeep forbids.

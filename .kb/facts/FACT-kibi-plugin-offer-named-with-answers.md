@@ -2,7 +2,7 @@
 title: 'kibi doctor shall name the plugin, the reason it fits, and how to enable or decline it, using the same fit rules as the '
 status: active
 fact_kind: property_value
-subject_key: plugin_offer.upgraded_project
+subject_key: kibi.plugin_offer.upgraded_project
 property_key: status_and_doctor_name_fitting_plugins
 operator: eq
 value_type: bool

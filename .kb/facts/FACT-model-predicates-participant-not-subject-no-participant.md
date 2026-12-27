@@ -9,7 +9,7 @@ tags:
 text_ref: REQ-model-predicates-participant-not-subject
 fact_kind: property_value
 subject_key: kibi.predicate_suggestion.plan
-property_key: missing_participant_hint_says_schema_does_not_fit
+property_key: missing_participant_hint_says_unfit
 operator: eq
 value_type: bool
 value_bool: true

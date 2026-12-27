@@ -12,7 +12,7 @@ claim_text: The Codex and ZCode edit hooks must describe each requirement-linked
 text_ref: .kb/requirements/REQ-agent-core-edit-snippets.md
 fact_kind: property_value
 subject_key: kibi.host.edit_snippets
-property_key: codex_zcode_descriptions_per_linked_file_per_session
+property_key: codex_zcode_descriptions_per_file_session
 operator: lte
 value_type: int
 value_int: 1

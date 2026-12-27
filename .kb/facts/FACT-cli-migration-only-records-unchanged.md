@@ -3,7 +3,7 @@ title: In a commit that carries a kibi migrate run, the staged check must not co
 status: active
 fact_kind: property_value
 subject_key: kibi.migration.first_commit
-property_key: staged_check_counts_migration_only_record_edits
+property_key: counts_migration_only_record_edits
 operator: eq
 value_type: bool
 value_bool: false

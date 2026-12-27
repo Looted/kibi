@@ -2,7 +2,7 @@
 title: The kibi-claude plugin bundles the seven Kibi skills
 status: active
 fact_kind: property_value
-subject_key: claude.kibi_plugin
+subject_key: kibi.claude.kibi_plugin
 property_key: bundled_skills
 operator: eq
 value_type: set

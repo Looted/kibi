@@ -3,7 +3,7 @@ title: At stop, the shared hook engine must remind the agent once about each sou
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.stop_reminder
-property_key: unchecked_edited_files_not_reminded_exactly_once
+property_key: unchecked_edits_not_reminded_once
 operator: eq
 value_type: int
 value_int: 0

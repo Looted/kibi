@@ -2,7 +2,7 @@
 title: The strict fact shape check must reject malformed strict facts
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: strict_fact_check
 operator: eq
 value_type: bool

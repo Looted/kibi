@@ -3,7 +3,7 @@ title: 'The staged check evaluates staged knowledge in a temporary overlay and l
 status: active
 fact_kind: property_value
 subject_key: kibi.staged_check.overlay_kb
-property_key: evaluates_in_overlay_without_branch_store_writes
+property_key: overlay_leaves_branch_store_untouched
 operator: eq
 value_type: bool
 value_bool: true

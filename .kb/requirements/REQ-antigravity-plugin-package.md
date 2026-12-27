@@ -33,7 +33,7 @@ semantic_inventory:
       start: 294
       end: 480
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
 logic_claims:
   - CLAIM-35D0A196585C24D0
   - CLAIM-04AD5F15DC53AF27

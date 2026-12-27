@@ -2,7 +2,7 @@
 title: The bootstrap planner must strip task list markers and continue after an individual claim extraction failure
 status: active
 fact_kind: property_value
-subject_key: bootstrap.write_safety
+subject_key: kibi.bootstrap.write_safety
 property_key: task_extraction
 operator: eq
 value_type: bool

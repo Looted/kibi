@@ -3,7 +3,7 @@ title: Kibi reads part of a newer knowledge base or quarantines what it cannot p
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_schema.newer_refusal
-property_key: surfaces_refusing_newer_schema_with_upgrade_message
+property_key: surfaces_refusing_newer_schema
 operator: eq
 value_type: set
 value_set:
