@@ -54,6 +54,7 @@ describe("the data of a snapshot's tables, columns and foreign keys", () => {
       columns: ["b", "a"],
       target: parent,
       targetColumns: ["Tenant", "id"],
+      onDelete: "no action",
     });
     // A key to a partitioned table is one constraint, to the table itself.
     const pointers = [...found.values()].flatMap(({ shape }) =>
@@ -100,6 +101,34 @@ describe("the data of a snapshot's tables, columns and foreign keys", () => {
         file: "2.sql",
         shape,
       });
+    },
+    60_000,
+  );
+
+  // biome-ignore format: one case a line.
+  test.each([
+    ["", { onDelete: "no action" }],
+    ["on delete restrict", { onDelete: "restrict" }],
+    ["on delete cascade", { onDelete: "cascade" }],
+    ["on delete set null", { onDelete: "set null" }],
+    ["on delete set default", { onDelete: "set default" }],
+    ["on delete set null (b)", { onDelete: "set null", onDeleteColumns: ["b"] }],
+  ])(
+    "a foreign key says what deleting does: %s",
+    async (clause, expected) => {
+      const found = await objects([
+        `create table p (a int, b int, primary key (a, b));
+         create table c (a int, b int, constraint k foreign key (a, b) references p ${clause});`,
+      ]);
+      const shape = found.get("constraint c.k")?.shape;
+      expect(shape).toEqual({
+        kind: "foreignKey",
+        table: { schema: "public", name: "c" },
+        columns: ["a", "b"],
+        target: { schema: "public", name: "p" },
+        targetColumns: ["a", "b"],
+        ...expected,
+      } as never);
     },
     60_000,
   );
