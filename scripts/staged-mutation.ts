@@ -260,9 +260,20 @@ export function splitModule(
 ): LineRange[] {
   const lines = lineCount(source);
   const parts = Math.min(shards, Math.ceil(lines / SPLIT_PART_LINES));
-  return parts < 2
-    ? [{ start: 1, end: lines }]
-    : splitRanges(lines, cutLines(file, source), parts);
+  if (parts < 2) return [{ start: 1, end: lines }];
+  // A part of a few lines, such as the export after one long function, costs
+  // another shard the module's whole test run for next to no mutant, so it
+  // joins its neighbour.
+  const short = ({ start, end }: LineRange) =>
+    end - start + 1 < SPLIT_PART_LINES / 10;
+  const joined: LineRange[] = [];
+  for (const range of splitRanges(lines, cutLines(file, source), parts)) {
+    const previous = joined.at(-1);
+    if (previous !== undefined && (short(previous) || short(range))) {
+      previous.end = range.end;
+    } else joined.push(range);
+  }
+  return joined;
 }
 
 interface ModuleWork {

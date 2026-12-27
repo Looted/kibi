@@ -48,6 +48,10 @@ import { BRANCH_STORE_NOT_COMPILED } from "../../utils/branch-store.js";
 import { canonicalFilesystemPath } from "../../utils/canonical-path.js";
 import { isDerivedKbPath } from "../../utils/kb-paths.js";
 import {
+  noteAttachedStoreWrites,
+  transactionStoreWrites,
+} from "../../utils/store-writes.js";
+import {
   type BootstrapAction,
   type BootstrapPlanV1,
   bootstrapEmptyKbSnapshotId,
@@ -2252,9 +2256,18 @@ async function commitCompilePlan(
     }
     // Without a filesystem there are no workspace files to coordinate: the
     // single store transaction is the whole application.
-    const written = await prolog.query(
-      buildUpsertBatchCommitGoal(entries, retractions),
+    const settle = noteAttachedStoreWrites(
+      context,
+      transactionStoreWrites(entries, retractions),
     );
+    let written: PrologQueryResult;
+    try {
+      written = await prolog.query(
+        buildUpsertBatchCommitGoal(entries, retractions),
+      );
+    } finally {
+      settle();
+    }
     if (!written.success) {
       throw new Error(
         `Apply plan failed; no change was applied: ${storeRejection(written).message}`,
@@ -2388,11 +2401,18 @@ async function commitCompilePlan(
 
   let written: PrologQueryResult | undefined;
   let commitFailure: unknown;
+  // Noted only here: a failure before the commit writes nothing to the store.
+  const settleStoreWrites = noteAttachedStoreWrites(
+    context,
+    transactionStoreWrites(entries, retractions),
+  );
   try {
     written = await prolog.query(goal);
     if (!written.success) commitFailure = storeRejection(written);
   } catch (error) {
     commitFailure = error;
+  } finally {
+    settleStoreWrites();
   }
   const effectFailures: Readonly<Record<string, unknown>>[] = [];
   const nextActions: Readonly<Record<string, unknown>>[] = [];
