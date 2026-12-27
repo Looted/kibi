@@ -47,6 +47,7 @@ type Harness = {
   events: string[];
   projected: ExtractionResult[][];
   rules: Array<Set<string> | null>;
+  schemas: Array<number | undefined>;
   snapshotCalls: unknown[][];
 };
 
@@ -58,6 +59,7 @@ function harness(
     events: [],
     projected: [],
     rules: [],
+    schemas: [],
     snapshotCalls: [],
   };
   let run = 0;
@@ -83,7 +85,8 @@ function harness(
     h.events.push(`cleanup ${dir}`);
   });
   spyOn(aggregatedChecks, "runAggregatedChecks").mockImplementation(
-    async (prolog, rules) => {
+    async (prolog, rules, schemaVersion) => {
+      h.schemas.push(schemaVersion);
       h.events.push(`check ${(prolog as unknown as { name: string }).name}`);
       h.rules.push(rules);
       if (options.failChecks) throw new Error("check exploded");
@@ -184,6 +187,35 @@ describe("formatConsistencyViolations", () => {
 });
 
 describe("collectIntroducedConsistencyViolations", () => {
+  test("judges both trees at the staged manifest's KB schema", async () => {
+    const h = harness([[violation("kb-consistency", "REQ-1", "new")], []]);
+    const asked: string[] = [];
+    await collectIntroducedConsistencyViolations(
+      {
+        ...snapshot,
+        readGit: (args) => {
+          asked.push(args.join(" "));
+          return Buffer.from(
+            JSON.stringify({
+              manifestVersion: 1,
+              schemaVersion: 23,
+              semanticAdvisorBackfill: "not_applicable",
+            }),
+          );
+        },
+      },
+      [],
+    );
+    expect(h.schemas).toStrictEqual([23, 23]);
+    expect(asked).toStrictEqual(["show HEAD:.kb/manifest.json"]);
+  });
+
+  test("a staged tree without a manifest predates every gated rule", async () => {
+    const h = harness([[]]);
+    await collectIntroducedConsistencyViolations(snapshot, []);
+    expect(h.schemas).toStrictEqual([0]);
+  });
+
   test("skips the base tree when the staged tree is consistent", async () => {
     const h = harness([[]]);
     const knowledge = [

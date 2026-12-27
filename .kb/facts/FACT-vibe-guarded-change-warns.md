@@ -2,8 +2,8 @@
 title: 'Vibe: no hook lets a guarded change through without warning the agent'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: vibe_hooks_without_agent_warning
+subject_key: kibi.agent_hooks.guarded_change.vibe
+property_key: hooks_without_agent_warning
 operator: eq
 value_type: int
 claim_key: CLAIM-23F3199C60B207BA

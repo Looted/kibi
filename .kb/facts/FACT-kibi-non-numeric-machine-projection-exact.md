@@ -3,11 +3,11 @@ title: 'Non-numeric proof kinds: a state_machine projection differs from its set
 status: active
 fact_kind: property_value
 subject_key: kibi.non_numeric_proof
-property_key: machine_projection_members_differing_from_set_fact
+property_key: machine_members_differing_from_set
 operator: eq
 value_type: int
 value_int: 0
-canonical_key: kibi.non_numeric_proof:machine_projection_members_differing_from_set_fact:eq:0
+canonical_key: kibi.non_numeric_proof:machine_members_differing_from_set:eq:0
 claim_key: CLAIM-720C6C0BB97B89F0
 claim_text: A state_machine proof must establish exactly the transitions, initial states, terminal states or reachable states a set fact names
 text_ref: REQ-kibi-state-machine-proofs

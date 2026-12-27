@@ -11,7 +11,7 @@ claim_text: The proof workflow must ask Kibi's own KB every question of the curr
 text_ref: .kb/requirements/REQ-kibi-search-gold-set-gate.md
 fact_kind: property_value
 subject_key: kibi.discovery.search
-property_key: gold_questions_not_asked_through_built_cli_in_proof_workflow
+property_key: gold_questions_not_asked_in_proof
 operator: eq
 value_type: int
 value_int: 0

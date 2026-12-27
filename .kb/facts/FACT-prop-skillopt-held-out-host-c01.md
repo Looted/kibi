@@ -3,8 +3,8 @@ title: With any registered SkillOpt host selected, the held-out command must run
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.held_out_host
-property_key: runs_cohort_on_selected_host_through_shared_guards
-canonical_key: req.req_skillopt_held_out_host_neutral.runs_cohort_on_selected_host_through_shared_guards.eq.true
+property_key: held_out_runs_through_shared_guards
+canonical_key: req.req_skillopt_held_out_host_neutral.held_out_runs_through_shared_guards.eq.true
 operator: eq
 value_type: bool
 value_bool: true

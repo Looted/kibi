@@ -363,6 +363,14 @@ const SCHEMA_MIGRATION_STEPS: readonly SchemaMigrationStep[] = [
     from: 22,
     to: 23,
   },
+  // claim-subject-undefined also reads the subject of every fact a current
+  // requirement grounds on. A store that carried such a fact was green before,
+  // so the rule judges it from this schema on; nothing is written.
+  {
+    id: "grounded-subjects-v24",
+    from: 23,
+    to: 24,
+  },
 ];
 
 /**
@@ -401,6 +409,14 @@ export function caseWitnessesNote(dryRun: boolean): string {
  */
 export function domainCoverageNote(dryRun: boolean): string {
   return `${dryRun ? "dry run: " : ""}Schema 23: a set fact can name the code-read domain its members belong to (domain_source, optionally domain_field), and the requirement must then cover every member: kb_check reports domain-member-uncovered when the domain gains a member the fact does not name or no passing test records a case witness for. Kibi releases before this schema ignore domain_source and check nothing, so everyone on the project needs this release or later. Nothing is written.`;
+}
+
+/**
+ * What the schema 24 upgrade tells the person: claims grounded on undefined
+ * subjects are now findings. Nothing is written.
+ */
+export function groundedSubjectsNote(dryRun: boolean): string {
+  return `${dryRun ? "dry run: " : ""}Schema 24: every fact a current requirement constrains or grounds on must be on a subject an active subject fact defines; an archived or missing subject is now a claim-subject-undefined finding. Run kibi check to list them, then reactivate or define the subject, or move the fact to an existing one. Nothing is written.`;
 }
 
 function migrationStepsFor(
@@ -1280,9 +1296,12 @@ export async function migrateCommand(
     (step) => step.id === "case-witnesses-v22",
   );
   const domainCoverageStep = migrationSteps.some(
-    // rationale: domain-coverage-v23 is the last step, so every non-empty step list holds it and matching any step is the same until a later step exists.
-    // Stryker disable next-line ConditionalExpression
     (step) => step.id === "domain-coverage-v23",
+  );
+  const groundedSubjectsStep = migrationSteps.some(
+    // rationale: grounded-subjects-v24 is the last step, so every non-empty step list holds it and matching any step is the same until a later step exists.
+    // Stryker disable next-line ConditionalExpression
+    (step) => step.id === "grounded-subjects-v24",
   );
   const domainSubjectsStep = migrationSteps.some(
     (step) => step.id === "domain-subjects-v16",
@@ -1430,6 +1449,7 @@ export async function migrateCommand(
     if (assumptionsStep) console.log(assumptionsNote(true));
     if (caseWitnessesStep) console.log(caseWitnessesNote(true));
     if (domainCoverageStep) console.log(domainCoverageNote(true));
+    if (groundedSubjectsStep) console.log(groundedSubjectsNote(true));
     if (evidenceFloorStep) {
       const floors = planEvidenceFloorPins(cwd, ladderFloors, floorScope);
       if (floors.targets.length > 0)
@@ -1690,6 +1710,7 @@ export async function migrateCommand(
   if (assumptionsStep) console.log(assumptionsNote(false));
   if (caseWitnessesStep) console.log(caseWitnessesNote(false));
   if (domainCoverageStep) console.log(domainCoverageNote(false));
+  if (groundedSubjectsStep) console.log(groundedSubjectsNote(false));
   if (evidenceFloorsPinned > 0)
     console.log(
       `Recorded required_evidence: asserted on ${evidenceFloorsPinned} current firm or approved requirement(s) whose evidence is below tested; raise it to tested once the requirement has an end-to-end proof.`,

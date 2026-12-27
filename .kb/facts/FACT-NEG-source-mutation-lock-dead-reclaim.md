@@ -3,7 +3,7 @@ title: Dead-holder source lock is not reclaimed when clean or is reclaimed unsaf
 status: active
 fact_kind: property_value
 subject_key: kibi.source_mutation_lock_recovery
-property_key: dead_holder_lock_reclaimed_without_unfinished_journals
+property_key: dead_lock_reclaimed_without_journals
 operator: eq
 value_type: bool
 value_bool: false

@@ -3,7 +3,7 @@ title: Under the core tool profile, the MCP initialize instructions must name th
 status: active
 fact_kind: property_value
 subject_key: kibi.mcp.tool_catalog
-property_key: instructions_name_unlisted_tools_and_cli_route
+property_key: instructions_name_unlisted_tools
 operator: eq
 value_type: bool
 value_bool: true

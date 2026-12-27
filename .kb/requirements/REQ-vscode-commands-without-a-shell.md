@@ -27,7 +27,7 @@ semantic_inventory:
       start: 0
       end: 161
     subjects:
-      - vscode.command_execution
+      - kibi.vscode.command_execution
 logic_claims:
   - CLAIM-DD94D00B845E04E6
 id: REQ-vscode-commands-without-a-shell

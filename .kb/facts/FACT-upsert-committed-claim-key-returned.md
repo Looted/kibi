@@ -2,7 +2,7 @@
 title: A committed kb_upsert of a fact must return the claim key it stored for that fact
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: committed_fact_claim_key_returned
 value_type: bool
 value_bool: true

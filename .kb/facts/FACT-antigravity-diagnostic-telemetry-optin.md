@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:13:31.192Z'
 property_key: diagnostic_mode_writes_usage_log
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-hook-usage-telemetry
 title: kibi-antigravity writes usage telemetry to .kb/usage.log when KIBI_DIAGNOSTIC_MODE is enabled
 value_bool: true

@@ -3,11 +3,11 @@ title: Every supported harness must feed the same scorers, evidence replay and l
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.harness_selection
-property_key: supported_harnesses_bypassing_shared_scorers_replay_or_leak_scans
+property_key: harnesses_bypassing_shared_evaluation
 operator: eq
 value_type: int
 value_int: 0
-canonical_key: kibi.skillopt.harness_selection:supported_harnesses_bypassing_shared_scorers_replay_or_leak_scans:eq:0
+canonical_key: kibi.skillopt.harness_selection:harnesses_bypassing_shared_evaluation:eq:0
 polarity: require
 claim_key: CLAIM-F5CC69E60EB0C987
 claim_text: Every supported harness must feed the same scorers, evidence replay and leak scans

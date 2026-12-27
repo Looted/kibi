@@ -2,7 +2,7 @@
 title: A write the inventory check accepts must not be changed
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: accepted_write_unchanged
 operator: eq
 value_type: bool

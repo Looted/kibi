@@ -2,7 +2,7 @@
 title: Codex discovery result that repeats the data JSON
 status: active
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: codex_gets_text_summary_alone
 operator: eq
 value_type: bool

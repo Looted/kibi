@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03b1c6b295d5
+  - type: implements
+    from: SYM-subject-warnings-subject-layer-warnings
+    to: REQ-kibi-write-claim-subject-no-active
+    created_at: 2026-12-26T07:19:18.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-255ee54bb316
+  - type: covered_by
+    from: SYM-subject-warnings-subject-layer-warnings
+    to: TEST-kibi-undefined-subject-write-warning
+    created_at: 2026-12-26T07:19:18.388Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-950acf2f2ee5

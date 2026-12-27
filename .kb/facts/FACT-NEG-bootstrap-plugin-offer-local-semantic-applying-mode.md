@@ -2,7 +2,7 @@
 title: Bootstrap offers local semantics in a mode that applies the model's answers
 status: active
 fact_kind: property_value
-subject_key: bootstrap.plugin_offer
+subject_key: kibi.bootstrap.plugin_offer
 property_key: local_semantic_offer_mode
 operator: neq
 value_type: string

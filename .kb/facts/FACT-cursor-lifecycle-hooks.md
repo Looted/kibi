@@ -2,7 +2,7 @@
 title: The kibi-cursor hooks cover the session lifecycle
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: lifecycle_hooks
 operator: includes
 value_type: set

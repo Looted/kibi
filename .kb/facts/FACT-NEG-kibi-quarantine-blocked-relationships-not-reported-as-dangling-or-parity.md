@@ -5,10 +5,10 @@ fact_kind: property_value
 subject_key: kibi.sync.quarantine_relationships
 operator: eq
 text_ref: packages/cli/src/public/operations/source-relationship-parity.ts
-property_key: blocked_relationships_not_reported_as_dangling_or_parity
+property_key: blocked_relationships_reported_twice
 value_type: bool
 value_bool: false
-canonical_key: kibi.sync.quarantine_relationships.blocked_relationships_not_reported_as_dangling_or_parity.eq.false
+canonical_key: kibi.sync.quarantine_relationships.blocked_relationships_reported_twice.eq.false
 origin:
   kind: agent
   recorded_at: '2026-12-14T13:33:27.769Z'

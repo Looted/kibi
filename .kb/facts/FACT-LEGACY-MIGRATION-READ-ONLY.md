@@ -11,7 +11,7 @@ tags:
   - safety
 fact_kind: property_value
 subject_key: kibi.migration.legacy_plan
-property_key: preview_batches_not_read_only_reviewed_patch
+property_key: batches_beyond_read_only_patch
 operator: eq
 value_type: int
 value_int: 0

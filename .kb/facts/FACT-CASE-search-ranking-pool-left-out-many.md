@@ -2,8 +2,8 @@
 title: Eight entities without a query word are left out of the ranking pool
 status: active
 fact_kind: property_value
-subject_key: mcp.discovery
-property_key: markdown_entities_left_out_of_ranking_pool
+subject_key: kibi.mcp.discovery
+property_key: markdown_entities_outside_ranking_pool
 operator: eq
 value_type: int
 value_int: 8

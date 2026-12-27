@@ -2,7 +2,7 @@
 title: The package ships without its rules directory
 status: active
 fact_kind: property_value
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 property_key: shipped_parts
 operator: eq
 value_type: set

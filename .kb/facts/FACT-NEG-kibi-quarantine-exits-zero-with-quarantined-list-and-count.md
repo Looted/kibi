@@ -5,10 +5,10 @@ fact_kind: property_value
 subject_key: kibi.sync.quarantine_report
 operator: eq
 text_ref: packages/cli/src/commands/sync/quarantine.ts
-property_key: exits_zero_with_quarantined_list_and_count
+property_key: quarantine_exit_zero_with_report
 value_type: bool
 value_bool: false
-canonical_key: kibi.sync.quarantine_report.exits_zero_with_quarantined_list_and_count.eq.false
+canonical_key: kibi.sync.quarantine_report.quarantine_exit_zero_with_report.eq.false
 origin:
   kind: agent
   recorded_at: '2026-12-14T13:33:07.307Z'

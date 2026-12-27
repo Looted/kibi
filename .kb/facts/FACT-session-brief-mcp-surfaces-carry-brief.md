@@ -3,7 +3,7 @@ title: The MCP initialize instructions and the kb_status result must carry the s
 status: active
 fact_kind: property_value
 subject_key: kibi.session_brief
-property_key: mcp_instructions_and_status_carry_shared_brief
+property_key: instructions_and_status_share_brief
 operator: eq
 value_type: bool
 value_bool: true

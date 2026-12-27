@@ -26,7 +26,7 @@ semantic_inventory:
       start: 0
       end: 291
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
 logic_claims:
   - CLAIM-B289DB75C932CCB0
 id: REQ-kb-upsert-reports-every-schema-error

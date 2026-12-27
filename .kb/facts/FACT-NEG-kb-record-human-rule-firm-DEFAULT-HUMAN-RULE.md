@@ -3,7 +3,7 @@ title: A rule a person stated recorded as default
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_record
-property_key: stated_rules_recorded_without_firm_human_origin
+property_key: stated_rules_without_human_origin
 operator: eq
 value_type: int
 value_int: 1

@@ -7,7 +7,7 @@ tags:
   - agent-core
 fact_kind: property_value
 subject_key: kibi.host.hook_inputs
-property_key: host_hooks_deciding_inputs_outside_agent_core
+property_key: hook_inputs_decided_outside_agent_core
 operator: eq
 value_type: int
 value_int: 1

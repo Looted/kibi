@@ -2,7 +2,7 @@
 title: The kibi-zcode hooks register the session lifecycle hooks
 status: active
 fact_kind: property_value
-subject_key: zcode.kibi_adapter
+subject_key: kibi.zcode.kibi_adapter
 property_key: lifecycle_hooks
 operator: includes
 value_type: set
@@ -19,7 +19,7 @@ origin:
   recorded_at: '2026-10-27T07:26:46.075Z'
 claim_key: CLAIM-AE2131CEB3BC5794
 distinct_from:
-  - claude.kibi_plugin.lifecycle_hooks
+  - kibi.claude.kibi_plugin.lifecycle_hooks
 id: FACT-zcode-lifecycle-hooks
 type: fact
 ---

@@ -5,7 +5,7 @@ tags:
   - lane:strict
   - property-value
 fact_kind: property_value
-subject_key: opencode.plugin.onboarding_routing
+subject_key: kibi.opencode.plugin.onboarding_routing
 property_key: routing_policy
 operator: eq
 value_type: string

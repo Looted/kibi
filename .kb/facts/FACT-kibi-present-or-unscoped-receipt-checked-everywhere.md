@@ -3,7 +3,7 @@ title: A present untracked file, and a receipt that names no branch, must still 
 status: active
 fact_kind: property_value
 subject_key: kibi.kb.branch
-property_key: present_or_unscoped_pending_receipt_checked_on_every_branch
+property_key: unscoped_receipt_checked_everywhere
 operator: eq
 value_type: bool
 value_bool: true

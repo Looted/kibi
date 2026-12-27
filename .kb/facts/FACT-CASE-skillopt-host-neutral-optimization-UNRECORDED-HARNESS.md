@@ -3,7 +3,7 @@ title: A prior run's evidence records neither its harness nor the harness CLI ve
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.host_neutral_optimization
-property_key: runs_without_harness_and_cli_version_records
+property_key: runs_without_harness_version_records
 operator: eq
 value_type: int
 value_int: 1

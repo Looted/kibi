@@ -2,7 +2,7 @@
 title: The portable hooks.json declares the Agent Plugins 1.1.0 hooks schema
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin
+subject_key: kibi.cursor.kibi_plugin
 property_key: hooks_manifest_schema
 operator: eq
 value_type: set

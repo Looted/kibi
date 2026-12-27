@@ -2,7 +2,7 @@
 title: The kb_upsert result must list each recorded claim's key, role, status and text
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: recorded_claims_left_unlisted
 operator: eq
 value_type: int

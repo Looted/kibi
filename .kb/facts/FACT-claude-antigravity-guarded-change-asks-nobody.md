@@ -2,8 +2,8 @@
 title: 'Claude Code and Antigravity: no hook asks the person, denies the call or stops it'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: claude_antigravity_hooks_that_ask_deny_or_stop_the_call
+subject_key: kibi.agent_hooks.guarded_change.claude_antigravity
+property_key: hooks_that_ask_deny_or_stop
 operator: eq
 value_type: int
 claim_key: CLAIM-23CCB320B5D4838D

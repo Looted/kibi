@@ -9,13 +9,13 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseYaml as loadYaml } from "../../src/utils/yaml-frontmatter.js";
 import { prepareOperationInput } from "../../src/cli-validate.js";
 import type {
   MigrationAction,
   MigrationPlan,
 } from "../../src/public/operations/migration-plan.js";
 import { modelSpec } from "../../src/public/operations/specs/composite.js";
+import { parseYaml as loadYaml } from "../../src/utils/yaml-frontmatter.js";
 import { spawnSync } from "../helpers/isolated-env.js";
 import {
   UPLOAD_TEXT,
@@ -95,7 +95,7 @@ describe("kibi migrate to schema 6", () => {
     expect(
       JSON.parse(readFileSync(path.join(root, ".kb/manifest.json"), "utf8"))
         .schemaVersion,
-    ).toBe(23);
+    ).toBe(24);
     const result = runKibi(["migrate", "--yes"], root);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("No migration needed");
@@ -209,7 +209,7 @@ describe("kibi migrate to schema 6", () => {
       expect(
         JSON.parse(readFileSync(path.join(root, ".kb/manifest.json"), "utf8"))
           .schemaVersion,
-      ).toBe(23);
+      ).toBe(24);
       const requirement = frontmatter(
         path.join(root, ".kb/requirements/REQ-upload-resume.md"),
       );
@@ -494,7 +494,7 @@ describe("kibi migrate to schema 6", () => {
       );
       expect(audit).toMatchObject({
         fromVersion: 5,
-        toVersion: 23,
+        toVersion: 24,
         entityOriginBackfill: 4,
         steps: [
           "entity-origin-v6",
@@ -515,6 +515,7 @@ describe("kibi migrate to schema 6", () => {
           "assumptions-v21",
           "case-witnesses-v22",
           "domain-coverage-v23",
+          "grounded-subjects-v24",
         ],
       });
 

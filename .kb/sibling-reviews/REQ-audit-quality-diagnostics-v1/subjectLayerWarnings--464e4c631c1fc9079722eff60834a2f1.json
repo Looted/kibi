@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-audit-quality-diagnostics-v1",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "subjectLayerWarnings",
+  "verdict": "holds",
+  "testId": "TEST-kibi-property-key-restates-claim",
+  "note": "The long-key signal is advice only and never enters the blocking violations lane.",
+  "statementHash": "sha256:07e3d1f0af1afee358f1ac8eeb08424dcd92f1adf81def39d28c2d490f0995a7",
+  "codeHash": "sha256:06f98be501618744d693073bab0c92f34f4a66555bd3b0a317b9da87a319382c",
+  "recordedAt": "2026-12-26T09:00:13.450Z"
+}

@@ -17,7 +17,7 @@ semantic_inventory:
     role: normative
     status: modeled
     subjects:
-      - docs.site
+      - kibi.docs.site
     reason: Grounded by the strict property fact for the landing-page and README FenceBench charts and standalone shareable assets.
     span:
       start: 0

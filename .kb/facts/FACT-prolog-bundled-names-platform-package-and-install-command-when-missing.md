@@ -3,11 +3,11 @@ title: Names Platform Package And Install Command When Missing = true
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime
-property_key: names_platform_package_and_install_command_when_missing
+property_key: missing_swipl_error_names_install
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: packages-cli-src-prolog-swipl-resolver-ts:kibi.prolog.bundled_runtime:names_platform_package_and_install_command_when_missing:eq:true
+canonical_key: packages-cli-src-prolog-swipl-resolver-ts:kibi.prolog.bundled_runtime:missing_swipl_error_names_install:eq:true
 claim_key: CLAIM-A51EE716AC9D093E
 claim_text: Kibi must fail with the detected platform, the covering platform package, and the operating-system install command when no usable SWI-Prolog is found
 claim_span_start: 378

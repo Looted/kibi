@@ -2,7 +2,7 @@
 title: A requirement's why is recorded as rationale and Context
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: requirement_why_writes_left_unrecorded
 operator: eq
 value_type: int

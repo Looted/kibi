@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-write-claim-subject-no-active",
+  "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
+  "symbol": "namespaceSplitWarnings",
+  "verdict": "not_applicable",
+  "note": "This code does not warn about or refuse claims on undefined subjects.",
+  "statementHash": "sha256:790da53db813dac7e33cb88cd0391277924ecfbe5c7e20c0e59b8d2ee01ca9f2",
+  "codeHash": "sha256:da449985f06c59236e84540414cc8ec573ffc025dbc14023a3bad671795352e9",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

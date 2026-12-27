@@ -3,8 +3,8 @@ title: target cells must run through the OpenCode CLI against the configured Ope
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.opencode_host
-property_key: target_cells_run_on_opencode_and_codex_stays_default
-canonical_key: req.req_skillopt_opencode_host.target_cells_run_on_opencode_and_codex_stays_default.eq.true
+property_key: target_cells_run_on_opencode
+canonical_key: req.req_skillopt_opencode_host.target_cells_run_on_opencode.eq.true
 operator: eq
 value_type: bool
 value_bool: true

@@ -6,7 +6,7 @@ claim_key: CLAIM-515D5A82192BFC40
 title: kibi-antigravity hooks do not auto-approve mutating or shell tool calls outside Kibi workspaces
 status: active
 text_ref: REQ-antigravity-hook-lifecycle-warns-firm-edits
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 fact_kind: property_value
 operator: eq
 value_bool: false

@@ -2,7 +2,7 @@
 title: When a client starts the portable Agent Plugin's MCP server in the plugin's own folder for a Kibi workspace with @getkibi/mcp installed, the plugin must start that installed server without downloading a package
 status: active
 fact_kind: property_value
-subject_key: cursor.kibi_plugin.agent_plugin
+subject_key: kibi.cursor.kibi_plugin.agent_plugin
 property_key: mcp-project-server
 operator: eq
 value_type: bool

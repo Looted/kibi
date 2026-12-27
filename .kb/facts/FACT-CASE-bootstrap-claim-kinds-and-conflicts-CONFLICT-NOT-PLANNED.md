@@ -3,7 +3,7 @@ title: One declared conflict between declared claims is not planned as a review 
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap_knowledge_sources
-property_key: declared_conflicts_not_planned_as_review_facts
+property_key: declared_conflicts_without_review_fact
 operator: eq
 value_type: int
 value_int: 1

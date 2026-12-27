@@ -3,7 +3,7 @@ title: Every directory outside the roots is read by this server's own kibi-mcp
 status: active
 fact_kind: property_value
 subject_key: kibi.mcp_launcher.routable_roots
-property_key: unrouted_directories_not_read_by_own_kibi_mcp
+property_key: unrouted_directories_left_unread
 operator: eq
 value_type: int
 value_int: 0
