@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   openAssumptions,
@@ -17,6 +18,7 @@ import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-cont
 import {
   type ConsumerWorkspace,
   type Json,
+  KIBI_CLI,
   createConsumerWorkspace,
 } from "./workspace.js";
 
@@ -329,6 +331,41 @@ describe("an assumption on a contested firm requirement", () => {
     workspace.git("checkout", "-q", main);
     // Pushing the branch's commit from the default branch is refused too.
     expect(push(`refs/heads/${main}`)).toContain(QUESTION);
+    // The installed pre-push Git hook itself fires even when main has no .kb/assumptions.
+    expect(existsSync(path.join(workspace.root, ".kb/assumptions"))).toBe(
+      false,
+    );
+    const bareRemote = mkdtempSync(path.join(os.tmpdir(), "kibi-remote-"));
+    try {
+      execFileSync("git", ["init", "-q", "--bare", bareRemote], {
+        encoding: "utf8",
+      });
+      workspace.git("remote", "add", "origin", bareRemote);
+      const hookEnv = {
+        ...process.env,
+        PATH: `${path.dirname(KIBI_CLI)}:${process.env.PATH ?? ""}`,
+      };
+      const pushedDefault = spawnSync(
+        "git",
+        ["push", "origin", `feature/names:${main}`],
+        { cwd: workspace.root, env: hookEnv, encoding: "utf8" },
+      );
+      expect(pushedDefault.status).not.toBe(0);
+      expect(pushedDefault.stderr).toContain(QUESTION);
+      const pushedTopic = spawnSync(
+        "git",
+        ["push", "origin", "feature/names:feature/names"],
+        { cwd: workspace.root, env: hookEnv, encoding: "utf8" },
+      );
+      expect(pushedTopic.status, pushedTopic.stderr).toBe(0);
+    } finally {
+      try {
+        workspace.git("remote", "remove", "origin");
+      } catch {
+        // Ignore if remote was not added.
+      }
+      rmSync(bareRemote, { recursive: true, force: true });
+    }
     workspace.git(
       "-c",
       "core.hooksPath=/dev/null",

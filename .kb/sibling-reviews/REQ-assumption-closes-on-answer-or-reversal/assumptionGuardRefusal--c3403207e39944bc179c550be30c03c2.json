@@ -5,8 +5,8 @@
   "symbol": "assumptionGuardRefusal",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "It reads only open or unanswered assumptions, so a closed one refuses nothing.",
+  "note": "Excludes assumptions closed by confirmation, superseding, retired requirement status, or reversed work on both HEAD and non-HEAD pushes.",
   "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
-  "codeHash": "sha256:ec49d6346f9de362acebc869e6e0b2bea837c77593fde8b47d5bc5eacd3f0747",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "codeHash": "sha256:21fb431121ffc8ddf254503a9ae721b83fcbb033a3bd87ddd9b342fb01f92429",
+  "recordedAt": "2026-12-28T06:47:39.944Z"
 }

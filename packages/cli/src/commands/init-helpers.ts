@@ -391,29 +391,29 @@ kibi_run check-generated --staged --changed-only
 kibi_run check --staged
 `;
 
-const assumptionGuardHook = (
-  hook: "pre-merge-commit" | "pre-push",
-) => `#!/bin/sh
-# ${hook} hook for kibi
-# Refuses ${hook === "pre-push" ? "a push to" : "a merge commit on"} the default branch while the person has not
+const PRE_MERGE_COMMIT_HOOK = `#!/bin/sh
+# pre-merge-commit hook for kibi
+# Refuses a merge commit on the default branch while the person has not
 # answered an assumption the change was made on. Other branches go through.
 
 if [ -d .kb/assumptions ]; then
   set -e
-  \${KIBI_BIN_RESOLVER}
-  kibi_run hooks guard ${hook} "$@"
+  ${KIBI_BIN_RESOLVER}
+  kibi_run hooks guard pre-merge-commit "$@"
 fi
 `;
 
-const PRE_MERGE_COMMIT_HOOK = assumptionGuardHook("pre-merge-commit").replace(
-  "${KIBI_BIN_RESOLVER}",
-  () => KIBI_BIN_RESOLVER,
-);
+const PRE_PUSH_HOOK = `#!/bin/sh
+# pre-push hook for kibi
+# Refuses a push to the default branch while the person has not
+# answered an assumption the change was made on. Other branches go through.
 
-const PRE_PUSH_HOOK = assumptionGuardHook("pre-push").replace(
-  "${KIBI_BIN_RESOLVER}",
-  () => KIBI_BIN_RESOLVER,
-);
+set -e
+
+${KIBI_BIN_RESOLVER}
+
+kibi_run hooks guard pre-push "$@"
+`;
 
 export async function getCurrentBranch(
   cwd: string = process.cwd(),
@@ -669,11 +669,12 @@ export function hookDelegationSnippet(hook: ManagedHookName): string {
     case "post-rewrite":
       return guarded('[ "$1" = "rebase" ]', "kibi_run sync");
     case "pre-merge-commit":
-    case "pre-push":
       return guarded(
         "[ -d .kb/assumptions ]",
-        `kibi_run hooks guard ${hook} "$@" || exit $?`,
+        'kibi_run hooks guard pre-merge-commit "$@" || exit $?',
       );
+    case "pre-push":
+      return `${header}\n${KIBI_BIN_RESOLVER}\nkibi_run hooks guard pre-push "$@" || exit $?\n`;
   }
 }
 

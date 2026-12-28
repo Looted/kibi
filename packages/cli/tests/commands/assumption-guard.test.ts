@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  assumptionFileHash,
   assumptionPath,
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
@@ -168,6 +169,164 @@ describe("assumption guard", () => {
     } finally {
       errors.mockRestore();
     }
+  });
+
+  test("lets a push through when the assumption's work was reversed by file hash", () => {
+    const baseText = "export const mode = 'inline';\n";
+    const workText = "export const mode = 'attachment';\n";
+    write("src/serve.ts", baseText);
+    commit("add serve");
+    git("checkout", "-q", "-b", "feature");
+    write("src/serve.ts", workText);
+    write(
+      assumptionPath(ID, "code_contradiction", "src/serve.ts", "mode") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "code_contradiction",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Stay attachments?",
+        recommendation: "Yes.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+        sourceFile: "src/serve.ts",
+        symbol: "mode",
+        behaviourCommit: "abc1234",
+        side: "keep_code",
+        baseFileHash: assumptionFileHash(baseText),
+        workFileHash: assumptionFileHash(workText),
+      }),
+    );
+    const openCommit = commit("assume");
+    expect(push(openCommit)).toContain("Stay attachments?");
+
+    // Restore the file to baseFileHash on the branch.
+    write("src/serve.ts", baseText);
+    const reversedCommit = commit("reverse work");
+    // Pushing HEAD does not resurrect the reversed assumption.
+    expect(push(reversedCommit)).toBeUndefined();
+    // Pushing feature:main from main also sees the reversal in the pushed commit.
+    git("checkout", "-q", "main");
+    expect(push(reversedCommit)).toBeUndefined();
+    // Pushing the unreversed commit from main is still refused.
+    expect(push(openCommit)).toContain("Stay attachments?");
+  });
+
+  test("does not treat equal base and work hashes or a missing file as reversed", () => {
+    const text = "export const mode = 'inline';\n";
+    write("src/serve.ts", text);
+    commit("add serve");
+    git("checkout", "-q", "-b", "feature");
+    write(
+      assumptionPath(ID, "code_contradiction", "src/serve.ts", "mode") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "code_contradiction",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Same hash?",
+        recommendation: "Yes.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+        sourceFile: "src/serve.ts",
+        symbol: "mode",
+        behaviourCommit: "abc1234",
+        side: "keep_code",
+        baseFileHash: assumptionFileHash(text),
+        workFileHash: assumptionFileHash(text),
+      }),
+    );
+    const sameHashCommit = commit("assume same hash");
+    git("checkout", "-q", "main");
+    expect(push(sameHashCommit)).toContain("Same hash?");
+
+    git("checkout", "-q", "-b", "missing-file");
+    write(
+      assumptionPath(
+        ID,
+        "code_contradiction",
+        "src/gone.ts",
+        "mode",
+      ) as string,
+      serializeAssumption({
+        version: 1,
+        kind: "code_contradiction",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Missing file?",
+        recommendation: "Yes.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+        sourceFile: "src/gone.ts",
+        symbol: "mode",
+        behaviourCommit: "abc1234",
+        side: "keep_code",
+        baseFileHash: assumptionFileHash(text),
+        workFileHash: assumptionFileHash("other\n"),
+      }),
+    );
+    const missingCommit = commit("assume missing file");
+    git("checkout", "-q", "main");
+    expect(push(missingCommit)).toContain("Missing file?");
+  });
+
+  test("lets a push through when rollback commits were reverted in the pushed commit", () => {
+    git("checkout", "-q", "-b", "feature");
+    write("src/work.ts", "export const x = 1;\n");
+    const workCommit = commit("do work");
+    write(
+      assumptionPath(ID, "rule_change") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Stay attachments?",
+        recommendation: "Yes.",
+        rollback: [workCommit],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    const openCommit = commit("assume with rollback");
+    git("checkout", "-q", "main");
+    expect(push(openCommit)).toContain("Stay attachments?");
+
+    git("checkout", "-q", "feature");
+    git("revert", "--no-edit", workCommit);
+    const revertedCommit = git("rev-parse", "HEAD");
+    // Pushing HEAD sees the revert.
+    expect(push(revertedCommit)).toBeUndefined();
+    // Pushing feature:main from main also sees the revert in revertedCommit's history.
+    git("checkout", "-q", "main");
+    expect(push(revertedCommit)).toBeUndefined();
+    // Pushing the pre-revert commit is still refused.
+    expect(push(openCommit)).toContain("Stay attachments?");
+  });
+
+  test("lets a push through when the requirement is rejected, deprecated, or removed", () => {
+    for (const status of ["deprecated", "rejected"] as const) {
+      git("checkout", "-q", "-B", `retire-${status}`, "main");
+      assume();
+      const openCommit = commit(`assume ${status}`);
+      write(
+        `.kb/requirements/${ID}.md`,
+        `---\nid: ${ID}\ntitle: Inline\ntype: req\nstatus: ${status}\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+      );
+      const retiredCommit = commit(`mark ${status}`);
+      // Pushing HEAD does not resurrect the closed assumption.
+      expect(push(retiredCommit)).toBeUndefined();
+      // Pushing from main checks the requirement status in the pushed commit.
+      git("checkout", "-q", "main");
+      expect(push(retiredCommit)).toBeUndefined();
+      expect(push(openCommit)).toContain("Stay attachments?");
+    }
+
+    git("checkout", "-q", "-B", "remove-req", "main");
+    assume();
+    git("rm", "-q", `.kb/requirements/${ID}.md`);
+    const removedCommit = commit("remove req");
+    git("checkout", "-q", "main");
+    expect(push(removedCommit)).toBeUndefined();
   });
 });
 

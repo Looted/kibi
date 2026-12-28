@@ -14,7 +14,7 @@
 "@getkibi/pi": minor
 "@getkibi/dsh": minor
 ---
-<!-- release: new -->
+<!-- release: behaviour -->
 **An agent no longer has to stop on a contested rule: it records an assumption and you decide before the pull request.** When the code of a firm requirement disagrees with it, the agent goes ahead on the side it recommends and Kibi holds the pull request and the default branch until you answer.
 
 `kb_review_firm_edit` takes a new verdict, `assumption`, with the side taken, your question, the recommendation and the commits to roll back. The commit gate lets such a change commit with a warning. <!-- test: packages/cli/tests/consumer/assumption-flow.test.ts::the commit gate warns and lets the change commit -->
