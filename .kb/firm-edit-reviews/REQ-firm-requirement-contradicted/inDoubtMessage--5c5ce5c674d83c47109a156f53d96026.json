@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "inDoubtMessage",
+  "verdict": "keeps",
+  "note": "Keeps is still refused; the refusal also names the commit.",
+  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
+  "codeHash": "sha256:bde9b1cac27afb2fb254d1e5407159f082e1e613c997f2aa9abca77276916fc5",
+  "startLine": 925,
+  "endLine": 942,
+  "recordedAt": "2026-12-25T12:47:24.601Z"
+}

@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/kb-mcp-tools.ts",
   "symbol": "extractKbMcpToolCall",
   "verdict": "keeps",
-  "note": "The extraction still recognizes the same Kibi MCP calls for every host; it adds an effect field read from the shared registry.",
+  "note": "Recognition stays in the shared function; a check of the index or a commit range is now named apart for every host alike, so the same input reaches the same decision.",
   "statementHash": "sha256:b6d4d773e69fafba601c4fefa1564e60e3986bf74252353ece45f5ef20d8545e",
-  "codeHash": "sha256:136805611ef3921f24b0197012a4f6eb1bcf81fad0eddc2097899f8ca6c147a3",
-  "startLine": 300,
-  "endLine": 359,
-  "codeLines": 55,
-  "recordedAt": "2026-12-17T16:22:09.609Z"
+  "codeHash": "sha256:459f28d6e4eb3afeaa32bedc3fa4b883c50a54d8905766df39a78da09f47220d",
+  "startLine": 312,
+  "endLine": 375,
+  "codeLines": 58,
+  "recordedAt": "2026-12-26T10:16:20.025Z"
 }

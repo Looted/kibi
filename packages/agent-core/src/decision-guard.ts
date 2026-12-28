@@ -6,8 +6,12 @@ import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  codeOriginOf,
+  contradictedCodeNote,
   describeCodeChange,
+  describeCodeOrigin,
   describeLastTouch,
+  isUncommittedRecord,
   readRequirementDocument,
 } from "./code-drift.js";
 import {
@@ -232,7 +236,7 @@ export function firmStatementLines(
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed =
@@ -247,19 +251,27 @@ export function firmStatementLines(
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
       else if (document !== undefined && sourceFile !== undefined) {
+        // A target with no span gives line 0, which is no span.
+        const spans = targets
+          .filter((target) => target.requirementId === id)
+          .map((target) => ({
+            line: target.line ?? 0,
+            endLine: target.endLine ?? 0,
+          }));
         const past = codeHistoryBeforeRecord(
           workspaceRoot,
           id,
           document,
           sourceFile,
-          targets.flatMap((target) =>
-            target.requirementId === id &&
-            target.line !== undefined &&
-            target.endLine !== undefined
-              ? [{ line: target.line, endLine: target.endLine }]
-              : [],
-          ),
+          spans,
         );
+        // A record written in this work tree has no commit to compare with,
+        // so the note names the commit behind the code and leaves it there.
+        const origin = isUncommittedRecord(workspaceRoot, id, document)
+          ? codeOriginOf(workspaceRoot, sourceFile, spans, statement)
+          : undefined;
+        if (origin !== undefined)
+          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
         if (past !== undefined)
           history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }

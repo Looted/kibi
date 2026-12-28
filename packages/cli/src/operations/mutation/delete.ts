@@ -33,6 +33,8 @@ import {
   renderShardWithout,
 } from "../../relationships/shards.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
+import { branchStorePath } from "../../utils/branch-store-locator.js";
+import { noteStoreWrites } from "../../utils/store-writes.js";
 import { buildEntityDeleteAuditGoal } from "./audit.js";
 import { normalizeDeleteInput } from "./delete-input.js";
 import {
@@ -363,6 +365,8 @@ export async function publishRelationshipRemovalFiles(
 
 /** What a set of relationship selectors would remove, read without writing. */
 export type RelationshipRemovalPreflight = Readonly<{
+  /** The compiled store the removal changes. */
+  storePath: string;
   shardRoot: string;
   /** The selectors that name a relationship that exists. */
   preflight: readonly RelationshipSelector[];
@@ -403,6 +407,7 @@ export async function preflightRelationshipRemovals(
   }
   // Relationship YAML shards are canonical tracked sources. Never patch the
   // hashed compiled branch store here; sync will rebuild derived state.
+  const storePath = branchStorePath(context.workspaceRoot, attachment.kbBranch);
   const shardRoot = path.join(context.workspaceRoot, ".kb");
   const shardRecords = readPreflightShards(shardRoot);
   const preflight: RelationshipSelector[] = [];
@@ -510,6 +515,7 @@ export async function preflightRelationshipRemovals(
     preflight.push(selector);
   }
   return {
+    storePath,
     shardRoot,
     preflight,
     liveByKey,
@@ -526,8 +532,15 @@ async function executeRelationshipDeleteUnlocked(
   onCommitted: () => void = () => undefined,
   options: DeleteExecutionOptions = {},
 ): Promise<DeletePayload> {
-  const { shardRoot, preflight, liveByKey, sourcePatches, errors, errorCodes } =
-    await preflightRelationshipRemovals(selectors, context);
+  const {
+    storePath,
+    shardRoot,
+    preflight,
+    liveByKey,
+    sourcePatches,
+    errors,
+    errorCodes,
+  } = await preflightRelationshipRemovals(selectors, context);
   const prolog = requireProlog(context);
   if (errors.length > 0)
     return {
@@ -602,6 +615,10 @@ async function executeRelationshipDeleteUnlocked(
     );
   }
   let retracted = 0;
+  const settleStoreWrites = noteStoreWrites(
+    storePath,
+    preflight.map(({ from }) => ({ id: from })),
+  );
   try {
     for (const selector of preflight) {
       const selectorKey = `${selector.type}\0${selector.from}\0${selector.to}`;
@@ -634,6 +651,8 @@ async function executeRelationshipDeleteUnlocked(
     throw new Error(
       `Relationship retraction failed; canonical relationship shards were restored (${paths.join(", ")}): ${error instanceof Error ? error.message : String(error)}`,
     );
+  } finally {
+    settleStoreWrites();
   }
   const sourceWrites = Array.from(
     new Set(shardRemovals.flatMap((item) => item.shardPaths)),
@@ -1171,6 +1190,10 @@ async function deleteRequested(
         structuredContent: payload,
       };
     }
+    const settleStoreWrites = noteStoreWrites(
+      branchStorePath(context.workspaceRoot, branchAttachment.kbBranch),
+      ids.map((id) => ({ id })),
+    );
     try {
       if (goals.length > 0) await saveAtomicMutation(prolog, goals, "delete");
       else await saveMutation(prolog, "delete");
@@ -1185,6 +1208,8 @@ async function deleteRequested(
         );
       }
       throw error;
+    } finally {
+      settleStoreWrites();
     }
     const payload: DeletePayload = {
       deleted: goals.length,

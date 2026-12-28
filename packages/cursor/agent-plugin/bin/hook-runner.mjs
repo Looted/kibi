@@ -8471,6 +8471,19 @@ function jsonSourceFiles(text) {
     return [];
   }
 }
+function judgesElsewhere(word) {
+  return /^--(?:staged|base)(?:=|$)/.test(word);
+}
+function requestChecksWorkingTree(request) {
+  return request.staged !== true && request.base === undefined;
+}
+function inputChecksElsewhere(text) {
+  let elsewhere = false;
+  try {
+    elsewhere = !requestChecksWorkingTree(jsonRequest(text));
+  } catch {}
+  return elsewhere;
+}
 function kibiCheckArgs(words) {
   let [program, ...args] = words;
   if (["npx", "bunx", "bun", "pnpm", "yarn", "npm"].includes(String(program))) {
@@ -8526,8 +8539,8 @@ function shellKibiChecks(command, cwd = ".", root = cwd) {
       found.push(...shellKibiChecks(unquote(script), dir, root));
     }
     const args = kibiCheckArgs(words);
-    const inert = ["--help", "-h", "--schema", "--certificates", "--staged"];
-    if (args && !args.some((arg) => inert.includes(arg))) {
+    const inert = ["--help", "-h", "--schema", "--certificates"];
+    if (args && !args.some((arg) => inert.includes(arg) || judgesElsewhere(arg))) {
       const sourceFiles = [];
       const changed = args.indexOf("--changed");
       let probe = changed === -1 && args.some((arg) => /^--rules(?:=|$)/.test(arg));
@@ -8540,7 +8553,7 @@ function shellKibiChecks(command, cwd = ".", root = cwd) {
       }
       if (args.includes("--input")) {
         sourceFiles.push(...jsonSourceFiles(fed));
-        probe ||= isRuleProbe(fed);
+        probe ||= isRuleProbe(fed) || inputChecksElsewhere(fed);
       }
       if (!probe)
         found.push({ sourceFiles, editedAfter: [] });
@@ -9320,11 +9333,37 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
   ])?.trim();
   return last ? { cited: last, last, span: false } : undefined;
 }
+function strictlyBefore(workspaceRoot, commit, anchor) {
+  const older = git2(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${commit}..${anchor}`
+  ])?.trim();
+  const newer = git2(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor}..${commit}`
+  ])?.trim();
+  return older !== undefined && older !== "0" && newer === "0";
+}
+function recordedDefaultBranch(workspaceRoot, remote = "origin") {
+  const head = `refs/remotes/${remote}/HEAD`;
+  if (git2(workspaceRoot, ["rev-parse", "--verify", "-q", head]) === undefined)
+    return;
+  return git2(workspaceRoot, ["symbolic-ref", "-q", head])?.trim();
+}
+function isUnmerged(workspaceRoot, commit) {
+  const branch = recordedDefaultBranch(workspaceRoot);
+  return branch !== undefined && git2(workspaceRoot, ["merge-base", "--is-ancestor", commit, branch]) === undefined;
+}
 function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
   if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
     return;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   if (anchor === undefined)
+    return;
+  const [recorded, parents] = git2(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])?.trim().split("\x1F") ?? [];
+  if (!recorded || !parents)
     return;
   const since = git2(workspaceRoot, [
     "rev-list",
@@ -9340,13 +9379,11 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
     return;
   const [commit, date, ...subject] = found.cited.split("\x1F");
   const [lastCommit, , ...lastSubject] = found.last.split("\x1F");
-  const recorded = git2(workspaceRoot, [
-    "show",
-    "-s",
-    "--format=%cs",
-    anchor.commit
-  ])?.trim();
   if (!commit || !date || !recorded)
+    return;
+  if (!strictlyBefore(workspaceRoot, commit, anchor.commit))
+    return;
+  if (isUnmerged(workspaceRoot, commit))
     return;
   return {
     file: sourceFile,
@@ -9357,6 +9394,23 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
     ...lastCommit && lastCommit !== commit ? { lastCommit, lastSubject: lastSubject.join("\x1F").trim() } : {},
     recordedDate: recorded
   };
+}
+function describeCodeOrigin(origin) {
+  return `${origin.commit} "${origin.subject}"`;
+}
+function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)));
+  if (found === undefined)
+    return;
+  const [commit, date, ...subject] = found.cited.split("\x1F");
+  return { commit, date, subject: subject.join("\x1F") };
+}
+function contradictedCodeNote(workspaceRoot, record) {
+  const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
+  return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+}
+function isUncommittedRecord(workspaceRoot, requirementId, documentText) {
+  return REQUIREMENT_ID3.test(requirementId) && recordAnchor(workspaceRoot, requirementId, documentText) === undefined;
 }
 function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
   if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
@@ -9647,6 +9701,8 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_check" && !requestChecksWorkingTree(payload))
+    return "kb_check_index_or_range";
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
 var REVIEW_FILE_NAMES = ["sourceFile", "file", "path"];
@@ -9675,7 +9731,10 @@ function extractKbMcpToolCall(toolName, toolInput) {
     const nested = input.arguments ?? input.args;
     const nestedTool = isRecord2(nested) ? readString(nested, TOOL_NAME_KEYS) : undefined;
     return nestedTool?.startsWith("kb_") ? {
-      toolName: effectiveKbOperation(nestedTool, nested),
+      toolName: effectiveKbOperation(nestedTool, readRecord(nested, [
+        "arguments",
+        "args"
+      ]) ?? nested),
       effect: kbCallEffect(nestedTool, nested),
       impactCheckRun: false,
       sourceFiles: []
@@ -10705,14 +10764,17 @@ function readEntitySummary(workspaceRoot, entityId, options = {}) {
 }
 function readDoubt(workspaceRoot, entityId) {
   const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
-  if (open !== undefined)
+  if (open !== undefined) {
+    const madeBy = contradictedCodeNote(workspaceRoot, open);
     return {
       contradicted: {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
-        note: open.note
+        note: open.note,
+        ...madeBy === "" ? {} : { madeBy }
       }
     };
+  }
   const document = readRequirementDocument(workspaceRoot, entityId);
   const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, entityId, document, linkedCodeOf(workspaceRoot, entityId));
   return changed === undefined ? {} : { codeChanged: changed };
@@ -11664,7 +11726,7 @@ function formatList(items, limit) {
 function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE, shortDoubt = false) {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor ? ` (${summary.status ?? "closed"}, superseded by ${successor})` : isRetiredStatus(summary.status) ? ` (${summary.status})` : "";
-  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
+  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : ` [firm, but the code contradicts it${summary.contradicted.madeBy ?? ""}: ask the person which holds]` : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
   const restsOn = retired ? "" : `${describeAssumptions(summary.restsOn, whyOption(summary))}${describeStillRestedOn(summary.stillRestedOn)}`;
@@ -12223,14 +12285,21 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
       else if (document !== undefined && sourceFile !== undefined) {
-        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []));
+        const spans = targets.filter((target) => target.requirementId === id).map((target) => ({
+          line: target.line ?? 0,
+          endLine: target.endLine ?? 0
+        }));
+        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, spans);
+        const origin = isUncommittedRecord(workspaceRoot, id, document) ? codeOriginOf(workspaceRoot, sourceFile, spans, statement) : undefined;
+        if (origin !== undefined)
+          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
         if (past !== undefined)
           history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }
@@ -13018,6 +13087,8 @@ function createHookEngine(options = {}) {
     const input = event.toolInput ?? {};
     const payload = input.arguments ?? input.args ?? input;
     if (operation === "kb_check") {
+      if (!requestChecksWorkingTree(payload))
+        return;
       const files = [payload.sourceFiles, payload.sourceFile].flat().filter((file) => typeof file === "string");
       if (files.length > 0 || payload.changed === true || payload.includeWorkingTreeDiff === true) {
         acknowledge(files, cwd);

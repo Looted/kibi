@@ -4,10 +4,11 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "It puts the doubt line, with the instruction to record contradicted when the code before the edit already says otherwise, before the line on what keeps means; only its export changed.",
+  "note": "Only how the edited spans and the uncommitted-record note are computed changed; the doubt and the contradicted instruction are still written before any keeps instruction.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:52fd2ccdd7bce47800cd1312ae0ea6c1a4f2826bfbaaeefb12de0caa84af6516",
-  "startLine": 187,
-  "endLine": 235,
-  "recordedAt": "2026-12-03T22:14:17.984Z"
+  "codeHash": "sha256:1dbfd2994d080c052e18c76f3aeff0c231e8f8580c4d8bcbb7e9b95a3c8f51da",
+  "startLine": 213,
+  "endLine": 301,
+  "codeLines": 85,
+  "recordedAt": "2026-12-26T05:35:17.284Z"
 }

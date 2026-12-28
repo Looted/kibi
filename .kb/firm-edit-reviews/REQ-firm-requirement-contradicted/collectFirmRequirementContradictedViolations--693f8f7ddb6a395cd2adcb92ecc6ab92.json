@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "collectFirmRequirementContradictedViolations",
+  "verdict": "keeps",
+  "note": "Still reports every open contradiction as blocking; adds the commit to the text.",
+  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
+  "codeHash": "sha256:292508ac055d700dcbbae69e11dea1317470db9fbd095209b7e31199ce15d8e1",
+  "startLine": 51,
+  "endLine": 78,
+  "codeLines": 26,
+  "recordedAt": "2026-12-25T12:47:24.601Z"
+}

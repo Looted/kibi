@@ -36,7 +36,6 @@
 :- use_module(library(lists)).
 :- use_module(library(pairs)).
 :- use_module('kb.pl').
-:- use_module(library(semweb/rdf_db), [rdf_generation/1]).
 :- use_module('requirement_proof.pl', [requirement_proof_context/1, requirement_proof_context/4, requirement_proof_context/6, requirement_proof/4, requirement_domain_rows/4, domain_sources/1, unapproved_implemented_row/3, test_receipt_evidence/4]).
 :- use_module('checks.pl', [scenario_feasibility_outcome/2, infeasible_scenario/5]).
 :- use_module('logic_ir.pl', [logic_rule_conflict/4]).
@@ -627,7 +626,7 @@ binding_coverage_rows(By, Tags, IncludePassing, _BindingMode, _TestBindings, Inc
 % (including the check time), so they describe the same snapshot.
 memo_sorted_coverage(Args, Compute, SortedRows, Summary, Meta) :-
     (kb:kb_graph(Graph) -> true ; Graph = none),
-    rdf_generation(Generation),
+    kb:kb_store_generation(Generation),
     Key = key(Args, Graph, Generation),
     (   coverage_memo(Stored, StoredRows, StoredSummary, StoredMeta),
         Stored =@= Key

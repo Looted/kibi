@@ -419,6 +419,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6e07b4a9fb3f
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T12:43:27.734Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bdd9e82208c2
+  - type: verified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: TEST-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T12:43:27.763Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f2c3e031bde
+  - type: constrains
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-SUBJECT-kibi-conflict-report
+    created_at: 2026-12-25T19:07:18.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-251e22bf873f
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-NEG-conflict-report-without-code-commit
+    created_at: 2026-12-25T19:07:45.258Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4fc9a42c5ff
+  - type: requires_property
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-conflict-reports-name-code-commit
+    created_at: 2026-12-25T19:12:06.147Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eaff112b8cd
   - type: executable_for
     from: SYM-test-dsh-session
     to: TEST-dsh-plugin
@@ -426,6 +461,97 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-958d2aab7c3c
+  - type: requires_property
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-search-attaches-code-age-note
+    created_at: 2026-12-27T17:51:54.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aecf7f86c948
+  - type: requires_property
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-code-age-note-raises-no-doubt
+    created_at: 2026-12-27T17:51:54.860Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58bb9055fc36
+  - type: requires_property
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-write-warns-code-predating-record
+    created_at: 2026-12-27T17:51:54.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7e7170f1acd
+  - type: constrains
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-SUBJECT-kibi-code-age-note
+    created_at: 2026-12-27T17:51:54.895Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78d61771ce97
+  - type: verified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: TEST-search-notes-code-predating-record
+    created_at: 2026-12-27T17:51:54.913Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cb395f1e356
+  - type: supersedes
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: REQ-search-notes-code-predating-record
+    created_at: 2026-12-27T17:51:54.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cc6656f0046
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-search-notes-code-predating-record
+    created_at: 2026-12-27T17:51:54.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77ffc09db00c
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-NEG-code-age-note-missing-or-doubting
+    created_at: 2026-12-27T17:51:54.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e351d9b9d6ca
+  - type: constrains
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: FACT-SUBJECT-kibi-predating-code-warning
+    created_at: 2026-12-27T17:51:54.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12ac0d24af00
+  - type: verified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: TEST-record-warns-code-predating-record
+    created_at: 2026-12-27T17:51:54.963Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-018425aa7cb6
+  - type: supersedes
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: REQ-record-warns-code-predating-record
+    created_at: 2026-12-27T17:51:54.980Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0c098aa4392
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-record-warns-code-predating-record
+    created_at: 2026-12-27T17:51:54.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9ea79f592eb
+  - type: specified_by
+    from: REQ-conflict-texts-name-behaviour-commit
+    to: SCEN-NEG-write-silent-about-older-code
+    created_at: 2026-12-27T17:51:54.997Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c802ecb6f734
   - type: implements
     from: SYM-subject-warnings-namespace-split-warnings
     to: REQ-kibi-report-subject-area-written-both

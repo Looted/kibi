@@ -496,6 +496,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-35ace108362c
+  - type: verified_by
+    from: SCEN-NEG-conflict-report-without-code-commit
+    to: TEST-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T19:07:43.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd6726e73f67
+  - type: assumes
+    from: SCEN-NEG-conflict-report-without-code-commit
+    to: FACT-NEG-conflict-report-without-code-commit
+    created_at: 2026-12-25T19:12:10.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-115314eef98f
   - type: executable_for
     from: SYM-openclaw-fixture-gateway
     to: TEST-openclaw-plugin-project-routing

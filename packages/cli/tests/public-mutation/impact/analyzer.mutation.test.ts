@@ -549,6 +549,18 @@ describe("firm requirements around the changed code", () => {
       );
     const hash = firmEditStatementHash("Uploads keep their name.");
 
+    test("names the commit behind the contradicted code", async () => {
+      const f = repo();
+      f.write(file, record(hash));
+      const message = async (scope: typeof staged) =>
+        (await scope(f)).impactDiagnostics.find(
+          (entry) => entry.id === "firm_requirement_contradicted",
+        )?.message;
+      expect(await message(workingTree)).toContain(" (current behaviour from ");
+      f.git("add", "-A");
+      expect(await message(staged)).toContain(" (current behaviour from ");
+    });
+
     test("blocks a staged change that holds it", async () => {
       const f = repo();
       f.write(file, record(hash));

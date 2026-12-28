@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-pending-receipt-committed-elsewhere",
+  "sourceFile": "packages/cli/src/runtime/detached-snapshot.ts",
+  "symbol": "refreshDetachedSnapshot",
+  "verdict": "not_applicable",
+  "note": "It decides nothing about pending receipts; syncCommand judges them as it did before this change.",
+  "statementHash": "sha256:f156d765198d3819b8698d33149292f9fd81c8e8251bc133dd6aa4f536467d6d",
+  "codeHash": "sha256:d5062c5c80daf7ac1f3bfa903840094e95f92ab7cba1d1807f8c2cf82318a45f",
+  "recordedAt": "2026-12-26T01:20:27.937Z"
+}
