@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readEntityForms",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "readEntityForms reads an entity's fields from their other places and names before validation: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:1b5f45448e9270e8a1303d0014b6a53246048ecf6e023dc4678a3ae0c4d55347",
+  "recordedAt": "2026-12-24T01:22:08.484Z"
+}

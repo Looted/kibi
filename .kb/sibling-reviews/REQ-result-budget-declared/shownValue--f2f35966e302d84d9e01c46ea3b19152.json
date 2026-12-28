@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "not_applicable",
+  "note": "shownValue shortens one value's JSON for a refusal message: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog; a secret in the value shows as <redacted>",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
+}

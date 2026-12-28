@@ -55,6 +55,54 @@ const REQUIREMENT_LEDGER = new Set([
 ]);
 
 /**
+ * The fields that hold a fact's value, by the value_type each goes with. A
+ * write that sends one replaces the stored one of another type.
+ */
+export const TYPED_VALUE_FIELDS: Readonly<Record<string, string>> = {
+  value_string: "string",
+  value_int: "int",
+  value_number: "number",
+  value_bool: "bool",
+  value_set: "set",
+};
+
+/**
+ * A fact update that sends one typed value of another type than the stored
+ * one, and no value_type, gets the value_type of the value it sends.
+ */
+export async function withReplacedValueType(
+  input: UpsertInput,
+  lookup: StoredEntityLookup,
+  staged?: StagedUpsertState,
+): Promise<Readonly<{ input: UpsertInput; filled: readonly string[] }>> {
+  const unchanged = { input, filled: [] };
+  const properties = (input.properties ?? {}) as Record<string, unknown>;
+  const [sent, second] = Object.keys(TYPED_VALUE_FIELDS).filter(
+    (field) => properties[field] !== undefined,
+  );
+  if (
+    input.type !== "fact" ||
+    sent === undefined ||
+    second !== undefined ||
+    properties.value_type !== undefined
+  )
+    return unchanged;
+  const stored = staged?.entities.get(input.id) ?? (await lookup.entity());
+  const replaces = Object.keys(TYPED_VALUE_FIELDS).some(
+    (field) => field !== sent && (stored?.[field] ?? null) !== null,
+  );
+  return replaces
+    ? {
+        input: {
+          ...input,
+          properties: { ...properties, value_type: TYPED_VALUE_FIELDS[sent] },
+        } as UpsertInput,
+        filled: ["value_type"],
+      }
+    : unchanged;
+}
+
+/**
  * An update keeps every property it leaves out. The authored file already
  * does (the writer patches its front matter), so the compiled entity must
  * too: otherwise a relationship-only upsert stores the requirement without,
@@ -71,11 +119,15 @@ export async function withStoredOmittedProperties(
   if (stored.type !== undefined && stored.type !== input.type) return input;
   const properties = (input.properties ?? {}) as Record<string, unknown>;
   const inherited: Record<string, unknown> = {};
+  const sendsValue = Object.keys(TYPED_VALUE_FIELDS).some(
+    (field) => properties[field] !== undefined,
+  );
   for (const [key, value] of Object.entries(stored)) {
     if (value === undefined || value === null) continue;
     if (NOT_INHERITED.has(key) || !isUpsertEntityProperty(key)) continue;
     if (input.type !== "adr" && REQUIREMENT_LEDGER.has(key)) continue;
     if (properties[key] !== undefined) continue;
+    if (sendsValue && Object.hasOwn(TYPED_VALUE_FIELDS, key)) continue;
     inherited[key] = value;
   }
   if (Object.keys(inherited).length === 0) return input;

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "not_applicable",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: it declares no operation and changes no operation's budget keeping",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
+}

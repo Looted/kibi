@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readCodeFile",
+  "verdict": "not_applicable",
+  "note": "readCodeFile reads a code location's file from file, sourceFile or path before validation: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:3e889a7fed4c2dc030dd576dd4d8bb2b5b3905a9d6a4ed22c3985095daf37023",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

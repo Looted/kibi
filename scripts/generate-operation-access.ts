@@ -86,8 +86,9 @@ ${rows.join("\n")}
 
 The MCP catalog has ${MCP_TOOL_ORDER.length} tools, and a session lists all of them. A project that
 chooses the \`core\` profile (\`KIBI_MCP_TOOLS=core\`) lists ${countWord(DEFAULT_PROFILE_TOOLS.length)}
-(${coreList}); the others then run
-through their CLI routes with the same input. Most tools carry their catalog
+(${coreList}), and at Kibi level
+\`remember\` a full session lists fewer too. A \`kb_*\` tool that is not in your
+tool list runs through its CLI route with the same input. Most tools carry their catalog
 operation name; the operations below are reached through a consolidated MCP
 call instead, while the CLI keeps their dedicated routes. Result payloads (for example
 \`recommended_tools\`, \`suggested_next_tool\`, or repair-plan steps) still name

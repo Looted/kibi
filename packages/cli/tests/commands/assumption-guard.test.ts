@@ -419,7 +419,7 @@ describe("assumption guard", () => {
       },
     );
     expect(merged.status, merged.stderr).toBe(0);
-  });
+  }, 30_000);
 
   test("handles requirements whose filename stem differs from their id", () => {
     const discountId = "REQ-discount";

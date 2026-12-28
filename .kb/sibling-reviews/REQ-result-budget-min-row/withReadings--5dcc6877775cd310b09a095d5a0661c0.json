@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "not_applicable",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: it returns no list of rows and cuts none to the budget",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
+}

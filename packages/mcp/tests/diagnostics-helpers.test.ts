@@ -47,8 +47,8 @@ describe("diagnostic tool call helpers", () => {
     expect(toolCall.raw_args_redacted).toMatchObject({
       title: "Example",
       credentials: {
-        token: "[REDACTED]",
-        nested: { authorization: "[REDACTED]" },
+        token: "<redacted>",
+        nested: { authorization: "<redacted>" },
       },
     });
   });
@@ -65,10 +65,10 @@ describe("diagnostic tool call helpers", () => {
     const redacted = redactDiagnosticArgs(args);
 
     expect(redacted).toEqual({
-      token: "[REDACTED]",
+      token: "<redacted>",
       profile: {
-        authorization: "[REDACTED]",
-        nested: [{ apiKey: "[REDACTED]" }, { value: "kept" }],
+        authorization: "<redacted>",
+        nested: [{ apiKey: "<redacted>" }, { value: "kept" }],
       },
     });
     expect(args.profile.nested[0].apiKey).toBe("key-1");
@@ -78,7 +78,7 @@ describe("diagnostic tool call helpers", () => {
     expect(redactDiagnosticArgs(null)).toBeNull();
     expect(
       redactDiagnosticArgs(["token", { authorization: "Bearer abc" }]),
-    ).toEqual(["token", { authorization: "[REDACTED]" }]);
+    ).toEqual(["token", { authorization: "<redacted>" }]);
     expect(redactDiagnosticArgs("plain-string")).toBe("plain-string");
   });
 

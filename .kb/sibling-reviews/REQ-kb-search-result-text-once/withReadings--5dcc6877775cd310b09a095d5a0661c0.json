@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "not_applicable",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: it adds no kb_search row and no next action, so nothing is listed twice",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
+}

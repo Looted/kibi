@@ -286,6 +286,19 @@ describe("sibling-rule verdicts", () => {
     staged.clear();
   });
 
+  test("lists each value its verdict does not record as ignored", async () => {
+    const root = workspace();
+    known = knowledge();
+    const result = await executeReviewFirmEdit(
+      { dryRun: true, reviews: [notApplicable()] },
+      context(root),
+      deps,
+    );
+    expect(result.structuredContent?.aliasesApplied).toEqual([
+      "reviews[0].testId ignored: a sibling_not_applicable review does not record it",
+    ]);
+  });
+
   test("a dry run writes nothing and a missing file hashes as removed", async () => {
     const root = workspace();
     known = knowledge();
@@ -674,6 +687,76 @@ describe("sibling-rule verdicts", () => {
       "Recorded 1 sibling-rule verdict: REQ-evidence sibling_holds (bulk in src/bulk.ts).",
       "A verdict is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes. Stage the files it writes under .kb/sibling-reviews.",
     ]);
+  });
+
+  test("a refused firm review keeps the call's sibling verdicts in its retry", async () => {
+    const root = workspace();
+    known = knowledge();
+    write(
+      root,
+      ".kb/requirements/REQ-firm.md",
+      requirement(
+        "REQ-firm",
+        "firmness: firm\norigin:\n  kind: human\n  ref: the maintainer\n",
+      ),
+    );
+    const unversioned: FirmEditReviewEntry = {
+      requirementId: "REQ-firm",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulk",
+      verdict: "keeps",
+      note: "It still does that.",
+    };
+    const error = (await executeReviewFirmEdit(
+      { reviews: [holds(), unversioned] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(error.retry?.input).toEqual({
+      reviews: [
+        holds(),
+        {
+          ...unversioned,
+          statementVersion: firmEditStatementVersion(STATEMENT),
+        },
+      ],
+    });
+    expect(error.message).not.toContain("Kibi does not take these as sent");
+    expect(existsSync(path.join(root, reviewPath()))).toBe(false);
+
+    const failing = (await executeReviewFirmEdit(
+      {
+        reviews: [
+          holds(),
+          { ...unversioned, symbol: "absent" },
+          { ...unversioned, note: " " },
+        ],
+      },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(failing.message).toContain("Review 2: ");
+    expect(failing.message).toContain("Review 3: ");
+    expect(failing.message).toContain('reviews[1].symbol = "absent"');
+    expect(failing.retry?.input).toMatchObject({
+      reviews: [holds(), {}, {}],
+    });
+  });
+
+  test("one flat sibling verdict is reviews: [it], its test included", async () => {
+    const root = workspace();
+    known = knowledge();
+    const result = await executeReviewFirmEdit(
+      { ...holds(), dryRun: true } as never,
+      context(root),
+      deps,
+    );
+    expect(result.structuredContent).toMatchObject({
+      receipts: [{ requirementId: "REQ-evidence", testId: "TEST-a" }],
+      aliasesApplied: [
+        "requirementId, sourceFile, symbol, verdict, note, testId read as reviews: [{...}]",
+      ],
+    });
   });
 
   test("formats exact single, plural, not_applicable, dryRun, check-output, and refusal messages", async () => {

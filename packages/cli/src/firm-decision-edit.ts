@@ -174,7 +174,8 @@ export function unapprovedFirmEdit(
 
 /** What to do instead of editing a firm decision in place. */
 export function firmEditGuidance(type: string): string {
-  const withWords = `With the words of the person who stated it, either write the change with ${type === "req" ? "origin.ref or approval_ref" : "origin.ref"} pointing at them, or supersede it with a new firmness: firm decision that cites them`;
+  const refFields = type === "req" ? "origin.ref or approval_ref" : "origin.ref";
+  const withWords = `With the words of the person who stated it, either write the change with ${refFields} pointing at them, or supersede it with a new firmness: firm decision that cites them. That ${refFields} must quote the person's new words agreeing to this change, not the words already recorded`;
   return type === "req"
     ? `${withWords}. Without their words, do not stop to wait: leave it as it is and, if you recommend a change, record the statement you would put there with kibi signoff --assume - (kind "supersede"), so the person settles it before the pull request`
     : `${withWords}. Without their words, leave it and propose the change at the end of your work`;

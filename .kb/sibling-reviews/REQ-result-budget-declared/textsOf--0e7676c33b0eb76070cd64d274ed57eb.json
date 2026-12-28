@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "textsOf",
+  "verdict": "not_applicable",
+  "note": "textsOf collects a result's strings so the left-out line can tell what is already named: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:b3934650889ca9070071f3fbebbd4ac0779b4df1096b97d19415ccd62c0596dc",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

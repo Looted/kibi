@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "kibi-decisions is the kibi-decisions skill text whose guidance wording changed; it does not decide the size or core arc of the kibi-usage skill body.",
   "statementHash": "sha256:0f6ce42256a2ee07b0002c3043d9b962a95aae043b0fb79b678b00f3ca2a4f5c",
-  "codeHash": "sha256:68e9f4850831bd9b98f46fb649b2c4e235a2a78bb2eac267a8e04e8caafe87fb",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:8e3bda59926993811d9ac8acfe6ef2c08f89f4e2198a0d882ce0488c7970c505",
+  "recordedAt": "2026-12-28T10:14:49.801Z"
 }

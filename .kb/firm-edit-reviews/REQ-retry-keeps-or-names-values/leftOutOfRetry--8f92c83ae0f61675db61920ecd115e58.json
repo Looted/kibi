@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutOfRetry",
+  "verdict": "keeps",
+  "note": "Names each value the retry leaves out that the message does not, and an action carrying less than all sent says it is not ready; it drops no value.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:da4ddc030d62040a5251b2e6d91901d273939cdc56e675499588d99a45c15d57",
+  "startLine": 749,
+  "endLine": 789,
+  "recordedAt": "2026-12-25T12:15:36.751Z"
+}
