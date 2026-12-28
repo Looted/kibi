@@ -63,7 +63,12 @@ test("only a whole approval is one", () => {
 });
 
 test("a level approval names no requirement", () => {
-  const level = { ...EVIDENCE, kind: "level", from: "test", to: "remember" };
+  const level = {
+    ...EVIDENCE,
+    kind: "level" as const,
+    from: "test",
+    to: "remember",
+  };
   const { requirementId, ...expected } = level;
   expect(requirementId).toBe("REQ-a");
   expect(read(level)).toStrictEqual(expected);

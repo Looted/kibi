@@ -4,7 +4,7 @@ status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.kb_upsert
+subject_key: kibi.mcp.kb_upsert
 property_key: advisory_semantic_receipts
 operator: eq
 value_type: bool

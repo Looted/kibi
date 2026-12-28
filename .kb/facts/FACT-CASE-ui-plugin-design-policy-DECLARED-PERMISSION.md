@@ -2,7 +2,7 @@
 title: The kibi-plugin-ui export could declare one permission
 status: active
 fact_kind: property_value
-subject_key: ui_plugin.design_policy
+subject_key: kibi.ui_plugin.design_policy
 property_key: declared_permissions
 operator: eq
 value_type: int

@@ -99,6 +99,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/telemetry-details.ts": [
     "packages/cli/tests/telemetry-details.test.ts",
   ],
+  "packages/cli/src/utils/store-writes.ts": [
+    "packages/cli/tests/utils/store-writes.test.ts",
+  ],
   "packages/cli/src/utils/canonical-path.ts": [
     "packages/cli/tests/utils/canonical-path.test.ts",
   ],
@@ -1586,6 +1589,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands/sync-coverage.test.ts",
     "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
     "packages/cli/tests/commands-coverage/sync-command.test.ts",
+    "packages/cli/tests/commands/sync-store-writes.test.ts",
   ],
   "packages/cli/src/engine.ts": [
     "packages/cli/tests/engine-mutation.test.ts",
@@ -1597,6 +1601,35 @@ export const CLI_MUTATION_MODULES = {
 // its own package.
 export const PLUGIN_MUTATION_MODULES = {
   "packages/swipl/index.js": ["packages/swipl/tests/index.test.ts"],
+  "packages/plugin-sql/src/extensions.ts": [
+    "packages/plugin-sql/tests/extensions.test.ts",
+  ],
+  "packages/plugin-sql/src/flyway.ts": [
+    "packages/plugin-sql/tests/flyway.test.ts",
+  ],
+  "packages/plugin-sql/src/index.ts": [
+    "packages/plugin-sql/tests/snapshot.test.ts",
+  ],
+  "packages/plugin-sql/src/order.ts": [
+    "packages/plugin-sql/tests/order.test.ts",
+  ],
+  "packages/plugin-sql/src/run.ts": [
+    "packages/plugin-sql/tests/session.test.ts",
+    "packages/plugin-sql/tests/shapes.test.ts",
+    "packages/plugin-sql/tests/snapshot.test.ts",
+    "packages/plugin-sql/tests/tool-files.test.ts",
+  ],
+  "packages/plugin-sql/src/split.ts": [
+    "packages/plugin-sql/tests/flyway.test.ts",
+    "packages/plugin-sql/tests/split.test.ts",
+    "packages/plugin-sql/tests/up-section.test.ts",
+  ],
+  "packages/plugin-sql/src/up-section.ts": [
+    "packages/plugin-sql/tests/up-section.test.ts",
+  ],
+  "packages/plugin-sql/src/worker.ts": [
+    "packages/plugin-sql/tests/snapshot.test.ts",
+  ],
 };
 
 // Every *.test.ts file under the tests/ directories of the whole packages in

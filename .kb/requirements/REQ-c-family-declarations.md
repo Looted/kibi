@@ -1,0 +1,55 @@
+---
+title: What Kibi reads as declarations in C, C++ and C#
+status: open
+firmness: firm
+required_evidence: tested
+semantic_text: 'In C, C++ and C# files, Kibi must report the types, functions and methods declared in every #if branch.'
+rationale: A declaration that is left out of an analysis reported as complete cannot carry a requirement link, and an edit to it goes unjudged.
+origin:
+  kind: agent
+  ref: 'Maintainer approval, 2026-12-26: "Approve the rule". The approved rule is "In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch. A macro it cannot read must be reported as partly analyzed and must block a commit only when the commit changes that place." This requirement records its report of the types, functions and methods in every #if branch of C, C++ and C# files.'
+  approved_by: maintainer
+  recorded_at: '2026-12-26T20:41:25.654Z'
+semantic_inventory_version: kibi.semantic-inventory.v1
+semantic_source_field: semantic_text
+semantic_source_hash: 23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35
+semantic_inventory:
+  - claim_key: CLAIM-7304480020A86D4D
+    claim_text: 'In C, C++ and C# files, Kibi must report the types, functions and methods declared in every #if branch'
+    role: normative
+    status: modeled
+    span:
+      start: 0
+      end: 102
+logic_claims:
+  - CLAIM-7304480020A86D4D
+id: REQ-c-family-declarations
+type: req
+approval_ref: 'Maintainer approval, 2026-12-26: "Approve the rule". The approved rule is "In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch. A macro it cannot read must be reported as partly analyzed and must block a commit only when the commit changes that place." This requirement records its report of the types, functions and methods declared in every #if branch of C, C++ and C# files.'
+---
+In C, C++ and C# files, Kibi must report the types, functions and methods declared in every #if branch.
+
+## Why
+
+A declaration that is left out of an analysis reported as complete cannot carry a requirement link, and an edit to it goes unjudged.
+
+## Context
+
+A file that does not parse as written, with conditionals that cut its syntax apart, is read several times. A conditional with a branch that cannot stand alone is chosen, and so are an inner and an outer conditional that test the same name, unless the inner one holds only words that are in no locator. There is a reading for every way the conditions of the chosen conditionals can come out, tied where each tests one name. One whose branches hold only words that are in no locator (modifiers, attributes, access labels, list entries) takes one branch a reading. Any other keeps every branch those choices leave possible. A branch that is in no reading is a finding at its place. The conditions are read in at most 32 combinations, over at most 800,000 characters and 150,000 syntax nodes in all, of conditionals nested at most 64 deep; a file with `#if 0` branches can be read up to three times, each within those limits.
+
+Not covered yet:
+
+- Objective-C files.
+- Vouching for every `#if` branch. A C or C++ file with conditional compilation is reported as partly analyzed, except for include guards, C++ `extern "C"` guards, `#if 0` blocks with no `#else` or `#elif` that read as code and, in a file read several times, conditionals whose branches hold only words that are in no locator. A C# file is reported as partly analyzed when two declarations get the same locator, when a `#if false` branch cannot be read, when conditions cannot be tied, when a combination of branches does not parse, when a branch is in no reading, when a limit stopped the readings or when it has a syntax error. In any of the three languages a file that needs more readings than one analysis makes, or in which a branch parses in no reading, can miss declarations; it can list one of no build where the build ties conditions that are read as independent.
+- C# `@"..."` and `"""` strings: the reader of directives takes a line of one that starts with `#` for a directive, and a `/*` in one hides the directives after it.
+- Declarations that only a macro's expansion makes.
+- Limiting a block to the place of a macro Kibi cannot read. Such a macro can still make Kibi report the whole file as partly analyzed.
+- Some declarations inside a function body: unions, aliases, typedefs of a pointer, array or function type, and C# local functions. Naming them would make many files partly analyzed, because such names repeat across functions, and would put line numbers in locators, which break when code moves. An edit to one is still judged through the function around it, so nothing goes unjudged.
+
+## Why this changed
+
+The earlier draft listed kinds of declaration and also promised C# events, indexers and unchanged locators, none of which was approved. The approved rule states what must be reported, so this requirement records that rule in place of the draft.
+
+## Source
+
+> Maintainer approval, 2026-12-26: "Approve the rule". The approved rule is "In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch. A macro it cannot read must be reported as partly analyzed and must block a commit only when the commit changes that place." This requirement records its report of the types, functions and methods in every #if branch of C, C++ and C# files.

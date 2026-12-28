@@ -3,11 +3,11 @@ title: A quarantined source without code, message or fix
 status: active
 fact_kind: property_value
 subject_key: kibi.sync.quarantine_report
-property_key: quarantined_sources_missing_code_message_or_fix
+property_key: quarantined_sources_without_error_and_fix
 operator: eq
 value_type: int
 value_int: 1
-canonical_key: kibi.sync.quarantine_report.quarantined_sources_missing_code_message_or_fix.eq.1
+canonical_key: kibi.sync.quarantine_report.quarantined_sources_without_error_and_fix.eq.1
 text_ref: packages/cli/src/commands/sync/quarantine.ts
 origin:
   kind: agent

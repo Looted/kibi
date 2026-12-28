@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This lists items for the person and changes nothing in the whole-KB check rule that fails them.",
   "statementHash": "sha256:122ae8777b2d8a03c1ada9eb3a7c5205948201913fa17215ea9778d0bc8bb92a",
-  "codeHash": "sha256:97d1f8ab69036ce00e756c504bb15a4767b85443c1c7396f3786dedf4b9cf11f",
-  "recordedAt": "2026-12-26T17:03:52.708Z"
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

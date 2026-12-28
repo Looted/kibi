@@ -4,7 +4,7 @@ status: active
 tags:
   - negative-path
 fact_kind: property_value
-subject_key: mcp.discovery
+subject_key: kibi.mcp.discovery
 property_key: query_exact_not_fuzzy
 operator: eq
 value_type: bool

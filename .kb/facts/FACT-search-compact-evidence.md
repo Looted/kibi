@@ -3,7 +3,7 @@ title: Without fields set to full, kb_search must leave out each result's eviden
 status: active
 fact_kind: property_value
 subject_key: kibi.search.result_detail
-property_key: summary_results_with_graph_paths_or_fact_calls
+property_key: summary_results_with_graph_or_calls
 operator: eq
 value_type: int
 value_int: 0

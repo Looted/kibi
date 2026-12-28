@@ -4,7 +4,7 @@ status: active
 tags:
   - strict-lane
 fact_kind: property_value
-subject_key: mcp.kb_query
+subject_key: kibi.mcp.kb_query
 property_key: no_javascript_tag_fallback
 operator: eq
 value_type: bool

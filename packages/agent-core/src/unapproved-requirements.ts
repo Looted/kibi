@@ -107,8 +107,8 @@ function since(data: Fields): string {
   return filled(data.created_at) ? data.created_at : "";
 }
 
-const lines = (text: string | undefined): string[] =>
-  (text ?? "").split("\n").filter(Boolean);
+const lines = (text: string | undefined, sep = "\n"): string[] =>
+  (text ?? "").split(sep).filter(Boolean);
 
 function readWorkTree(root: string, file: string): string | undefined {
   let text: string | undefined;
@@ -139,13 +139,17 @@ export function unapprovedRequirements(
   const range = commit === undefined ? [base] : [base, commit];
   const changed = lines(
     gitText(workspaceRoot, [
+      "-c",
+      "core.quotepath=false",
       "diff",
+      "-z",
       "--name-only",
       "--no-renames",
       ...range,
       "--",
       REQUIREMENTS_DIR,
     ]),
+    "\0",
   );
   // rationale: a commit's files are read from the commit, where a path only
   // the work tree holds is missing, and one it holds unchanged is skipped.
@@ -154,12 +158,16 @@ export function unapprovedRequirements(
     changed.push(
       ...lines(
         gitText(workspaceRoot, [
+          "-c",
+          "core.quotepath=false",
           "ls-files",
+          "-z",
           "--others",
           "--exclude-standard",
           "--",
           REQUIREMENTS_DIR,
         ]),
+        "\0",
       ),
     );
   const read = (file: string) =>

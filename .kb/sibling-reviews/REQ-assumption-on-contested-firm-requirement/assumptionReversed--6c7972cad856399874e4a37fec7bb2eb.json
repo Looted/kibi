@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "Only a comment was added; how a reversed assumption closes is unchanged.",
-  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
-  "codeHash": "sha256:dfb6f65c41e60ab8b00431a24dc4a38df15ba887b0ffbfeaded33b592bfdb7bc",
-  "recordedAt": "2026-12-27T11:32:04.494Z"
+  "verdict": "not_applicable",
+  "note": "assumptionReversed only checks whether recorded assumption work was reversed and does not decide when agents record assumptions.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

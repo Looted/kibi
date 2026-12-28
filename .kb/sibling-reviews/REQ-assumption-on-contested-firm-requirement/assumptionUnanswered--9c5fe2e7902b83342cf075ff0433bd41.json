@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionUnanswered",
-  "verdict": "not_applicable",
-  "note": "assumptionUnanswered decides whether no words or superseding requirement answered a record; it does not decide how a choice on a contested requirement is recorded.",
-  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "assumptionUnanswered tells whether the person or a newer rule answered a record; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
   "codeHash": "sha256:373aa51cc561ff084420f28eb9c0b8927dedb134367226e6ee1d58c5be341716",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

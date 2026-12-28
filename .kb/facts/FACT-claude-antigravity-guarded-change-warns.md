@@ -2,8 +2,8 @@
 title: 'Claude Code and Antigravity: no hook lets a guarded change through without warning the agent'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: claude_antigravity_hooks_without_agent_warning
+subject_key: kibi.agent_hooks.guarded_change.claude_antigravity
+property_key: hooks_without_agent_warning
 operator: eq
 value_type: int
 claim_key: CLAIM-D9630BBA9F02AE60

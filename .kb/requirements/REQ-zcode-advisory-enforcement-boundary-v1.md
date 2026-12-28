@@ -83,7 +83,7 @@ semantic_inventory:
       start: 376
       end: 591
     subjects:
-      - zcode.kibi_adapter
+      - kibi.zcode.kibi_adapter
   - claim_key: CLAIM-E4C1D85972D18D64
     claim_text: Kibi git hooks installed by kibi init must remain the hard enforcement gate
     role: normative

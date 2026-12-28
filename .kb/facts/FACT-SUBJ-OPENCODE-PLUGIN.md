@@ -5,7 +5,7 @@ tags:
   - strict-lane
   - opencode
 fact_kind: subject
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 id: FACT-SUBJ-OPENCODE-PLUGIN
 type: fact
 origin:

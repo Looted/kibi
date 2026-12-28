@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-schema-object-data",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/plugin-sql/tests/shapes.test.ts"
+    ]
+  ]
+}

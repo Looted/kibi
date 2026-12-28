@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { recordedDefaultBranch } from "./code-drift.js";
 
 /** Git's trimmed output, or undefined when the command fails. */
 export function gitText(
@@ -26,13 +27,10 @@ export function gitText(
  * `master` where it records none.
  */
 export function defaultBranches(root: string, remote = "origin"): string[] {
-  const head = gitText(root, [
-    "symbolic-ref",
-    "--short",
-    "-q",
-    `refs/remotes/${remote}/HEAD`,
-  ]);
-  return head ? [head.slice(remote.length + 1)] : ["main", "master"];
+  const ref = recordedDefaultBranch(root, remote);
+  return ref === undefined
+    ? ["main", "master"]
+    : [ref.slice(`refs/remotes/${remote}/`.length)];
 }
 
 /**

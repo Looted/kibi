@@ -6,7 +6,7 @@ tags:
   - property-value
 text_ref: .kb/requirements/REQ-kibi-operation-interface-parity.md
 fact_kind: property_value
-subject_key: agent.host
+subject_key: kibi.agent.host
 property_key: surface_selection_policy
 operator: eq
 value_string: capability_selected_visible_surface

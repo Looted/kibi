@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "Only a comment was added; how a reversed assumption closes is unchanged.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:dfb6f65c41e60ab8b00431a24dc4a38df15ba887b0ffbfeaded33b592bfdb7bc",
-  "recordedAt": "2026-12-27T11:32:04.494Z"
+  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
   "note": "assumptionInsteadOfKeeps words the refusal of a keeps verdict; it is a part of the whole rule, moved to the requirement that quotes that part.",
-  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
   "codeHash": "sha256:6ab0f70787531dfbd206a0b1b3eb2f623d53bb7db57101ff671560d832345867",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "recordedAt": "2026-12-27T18:53:16.535Z"
 }

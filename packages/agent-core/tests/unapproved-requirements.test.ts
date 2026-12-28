@@ -469,6 +469,53 @@ describe("unapproved requirements of the branch", () => {
     expect(ids()).toEqual(["REQ-a", "REQ-b"]);
   });
 
+  test("reads non-ASCII and quote-containing requirement filenames", () => {
+    const cafeFile = ".kb/requirements/café-rule.md";
+    const quotedFile = '.kb/requirements/rule-"quoted".md';
+    write(
+      ".kb/symbols.yaml",
+      symbols(
+        ["SYM-cafe", "src/cafe.ts", "implements", "REQ-cafe-old"],
+        ["SYM-quoted", "src/quoted.ts", "implements", "REQ-quoted"],
+      ),
+    );
+    const cafeDoc = requirement({
+      id: "REQ-cafe-old",
+      title: "Café old rule",
+    }).replace(/\n/g, "\r\n");
+    const quotedDoc = requirement({
+      id: "REQ-quoted",
+      title: "Quoted rule",
+    });
+    write(cafeFile, cafeDoc);
+    write(quotedFile, quotedDoc);
+    // Untracked non-ASCII and quote-containing filenames are listed.
+    expect(ids()).toEqual(["REQ-cafe-old", "REQ-quoted"]);
+    expect(openAssumptions(root).map((item) => item.requirementId)).toEqual([
+      "REQ-cafe-old",
+      "REQ-quoted",
+    ]);
+
+    const recorded = commit("add non-ascii and quoted requirements");
+    // Committed diff also preserves non-ASCII and quote-containing filenames.
+    expect(listed()).toMatchObject([
+      {
+        requirementId: "REQ-cafe-old",
+        title: "Café old rule",
+        rollback: [recorded],
+      },
+      {
+        requirementId: "REQ-quoted",
+        title: "Quoted rule",
+        rollback: [recorded],
+      },
+    ]);
+    expect(openAssumptions(root).map((item) => item.requirementId)).toEqual([
+      "REQ-cafe-old",
+      "REQ-quoted",
+    ]);
+  });
+
   test("reads a commit's own files when one is named", () => {
     write(DOC, requirement());
     const recorded = commit("record");

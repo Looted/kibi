@@ -27,7 +27,7 @@ semantic_inventory:
       start: 0
       end: 300
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
   - claim_key: CLAIM-515D5A82192BFC40
     claim_text: Outside a Kibi workspace, kibi-antigravity hooks must remain silent and must not auto-approve mutating or shell tool calls
     role: normative
@@ -36,7 +36,7 @@ semantic_inventory:
       start: 302
       end: 424
     subjects:
-      - antigravity.kibi_plugin
+      - kibi.antigravity.kibi_plugin
 logic_claims:
   - CLAIM-918637098805FE7D
   - CLAIM-515D5A82192BFC40

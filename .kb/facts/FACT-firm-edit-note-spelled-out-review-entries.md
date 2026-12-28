@@ -3,7 +3,7 @@ title: The firm-edit note spells out at most four review entries, with the verdi
 status: active
 fact_kind: property_value
 subject_key: kibi.firm_edit_review
-property_key: firm_edit_note_spelled_out_review_entries
+property_key: review_entries_spelled_out_in_note
 operator: lte
 value_type: int
 value_int: 4

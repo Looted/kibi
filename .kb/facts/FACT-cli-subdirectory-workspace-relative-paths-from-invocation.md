@@ -2,7 +2,7 @@
 title: 'kibi in a subdirectory: Relative path options must resolve from the directory where the comman'
 status: active
 fact_kind: property_value
-subject_key: cli.subdirectory_workspace
+subject_key: kibi.cli.subdirectory_workspace
 property_key: relative_paths_from_invocation
 operator: eq
 value_type: bool

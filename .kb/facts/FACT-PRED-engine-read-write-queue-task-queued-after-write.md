@@ -24,4 +24,5 @@ origin:
   recorded_at: '2026-12-20T13:04:31.249Z'
 id: FACT-PRED-engine-read-write-queue-task-queued-after-write
 type: fact
+subject_key: kibi.engine.read_write_queue
 ---

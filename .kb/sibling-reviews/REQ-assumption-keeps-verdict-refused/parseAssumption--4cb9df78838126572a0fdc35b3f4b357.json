@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
   "verdict": "not_applicable",
-  "note": "parseAssumption parses and validates an assumption record file; it does not decide refusing keeps verdicts or approving or changing a requirement.",
-  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "note": "parseAssumption reads a record and rejects one that lacks required fields; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
   "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

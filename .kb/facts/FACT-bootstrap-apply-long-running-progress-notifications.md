@@ -9,7 +9,7 @@ tags:
   - provenance:req-bootstrap-apply-long-running
 fact_kind: property_value
 subject_key: kibi.bootstrap_apply
-property_key: progress_reports_not_sent_as_notifications_with_token
+property_key: token_progress_not_sent_as_notification
 operator: eq
 value_type: int
 value_int: 0

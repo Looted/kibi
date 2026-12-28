@@ -2,7 +2,7 @@
 title: Documentation build fails on broken internal links
 status: active
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: broken_internal_links.policy
 operator: eq
 value_type: string

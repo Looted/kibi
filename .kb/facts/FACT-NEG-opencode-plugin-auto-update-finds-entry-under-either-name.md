@@ -2,7 +2,7 @@
 title: The OpenCode plugin misses an entry under kibi-opencode or @getkibi/opencode
 status: active
 fact_kind: property_value
-subject_key: opencode.plugin_auto_update
+subject_key: kibi.opencode.plugin_auto_update
 property_key: finds_entry_under_either_name
 operator: eq
 value_type: bool

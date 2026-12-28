@@ -5,7 +5,7 @@
   "symbol": "writeAssumptions",
   "verdict": "not_applicable",
   "note": "writeAssumptions writes assumption record files for level, evidence and supersede choices; it does not decide how a choice on a contested requirement is recorded.",
-  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
   "codeHash": "sha256:af1e666b2c677527014f1a87ee61089cbb888faa0edac5c3a2c36118495e8e57",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

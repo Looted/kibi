@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "Merging the two reviewed changes leaves which edits are judged, and how, as each side had them.",
-  "statementHash": "sha256:4665cb3748bdaf69c489865ca16381882846a66d8d941097e708eee1fe89d3f6",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
   "codeHash": "sha256:96bdd66e1b1456703c7ff736e85b765599b21e3640df74f8beab42b25ebfe212",
-  "recordedAt": "2026-12-27T08:40:30.415Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

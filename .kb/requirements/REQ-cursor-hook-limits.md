@@ -17,7 +17,7 @@ semantic_inventory:
       start: 0
       end: 160
     subjects:
-      - cursor.kibi_plugin
+      - kibi.cursor.kibi_plugin
   - claim_key: CLAIM-E5CB2AA3485D7A30
     claim_text: kibi-cursor hooks must not write to the .kb directory
     role: normative

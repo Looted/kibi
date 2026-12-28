@@ -6,7 +6,7 @@ origin:
   kind: agent
   recorded_at: '2026-11-16T14:58:12.664Z'
 subject_key: kibi.upsert.requirement_reason_notes
-property_key: grounded_value_changes_with_reason_left_unquoted
+property_key: changed_value_reason_left_unquoted
 operator: eq
 value_type: int
 value_int: 1

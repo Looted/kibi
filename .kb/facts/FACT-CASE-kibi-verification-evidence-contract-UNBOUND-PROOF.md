@@ -3,7 +3,7 @@ title: A proof obligation is offered as proved without a passed receipt bound to
 status: active
 fact_kind: property_value
 subject_key: kibi.proof.verification
-property_key: proof_obligations_without_snapshot_bound_case_proof
+property_key: obligations_without_snapshot_bound_proof
 operator: eq
 value_type: int
 value_int: 1

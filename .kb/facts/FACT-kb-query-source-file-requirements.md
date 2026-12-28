@@ -2,7 +2,7 @@
 title: A lookup by file returns the requirements its symbols implement
 status: active
 fact_kind: property_value
-subject_key: mcp.kb_query
+subject_key: kibi.mcp.kb_query
 property_key: implemented_requirements_missing_from_file_lookup
 operator: eq
 value_type: int

@@ -3,7 +3,7 @@ title: The store trusts a symlinked or foreign-owned state directory
 status: active
 fact_kind: property_value
 subject_key: kibi.agent_core.session_state
-property_key: state_uses_outside_a_private_directory_of_the_current_user
+property_key: state_uses_outside_private_directory
 operator: eq
 value_type: int
 value_int: 1

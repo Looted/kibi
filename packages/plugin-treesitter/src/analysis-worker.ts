@@ -9,8 +9,14 @@ import type {
   SourceSymbolKind,
 } from "@getkibi/plugin-sdk";
 import { Language, Parser, Query } from "web-tree-sitter";
-import type { Node } from "web-tree-sitter";
+import type { Node, QueryMatch, Tree } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";
+import {
+  type CFamilyDeclaration,
+  cFamilyDeclarations,
+  inExternTemplate,
+  locatorText,
+} from "./declarations-cfamily.js";
 import { collectElixirCandidates } from "./declarations-elixir.js";
 import {
   type DeclarationLanguage,
@@ -20,7 +26,15 @@ import {
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
-import { blankHeaderIdioms } from "./preprocessor-idioms.js";
+import { blankForParsing } from "./preprocessor-idioms.js";
+import {
+  type Conditional,
+  type DeadBranch,
+  conditionals,
+  deadBranches,
+  exclusive,
+  passTexts,
+} from "./preprocessor-passes.js";
 import {
   type ReferenceRead,
   type ReferenceRequest,
@@ -284,8 +298,146 @@ function rustContainer(node: Node): string | undefined {
   return undefined;
 }
 
-function cppOutOfLineSegments(node: Node): string[] {
-  const declarator = node.childForFieldName("declarator");
+/** The parameter names of each template around a node, outermost first. */
+function templateParameterLists(node: Node): string[][] {
+  return ancestorsOf(node)
+    .filter((ancestor) => ancestor.type === "template_declaration")
+    .map((template) =>
+      namedChildren(
+        template.childForFieldName("parameters") as Node,
+        "code",
+      ).map((parameter) => {
+        // `class T`, `int N` and `const char *name` all end in the name.
+        const named =
+          parameter.childForFieldName("name") ??
+          parameter.childForFieldName("declarator") ??
+          namedChildren(parameter, "code").at(-1);
+        return /[A-Za-z_]\w*$/.exec(named?.text ?? "")?.[0];
+      }),
+    )
+    .map((names) => names.filter((name) => name !== undefined));
+}
+
+/** Reads the parts of a scope's name, written there or out of line. */
+type ScopeParts = (
+  name: Node,
+  outOfLine?: true,
+  before?: readonly string[],
+) => string[];
+
+/** `#0,#1...` for the arguments that give a template's own parameters back. */
+function ownArguments(
+  type: Node,
+  lists: readonly string[],
+): string | undefined {
+  const written = locatorText(
+    type.childForFieldName("arguments") as Node,
+  ).slice(1, -1);
+  if (!lists.includes(written.replaceAll("...", ""))) return undefined;
+  return written
+    .split(",")
+    .map((one, index) => `#${index}${one.endsWith("...") ? "..." : ""}`)
+    .join(",");
+}
+
+const joinedParameters = (node: Node): string[] =>
+  templateParameterLists(node).map((list) => list.join(","));
+
+const SPECIALIZED = new WeakMap<Node["tree"], ReadonlySet<string>>();
+
+/** A scope's name without template arguments and spacing. */
+const bareScope = (name: string): string =>
+  name.replace(/<.*$/s, "").replace(/\s+/g, "");
+
+/** A name's full scope as one key: enclosing namespaces and classes first. */
+function scopeKey(
+  declaration: Node,
+  written: readonly string[],
+  name: string,
+): string {
+  const enclosing = ancestorsOf(declaration)
+    .filter((ancestor) =>
+      [
+        "namespace_definition",
+        "class_specifier",
+        "struct_specifier",
+        "union_specifier",
+      ].includes(ancestor.type),
+    )
+    .map((ancestor) => ancestor.childForFieldName("name")?.text ?? "");
+  return [...[...enclosing, ...written].map(bareScope), name].join("::");
+}
+
+/**
+ * The templates a file specializes by their own parameter names, which a
+ * variadic primary template allows: `template <class A> struct S<A>`.
+ */
+function specializedByName(root: Node): ReadonlySet<string> {
+  const known = SPECIALIZED.get(root.tree);
+  if (known !== undefined) return known;
+  const found = new Set<string>();
+  for (const node of root.descendantsOfType([
+    "class_specifier",
+    "struct_specifier",
+    "union_specifier",
+  ]) as Node[]) {
+    let name = node.childForFieldName("name");
+    const scopes: string[] = [];
+    while (name?.type === "qualified_identifier") {
+      const scope = name.childForFieldName("scope");
+      if (scope !== null) scopes.push(scope.text);
+      name = name.childForFieldName("name");
+    }
+    if (name?.type !== "template_type") continue;
+    const given = ownArguments(name, joinedParameters(node));
+    if (given === undefined) continue;
+    const bare = (name.childForFieldName("name") as Node).text;
+    found.add(scopeKey(node, scopes, `${bare}<${given}>`));
+  }
+  SPECIALIZED.set(root.tree, found);
+  return found;
+}
+
+/**
+ * The parts of a C++ scope's name as one locator writes them, whatever the
+ * spacing and comments. Out of line, a template that gives its own parameters
+ * back, as `Box<T>` does in `template <class T> void Box<T>::put(T)`, is
+ * `Box`, unless the file specializes the template that way.
+ */
+function writtenScope(declaration: Node): ScopeParts {
+  const lists = joinedParameters(declaration);
+  const parts: ScopeParts = (name, outOfLine, before = []) => {
+    if (name.type === "qualified_identifier") {
+      const scope = name.childForFieldName("scope");
+      const inner = name.childForFieldName("name") as Node;
+      const head = scope === null ? [] : parts(scope, outOfLine, before);
+      return [...head, ...parts(inner, outOfLine, [...before, ...head])];
+    }
+    if (name.type === "nested_namespace_specifier")
+      return namedChildren(name, "code").flatMap((part) => parts(part));
+    if (name.type === "template_type" && outOfLine) {
+      const own = ownArguments(name, lists);
+      const bare = (name.childForFieldName("name") as Node).text;
+      if (
+        own !== undefined &&
+        !specializedByName(declaration.tree.rootNode).has(
+          scopeKey(declaration, before, `${bare}<${own}>`),
+        )
+      )
+        return [bare];
+    }
+    return [locatorText(name)];
+  };
+  return parts;
+}
+
+function cppOutOfLineSegments(node: Node, written?: ScopeParts): string[] {
+  // A function names its scopes in its declarator, a type in its name.
+  let declarator =
+    node.childForFieldName("declarator") ?? node.childForFieldName("name");
+  // `void (A::f)()` names its scopes inside the parentheses.
+  if (declarator?.type === "parenthesized_declarator")
+    declarator = namedChildren(declarator, "code").at(-1) ?? null;
   if (declarator === null || declarator.type !== "qualified_identifier")
     return [];
   const visit = (current: Node): string[] => {
@@ -299,7 +451,7 @@ function cppOutOfLineSegments(node: Node): string[] {
       /* node:coverage enable */
     ];
   };
-  const parts = visit(declarator);
+  const parts = written ? written(declarator, true) : visit(declarator);
   /* node:coverage disable */
   return parts.length > 1 ? parts.slice(0, -1) : [];
   /* node:coverage enable */
@@ -310,6 +462,7 @@ function scopeSegments(
   root: Node,
   definitionNode: Node,
   context: CandidateContext,
+  written?: ScopeParts,
 ): string[] {
   const ancestors = ancestorsOf(definitionNode);
   const scopes: string[] = [];
@@ -338,8 +491,9 @@ function scopeSegments(
   } else {
     for (const ancestor of ancestors) {
       if (!CONTAINER_NODE_TYPES[language]?.has(ancestor.type)) continue;
-      const name = nodeName(ancestor);
-      if (name !== undefined) scopes.push(...splitQualified(name));
+      const name = ancestor.childForFieldName("name");
+      if (name !== null)
+        scopes.push(...(written?.(name) ?? splitQualified(name.text)));
     }
     if (language === "java") scopes.unshift(...context.javaPackageSegments);
     if (language === "csharp")
@@ -347,7 +501,7 @@ function scopeSegments(
     if (language === "php")
       scopes.unshift(...phpFileNamespace(root, definitionNode));
     if (language === "cpp") {
-      const outOfLine = cppOutOfLineSegments(definitionNode);
+      const outOfLine = cppOutOfLineSegments(definitionNode, written);
       if (outOfLine.length > 0) {
         const current = scopes.join(".");
         const prefix = outOfLine.join(".");
@@ -402,6 +556,8 @@ function typeDeclaratorSuffix(node: Node): string | undefined {
 function signatureFor(
   language: TreeSitterLanguage,
   definitionNode: Node,
+  // Leaves the comments of a parameter's type out of it.
+  uncommented = false,
 ): string | undefined {
   const parameters = definitionNode.childForFieldName("parameters");
   if (parameters === null) return undefined;
@@ -450,7 +606,7 @@ function signatureFor(
       const qualifierPrefix =
         qualifiers.length > 0 ? `${qualifiers.join(" ")} ` : "";
       parameterTypes.push(
-        `${qualifierPrefix}${normalizeTypeText(typeNode.text)}${suffix}`,
+        `${qualifierPrefix}${normalizeTypeText(uncommented ? typeNode : typeNode.text)}${suffix}`,
       );
       continue;
     }
@@ -711,6 +867,164 @@ function sourceDefinitionNode(
   /* node:coverage disable */
   return declaration ?? queryNode;
   /* node:coverage enable */
+}
+
+/** A declaration `declarations-cfamily.ts` reads, placed like a queried one. */
+function cFamilyCandidate(
+  language: TreeSitterLanguage,
+  root: Node,
+  context: CandidateContext,
+  found: CFamilyDeclaration,
+): DefinitionCandidate | undefined {
+  const scopes = scopeSegments(
+    language,
+    root,
+    found.node,
+    context,
+    language === "cpp" ? writtenScope(found.node) : undefined,
+  );
+  const kind =
+    found.kind === "callable"
+      ? classifyDefinition(
+          language,
+          "definition.function",
+          found.node,
+          scopes,
+          context,
+        )
+      : found.kind;
+  if (kind === undefined) return undefined;
+  const signature =
+    found.signatureNode === undefined
+      ? undefined
+      : signatureFor(language, found.signatureNode, true);
+  const locatorName = found.indexer
+    ? `${found.locatorName}[${signature?.slice(1, -1)}]`
+    : (found.locatorName ?? found.name);
+  const baseQualifiedName = `${found.prefix ?? ""}${[...scopes, locatorName].join(".")}`;
+  const containerName = scopes.at(-1);
+  const definitionNode = sourceDefinitionNode(language, found.node);
+  return {
+    name: found.name,
+    kind,
+    nativeKind: found.node.type,
+    definitionNode,
+    nameNode: found.nameNode,
+    ...(found.nameStart === undefined
+      ? {}
+      : {
+          nameRange: {
+            ...rangeForNode(found.nameStart),
+            endLine: found.nameNode.endPosition.row + 1,
+            endColumn: found.nameNode.endPosition.column,
+          },
+        }),
+    baseQualifiedName,
+    qualifiedName: baseQualifiedName,
+    ...(signature === undefined ? {} : { signature }),
+    ...(containerName === undefined ? {} : { containerName }),
+    isDefinition: definitionNode.type === "function_definition",
+    supplementary: true,
+  };
+}
+
+const CALLABLE_KINDS: readonly SourceSymbolKind[] = ["function", "method"];
+
+/**
+ * A declaration read beside the queries can name what a queried one names. A
+ * definition takes the place of the one queried declaration that only announces
+ * it (`class B;`, or a member declared in its class and defined out of line),
+ * so the locator stays and points at the definition.
+ */
+/** A range's lines, as a clause range has them. */
+function linesOf(candidate: DefinitionCandidate): SourceAnalysisRangeV2 {
+  return candidate.range ?? rangeForNode(candidate.definitionNode);
+}
+
+/**
+ * A definition with the declarations of it written elsewhere in the file: the
+ * one symbol has the lines of each, and none of the lines between them.
+ */
+function joined(
+  definition: DefinitionCandidate,
+  declarations: readonly DefinitionCandidate[],
+): DefinitionCandidate {
+  const ranges = [definition, ...declarations]
+    .map(linesOf)
+    .sort((a, b) => a.startLine - b.startLine);
+  const { clauses } = clauseRanges(
+    ranges.map(({ startLine, endLine }) => ({ startLine, endLine })),
+  );
+  return {
+    ...definition,
+    range: spanOf(ranges),
+    ...(clauses === undefined ? {} : { clauses, apart: true as const }),
+  };
+}
+
+function reconcileDeclarations(
+  candidates: readonly DefinitionCandidate[],
+): DefinitionCandidate[] {
+  // One member's two locators differ only in comments, in spacing and in what its
+  // template parameters are called. A queried locator keeps what was written.
+  const plain = (text: string) =>
+    normalizeTypeText(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ")).replace(
+      / ?\. ?/g,
+      ".",
+    );
+  const identity = (candidate: DefinitionCandidate) => {
+    const name = plain(candidate.baseQualifiedName);
+    if (!CALLABLE_KINDS.includes(candidate.kind)) return name;
+    const parameters = templateParameterLists(candidate.definitionNode).flat();
+    return parameters.reduce(
+      (signature, parameter, index) =>
+        signature.replace(new RegExp(`\\b${parameter}\\b`, "g"), `#${index}`),
+      `${name}${plain(candidate.signature ?? "")}`,
+    );
+  };
+  const queried = new Map<string, DefinitionCandidate[]>();
+  for (const candidate of candidates) {
+    if (candidate.supplementary) continue;
+    const key = identity(candidate);
+    const group = queried.get(key);
+    if (group === undefined) queried.set(key, [candidate]);
+    else group.push(candidate);
+  }
+  const announced = (candidate: DefinitionCandidate) =>
+    CALLABLE_KINDS.includes(candidate.kind)
+      ? !candidate.isDefinition
+      : candidate.definitionNode.type === "class_specifier" &&
+        candidate.definitionNode.childForFieldName("body") === null;
+  const replaced = new Map<DefinitionCandidate, DefinitionCandidate>();
+  const read = candidates.map((candidate) => {
+    if (!candidate.supplementary) return candidate;
+    const group = queried.get(identity(candidate));
+    const first = group?.[0];
+    if (
+      first === undefined ||
+      CALLABLE_KINDS.includes(first.kind) !==
+        CALLABLE_KINDS.includes(candidate.kind)
+    )
+      return candidate;
+    const defines =
+      !CALLABLE_KINDS.includes(candidate.kind) || candidate.isDefinition;
+    // Declaration and definition are one member, whatever each was taken for,
+    // and it keeps the locator it had.
+    const same = {
+      ...candidate,
+      kind: first.kind,
+      baseQualifiedName: first.baseQualifiedName,
+      ...(first.signature === undefined ? {} : { signature: first.signature }),
+      ...(first.containerName === undefined
+        ? {}
+        : { containerName: first.containerName }),
+    };
+    if (group?.length !== 1 || !defines || !announced(first)) return same;
+    const both = joined(same, [first]);
+    replaced.set(first, both);
+    return both;
+  });
+  return read.filter((candidate) => !replaced.has(candidate));
 }
 
 function uniqueByNameRange(
@@ -1953,16 +2267,75 @@ function collapseExactCDeclarations(
     groups.set(key, group);
   }
   const removed = new Set<DefinitionCandidate>();
+  const both = new Map<DefinitionCandidate, DefinitionCandidate>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const definitions = group.filter((candidate) => candidate.isDefinition);
-    if (definitions.length === 1) {
-      for (const candidate of group) {
-        if (candidate !== definitions[0]) removed.add(candidate);
-      }
+    const [definition] = definitions;
+    if (definitions.length === 1 && definition !== undefined) {
+      const declarations = group.filter(
+        (candidate) => candidate !== definition,
+      );
+      for (const candidate of declarations) removed.add(candidate);
+      both.set(definition, joined(definition, declarations));
     }
   }
-  return candidates.filter((candidate) => !removed.has(candidate));
+  return candidates
+    .filter((candidate) => !removed.has(candidate))
+    .map((candidate) => both.get(candidate) ?? candidate);
+}
+
+/**
+ * One declaration for the ones that would share a locator and that no build
+ * has together, such as `f` written in both branches of an `#if`: it spans
+ * them and has a clause range for each.
+ */
+function mergeBranchDeclarations(
+  language: TreeSitterLanguage,
+  candidates: readonly DefinitionCandidate[],
+  branches: readonly Conditional[],
+): DefinitionCandidate[] {
+  if (branches.length === 0) return [...candidates];
+  const together = exclusive(branches);
+  const groups = new Map<string, DefinitionCandidate[]>();
+  for (const candidate of candidates) {
+    const key = `${candidate.kind}:${locatorKey(language, candidate)}`;
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [candidate]);
+    else group.push(candidate);
+  }
+  const merged = new Map<DefinitionCandidate, DefinitionCandidate>();
+  const dropped = new Set<DefinitionCandidate>();
+  for (const group of groups.values()) {
+    const rows = group.map((candidate) => candidate.nameNode.startPosition.row);
+    const apart = rows.every((row, index) =>
+      rows.slice(index + 1).every((other) => together(row, other)),
+    );
+    if (group.length < 2 || !apart) continue;
+    const [first, ...rest] = group as [
+      DefinitionCandidate,
+      ...DefinitionCandidate[],
+    ];
+    const ranges = group.map(linesOf).sort((a, b) => a.startLine - b.startLine);
+    // One already written in two places brings the lines of each.
+    const parts = group.flatMap(
+      (candidate) => candidate.clauses ?? [linesOf(candidate)],
+    );
+    merged.set(first, {
+      ...first,
+      range: spanOf(ranges),
+      ...clauseRanges(
+        parts.map(({ startLine, endLine }) => ({ startLine, endLine })),
+      ),
+      ...(group.some((candidate) => candidate.apart)
+        ? { apart: true as const }
+        : {}),
+    });
+    for (const candidate of rest) dropped.add(candidate);
+  }
+  return candidates
+    .filter((candidate) => !dropped.has(candidate))
+    .map((candidate) => merged.get(candidate) ?? candidate);
 }
 
 function appendPartialCollisionLocators(
@@ -2011,7 +2384,10 @@ function appendPartialCollisionLocators(
   );
   for (const [, group] of collisions) {
     const locator = (group[0] as DefinitionCandidate).qualifiedName;
+    // One queried declaration keeps the name it had before others were read.
+    const queried = group.filter((candidate) => !candidate.supplementary);
     for (const candidate of group) {
+      if (queried.length === 1 && candidate === queried[0]) continue;
       const range = rangeForNode(candidate.nameNode);
       const sourceLocalIdentity = `@${range.startLine}:${range.startColumn}`;
       result = result.map((item) =>
@@ -2045,6 +2421,7 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
     nativeKind: candidate.nativeKind,
     nameRange: candidate.nameRange ?? rangeForNode(candidate.nameNode),
     ...(candidate.clauses === undefined ? {} : { clauses: candidate.clauses }),
+    ...(candidate.apart === undefined ? {} : { apart: candidate.apart }),
     ...(candidate.signature === undefined
       ? {}
       : { signature: candidate.signature }),
@@ -2054,39 +2431,293 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
   };
 }
 
-function analyzeInput(
+const C_FAMILY: ReadonlySet<TreeSitterLanguage> = new Set([
+  "c",
+  "cpp",
+  "csharp",
+]);
+
+/** The declarations of C, C++ and C# from every tree the file was read as. */
+function collectCFamilyCandidates(
+  language: "c" | "cpp" | "csharp",
+  content: string,
+  roots: readonly Node[],
+  query: Query,
+): { candidates: DefinitionCandidate[]; exceeded: boolean } {
+  const trees: DefinitionCandidate[][] = [];
+  let exceeded = false;
+  // C# has no extern templates.
+  const instantiated =
+    language === "csharp" ? () => false : inExternTemplate(content);
+  for (const root of roots) {
+    const context = candidateContext(language, root);
+    const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
+    const queried = queryCandidates(language, content, root, matches, context);
+    const added: DefinitionCandidate[] = [];
+    exceeded ||= query.didExceedMatchLimit();
+    for (const found of cFamilyDeclarations(language, root)) {
+      // What a queried declaration reads there stays; nothing is added.
+      if (instantiated(found.nameNode.startIndex)) continue;
+      const candidate = cFamilyCandidate(language, root, context, found);
+      if (candidate !== undefined) added.push(candidate);
+    }
+    // Queried declarations come first, so they keep their ranges.
+    trees.push(uniqueByNameRange([...queried, ...added]));
+  }
+  return { candidates: acrossTrees(language, trees.flat()), exceeded };
+}
+
+// Every locator of every tree, once, spanning what each tree gives it.
+function acrossTrees(
+  language: TreeSitterLanguage,
+  candidates: readonly DefinitionCandidate[],
+): DefinitionCandidate[] {
+  const found = new Map<string, DefinitionCandidate>();
+  for (const candidate of candidates) {
+    const key = `${rangeKey(rangeForNode(candidate.nameNode))}:${locatorKey(language, candidate)}`;
+    const previous = found.get(key);
+    if (previous === undefined) {
+      found.set(key, candidate);
+      continue;
+    }
+    const chosen =
+      candidate.kind === "method" && previous.kind !== "method"
+        ? candidate
+        : previous;
+    const ranges = [linesOf(previous), linesOf(candidate)].sort(
+      (a, b) => a.startLine - b.startLine,
+    );
+    found.set(key, { ...chosen, range: spanOf(ranges) });
+  }
+  return [...found.values()].sort(
+    (left, right) => left.nameNode.startIndex - right.nameNode.startIndex,
+  );
+}
+
+/** The part of a locator that tells declarations apart, without its kind. */
+function locatorKey(
+  language: TreeSitterLanguage,
+  candidate: DefinitionCandidate,
+): string {
+  const signature =
+    SIGNATURE_IDENTITY_LANGUAGES.has(language) &&
+    CALLABLE_KINDS.includes(candidate.kind)
+      ? (candidate.signature ?? "")
+      : "";
+  return `${candidate.baseQualifiedName}${signature}`;
+}
+
+function queryCandidates(
   language: TreeSitterLanguage,
   content: string,
   root: Node,
+  matches: readonly QueryMatch[],
+  context: CandidateContext,
+): DefinitionCandidate[] {
+  return matches.flatMap(
+    ({ captures }) =>
+      candidateFromMatch(language, content, root, context, captures) ?? [],
+  );
+}
+
+/** What the trees of a C, C++ or C# file were read from. */
+interface Reading {
+  /** The conditionals a declaration may depend on, when read by passes. */
+  readonly depends: readonly Conditional[];
+  /** Where a limit stopped the passes. */
+  readonly stopped?: Conditional;
+  /** Where conditions could not be tied to each other. */
+  readonly untied?: Conditional;
+  /** The branches no reading compiles, their declarations unread. */
+  readonly unreached?: readonly DeadBranch[];
+  /** Whether some combination of branches did not read. */
+  readonly failed?: boolean;
+  /** The dead branches that were blanked, their declarations unread. */
+  readonly omitted?: readonly DeadBranch[];
+  /** The dead branches of the file. */
+  readonly dead?: readonly DeadBranch[];
+}
+
+const AS_WRITTEN: Reading = { depends: [] };
+
+// In C and C++ a finding for each conditional a declaration may depend on; in
+// every language one where conditions could not be tied.
+function conditionalOmissions(
+  language: TreeSitterLanguage,
+  content: string,
+  { depends, untied, failed }: Reading,
+): Omission[] {
+  const at = placesIn(content);
+  // C# is read in full from its passes, unless a combination is left out.
+  const open = language !== "csharp" || failed;
+  const found: Omission[] = (open ? depends : []).map((conditional) => ({
+    node: at(conditional),
+    code: "TREESITTER_PREPROCESSOR_CONDITION_UNRESOLVED",
+    message:
+      "Conditional compilation is not evaluated; branch declarations may be mutually exclusive.",
+    reason: "conditional-compilation-unresolved",
+  }));
+  if (untied !== undefined)
+    found.unshift({
+      node: at(untied),
+      code: "TREESITTER_CONDITIONAL_UNTIED",
+      message:
+        "This condition cannot be tied to others that test the same name; some reported declarations may exist in no build.",
+      reason: "conditions-not-tied-may-list-absent-declarations",
+    });
+  return found;
+}
+
+/** The place of a conditional, from its `#if` to the end of its `#endif`. */
+function placesIn(content: string): (conditional: Conditional) => Node {
+  const lines = content.split("\n");
+  return ({ directives, ends }) => {
+    const last = ends.at(-1) as number;
+    return {
+      startPosition: { row: directives[0] as number, column: 0 },
+      endPosition: {
+        row: last,
+        column: (lines[last] as string).trimEnd().length,
+      },
+    } as Node;
+  };
+}
+
+/** Where a limit stopped the passes over a file. */
+function passLimitOmission(content: string, stopped: Conditional): Omission {
+  return {
+    node: placesIn(content)(stopped),
+    code: "TREESITTER_CONDITIONAL_PASS_LIMIT",
+    message:
+      "This file needs more readings of its conditional branches than one analysis makes; declarations in them may be missing.",
+    reason: "conditional-pass-limit-may-hide-declarations",
+  };
+}
+
+/** A dead branch whose text could not be read as code. */
+const DEAD_UNREAD = {
+  code: "TREESITTER_DISABLED_BLOCK_UNREAD",
+  message:
+    "This `#if 0` block could not be read; declarations in it are not reported.",
+  reason: "disabled-block-not-read",
+};
+
+/** A branch that is in no reading of the file, for whatever reason. */
+const UNREACHED = {
+  code: "TREESITTER_CONDITIONAL_BRANCH_UNREAD",
+  message:
+    "No reading of this file compiles this branch; declarations in it are not reported.",
+  reason: "conditional-branch-not-read",
+};
+
+function branchOmission(
+  at: (place: Conditional) => Node,
+  { conditional: { directives, ends }, branch }: DeadBranch,
+  finding: typeof UNREACHED,
+): Omission {
+  const lines = {
+    directives: [directives[branch] as number],
+    ends: [ends[branch + 1] as number],
+  };
+  return { node: at(lines), ...finding };
+}
+
+/** The branches of the text that none of the readings keeps. */
+function unreachedBranches(
+  text: string,
+  kept: ReadonlySet<number>,
+  never: ReadonlySet<number> | undefined,
+  csharp: boolean,
+): DeadBranch[] {
+  return (conditionals(text, csharp) ?? []).flatMap((conditional) =>
+    conditional.directives
+      .slice(0, -1)
+      .flatMap((line, branch) =>
+        kept.has(line) || never?.has(line) ? [] : [{ conditional, branch }],
+      ),
+  );
+}
+
+/** The lines inside these dead branches. */
+function rowsInside(dead: readonly DeadBranch[]): Set<number> {
+  const rows = new Set<number>();
+  for (const { conditional, branch } of dead)
+    for (
+      let row = (conditional.ends[branch] as number) + 1;
+      row < (conditional.directives[branch + 1] as number);
+      row += 1
+    )
+      rows.add(row);
+  return rows;
+}
+
+/** An `#if 0` that is the whole of its conditional. */
+const closedOff = ({ conditional }: DeadBranch) =>
+  conditional.directives.length === 2;
+
+/**
+ * Leaves out what an `#if 0` block declares again: an old copy of a live
+ * declaration is never compiled and must not change what names the live one.
+ */
+function withoutDisabledCopies(
+  language: TreeSitterLanguage,
+  candidates: readonly DefinitionCandidate[],
+  dead: readonly DeadBranch[],
+): DefinitionCandidate[] {
+  const rows = rowsInside(dead.filter(closedOff));
+  const disabled = (candidate: DefinitionCandidate) =>
+    rows.has(candidate.nameNode.startPosition.row);
+  const key = (candidate: DefinitionCandidate) =>
+    `${candidate.kind}:${locatorKey(language, candidate)}`;
+  const live = new Set(
+    candidates.filter((candidate) => !disabled(candidate)).map(key),
+  );
+  return candidates.filter(
+    (candidate) => !disabled(candidate) || !live.has(key(candidate)),
+  );
+}
+
+function analyzeInput(
+  language: TreeSitterLanguage,
+  content: string,
+  roots: readonly [Node, ...Node[]],
   query: Query,
   path: string,
+  reading: Reading,
 ): AnalysisWorkerSuccess {
-  const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
-  const exceededQueryLimit = query.didExceedMatchLimit();
-  const context = candidateContext(language, root);
+  const [root] = roots;
   const omissions: Omission[] = [];
+  let exceededQueryLimit = false;
   let candidates: DefinitionCandidate[];
-  if (language === "terraform" || language === "hcl") {
-    candidates = collectHclCandidates(root, language, matches, omissions);
-  } else if (language === "prolog") {
-    candidates = collectPrologCandidates(content, root, omissions);
-  } else if (language === "elixir") {
-    candidates = collectElixirCandidates(root, omissions);
+  if (C_FAMILY.has(language)) {
+    ({ candidates, exceeded: exceededQueryLimit } = collectCFamilyCandidates(
+      language as "c" | "cpp" | "csharp",
+      content,
+      roots,
+      query,
+    ));
   } else {
-    candidates = [];
-    for (const match of matches) {
-      const candidate = candidateFromMatch(
+    const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
+    exceededQueryLimit = query.didExceedMatchLimit();
+    if (language === "terraform" || language === "hcl") {
+      candidates = collectHclCandidates(root, language, matches, omissions);
+    } else if (language === "prolog") {
+      candidates = collectPrologCandidates(content, root, omissions);
+    } else if (language === "elixir") {
+      candidates = collectElixirCandidates(root, omissions);
+    } else {
+      candidates = queryCandidates(
         language,
         content,
         root,
-        context,
-        match.captures,
+        matches,
+        candidateContext(language, root),
       );
-      if (candidate !== undefined) candidates.push(candidate);
     }
   }
-  // One `defimpl ... for: [A, B]` defines each function once per target.
-  if (language !== "elixir") candidates = uniqueByNameRange(candidates);
+  // `defimpl ... for:` repeats names per target; the C family is unique already.
+  if (language !== "elixir" && !C_FAMILY.has(language))
+    candidates = uniqueByNameRange(candidates);
   const cleanCandidates: DefinitionCandidate[] = [];
   for (const candidate of candidates) {
     if (
@@ -2107,7 +2738,13 @@ function analyzeInput(
     }
     cleanCandidates.push(candidate);
   }
-  candidates = collapseExactCDeclarations(language, cleanCandidates);
+  candidates = collapseExactCDeclarations(
+    language,
+    reconcileDeclarations(cleanCandidates),
+  );
+
+  if (reading.dead !== undefined)
+    candidates = withoutDisabledCopies(language, candidates, reading.dead);
 
   if (root.hasError) {
     const damaged = errorRanges(root);
@@ -2132,11 +2769,38 @@ function analyzeInput(
       }
     }
   }
-  omissions.push(...dynamicOmissions(language, root, path));
+  // `#if 0` is no open condition: a block that reads is no finding.
+  const closed = new Set(
+    reading.dead
+      ?.filter(closedOff)
+      .map(({ conditional }) => conditional.directives[0]),
+  );
+  const stillOpen = ({ code, node }: Omission) =>
+    code !== "TREESITTER_PREPROCESSOR_CONDITION_UNRESOLVED" ||
+    !closed.has(node.startPosition.row);
+  for (const tree of roots)
+    omissions.push(...dynamicOmissions(language, tree, path).filter(stillOpen));
+  const branches = C_FAMILY.has(language)
+    ? conditionals(content, language === "csharp")
+    : undefined;
+  omissions.push(
+    ...conditionalOmissions(language, content, reading).filter(stillOpen),
+  );
+  // Right after the first finding, so that the cap keeps both.
+  const at = placesIn(content);
+  omissions.splice(
+    1,
+    0,
+    ...(reading.unreached ?? []).map((i) => branchOmission(at, i, UNREACHED)),
+    ...(reading.omitted ?? []).map((i) => branchOmission(at, i, DEAD_UNREAD)),
+  );
+  // First, so that the cap on findings cannot drop it.
+  if (reading.stopped !== undefined)
+    omissions.unshift(passLimitOmission(content, reading.stopped));
 
   const uniqueCandidates = appendPartialCollisionLocators(
     language,
-    candidates,
+    mergeBranchDeclarations(language, candidates, branches ?? []),
     omissions,
   );
   const limitedCandidates = uniqueCandidates.slice(0, MAX_SYMBOLS);
@@ -2426,6 +3090,142 @@ function grammarFor(language: TreeSitterLanguage): Promise<LoadedGrammar> {
   return loaded;
 }
 
+// Dead branches are read too; those that are no code are blanked if need be.
+function readTrees(
+  parser: Parser,
+  language: TreeSitterLanguage,
+  content: string,
+): { trees: Tree[]; reading: Reading } | null {
+  // The C# grammar needs the newline that ends a last `#endif`.
+  const text =
+    language === "c" || language === "cpp"
+      ? blankForParsing(content, language, false)
+      : language === "csharp" && !content.endsWith("\n")
+        ? `${content}\n`
+        : content;
+  const csharp = language === "csharp";
+  const dead = C_FAMILY.has(language) ? deadBranches(text, csharp) : [];
+  if (dead.length === 0) return readText(parser, language, text);
+  const lines = text.split("\n");
+  const span = ({ conditional, branch }: DeadBranch) =>
+    [
+      (conditional.ends[branch] as number) + 1,
+      conditional.directives[branch + 1] as number,
+    ] as const;
+  const readsAlone = (item: DeadBranch) => {
+    parser.reset();
+    const tree = parser.parse(`${lines.slice(...span(item)).join("\n")}\n`);
+    const clean = tree?.rootNode.hasError === false;
+    tree?.delete();
+    return clean;
+  };
+  const without = (omitted: readonly DeadBranch[]) => {
+    const rows = rowsInside(omitted);
+    const read = readText(
+      parser,
+      language,
+      lines
+        .map((line, row) =>
+          rows.has(row) ? line.replace(/[^\r]/g, " ") : line,
+        )
+        .join("\n"),
+      new Set(
+        omitted.map(
+          ({ conditional, branch }) => conditional.directives[branch] as number,
+        ),
+      ),
+    );
+    return (
+      read && {
+        trees: read.trees,
+        reading: { ...read.reading, omitted, dead },
+      }
+    );
+  };
+  const clean = (read: ReturnType<typeof without>) =>
+    read?.trees.every((tree) => !tree.rootNode.hasError) === true;
+  const drop = (read: ReturnType<typeof without>) => {
+    for (const tree of read?.trees ?? []) tree.delete();
+  };
+  let kept = without([]);
+  if (clean(kept)) return kept;
+  const prose = dead.filter((item) => !readsAlone(item));
+  if (prose.length > 0) {
+    drop(kept);
+    kept = without(prose);
+    if (clean(kept)) return kept;
+  }
+  if (prose.length === dead.length) return kept;
+  // The file has errors with the branches read. Without them it may have none.
+  const bare = without(dead);
+  const [used, unused] = clean(bare) ? [bare, kept] : [kept, bare];
+  drop(unused);
+  return used;
+}
+
+// A C, C++ or C# file that does not parse as written is read once for each
+// pass, where those read every branch; else its own tree stays, with errors.
+function readText(
+  parser: Parser,
+  language: TreeSitterLanguage,
+  text: string,
+  never?: ReadonlySet<number>,
+): { trees: Tree[]; reading: Reading } | null {
+  const parse = (text: string) => {
+    parser.reset();
+    return parser.parse(text);
+  };
+  const whole = (text: string) => {
+    const tree = parse(text);
+    if (tree !== null && !tree.rootNode.hasError) return tree;
+    tree?.delete();
+    return undefined;
+  };
+  const written = parse(text);
+  /* node:coverage disable */
+  if (written === null) return null;
+  /* node:coverage enable */
+  const asWritten = { trees: [written], reading: AS_WRITTEN };
+  if (!C_FAMILY.has(language) || !written.rootNode.hasError) return asWritten;
+  const csharp = language === "csharp";
+  const nodes = written.rootNode.descendantCount;
+  const passes = passTexts(text, nodes, never, csharp);
+  if (passes === undefined) return asWritten;
+  const { depends, stopped, untied, keeps } = passes;
+  const trees: Tree[] = [];
+  // The branches no reading has read so far.
+  const unread = new Set(keeps.flat());
+  let failed = false;
+  for (const [index, pass] of passes.branches.entries()) {
+    const tree = whole(pass);
+    if (tree === undefined) failed = true;
+    else {
+      trees.push(tree);
+      for (const line of keeps[index] as number[]) unread.delete(line);
+    }
+  }
+  // An unread combination is no build, if its branches are read in others.
+  if (trees.length === 0 || unread.size > 0) {
+    for (const read of trees) read.delete();
+    return {
+      trees: [written],
+      reading: { ...AS_WRITTEN, ...(stopped && { stopped }) },
+    };
+  }
+  written.delete();
+  const kept = new Set(keeps.flat());
+  const unreached = unreachedBranches(text, kept, never, csharp);
+  return {
+    trees,
+    reading: {
+      depends,
+      ...(unreached.length > 0 && { unreached }),
+      ...(untied && { untied }),
+      ...(failed && { failed }),
+    },
+  };
+}
+
 async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
   const timingEnabled = input.performanceTimingEnabled === true;
   const totalAnalysisStartedAt = timingEnabled ? performance.now() : 0;
@@ -2436,15 +3236,10 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
       ? performance.now() - parserInitializationStartedAt
       : 0;
     const parseStartedAt = timingEnabled ? performance.now() : 0;
-    parser.reset();
-    const tree = parser.parse(
-      input.language === "c" || input.language === "cpp"
-        ? blankHeaderIdioms(input.content)
-        : input.content,
-    );
+    const read = readTrees(parser, input.language, input.content);
     const parseWallMs = timingEnabled ? performance.now() - parseStartedAt : 0;
     /* node:coverage disable */
-    if (tree === null) {
+    if (read === null) {
       return {
         ok: false,
         code: "TREESITTER_PARSE_FAILED",
@@ -2452,14 +3247,16 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
       };
     }
     /* node:coverage enable */
+    const { trees, reading } = read;
     try {
       const analysisStartedAt = timingEnabled ? performance.now() : 0;
       const result = analyzeInput(
         input.language,
         input.content,
-        tree.rootNode,
+        trees.map((tree) => tree.rootNode) as [Node, ...Node[]],
         query,
         input.path ?? "",
+        reading,
       );
       if (!timingEnabled) return result;
       return {
@@ -2472,7 +3269,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
         },
       };
     } finally {
-      tree.delete();
+      for (const tree of trees) tree.delete();
     }
   } catch (error) {
     if (error instanceof LanguagePackError)
@@ -2502,7 +3299,9 @@ async function runReferences(
     const { parser } = await grammarFor(input.language);
     parser.reset();
     const tree = parser.parse(
-      input.language === "c" ? blankHeaderIdioms(input.content) : input.content,
+      input.language === "c"
+        ? blankForParsing(input.content, "c")
+        : input.content,
     );
     /* node:coverage disable */
     if (tree === null)

@@ -121,6 +121,7 @@ describe("the Markdown view", () => {
           conflicts: [
             {
               id: "REQ-old",
+              title: "Old rule",
               statement: "Old rule.",
               firmness: "firm",
               ...(codeOrigin ? { codeOrigin } : {}),

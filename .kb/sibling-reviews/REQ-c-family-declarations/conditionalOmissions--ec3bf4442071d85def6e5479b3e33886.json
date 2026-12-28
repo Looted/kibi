@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "conditionalOmissions",
+  "verdict": "not_applicable",
+  "note": "Only builds findings, so it cannot add, drop or split a symbol.",
+  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "codeHash": "sha256:f545de050888b660c8154a99dd1f91d975cbff43dbbc8bd46f01ea634571cd87",
+  "recordedAt": "2026-12-27T12:03:04.445Z"
+}

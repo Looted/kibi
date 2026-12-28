@@ -442,17 +442,17 @@ test("session start offers a fitting plugin, and a failed run does not use the o
   }
 });
 
-// A KB written by a newer Kibi (schema 24 against this build's 23) is one
+// A KB written by a newer Kibi (schema 25 against this build's 24) is one
 // this build would misread: the session start and the first prompt of a
 // session carry the upgrade notice, and no other hook builds anything from it.
 const NEWER_SCHEMA_NOTICE =
-  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 25, but this Kibi supports schema 24 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 function newerWorkspace() {
   const ws = workspace();
   writeFileSync(
     join(ws.root, ".kb", "manifest.json"),
-    JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
+    JSON.stringify({ manifestVersion: 1, schemaVersion: 25 }),
   );
   return ws;
 }

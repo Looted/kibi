@@ -2,8 +2,8 @@
 title: 'Refused: At least one of the Codex, Cursor, ZCode and OpenCode hooks lets a guarded chang'
 status: active
 fact_kind: property_value
-subject_key: kibi.agent_hooks.guarded_change
-property_key: codex_cursor_zcode_opencode_hooks_without_agent_warning
+subject_key: kibi.agent_hooks.guarded_change.codex_cursor_zcode_opencode
+property_key: hooks_without_agent_warning
 operator: eq
 value_type: int
 tags:

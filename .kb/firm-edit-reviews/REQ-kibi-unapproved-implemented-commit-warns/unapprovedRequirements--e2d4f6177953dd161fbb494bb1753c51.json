@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
   "symbol": "unapprovedRequirements",
   "verdict": "keeps",
-  "note": "The derived item lists the requirement in signoff and the open assumptions, and nothing here blocks the commit check.",
+  "note": "Passes -c core.quotepath=false and -z to git diff and ls-files so non-ASCII and quoted requirement filenames are included in branch unapproved checks.",
   "statementHash": "sha256:68e0e217f13a9b78d4dc301c411fdc61320e494854ba51c76841fafaeb324b66",
-  "codeHash": "sha256:97d1f8ab69036ce00e756c504bb15a4767b85443c1c7396f3786dedf4b9cf11f",
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
   "startLine": 123,
-  "endLine": 232,
-  "codeLines": 109,
-  "recordedAt": "2026-12-26T16:44:59.145Z"
+  "endLine": 240,
+  "codeLines": 117,
+  "recordedAt": "2026-12-28T08:14:48.502Z"
 }

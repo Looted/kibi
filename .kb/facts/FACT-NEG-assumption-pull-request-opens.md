@@ -3,7 +3,7 @@ title: A hook that lets a pull request open on an assumption is wrong
 status: active
 fact_kind: property_value
 subject_key: kibi.assumption
-property_key: hooks_that_let_the_pull_request_open
+property_key: hooks_letting_pull_request_open
 operator: eq
 value_type: int
 value_int: 1

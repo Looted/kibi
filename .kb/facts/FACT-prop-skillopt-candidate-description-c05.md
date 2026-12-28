@@ -3,8 +3,8 @@ title: Every scored cell, cohort binding and package must use the exact recorded
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.candidate_description
-property_key: scored_cells_bindings_packages_with_unrecorded_description
-canonical_key: req.req_skillopt_description_candidates.scored_cells_bindings_packages_with_unrecorded_description.eq.0
+property_key: uses_of_unrecorded_description
+canonical_key: req.req_skillopt_description_candidates.uses_of_unrecorded_description.eq.0
 operator: eq
 value_type: int
 value_int: 0

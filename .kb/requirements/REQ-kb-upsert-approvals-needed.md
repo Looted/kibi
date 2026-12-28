@@ -20,14 +20,14 @@ semantic_source_field: semantic_text
 semantic_source_hash: a0d41f545bc9569eaca2272f0b2e5be185c197d84cc2f6fc82e2d2aaf824d842
 semantic_inventory:
   - claim_key: CLAIM-98261BD569E579F4
-    claim_text: 'A requirement write''s result must list under approvalsNeeded every decision only the person can settle before the requirement reaches its evidence floor: each firm pair review''s approved_by, a new proof integration file, and a failure-side waiver as the alternative to the failure scenario'
+    claim_text: "A requirement write's result must list under approvalsNeeded every decision only the person can settle before the requirement reaches its evidence floor: each firm pair review's approved_by, a new proof integration file, and a failure-side waiver as the alternative to the failure scenario"
     role: normative
     status: modeled
     span:
       start: 0
       end: 289
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
   - claim_key: CLAIM-A68590D9E2CB248F
     claim_text: A requirement write's result must not ask the person to sign off the statement of a rule they stated
     role: normative
@@ -36,7 +36,7 @@ semantic_inventory:
       start: 291
       end: 391
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
 logic_claims:
   - CLAIM-98261BD569E579F4
   - CLAIM-A68590D9E2CB248F

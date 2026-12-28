@@ -490,6 +490,34 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-554560dfd57d
   - type: assumes
+    from: SCEN-kibi-staged-firm-edit-gate
+    to: FACT-staged-firm-edit-passing-states
+    created_at: 2026-12-26T17:22:01.225Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-830a151421f4
+  - type: assumes
+    from: SCEN-kibi-staged-firm-edit-gate
+    to: FACT-staged-firm-edit-assumed-changes
+    created_at: 2026-12-26T17:22:01.271Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-873971360284
+  - type: assumes
+    from: SCEN-kibi-staged-firm-edit-gate
+    to: FACT-staged-firm-edit-assumed-states
+    created_at: 2026-12-26T17:22:01.311Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea18dc0683a4
+  - type: verified_by
+    from: SCEN-kibi-staged-firm-edit-gate
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T17:22:01.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0944f4dcaf3c
+  - type: assumes
     from: SCEN-NEG-kibi-case-witness-report-STALE
     to: FACT-NEG-kibi-case-witness-STALE
     created_at: 2026-12-17T15:52:57.766Z
@@ -560,30 +588,51 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-ca62b7dc3ef9
   - type: assumes
-    from: SCEN-kibi-staged-firm-edit-gate
-    to: FACT-staged-firm-edit-passing-states
-    created_at: 2026-12-26T17:22:01.225Z
+    from: SCEN-kibi-schema-object-data-incomplete
+    to: FACT-kibi-schema-object-data-complete-broken
+    created_at: 2026-12-26T07:17:09.474Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-830a151421f4
+    id: rel-a4d4f4b22eca
+  - type: executable_for
+    from: SYM-test-kibi-grounded-subjects
+    to: TEST-kibi-undefined-subject-write-warning
+    created_at: 2026-12-26T08:08:08.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-391ce2506bfb
+  - type: executable_for
+    from: SYM-test-kibi-grounded-subjects
+    to: TEST-kibi-subject-namespace-split
+    created_at: 2026-12-26T08:08:08.732Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c3ccd05bdd5
+  - type: executable_for
+    from: SYM-test-kibi-grounded-subjects
+    to: TEST-kibi-property-key-restates-claim
+    created_at: 2026-12-26T08:08:08.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-180a4f8f35d2
+  - type: executable_for
+    from: SYM-test-kibi-grounded-subjects
+    to: TEST-kibi-grounded-subjects-schema-gate
+    created_at: 2026-12-26T09:06:56.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f513e91acbea
   - type: assumes
-    from: SCEN-kibi-staged-firm-edit-gate
-    to: FACT-staged-firm-edit-assumed-changes
-    created_at: 2026-12-26T17:22:01.271Z
+    from: SCEN-cfamily-staged-reads-cut-file
+    to: FACT-PROP-CFAMILY-UNREAD-BRANCH-COMPLETE
+    created_at: 2026-12-27T10:16:54.752Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-873971360284
-  - type: assumes
-    from: SCEN-kibi-staged-firm-edit-gate
-    to: FACT-staged-firm-edit-assumed-states
-    created_at: 2026-12-26T17:22:01.311Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ea18dc0683a4
+    id: rel-f1bb22afd875
   - type: verified_by
-    from: SCEN-kibi-staged-firm-edit-gate
-    to: TEST-assumption-waits-before-merge
-    created_at: 2026-12-26T17:22:01.360Z
+    from: SCEN-cfamily-staged-reads-cut-file
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:18:16.753Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-0944f4dcaf3c
+    id: rel-9d152154e10d

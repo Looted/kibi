@@ -678,3 +678,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef234c24c944
+  - type: executable_for
+    from: SYM-cfamily-declaration-symbols-tests
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T06:56:10.380Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-597ad09ada6c
+  - type: validates
+    from: TEST-cfamily-declarations-installed
+    to: SCEN-cfamily-installed-names-declarations
+    created_at: 2026-12-26T16:58:29.410Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90f89eee6895
+  - type: validates
+    from: TEST-cfamily-declarations-installed
+    to: SCEN-cfamily-installed-left-out-declaration-rejected
+    created_at: 2026-12-26T16:59:21.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79cecda39a80
+  - type: validates
+    from: TEST-cfamily-declarations-installed
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T18:30:00.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab283ddff980

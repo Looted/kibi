@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "Assumption",
   "verdict": "not_applicable",
-  "note": "Assumption is the record type of an assumption; it does not decide refusing keeps verdicts or approving or changing a requirement.",
-  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "note": "Assumption is the shape of one assumption record; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
   "codeHash": "sha256:d666423bc9066ab5e051f728c58cf695b321948c31fb41c0d14b2027b10af905",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

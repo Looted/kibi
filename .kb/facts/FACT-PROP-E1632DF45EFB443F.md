@@ -10,9 +10,9 @@ tags:
   - lane:strict
   - fact:property_value
 fact_kind: property_value
-subject_key: typed.entities
+subject_key: kibi.typed.entities
 property_key: count
-canonical_key: documentation-requirements-req-004-md:typed.entities:count:eq:8
+canonical_key: documentation-requirements-req-004-md:kibi.typed.entities:count:eq:8
 operator: eq
 value_type: int
 value_int: 8

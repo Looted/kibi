@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
+  "symbol": "readSource",
+  "verdict": "keeps",
+  "note": "Separates comments, string, character and raw string literals, digit separators and continued directives from code, so what is only inside a comment is no longer reported as declared. Limits: conditions are not evaluated, and `R\"` is read as a raw string in C files too.",
+  "statementHash": "sha256:2a5021706f42649cfcd27f501a157391375e093a23a1b1a6d02883bd07655692",
+  "codeHash": "sha256:a2a6b78e140ad9f7d2c4ce7e3671cda08e6c72017a00f2a2b1bff747e89cbcc6",
+  "startLine": 92,
+  "endLine": 176,
+  "codeLines": 80,
+  "recordedAt": "2026-12-27T03:58:36.487Z"
+}

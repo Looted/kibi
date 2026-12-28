@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "Assumption",
-  "verdict": "not_applicable",
-  "note": "Assumption is the record type of an assumption; it does not decide how a choice on a contested requirement is recorded.",
-  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Assumption is the shape of one assumption record; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
   "codeHash": "sha256:d666423bc9066ab5e051f728c58cf695b321948c31fb41c0d14b2027b10af905",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

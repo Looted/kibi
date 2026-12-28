@@ -126,6 +126,30 @@ describe("kibi-antigravity kb-tools edge cases", () => {
     expect(extractMcpKbUsage("read_file", {})).toBeUndefined();
   });
 
+  test("a check of the index or a commit range covers no edit", () => {
+    for (const payload of [{ staged: true }, { base: "origin/main" }]) {
+      expect(extractMcpKbUsage("kibi_kb_check", payload)).toMatchObject({
+        check: false,
+        checkAll: false,
+      });
+    }
+    for (const command of [
+      "npx --no-install kibi check --staged",
+      "npx --no-install kibi check --base origin/main",
+      "npx --no-install kibi check --base=origin/main",
+      "printf '%s' '{\"staged\":true}' | npx --no-install kibi check --input -",
+    ]) {
+      expect(extractCliKbUsage(command)).toMatchObject({
+        check: false,
+        checkAll: false,
+      });
+    }
+    expect(extractCliKbUsage("npx --no-install kibi check")).toMatchObject({
+      check: true,
+      checkAll: true,
+    });
+  });
+
   test("falls back to flags when a CLI payload cannot be decoded", () => {
     const usage = extractCliKbUsage(
       "printf '%s\\n' '{bad json}' | npx --no-install kibi check --input -",

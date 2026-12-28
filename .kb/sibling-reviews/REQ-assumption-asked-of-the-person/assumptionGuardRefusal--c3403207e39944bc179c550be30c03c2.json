@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "Every open item, derived ones too, is listed with its question and rollback.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:3b180d81aac1ccc03c60da6a0d52ad44bc19bfebfb7f2814c16cb0cc3b50462d",
-  "recordedAt": "2026-12-26T15:04:41.375Z"
+  "codeHash": "sha256:3fbdbd66ada03bbdbe84b40d7882dcd701a47ef48766963d8eac1ad6132b1b4c",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

@@ -2,7 +2,7 @@
 title: The kibi-codex package publishes its plugin parts
 status: active
 fact_kind: property_value
-subject_key: codex.kibi_plugin
+subject_key: kibi.codex.kibi_plugin
 property_key: published_files
 operator: includes
 value_type: set

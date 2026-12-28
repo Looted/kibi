@@ -2,7 +2,7 @@
 title: CI host MCP launcher contract
 status: active
 fact_kind: subject
-subject_key: ci.host_launcher_contract
+subject_key: kibi.ci.host_launcher_contract
 origin:
   kind: agent
   recorded_at: '2026-12-21T08:00:41.397Z'

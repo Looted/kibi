@@ -472,6 +472,82 @@ describe("signoff lists the branch's unapproved requirements", () => {
       },
     ]);
   });
+
+  test("resolves the real title for a non-ASCII requirement filename whose stem differs from its id", async () => {
+    const { root, git } = repo();
+    write(
+      root,
+      ".kb/manifest.json",
+      JSON.stringify({
+        manifestVersion: 1,
+        schemaVersion: 23,
+        semanticAdvisorBackfill: "completed",
+      }),
+    );
+    write(root, "src/cafe.ts", "export const cafe = 1;\n");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    write(
+      root,
+      ".kb/requirements/café-rule.md",
+      [
+        "---",
+        "id: REQ-cafe-old",
+        "title: Café old rule",
+        "type: req",
+        "status: open",
+        "priority: must",
+        "origin:",
+        "  kind: agent",
+        "  recorded_at: '2026-01-01T00:00:00Z'",
+        "---",
+        "",
+        "Serve café inline.",
+        "",
+      ].join("\r\n"),
+    );
+    write(
+      root,
+      ".kb/requirements/notes.txt",
+      "---\nid: REQ-cafe-old\ntitle: Ignored non-markdown\ntype: req\n---\n\nIgnored.\n",
+    );
+    write(root, ".kb/requirements/unparsable.md", "not a requirement\n");
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-cafe\n    title: cafe\n    sourceFile: src/cafe.ts\n    relationships:\n      - type: implements\n        target: REQ-cafe-old\n",
+    );
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(summary.assumptions).toStrictEqual([
+      {
+        requirement: "REQ-cafe-old",
+        question:
+          'Do you approve REQ-cafe-old ("Café old rule") as written? An agent wrote it, code implements it and no person has approved it in 14 days.',
+        recommendation:
+          "Approve it if it states the intended behaviour, and record origin.approved_by with those words; otherwise fix it, or lower its priority from must.",
+        confirm:
+          "say so: your approval is recorded in the origin of REQ-cafe-old",
+        reverse: "undo the uncommitted edit",
+      },
+    ]);
+    expect(summary.unapproved).toStrictEqual([
+      {
+        requirement: "REQ-cafe-old",
+        title: "Café old rule",
+        symbols: ["cafe"],
+      },
+    ]);
+    rmSync(path.join(root, ".kb/requirements"), { recursive: true, force: true });
+    const withoutDir = collectSignoffQuestions(
+      root,
+      [{ statement: "New.", conflictsWith: ["REQ-cafe-old"] }],
+      now,
+    );
+    expect(withoutDir.questions[0]?.conflicts).toStrictEqual([]);
+  });
 });
 
 describe("the rows signoff lists for the person", () => {
@@ -694,7 +770,7 @@ describe("the rows signoff lists for the person", () => {
     lowered();
     const expected = [
       {
-        kind: "evidence",
+        kind: "evidence" as const,
         requirementId: "REQ-low",
         title: "REQ-low title",
         from: "tested",

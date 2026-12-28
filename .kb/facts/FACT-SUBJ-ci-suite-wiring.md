@@ -2,7 +2,7 @@
 title: CI test suite ownership and Node runtime matrix
 status: active
 fact_kind: subject
-subject_key: ci.suite_wiring
+subject_key: kibi.ci.suite_wiring
 origin:
   kind: agent
   approved_by: maintainer

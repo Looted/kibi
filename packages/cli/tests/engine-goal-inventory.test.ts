@@ -140,6 +140,7 @@ const BUILT_GOAL_SITES: Record<string, number> = {
   "cli/src/operations/mutation/batch-upsert.ts previewBatchContradictions": 1,
   "cli/src/operations/mutation/delete.ts executeDelete": 1,
   "cli/src/operations/mutation/plan-apply-journal.ts storeFingerprint": 1,
+  "cli/src/operations/mutation/subject-warnings.ts readIdList": 1,
   "cli/src/operations/mutation/upsert.ts executeUpsert": 1,
   "cli/src/operations/mutation/validate-upsert.ts previewCommit": 1,
   "cli/src/operations/planning/apply-plan.ts commitCompilePlan": 2,

@@ -762,3 +762,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03835b53ca3f
+  - type: assumes
+    from: SCEN-cfamily-staged-positional-branch-copies-rejected
+    to: FACT-NEG-CFAMILY-BRANCH-COPY-SYMBOLS
+    created_at: 2026-12-27T10:16:59.285Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e49aca581c7
+  - type: verified_by
+    from: SCEN-cfamily-staged-positional-branch-copies-rejected
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:18:21.483Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-171a42bed22b

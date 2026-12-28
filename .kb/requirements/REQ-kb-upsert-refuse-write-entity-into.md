@@ -22,7 +22,7 @@ semantic_inventory:
       start: 0
       end: 190
     subjects:
-      - mcp.kb_upsert
+      - kibi.mcp.kb_upsert
 logic_claims:
   - CLAIM-E207DE33B530FD87
 id: REQ-kb-upsert-refuse-write-entity-into

@@ -18,15 +18,20 @@ export const TREESITTER_MUTATION_MODULES = [
   "packages/plugin-treesitter/src/references-hcl.ts",
   "packages/plugin-treesitter/src/preprocessor-idioms.ts",
   "packages/plugin-treesitter/src/reference-nodes.ts",
+  "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "packages/plugin-treesitter/src/preprocessor-passes.ts",
 ];
 
 // preprocessor-idioms comes first: its file imports the idioms module while
 // loading, so the module's constants (its regexes and sets) count as static
 // mutants and each one is tried in a fresh run. Left to the first test that
 // analyzes C, the module loads inside that test and a mutant of a constant
-// is switched on after the constant was already built.
+// is switched on after the constant was already built. That file therefore
+// also imports declarations-cfamily and preprocessor-passes, for their constants.
 export const TREESITTER_MUTATION_TESTS = [
   "preprocessor-idioms",
+  "cfamily-declarations",
+  "preprocessor-passes",
   "references-more-languages",
   "broad-catalog",
   "references",

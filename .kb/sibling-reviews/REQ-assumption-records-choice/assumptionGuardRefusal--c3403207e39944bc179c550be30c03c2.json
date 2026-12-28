@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardRefusal",
   "verdict": "not_applicable",
-  "note": "The git hooks only refuse a merge or push; this requirement is about other surfaces.",
-  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
-  "codeHash": "sha256:3b180d81aac1ccc03c60da6a0d52ad44bc19bfebfb7f2814c16cb0cc3b50462d",
-  "recordedAt": "2026-12-26T15:04:41.375Z"
+  "note": "assumptionGuardRefusal only reads recorded assumptions during git hooks and never authors or records assumption choices.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:3fbdbd66ada03bbdbe84b40d7882dcd701a47ef48766963d8eac1ad6132b1b4c",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

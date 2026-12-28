@@ -909,3 +909,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-feab69120395
+  - type: implements
+    from: SYM-store-lock-process-start-ticks
+    to: REQ-kibi-sync-recompiles-direct-writes
+    created_at: 2026-12-26T12:47:53.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1827df750272
+  - type: covered_by
+    from: SYM-store-lock-process-start-ticks
+    to: TEST-kibi-sync-after-reverted-write-cli
+    created_at: 2026-12-26T12:47:54.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2278e8118238
+  - type: assumes
+    from: SCEN-kibi-schema-objects-capability-dialect
+    to: FACT-kibi-schema-capability-postgresql-only-broken
+    created_at: 2026-12-25T21:37:50.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3aebff0bb27

@@ -3,7 +3,7 @@ status: active
 subject_key: kibi.adr_evidence
 fact_kind: property_value
 title: The default floor of an ADR follows its firmness
-property_key: default_floor_of_adr_without_required_evidence
+property_key: adr_default_evidence_floor
 operator: eq
 value_type: set
 value_set:

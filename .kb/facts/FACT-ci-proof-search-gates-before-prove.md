@@ -3,7 +3,7 @@ title: The proof workflow runs the kb_search gold-set gates before the full proo
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.proof_workflow
-property_key: runs_search_gold_gates_before_full_proof
+property_key: search_gates_precede_full_proof
 operator: eq
 value_type: bool
 value_bool: true

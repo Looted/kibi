@@ -7,8 +7,8 @@ property_key: leaves_doubt_unchanged
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-CFAC3D154D2FE5CF
-claim_text: the note does not put the requirement in doubt
+claim_key: CLAIM-5ACA7CC709493BBB
+claim_text: without putting it in doubt
 origin:
   kind: agent
   recorded_at: '2026-12-25T19:04:46.095Z'

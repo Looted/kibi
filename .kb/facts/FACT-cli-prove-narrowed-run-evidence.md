@@ -5,7 +5,7 @@ claim_key: CLAIM-5E3CE03D8D48D980
 status: active
 fact_kind: property_value
 subject_key: kibi.proof.prove_command
-property_key: narrowed_runs_judging_tests_whose_specs_they_skipped
+property_key: narrowed_runs_judging_skipped_specs
 operator: eq
 value_type: int
 value_int: 0

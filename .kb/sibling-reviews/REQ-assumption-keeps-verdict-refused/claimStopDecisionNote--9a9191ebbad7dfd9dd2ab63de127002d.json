@@ -5,7 +5,7 @@
   "symbol": "claimStopDecisionNote",
   "verdict": "not_applicable",
   "note": "claimStopDecisionNote picks what a stop says about decisions; refusing keeps on older code is decided by the review operation, not by this symbol.",
-  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
   "codeHash": "sha256:71675c835b7ddc4488fe8e5e116cd72303fe999a30b1484f71e11a1cfcd8d0b1",
-  "recordedAt": "2026-12-26T05:01:59.100Z"
+  "recordedAt": "2026-12-27T18:53:16.535Z"
 }

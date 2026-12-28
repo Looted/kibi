@@ -3,11 +3,11 @@ title: Returns needs_review for a firm statement change
 status: active
 fact_kind: property_value
 subject_key: kibi.compile.firm_statement_guard
-property_key: returns_needs_review_for_firm_statement_change
+property_key: firm_statement_change_needs_review
 operator: eq
 value_type: bool
 value_bool: true
-canonical_key: kibi.compile.firm_statement_guard.returns_needs_review_for_firm_statement_change.eq.true
+canonical_key: kibi.compile.firm_statement_guard.firm_statement_change_needs_review.eq.true
 claim_key: CLAIM-ED0ED2852B061706
 claim_text: A kb_compile_intent update that changes the statement of a current firm requirement shall return a plan with status needs_review that names the firm requirement and asks for the person's agreement, and kb_apply_plan shall refuse that plan
 text_ref: packages/cli/src/operations/planning/compile-intent.ts

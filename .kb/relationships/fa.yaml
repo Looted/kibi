@@ -526,13 +526,6 @@ relationships:
     id: rel-171892adc6b3
   - type: requires_property
     from: REQ-assumption-records-choice
-    to: FACT-assumption-conflicts-that-stop-the-work
-    created_at: 2026-12-26T04:52:47.689Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ef8bd6fd1b61
-  - type: requires_property
-    from: REQ-assumption-records-choice
     to: FACT-assumption-records-missing-a-required-part
     created_at: 2026-12-26T04:52:47.699Z
     created_by: kibi/upsert
@@ -545,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d7fd469340fc
+  - type: requires_property
+    from: REQ-assumption-records-choice
+    to: FACT-assumption-conflicts-that-stop-the-work
+    created_at: 2026-12-27T18:47:56.768Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef8bd6fd1b61

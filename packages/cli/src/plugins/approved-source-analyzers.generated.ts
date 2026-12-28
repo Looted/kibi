@@ -64,9 +64,11 @@ export const qualifiedSourceAnalyzers = [
       "catalog.json":
         "af274a4b8b757a6c8fac9e505e2754733b5f77e3d68935539b08a1be9d59513e",
       "dist/analysis-worker.js":
-        "4be20b0e43f7b619f40d757c7af05a3e8a88a5c3fb2516fad6ef7eea948e8b30",
+        "24014c32e8002b515d514b3c72d0b96796081b95d51e459e833db2037fde49a4",
       "dist/catalog.js":
         "34b4400664cbd933840a04cf242b4551f65457a870b0e4825b1e988b54271d18",
+      "dist/declarations-cfamily.js":
+        "8ed8c36ff96f19a847abae38a4d65cf274d70f149ef5c2f3b0f5a8eafa19def3",
       "dist/declarations-elixir.js":
         "d2cb831118243b5af08ab9382fb2be9abb07ec731e9167a5ca8a09ccd4961461",
       "dist/declarations.js":
@@ -80,7 +82,9 @@ export const qualifiedSourceAnalyzers = [
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
-        "de8fd7562f67351d91207e2e9e5e1ad758cb87263db3d14b8b953e6e77891885",
+        "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1",
+      "dist/preprocessor-passes.js":
+        "cdce3f58938a7dd1bf7c7d9224a87ea9eb6f6d62a8cfdb8a2cba23bdf4c04323",
       "dist/reference-nodes.js":
         "faaf1d994b25d306de616d6d2d6b116c21a70f56be2925da1355e52b3e8836d4",
       "dist/references-bash.js":
@@ -96,7 +100,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917",
       "integrity.json":
-        "2153da63fc80feeca38e61eba12a3e83394e73ef8a02a2b7cec2f9bb3f3c0290",
+        "6f505a7347690465f6269ce7890d7cd17a65dec0034373de4740013472df17ba",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
@@ -123,6 +127,341 @@ export const qualifiedSourceAnalyzers = [
             "7c49e3c1d87e24e0bb4c2def909d17154dfde281f5f8280225450090bb4b8110",
           "web-tree-sitter.wasm":
             "c03bccdc3b448a32848f5ae327e209c982bbb0840d43eec8bc2d5759544a1ed3",
+        },
+      },
+    ],
+  },
+] as const;
+
+export const qualifiedSchemaReaders = [
+  {
+    packageName: "@getkibi/plugin-sql",
+    version: "0.0.0",
+    files: {
+      "THIRD_PARTY_NOTICES.md":
+        "1d0a15c84b68875000e6f27e82889a2b0b6a1bec21c3c64abaeeffe4f8c7f889",
+      "dist/catalog.js":
+        "9a897ce25bf5d8349e901c3a0a8914e4250862f54a07ac5a2bb0d5a101892b1c",
+      "dist/extensions.js":
+        "d4a364f636256d7938ce6d75577ae2cff9527289651c779a68aefce1dcb61eae",
+      "dist/flyway.js":
+        "d1508eb2e949b011cf2c0f40feb4f4475692eb3c0da9a75fc17189be1aa4513d",
+      "dist/index.js":
+        "d6139a19d0994c0c8cf6dac43553fdc6bff46d41183fa9894949fe2559c209a3",
+      "dist/order.js":
+        "7e55a5e35702ed45d7f048c97d03651b59b224822596068e54102268bb32b2e5",
+      "dist/run.js":
+        "0a8fdb6b893ae3a5cdb74cf3f3e16cea290aedb8df98011dbdda447469e7d6a7",
+      "dist/split.js":
+        "dd2265438ef910e43f1f38983547f9fc1fd7cdc220bc899d783c00393889bf87",
+      "dist/up-section.js":
+        "d708c5d1306694d8ccb1901124b8c011eff9b1be4560e89eaee34622d4ed0c79",
+      "dist/worker.js":
+        "0440b5f23a8a29f0129dc12cb0b1c0e5370f0458014beb227f963928199ee890",
+      "package.json":
+        "9de95f232fa22a3dccf3b526138c51fab6216056cd1d278bdcaa3c6b0764db86",
+    },
+    dependencies: [
+      {
+        packageName: "@electric-sql/pglite",
+        version: "0.4.6",
+        files: {
+          LICENSE:
+            "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+          "dist/age.tar.gz":
+            "7395d1da9a2a2f7f849eee6ee8798eee092934ee1ae436e836953a186b724bce",
+          "dist/age/index.cjs":
+            "a53a92acb7e3223feed6d61bbcd149f2bfac6bcb3e0d1321ee6c42e8c908aefa",
+          "dist/age/index.js":
+            "0e0ef4db0a2fd0e9592ecba5325edb6983d6e4b6ccb50f420014b4c14c4820fc",
+          "dist/amcheck.tar.gz":
+            "ecd030fed5b61ea176e3a8198e79405fbae67a18e73bda27f644783ac271b38d",
+          "dist/auto_explain.tar.gz":
+            "2828ae63df6f22a5940429fd04f755fda91fd42c4e76ff99b0f7ff6c802674df",
+          "dist/bloom.tar.gz":
+            "89fe8c9ebb8f80d332e599347d247a1e37dc76d1d184492364e36b49142b843d",
+          "dist/btree_gin.tar.gz":
+            "4fd3281b7fbcf2ed1bdf3ed09b9e65ac86459c0b28bcd69bf78fa063b55f58e3",
+          "dist/btree_gist.tar.gz":
+            "f5009a4ffe82d67cfa5b4cca41379b2860078807bc3d401d75da84aa6147e031",
+          "dist/chunk-E4Q7R6FO.js":
+            "4dd12975191c1ee817dc3b0024baaf78c569a591ec234a62d758b1ff7add61d8",
+          "dist/chunk-F4GETNPB.js":
+            "5ab11fd9fd74b259484f42a7855cd9569a5fe6ee1cf3c032238ac43a59511d97",
+          "dist/chunk-JOTQFPBW.js":
+            "bf890602e6e4e4da3c6bd292f10e923dd5407d01e386dc192f9be35db5ddc4be",
+          "dist/chunk-QY3QWFKW.js":
+            "bff6d3144dd6ea2689b00d9d0eea1ea2267b9cc14505fb9107b6194c1832bdea",
+          "dist/chunk-SHISBDX7.js":
+            "caa21fbf4c7c4ea51f3c19243271107233258ff430db921b81c17dbb1d5e029c",
+          "dist/chunk-VC7SUH2R.js":
+            "0f1e0162b5bde15805b3cb8fcddffad3d7aaf24de720d77163787333110808f7",
+          "dist/chunk-WUKNEE7X.js":
+            "59937eca70bc83361b03f358d1ad86ff6a0a6de4ad21703d708d81ce241350d1",
+          "dist/citext.tar.gz":
+            "ac7ad742c24ce6c73b291dcabb6dbda67db9d3361b642e4493dcf032dcbfaf79",
+          "dist/contrib/amcheck.cjs":
+            "062cd51f219906b086f6b8be75d632d77961f81ec5b8faa732b9993f0cea36a3",
+          "dist/contrib/amcheck.js":
+            "c42fb76c7abc11d63024115a024e21e00a57aa0a677ca5d4c99bf0a1e058cd2f",
+          "dist/contrib/auto_explain.cjs":
+            "23154372eb48ed2a401c20f9d9c9a9e9cba56b3cd084d6125d8bd8444b6f3815",
+          "dist/contrib/auto_explain.js":
+            "96ba0038c6735f4ded1cdded0307d02f9b2c076f31b78771c36e3ca3f2081b89",
+          "dist/contrib/bloom.cjs":
+            "64454f3680e0fe148c237b41eb8c4f27dd216f1c302ac986c7c3e650fb798686",
+          "dist/contrib/bloom.js":
+            "ea15d8c6f8f8dd7630e4f52241271d269d29a9ffcd75aeb6ffae61596ea39b63",
+          "dist/contrib/btree_gin.cjs":
+            "6d4bfa232e9d5d2970d4f610541acaece4d9ce5c66985ac5b1faeba4b80d8fd3",
+          "dist/contrib/btree_gin.js":
+            "92dcb866c14a569528474d8e2b4546240d8a36b7db323f49de80a1eaf3744b90",
+          "dist/contrib/btree_gist.cjs":
+            "40e5b8720fa1587740b9153ec1960fa6cf06b2d3bf8f9aa5432eb82bed961e3b",
+          "dist/contrib/btree_gist.js":
+            "bc4fadb16724ada4ecda37d5883412ea7aa411ce43ad1c18876271334d410ddd",
+          "dist/contrib/citext.cjs":
+            "cede0868310c0cda7bb440394aaf9dc8daf2fd3abe640003e4f977ddcdfdc573",
+          "dist/contrib/citext.js":
+            "c5eb17066467537414bcd5cd6286042525b0fe89db0b8bf50ee54694ed8911f1",
+          "dist/contrib/cube.cjs":
+            "01b98922b58f992870e8f98f9fda5b57c5fd7b3fcf7cc23c27a6455bb59c531d",
+          "dist/contrib/cube.js":
+            "edc9a2d3682b2d561a83270233b5b8787333c320eb77bf96a9c6ef28a51e6e68",
+          "dist/contrib/dict_int.cjs":
+            "6bba45476a290f854c033e0313d992fb484f589accee8bc0d7ae8ef77ca7194d",
+          "dist/contrib/dict_int.js":
+            "8436e2522b92d63213f640e0703949cb5d09872c5671c4e45c79a399a5a1d34f",
+          "dist/contrib/dict_xsyn.cjs":
+            "d24eba693b8ffec344aad7f191f826db7aaf138bff200ae35f9dbb0fb8aebf57",
+          "dist/contrib/dict_xsyn.js":
+            "6fa675fc56557cb23c6410fa9065a054ea77ab85941f7a2bb3d3694ea4498693",
+          "dist/contrib/earthdistance.cjs":
+            "4faf1204195de5fcd2039998c17af2b6299d4150bb201ae5ad1a338000424f2c",
+          "dist/contrib/earthdistance.js":
+            "b89864041ba8c7e46b36bf7714ab3d129fedc31240555adf718f7036a1f7b6cc",
+          "dist/contrib/file_fdw.cjs":
+            "b0764f9d204048508758a21395cb5bfbf5a4bc098b0362c0fcd9b778db7309c8",
+          "dist/contrib/file_fdw.js":
+            "732e3f3c8fdc93385da1c2893b51cfe9c4df038ab37ea6ee54941d0ecf9e9e78",
+          "dist/contrib/fuzzystrmatch.cjs":
+            "f97a690557436ed2ecaa9348e3912495951d1d3888bdbada616bf59424e8e45e",
+          "dist/contrib/fuzzystrmatch.js":
+            "2e6b73078c76b356864c1d732b1da780bed7a8779d0880d0582a2e085bae744c",
+          "dist/contrib/hstore.cjs":
+            "b9cc25abca8f62c495421b37233f957224a5b2ef8ea3e758f2edf58a4e832959",
+          "dist/contrib/hstore.js":
+            "799850dc9028268567022b4302c45dac9a96b9999c996d53e613ff20cd71a795",
+          "dist/contrib/intarray.cjs":
+            "3378adbfaddf4ca207a57931b37ab03ed46e327e7fb0d707590a5de6afea328f",
+          "dist/contrib/intarray.js":
+            "c25f1a12daa75db7f9ecf583dc81997a26be7f9aa399185ab460ac701725a414",
+          "dist/contrib/isn.cjs":
+            "0101e02258109846958a6840319b830bec1ceb3f9215e541e6b744926f0d94af",
+          "dist/contrib/isn.js":
+            "794aaa661978527fcf6fea10bf148e98c7ddf447ef6971fb365a9e3ce596b7a8",
+          "dist/contrib/lo.cjs":
+            "659b1bf7bca0a8e23911d71b3ce3f2c7a778fd6f556f24873684de2f6de530d6",
+          "dist/contrib/lo.js":
+            "603445e6b73da0b5433463a214604d32d25962a25813512c4564f99aa3a5cf45",
+          "dist/contrib/ltree.cjs":
+            "688fe32a68008894a5f0a2ffb990e3158bf6dcfe54aa8958aa36741a5dfa77ac",
+          "dist/contrib/ltree.js":
+            "dc12e9e9bc4c4fa40a7562220eda38089d3384ba4132a22e980709d3fc13697d",
+          "dist/contrib/pageinspect.cjs":
+            "df2b4bbb4c00d8b341d56fb0c2cff045e51add0bbc798baf16a9e02133f91905",
+          "dist/contrib/pageinspect.js":
+            "5ca11fa6667632867024123bd4c23e4e7acc945cd2946ffac2c862d84186e11c",
+          "dist/contrib/pg_buffercache.cjs":
+            "f0dcfc2317f01c079371bd5773ce33987b0ccda0b3122a453f420260abf2c58c",
+          "dist/contrib/pg_buffercache.js":
+            "939443efb3fea41b274e15bfd97b74dc80a125c81f7a6ffe2e32037a36690aa7",
+          "dist/contrib/pg_freespacemap.cjs":
+            "986ca38ba8f3811b419f8c28f7017148daa8d4041e15f27f9aa4cbac53e265aa",
+          "dist/contrib/pg_freespacemap.js":
+            "545d804729452f73dd708eb3c55302026d0a906310d490e68bd0b66ad55eabdd",
+          "dist/contrib/pg_surgery.cjs":
+            "e2a665c333d718203cb3ab6e4cda3a8b0e6ad2067b7c25ec2862809468b748b7",
+          "dist/contrib/pg_surgery.js":
+            "949a64f12498a8435b1f5268a682e625c31a4a18c9fe88fae88b58fed7d99686",
+          "dist/contrib/pg_trgm.cjs":
+            "7b2a7831243a1db34523222c2e5e1e6cb5e229969e473dbb2632512ff4d2f2e6",
+          "dist/contrib/pg_trgm.js":
+            "fc5618e3a8633954902dedd9b4fe73c1aafe54c4b3745719ecc7873f35405384",
+          "dist/contrib/pg_visibility.cjs":
+            "099f67483a7827befcff361dae91a00ae07a312dadaa2e6ee3f4bd821faee037",
+          "dist/contrib/pg_visibility.js":
+            "1326d079a84fab5eaffdd88927fda54f8714886aae685ed81711c1042aee8a4d",
+          "dist/contrib/pg_walinspect.cjs":
+            "9dce50af45067f4e0980f72067a3cf368098175136351c09a979cf3f9fd0d89b",
+          "dist/contrib/pg_walinspect.js":
+            "1b85d87c17d9d6205dd1d38d7ce4891a59d4a63e54c704bc36901e79d35e0203",
+          "dist/contrib/pgcrypto.cjs":
+            "5b2251c6c3f782eaee84cb4c92ecfa89241f7712b10f6618e4dcf3108c692411",
+          "dist/contrib/pgcrypto.js":
+            "3fb9b5f4c7eb15e29b3af759ffaa4e91c0c1a1d9707893cfb70a9255e0157a3b",
+          "dist/contrib/seg.cjs":
+            "48904aad673cb2583c632d0b7fba3f6563ade283eb9cbf0ef1728ce71cd59956",
+          "dist/contrib/seg.js":
+            "74860aca84b22803362df60cbb7caa264460d59bb19d5cb563edac4c887dc467",
+          "dist/contrib/tablefunc.cjs":
+            "0fce71ab50b5d9d089edb62d189ea638dbcf269a3f85d55052b5a64eb7167e1d",
+          "dist/contrib/tablefunc.js":
+            "de057f87533442ee78b712fe86ae40364c4fda7e34e25e90ad0a702d5aa873c6",
+          "dist/contrib/tcn.cjs":
+            "c123f9ebd62dd8fca456c32f13a471f33f0caa7aab8dc3c1f8588a5e17e59236",
+          "dist/contrib/tcn.js":
+            "37ced01df24e3beb9ae475885999b381fff4470b89ee1650238abebf8b8a13ee",
+          "dist/contrib/tsm_system_rows.cjs":
+            "08a69f9c137463ec7ab9f04e76ce26fd206a11d56ebb2d8215bbf9e0763bda84",
+          "dist/contrib/tsm_system_rows.js":
+            "c63c24b562c5f05a7c02877e17c673d381349e2152a60e4bb73e3bd75ceae8fd",
+          "dist/contrib/tsm_system_time.cjs":
+            "77da6f3b4c00aa3d09bd9045f39b15e222fe56255e7e6959942fba7751ef753b",
+          "dist/contrib/tsm_system_time.js":
+            "a9d2e5e9b4ba3fceb9cc3c08e70f42d97e314901785ba907ca2a08d197c0e3f7",
+          "dist/contrib/unaccent.cjs":
+            "54dac231f5b1e57dca3c26361876545775fa925052f7b865e27f368235206f0f",
+          "dist/contrib/unaccent.js":
+            "525521d993dadca106c99e731e07c3baa10cce0cf7c73d834b0f65032c449111",
+          "dist/contrib/uuid_ossp.cjs":
+            "2b6bc2576b908095b5d12cff4b33c9649bf2ca248a380bc67b3caf5d8b9d31bf",
+          "dist/contrib/uuid_ossp.js":
+            "0d4a46aa5f8c3801f7c2ca7f4be7ac07936474c4d5526b2417ea663eb75451bd",
+          "dist/cube.tar.gz":
+            "9429fd99670c6e99cbcab1b97e5ae37d4473cd0aec40aacc8f655495bc31b814",
+          "dist/dict_int.tar.gz":
+            "c957eeaf123912becfaf51e05ab9fb90b42d1955694e55189e4f063ea2354026",
+          "dist/dict_xsyn.tar.gz":
+            "0f6943e64e19fc4e1eaed60d02b8b8ab750b72e16481fa99b2bc07d8e08de456",
+          "dist/earthdistance.tar.gz":
+            "781a4d3eef15dc97f0fdf31a4d6723b753f77d8f82c7960506c2ce5da9592461",
+          "dist/file_fdw.tar.gz":
+            "ee6d1f144981a60dc42b99e23338809cf223d2dff2782133f92b53144e66d16a",
+          "dist/fs/base.cjs":
+            "0d8181d945d125f002350487ed2806007312c893dff3f5a1c00d913f190cabe2",
+          "dist/fs/base.js":
+            "880805921cc1876698a57cbd92491338074e7ebeecec736dc6bf4649fb49e6f3",
+          "dist/fs/nodefs.cjs":
+            "2c4e35397bd2dd0f661de71614e42f2c12afbfed8ae3537c437a557e0a1c9046",
+          "dist/fs/nodefs.js":
+            "d080afc44c79ab738b4c7917dd4e8633e821b6bfed2f6721757a2fe396e811d5",
+          "dist/fs/opfs-ahp.cjs":
+            "83c420a0ae2b0420ee914b2af2b2520c839fb968a27fda0e482b965d8e4034c9",
+          "dist/fs/opfs-ahp.js":
+            "df9ab94d2d0ae8d537efb5c5b359c44916057af30c118fcf2f19ef4df66e5161",
+          "dist/fuzzystrmatch.tar.gz":
+            "3a1b6599b77872f35c6a3424709cc2de77976dfb08bf7a0b8fda0a98c7c570ed",
+          "dist/hstore.tar.gz":
+            "b63338bb814e7b2d39be0eb3ea2da930586db6f9506a84da4093be76ddc4e61e",
+          "dist/index.cjs":
+            "2e044280ffc995a4a22f098cde9c0a94b6fd3e7d696e6c0497635d39af2099e6",
+          "dist/index.js":
+            "fe10685ab60f7bf7838fa769ee7eadab54c0077eda15d28b1ce87929f9e34a4d",
+          "dist/initdb.js":
+            "d76bd445543b26517fc706566b5cd1937deff5dd1283a61c34fc9fecfc3fd3f2",
+          "dist/initdb.wasm":
+            "c5f48fdffcb4560bb91c17e7a0809b500e0a10155f778bd89aff1bcbeafe09f7",
+          "dist/intarray.tar.gz":
+            "548a0d16442ba5e9062f39a883d3b101448c294ddb5fa5ef8f4ff8c1b52d934f",
+          "dist/isn.tar.gz":
+            "f8adeddcaef0427e08c5ea830ec30a046fe93d50c3860cfc15c4fffc1b58b34b",
+          "dist/live/index.cjs":
+            "134e2a5a8e3840fe52ee89a09629d06bfbe0414a2b7c7476cc413f3d58d46e50",
+          "dist/live/index.js":
+            "05e228e7f1d47070d6d69a0906f729434df0bcc9b673698169c1b98c526f1d76",
+          "dist/lo.tar.gz":
+            "923c68673ff585d4f52926c225a663ec2a48f6871c98a498f48b504d8e09d1df",
+          "dist/ltree.tar.gz":
+            "a903887a41066a2e3d501e19440792e285159e0e89a75c06a178f58ff8af4f0e",
+          "dist/pageinspect.tar.gz":
+            "9047e93df0126b33e415f558c942f7fda16113bd5aff2e8a73e0f29a8d2ccb0a",
+          "dist/passwordcheck.tar.gz":
+            "c9336ae5bf3e5cac23a7809b672b4487e32abf0458e5e1b41a0a4d68480fc355",
+          "dist/pg_buffercache.tar.gz":
+            "d6bc93c377ffe1957b5783348c5393e7a0c282cd34edc64303b300d1e07a1082",
+          "dist/pg_freespacemap.tar.gz":
+            "26a37cddfd6be29292bb8aa5d117b4da65f227a69edd4f878358ed2536ef8a60",
+          "dist/pg_hashids.tar.gz":
+            "bb2be6f3fc4041a2af41f279bc1a6673d1b07daf0ca752b45f1291c4bf72d49c",
+          "dist/pg_hashids/index.cjs":
+            "0dc70a326d0e4977f68ea690c7ded49989c752699d0fa02973f9ea7038749024",
+          "dist/pg_hashids/index.js":
+            "53326818759b07cb5f846861e37cc1799b813faaeb05ab8942c74ac33f387920",
+          "dist/pg_ivm.tar.gz":
+            "efb16418d33dfa9888ac0617cf3adc87ab566109e11677b01e63e131a24d4516",
+          "dist/pg_ivm/index.cjs":
+            "9fa0f8bbd22987eebe9b6b5b42f998b161a693be5451ece6186eed91346c6798",
+          "dist/pg_ivm/index.js":
+            "b2c496b2b0368b15e12d34d727f2774313d8be80aeb4951c91a9993c788b90ef",
+          "dist/pg_surgery.tar.gz":
+            "7afe6cc566925660a1119df934a4a62b47dd75ae3f36793f11cf5fcea5aca880",
+          "dist/pg_textsearch.tar.gz":
+            "b19bd96f89237b24effe0ff9af3e73144467724015cc882231e9fb8cb8e18fe4",
+          "dist/pg_textsearch/index.cjs":
+            "96bd3e5ab911bb8e9f893802563433cfcb0e5a515cc32e027ecd4861e10ba932",
+          "dist/pg_textsearch/index.js":
+            "3763f2d3793149f3822ed74aea20e5d58756354c14b390bc8854da457584488a",
+          "dist/pg_trgm.tar.gz":
+            "a02fd7df5076287046ee9fe73acfae2265b2b01b6b05becc01026058bf99911f",
+          "dist/pg_uuidv7.tar.gz":
+            "db86068410817f6aaa4285dabd7e5a1a094a798b1a0fc1fc8e20a590b665dec5",
+          "dist/pg_uuidv7/index.cjs":
+            "c59ef4c13c8b9ee16890cd58b9fe16ad72f4748220ae5ecccbb28deff128e39f",
+          "dist/pg_uuidv7/index.js":
+            "1d235b53fb0f8edf88e9d43818936b59813fcee7a99d00df4a3c877f5a843b56",
+          "dist/pg_visibility.tar.gz":
+            "9b6a4b815e47b851c881708a2e23c107faa8fd2e4b2121d546e5dfa2136fefd2",
+          "dist/pg_walinspect.tar.gz":
+            "d707797368a65ecd292b2754b1891e4b1d95b5702b869d856babe2f24d8ea5c2",
+          "dist/pgcrypto.tar.gz":
+            "67b0c127cafc4f2493ad7186a82dbf2643fbd3a04e1f09ad2e5e3c52f0cf848a",
+          "dist/pglite.cjs":
+            "7779f11a474dd589cd39a8345bc7b40ab1318564748b9a066a7e30de670d8295",
+          "dist/pglite.data":
+            "16e30ee5cf7145036188ae1f673c9bd81343cf36ed2a32603a5ad9b75af21c37",
+          "dist/pglite.js":
+            "f05a11bcd01edc2209db647a663e9e0eb4d8407f728b11b579908c45949a8765",
+          "dist/pglite.wasm":
+            "3270dc38b2aeb1bfd0f57a54a36a7f13fccd34176241ef2d0ac7f6f40572f0b7",
+          "dist/pgtap.tar.gz":
+            "6f7fb44d03b7885aca341e73d397cf268a4c399fb4444cf2a466db9083ed81b7",
+          "dist/pgtap/index.cjs":
+            "e1f8a8607ba0bb13f517aa1e4c8a9c9a0914083036f8439adb0e483bf276b65a",
+          "dist/pgtap/index.js":
+            "71915bd483e5fedcbb2ed46d51a155644527997b3f642546a6841e2d2840e17b",
+          "dist/postgres_fdw.tar.gz":
+            "f68480c0a71dfca5ea898dd42666dd3cea6c5d9bb937ee9c6fbe53199ee642af",
+          "dist/seg.tar.gz":
+            "2d335c6b1ff13dbe700cfd522fddfa473479e6f33dd0942f9fcc2a29a5ba7477",
+          "dist/tablefunc.tar.gz":
+            "0692d4e67e065cebd909bba78353515988e023dbbcb5089df0fa5b4a7f14ad1b",
+          "dist/tcn.tar.gz":
+            "b77aeb7a2b41856268380ac5bc0c05e69598137236c05413d94014e50c88d855",
+          "dist/templating.cjs":
+            "5032ae8d46d08f95bd84fbb4a72ab2f08a58853d868ac85dc66cf1f250d4e710",
+          "dist/templating.js":
+            "99508ccae5c9848d45b22d714a75649c5f8121840cf8000fda10000e3eaad767",
+          "dist/tsm_system_rows.tar.gz":
+            "bbadd312ff094c8573e170e5871ed5b7a474597460959c9543cc987852908ec0",
+          "dist/tsm_system_time.tar.gz":
+            "958563b630706661f9a170ba0b2b38c88f2364729494eb106d04f9cfbb995070",
+          "dist/unaccent.tar.gz":
+            "0a87813b08e3608facaeac1306f11a16f8f11823f07bd99208cb7b7df1e2f3bf",
+          "dist/uuid-ossp.tar.gz":
+            "a0384d48ffcef5bd939a3a20456b792feaf172bf1ff5604bc152fdb603b8e604",
+          "dist/vector.tar.gz":
+            "e697cefd1cad77a7cb9c27b1225ad672490f43f108142508704fbd940b281a09",
+          "dist/vector/index.cjs":
+            "88f4d03390b273a1f3bbbdfc2264cb4533dfc2a9d9360d319472d7046c988014",
+          "dist/vector/index.js":
+            "40ea271a9052c245b641dcad1c359bba5de53a951b5d7cff71678394a01f4afa",
+          "dist/worker/index.cjs":
+            "40d1e5d67e522e0d8ffca91b156aa0d9238b69f28b85a9ff5fc54c53848e480a",
+          "dist/worker/index.js":
+            "2d1c6337d9605698c114065ffda772344c064a95847071ff3b0eaa4bf78ea7f6",
+          "package.json":
+            "1b0e6af9cd369892c42c0a9d77787be40271122e17dca9778408f33f4e6ec627",
         },
       },
     ],

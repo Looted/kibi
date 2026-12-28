@@ -5,7 +5,7 @@
   "symbol": "reviewState",
   "verdict": "not_applicable",
   "note": "reviewState classifies the stored firm-edit receipt of a symbol; it does not decide the pre-edit note about code older than the record.",
-  "statementHash": "sha256:4665cb3748bdaf69c489865ca16381882846a66d8d941097e708eee1fe89d3f6",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
   "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

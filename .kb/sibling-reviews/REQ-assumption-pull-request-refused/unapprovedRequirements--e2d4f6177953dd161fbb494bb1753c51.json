@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "Each item carries the branch commits to roll back, which the pull request refusal lists with its question and recommendation.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:97d1f8ab69036ce00e756c504bb15a4767b85443c1c7396f3786dedf4b9cf11f",
-  "recordedAt": "2026-12-27T17:55:35.372Z"
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

@@ -2,7 +2,7 @@
 title: Bootstrap planning must offer @getkibi/plugin-local-semantic with all four capabilities in shadow mode until a retrained bundle passes the real-repo evaluation gates in docs/ml-model-iteration.md
 status: active
 fact_kind: property_value
-subject_key: bootstrap.plugin_offer
+subject_key: kibi.bootstrap.plugin_offer
 property_key: local_semantic_offer_mode
 operator: eq
 value_type: string

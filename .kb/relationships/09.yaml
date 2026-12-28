@@ -902,3 +902,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0cc507f77a26
+  - type: specified_by
+    from: REQ-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability
+    created_at: 2026-12-25T21:38:11.570Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c4f6952dd91
+  - type: specified_by
+    from: REQ-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability-mode
+    created_at: 2026-12-25T21:38:11.610Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61e3a326529a
+  - type: specified_by
+    from: REQ-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability-dialect
+    created_at: 2026-12-25T21:38:11.649Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8533a5cc6d64
+  - type: specified_by
+    from: REQ-kibi-schema-objects-capability
+    to: SCEN-kibi-schema-objects-capability-result
+    created_at: 2026-12-25T21:38:11.674Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2dea0ecdf1e
+  - type: verified_by
+    from: REQ-kibi-schema-objects-capability
+    to: TEST-kibi-schema-objects-capability
+    created_at: 2026-12-25T21:38:11.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a1aac618ac1
+  - type: requires_property
+    from: REQ-kibi-schema-objects-capability
+    to: FACT-kibi-schema-capability-augment-only
+    created_at: 2026-12-25T21:38:11.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebd4cb69f3b5
+  - type: requires_property
+    from: REQ-kibi-schema-objects-capability
+    to: FACT-kibi-schema-capability-postgresql-only
+    created_at: 2026-12-25T21:38:11.729Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b0d90e89d80
+  - type: requires_property
+    from: REQ-kibi-schema-objects-capability
+    to: FACT-kibi-schema-capability-object-named-once
+    created_at: 2026-12-25T21:38:11.745Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af94c35848a4
+  - type: constrains
+    from: REQ-kibi-schema-objects-capability
+    to: FACT-SUBJ-kibi-schema-objects-capability
+    created_at: 2026-12-26T00:12:32.821Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c146603501b2

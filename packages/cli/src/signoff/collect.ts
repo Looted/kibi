@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
   type Assumption,
@@ -67,7 +67,6 @@ import {
 const REQUIREMENTS_DIR = ".kb/requirements";
 const SCENARIOS_DIR = ".kb/scenarios";
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-const REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
 
 export type SignoffScope = "staged" | "working";
 
@@ -197,24 +196,26 @@ function currentContent(
   return undefined;
 }
 
-/** Requirement entities in the working tree, read lazily by id. */
+/** Requirement entities in the working tree, read once by id. */
 function workspaceRequirements(workspaceRoot: string) {
-  const cache = new Map<string, ExtractedEntity | undefined>();
+  let byId: Map<string, ExtractedEntity> | undefined;
   return (id: string): ExtractedEntity | undefined => {
-    if (!REQUIREMENT_ID.test(id)) return undefined;
-    // rationale: the cache only saves re-reading a document that does not
+    // rationale: the cache only saves re-reading documents that do not
     // change while a view is collected.
     // Stryker disable next-line ConditionalExpression
-    if (!cache.has(id)) {
-      const file = path.join(workspaceRoot, REQUIREMENTS_DIR, `${id}.md`);
-      cache.set(
-        id,
-        existsSync(file)
-          ? parseEntity(readFileSync(file, "utf8"), file)
-          : undefined,
-      );
+    if (byId === undefined) {
+      byId = new Map();
+      const dir = path.join(workspaceRoot, REQUIREMENTS_DIR);
+      if (existsSync(dir)) {
+        for (const entry of readdirSync(dir)) {
+          if (!entry.endsWith(".md")) continue;
+          const file = path.join(dir, entry);
+          const entity = parseEntity(readFileSync(file).toString(), file);
+          if (entity !== undefined) byId.set(entity.id, entity);
+        }
+      }
     }
-    return cache.get(id);
+    return byId.get(id);
   };
 }
 

@@ -11,7 +11,7 @@ tags:
   - safety
 fact_kind: property_value
 subject_key: kibi.coverage.repair_plan
-property_key: batches_auto_applicable_or_missing_mutation_safeguards
+property_key: auto_applicable_or_unguarded_batches
 operator: eq
 value_type: int
 value_int: 0

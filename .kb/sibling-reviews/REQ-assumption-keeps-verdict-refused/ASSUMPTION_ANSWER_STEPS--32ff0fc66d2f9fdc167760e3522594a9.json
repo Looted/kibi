@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "ASSUMPTION_ANSWER_STEPS",
   "verdict": "not_applicable",
-  "note": "It is the wording of how the person answers and decides no refusal or record.",
-  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "note": "ASSUMPTION_ANSWER_STEPS is the wording of how the person answers; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
   "codeHash": "sha256:07802e9687d8b1b0eb0b3d1e398c5434070323e3f56d5607e8c8bd4b6844b3a8",
-  "recordedAt": "2026-12-26T15:03:09.899Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

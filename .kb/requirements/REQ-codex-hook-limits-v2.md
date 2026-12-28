@@ -27,7 +27,7 @@ semantic_inventory:
       start: 0
       end: 398
     subjects:
-      - codex.kibi_plugin
+      - kibi.codex.kibi_plugin
   - claim_key: CLAIM-7A8F343AFD3A94F0
     claim_text: kibi-codex hooks must not write to the .kb directory
     role: normative

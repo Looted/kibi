@@ -701,25 +701,11 @@ relationships:
     id: rel-650c5dc41a30
   - type: requires_property
     from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-conflicts-that-stop-the-work
-    created_at: 2026-12-26T04:56:25.336Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c11cc7847f7f
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
     to: FACT-assumption-records-missing-a-required-part
     created_at: 2026-12-26T04:56:25.364Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7dde33906910
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-assumptions-that-change-the-requirement
-    created_at: 2026-12-26T04:56:25.386Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0d938bdbbcb4
   - type: requires_property
     from: REQ-assumption-on-contested-firm-requirement
     to: FACT-assumption-keeps-accepted-on-older-code
@@ -776,3 +762,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-474d94b3fece
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-conflicts-that-stop-the-work
+    created_at: 2026-12-27T18:48:03.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c11cc7847f7f
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-assumptions-that-change-the-requirement
+    created_at: 2026-12-27T18:48:03.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d938bdbbcb4

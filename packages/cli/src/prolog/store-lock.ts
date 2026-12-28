@@ -68,6 +68,25 @@ export function currentBootId(
   return cache.value as string | null;
 }
 
+/**
+ * Clock ticks after boot at which `pid` started, which tells a process from a
+ * later one given the same pid. Null where it cannot be read, as off Linux.
+ */
+export function processStartTicks(
+  pid: number,
+  platform: NodeJS.Platform = process.platform,
+  read: (path: string) => string | Buffer = readFileSync,
+): string | null {
+  if (platform !== "linux") return null;
+  try {
+    const stat = String(read(`/proc/${pid}/stat`));
+    // Field 22; the command in parentheses may itself hold spaces.
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function isProcessAlive(
   pid: number,
   kill: (pid: number, signal: number) => void = (target, signal) => {

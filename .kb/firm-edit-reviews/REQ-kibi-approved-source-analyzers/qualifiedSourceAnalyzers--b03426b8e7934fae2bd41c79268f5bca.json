@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Regenerated digests only: the analyzer still runs only when its installed files match the approval, with the same deadlines.",
+  "note": "The approved hashes match a fresh export and build (`qualify-source-analyzers.mjs`: release approval verified for 6.0.1), including the new `dist/preprocessor-passes.js`.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:de7f481a661a0b28dc12b52f64f03589407038a450eaf46ccb1fdb70ec52602c",
+  "codeHash": "sha256:8b3f7c1f7a8814795089aa11fbbb40ad82a2e1ec97c6af348c13608dbb8561b9",
   "startLine": 3,
-  "endLine": 130,
-  "recordedAt": "2026-12-26T02:25:58.601Z"
+  "endLine": 134,
+  "recordedAt": "2026-12-27T12:00:54.929Z"
 }

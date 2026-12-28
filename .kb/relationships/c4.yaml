@@ -496,3 +496,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ec87cada5e4
+  - type: covered_by
+    from: SYM-analysis-worker-cfamily-candidate
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-26T06:56:44.770Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43622604c075
+  - type: covered_by
+    from: SYM-analysis-worker-cfamily-candidate
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T16:59:45.630Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-475686a6d888
+  - type: implements
+    from: SYM-analysis-worker-cfamily-candidate
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T18:30:04.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e909e869f76d

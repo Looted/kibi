@@ -5,7 +5,7 @@ tags:
   - strict-lane
   - opencode
 fact_kind: subject
-subject_key: opencode.plugin.onboarding_routing
+subject_key: kibi.opencode.plugin.onboarding_routing
 id: FACT-SUBJ-PLUGIN-ONBOARDING
 type: fact
 origin:

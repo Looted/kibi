@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-write-claim-subject-no-active",
+  "sourceFile": "packages/core/src/domain_subjects.pl",
+  "symbol": "check_grounded_subject_undefined",
+  "verdict": "not_applicable",
+  "note": "This code does not warn about or refuse claims on undefined subjects.",
+  "statementHash": "sha256:790da53db813dac7e33cb88cd0391277924ecfbe5c7e20c0e59b8d2ee01ca9f2",
+  "codeHash": "sha256:f6ab57c17c2104d3dacf73be46cb5a8682101e455063df55bc08954a61af0ef5",
+  "recordedAt": "2026-12-27T01:23:15.311Z"
+}

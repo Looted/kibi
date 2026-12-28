@@ -426,3 +426,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1ec12f9a0fa
+  - type: covered_by
+    from: SYM-preprocessor-passes-passtexts
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-26T08:19:30.318Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6875953631b
+  - type: implements
+    from: SYM-preprocessor-passes-passtexts
+    to: REQ-c-family-declarations
+    created_at: 2026-12-26T20:38:12.293Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38afdc9079d2
+  - type: covered_by
+    from: SYM-preprocessor-passes-passtexts
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-26T20:38:12.332Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd8237ba7b6a

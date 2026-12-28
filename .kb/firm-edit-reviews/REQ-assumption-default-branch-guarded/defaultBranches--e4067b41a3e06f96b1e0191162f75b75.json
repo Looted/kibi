@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/default-branch.ts",
   "symbol": "defaultBranches",
   "verdict": "keeps",
-  "note": "The hooks still refuse a merge commit on, and a push to, the default branch while any assumption is open; the branch lookup only moved into a shared module.",
+  "note": "Delegates to recordedDefaultBranch with rev-parse --verify -q so dangling remote HEAD refs fall back to main and master.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
-  "codeHash": "sha256:49aa2d911b809403f53ed3da7f7d695e71e1ffeb14f98fc84d8083198d6c3add",
-  "startLine": 24,
-  "endLine": 36,
-  "recordedAt": "2026-12-26T16:44:59.145Z"
+  "codeHash": "sha256:867681f2a624ac924f2932f7483a37e1e5d5b57dcc19395d148ce891c3b69432",
+  "startLine": 25,
+  "endLine": 34,
+  "recordedAt": "2026-12-28T08:14:48.502Z"
 }

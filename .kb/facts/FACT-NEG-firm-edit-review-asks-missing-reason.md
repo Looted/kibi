@@ -3,7 +3,7 @@ title: A firm-edit review of a firm requirement with no reason does not ask for 
 status: active
 fact_kind: property_value
 subject_key: kibi.requirement.reason
-property_key: firm_edit_review_without_reason_not_asking
+property_key: review_without_reason_not_asking
 operator: eq
 value_type: int
 value_int: 1

@@ -20,7 +20,7 @@ semantic_inventory:
       start: 0
       end: 195
     subjects:
-      - bootstrap.plugin_offer
+      - kibi.bootstrap.plugin_offer
 logic_claims:
   - CLAIM-C6204A39125F81EB
 id: REQ-bootstrap-planning-offer-getkibi-plugin-local-2

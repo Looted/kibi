@@ -3,7 +3,7 @@ title: At the end of a turn the OpenClaw plugin must give one reminder that cove
 status: active
 fact_kind: property_value
 subject_key: kibi.openclaw.stop_reminder
-property_key: unchecked_projects_left_out_of_the_reminder
+property_key: unchecked_projects_missing_from_reminder
 operator: eq
 value_type: int
 value_int: 0

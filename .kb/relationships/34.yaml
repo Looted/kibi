@@ -832,3 +832,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c4934739b545
+  - type: implements
+    from: SYM-analysis-worker-conditionalomissions
+    to: REQ-cfamily-unread-branch-partial
+    created_at: 2026-12-27T10:17:16.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec2fc00434da
+  - type: covered_by
+    from: SYM-analysis-worker-conditionalomissions
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:17:17.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30f932949187
+  - type: covered_by
+    from: SYM-analysis-worker-conditionalomissions
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-27T10:17:17.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35860e0a31f1
+  - type: implements
+    from: SYM-analysis-worker-mergebranchdeclarations
+    to: REQ-cfamily-branch-copies-one-symbol
+    created_at: 2026-12-27T10:17:47.574Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bdddb038a7e2
+  - type: covered_by
+    from: SYM-analysis-worker-mergebranchdeclarations
+    to: TEST-cfamily-staged-branches
+    created_at: 2026-12-27T10:17:47.645Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94340f746d1b
+  - type: covered_by
+    from: SYM-analysis-worker-mergebranchdeclarations
+    to: TEST-cfamily-conditional-passes
+    created_at: 2026-12-27T10:17:47.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66adf76b4b33

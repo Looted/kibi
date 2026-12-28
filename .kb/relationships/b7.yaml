@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dd1bb1213ead
+  - type: implements
+    from: SYM-order-order-conflict
+    to: REQ-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:30.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-044f19bdb3f4
+  - type: covered_by
+    from: SYM-order-order-conflict
+    to: TEST-kibi-schema-migration-tool-files
+    created_at: 2026-12-26T13:51:30.015Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c70553d76d2e

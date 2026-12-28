@@ -3,7 +3,7 @@ title: The merge train boards no feature pull request during a release freeze
 status: active
 fact_kind: property_value
 subject_key: kibi.ci.merge_train
-property_key: pull_requests_boarded_during_release_freeze_that_are_not_release_work
+property_key: non_release_work_boarded_during_freeze
 operator: eq
 value_type: int
 value_int: 0

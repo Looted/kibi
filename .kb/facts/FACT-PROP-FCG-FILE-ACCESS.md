@@ -6,7 +6,7 @@ tags:
   - property-value
 text_ref: .kb/requirements/REQ-opencode-file-context-guidance-v1.md
 fact_kind: property_value
-subject_key: opencode.kibi_plugin
+subject_key: kibi.opencode.kibi_plugin
 property_key: file_access_policy
 operator: eq
 value_string: monitor_only_no_interception_or_content_modification

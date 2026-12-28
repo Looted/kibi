@@ -5,8 +5,8 @@
   "symbol": "parseAssumption",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "A code contradiction record still needs requirement, symbol, commit, side, question and rollback commits as before.",
-  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "note": "parseAssumption reads a record and rejects one that lacks required fields; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
   "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

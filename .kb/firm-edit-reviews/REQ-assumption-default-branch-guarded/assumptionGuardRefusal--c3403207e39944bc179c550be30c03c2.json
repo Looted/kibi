@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardRefusal",
   "verdict": "keeps",
-  "note": "The hooks still refuse a merge commit on, and a push to, the default branch while any assumption is open; the branch lookup only moved into a shared module.",
+  "note": "Refuses default-branch merges and pushes for open and derived assumptions without resurrecting reversed or retired assumptions.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
-  "codeHash": "sha256:3b180d81aac1ccc03c60da6a0d52ad44bc19bfebfb7f2814c16cb0cc3b50462d",
-  "startLine": 62,
-  "endLine": 114,
-  "recordedAt": "2026-12-26T14:59:58.500Z"
+  "codeHash": "sha256:3fbdbd66ada03bbdbe84b40d7882dcd701a47ef48766963d8eac1ad6132b1b4c",
+  "startLine": 152,
+  "endLine": 206,
+  "recordedAt": "2026-12-28T08:14:48.502Z"
 }

@@ -8,7 +8,7 @@ origin:
   recorded_at: '2026-11-22T05:13:07.300Z'
 property_key: in_kibi_hook_lifecycle_enabled
 status: active
-subject_key: antigravity.kibi_plugin
+subject_key: kibi.antigravity.kibi_plugin
 text_ref: REQ-antigravity-hook-lifecycle-and-scoping
 title: kibi-antigravity runs progressive-disclosure, firm-edit ask, and stop-reminder lifecycle hooks in Kibi workspaces
 value_bool: true

@@ -13,5 +13,10 @@
   "behaviourSubject": "fix(scripts): keep Yarn cache helpers internal to avoid requirement fanout",
   "side": "make_change",
   "baseFileHash": "sha256:d26344007ddabbca9102314889fd270d790f626a17b36ed3cc2ea30a469a17b1",
-  "workFileHash": "sha256:4b10a45be036e2586cbbed3e9f5d4b6aa8b77a04f78072a642d2081eb5ce9683"
+  "workFileHash": "sha256:4b10a45be036e2586cbbed3e9f5d4b6aa8b77a04f78072a642d2081eb5ce9683",
+  "confirmed": {
+    "quote": "Keep develop's code in both",
+    "conflictQuestion": "Card \"Keep develop's newer edit-detection code in the two commit-gate functions?\", asked about firmSymbolEdited (behaviour commit 037e22fda).",
+    "recordedAt": "2026-12-27T18:49:01.559Z"
+  }
 }

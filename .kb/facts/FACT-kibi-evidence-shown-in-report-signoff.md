@@ -3,7 +3,7 @@ title: 'Evidence levels: shown in the report and signoff'
 status: active
 fact_kind: property_value
 subject_key: kibi.evidence_levels
-property_key: evidence_levels_shown_in_report_and_signoff
+property_key: report_and_signoff_show_level
 operator: eq
 value_type: set
 value_set:

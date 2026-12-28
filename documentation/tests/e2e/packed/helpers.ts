@@ -785,6 +785,7 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   "plugin-search-hints": string;
   "plugin-local-semantic": string;
   "plugin-onboarding": string;
+  "plugin-sql": string;
   "plugin-treesitter": string;
   swipl: string;
   /**
@@ -1149,6 +1150,7 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
         tarballs["plugin-search-hints"],
         tarballs["plugin-local-semantic"],
         tarballs["plugin-onboarding"],
+        tarballs["plugin-sql"],
         tarballs["plugin-treesitter"],
         tarballs.swipl,
         tarballs.swiplPlatform ?? "",

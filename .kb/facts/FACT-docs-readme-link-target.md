@@ -6,7 +6,7 @@ tags:
   - readme
   - lane:strict
 fact_kind: property_value
-subject_key: docs.site
+subject_key: kibi.docs.site
 property_key: readme.link_target
 operator: eq
 value_type: string

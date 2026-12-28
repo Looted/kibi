@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "The git hooks only refuse a merge or push; this requirement is about other surfaces.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:3b180d81aac1ccc03c60da6a0d52ad44bc19bfebfb7f2814c16cb0cc3b50462d",
-  "recordedAt": "2026-12-26T15:04:41.375Z"
+  "codeHash": "sha256:3fbdbd66ada03bbdbe84b40d7882dcd701a47ef48766963d8eac1ad6132b1b4c",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

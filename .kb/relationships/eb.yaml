@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7545673888b
+  - type: implements
+    from: SYM-preprocessor-idioms-blank-for-parsing
+    to: REQ-c-family-declarations
+    created_at: 2026-12-27T10:18:05.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d10e24cc12c
+  - type: covered_by
+    from: SYM-preprocessor-idioms-blank-for-parsing
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-27T10:18:05.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-257187840717
+  - type: covered_by
+    from: SYM-preprocessor-idioms-blank-for-parsing
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-27T10:18:05.126Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c769e7202c3
