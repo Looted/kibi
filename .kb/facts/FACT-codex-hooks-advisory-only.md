@@ -11,8 +11,9 @@ value_set:
   - stop_continuation
   - warning
   - firm_edit_denial
-claim_text: 'kibi-codex hooks must never deny a tool call, except that the PreToolUse hook denies the first edit of code that implements a current firm requirement, once per requirement per session, with a reason that names the rule: otherwise they add reminders and warnings, and at Stop they ask the agent to continue'
-claim_key: CLAIM-4C955200791BBAC3
+  - pull_request_denial
+claim_text: 'kibi-codex hooks must never deny a tool call, except that the PreToolUse hook denies the first edit of code that implements a current firm requirement, once per requirement per session, with a reason that names the rule, and denies a call that opens a pull request or marks one ready while an assumption is open: otherwise they add reminders and warnings, and at Stop they ask the agent to continue'
+claim_key: CLAIM-CCA00094E74489BA
 text_ref: REQ-codex-hook-limits-v2
 origin:
   kind: agent

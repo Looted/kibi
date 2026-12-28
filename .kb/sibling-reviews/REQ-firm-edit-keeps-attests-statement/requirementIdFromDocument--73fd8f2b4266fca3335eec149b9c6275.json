@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "requirementIdFromDocument",
+  "verdict": "not_applicable",
+  "note": "requirementIdFromDocument is a low-level requirement path and frontmatter id helper and does not implement REQ-firm-edit-keeps-attests-statement.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:a425cde88139f1af7433e1ab728784777a782ab43d627ad4f97e59f41d7a820a",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

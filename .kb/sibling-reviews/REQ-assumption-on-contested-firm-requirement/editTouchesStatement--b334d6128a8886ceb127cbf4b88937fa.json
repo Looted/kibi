@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "editTouchesStatement",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "editTouchesStatement tells whether an edit changes lines the statement speaks about; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:51f36405164b409a9525c12e336683d3fca5e9b8e06847fad3bc0fafa6c037a0",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

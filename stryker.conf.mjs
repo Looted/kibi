@@ -1445,6 +1445,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
     "packages/cli/tests/public/operations/sibling-review.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",

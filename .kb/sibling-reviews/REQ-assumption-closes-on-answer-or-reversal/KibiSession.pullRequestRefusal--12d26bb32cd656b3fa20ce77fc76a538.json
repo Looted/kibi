@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.pullRequestRefusal",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It returns the shared refusal, which lists only open assumptions, so a closed one refuses nothing.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:43802453e679233d63e21ee8bdd971f562429e46b5b912bb5961fa5c62d5d53f",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

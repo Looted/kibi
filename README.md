@@ -28,6 +28,7 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 - **Memory is enforceable** — Symbols need requirement ownership, requirements need complete semantics and scenarios, scenarios need tests, and proof-bearing tests need fresh execution evidence.
 - **Two levels: `remember` and `test`** — Choose how hard Kibi holds the agent during `kibi init` (`kibi.level` in `package.json`, or `level` in `.kb/setup.json`). **`test`** (the default) enforces requirements, scenarios, linked tests, and fresh proofs. **`remember`** keeps requirements, reasons, code links, hooks, the firm-edit guard, the commit gate, and contradiction checks while skipping scenarios, tests, and proofs and trimming the MCP tool list to knowledge tools. Changing the level or lowering a requirement's `required_evidence` is guarded as a person-only decision across every host ([Kibi level](https://getkibi.dev/reference/cli.html#kibi-level)).
 - **Outdated decisions are flagged** — When the code a firm requirement governs changed in Git after the change the requirement records (the pull request or commit it cites), Kibi shows the requirement in doubt wherever it shows it, naming that commit and its changeset, so an agent does not cite an outdated decision as support. A person's confirmation that it still holds clears it, and a commit that only renames identifiers in that code is not a reason to doubt it.
+- **The agent carries on, you decide before the merge** — When a rule and the code disagree, an unattended agent goes ahead on the side it recommends and records an assumption; the commit passes, while the pull request and the default branch wait for your answer.
 - **Rules written after their code say so** — When the code a firm requirement governs got its current behaviour before the requirement was recorded, search, lookups and related writes name that commit and its subject, so a record that was never checked against the code does not read as verified.
 - **Old tests on new code** — `kibi proof replay-base --base <ref>` finds the tests that verify a firm requirement and were edited in the same change as the code they cover, then runs each one as it was at the base revision against the new code and reports `passes`, `fails`, `not_runnable` or `skipped`, so a weakened test is not mistaken for a kept rule. It is report only: it never changes an exit code, a receipt or a requirement's status. The pre-commit hook runs the cheap part of it on every commit and prints a warning, never a block, when an edited firm-requirement test lost a check its old version would still catch.
 - **A firm rule comes with the others on its code path** — `kb_query`, `kb_search` and `kb_review_firm_edit` list up to five other current requirements linked to the same code path as a firm requirement they show (the same file, the code it calls, the settings it reads), each with its reason, and ask that one question to the person names every one the change touches.
@@ -225,7 +226,7 @@ Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt
 <details>
 <summary>OpenClaw</summary>
 
-Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the Gateway. One OpenClaw agent works across many repositories, so the plugin finds the Kibi project of each tool call, sends `kibi__kb_*` calls to it, and warns about edits without blocking them. The [package README](packages/openclaw/README.md) has the exact configuration.
+Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the Gateway. One OpenClaw agent works across many repositories, so the plugin finds the Kibi project of each tool call, sends `kibi__kb_*` calls to it, and warns about edits without blocking them. The one call it blocks opens a pull request or marks one ready while an assumption you have not answered is open. The [package README](packages/openclaw/README.md) has the exact configuration.
 
 ```bash
 npm install -g @getkibi/cli @getkibi/mcp
@@ -237,7 +238,7 @@ openclaw plugins install npm:@getkibi/openclaw
 <details>
 <summary>Pi</summary>
 
-Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client, brings the bundled skills, and adds advisory hooks: a session brief, the rule note for a prompt that states a rule, the linked requirements with each read, search, edit or shell command, warnings for edits of firm code and level or evidence changes, and one reminder before the run ends. It never blocks a tool call:
+Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client, brings the bundled skills, and adds advisory hooks: a session brief, the rule note for a prompt that states a rule, the linked requirements with each read, search, edit or shell command, warnings for edits of firm code and level or evidence changes, and one reminder before the run ends. The one tool call it blocks opens a pull request or marks one ready while an assumption you have not answered is open:
 
 ```bash
 pi install npm:@getkibi/pi
@@ -351,7 +352,7 @@ tool_timeout_sec = 300
 <details>
 <summary>GitHub Copilot, Kiro and other Agent Plugins clients</summary>
 
-`packages/cursor/agent-plugin/` is a portable [Agent Plugins 1.1.0](https://agent-plugins.org) build: the Kibi skills, the MCP server entry and hooks. In a client that runs the standard's hooks, the agent gets the session brief, the rule note for a prompt that states a rule, the requirements behind the code it reads or edits, and one reminder before the turn ends. The hooks only add context: they never block or approve a tool call. Context arrives after a tool call, so the note about an edit of firm code follows the edit.
+`packages/cursor/agent-plugin/` is a portable [Agent Plugins 1.1.0](https://agent-plugins.org) build: the Kibi skills, the MCP server entry and hooks. In a client that runs the standard's hooks, the agent gets the session brief, the rule note for a prompt that states a rule, the requirements behind the code it reads or edits, and one reminder before the turn ends. The hooks add context and never approve a tool call. The one call they deny opens a pull request or marks one ready while an assumption you have not answered is open. Context arrives after a tool call, so the note about an edit of firm code follows the edit.
 
 GitHub Copilot CLI:
 

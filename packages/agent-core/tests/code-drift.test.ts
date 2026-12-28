@@ -18,6 +18,7 @@ import {
   describeCodeChangeShort,
   describeLastTouch,
   originRef,
+  readRequirementDocument,
 } from "../src/code-drift";
 import { firmStatementLines } from "../src/decision-guard";
 import { firmEditStatementHash } from "../src/firm-edit-review";
@@ -1097,5 +1098,50 @@ describe("code older than a firm record that is otherwise not in doubt", () => {
     );
     expect(lines).toContain("REQ-draft is not committed yet");
     expect(lines).toContain(behaviour);
+  });
+
+  test("resolves a requirement whose filename stem differs from its id", () => {
+    const root = fs.mkdtempSync(
+      path.join(os.tmpdir(), "kibi-code-drift-stem-"),
+    );
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    write(
+      root,
+      "src/discount.ts",
+      "export function discountCap(pct: number): number {\n  return Math.min(pct, 50);\n}\n",
+    );
+    commit(root, "feat: cap discount at 50", "2026-01-01T00:00:00Z");
+    const behaviour = git(root, "rev-parse", "--short", "HEAD").trim();
+    const rule = "Discounts must never exceed 50 percent.";
+    const doc = `---\nid: REQ-discount-cap\ntitle: Discount cap\nstatus: active\nfirmness: firm\nsemantic_text: ${rule}\n---\n\n${rule}\n`;
+    write(root, ".kb/requirements/discount-policy.md", doc);
+    commit(root, "docs: record discount cap", "2026-02-01T00:00:00Z");
+    clearCodeChangeMemo();
+    expect(readRequirementDocument(root, "REQ-discount-cap")).toBe(doc);
+    expect(
+      codeHistoryBeforeRecord(
+        root,
+        "REQ-discount-cap",
+        doc,
+        "src/discount.ts",
+        [{ line: 1, endLine: 3 }],
+      )?.commit,
+    ).toBe(behaviour);
+    // Restating the same non-matching-filename requirement updates the anchor.
+    const restatedRule = "Discounts must never exceed 40 percent.";
+    const restatedDoc = `---\nid: REQ-discount-cap\ntitle: Discount cap\nstatus: active\nfirmness: firm\nsemantic_text: ${restatedRule}\n---\n\n${restatedRule}\n`;
+    write(root, ".kb/requirements/discount-policy.md", restatedDoc);
+    commit(root, "docs: tighten discount cap", "2026-03-01T00:00:00Z");
+    clearCodeChangeMemo();
+    expect(
+      codeHistoryBeforeRecord(
+        root,
+        "REQ-discount-cap",
+        restatedDoc,
+        "src/discount.ts",
+        [{ line: 1, endLine: 3 }],
+      )?.recordedDate,
+    ).toBe("2026-03-01");
   });
 });

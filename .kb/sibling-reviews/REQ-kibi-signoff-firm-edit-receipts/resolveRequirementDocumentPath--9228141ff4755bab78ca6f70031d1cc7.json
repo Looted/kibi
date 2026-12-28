@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-signoff-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "resolveRequirementDocumentPath",
+  "verdict": "not_applicable",
+  "note": "resolveRequirementDocumentPath is a low-level requirement path and frontmatter id helper and does not implement REQ-kibi-signoff-firm-edit-receipts.",
+  "statementHash": "sha256:fd7052500c3dcd2af09fac892fbbcd894e682252b06449c3589c5c9b40a889e9",
+  "codeHash": "sha256:8608cdb4b5c73e20ac28c3c8caf04b8d22f5a88ad0094f87ccf970548104637c",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

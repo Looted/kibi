@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "kind": "code_contradiction",
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v2",
+  "statementHash": "sha256:78835e54e31ee6fdc358cff2a869ceccf798d8393a3c2c7fa202be60f939b4b9",
+  "question": "d0f852086 set the options the staged firm-edit gate builds. Merging develop also marks symbols made of clauses so their removed lines are judged against the old file. Should the gate keep both together?",
+  "recommendation": "Keep both: develop's part only widens what counts as an edit and was reviewed on develop, and which reviews let a change through is unchanged.",
+  "rollback": [],
+  "recordedAt": "2026-12-26T12:45:16.966Z",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "behaviourCommit": "d0f852086",
+  "behaviourSubject": "fix: name the commit behind code that disagrees with a rule",
+  "side": "make_change",
+  "baseFileHash": "sha256:9bba2dfec8808fca68c15fb8b22a2cbef44747b9fdd76407df2c657dc79c8ea5",
+  "workFileHash": "sha256:a67f573540ab478b57a1ed610a5eb1abe00c8663832437610f60e1384b0b1156",
+  "confirmed": {
+    "quote": "Keep develop's code in both",
+    "conflictQuestion": "Card \"Keep develop's newer edit-detection code in the two commit-gate functions?\", asked about stagedFirmEditGateOptions (behaviour commit d0f852086).",
+    "recordedAt": "2026-12-27T18:49:01.559Z"
+  }
+}

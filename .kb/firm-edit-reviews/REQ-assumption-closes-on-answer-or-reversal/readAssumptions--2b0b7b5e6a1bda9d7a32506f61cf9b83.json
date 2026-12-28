@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "readAssumptions",
+  "verdict": "keeps",
+  "note": "Only comments were added here; the same record files are read and closing is unchanged.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:abd1fecd4b4a5c7d9fa85881d5cb4c48e8eea9a28f777e15a165aa5d6c353686",
+  "startLine": 129,
+  "endLine": 159,
+  "codeLines": 28,
+  "recordedAt": "2026-12-26T14:09:24.226Z"
+}

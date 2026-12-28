@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "requirementIdFromDocument",
+  "verdict": "not_applicable",
+  "note": "requirementIdFromDocument is a low-level requirement path and frontmatter id helper and does not implement REQ-holds-needs-answer-after-conflict.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:a425cde88139f1af7433e1ab728784777a782ab43d627ad4f97e59f41d7a820a",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

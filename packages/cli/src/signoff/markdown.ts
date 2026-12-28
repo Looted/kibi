@@ -149,12 +149,35 @@ function headline(summary: SignoffSummary): string {
     : `## Requirements signoff: ${counts.join(", ")}`;
 }
 
+function assumptionBlock(
+  assumptions: NonNullable<SignoffSummary["assumptions"]>,
+): string[] {
+  return [
+    `### Assumptions waiting for you (${assumptions.length})`,
+    ...assumptions.flatMap((each) => [
+      "",
+      `- **${each.requirement}**: ${each.question}`,
+      `  - Recommendation: ${each.recommendation}${each.took ? ` (the agent ${each.took})` : ""}`,
+      ...(each.code
+        ? [
+            `  - Code: ${each.code}${each.behaviourCommit ? `, from ${each.behaviourCommit}` : ""}`,
+          ]
+        : []),
+      `  - Confirm: ${each.confirm}`,
+      `  - Reverse: ${each.reverse}`,
+    ]),
+  ];
+}
+
 /** The end-of-work summary as Markdown, without the fence. */
 export function renderSummaryMarkdownBody(
   summary: SignoffSummary,
   limit = SIGNOFF_MARKDOWN_LIMIT,
 ): string {
-  const lines = [headline(summary), "", levelLabel(summary.level)];
+  const lines = [headline(summary), ""];
+  if (summary.assumptions !== undefined)
+    lines.push(...assumptionBlock(summary.assumptions), "");
+  lines.push(levelLabel(summary.level));
   if (summary.decisions.length > 0) {
     lines.push("", "### Decisions only you make");
     for (const decision of summary.decisions)

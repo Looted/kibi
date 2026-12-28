@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "reportOpenAssumptionsToCi",
+  "verdict": "not_applicable",
+  "note": "reportOpenAssumptionsToCi writes open-assumption findings to the job summary and annotations; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:e8ee26551b392354577575b4d1e87c612547947add79b76ac969eeeceb236e59",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

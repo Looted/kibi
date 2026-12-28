@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "resolveRequirementDocumentPath",
+  "verdict": "not_applicable",
+  "note": "resolveRequirementDocumentPath is a low-level requirement path and frontmatter id helper and does not implement REQ-when-firm-requirement-not-doubt-file.",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
+  "codeHash": "sha256:8608cdb4b5c73e20ac28c3c8caf04b8d22f5a88ad0094f87ccf970548104637c",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

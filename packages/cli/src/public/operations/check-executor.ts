@@ -65,7 +65,10 @@ import {
   stagedEntityIdStyleDiagnostics,
 } from "./check-helpers.js";
 import { collectCheckPolicyViolations } from "./check-policy-rules.js";
-import { collectFirmRequirementContradictedViolations } from "./code-contradictions.js";
+import {
+  collectFirmRequirementContradictedViolations,
+  collectOpenAssumptionViolations,
+} from "./code-contradictions.js";
 import {
   derived,
   failAfterConnectionLoss,
@@ -680,12 +683,13 @@ export async function executeCheck(
         authoredSnapshot,
       ),
     );
-    const contradicted = startCollector(() =>
-      collectFirmRequirementContradictedViolations(
+    const contradicted = startCollector(() => [
+      ...collectFirmRequirementContradictedViolations(
         rulesAllowlist,
         workspaceRoot,
       ),
-    );
+      ...collectOpenAssumptionViolations(rulesAllowlist, workspaceRoot),
+    ]);
     const levelEvidence = startCollector(() =>
       collectRequiredEvidenceAboveLevelViolations(
         rulesAllowlist,

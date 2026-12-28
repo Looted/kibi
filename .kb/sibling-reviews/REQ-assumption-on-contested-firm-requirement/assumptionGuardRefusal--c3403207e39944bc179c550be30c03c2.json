@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardRefusal",
+  "verdict": "not_applicable",
+  "note": "assumptionGuardRefusal only guards git merges and pushes and does not decide when an agent records an assumption.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:21fb431121ffc8ddf254503a9ae721b83fcbb033a3bd87ddd9b342fb01f92429",
+  "recordedAt": "2026-12-28T06:47:39.944Z"
+}

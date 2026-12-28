@@ -95,6 +95,8 @@ describe("installGitHooks reporting", () => {
       "post-merge",
       "post-rewrite",
       "pre-commit",
+      "pre-merge-commit",
+      "pre-push",
     ]) {
       writeFileSync(path.join(hooksDir, hook), "#!/bin/sh\necho mine\n");
     }

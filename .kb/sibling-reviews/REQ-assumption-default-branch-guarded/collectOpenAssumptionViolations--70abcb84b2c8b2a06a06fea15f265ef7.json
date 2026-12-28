@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "collectOpenAssumptionViolations",
+  "verdict": "not_applicable",
+  "note": "collectOpenAssumptionViolations lists open assumptions as check findings; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:254a045bb5c230cd8c4f0dd8151fb7525de4b2c0687845d43bad17d7985bb5bb",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

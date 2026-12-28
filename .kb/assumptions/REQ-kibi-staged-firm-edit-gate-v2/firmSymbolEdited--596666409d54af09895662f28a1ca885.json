@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "kind": "code_contradiction",
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v2",
+  "statementHash": "sha256:78835e54e31ee6fdc358cff2a869ceccf798d8393a3c2c7fa202be60f939b4b9",
+  "question": "Before the staged firm-edit gate rule was restated, 037e22fda set how lines removed from a symbol count as an edit of it. Merging develop replaces that with line ownership (symbols made of clauses are judged by the lines they owned before the change). Should the gate keep develop's way?",
+  "recommendation": "Keep develop's way: it was reviewed on develop, it only changes which symbols count as edited, and every edited firm symbol still needs a kept review or an assumption.",
+  "rollback": [],
+  "recordedAt": "2026-12-26T12:43:55.421Z",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmSymbolEdited",
+  "behaviourCommit": "037e22fda",
+  "behaviourSubject": "fix(scripts): keep Yarn cache helpers internal to avoid requirement fanout",
+  "side": "make_change",
+  "baseFileHash": "sha256:d26344007ddabbca9102314889fd270d790f626a17b36ed3cc2ea30a469a17b1",
+  "workFileHash": "sha256:4b10a45be036e2586cbbed3e9f5d4b6aa8b77a04f78072a642d2081eb5ce9683",
+  "confirmed": {
+    "quote": "Keep develop's code in both",
+    "conflictQuestion": "Card \"Keep develop's newer edit-detection code in the two commit-gate functions?\", asked about firmSymbolEdited (behaviour commit 037e22fda).",
+    "recordedAt": "2026-12-27T18:49:01.559Z"
+  }
+}

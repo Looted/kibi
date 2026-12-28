@@ -43,6 +43,7 @@ import {
   firmEditStatementHash,
   readRequirementStatement,
   requirementStatementFromDocument,
+  resolveRequirementDocumentPath,
 } from "./firm-edit-review.js";
 
 /** A source file and, when known, the line range of a symbol linked to the requirement. */
@@ -425,7 +426,7 @@ function recordAnchor(
       "--diff-filter=A",
       "--format=%H",
       "--",
-      `.kb/requirements/${requirementId}.md`,
+      resolveRequirementDocumentPath(workspaceRoot, requirementId) as string,
     ])?.trim();
     if (added) anchor = { commit: added, label: "added" };
   }
@@ -763,6 +764,46 @@ export function contradictedCodeNote(
 }
 
 /**
+ * True when turning `before` into `after` (a symbol's code as HEAD has it and
+ * as the edit leaves it) changes a code line, not a comment or only the names
+ * in it, that shares a term or a number with `statement`.
+ */
+export function editTouchesStatement(
+  before: string,
+  after: string,
+  statement: string,
+): boolean {
+  const code = (text: string) =>
+    changedCodeLines(text.split("\n").map((line) => `+${line}`));
+  // rationale: the comparison below reads an empty rename list either way.
+  // Stryker disable next-line ArrayDeclaration
+  const renames = detectNameRenames([before], [after]) ?? [];
+  const unmatched = (from: readonly string[], to: readonly string[]) => {
+    const left = new Map<string, number>();
+    for (const line of to) {
+      const key = plainCode([line]);
+      left.set(key, (left.get(key) ?? 0) + 1);
+    }
+    return from.filter((line) => {
+      const key = plainCode([line]);
+      const count = left.get(key) ?? 0;
+      left.set(key, count - 1);
+      return count <= 0;
+    });
+  };
+  const old = code(before).map((line) =>
+    // rationale: renaming with an empty list leaves a line as it is.
+    // Stryker disable next-line ConditionalExpression
+    renames.length === 0 ? line : renameWords(line, renames),
+  );
+  const next = code(after);
+  const terms = new Set(termsOf(statement));
+  return [...unmatched(old, next), ...unmatched(next, old)].some((line) =>
+    termsOf(line).some((term) => terms.has(term)),
+  );
+}
+
+/**
  * True when no commit holds the requirement's record yet (it was written in
  * this work tree and not committed), so every commit of its code is older
  * than it.
@@ -870,7 +911,10 @@ function lastRestated(
   workspaceRoot: string,
   requirementId: string,
 ): { commit: string; label: string } | undefined {
-  const file = `.kb/requirements/${requirementId}.md`;
+  const file = resolveRequirementDocumentPath(
+    workspaceRoot,
+    requirementId,
+  ) as string;
   const commits = (
     git(workspaceRoot, [
       "log",
@@ -952,12 +996,9 @@ export function readRequirementDocument(
   workspaceRoot: string,
   requirementId: string,
 ): string | undefined {
-  if (!REQUIREMENT_ID.test(requirementId)) return undefined;
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
   try {
-    return fs.readFileSync(
-      path.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`),
-      "utf8",
-    );
+    return fs.readFileSync(path.join(workspaceRoot, rel as string), "utf8");
   } catch {
     return undefined;
   }

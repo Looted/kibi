@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "ASSUMPTION_VERSION",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_VERSION is the version number of the record file; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:3c33f0908cba4eb8141da1e9f77843f0e86c7ec393d4229a16f44515e42e0a42",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

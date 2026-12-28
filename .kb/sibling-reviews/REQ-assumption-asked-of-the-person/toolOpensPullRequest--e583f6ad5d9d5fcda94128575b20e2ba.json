@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "toolOpensPullRequest",
+  "verdict": "not_applicable",
+  "note": "toolOpensPullRequest recognises tool calls that open or ready a pull request; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:6995de18e47f6e210477d3f16bf194a7d7aa84a2178646ed92c23d256dafe991",
+  "recordedAt": "2026-12-26T14:09:13.408Z"
+}

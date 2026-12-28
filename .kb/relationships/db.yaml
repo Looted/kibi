@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a9f66f54a93
+  - type: assumes
+    from: SCEN-NEG-assumption-pull-request-opens
+    to: FACT-NEG-assumption-pull-request-opens
+    created_at: 2026-12-25T20:48:37.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a117fbc0657d
+  - type: verified_by
+    from: SCEN-NEG-assumption-pull-request-opens
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-25T20:48:37.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-929b00a86015

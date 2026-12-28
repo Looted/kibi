@@ -98,6 +98,44 @@ describe("the signoff page", () => {
     );
   });
 
+  test("an assumption about no code shows only what it has", () => {
+    expect(
+      main(
+        renderSignoffHtml(
+          summary([], {
+            assumptions: [
+              {
+                requirement: "REQ-1",
+                question: "Which?",
+                recommendation: "Keep.",
+                confirm: "say so",
+                reverse: "revert",
+              },
+            ],
+          }),
+        ),
+      ),
+    ).toContain(
+      '<p class="callout"><span class="id">REQ-1</span> Which?<br>Recommendation: Keep.<br>Confirm: say so<br>Reverse: revert</p>',
+    );
+    expect(
+      renderSignoffHtml(
+        summary([], {
+          assumptions: [
+            {
+              requirement: "REQ-1",
+              question: "Which?",
+              recommendation: "Keep.",
+              code: "a in b",
+              confirm: "say so",
+              reverse: "revert",
+            },
+          ],
+        }),
+      ),
+    ).toContain("<br>Code: a in b<br>Confirm: say so");
+  });
+
   test("the summary meta names the branch and scope", () => {
     expect(main(renderSignoffHtml(summary([])))).toBe(
       '<p class="meta">working tree · Kibi level: test (the default) · generated 2024-01-01T00:00:00Z</p>\n<p class="empty">This change adds, rewrites or affects no requirement.</p>\n',
@@ -394,6 +432,31 @@ describe("question cards", () => {
     ]);
     expect(main(renderSignoffHtml(questions([])))).toBe(
       '<p class="meta">Kibi level: test (the default) · generated 2024-01-01T00:00:00Z</p>\n<h2>Open (0)</h2>\n',
+    );
+  });
+});
+
+describe("the signoff page's assumptions", () => {
+  test("escapes and shows every part under a counted heading", () => {
+    expect(
+      renderSignoffHtml(
+        summary([], {
+          assumptions: [
+            {
+              requirement: "REQ-<1>",
+              question: "<q>",
+              recommendation: "<r>",
+              took: "<t>",
+              code: "<c>",
+              behaviourCommit: "<b>",
+              confirm: "<y>",
+              reverse: "<n>",
+            },
+          ],
+        }),
+      ),
+    ).toContain(
+      '<h2>Assumptions waiting for you (1)</h2>\n<p class="callout"><span class="id">REQ-&lt;1&gt;</span> &lt;q&gt;<br>Recommendation: &lt;r&gt; (the agent &lt;t&gt;)<br>Code: &lt;c&gt;, from &lt;b&gt;<br>Confirm: &lt;y&gt;<br>Reverse: &lt;n&gt;</p>',
     );
   });
 });
