@@ -75593,3 +75593,18 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-when-firm-requirement-not-doubt-file
+  - id: SYM-impact-manifest-read-results
+    title: readImpactManifestResults
+    sourceFile: packages/cli/src/public/impact/manifest.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:03:28.138Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-firm-edit-receipts
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+      - type: implements
+        target: REQ-kibi-firm-edit-receipts

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults only loads symbol manifests and relationship shards; it does not inspect git history for pre-edit hook notes.",
+  "statementHash": "sha256:27212adf05b9f12b9e266821ea3d30988b62c1c1388298b6f1340a7e58bbd1c2",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T11:05:02.481Z"
+}
