@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-behavioral-kinds-keep-implements",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults loads symbol entries and relationship shards without judging symbol_role or extracted declaration kinds.",
+  "statementHash": "sha256:654750a8dd5932328130bdaba5e12eccf7e8c7890b42256241f72c96e3b1f7a3",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T15:05:23.358Z"
+}

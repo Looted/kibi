@@ -75604,7 +75604,7 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-firm-edit-receipts
+      - type: covered_by
+        target: TEST-staged-gate-inherited-symbol-gaps
       - type: implements
-        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
-      - type: implements
-        target: REQ-kibi-firm-edit-receipts
+        target: REQ-staged-evidence-scoped-to-changed-declarations
