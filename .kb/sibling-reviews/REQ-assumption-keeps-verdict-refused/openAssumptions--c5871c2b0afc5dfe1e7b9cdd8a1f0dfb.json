@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "openAssumptions",
+  "verdict": "not_applicable",
+  "note": "openAssumptions only reads recorded assumptions and never validates or refuses kb_review_firm_edit keeps verdicts.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
+  "recordedAt": "2026-12-28T11:52:27.675Z"
+}

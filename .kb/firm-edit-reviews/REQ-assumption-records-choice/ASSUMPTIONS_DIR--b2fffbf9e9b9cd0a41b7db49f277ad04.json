@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "ASSUMPTIONS_DIR",
   "verdict": "keeps",
-  "note": "The record directory and format are unchanged; only the module comment mentions the derived items, which write no record.",
-  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "note": "Keeps .kb/assumptions as the canonical directory for assumption records.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
   "codeHash": "sha256:b2bc56127e44f3747d615f09e30e662cf5ec92b60485e4622b8dc9ea83315bb5",
   "startLine": 33,
   "endLine": 51,
-  "recordedAt": "2026-12-26T14:59:58.500Z"
+  "recordedAt": "2026-12-28T12:09:41.288Z"
 }

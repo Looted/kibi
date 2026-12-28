@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "openAssumptions",
+  "verdict": "not_applicable",
+  "note": "openAssumptions supplies open records to callers and does not intercept or refuse pull-request tool calls.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
+  "recordedAt": "2026-12-28T11:52:27.675Z"
+}

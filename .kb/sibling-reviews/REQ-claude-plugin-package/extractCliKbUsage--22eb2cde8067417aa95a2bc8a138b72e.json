@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "extractCliKbUsage reads which Kibi CLI routes a shell command ran; it does not decide which files, skills and hooks the plugin package publishes.",
   "statementHash": "sha256:825737134e4fab771c44aecbd9ad033f96e3e88143274e37f679a18b1d1e976a",
-  "codeHash": "sha256:68bcc7e2a8097babfd73d316f6c1d6f612175c42220ebc8ab25d3a833d0b7a93",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "codeHash": "sha256:34b0a59fff06558718fab0fc5ed668afc1551630f7cf79a431ebe90122c4fe73",
+  "recordedAt": "2026-12-28T12:09:37.309Z"
 }

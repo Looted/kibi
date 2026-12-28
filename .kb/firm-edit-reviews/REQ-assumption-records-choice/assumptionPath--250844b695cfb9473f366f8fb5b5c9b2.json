@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionPath",
+  "verdict": "keeps",
+  "note": "Computes deterministic paths under .kb/assumptions/ for contested firm requirements and person-only kinds.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:25c832aa5fbb5b803c71fcc62954c67bf8d58b7d6a8cfefd431b2feff6ade615",
+  "startLine": 122,
+  "endLine": 156,
+  "codeLines": 33,
+  "recordedAt": "2026-12-28T12:09:41.288Z"
+}
