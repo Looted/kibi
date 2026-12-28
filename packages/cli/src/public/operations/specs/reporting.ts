@@ -429,6 +429,8 @@ export async function readCoveragePages(
   offset: number,
   /** Stop reading once the rows read so far are enough to answer. */
   enough?: (rows: readonly Readonly<Record<string, unknown>>[]) => boolean,
+  /** Compact memo-page goal that avoids resending TestBindings on pages 2..N. */
+  memoPageGoalFor?: (limit: number, offset: number) => string,
 ): Promise<CoveragePayload> {
   const read = (pageLimit: number, pageOffset: number) =>
     runOperationJsonQuery<CoveragePayload>(
@@ -441,9 +443,33 @@ export async function readCoveragePages(
   const rows = [...first.rows];
   // A short page is the last one.
   let full = rows.length === Math.min(COVERAGE_ROW_PAGE_SIZE, limit);
+  let useMemoPage = memoPageGoalFor !== undefined && prolog.oneShotMode !== true;
   while (full && rows.length < limit && !enough?.(rows)) {
     const pageLimit = Math.min(COVERAGE_ROW_PAGE_SIZE, limit - rows.length);
-    const page = await read(pageLimit, offset + rows.length);
+    const pageOffset = offset + rows.length;
+    let page: CoveragePayload | undefined;
+    if (useMemoPage && memoPageGoalFor !== undefined) {
+      try {
+        const memoPage = await runOperationJsonQuery<
+          CoveragePayload & { readonly memoHit?: boolean }
+        >(
+          prolog,
+          "discovery.pl",
+          memoPageGoalFor(pageLimit, pageOffset),
+          "Coverage execution",
+        );
+        if (memoPage.memoHit === true) {
+          page = memoPage;
+        } else {
+          useMemoPage = false;
+        }
+      } catch {
+        useMemoPage = false;
+      }
+    }
+    if (page === undefined) {
+      page = await read(pageLimit, pageOffset);
+    }
     rows.push(...page.rows);
     full = page.rows.length === pageLimit;
   }
@@ -568,6 +594,10 @@ export async function executeCoverage(
           : statuses.length > 0
             ? `discovery:coverage_report_json('${by}', ${toPrologList(input.tags)}, ${input.includePassing ?? false}, ${toPrologList(statuses)}, ${input.includeTransitive ?? true}, ${limit}, ${offset}, ${toPrologAtom(codeSnapshot)}, ${toPrologAtom(checkedAt)}, ${PROOF_RECEIPT_MAX_AGE_SECONDS}, JsonString)`
             : `discovery:coverage_report_json('${by}', ${toPrologList(input.tags)}, ${input.includePassing ?? false}, ${input.includeTransitive ?? true}, ${limit}, ${offset}, ${toPrologAtom(codeSnapshot)}, ${toPrologAtom(checkedAt)}, ${PROOF_RECEIPT_MAX_AGE_SECONDS}, JsonString)`;
+    const bindingMode =
+      bindingsDict !== null ? "per_contract" : "strict_snapshot";
+    const memoPageGoalFor = (limit: number, offset: number): string =>
+      `discovery:coverage_memo_page_json('${by}', ${toPrologList(input.tags)}, ${input.includePassing ?? false}, ${toPrologList(statuses)}, ${bindingMode}, ${input.includeTransitive ?? true}, ${limit}, ${offset}, ${toPrologAtom(codeSnapshot)}, ${toPrologAtom(checkedAt)}, ${PROOF_RECEIPT_MAX_AGE_SECONDS}, JsonString)`;
     const shape = (row: Readonly<Record<string, unknown>>) =>
       fullFields || by !== "req" ? row : summarizeCoverageRow(row);
     const offset = input.offset ?? 0;
@@ -578,6 +608,7 @@ export async function executeCoverage(
       offset,
       // Rows past the budget would be cut again, so they are not read.
       fullListing ? undefined : (rows) => sizeOf(rows.map(shape)) > budget,
+      memoPageGoalFor,
     );
     const allRows =
       by === "req"

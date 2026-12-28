@@ -84,6 +84,7 @@ export async function runOperationJsonQuery<T>(
             loadGoal,
             goal,
             errorLabel,
+            longLivedEngine,
             signal,
           );
   return decodeJsonBinding<T>(result, errorLabel);
@@ -127,20 +128,49 @@ export function decodeJsonBinding<T>(
   return parsed as T;
 }
 
+const loadedModulesByPort = new WeakMap<PrologPort, Set<string>>();
+
 async function runInteractiveModuleQuery(
   prolog: PrologPort,
   loadGoal: string,
   goal: string,
   errorLabel: string,
+  longLivedEngine: boolean,
   signal?: AbortSignal,
 ) {
-  const loadResult = await prolog.query(loadGoal, signal);
-  if (!loadResult.success) {
-    throw new Error(
-      `${errorLabel} module load failed: ${loadResult.error ?? "Unknown error"}`,
-    );
+  let loaded = longLivedEngine ? loadedModulesByPort.get(prolog) : undefined;
+  if (longLivedEngine && loaded === undefined) {
+    loaded = new Set<string>();
+    loadedModulesByPort.set(prolog, loaded);
   }
-  return prolog.query(goal, signal);
+  const skippedLoad = Boolean(loaded?.has(loadGoal));
+  if (!skippedLoad) {
+    const loadResult = await prolog.query(loadGoal, signal);
+    if (!loadResult.success) {
+      throw new Error(
+        `${errorLabel} module load failed: ${loadResult.error ?? "Unknown error"}`,
+      );
+    }
+    loaded?.add(loadGoal);
+  }
+  const result = await prolog.query(goal, signal);
+  if (
+    skippedLoad &&
+    !result.success &&
+    typeof result.error === "string" &&
+    result.error.includes("existence_error")
+  ) {
+    loaded?.delete(loadGoal);
+    const loadResult = await prolog.query(loadGoal, signal);
+    if (!loadResult.success) {
+      throw new Error(
+        `${errorLabel} module load failed: ${loadResult.error ?? "Unknown error"}`,
+      );
+    }
+    loaded?.add(loadGoal);
+    return prolog.query(goal, signal);
+  }
+  return result;
 }
 
 export function toPrologAtom(value?: string): string {

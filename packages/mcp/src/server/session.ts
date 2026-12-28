@@ -20,7 +20,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import process from "node:process";
 import { EngineClient } from "@getkibi/runtime";
-import { PrologProcess } from "@getkibi/runtime";
+import { PrologProcess, getPrologTimeoutMs } from "@getkibi/runtime";
 import {
   BranchResolutionFailure,
   copyCleanSnapshot,
@@ -483,9 +483,9 @@ async function ensurePrologUnsafe(): Promise<PrologProcess> {
     ? (new EngineClient({
         workspaceRoot,
         branch: targetBranch,
-        timeout: 120000,
+        timeout: getPrologTimeoutMs(),
       }) as unknown as PrologProcess)
-    : new sessionDeps.PrologProcess({ timeout: 120000 });
+    : new sessionDeps.PrologProcess({ timeout: getPrologTimeoutMs() });
   await state.prologProcess.start();
   await assertGeneration();
 

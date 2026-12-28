@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-delta-compilation",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "storeHoldsAnyEntity",
+  "verdict": "keeps",
+  "note": "Only replaced hardcoded 120s EngineClient timeout with getPrologTimeoutMs(); store entity check and delta compilation are unchanged.",
+  "statementHash": "sha256:0f580228d2ba334157d1866dc67f3829fcad1b539ace94a9b7d03bcc21f6156c",
+  "codeHash": "sha256:556b3bb58505e0ec754edbcfa590001a11f0a1763e83db5680c5cad980cc261c",
+  "startLine": 388,
+  "endLine": 413,
+  "codeLines": 25,
+  "recordedAt": "2026-12-28T11:35:06.599Z"
+}

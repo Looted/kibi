@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-guarded-migration",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "storeHoldsAnyEntity",
+  "verdict": "not_applicable",
+  "note": "storeHoldsAnyEntity only probes an attached store for entities and does not perform guarded legacy branch migration.",
+  "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
+  "codeHash": "sha256:556b3bb58505e0ec754edbcfa590001a11f0a1763e83db5680c5cad980cc261c",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-triples-held-once",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "checkpointNoopSync",
+  "verdict": "not_applicable",
+  "note": "checkpointNoopSync delegates to the engine checkpoint command and does not write RDF triples directly into snapshots.",
+  "statementHash": "sha256:d8d86deb97f04f14c2929aecd78fcd5a6bd63bac10fe3900e680f9050dd9bb40",
+  "codeHash": "sha256:08ec35c3707d85dd9082d8c7179700c9f0f0261f666a386da8e5e931db49ef31",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

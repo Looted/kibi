@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-overlay-kb",
+  "sourceFile": "packages/cli/src/traceability/temp-kb.ts",
+  "symbol": "createTempKb",
+  "verdict": "keeps",
+  "note": "Only replaced hardcoded 120s Prolog timeout with getPrologTimeoutMs(); temporary overlay KB isolation is unchanged.",
+  "statementHash": "sha256:b2eca05482370a7ad25353b3b474c9bd808bb100077a51a1a0e50860f8f07e70",
+  "codeHash": "sha256:d56cd09c59414c60c1c803d94a99eb7adf488448ae2956449de6e6029f87cd57",
+  "startLine": 705,
+  "endLine": 758,
+  "codeLines": 51,
+  "recordedAt": "2026-12-28T11:29:40.839Z"
+}

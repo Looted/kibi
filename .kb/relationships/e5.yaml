@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-89b6b4e0dd6e
+  - type: implements
+    from: SYM-sync-checkpoint-noop-sync
+    to: REQ-kibi-sync-delta-compilation
+    created_at: 2026-12-28T11:31:45.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aedc8dbd57d2
+  - type: covered_by
+    from: SYM-sync-checkpoint-noop-sync
+    to: TEST-core-journaled-engine-delta-sync
+    created_at: 2026-12-28T11:34:37.402Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bd31acca271

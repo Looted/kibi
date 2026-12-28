@@ -489,7 +489,7 @@ inventory_entry_field(Entry, Key, Value) :-
 :- dynamic pure_memo/3.
 :- dynamic pure_memo_size/1.
 
-pure_memo_limit(4096).
+pure_memo_limit(32768).
 
 pure_memo(Kind, Input, Goal, Output) :-
     variant_sha1(Kind-Input, Key),

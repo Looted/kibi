@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b2dc28cbc95
+  - type: implements
+    from: SYM-engine-limits-normalize-query-limits
+    to: REQ-core-engine-read-limits
+    created_at: 2026-12-28T11:31:56.977Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3643a1de54e6
+  - type: covered_by
+    from: SYM-engine-limits-normalize-query-limits
+    to: TEST-core-engine-read-limits
+    created_at: 2026-12-28T11:34:45.709Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b485d3eef0e

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-engine-read-limit-settings",
+  "sourceFile": "packages/cli/src/engine-limits.ts",
+  "symbol": "normalizeQueryLimits",
+  "verdict": "holds",
+  "testId": "TEST-core-engine-read-limits",
+  "note": "Keeps ENGINE_READ_TIME_LIMIT_CAP_MS at 115000ms by default and scales it to 5s below KIBI_PROLOG_TIMEOUT_MS when raised.",
+  "statementHash": "sha256:967778e5aa32482ccbd9ed4ef59a26287b648dea4cf59931df85979ebc15891d",
+  "codeHash": "sha256:b3245de96d0cb3c6095167f7f22278c4d3130332577f031ee7e1967dcb31acd4",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

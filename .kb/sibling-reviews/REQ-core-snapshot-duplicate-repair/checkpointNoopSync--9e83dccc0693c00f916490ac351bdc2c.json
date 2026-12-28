@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-duplicate-repair",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "checkpointNoopSync",
+  "verdict": "not_applicable",
+  "note": "checkpointNoopSync only calls engine.checkpoint after a noop sync and does not load or repair duplicate RDF triples in snapshots.",
+  "statementHash": "sha256:6b5da5b652239d2e7a24c0fe858e566b71b4e3d366fe761601c627372823d624",
+  "codeHash": "sha256:08ec35c3707d85dd9082d8c7179700c9f0f0261f666a386da8e5e931db49ef31",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

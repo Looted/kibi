@@ -461,3 +461,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6aff33b97646
+  - type: implements
+    from: SYM-sync-store-holds-any-entity
+    to: REQ-kibi-sync-delta-compilation
+    created_at: 2026-12-28T11:31:50.579Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e12b47c825a8
+  - type: covered_by
+    from: SYM-sync-store-holds-any-entity
+    to: TEST-core-journaled-engine-delta-sync
+    created_at: 2026-12-28T11:34:41.559Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-682a82248cf6

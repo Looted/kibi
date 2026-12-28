@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-duplicate-repair",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "storeHoldsAnyEntity",
+  "verdict": "not_applicable",
+  "note": "storeHoldsAnyEntity only queries whether the store has any entity and does not repair duplicate RDF triples in snapshots.",
+  "statementHash": "sha256:6b5da5b652239d2e7a24c0fe858e566b71b4e3d366fe761601c627372823d624",
+  "codeHash": "sha256:556b3bb58505e0ec754edbcfa590001a11f0a1763e83db5680c5cad980cc261c",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-80134a262dfb
+  - type: implements
+    from: SYM-env-get-prolog-timeout-ms
+    to: REQ-core-prolog-process-management
+    created_at: 2026-12-28T11:32:10.738Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d0d75b27cbc
+  - type: covered_by
+    from: SYM-env-get-prolog-timeout-ms
+    to: TEST-001
+    created_at: 2026-12-28T11:34:52.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62899d22ca41

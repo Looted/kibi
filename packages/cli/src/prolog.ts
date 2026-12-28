@@ -22,7 +22,12 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import { getKbPlPathOverride, isPrologDebugEnabled } from "./env.js";
+import {
+  getKbPlPathOverride,
+  getPrologTimeoutMs,
+  isPrologDebugEnabled,
+} from "./env.js";
+export { getPrologTimeoutMs };
 import { kibiPackageVersions } from "./package-versions.js";
 import { writePerformanceTraceEvent } from "./performance-trace.js";
 import { escapeAtom } from "./prolog/codec.js";
@@ -262,7 +267,7 @@ export class PrologProcess {
   constructor(options: PrologOptions = {}) {
     this.explicitSwiplPath = options.swiplPath || undefined;
     this.swiplResolver = options.swiplResolver ?? (() => resolveSwipl());
-    this.timeout = options.timeout || 30000;
+    this.timeout = getPrologTimeoutMs(options.timeout, 30000);
     this.saveAfterWrites = options.saveAfterWrites !== false;
     const readConnections = Number(options.readConnections);
     this.readConnections =

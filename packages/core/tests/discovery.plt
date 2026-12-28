@@ -1332,6 +1332,34 @@ test(coverage_memo_without_a_graph) :-
         NoGraph == none
     )).
 
+test(coverage_memo_page_json_reads_indexed_slices_and_invalidates_on_change) :-
+    dsc_kb((
+        dsc_cov_fixture,
+        % Misses before the memo is populated.
+        discovery:coverage_memo_page_json(req, [], true, [], per_contract, true, 2, 0, unknown, '2026-01-01T00:00:00Z', 604800, MissJson),
+        atom_json_dict(MissJson, Miss, [value_string_as(atom)]),
+        Miss.memoHit == false,
+        % Populate via coverage_report_json (page 1), then read page 2 via coverage_memo_page_json.
+        discovery:coverage_report_json(req, [], true, per_contract, _{'T-1': 'abc'}, true, 2, 0, unknown, '2026-01-01T00:00:00Z', 604800, Page1Json),
+        atom_json_dict(Page1Json, Page1, [value_string_as(atom)]),
+        length(Page1.rows, 2),
+        discovery:coverage_memo_page_json(req, [], true, [], per_contract, true, 2, 2, unknown, '2026-01-01T00:00:00Z', 604800, Page2Json),
+        atom_json_dict(Page2Json, Page2, [value_string_as(atom)]),
+        Page2.memoHit == true,
+        Page2.matched == Page1.matched,
+        length(Page2.rows, 1),
+        % A symbol report does not evict the req indexed memo (multi-slot).
+        discovery:coverage_report_json(symbol, [], false, true, 0, 0, unknown, '2026-01-01T00:00:00Z', 604800, _),
+        discovery:coverage_memo_page_json(req, [], true, [], per_contract, true, 2, 2, unknown, '2026-01-01T00:00:00Z', 604800, StillHitJson),
+        atom_json_dict(StillHitJson, StillHit, [value_string_as(atom)]),
+        StillHit.memoHit == true,
+        % A store change invalidates the indexed memo.
+        pf_entity(req, 'REQ-INVALIDATE', [status=open]),
+        discovery:coverage_memo_page_json(req, [], true, [], per_contract, true, 2, 2, unknown, '2026-01-01T00:00:00Z', 604800, StaleJson),
+        atom_json_dict(StaleJson, Stale, [value_string_as(atom)]),
+        Stale.memoHit == false
+    )).
+
 :- end_tests(discovery_coverage_reports).
 
 

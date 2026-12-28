@@ -1,5 +1,6 @@
 import path from "node:path";
 import { EngineClient } from "../engine.js";
+import { getPrologTimeoutMs } from "../env.js";
 import { type PrologProcess, resolveKbPlPath } from "../prolog.js";
 import { escapeAtom, useCoreModuleGoal } from "../prolog/codec.js";
 import {
@@ -58,12 +59,12 @@ export async function withAttachedBranchProlog<T>(
       engine = new EngineClient({
         workspaceRoot: process.cwd(),
         branch: attachment.kbBranch,
-        timeout: 120_000,
+        timeout: getPrologTimeoutMs(),
       });
       await engine.start();
       prolog = engine as unknown as PrologProcess;
     } else {
-      prolog = createProlog({ timeout: 120000 });
+      prolog = createProlog({ timeout: getPrologTimeoutMs() });
       await prolog.start();
       const attachResult = await prolog.query(
         `kb_attach('${escapeAtom(attachment.storePath)}')`,

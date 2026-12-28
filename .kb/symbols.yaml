@@ -75593,3 +75593,79 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-when-firm-requirement-not-doubt-file
+  - id: SYM-discovery-shared-with-attached-branch-prolog
+    title: withAttachedBranchProlog
+    status: open
+    sourceFile: packages/cli/src/commands/discovery-shared.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:31:38.580Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-sync-checkpoint-noop-sync
+    title: checkpointNoopSync
+    status: open
+    sourceFile: packages/cli/src/commands/sync.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:31:43.480Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-delta-sync
+      - type: implements
+        target: REQ-kibi-sync-delta-compilation
+  - id: SYM-sync-store-holds-any-entity
+    title: storeHoldsAnyEntity
+    status: open
+    sourceFile: packages/cli/src/commands/sync.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:31:49.082Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-delta-sync
+      - type: implements
+        target: REQ-kibi-sync-delta-compilation
+  - id: SYM-engine-limits-normalize-query-limits
+    title: normalizeQueryLimits
+    status: open
+    sourceFile: packages/cli/src/engine-limits.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:31:54.878Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-engine-read-limits
+      - type: implements
+        target: REQ-core-engine-read-limits
+  - id: SYM-env-get-prolog-timeout-ms
+    title: getPrologTimeoutMs
+    status: open
+    sourceFile: packages/cli/src/env.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:32:08.676Z
+    relationships:
+      - type: covered_by
+        target: TEST-001
+      - type: implements
+        target: REQ-core-prolog-process-management
+  - id: SYM-env-default-prolog-timeout-ms
+    title: DEFAULT_PROLOG_TIMEOUT_MS
+    status: open
+    sourceFile: packages/cli/src/env.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:32:21.943Z
+  - id: SYM-env-prolog-timeout-env
+    title: PROLOG_TIMEOUT_ENV
+    status: open
+    sourceFile: packages/cli/src/env.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:32:27.362Z
