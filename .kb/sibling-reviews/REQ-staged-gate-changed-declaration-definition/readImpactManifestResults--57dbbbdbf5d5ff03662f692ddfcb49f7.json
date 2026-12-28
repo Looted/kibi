@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-changed-declaration-definition",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults reads workspace manifest records and shards and does not compare declarations against the base Git tree.",
+  "statementHash": "sha256:3904f158cff76695d2d282f190788259eabedc46b92fd381c93990c280d71a55",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T15:05:23.358Z"
+}

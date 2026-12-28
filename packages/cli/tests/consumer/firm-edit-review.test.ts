@@ -547,4 +547,140 @@ describe("firm-edit receipts through the real CLI", () => {
       "is not a current firm requirement",
     );
   }, 120_000);
+
+  test("a coarse symbol linked to a firm requirement through a relationship shard hashes the whole file and clears the staged gate", () => {
+    const workspace = createConsumerWorkspace("kibi-firm-edit-shard-");
+    ws = workspace;
+    const childStatement = "Prepare script configures build settings safely.";
+    workspace.write(
+      "scripts/prepare.sh",
+      [
+        "#!/usr/bin/env bash",
+        "set -euo pipefail",
+        "",
+        "# prepare_env sets up the environment",
+        "echo step 1",
+        "echo step 2",
+        "",
+      ].join("\n"),
+    );
+    workspace.write(
+      ".kb/requirements/REQ-prepare-parent.md",
+      [
+        "---",
+        "id: REQ-prepare-parent",
+        "title: Old prepare rule",
+        "status: closed",
+        "semantic_text: Old prepare rule.",
+        "---",
+        "",
+        "Old prepare rule.",
+        "",
+      ].join("\n"),
+    );
+    workspace.write(
+      ".kb/requirements/REQ-prepare-child.md",
+      [
+        "---",
+        "id: REQ-prepare-child",
+        "title: Prepare safely",
+        "status: open",
+        "firmness: firm",
+        "origin:",
+        "  kind: human",
+        '  ref: "Always prepare safely"',
+        `semantic_text: ${childStatement}`,
+        "---",
+        "",
+        childStatement,
+        "",
+        "## Context",
+        "",
+        "The maintainer asked for this rule so build preparation stays safe across machines.",
+        "",
+      ].join("\n"),
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      [
+        "symbols:",
+        "  - id: SYM-prepare-env",
+        "    title: prepare_env",
+        "    sourceFile: scripts/prepare.sh",
+        "    symbol_role: config",
+        "    granularity_reason: config-artifact",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-prepare-parent",
+        "",
+      ].join("\n"),
+    );
+    workspace.write(
+      ".kb/relationships/01.yaml",
+      [
+        "relationships:",
+        "  - id: rel-prepare-supersedes",
+        "    type: supersedes",
+        "    from: REQ-prepare-child",
+        "    to: REQ-prepare-parent",
+        "    created_at: 2026-12-28T00:00:00Z",
+        "    created_by: test",
+        "    source: test",
+        "  - id: rel-prepare-child-impl",
+        "    type: implements",
+        "    from: SYM-prepare-env",
+        "    to: REQ-prepare-child",
+        "    created_at: 2026-12-28T00:00:00Z",
+        "    created_by: test",
+        "    source: test",
+        "",
+      ].join("\n"),
+    );
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "base");
+
+    workspace.write(
+      "scripts/prepare.sh",
+      [
+        "#!/usr/bin/env bash",
+        "set -euo pipefail",
+        "",
+        "# prepare_env sets up the environment",
+        "echo step 1",
+        "echo step 2 updated",
+        "echo step 3",
+        "",
+      ].join("\n"),
+    );
+    workspace.git("add", "scripts/prepare.sh");
+
+    const [finding] = firmFindings(workspace);
+    expect(finding?.id).toBe("firm_edit_unreviewed");
+    expect(finding?.entityId).toBe("REQ-prepare-child");
+
+    const accepted = workspace.json(["review-firm-edit"], {
+      reviews: [
+        {
+          requirementId: "REQ-prepare-child",
+          sourceFile: "scripts/prepare.sh",
+          symbol: "prepare_env",
+          verdict: "keeps",
+          note: "Still configures build settings safely.",
+          statementVersion: firmEditStatementVersion(childStatement),
+        },
+      ],
+    });
+    expect(accepted.status, JSON.stringify(accepted)).toBe("success");
+    const data = accepted.data as {
+      receipts: Array<{ codeHash: string; startLine: number; endLine: number }>;
+      check: { commitAllowed: boolean };
+    };
+    expect(data.receipts[0]?.codeHash).toMatch(/^sha256:/);
+    expect(data.receipts[0]?.startLine).toBe(1);
+    expect(data.receipts[0]?.endLine).toBe(8);
+    expect(data.check.commitAllowed).toBe(true);
+
+    workspace.git("add", ".kb/firm-edit-reviews");
+    expect(firmFindings(workspace)).toEqual([]);
+  }, 120_000);
 });

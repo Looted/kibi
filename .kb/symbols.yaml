@@ -76234,6 +76234,21 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-28T11:32:27.362Z
+  - id: SYM-impact-manifest-read-results
+    title: readImpactManifestResults
+    sourceFile: packages/cli/src/public/impact/manifest.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T11:03:28.138Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-firm-edit-receipts
+      - type: covered_by
+        target: TEST-staged-gate-inherited-symbol-gaps
+      - type: implements
+        target: REQ-staged-evidence-scoped-to-changed-declarations
   - id: SYM-firm-edit-review-requirement-id-from-document
     title: requirementIdFromDocument
     sourceFile: packages/agent-core/src/firm-edit-review.ts

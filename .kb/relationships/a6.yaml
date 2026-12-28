@@ -769,3 +769,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3c491aa66163
+  - type: covered_by
+    from: SYM-impact-manifest-read-results
+    to: TEST-kibi-firm-edit-receipts
+    created_at: 2026-12-28T11:03:30.346Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b97f2cae9569
+  - type: implements
+    from: SYM-impact-manifest-read-results
+    to: REQ-staged-evidence-scoped-to-changed-declarations
+    created_at: 2026-12-28T14:59:44.430Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91b0cdef8795
+  - type: covered_by
+    from: SYM-impact-manifest-read-results
+    to: TEST-staged-gate-inherited-symbol-gaps
+    created_at: 2026-12-28T14:59:44.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1642454c05de

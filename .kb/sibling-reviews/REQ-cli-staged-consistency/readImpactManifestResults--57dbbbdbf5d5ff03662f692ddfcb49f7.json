@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-staged-consistency",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults only parses symbol manifests and shards and does not run consistency, contradiction, or scenario feasibility checks.",
+  "statementHash": "sha256:1d9af87ff5ef9c3b63f20a3937d348b8d5840b2168e423f54a344d4e1226b260",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T15:05:23.358Z"
+}
