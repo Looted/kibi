@@ -181,4 +181,79 @@ describe("readCoveragePages", () => {
       "cov(10,30)",
     ]);
   });
+
+  test("skips memoPageGoalFor on one-shot ports", async () => {
+    const total = COVERAGE_ROW_PAGE_SIZE * 2 + 1;
+    const { port, requests } = fakePort(total);
+    let memoCalls = 0;
+    const payload = await readCoveragePages(
+      port,
+      goalFor,
+      100_000,
+      0,
+      undefined,
+      (limit, offset) => {
+        memoCalls++;
+        return `memo(${limit},${offset})`;
+      },
+    );
+    expect(payload.rows).toHaveLength(total);
+    expect(memoCalls).toBe(0);
+    expect(requests).toHaveLength(3);
+  });
+
+  test("falls back to full goal and disables memo when memoPageGoalFor throws", async () => {
+    const total = COVERAGE_ROW_PAGE_SIZE * 2 + 2;
+    const seen: string[] = [];
+    const port = {
+      oneShotMode: false,
+      storageStatus: async () => ({}),
+      query: async (goal: string) => {
+        if (goal.startsWith("kb:kb_use_core_module(")) {
+          return { success: true, bindings: {} };
+        }
+        seen.push(goal);
+        if (goal.startsWith("memo(")) {
+          return {
+            success: false,
+            bindings: {},
+            error: "memo_unavailable",
+          };
+        }
+        const fullMatch = goal.match(/cov\((\d+),(\d+)\)/);
+        const limit = Number(fullMatch?.[1]);
+        const offset = Number(fullMatch?.[2]);
+        const rows = Array.from(
+          { length: Math.max(0, Math.min(limit, total - offset)) },
+          (_, index) => ({ id: `REQ-${offset + index}` }),
+        );
+        return {
+          success: true,
+          bindings: {
+            JsonString: JSON.stringify(
+              JSON.stringify({ summary: { total }, rows, meta: { page: 1 } }),
+            ),
+          },
+        };
+      },
+      nextSolution: async () => null,
+      save: async () => ({ success: true, bindings: {} }),
+    } as unknown as PrologPort;
+
+    const payload = await readCoveragePages(
+      port,
+      goalFor,
+      100_000,
+      0,
+      undefined,
+      (limit, offset) => `memo(${limit},${offset})`,
+    );
+    expect(payload.rows).toHaveLength(total);
+    expect(seen).toEqual([
+      "cov(10,0)",
+      "memo(10,10)",
+      "cov(10,10)",
+      "cov(10,20)",
+    ]);
+  });
 });

@@ -138,20 +138,27 @@ async function runInteractiveModuleQuery(
   longLivedEngine: boolean,
   signal?: AbortSignal,
 ) {
-  let loaded = longLivedEngine ? loadedModulesByPort.get(prolog) : undefined;
-  if (longLivedEngine && loaded === undefined) {
-    loaded = new Set<string>();
-    loadedModulesByPort.set(prolog, loaded);
-  }
-  const skippedLoad = Boolean(loaded?.has(loadGoal));
-  if (!skippedLoad) {
+  const load = async () => {
     const loadResult = await prolog.query(loadGoal, signal);
     if (!loadResult.success) {
       throw new Error(
         `${errorLabel} module load failed: ${loadResult.error ?? "Unknown error"}`,
       );
     }
-    loaded?.add(loadGoal);
+  };
+  if (!longLivedEngine) {
+    await load();
+    return prolog.query(goal, signal);
+  }
+  let loaded = loadedModulesByPort.get(prolog);
+  if (loaded === undefined) {
+    loaded = new Set<string>();
+    loadedModulesByPort.set(prolog, loaded);
+  }
+  const skippedLoad = loaded.has(loadGoal);
+  if (!skippedLoad) {
+    await load();
+    loaded.add(loadGoal);
   }
   const result = await prolog.query(goal, signal);
   if (
@@ -160,14 +167,9 @@ async function runInteractiveModuleQuery(
     typeof result.error === "string" &&
     result.error.includes("existence_error")
   ) {
-    loaded?.delete(loadGoal);
-    const loadResult = await prolog.query(loadGoal, signal);
-    if (!loadResult.success) {
-      throw new Error(
-        `${errorLabel} module load failed: ${loadResult.error ?? "Unknown error"}`,
-      );
-    }
-    loaded?.add(loadGoal);
+    loaded.delete(loadGoal);
+    await load();
+    loaded.add(loadGoal);
     return prolog.query(goal, signal);
   }
   return result;

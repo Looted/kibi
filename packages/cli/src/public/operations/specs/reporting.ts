@@ -432,46 +432,38 @@ export async function readCoveragePages(
   /** Compact memo-page goal that avoids resending TestBindings on pages 2..N. */
   memoPageGoalFor?: (limit: number, offset: number) => string,
 ): Promise<CoveragePayload> {
-  const read = (pageLimit: number, pageOffset: number) =>
-    runOperationJsonQuery<CoveragePayload>(
-      prolog,
-      "discovery.pl",
-      goalFor(pageLimit, pageOffset),
-      "Coverage execution",
-    );
-  const first = await read(Math.min(COVERAGE_ROW_PAGE_SIZE, limit), offset);
+  const read = <T = CoveragePayload>(goal: string) =>
+    runOperationJsonQuery<T>(prolog, "discovery.pl", goal, "Coverage execution");
+  const first = await read(
+    goalFor(Math.min(COVERAGE_ROW_PAGE_SIZE, limit), offset),
+  );
   const rows = [...first.rows];
   // A short page is the last one.
   let full = rows.length === Math.min(COVERAGE_ROW_PAGE_SIZE, limit);
-  let useMemoPage = memoPageGoalFor !== undefined && prolog.oneShotMode !== true;
+  let nextMemoPageGoal =
+    prolog.oneShotMode === true ? undefined : memoPageGoalFor;
   while (full && rows.length < limit && !enough?.(rows)) {
     const pageLimit = Math.min(COVERAGE_ROW_PAGE_SIZE, limit - rows.length);
     const pageOffset = offset + rows.length;
     let page: CoveragePayload | undefined;
-    if (useMemoPage && memoPageGoalFor !== undefined) {
+    if (nextMemoPageGoal !== undefined) {
       try {
-        const memoPage = await runOperationJsonQuery<
+        const memoPage = await read<
           CoveragePayload & { readonly memoHit?: boolean }
-        >(
-          prolog,
-          "discovery.pl",
-          memoPageGoalFor(pageLimit, pageOffset),
-          "Coverage execution",
-        );
+        >(nextMemoPageGoal(pageLimit, pageOffset));
         if (memoPage.memoHit === true) {
           page = memoPage;
         } else {
-          useMemoPage = false;
+          nextMemoPageGoal = undefined;
         }
       } catch {
-        useMemoPage = false;
+        nextMemoPageGoal = undefined;
       }
     }
-    if (page === undefined) {
-      page = await read(pageLimit, pageOffset);
-    }
-    rows.push(...page.rows);
-    full = page.rows.length === pageLimit;
+    const resolvedPage: CoveragePayload =
+      page ?? (await read(goalFor(pageLimit, pageOffset)));
+    rows.push(...resolvedPage.rows);
+    full = resolvedPage.rows.length === pageLimit;
   }
   return { ...first, rows };
 }
