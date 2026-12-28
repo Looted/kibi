@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readCodeFile",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "readCodeFile reads a code location's file from file, sourceFile or path before validation: the file stays in the retry under the operation's own name, and differing files are all named",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:3e889a7fed4c2dc030dd576dd4d8bb2b5b3905a9d6a4ed22c3985095daf37023",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

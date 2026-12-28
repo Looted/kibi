@@ -2174,3 +2174,57 @@ describe("the edges of a message's words", () => {
     expect(printed(`password=${V}); end`)).toBe("password=<redacted> end");
   });
 });
+
+describe("the copies of a value in a retry", () => {
+  const retried = (value: string) =>
+    redactCredentialValues(
+      {
+        link: `postgres://admin:${value}@db.local/app`,
+        surplus: `use ${value} now`,
+      },
+      "<redacted>",
+      "values",
+    ) as { link: string; surplus: string };
+
+  test.each(["postgres", "Database"])(
+    "stay when the value is one ordinary word: %s",
+    (value) => {
+      const sent = retried(value);
+      expect(sent.link).toBe("postgres://admin:<redacted>@db.local/app");
+      expect(sent.surplus).toBe(`use ${value} now`);
+    },
+  );
+
+  // Made of two halves, so the file itself holds no secret.
+  test.each([
+    ["1abc", "defgh"],
+    ["pa55", "word"],
+    ["Post", "Gres9"],
+  ])("are replaced for %s%s", (head, tail) => {
+    expect(retried(head + tail).surplus).toBe("use <redacted> now");
+  });
+});
+
+describe("a value with text glued to it", () => {
+  // Made of halves, so the file itself holds no secret.
+  const retried = (value: string) =>
+    redactCredentialValues(
+      {
+        link: `https://admin:${value}…@h.local/`,
+        surplus: `use ${value} now`,
+      },
+      "<redacted>",
+      "values",
+    ) as { surplus: string };
+
+  test("is looked for without it when what is left has letters and digits", () => {
+    expect(retried(["Deploy", "Key42x"].join("")).surplus).toBe(
+      "use <redacted> now",
+    );
+  });
+
+  test("leaves the word in front of it when that has no digit", () => {
+    const word = ["Deploy", "Keyword"].join("");
+    expect(retried(word).surplus).toBe(`use ${word} now`);
+  });
+});

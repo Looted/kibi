@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "pathName",
+  "verdict": "not_applicable",
+  "note": "pathName writes a field path the way a caller would, for refusal messages: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:2c3d2f25a0b0d5c0bc8f87ec59e788887df6505cc3563e014d0913f604c2010a",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

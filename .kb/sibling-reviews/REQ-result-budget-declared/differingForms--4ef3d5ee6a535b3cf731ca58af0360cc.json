@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "not_applicable",
+  "note": "differingForms builds the conflict message and placeholder path for values that differ: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:4a585e31c5cc7a2a3c3e9972d14060df0846ace3b867ddbca30ea5b7f437776d",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
+}

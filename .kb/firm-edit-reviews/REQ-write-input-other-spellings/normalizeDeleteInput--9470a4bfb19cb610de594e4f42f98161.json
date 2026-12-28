@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/operations/mutation/delete-input.ts",
+  "symbol": "normalizeDeleteInput",
+  "verdict": "keeps",
+  "note": "Other spellings are read and listed as before; derived row fields are left out and listed, and differing forms stay refused.",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:e8568d3af5a987d718ab309d7f1c15b24aa4c4ee8e851f5ef938ec53da9896f4",
+  "startLine": 21,
+  "endLine": 51,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
+}

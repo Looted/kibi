@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "keeps",
+  "note": "Both forms are still named; a form whose value holds a secret, judged on the value itself, is named by its field with <redacted>.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:4a585e31c5cc7a2a3c3e9972d14060df0846ace3b867ddbca30ea5b7f437776d",
+  "startLine": 304,
+  "endLine": 317,
+  "recordedAt": "2026-12-26T02:35:41.008Z"
+}

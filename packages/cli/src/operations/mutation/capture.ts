@@ -261,7 +261,7 @@ export async function withRequirementCapture(
 ): Promise<UpsertInput> {
   if (input.why !== undefined && input.type !== "req")
     refuse(
-      `Upsert of ${input.id} rejected: why is accepted only on a requirement; give a ${input.type} its reason in the document body.`,
+      `Upsert of ${input.id} rejected: why is accepted only on a requirement; ${input.type === "symbol" ? "a symbol record holds no reason, so give it to the requirement the symbol implements" : `give a ${input.type} its reason in the document body`}.`,
     );
   if (input.type !== "req") return input;
   const { why: sentWhy, ...rest } = input;

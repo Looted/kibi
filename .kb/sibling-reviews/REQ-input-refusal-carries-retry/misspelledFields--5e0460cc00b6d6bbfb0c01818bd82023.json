@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
+  "symbol": "misspelledFields",
+  "verdict": "holds",
+  "testId": "TEST-refused-calls",
+  "note": "It only adds the declared name to a refusal and moves a same-name value in the retry, which stays in place",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:f9fed1e9334ba35ad0d527c3315123ce44cfe4bdb00b549ac43ea373a4ea0c1b",
+  "recordedAt": "2026-12-24T23:40:13.560Z"
+}

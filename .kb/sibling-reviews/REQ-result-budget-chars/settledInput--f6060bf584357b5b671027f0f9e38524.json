@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "settledInput",
+  "verdict": "not_applicable",
+  "note": "settledInput returns the normalized input to execution and throws if a conflict reached it: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:95b6db351749568150dc27922e119a01b03899eb6fa5d3b88a55650ba4fb521b",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

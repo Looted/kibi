@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "textsOf",
+  "verdict": "keeps",
+  "note": "Unchanged code; it gathers what the refusal already says so only values not named there are added",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:b3934650889ca9070071f3fbebbd4ac0779b4df1096b97d19415ccd62c0596dc",
+  "startLine": 476,
+  "endLine": 483,
+  "recordedAt": "2026-12-23T08:20:40.211Z"
+}

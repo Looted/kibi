@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "settledInput",
+  "verdict": "not_applicable",
+  "note": "settledInput returns the normalized input to execution and throws if a conflict reached it: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:95b6db351749568150dc27922e119a01b03899eb6fa5d3b88a55650ba4fb521b",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

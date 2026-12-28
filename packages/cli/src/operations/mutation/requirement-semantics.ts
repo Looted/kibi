@@ -12,6 +12,7 @@ import {
   carriesSemanticLedger,
   claimEntityNoun,
   isRecord,
+  semanticSourceOf,
   statesClaims,
   stringValue,
 } from "../semantic-advisor/shared.js";
@@ -227,6 +228,87 @@ const GROUNDING_RELATIONSHIPS = new Set([
   "requires_predicate",
   "requires_rule",
 ]);
+
+/** Spans a refusal names rather than leaving the writer to count them. */
+const MAX_NAMED_SPANS = 4;
+
+/** Where `claim` starts in `prose`, overlaps counted. */
+function occurrences(prose: string, claim: string): number[] {
+  const places: number[] = [];
+  let at = prose.indexOf(claim);
+  while (at !== -1) {
+    places.push(at);
+    at = prose.indexOf(claim, at + 1);
+  }
+  return places;
+}
+
+/**
+ * An inventory entry that quotes its claim_text and gives no span gets the
+ * UTF-8 span of that text in the prose the inventory describes, the write's
+ * over the stored one. Text the prose states another number of times than
+ * once names no one span, so the write is refused. The span is then judged
+ * like a sent one.
+ */
+export async function withClaimSpans(
+  input: UpsertInput,
+  stored: () => Promise<Readonly<Record<string, unknown>> | null | undefined>,
+): Promise<Readonly<{ input: UpsertInput; filled: readonly string[] }>> {
+  const entries: unknown = input.properties?.semantic_inventory;
+  const unplaced = (entry: unknown): entry is { claim_text: string } =>
+    isRecord(entry) &&
+    entry.span === undefined &&
+    stringValue(entry.claim_text) !== "";
+  if (
+    // The two types whose schema takes an inventory.
+    (input.type !== "req" && input.type !== "adr") ||
+    !Array.isArray(entries) ||
+    !entries.some(unplaced)
+  )
+    return { input, filled: [] };
+  const source = semanticSourceOf({
+    properties: { ...(await stored()), ...input.properties },
+  });
+  const filled: string[] = [];
+  const problems: string[] = [];
+  const placed = entries.map((entry, index) => {
+    if (!unplaced(entry)) return entry;
+    const places = occurrences(source.text, entry.claim_text);
+    const spans = places.map((at) => {
+      const start = Buffer.byteLength(source.text.slice(0, at));
+      return { start, end: start + Buffer.byteLength(entry.claim_text) };
+    });
+    const [span, second] = spans;
+    if (span === undefined || second !== undefined) {
+      // A few places can be named; more are the writer's to count.
+      const named =
+        // rationale: one place is a span, so here the count is never 1.
+        // Stryker disable next-line EqualityOperator
+        spans.length > 1 && spans.length <= MAX_NAMED_SPANS
+          ? ` (${spans.map((one) => JSON.stringify(one)).join(" or ")})`
+          : "";
+      problems.push(
+        `semantic_inventory[${index}] has no span, and its claim_text occurs ${spans.length} times in ${source.field}${named}`,
+      );
+      return entry;
+    }
+    filled.push(`semantic_inventory[${index}].span`);
+    return { ...entry, span };
+  });
+  if (problems.length > 0)
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      `${problems.join("; ")}: Kibi derives a span only from text the prose states once. Send the span {start, end} in UTF-8 bytes of the place the claim means; where you choose the claim_text yourself, quoting text the prose states once also works.`,
+      [{ rule: "required", field: "semantic_inventory.*.span" }],
+    );
+  return {
+    input: {
+      ...input,
+      properties: { ...input.properties, semantic_inventory: placed },
+    } as UpsertInput,
+    filled,
+  };
+}
 
 /** The record entries of an inventory, by claim key. */
 function entriesByClaimKey(

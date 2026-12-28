@@ -247,3 +247,230 @@ describe("prepareOperationInput with a recovery contract", () => {
     );
   });
 });
+
+/** A closed object schema, one per call: validators are cached per object. */
+function formSchema(): Record<string, unknown> {
+  return {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      name: { type: "string" },
+      size: { type: "integer" },
+      rows: { type: "array", items: { type: "object" } },
+    },
+    required: ["name"],
+  };
+}
+
+const EXTRA_ERROR = "/ must NOT have additional properties: extra";
+
+describe("a refusal of input with a recovery contract", () => {
+  test("offers no retry where the operation says none", () => {
+    expect(
+      prepareOperationInput({ name: "a", extra: "x" }, formSchema(), {
+        noRetry: true,
+      }),
+    ).toStrictEqual({
+      valid: false,
+      errors: [EXTRA_ERROR],
+      issues: [{ field: "other", rule: "additionalProperties" }],
+    });
+  });
+
+  test("names what the retry leaves out", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      {},
+    );
+    expect(result).toMatchObject({
+      retryInput: { name: "a" },
+      errors: [
+        EXTRA_ERROR,
+        'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): extra = "x".',
+      ],
+    });
+  });
+
+  test("offers no retry when nothing can be fixed", () => {
+    const result = prepareOperationInput(
+      { name: "a", size: "big" },
+      formSchema(),
+      {},
+    );
+    expect(result).not.toHaveProperty("retryInput");
+    expect(result).toMatchObject({
+      errors: ["/size must be integer: integer"],
+    });
+  });
+
+  test("shows the operation's lines in place of the errors it hides", () => {
+    const seen: unknown[] = [];
+    const result = prepareOperationInput(
+      { name: "a", extra: "x", size: "big" },
+      formSchema(),
+      {
+        noRetry: true,
+        explain: (input, errors) => {
+          seen.push(input);
+          return {
+            lines: ["Say it this way."],
+            hidden: errors.filter(
+              (error) => error.keyword === "additionalProperties",
+            ),
+          };
+        },
+      },
+    );
+    expect(seen).toStrictEqual([{ name: "a", extra: "x", size: "big" }]);
+    expect(result).toMatchObject({
+      errors: ["Say it this way.", "/size must be integer: integer"],
+    });
+    const unhidden = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      { noRetry: true, explain: () => ({ lines: ["Also."] }) },
+    );
+    expect(unhidden).toMatchObject({ errors: ["Also.", EXTRA_ERROR] });
+  });
+
+  test("lists the readings beside a retry, and values the reading dropped", () => {
+    const normalize = (input: Record<string, unknown>) => ({
+      input,
+      applied: ["a read as b", "c read as d"],
+      discarded: { gone: "dropped-value" },
+    });
+    expect(
+      prepareOperationInput({ name: "a", extra: "x" }, formSchema(), {
+        normalize,
+      }),
+    ).toMatchObject({
+      errors: [
+        EXTRA_ERROR,
+        "Read as the canonical input: a read as b; c read as d.",
+        'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): extra = "x"; gone = "dropped-value".',
+      ],
+    });
+    expect(
+      prepareOperationInput({ name: "a", size: "big" }, formSchema(), {
+        normalize,
+      }),
+    ).toMatchObject({ errors: ["/size must be integer: integer"] });
+  });
+
+  test("leaves a field given twice for the caller to settle", () => {
+    const recovery = {
+      normalize: (input: Record<string, unknown>) => ({
+        input,
+        applied: [],
+        conflicts: [
+          { path: ["rows", "0", "label"], message: "label is given twice." },
+        ],
+      }),
+    };
+    const input = { name: "a", rows: [{ label: "one" }] };
+    expect(prepareOperationInput(input, formSchema(), recovery)).toStrictEqual({
+      retryLossy: true,
+      valid: false,
+      errors: [
+        "label is given twice.",
+        'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): rows[0].label = "one".',
+      ],
+      issues: [{ rule: "input_given_twice", field: "rows.label" }],
+      retryInput: {
+        name: "a",
+        rows: [{ label: "<the one rows[0].label you mean>" }],
+      },
+    });
+  });
+
+  test("keeps the operation's own correction of the retry", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      { refineRetry: (retry) => ({ ...retry, size: 1 }) },
+    );
+    expect(result).toMatchObject({ retryInput: { name: "a", size: 1 } });
+  });
+});
+
+describe("a refused field that resembles a declared one", () => {
+  test("is named beside the declared field", () => {
+    const result = prepareOperationInput(
+      { name: "a", sizes: 1 },
+      formSchema(),
+      {},
+    );
+    expect(result).toMatchObject({
+      errors: expect.arrayContaining([
+        "sizes is not a field; the declared field is size",
+      ]),
+    });
+  });
+
+  test("leaves a retry that keeps every value ready to send", () => {
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      properties: { dryRun: { type: "boolean" } },
+    };
+    const result = prepareOperationInput({ dry_run: true }, schema, {});
+    expect(result).toMatchObject({ retryInput: { dryRun: true } });
+    expect(result).not.toHaveProperty("retryLossy");
+  });
+
+  test("marks a retry that loses a value", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      {},
+    );
+    expect(result).toMatchObject({ retryLossy: true });
+  });
+});
+
+describe("the parts of a refusal", () => {
+  test("are read one by one when looking for a value already shown", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "zed" },
+      formSchema(),
+      {
+        explain: () => ({ lines: ['Not taken: extra = "zed"', "Also this."] }),
+      },
+    );
+    expect(result).toMatchObject({
+      errors: ['Not taken: extra = "zed"', "Also this.", EXTRA_ERROR],
+    });
+  });
+
+  test("count a field by its names, leaving out only whole list indices", () => {
+    const result = prepareOperationInput({ name: "a" }, formSchema(), {
+      normalize: (input) => ({
+        input,
+        applied: [],
+        conflicts: [
+          { path: ["rows", "10", "a1", "2b"], message: "given twice" },
+        ],
+      }),
+    });
+    expect(result).toMatchObject({
+      issues: [{ rule: "input_given_twice", field: "rows.a1.2b" }],
+    });
+  });
+
+  // Such a retry holds everything left of the input, so only the conflict says
+  // one of its values is missing.
+  test("never call a retry for a field given twice ready", () => {
+    const result = prepareOperationInput({ name: "a" }, formSchema(), {
+      normalize: (input) => ({
+        input,
+        applied: [],
+        conflicts: [{ path: ["name"], keep: true, message: "given twice" }],
+      }),
+    });
+    expect(result).toMatchObject({
+      retryInput: { name: "a" },
+      retryLossy: true,
+    });
+  });
+});

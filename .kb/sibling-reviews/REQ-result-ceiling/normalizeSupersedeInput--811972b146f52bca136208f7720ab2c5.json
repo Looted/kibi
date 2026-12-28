@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "not_applicable",
+  "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:a2c81a2f9e64b70fc9a97e1ad15e10f688cfa125e52f76bd7cb7fec0ad54dc4c",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
+}

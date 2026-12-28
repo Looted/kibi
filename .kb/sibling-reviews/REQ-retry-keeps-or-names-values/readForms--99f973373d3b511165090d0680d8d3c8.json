@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: a value read from another spelling stays in the retry at the canonical path, and differing values are all named",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:ac77717fb2c2f1d2d1b7363ee2e06b64a1b1ad139c502ccf9021f48866812fb7",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

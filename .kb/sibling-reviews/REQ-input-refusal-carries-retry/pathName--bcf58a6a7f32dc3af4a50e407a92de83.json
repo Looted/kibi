@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "pathName",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "pathName writes a field path the way a caller would, for refusal messages: it names each failing field where the failures are listed",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:2c3d2f25a0b0d5c0bc8f87ec59e788887df6505cc3563e014d0913f604c2010a",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

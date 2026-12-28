@@ -1,3 +1,4 @@
+import { deleteInputRecovery } from "../../../operations/mutation/delete-input.js";
 import { executeDelete } from "../../../operations/mutation/delete.js";
 import type {
   DeleteInput,
@@ -100,6 +101,7 @@ export const deleteSpec = {
       },
     },
   },
+  inputRecovery: deleteInputRecovery,
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
   kbEffect: "writes-kb",

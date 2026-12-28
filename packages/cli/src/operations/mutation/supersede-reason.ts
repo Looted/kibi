@@ -223,7 +223,7 @@ export function supersedeReasonRefusal(
   const names = gaps.map((gap) => gap.id).join(", ");
   return new KbRejection(
     "VALIDATION_FAILED",
-    `Upsert of ${id} rejected: it supersedes ${names}, and the reason sent for ${id} neither carries nor drops the reason recorded there. Earlier reason: ${quoted(gaps)}. Carry it: put the earlier reason in why after ${id}'s own (the retry does). Drop it only on the person's words: cite them in origin.ref (quote in kb_record) and send the same words as dropsReason.`,
+    `Upsert of ${id} rejected: it supersedes ${names}, and the reason sent for ${id} neither carries nor drops the reason recorded there. Earlier reason: ${quoted(gaps)}. Carry it: put the earlier reason in why after ${id}'s own. Drop it only on the person's words: cite them in origin.ref (quote in kb_record) and send the same words as dropsReason.`,
     [SUPERSEDE_REASON_ISSUE],
   );
 }

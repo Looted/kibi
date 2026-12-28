@@ -17,6 +17,7 @@ import {
   queryLimitExceededOf,
 } from "./engine-limits.js";
 import {
+  LOSSY_RETRY_REASON,
   RETRY_REASON,
   type RetryAction,
   retryAction,
@@ -24,7 +25,10 @@ import {
 import { fitOperationResult } from "./public/operations/result-budget.js";
 import {
   operationData,
+  refusalWithoutCopies,
   toKibiResult,
+  withCallSecrets,
+  withoutCopies,
 } from "./public/operations/result-envelope.js";
 import type { OperationContext } from "./public/operations/runtime-types.js";
 import type { KibiResult, OperationSpec } from "./public/operations/types.js";
@@ -98,6 +102,8 @@ function errorResult(
   retry: RetryAction | undefined = error instanceof InputError
     ? error.retry
     : undefined,
+  /** The message as printed, where it is not the error's own. */
+  message: string = error.detail,
 ): CliProtocolResult {
   const envelope = toKibiResult(
     spec ?? {
@@ -113,7 +119,7 @@ function errorResult(
       ...(retry !== undefined ? { nextActions: [retryStep(retry)] } : {}),
       error: {
         code: error.code,
-        message: error.detail,
+        message,
         retryable: error.retryable,
         // Serialized right below, where an undefined `details` disappears.
         details,
@@ -203,119 +209,140 @@ export async function executeOperation(
     );
   }
   const spec = await loadOperationSpec(catalogName);
+  // A check of a write is refused as the write is.
+  const sent =
+    spec.name === "kb_validate_upsert" ||
+    spec.effects.some((effect) => effect.endsWith("-write"))
+      ? input
+      : undefined;
+  return withCallSecrets(sent, async () => {
+    const prepared = prepareOperationInput(
+      input,
+      spec.businessInputSchema,
+      spec.inputRecovery,
+    );
+    if (!prepared.valid) {
+      return errorResult(
+        catalogName,
+        new InputError(
+          "VALIDATION_FAILED",
+          `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
+          prepared.retryInput === undefined
+            ? undefined
+            : retryAction(
+                spec.name,
+                prepared.retryInput,
+                prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+              ),
+        ),
+        spec,
+        false,
+      );
+    }
 
-  const prepared = prepareOperationInput(
-    input,
-    spec.businessInputSchema,
-    spec.inputRecovery,
-  );
-  if (!prepared.valid) {
-    return errorResult(
-      catalogName,
-      new InputError(
-        "VALIDATION_FAILED",
-        `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
-        prepared.retryInput === undefined
-          ? undefined
-          : retryAction(spec.name, prepared.retryInput, RETRY_REASON),
-      ),
-      spec,
-      false,
-    );
-  }
-
-  try {
-    const executionContext: CliContext = prepared.telemetry
-      ? { ...context, diagnosticTelemetry: prepared.telemetry }
-      : context;
-    // The operation is chosen at run time, so there is no single input type to
-    // name here; the input was just validated against spec.businessInputSchema.
-    const raw = await spec.execute(
-      prepared.businessInput as never,
-      executionContext,
-    );
-    // The same size budget as the MCP tool result, so both carry the same
-    // data for the same call.
-    const fitted = budgetedOperationResult(spec, prepared.businessInput, raw);
-    const output = fitted.result.structuredContent;
-    const envelope = withAttachmentNotices(
-      toKibiResult(spec, output, {
-        appendDiagnostics: fitted.diagnostics,
-        appendNextActions: fitted.nextActions,
-      }),
-      context,
-      spec.name,
-      output,
-    );
-    if (!protocolValid(spec, envelope)) {
+    try {
+      const executionContext: CliContext = prepared.telemetry
+        ? { ...context, diagnosticTelemetry: prepared.telemetry }
+        : context;
+      // The operation is chosen at run time, so there is no single input type to
+      // name here; the input was just validated against spec.businessInputSchema.
+      const raw = await spec.execute(
+        prepared.businessInput as never,
+        executionContext,
+      );
+      // The same size budget as the MCP tool result, so both carry the same
+      // data for the same call.
+      const fitted = budgetedOperationResult(spec, prepared.businessInput, raw);
+      const output = fitted.result.structuredContent;
+      const envelope = withAttachmentNotices(
+        toKibiResult(spec, output, {
+          appendDiagnostics: fitted.diagnostics,
+          appendNextActions: fitted.nextActions,
+        }),
+        context,
+        spec.name,
+        output,
+      );
+      if (!protocolValid(spec, envelope)) {
+        return errorResult(
+          catalogName,
+          new OperationError(
+            "PROTOCOL_VALIDATION_FAILED",
+            "Operation produced a result that does not satisfy its generated output contract.",
+          ),
+          spec,
+        );
+      }
+      // A result the operation itself reports as an error (a rejected
+      // bootstrap, a refused migration plan) exits non-zero like any other.
+      // toKibiResult sets an error status only with the terminal error.
+      if (envelope.status === "error") {
+        const error = envelope.error as NonNullable<typeof envelope.error>;
+        return {
+          exitCode: 1,
+          stdout: `${JSON.stringify(refusalWithoutCopies(envelope))}\n`,
+          stderr: envelopeErrorLine(error.code),
+        };
+      }
+      return { exitCode: 0, stdout: `${JSON.stringify(envelope)}\n` };
+    } catch (error) {
+      if (error instanceof InputError || error instanceof OperationError) {
+        return errorResult(
+          catalogName,
+          error,
+          spec,
+          true,
+          undefined,
+          undefined,
+          // Kibi did not build all of a running operation's text from the call.
+          withoutCopies(error.detail),
+        );
+      }
+      // A read stopped at its engine limit reports the limit, not a failure
+      // that could pass for a missing answer.
+      const limitExceeded = queryLimitExceededOf(error);
+      // Only an Error carries a limit (see queryLimitExceededOf).
+      if (limitExceeded !== null) {
+        return errorResult(
+          catalogName,
+          new OperationError(
+            QUERY_LIMIT_EXCEEDED_CODE,
+            (error as Error).message,
+            false,
+          ),
+          spec,
+          true,
+          { limitExceeded },
+        );
+      }
+      if (error instanceof Error) {
+        noteCliThrownError(error);
+        // A rejection refuses the input or the workspace state: the same call
+        // fails the same way until the agent fixes it. Any other failure is
+        // unexplained and may pass when repeated.
+        return errorResult(
+          catalogName,
+          new OperationError(
+            publicRejectionCode(error) ?? "OPERATION_FAILED",
+            error.message,
+            !isKbRejection(error),
+          ),
+          spec,
+          true,
+          undefined,
+          retryOf(error),
+          withoutCopies(error.message),
+        );
+      }
       return errorResult(
         catalogName,
         new OperationError(
-          "PROTOCOL_VALIDATION_FAILED",
-          "Operation produced a result that does not satisfy its generated output contract.",
+          "OPERATION_FAILED",
+          "Operation failed unexpectedly.",
+          true,
         ),
         spec,
       );
     }
-    // A result the operation itself reports as an error (a rejected
-    // bootstrap, a refused migration plan) exits non-zero like any other.
-    // toKibiResult sets an error status only with the terminal error.
-    if (envelope.status === "error") {
-      const error = envelope.error as NonNullable<typeof envelope.error>;
-      return {
-        exitCode: 1,
-        stdout: `${JSON.stringify(envelope)}\n`,
-        stderr: envelopeErrorLine(error.code),
-      };
-    }
-    return { exitCode: 0, stdout: `${JSON.stringify(envelope)}\n` };
-  } catch (error) {
-    if (error instanceof InputError || error instanceof OperationError) {
-      return errorResult(catalogName, error, spec);
-    }
-    // A read stopped at its engine limit reports the limit, not a failure
-    // that could pass for a missing answer.
-    const limitExceeded = queryLimitExceededOf(error);
-    // Only an Error carries a limit (see queryLimitExceededOf).
-    if (limitExceeded !== null) {
-      return errorResult(
-        catalogName,
-        new OperationError(
-          QUERY_LIMIT_EXCEEDED_CODE,
-          (error as Error).message,
-          false,
-        ),
-        spec,
-        true,
-        { limitExceeded },
-      );
-    }
-    if (error instanceof Error) {
-      noteCliThrownError(error);
-      // A rejection refuses the input or the workspace state: the same call
-      // fails the same way until the agent fixes it. Any other failure is
-      // unexplained and may pass when repeated.
-      return errorResult(
-        catalogName,
-        new OperationError(
-          publicRejectionCode(error) ?? "OPERATION_FAILED",
-          error.message,
-          !isKbRejection(error),
-        ),
-        spec,
-        true,
-        undefined,
-        retryOf(error),
-      );
-    }
-    return errorResult(
-      catalogName,
-      new OperationError(
-        "OPERATION_FAILED",
-        "Operation failed unexpectedly.",
-        true,
-      ),
-      spec,
-    );
-  }
+  });
 }
