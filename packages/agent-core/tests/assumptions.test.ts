@@ -226,6 +226,24 @@ describe("open assumptions", () => {
     expect(openAssumptions(root).map((each) => each.requirementId)).toEqual([
       discountId,
     ]);
+    // Superseding via another non-matching filename closes the assumption.
+    write(
+      ".kb/requirements/nested/discount-policy-v2.md",
+      `---\nid: ${discountId}-v2\ntitle: Discount policy v2\ntype: req\nstatus: open\nlinks:\n  - type: supersedes\n    target: ${discountId}\n---\n\nDiscounts must never exceed 60 percent.\n`,
+    );
+    expect(openAssumptions(root)).toEqual([]);
+    // Removing the superseding file reopens it, and retiring the original closes it.
+    unlinkSync(
+      path.join(root, ".kb/requirements/nested/discount-policy-v2.md"),
+    );
+    expect(openAssumptions(root).map((each) => each.requirementId)).toEqual([
+      discountId,
+    ]);
+    write(
+      ".kb/requirements/nested/discount-policy.md",
+      `---\nid: ${discountId}\ntitle: Discount policy\ntype: req\nstatus: deprecated\nsemantic_text: ${discountStatement}\n---\n\n${discountStatement}\n`,
+    );
+    expect(openAssumptions(root)).toEqual([]);
   });
 
   test("the line names the code and how to undo uncommitted work", () => {

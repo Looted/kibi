@@ -43,6 +43,7 @@ import {
   firmEditStatementHash,
   readRequirementStatement,
   requirementStatementFromDocument,
+  resolveRequirementDocumentPath,
 } from "./firm-edit-review.js";
 
 /** A source file and, when known, the line range of a symbol linked to the requirement. */
@@ -425,7 +426,7 @@ function recordAnchor(
       "--diff-filter=A",
       "--format=%H",
       "--",
-      `.kb/requirements/${requirementId}.md`,
+      resolveRequirementDocumentPath(workspaceRoot, requirementId) as string,
     ])?.trim();
     if (added) anchor = { commit: added, label: "added" };
   }
@@ -910,7 +911,10 @@ function lastRestated(
   workspaceRoot: string,
   requirementId: string,
 ): { commit: string; label: string } | undefined {
-  const file = `.kb/requirements/${requirementId}.md`;
+  const file = resolveRequirementDocumentPath(
+    workspaceRoot,
+    requirementId,
+  ) as string;
   const commits = (
     git(workspaceRoot, [
       "log",
@@ -992,12 +996,9 @@ export function readRequirementDocument(
   workspaceRoot: string,
   requirementId: string,
 ): string | undefined {
-  if (!REQUIREMENT_ID.test(requirementId)) return undefined;
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
   try {
-    return fs.readFileSync(
-      path.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`),
-      "utf8",
-    );
+    return fs.readFileSync(path.join(workspaceRoot, rel as string), "utf8");
   } catch {
     return undefined;
   }

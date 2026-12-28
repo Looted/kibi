@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-code-changed-doubt",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "readRequirementDocument",
+  "verdict": "keeps",
+  "note": "Uses resolveRequirementDocumentPath so code-drift checks read requirement documents even when filename stem differs from requirementId.",
+  "statementHash": "sha256:775043261e00579c56c5bfb65abaa2db7985ed73510b53e491617d847a6daeb0",
+  "codeHash": "sha256:1f8592a5346e9c2599e3d92690d7da5c8e56bfb94f61763840bb71185cbcfa8d",
+  "startLine": 994,
+  "endLine": 1005,
+  "recordedAt": "2026-12-28T08:53:43.561Z"
+}

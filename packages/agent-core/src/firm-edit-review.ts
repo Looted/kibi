@@ -644,17 +644,36 @@ export function requirementStatementFromDocument(
   return title !== undefined && title.trim() !== "" ? title : undefined;
 }
 
-function readRequirementDocument(
+/** The `id` declared in a markdown document's YAML front matter, if any. */
+export function requirementIdFromDocument(text: string): string | undefined {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  return front === null
+    ? undefined
+    : frontMatterScalar((front[1] as string).split(/\r?\n/), "id");
+}
+
+/**
+ * Workspace-relative POSIX path to the markdown file declaring
+ * `requirementId` under `.kb/requirements/` (checking `<id>.md` first, then
+ * scanning `.kb/requirements/**\/*.md` for frontmatter `id: <requirementId>`).
+ */
+export function resolveRequirementDocumentPath(
   workspaceRoot: string,
   requirementId: string,
 ): string | undefined {
+  // rationale: security guard preventing path traversal outside .kb/requirements/.
+  // Stryker disable next-line ConditionalExpression
+  if (!REQUIREMENT_ID.test(requirementId)) return undefined;
   const reqDir = path.join(workspaceRoot, ".kb", "requirements");
   // rationale: fast path for the conventional <id>.md filename; the scan below finds it too.
   // Stryker disable next-line StringLiteral
-  const direct = readText(path.join(reqDir, `${requirementId}.md`));
+  const direct = `${requirementId}.md`;
   // rationale: skipping the fast path still finds <id>.md in the scan below.
   // Stryker disable next-line ConditionalExpression,StringLiteral
-  if (direct !== "") return direct;
+  if (readText(path.join(reqDir, direct)) !== "")
+    // rationale: fast path returns the same relative path the scan below builds.
+    // Stryker disable next-line StringLiteral
+    return `.kb/requirements/${direct}`;
   let entries: string[];
   try {
     entries = fs.readdirSync(reqDir, { recursive: true }) as string[];
@@ -664,13 +683,10 @@ function readRequirementDocument(
   for (const entry of entries) {
     if (!entry.endsWith(".md")) continue;
     const text = readText(path.join(reqDir, entry));
-    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-    if (
-      front !== null &&
-      frontMatterScalar((front[1] as string).split(/\r?\n/), "id") ===
-        requirementId
-    )
-      return text;
+    if (requirementIdFromDocument(text) === requirementId)
+      // rationale: backslash normalization only matters on Windows.
+      // Stryker disable next-line MethodExpression,Regex,StringLiteral
+      return `.kb/requirements/${entry.replace(/\\/g, "/")}`;
   }
   return undefined;
 }
@@ -686,11 +702,10 @@ export function readRequirementStatement(
   workspaceRoot: string,
   requirementId: string,
 ): string | undefined {
-  if (!REQUIREMENT_ID.test(requirementId)) return undefined;
-  const text = readRequirementDocument(workspaceRoot, requirementId);
-  return text === undefined
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
+  return rel === undefined
     ? undefined
-    : requirementStatementFromDocument(text);
+    : requirementStatementFromDocument(readText(path.join(workspaceRoot, rel)));
 }
 
 /**

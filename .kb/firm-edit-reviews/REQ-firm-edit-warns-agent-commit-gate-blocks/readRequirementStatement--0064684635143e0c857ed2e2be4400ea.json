@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
   "symbol": "readRequirementStatement",
   "verdict": "keeps",
-  "note": "Falls back to scanning .kb/requirements/*.md by frontmatter id when filename stem differs from requirementId, preserving all existing hook and commit-gate statement matching.",
+  "note": "Delegates path resolution to resolveRequirementDocumentPath so requirements whose filename stem differs from their id still match statements in hooks and commit gate.",
   "statementHash": "sha256:fe341d51ae044b40b303de67a333a63032fc4ca3d38132cb6408aa25b290c7d3",
-  "codeHash": "sha256:6068175dd6f33660b5713663b43019aac4cef44807fe254e7e05fe0e02ea2952",
-  "startLine": 678,
-  "endLine": 694,
-  "recordedAt": "2026-12-28T08:17:09.525Z"
+  "codeHash": "sha256:792b25f2ff8a079aba5a62b66afda74308402e83b3e4a723b73065f3f8d24b9b",
+  "startLine": 694,
+  "endLine": 709,
+  "recordedAt": "2026-12-28T08:53:43.561Z"
 }

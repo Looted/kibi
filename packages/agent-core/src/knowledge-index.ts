@@ -13,6 +13,10 @@ import {
   readRequirementDocument,
 } from "./code-drift.js";
 import {
+  requirementIdFromDocument,
+  resolveRequirementDocumentPath,
+} from "./firm-edit-review.js";
+import {
   type EarlierReason,
   MAX_EARLIER_REASONS,
   recordedReasonText,
@@ -1289,8 +1293,11 @@ function currentSuccessors(workspaceRoot: string): Map<string, string> {
   const edges: { from: string; to: string }[] = [];
   const list = (dir: string, suffix: string) => {
     try {
-      return fs
-        .readdirSync(path.join(workspaceRoot, dir))
+      return (
+        fs.readdirSync(path.join(workspaceRoot, dir), {
+          recursive: true,
+        }) as string[]
+      )
         .filter((name) => name.endsWith(suffix))
         .sort();
     } catch {
@@ -1299,9 +1306,9 @@ function currentSuccessors(workspaceRoot: string): Map<string, string> {
     return [];
   };
   for (const name of list(".kb/requirements", ".md")) {
-    const id = name.slice(0, -3);
     const text = readText(path.join(workspaceRoot, ".kb/requirements", name));
     if (text === undefined || !text.includes("supersedes")) continue;
+    const id = requirementIdFromDocument(text) ?? path.basename(name, ".md");
     // Shard records are read once below, not per document.
     for (const link of readSummaryHead(workspaceRoot, id, false).links ?? [])
       if (link.type === "supersedes") edges.push({ from: id, to: link.target });
@@ -1554,11 +1561,15 @@ function readSummaryHead(
   let head: string;
   // A requirement is read further, so its reason sections are seen.
   let whole: boolean;
+  const resolved = requirement
+    ? resolveRequirementDocumentPath(workspaceRoot, entityId)
+    : undefined;
+  const filePath =
+    resolved !== undefined
+      ? path.join(workspaceRoot, resolved)
+      : path.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`);
   try {
-    const descriptor = fs.openSync(
-      path.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`),
-      "r",
-    );
+    const descriptor = fs.openSync(filePath, "r");
     try {
       const buffer = Buffer.alloc(
         requirement ? REQUIREMENT_READ_BYTES : ENTITY_READ_BYTES,

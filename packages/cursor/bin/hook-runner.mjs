@@ -8696,11 +8696,17 @@ function requirementStatementFromDocument(text) {
   const title = frontMatterScalar(front, "title");
   return title !== undefined && title.trim() !== "" ? title : undefined;
 }
-function readRequirementDocument(workspaceRoot, requirementId) {
+function requirementIdFromDocument(text) {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  return front === null ? undefined : frontMatterScalar(front[1].split(/\r?\n/), "id");
+}
+function resolveRequirementDocumentPath(workspaceRoot, requirementId) {
+  if (!REQUIREMENT_ID.test(requirementId))
+    return;
   const reqDir = path4.join(workspaceRoot, ".kb", "requirements");
-  const direct = readText2(path4.join(reqDir, `${requirementId}.md`));
-  if (direct !== "")
-    return direct;
+  const direct = `${requirementId}.md`;
+  if (readText2(path4.join(reqDir, direct)) !== "")
+    return `.kb/requirements/${direct}`;
   let entries;
   try {
     entries = fs3.readdirSync(reqDir, { recursive: true });
@@ -8711,17 +8717,14 @@ function readRequirementDocument(workspaceRoot, requirementId) {
     if (!entry.endsWith(".md"))
       continue;
     const text = readText2(path4.join(reqDir, entry));
-    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-    if (front !== null && frontMatterScalar(front[1].split(/\r?\n/), "id") === requirementId)
-      return text;
+    if (requirementIdFromDocument(text) === requirementId)
+      return `.kb/requirements/${entry.replace(/\\/g, "/")}`;
   }
   return;
 }
 function readRequirementStatement(workspaceRoot, requirementId) {
-  if (!REQUIREMENT_ID.test(requirementId))
-    return;
-  const text = readRequirementDocument(workspaceRoot, requirementId);
-  return text === undefined ? undefined : requirementStatementFromDocument(text);
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
+  return rel === undefined ? undefined : requirementStatementFromDocument(readText2(path4.join(workspaceRoot, rel)));
 }
 function readText2(file) {
   try {
@@ -9374,7 +9377,7 @@ function recordAnchor(workspaceRoot, requirementId, documentText) {
       "--diff-filter=A",
       "--format=%H",
       "--",
-      `.kb/requirements/${requirementId}.md`
+      resolveRequirementDocumentPath(workspaceRoot, requirementId)
     ])?.trim();
     if (added)
       anchor = { commit: added, label: "added" };
@@ -9573,7 +9576,7 @@ function commitTime(workspaceRoot, commit) {
   return Number(git(workspaceRoot, ["show", "-s", "--format=%ct", commit])?.trim() ?? 0);
 }
 function lastRestated(workspaceRoot, requirementId) {
-  const file = `.kb/requirements/${requirementId}.md`;
+  const file = resolveRequirementDocumentPath(workspaceRoot, requirementId);
   const commits = (git(workspaceRoot, [
     "log",
     `-${RESTATED_SCAN}`,
@@ -9614,11 +9617,10 @@ function describeCodeChange(change) {
   const lines = shown ? ` (changed: ${shown})` : "";
   return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
 }
-function readRequirementDocument2(workspaceRoot, requirementId) {
-  if (!REQUIREMENT_ID3.test(requirementId))
-    return;
+function readRequirementDocument(workspaceRoot, requirementId) {
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
   try {
-    return fs5.readFileSync(path6.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`), "utf8");
+    return fs5.readFileSync(path6.join(workspaceRoot, rel), "utf8");
   } catch {
     return;
   }
@@ -10379,15 +10381,17 @@ function currentSuccessors(workspaceRoot) {
   const edges = [];
   const list = (dir, suffix) => {
     try {
-      return fs6.readdirSync(path7.join(workspaceRoot, dir)).filter((name) => name.endsWith(suffix)).sort();
+      return fs6.readdirSync(path7.join(workspaceRoot, dir), {
+        recursive: true
+      }).filter((name) => name.endsWith(suffix)).sort();
     } catch {}
     return [];
   };
   for (const name of list(".kb/requirements", ".md")) {
-    const id = name.slice(0, -3);
     const text = readText4(path7.join(workspaceRoot, ".kb/requirements", name));
     if (text === undefined || !text.includes("supersedes"))
       continue;
+    const id = requirementIdFromDocument(text) ?? path7.basename(name, ".md");
     for (const link of readSummaryHead(workspaceRoot, id, false).links ?? [])
       if (link.type === "supersedes")
         edges.push({ from: id, to: link.target });
@@ -10456,7 +10460,7 @@ function readDoubt(workspaceRoot, entityId) {
       }
     };
   }
-  const document = readRequirementDocument2(workspaceRoot, entityId);
+  const document = readRequirementDocument(workspaceRoot, entityId);
   const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, entityId, document, linkedCodeOf(workspaceRoot, entityId));
   return changed === undefined ? {} : { codeChanged: changed };
 }
@@ -10513,8 +10517,10 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   const requirement = lane[1] === "requirements";
   let head;
   let whole;
+  const resolved = requirement ? resolveRequirementDocumentPath(workspaceRoot, entityId) : undefined;
+  const filePath = resolved !== undefined ? path7.join(workspaceRoot, resolved) : path7.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`);
   try {
-    const descriptor = fs6.openSync(path7.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`), "r");
+    const descriptor = fs6.openSync(filePath, "r");
     try {
       const buffer = Buffer.alloc(requirement ? REQUIREMENT_READ_BYTES : ENTITY_READ_BYTES);
       const bytes = fs6.readSync(descriptor, buffer, 0, buffer.length, 0);
@@ -12550,7 +12556,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     if (open !== undefined)
       doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
-      const document = readRequirementDocument2(workspaceRoot, id);
+      const document = readRequirementDocument(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
