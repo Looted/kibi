@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "assumptionReversed tells whether the work of an assumption was undone; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "verdict": "not_applicable",
+  "note": "assumptionReversed only checks whether recorded assumption work was reversed and does not decide when agents record assumptions.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:2252fdc533e3540544fa97e61c21b630bea6a979771e410c7ad6f6ee96ddaf1e",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
+  "recordedAt": "2026-12-28T07:23:59.232Z"
 }

@@ -186,10 +186,10 @@ export function assumptionReversed(
   record: Assumption,
 ): boolean {
   if (
-    // rationale: a record without a file or without the earlier hash matches
-    // nothing below: the read fails, or no hash equals a missing one.
+    // rationale: a record without a file matches nothing below: the read fails.
     // Stryker disable next-line ConditionalExpression,LogicalOperator
     record.sourceFile !== undefined &&
+    // rationale: no file hash equals a missing baseFileHash.
     // Stryker disable next-line ConditionalExpression
     record.baseFileHash !== undefined &&
     record.baseFileHash !== record.workFileHash

@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "not_applicable",
-  "note": "assumptionReversed tells whether the work of an assumption was undone; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "note": "assumptionReversed only checks whether an assumption's work was reversed and never validates kb_review_firm_edit keeps verdicts.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:2252fdc533e3540544fa97e61c21b630bea6a979771e410c7ad6f6ee96ddaf1e",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
+  "recordedAt": "2026-12-28T07:23:59.232Z"
 }
