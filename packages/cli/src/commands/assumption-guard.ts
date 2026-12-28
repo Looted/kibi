@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import path from "node:path";
 import {
   ASSUMPTION_ANSWER_STEPS,
   type Assumption,
@@ -12,10 +13,8 @@ import {
 } from "@getkibi/agent-core/assumptions";
 import { defaultBranches, gitText } from "@getkibi/agent-core/default-branch";
 import { requirementStatementFromDocument } from "@getkibi/agent-core/firm-edit-review";
-import {
-  isRetiredStatus,
-  supersedingRequirement,
-} from "@getkibi/agent-core/knowledge-index";
+import { isRetiredStatus } from "@getkibi/agent-core/knowledge-index";
+import { parse as parseYaml } from "yaml";
 import { treeAssumptions } from "../public/impact/firm-edit-gate.js";
 
 /**
@@ -95,6 +94,137 @@ function assumptionReversedInCommit(
   );
 }
 
+function gitListTree(root: string, commit: string, dir: string): string[] {
+  try {
+    return execFileSync(
+      "git",
+      [
+        "-c",
+        "core.quotepath=false",
+        "ls-tree",
+        "-r",
+        "-z",
+        "--name-only",
+        commit,
+        "--",
+        dir,
+      ],
+      {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    )
+      .split("\0")
+      .filter(Boolean)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function parseFrontMatter(
+  documentText: string,
+): Record<string, unknown> | undefined {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(documentText)?.[1];
+  if (front === undefined) return undefined;
+  try {
+    const parsed = parseYaml(front);
+    return parsed !== null && typeof parsed === "object"
+      ? (parsed as Record<string, unknown>)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function commitRequirementDocs(
+  root: string,
+  commit: string,
+): Map<string, { file: string; text: string }> {
+  const docs = new Map<string, { file: string; text: string }>();
+  for (const file of gitListTree(root, commit, ".kb/requirements")) {
+    if (!file.endsWith(".md")) continue;
+    const text = gitShowText(root, commit, file);
+    if (text === undefined) continue;
+    const front = parseFrontMatter(text);
+    const id =
+      typeof front?.id === "string" ? front.id : path.basename(file, ".md");
+    if (!docs.has(id)) docs.set(id, { file, text });
+  }
+  return docs;
+}
+
+function currentSuccessorsInCommit(
+  root: string,
+  commit: string,
+  reqDocs: ReadonlyMap<string, { file: string; text: string }>,
+): Map<string, string> {
+  const edges: { from: string; to: string }[] = [];
+  const retired = new Map<string, boolean>();
+  const isRetiredInCommit = (id: string): boolean => {
+    const cached = retired.get(id);
+    if (cached !== undefined) return cached;
+    const text = reqDocs.get(id)?.text;
+    const result =
+      text === undefined || isRetiredStatus(requirementStatusFromDocument(text));
+    retired.set(id, result);
+    return result;
+  };
+  for (const [id, { text }] of reqDocs) {
+    if (!text.includes("supersedes")) continue;
+    const front = parseFrontMatter(text);
+    retired.set(id, isRetiredStatus(requirementStatusFromDocument(text)));
+    const links = Array.isArray(front?.links) ? front.links : [];
+    for (const link of links) {
+      if (
+        link !== null &&
+        typeof link === "object" &&
+        (link as Record<string, unknown>).type === "supersedes" &&
+        typeof (link as Record<string, unknown>).target === "string"
+      ) {
+        edges.push({
+          from: id,
+          to: (link as Record<string, unknown>).target as string,
+        });
+      }
+    }
+  }
+  for (const file of gitListTree(root, commit, ".kb/relationships")) {
+    if (!file.endsWith(".yaml")) continue;
+    const text = gitShowText(root, commit, file);
+    if (text === undefined || !text.includes("supersedes")) continue;
+    try {
+      const parsed = parseYaml(text) as { relationships?: unknown } | null;
+      const rels = Array.isArray(parsed?.relationships)
+        ? parsed.relationships
+        : [];
+      for (const rel of rels) {
+        if (
+          rel !== null &&
+          typeof rel === "object" &&
+          (rel as Record<string, unknown>).type === "supersedes" &&
+          typeof (rel as Record<string, unknown>).from === "string" &&
+          typeof (rel as Record<string, unknown>).to === "string"
+        ) {
+          edges.push({
+            from: (rel as Record<string, unknown>).from as string,
+            to: (rel as Record<string, unknown>).to as string,
+          });
+        }
+      }
+    } catch {
+      // Unparseable shard holds no edges.
+    }
+  }
+  const successors = new Map<string, string>();
+  for (const { from, to } of edges) {
+    if (from === to || successors.has(to) || !from.startsWith("REQ-")) continue;
+    if (!isRetiredInCommit(from)) successors.set(to, from);
+  }
+  return successors;
+}
+
 /** The assumptions the commit being pushed carries that nothing has answered. */
 function assumptionsInCommit(root: string, commit: string): Assumption[] {
   const readGit = (args: readonly string[]) =>
@@ -102,15 +232,15 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
       cwd: root,
       stdio: ["ignore", "pipe", "ignore"],
     });
-  return treeAssumptions(readGit, commit).filter((record) => {
+  const records = treeAssumptions(readGit, commit);
+  if (records.length === 0) return [];
+  const reqDocs = commitRequirementDocs(root, commit);
+  const successors = currentSuccessorsInCommit(root, commit, reqDocs);
+  return records.filter((record) => {
     if (assumptionReversedInCommit(root, commit, record)) return false;
     if (record.requirementId === undefined)
       return assumptionWaiting(root, record);
-    const docText = gitShowText(
-      root,
-      commit,
-      `.kb/requirements/${record.requirementId}.md`,
-    );
+    const docText = reqDocs.get(record.requirementId)?.text;
     return (
       docText !== undefined &&
       !isRetiredStatus(requirementStatusFromDocument(docText)) &&
@@ -119,7 +249,7 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
         : assumptionUnanswered(
             record,
             requirementStatementFromDocument(docText),
-            supersedingRequirement(root, record.requirementId),
+            successors.get(record.requirementId),
           ))
     );
   });

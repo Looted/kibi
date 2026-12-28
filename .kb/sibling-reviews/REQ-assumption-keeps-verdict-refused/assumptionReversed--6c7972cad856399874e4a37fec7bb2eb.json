@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionReversed only checks whether an assumption's work was reversed and never validates kb_review_firm_edit keeps verdicts.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:d2e1968fb5d4d74c3c2ac4b69f3f2cb049d83a88824764b3abc3b036d5913351",
+  "recordedAt": "2026-12-28T08:17:05.450Z"
 }

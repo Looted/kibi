@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Comment-only merge resolution; reversal detection by file hash and git revert log is unchanged.",
+  "note": "Handles GITHEAD_* rollback refs in assumptionReversed while preserving reversal detection by file hash and git revert commit log.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
+  "codeHash": "sha256:d2e1968fb5d4d74c3c2ac4b69f3f2cb049d83a88824764b3abc3b036d5913351",
   "startLine": 266,
-  "endLine": 324,
-  "codeLines": 56,
-  "recordedAt": "2026-12-28T08:14:48.502Z"
+  "endLine": 327,
+  "codeLines": 60,
+  "recordedAt": "2026-12-28T09:18:18.127Z"
 }

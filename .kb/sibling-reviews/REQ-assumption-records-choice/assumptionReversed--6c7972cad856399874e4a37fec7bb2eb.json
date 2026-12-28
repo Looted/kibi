@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionReversed only reads recorded assumptions to detect reversal and never authors or records assumption choices.",
   "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:d2e1968fb5d4d74c3c2ac4b69f3f2cb049d83a88824764b3abc3b036d5913351",
+  "recordedAt": "2026-12-28T08:17:05.450Z"
 }

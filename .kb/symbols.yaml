@@ -75733,3 +75733,29 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-when-firm-requirement-not-doubt-file
+  - id: SYM-firm-edit-review-requirement-id-from-document
+    title: requirementIdFromDocument
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T09:09:55.574Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-firm-edit-review-resolve-requirement-document-path
+    title: resolveRequirementDocumentPath
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-28T09:09:57.318Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-kb-review-firm-edit-find-requirement

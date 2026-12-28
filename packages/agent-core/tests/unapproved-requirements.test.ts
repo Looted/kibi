@@ -452,8 +452,10 @@ describe("unapproved requirements of the branch", () => {
     write(".kb/requirements/REQ-1.md", requirement({ id: "REQ-z" }));
     write(".kb/requirements/REQ-2.md", requirement({ id: "REQ-a" }));
     expect(ids()).toEqual(["REQ-a", "REQ-z"]);
-    // No document is named for either id, so no statement is read.
-    expect(listed()[0]?.statementHash).toBe(firmEditStatementHash(""));
+    // The statement is resolved by front-matter id even when the filename stem differs.
+    expect(listed()[0]?.statementHash).toBe(
+      firmEditStatementHash("Serve it inline."),
+    );
   });
 
   test("orders several by id", () => {

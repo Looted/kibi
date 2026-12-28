@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-warns-agent-commit-gate-blocks",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "readRequirementStatement",
+  "verdict": "keeps",
+  "note": "Delegates path resolution to resolveRequirementDocumentPath so requirements whose filename stem differs from their id still match statements in hooks and commit gate.",
+  "statementHash": "sha256:fe341d51ae044b40b303de67a333a63032fc4ca3d38132cb6408aa25b290c7d3",
+  "codeHash": "sha256:792b25f2ff8a079aba5a62b66afda74308402e83b3e4a723b73065f3f8d24b9b",
+  "startLine": 694,
+  "endLine": 709,
+  "recordedAt": "2026-12-28T08:53:43.561Z"
+}

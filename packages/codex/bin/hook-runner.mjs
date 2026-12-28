@@ -8753,11 +8753,35 @@ function requirementStatementFromDocument(text) {
   const title = frontMatterScalar(front, "title");
   return title !== undefined && title.trim() !== "" ? title : undefined;
 }
-function readRequirementStatement(workspaceRoot, requirementId) {
+function requirementIdFromDocument(text) {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  return front === null ? undefined : frontMatterScalar(front[1].split(/\r?\n/), "id");
+}
+function resolveRequirementDocumentPath(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID.test(requirementId))
     return;
-  const text = readText2(path5.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`));
-  return requirementStatementFromDocument(text);
+  const reqDir = path5.join(workspaceRoot, ".kb", "requirements");
+  const direct = `${requirementId}.md`;
+  if (readText2(path5.join(reqDir, direct)) !== "")
+    return `.kb/requirements/${direct}`;
+  let entries;
+  try {
+    entries = fs3.readdirSync(reqDir, { recursive: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (!entry.endsWith(".md"))
+      continue;
+    const text = readText2(path5.join(reqDir, entry));
+    if (requirementIdFromDocument(text) === requirementId)
+      return `.kb/requirements/${entry.replace(/\\/g, "/")}`;
+  }
+  return;
+}
+function readRequirementStatement(workspaceRoot, requirementId) {
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
+  return rel === undefined ? undefined : requirementStatementFromDocument(readText2(path5.join(workspaceRoot, rel)));
 }
 function readText2(file) {
   try {
@@ -9455,7 +9479,7 @@ function recordAnchor(workspaceRoot, requirementId, documentText) {
       "--diff-filter=A",
       "--format=%H",
       "--",
-      `.kb/requirements/${requirementId}.md`
+      resolveRequirementDocumentPath(workspaceRoot, requirementId)
     ])?.trim();
     if (added)
       anchor = { commit: added, label: "added" };
@@ -9654,7 +9678,7 @@ function commitTime(workspaceRoot, commit) {
   return Number(git(workspaceRoot, ["show", "-s", "--format=%ct", commit])?.trim() ?? 0);
 }
 function lastRestated(workspaceRoot, requirementId) {
-  const file = `.kb/requirements/${requirementId}.md`;
+  const file = resolveRequirementDocumentPath(workspaceRoot, requirementId);
   const commits = (git(workspaceRoot, [
     "log",
     `-${RESTATED_SCAN}`,
@@ -9696,10 +9720,9 @@ function describeCodeChange(change) {
   return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
 }
 function readRequirementDocument(workspaceRoot, requirementId) {
-  if (!REQUIREMENT_ID3.test(requirementId))
-    return;
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
   try {
-    return fs5.readFileSync(path8.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`), "utf8");
+    return fs5.readFileSync(path8.join(workspaceRoot, rel), "utf8");
   } catch {
     return;
   }
@@ -10460,15 +10483,17 @@ function currentSuccessors(workspaceRoot) {
   const edges = [];
   const list = (dir, suffix) => {
     try {
-      return fs6.readdirSync(path9.join(workspaceRoot, dir)).filter((name) => name.endsWith(suffix)).sort();
+      return fs6.readdirSync(path9.join(workspaceRoot, dir), {
+        recursive: true
+      }).filter((name) => name.endsWith(suffix)).sort();
     } catch {}
     return [];
   };
   for (const name of list(".kb/requirements", ".md")) {
-    const id = name.slice(0, -3);
     const text = readText5(path9.join(workspaceRoot, ".kb/requirements", name));
     if (text === undefined || !text.includes("supersedes"))
       continue;
+    const id = requirementIdFromDocument(text) ?? path9.basename(name, ".md");
     for (const link of readSummaryHead(workspaceRoot, id, false).links ?? [])
       if (link.type === "supersedes")
         edges.push({ from: id, to: link.target });
@@ -10594,8 +10619,10 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   const requirement = lane[1] === "requirements";
   let head;
   let whole;
+  const resolved = requirement ? resolveRequirementDocumentPath(workspaceRoot, entityId) : undefined;
+  const filePath = resolved !== undefined ? path9.join(workspaceRoot, resolved) : path9.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`);
   try {
-    const descriptor = fs6.openSync(path9.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`), "r");
+    const descriptor = fs6.openSync(filePath, "r");
     try {
       const buffer = Buffer.alloc(requirement ? REQUIREMENT_READ_BYTES : ENTITY_READ_BYTES);
       const bytes = fs6.readSync(descriptor, buffer, 0, buffer.length, 0);
@@ -11962,20 +11989,32 @@ function assumptionReversed(workspaceRoot, record) {
         return true;
     } catch {}
   }
-  return record.rollback.length > 0 && record.rollback.every((commit) => {
+  if (record.rollback.length === 0)
+    return false;
+  const mergeHead = git2(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "MERGE_HEAD"
+  ])?.trim();
+  const gitHeads = Object.keys(process.env).map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1]).filter((oid) => oid !== undefined);
+  const refs = ["HEAD", ...mergeHead ? [mergeHead] : [], ...gitHeads];
+  return record.rollback.every((commit) => {
     const full = git2(workspaceRoot, [
       "rev-parse",
       "--verify",
       "--quiet",
       `${commit}^{commit}`
     ])?.trim();
-    return full !== undefined && (git2(workspaceRoot, [
+    if (full === undefined)
+      return false;
+    const reverted = git2(workspaceRoot, [
       "log",
       "-1",
       "--format=%H",
       `--grep=This reverts commit ${full}`,
-      "HEAD"
-    ])?.trim() ?? "") !== "";
+      ...refs
+    ]);
+    return Boolean(reverted?.trim());
   });
 }
 function assumptionUnanswered(record, statement, supersededBy) {

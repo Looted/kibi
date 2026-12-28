@@ -164,6 +164,89 @@ describe("open assumptions", () => {
     expect(assumptionReversed(root, named)).toBe(true);
   });
 
+  test("sees a revert commit on MERGE_HEAD during a merge", () => {
+    const base = git("rev-parse", "--abbrev-ref", "HEAD");
+    git("checkout", "-q", "-b", "topic");
+    write("src/work.ts", "export const x = 1;\n");
+    const work = commit("work");
+    const named = assumption({ rollback: [work] });
+    save(named);
+    commit("assume");
+    git("revert", "--no-edit", work);
+    const topicHead = git("rev-parse", "HEAD");
+    git("checkout", "-q", base);
+    // Clean `git merge --no-ff` runs pre-merge-commit before writing MERGE_HEAD,
+    // exporting GITHEAD_<40-hex-oid> instead.
+    const prefixKey = `X_GITHEAD_${topicHead}`;
+    const suffixKey = `GITHEAD_${topicHead}_EXTRA`;
+    process.env[prefixKey] = "topic";
+    process.env[suffixKey] = "topic";
+    try {
+      expect(assumptionReversed(root, named)).toBe(false);
+    } finally {
+      delete process.env[prefixKey];
+      delete process.env[suffixKey];
+    }
+    const envKey = `GITHEAD_${topicHead}`;
+    process.env[envKey] = "topic";
+    try {
+      expect(assumptionReversed(root, named)).toBe(true);
+    } finally {
+      delete process.env[envKey];
+    }
+    git("merge", "-q", "--no-ff", "--no-commit", "topic");
+    expect(assumptionReversed(root, named)).toBe(true);
+    git("merge", "--abort");
+  });
+
+  test("finds a requirement whose filename stem differs from its id", () => {
+    const discountId = "REQ-discount";
+    const discountStatement = "Discounts must never exceed 50 percent.";
+    write(
+      ".kb/a-decoy.md",
+      `---\nid: ${discountId}\nsemantic_text: Wrong folder.\n---\n`,
+    );
+    write(
+      ".kb/requirements/notes.txt",
+      `---\nid: ${discountId}\nsemantic_text: Wrong file.\n---\n`,
+    );
+    write(
+      ".kb/requirements/a-no-frontmatter.md",
+      `plain text\n---\nid: ${discountId}\nsemantic_text: Not frontmatter.\n---\n`,
+    );
+    write(
+      ".kb/requirements/nested/discount-policy.md",
+      `---\nid: ${discountId}\ntitle: Discount policy\ntype: req\nstatus: open\nsemantic_text: ${discountStatement}\n---\n\n${discountStatement}\n`,
+    );
+    save(
+      assumption({
+        requirementId: discountId,
+        statementHash: firmEditStatementHash(discountStatement),
+      }),
+    );
+    expect(openAssumptions(root).map((each) => each.requirementId)).toEqual([
+      discountId,
+    ]);
+    // Superseding via another non-matching filename closes the assumption.
+    write(
+      ".kb/requirements/nested/discount-policy-v2.md",
+      `---\nid: ${discountId}-v2\ntitle: Discount policy v2\ntype: req\nstatus: open\nlinks:\n  - type: supersedes\n    target: ${discountId}\n---\n\nDiscounts must never exceed 60 percent.\n`,
+    );
+    expect(openAssumptions(root)).toEqual([]);
+    // Removing the superseding file reopens it, and retiring the original closes it.
+    unlinkSync(
+      path.join(root, ".kb/requirements/nested/discount-policy-v2.md"),
+    );
+    expect(openAssumptions(root).map((each) => each.requirementId)).toEqual([
+      discountId,
+    ]);
+    write(
+      ".kb/requirements/nested/discount-policy.md",
+      `---\nid: ${discountId}\ntitle: Discount policy\ntype: req\nstatus: deprecated\nsemantic_text: ${discountStatement}\n---\n\n${discountStatement}\n`,
+    );
+    expect(openAssumptions(root)).toEqual([]);
+  });
+
   test("the line names the code and how to undo uncommitted work", () => {
     const record = assumption({
       sourceFile: "src/serve.ts",

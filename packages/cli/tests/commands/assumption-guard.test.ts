@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -20,6 +20,7 @@ import {
   assumptionGuardRefusal,
   defaultBranches,
 } from "../../src/commands/assumption-guard.js";
+import { installGitHooks } from "../../src/commands/init-helpers.js";
 import {
   collectOpenAssumptionViolations,
   reportOpenAssumptionsToCi,
@@ -327,6 +328,144 @@ describe("assumption guard", () => {
     const removedCommit = commit("remove req");
     git("checkout", "-q", "main");
     expect(push(removedCommit)).toBeUndefined();
+  });
+
+  test("reads superseding requirements from the pushed commit rather than the working tree", () => {
+    // Branch 1: open assumption, no superseding requirement.
+    git("checkout", "-q", "-B", "feature", "main");
+    assume();
+    const openCommit = commit("assume on feature");
+
+    // Branch 2: supersedes REQ-inline via frontmatter link.
+    git("checkout", "-q", "-B", "feat-supersede", "feature");
+    write(
+      `.kb/requirements/${ID}-v2.md`,
+      `---\nid: ${ID}-v2\ntitle: Inline v2\ntype: req\nstatus: open\nlinks:\n  - type: supersedes\n    target: ${ID}\n---\n\nAttachments are required.\n`,
+    );
+    const supersededCommit = commit("supersede via frontmatter");
+
+    // Checked out on main (not superseded in worktree): pushing feat-supersede:main succeeds (no false refusal).
+    git("checkout", "-q", "main");
+    expect(push(supersededCommit)).toBeUndefined();
+
+    // Checked out on feat-supersede (superseded in worktree): pushing feature:main is still refused (no gate bypass).
+    git("checkout", "-q", "feat-supersede");
+    expect(push(openCommit)).toContain("Stay attachments?");
+
+    // Also supports superseding recorded in a relationship shard, and ignores retired successors.
+    git("checkout", "-q", "-B", "feat-shard", "feature");
+    write(
+      `.kb/requirements/${ID}-v3.md`,
+      `---\nid: ${ID}-v3\ntitle: Inline v3\ntype: req\nstatus: open\n---\n\nAttachments are required.\n`,
+    );
+    write(
+      ".kb/relationships/shard.yaml",
+      `relationships:\n  - type: supersedes\n    from: ${ID}-v3\n    to: ${ID}\n`,
+    );
+    const shardSupersededCommit = commit("supersede via shard");
+    git("checkout", "-q", "main");
+    expect(push(shardSupersededCommit)).toBeUndefined();
+
+    git("checkout", "-q", "-B", "feat-retired-successor", "feature");
+    write(
+      `.kb/requirements/${ID}-retired.md`,
+      `---\nid: ${ID}-retired\ntitle: Retired\ntype: req\nstatus: deprecated\nlinks:\n  - type: supersedes\n    target: ${ID}\n---\n\nRetired.\n`,
+    );
+    const retiredSuccessorCommit = commit("retired successor");
+    git("checkout", "-q", "main");
+    expect(push(retiredSuccessorCommit)).toContain("Stay attachments?");
+  });
+
+  test("pre-merge-commit sees a revert commit on MERGE_HEAD and via GITHEAD_<oid> on clean git merge --no-ff", () => {
+    git("checkout", "-q", "-B", "feature-revert", "main");
+    write("src/work.ts", "export const x = 1;\n");
+    const workCommit = commit("do work");
+    write(
+      assumptionPath(ID, "rule_change") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Stay attachments?",
+        recommendation: "Yes.",
+        rollback: [workCommit],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    commit("assume with rollback");
+    git("revert", "--no-edit", workCommit);
+    write("src/followup.ts", "export const y = 2;\n");
+    commit("follow-up edit");
+    git("checkout", "-q", "main");
+    git("merge", "-q", "--no-ff", "--no-commit", "feature-revert");
+    expect(assumptionGuardRefusal(root, "pre-merge-commit")).toBeUndefined();
+    git("merge", "--abort");
+
+    // Live Git reproduction: on a clean `git merge --no-ff`, Git invokes the
+    // installed pre-merge-commit hook BEFORE writing .git/MERGE_HEAD, passing
+    // GITHEAD_<40-hex-oid> in the environment instead.
+    installGitHooks(path.join(root, ".git", "hooks"), { log: () => {} });
+    const cliBinDir = path.resolve(import.meta.dir, "../../bin");
+    const merged = spawnSync(
+      "git",
+      ["-C", root, "merge", "--no-ff", "--no-edit", "feature-revert"],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${cliBinDir}:${process.env.PATH ?? ""}`,
+        },
+      },
+    );
+    expect(merged.status, merged.stderr).toBe(0);
+  });
+
+  test("handles requirements whose filename stem differs from their id", () => {
+    const discountId = "REQ-discount";
+    const discountStatement = "Discounts must never exceed 50 percent.";
+    git("checkout", "-q", "-B", "feat-discount", "main");
+    write(
+      ".kb/requirements/discount-policy.md",
+      `---\nid: ${discountId}\ntitle: Discount policy\ntype: req\nstatus: open\nsemantic_text: ${discountStatement}\n---\n\n${discountStatement}\n`,
+    );
+    write(
+      assumptionPath(discountId, "rule_change") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: discountId,
+        statementHash: firmEditStatementHash(discountStatement),
+        question: "Cap discounts at 50%?",
+        recommendation: "Yes.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    const openCommit = commit("add discount assumption");
+    // open-assumption check and pre-push both see the non-matching filename requirement.
+    const [finding] = collectOpenAssumptionViolations(
+      new Set(["open-assumption"]),
+      root,
+    );
+    expect(finding?.description).toContain("Cap discounts at 50%?");
+    expect(push(openCommit)).toContain("Cap discounts at 50%?");
+    git("checkout", "-q", "main");
+    expect(push(openCommit)).toContain("Cap discounts at 50%?");
+
+    // Superseding requirement stored under a non-matching filename closes it on pre-push.
+    git("checkout", "-q", "-B", "feat-discount-v2", "feat-discount");
+    write(
+      ".kb/requirements/discount-policy-v2.md",
+      `---\nid: ${discountId}-v2\ntitle: Discount policy v2\ntype: req\nstatus: open\n---\n\nDiscounts must never exceed 60 percent.\n`,
+    );
+    write(
+      ".kb/relationships/discount.yaml",
+      `relationships:\n  - type: supersedes\n    from: ${discountId}-v2\n    to: ${discountId}\n`,
+    );
+    const supersededCommit = commit("supersede discount policy");
+    git("checkout", "-q", "main");
+    expect(push(supersededCommit)).toBeUndefined();
   });
 });
 

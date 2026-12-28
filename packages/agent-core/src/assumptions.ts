@@ -292,35 +292,38 @@ export function assumptionReversed(
       // A missing file is not the earlier one.
     }
   }
-  return (
-    record.rollback.length > 0 &&
-    record.rollback.every((commit) => {
-      const full = git(workspaceRoot, [
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        `${commit}^{commit}`,
-      ])?.trim();
-      return (
-        // rationale: without a commit the search names no commit and finds
-        // none, so the check only skips it.
-        // Stryker disable next-line ConditionalExpression
-        full !== undefined &&
-        // rationale: the commit was just read from this repository, so the log
-        // answers, and its output is empty or one hash and a newline.
-        // Stryker disable next-line OptionalChaining,MethodExpression
-        (git(workspaceRoot, [
-          "log",
-          "-1",
-          "--format=%H",
-          `--grep=This reverts commit ${full}`,
-          "HEAD",
-          // rationale: the log answers, so the stand-in text is never read.
-          // Stryker disable next-line StringLiteral
-        ])?.trim() ?? "") !== ""
-      );
-    })
-  );
+  if (record.rollback.length === 0) return false;
+  const mergeHead = git(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "MERGE_HEAD",
+  ])?.trim();
+  const gitHeads = Object.keys(process.env)
+    .map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1])
+    .filter((oid): oid is string => oid !== undefined);
+  const refs = ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads];
+  return record.rollback.every((commit) => {
+    const full = git(workspaceRoot, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `${commit}^{commit}`,
+    ])?.trim();
+    // rationale: without a commit the search names no commit and finds none.
+    // Stryker disable next-line ConditionalExpression
+    if (full === undefined) return false;
+    const reverted = git(workspaceRoot, [
+      "log",
+      "-1",
+      "--format=%H",
+      `--grep=This reverts commit ${full}`,
+      ...refs,
+    ]);
+    // rationale: the commit was just read from this repository, so the log
+    // answers with empty text or one hash and a newline.
+    // Stryker disable next-line OptionalChaining,MethodExpression
+    return Boolean(reverted?.trim());
+  });
 }
 
 /**
