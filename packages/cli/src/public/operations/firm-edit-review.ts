@@ -809,6 +809,28 @@ async function planReceipt(
             await linesAtHead(),
           )
         : [];
+    const matchingAssumptions =
+      verdict === "holds"
+        ? openAssumptions(workspaceRoot).filter(
+            (each) =>
+              each.requirementId === requirementId &&
+              each.sourceFile === sourceFile &&
+              each.symbol === name,
+          )
+        : [];
+    if (
+      verdict === "holds" &&
+      open === undefined &&
+      matchingAssumptions.length === 0
+    )
+      refuse(
+        nothingToConfirm(
+          { requirementId, sourceFile, symbol: name },
+          statement,
+          version,
+          { dryRun, staged },
+        ),
+      );
     if (histories.length > 0)
       refuseUnansweredConflict(
         histories,
@@ -822,27 +844,17 @@ async function planReceipt(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
         "requestQuote",
       );
-    const answers =
-      verdict === "holds"
-        ? openAssumptions(workspaceRoot)
-            .filter(
-              (each) =>
-                each.requirementId === requirementId &&
-                each.sourceFile === sourceFile &&
-                each.symbol === name,
-            )
-            .map((each) => ({
-              path: assumptionFile(each),
-              assumption: {
-                ...each,
-                confirmed: {
-                  quote: requestQuote as string,
-                  ...(conflictQuestion ? { conflictQuestion } : {}),
-                  recordedAt,
-                },
-              },
-            }))
-        : [];
+    const answers = matchingAssumptions.map((each) => ({
+      path: assumptionFile(each),
+      assumption: {
+        ...each,
+        confirmed: {
+          quote: requestQuote as string,
+          ...(conflictQuestion ? { conflictQuestion } : {}),
+          recordedAt,
+        },
+      },
+    }));
     if (verdict === "holds" && open === undefined && answers.length > 0)
       return {
         path: (answers[0] as { path: string }).path,
@@ -851,15 +863,6 @@ async function planReceipt(
         answers,
         receipt: carried,
       };
-    if (verdict === "holds" && open === undefined)
-      refuse(
-        nothingToConfirm(
-          { requirementId, sourceFile, symbol: name },
-          statement,
-          version,
-          { dryRun, staged },
-        ),
-      );
     return {
       path: contradictionPath,
       ...(answers.length > 0 ? { answers } : {}),

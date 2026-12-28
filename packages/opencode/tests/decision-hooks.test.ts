@@ -4,11 +4,16 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  assumptionPath,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
+import {
   captureReminder,
   ruleCaptureTemplate,
   rulePromptNote,
   signoffReminder,
 } from "@getkibi/agent-core/decision-guard";
+import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   createDecisionHooks,
   decisionStateDir,
@@ -654,5 +659,27 @@ describe("the decision hooks on OpenCode 2.x", () => {
     expect(sent).toEqual([
       { sessionID: "ses-v2", text: captureReminder("should never") },
     ]);
+  });
+
+  test("beforeTool refuses a pull request while an assumption is open", () => {
+    const root = linkedWorkspace();
+    const { decisions } = hooks(root);
+    write(
+      root,
+      assumptionPath("REQ-checkout-rounding", "rule_change") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: "REQ-checkout-rounding",
+        statementHash: firmEditStatementHash("Checkout totals round to cents"),
+        question: "Keep rounding to cents?",
+        recommendation: "Yes.",
+        rollback: [],
+        recordedAt: "2026-10-02T00:00:00Z",
+      }),
+    );
+    expect(() =>
+      decisions.beforeTool("bash", "s1", { command: "gh pr create --fill" }),
+    ).toThrow("no pull request is opened");
   });
 });

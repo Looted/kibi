@@ -2103,6 +2103,48 @@ describe("what a review's verdict does not record", () => {
       line("conflictQuestion", "contradicted"),
       line("testId", "contradicted"),
     ]);
+    write(
+      root,
+      `.kb/assumptions/REQ-key-expiry/${path.basename(firmEditReceiptPath("REQ-key-expiry", "src/keys.ts", "expireKey") as string)}`,
+      JSON.stringify({
+        version: 1,
+        kind: "code_contradiction",
+        requirementId: "REQ-key-expiry",
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Should ninety days still hold?",
+        recommendation: "Keep code.",
+        rollback: [],
+        recordedAt: "2026-11-16T10:00:00.000Z",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+        behaviourCommit: "abc1234",
+        side: "keep_code",
+      }),
+    );
+    const assumptionResult = await executeReviewFirmEdit(
+      {
+        reviews: [
+          {
+            ...entry({ verdict: "assumption" }),
+            ...extras,
+            side: "keep_code",
+            rollback: ["abc1234"],
+          },
+        ],
+      },
+      context(root),
+      deps,
+    );
+    expect(
+      (
+        (assumptionResult.structuredContent?.aliasesApplied as
+          | string[]
+          | undefined) ?? []
+      ).map((item) => item.replace("reviews[0].", "")),
+    ).toEqual([
+      line("requestQuote", "assumption"),
+      line("testId", "assumption"),
+    ]);
     expect(await ignoredBy(root, "holds")).toEqual([
       line("note", "holds"),
       line("statementVersion", "holds"),

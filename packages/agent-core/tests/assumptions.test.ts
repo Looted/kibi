@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  ASSUMPTION_ANSWER_STEPS,
   type Assumption,
   assumptionFileHash,
   assumptionPath,
@@ -265,9 +266,15 @@ describe("open assumptions", () => {
 
 describe("the pull request gate", () => {
   test("knows the calls that open a pull request or mark one ready", () => {
+    expect(
+      parseAssumption(
+        serializeAssumption(assumption({ requirementId: "xREQ-1" })),
+      ),
+    ).toBeUndefined();
     for (const [tool, input] of [
       ["Bash", { command: "gh pr create --fill" }],
       ["run_command", { CommandLine: "gh pr ready 4" }],
+      ["create_pull_request", {}],
       ["mcp__github__create_pull_request", {}],
       ["mcp__github__update_pull_request", { draft: false }],
       [
@@ -282,6 +289,8 @@ describe("the pull request gate", () => {
       expect([tool, toolOpensPullRequest(tool, input)]).toEqual([tool, true]);
     for (const [tool, input] of [
       ["Bash", { command: "gh pr view 4" }],
+      ["xcreate_pull_request", {}],
+      ["create_pull_request_x", {}],
       ["mcp__github__update_pull_request", { draft: true }],
       ["Read", undefined],
       [undefined, { note: 1 }],
@@ -293,9 +302,9 @@ describe("the pull request gate", () => {
     const call = { command: "gh pr create" };
     expect(pullRequestRefusal(root, "Bash", call)).toBeUndefined();
     save(assumption());
-    expect(pullRequestRefusal(root, "Bash", call)).toContain(
-      "has not answered an assumption",
-    );
+    const refused = pullRequestRefusal(root, "Bash", call);
+    expect(refused).toContain("has not answered an assumption");
+    expect(refused).toContain(ASSUMPTION_ANSWER_STEPS);
     save(
       assumption({ kind: "level", change: { from: "remember", to: "test" } }),
     );
