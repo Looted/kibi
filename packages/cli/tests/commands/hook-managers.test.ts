@@ -407,7 +407,7 @@ describe("existing git hook managers", () => {
       expect(readdirSync(hooksDir(cwd))).toEqual(["pre-commit"]);
       const text = io.logText();
       expect(text).toContain(
-        "! Git hooks are managed by lefthook (lefthook.yml); Kibi installed no hooks of its own. lefthook.yml does not visibly run Kibi's commands for: pre-commit, post-checkout, post-merge, post-rewrite.",
+        "! Git hooks are managed by lefthook (lefthook.yml); Kibi installed no hooks of its own. lefthook.yml does not visibly run Kibi's commands for: pre-commit, post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push.",
       );
       expect(text).toContain(
         hookManagerSnippet("lefthook", MANAGED_HOOK_NAMES),
@@ -442,7 +442,7 @@ describe("existing git hook managers", () => {
       const { io } = await init(cwd);
       const text = io.logText();
       expect(text).toContain(
-        "! Git hooks are managed by husky (.husky); Kibi installed no hooks of its own. .husky does not visibly run Kibi's commands for: post-checkout, post-merge, post-rewrite.",
+        "! Git hooks are managed by husky (.husky); Kibi installed no hooks of its own. .husky does not visibly run Kibi's commands for: post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push.",
       );
       expect(text).toContain("# --- .husky/post-checkout ---");
       expect(text).not.toContain("# --- .husky/pre-commit ---");
@@ -523,8 +523,8 @@ describe("existing git hook managers", () => {
         passed: true,
         warning: true,
         message:
-          "Managed by pre-commit (.pre-commit-config.yaml); leftover kibi-managed hook sections remain in post-checkout, post-merge, post-rewrite, pre-commit (outdated: pre-commit)",
-        remediation: `Remove the '# BEGIN kibi-managed' ... '# END kibi-managed' sections from post-checkout, post-merge, post-rewrite, pre-commit in ${hooksDir(cwd)} and keep Kibi's commands in .pre-commit-config.yaml (print them with: kibi init --print-hook all --format pre-commit)`,
+          "Managed by pre-commit (.pre-commit-config.yaml); leftover kibi-managed hook sections remain in post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit, pre-push (outdated: pre-commit)",
+        remediation: `Remove the '# BEGIN kibi-managed' ... '# END kibi-managed' sections from post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit, pre-push in ${hooksDir(cwd)} and keep Kibi's commands in .pre-commit-config.yaml (print them with: kibi init --print-hook all --format pre-commit)`,
       });
       expect(managed?.remediation).not.toContain("Run: kibi init");
     });
@@ -582,8 +582,8 @@ describe("existing git hook managers", () => {
         passed: true,
         warning: true,
         message:
-          "Managed by lefthook (lefthook.yml); leftover kibi-managed hook sections remain in post-checkout, post-merge, post-rewrite",
-        remediation: `Remove the '# BEGIN kibi-managed' ... '# END kibi-managed' sections from post-checkout, post-merge, post-rewrite in ${hooksDir(cwd)} and keep Kibi's commands in lefthook.yml (print them with: kibi init --print-hook all --format lefthook)`,
+          "Managed by lefthook (lefthook.yml); leftover kibi-managed hook sections remain in post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push",
+        remediation: `Remove the '# BEGIN kibi-managed' ... '# END kibi-managed' sections from post-checkout, post-merge, post-rewrite, pre-merge-commit, pre-push in ${hooksDir(cwd)} and keep Kibi's commands in lefthook.yml (print them with: kibi init --print-hook all --format lefthook)`,
       });
       expect(managed?.message).not.toContain("outdated");
     });
@@ -609,5 +609,47 @@ describe("existing git hook managers", () => {
           "Add Kibi's commands to lefthook.yml. Print them with: kibi init --print-hook pre-commit --format lefthook",
       });
     });
+  });
+});
+
+describe("the lefthook snippet's standard input", () => {
+  test("is asked for by the pre-push command alone", () => {
+    const snippet = parseYaml(
+      hookManagerSnippet("lefthook", ["pre-commit", "pre-push"]),
+    ) as Record<string, { commands: Record<string, { use_stdin?: boolean }> }>;
+    const stdin = (hook: string) =>
+      Object.values(snippet[hook]?.commands ?? {}).map(
+        (command) => command.use_stdin,
+      );
+    expect(stdin("pre-push")).toEqual([true]);
+    expect(stdin("pre-commit")).toEqual([undefined]);
+  });
+});
+
+describe("the names of the assumption guard entries", () => {
+  const hooks = ["pre-merge-commit", "pre-push"] as const;
+
+  test("are kibi-assumptions under lefthook", () => {
+    const snippet = parseYaml(
+      hookManagerSnippet("lefthook", [...hooks]),
+    ) as Record<string, { commands: Record<string, unknown> }>;
+    for (const hook of hooks)
+      expect(Object.keys(snippet[hook]?.commands ?? {})).toEqual([
+        "kibi-assumptions",
+      ]);
+  });
+
+  test("say where they guard under the pre-commit framework", () => {
+    const snippet = parseYaml(hookManagerSnippet("pre-commit", [...hooks])) as {
+      repos: { hooks: { id: string; name: string }[] }[];
+    };
+    expect(
+      snippet.repos
+        .flatMap((repo) => repo.hooks)
+        .map(({ id, name }) => [id, name]),
+    ).toEqual([
+      ["kibi-assumptions-merge", "kibi assumptions (merge to default branch)"],
+      ["kibi-assumptions-push", "kibi assumptions (push to default branch)"],
+    ]);
   });
 });

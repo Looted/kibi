@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/src/guard.ts",
   "symbol": "firmEditBeforeReason",
   "verdict": "keeps",
-  "note": "Same denial until a keeps receipt; only the doubt text names the commit.",
+  "note": "The edit is still denied with the statement and review input until a later keeps receipt; only the conflict wording changed.",
   "statementHash": "sha256:97ceeaab96189f312e80389357c30d3baf93aec10eb953c1e18dfe58d5f1184b",
-  "codeHash": "sha256:208c0032b1c159de2ebc44af277d44d2895b31487035b71009abd51d10c25c22",
-  "startLine": 605,
-  "endLine": 703,
+  "codeHash": "sha256:6a620377a5f1c5f64e1179a45e1b1fe3669df57ac2852d7c926033b2958a4f04",
+  "startLine": 622,
+  "endLine": 720,
   "codeLines": 98,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "recordedAt": "2026-12-25T21:10:32.572Z"
 }

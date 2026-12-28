@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "OPEN_ASSUMPTION_RULE",
+  "verdict": "not_applicable",
+  "note": "OPEN_ASSUMPTION_RULE names the check rule for open assumptions; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:aad695ede12770b5dd27c6639c91195d5cd8318b4612239268c8d61ef5e27d6c",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

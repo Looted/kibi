@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Only passes a note function to the contradiction finding; entities and suggestions are unchanged.",
+  "note": "Only forwards the assumption reader to the gate; linked entities and suggestions are listed as before.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:5c46f8c6c954bcaf2cd37acc1dca04b430e96e500da8687234b06ba5bfdde921",
-  "startLine": 61,
-  "endLine": 453,
-  "codeLines": 363,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "codeHash": "sha256:c3305af5e715fa9c623f8ca37ae6505beb118174115bf4d1bc06e4dd00e1a10b",
+  "startLine": 63,
+  "endLine": 458,
+  "codeLines": 366,
+  "recordedAt": "2026-12-25T21:10:32.572Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "resolveRequirementDocumentPath",
+  "verdict": "not_applicable",
+  "note": "resolveRequirementDocumentPath is a low-level requirement path and frontmatter id helper and does not implement REQ-firm-edit-review-carries-commit-gate-verdict.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:8608cdb4b5c73e20ac28c3c8caf04b8d22f5a88ad0094f87ccf970548104637c",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "ASSUMPTION_GUARD_HOOKS",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_GUARD_HOOKS lists the two git hooks that can refuse; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:e72e498db40010ed0cfc896dc27e72a68e50483e642db30d33120059c084ac85",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-assumption-waits-before-merge",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/assumption-flow.test.ts",
+      "./packages/cli/tests/operations/assumption-inprocess.test.ts",
+      "./packages/cli/tests/commands/assumption-guard.test.ts"
+    ]
+  ]
+}

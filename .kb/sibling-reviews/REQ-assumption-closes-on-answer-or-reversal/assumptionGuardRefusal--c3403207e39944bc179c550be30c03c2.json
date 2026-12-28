@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "assumptionGuardRefusal",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Excludes assumptions closed by confirmation, superseding, retired requirement status, or reversed work on both HEAD and non-HEAD pushes.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:21fb431121ffc8ddf254503a9ae721b83fcbb033a3bd87ddd9b342fb01f92429",
+  "recordedAt": "2026-12-28T06:47:39.944Z"
+}

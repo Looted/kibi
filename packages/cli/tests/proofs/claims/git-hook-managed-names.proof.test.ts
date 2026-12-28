@@ -23,7 +23,7 @@ export function hookBlockBeginCertificate(): CodeCertificate {
   });
 }
 
-/** A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite or pre-commit. */
+/** A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit or pre-push. */
 export async function managedHookNamesCertificate(): Promise<CodeCertificate> {
   return exhaustiveCertificate({
     testId: "TEST-proof-managed-hook-names",
@@ -43,13 +43,15 @@ describe("Kibi-managed git hooks and block marker", () => {
     expect(KIBI_HOOK_BEGIN).toBe("# BEGIN kibi-managed");
   });
 
-  test("A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite or pre-commit", async () => {
+  test("A Kibi-managed git hook shall be post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit or pre-push", async () => {
     writeCodeCertificate(await managedHookNamesCertificate());
     expect([...MANAGED_HOOK_NAMES].sort()).toEqual([
       "post-checkout",
       "post-merge",
       "post-rewrite",
       "pre-commit",
+      "pre-merge-commit",
+      "pre-push",
     ]);
   });
 });

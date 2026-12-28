@@ -1,5 +1,5 @@
 ---
-title: A tool call or step the plugin refuses
+title: Another tool call or a step the plugin refuses
 status: active
 expects: rejection
 tags:
@@ -12,4 +12,4 @@ origin:
 id: SCEN-NEG-dsh-denied-call
 type: scenario
 ---
-Given a tool call or step dsh would allow, when the plugin denies or rejects it, then the plugin test fails, which checks that the decision comes back unchanged.
+Given a tool call that opens no pull request, or a step, that dsh would allow, when the plugin denies or rejects it, then the plugin test fails, which checks that the decision comes back unchanged.

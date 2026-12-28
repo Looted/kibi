@@ -62,6 +62,23 @@ const questions = (
 });
 
 describe("renderSummaryMarkdownBody", () => {
+  test("an assumption's code is named without a commit it does not have", () => {
+    const body = renderSummaryMarkdownBody({
+      ...summary([]),
+      assumptions: [
+        {
+          requirement: "REQ-1",
+          question: "Which?",
+          recommendation: "Keep.",
+          code: "a in b",
+          confirm: "say so",
+          reverse: "revert",
+        },
+      ],
+    });
+    expect(body).toContain("  - Code: a in b\n  - Confirm: say so");
+  });
+
   test("an empty change says so", () => {
     expect(SIGNOFF_MARKDOWN_LIMIT).toBe(15);
     expect(renderSummaryMarkdownBody(summary([]))).toBe(
@@ -496,6 +513,52 @@ describe("fenced and chat views", () => {
         "'''",
         "```",
         "",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("the assumptions block", () => {
+  const head = [
+    "## Requirements signoff: no requirement changes",
+    "",
+    "### Assumptions waiting for you (1)",
+    "",
+    "- **REQ-1**: Which?",
+  ];
+  const tail = [
+    "  - Confirm: say so",
+    "  - Reverse: revert",
+    "",
+    "Kibi level: test (the default)",
+  ];
+  const body = (fields: Record<string, string>) =>
+    renderSummaryMarkdownBody({
+      ...summary([]),
+      assumptions: [
+        {
+          requirement: "REQ-1",
+          question: "Which?",
+          recommendation: "Keep.",
+          confirm: "say so",
+          reverse: "revert",
+          ...fields,
+        },
+      ],
+    });
+
+  test("has a line for each part a record holds, and no other", () => {
+    expect(body({})).toBe(
+      [...head, "  - Recommendation: Keep.", ...tail].join("\n"),
+    );
+    expect(
+      body({ took: "kept it", code: "a in b", behaviourCommit: "c1" }),
+    ).toBe(
+      [
+        ...head,
+        "  - Recommendation: Keep. (the agent kept it)",
+        "  - Code: a in b, from c1",
+        ...tail,
       ].join("\n"),
     );
   });

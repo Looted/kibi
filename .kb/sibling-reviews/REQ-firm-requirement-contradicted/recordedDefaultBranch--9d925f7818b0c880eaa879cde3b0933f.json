@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/code-drift.ts",
   "symbol": "recordedDefaultBranch",
   "verdict": "not_applicable",
-  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it neither marks nor reports a contradicted requirement.",
-  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
+  "note": "recordedDefaultBranch only reads which branch origin/HEAD names; it accepts and records no contradicted verdict.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
   "codeHash": "sha256:cd29d5dd45ebb4f121948965a2d4e1cab6398433b21ec308fe3d845c71401435",
-  "recordedAt": "2026-12-27T20:34:54.193Z"
+  "recordedAt": "2026-12-27T20:49:29.477Z"
 }

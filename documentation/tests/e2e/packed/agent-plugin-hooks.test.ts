@@ -1,5 +1,6 @@
 import assert from "node:assert";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -205,6 +206,45 @@ if (RUN_NODE_TEST_SUITE) {
         ),
       );
       assert.match(managed, /Kibi-managed knowledge/);
+    });
+
+    it("denies a pull request, and only that, while an assumption is open", () => {
+      const root = workspace();
+      const kibi = client(root);
+      const pending = (command: string) =>
+        kibi.send("PreToolUse", {
+          tool_use_id: "call-1",
+          tool_name: "client-native",
+          tool_input: {},
+          tool_profile: { name: "shell", input: { command } },
+        });
+      assert.strictEqual(pending("gh pr create --fill"), undefined);
+      // The record as kb_review_firm_edit writes it. The hash is of the
+      // requirement's statement, which this requirement holds in its body.
+      write(
+        root,
+        ".kb/assumptions/REQ-checkout-rounding/record.json",
+        JSON.stringify({
+          version: 1,
+          kind: "code_contradiction",
+          requirementId: "REQ-checkout-rounding",
+          statementHash: `sha256:${createHash("sha256")
+            .update("Totals round half up to two decimals.")
+            .digest("hex")}`,
+          question: "Should totals round down?",
+          recommendation: "Keep rounding up.",
+          rollback: [],
+          recordedAt: "2026-12-25T00:00:00.000Z",
+          sourceFile: "src/checkout.ts",
+          symbol: "computeTotal",
+          behaviourCommit: "abc1234",
+          side: "keep_code",
+        }),
+      );
+      const denied = pending("gh pr create --fill");
+      assert.strictEqual(denied?.decision, "deny");
+      assert.match(denied?.reason ?? "", /Should totals round down\?/);
+      assert.strictEqual(pending("gh pr view 4"), undefined);
     });
 
     it("continues the turn once to record the decision and check the edits", () => {

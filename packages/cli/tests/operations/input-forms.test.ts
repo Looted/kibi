@@ -299,6 +299,23 @@ describe("the other operations' forms", () => {
       reviews: [review],
       dryRun: true,
     });
+    const assumption = {
+      requirementId: "REQ-a",
+      sourceFile: "a.ts",
+      symbol: "f",
+      verdict: "assumption",
+      note: "Keep attachments.",
+      conflictQuestion: "Keep attachments?",
+      statementVersion: "v",
+      side: "keep_code",
+      rollback: ["abc1234"],
+    };
+    expect(
+      normalizeReviewInput({ ...assumption, dryRun: true }).input,
+    ).toEqual({
+      reviews: [assumption],
+      dryRun: true,
+    });
     expect(
       normalizeReviewInput({ reviews: [review], verdict: "breaks" })
         .conflicts?.[0]?.message,

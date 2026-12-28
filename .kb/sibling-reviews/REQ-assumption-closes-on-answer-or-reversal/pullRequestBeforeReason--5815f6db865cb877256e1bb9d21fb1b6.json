@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/vibe/bin/hooks/kibi-guard.d.mts",
+  "symbol": "pullRequestBeforeReason",
+  "verdict": "not_applicable",
+  "note": "pullRequestBeforeReason is the Vibe hook entry that returns the shared refusal; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:7675a90ecd2b295c487bd7ea5cf969c6a698974a0706bdf85a1d65e41326745b",
+  "recordedAt": "2026-12-26T05:05:01.664Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "Assumption",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "The record keeps the person's words apart in confirmed, so only their answer closes it that way.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:8541c5a987466e741f6d7e99ba8613acad691ec0af052f5f7fbfc902d0414330",
+  "recordedAt": "2026-12-26T04:59:04.836Z"
+}

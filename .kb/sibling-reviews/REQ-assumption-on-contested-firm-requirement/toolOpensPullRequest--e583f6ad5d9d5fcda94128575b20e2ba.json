@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "toolOpensPullRequest",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "toolOpensPullRequest recognises tool calls that open or ready a pull request; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:6995de18e47f6e210477d3f16bf194a7d7aa84a2178646ed92c23d256dafe991",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

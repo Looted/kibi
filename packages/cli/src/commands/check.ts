@@ -71,6 +71,7 @@ import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js
 import {
   createFirmEditGateDiagnostics,
   firmEditReviewPlan,
+  treeAssumptions,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
@@ -86,6 +87,7 @@ import {
   siblingCodeReader,
 } from "../public/impact/sibling-rules.js";
 import { executeCheck } from "../public/operations/check-executor.js";
+import { reportOpenAssumptionsToCi } from "../public/operations/code-contradictions.js";
 import { EVIDENCE_FLOOR_RULE } from "../public/operations/evidence-floor.js";
 import { tagBlocks } from "../public/operations/finding-blocks.js";
 import type { MigrationPlan } from "../public/operations/migration-plan.js";
@@ -1910,6 +1912,8 @@ export async function checkCommand(
                 readTreeFile(snapshot.headTree)(receiptPath) ?? undefined,
               readContradictions: () =>
                 treeCodeContradictions(snapshot.readGit, snapshot.headTree),
+              readAssumptions: () =>
+                treeAssumptions(snapshot.readGit, snapshot.headTree),
               hasUnstagedChanges: (file) => {
                 try {
                   return (
@@ -2237,6 +2241,7 @@ export async function checkCommand(
     const qualityDiagnostics =
       result.structuredContent?.qualityDiagnostics ?? [];
     const diagnostics = result.structuredContent?.diagnostics ?? [];
+    reportOpenAssumptionsToCi(violations);
     if (options.format === "json") {
       printStructuredCheckResult({
         violations,

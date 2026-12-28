@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "OPEN_ASSUMPTION_RULE",
+  "verdict": "not_applicable",
+  "note": "OPEN_ASSUMPTION_RULE names the check rule for open assumptions; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:aad695ede12770b5dd27c6639c91195d5cd8318b4612239268c8d61ef5e27d6c",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

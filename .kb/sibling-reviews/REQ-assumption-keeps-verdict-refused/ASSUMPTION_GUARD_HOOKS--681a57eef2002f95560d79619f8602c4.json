@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "ASSUMPTION_GUARD_HOOKS",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_GUARD_HOOKS lists the two git hooks that can refuse; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:e72e498db40010ed0cfc896dc27e72a68e50483e642db30d33120059c084ac85",
+  "recordedAt": "2026-12-27T18:53:16.535Z"
+}

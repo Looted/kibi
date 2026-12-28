@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionUnanswered",
+  "verdict": "not_applicable",
+  "note": "assumptionUnanswered tells whether the person or a newer rule answered a record; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:fa73231f084c42c584b8204713ff11e8cc2ac776b6e0cd71916fea9723d87e7b",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

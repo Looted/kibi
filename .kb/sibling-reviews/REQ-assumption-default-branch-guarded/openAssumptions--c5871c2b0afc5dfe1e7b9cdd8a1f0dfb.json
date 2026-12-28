@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "openAssumptions",
+  "verdict": "not_applicable",
+  "note": "openAssumptions reads workspace assumptions and does not implement git pre-merge-commit or pre-push default branch guards.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:01cb0a550e6fa20ab9c2861a3fa9aa2cd077d278a477f96caddc56ffb6358a95",
+  "recordedAt": "2026-12-28T11:34:02.397Z"
+}

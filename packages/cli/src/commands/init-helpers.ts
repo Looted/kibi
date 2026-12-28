@@ -391,6 +391,30 @@ kibi_run check-generated --staged --changed-only
 kibi_run check --staged
 `;
 
+const PRE_MERGE_COMMIT_HOOK = `#!/bin/sh
+# pre-merge-commit hook for kibi
+# Refuses a merge commit on the default branch while the person has not
+# answered an assumption the change was made on. Other branches go through.
+
+if [ -d .kb/assumptions ]; then
+  set -e
+  ${KIBI_BIN_RESOLVER}
+  kibi_run hooks guard pre-merge-commit "$@"
+fi
+`;
+
+const PRE_PUSH_HOOK = `#!/bin/sh
+# pre-push hook for kibi
+# Refuses a push to the default branch while the person has not
+# answered an assumption the change was made on. Other branches go through.
+
+set -e
+
+${KIBI_BIN_RESOLVER}
+
+kibi_run hooks guard pre-push "$@"
+`;
+
 export async function getCurrentBranch(
   cwd: string = process.cwd(),
 ): Promise<string> {
@@ -607,6 +631,8 @@ export const MANAGED_HOOK_NAMES = [
   "post-merge",
   "post-rewrite",
   "pre-commit",
+  "pre-merge-commit",
+  "pre-push",
 ] as const;
 
 export type ManagedHookName = (typeof MANAGED_HOOK_NAMES)[number];
@@ -642,6 +668,13 @@ export function hookDelegationSnippet(hook: ManagedHookName): string {
       return `${header}\n${KIBI_BIN_RESOLVER}\nkibi_run sync\n`;
     case "post-rewrite":
       return guarded('[ "$1" = "rebase" ]', "kibi_run sync");
+    case "pre-merge-commit":
+      return guarded(
+        "[ -d .kb/assumptions ]",
+        'kibi_run hooks guard pre-merge-commit "$@" || exit $?',
+      );
+    case "pre-push":
+      return `${header}\n${KIBI_BIN_RESOLVER}\nkibi_run hooks guard pre-push "$@" || exit $?\n`;
   }
 }
 
@@ -658,6 +691,9 @@ function hookIntegrationRecipe(hook: ManagedHookName): string {
       return `delegate from that hook to 'kibi sync'; ${printHook}`;
     case "post-rewrite":
       return `delegate from that hook to 'kibi sync' after rebase rewrites; ${printHook}`;
+    case "pre-merge-commit":
+    case "pre-push":
+      return `delegate from that hook to 'kibi hooks guard ${hook} "$@"'; ${printHook}`;
   }
 }
 
@@ -739,6 +775,8 @@ const MANAGED_HOOK_TEMPLATES: readonly (readonly [
   ["post-merge", POST_MERGE_HOOK],
   ["post-rewrite", POST_REWRITE_HOOK],
   ["pre-commit", PRE_COMMIT_HOOK],
+  ["pre-merge-commit", PRE_MERGE_COMMIT_HOOK],
+  ["pre-push", PRE_PUSH_HOOK],
 ];
 
 function managedHookBody(template: string): string {

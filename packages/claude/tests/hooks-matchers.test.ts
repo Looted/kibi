@@ -49,6 +49,15 @@ const MCP_KB_TOOLS = [
   "mcp__plugin_kibi-claude_kibi__kb_status",
 ];
 
+// The pull request tools, which the hook refuses while an assumption is open,
+// under Claude Code's names and Droid's.
+const PR_TOOLS = [
+  "mcp__github__create_pull_request",
+  "mcp__github__update_pull_request",
+  "mcp__github__mark_pull_request_ready_for_review",
+  "github___create_pull_request",
+];
+
 // The plugin also runs on Factory Droid, which tests a regular expression
 // against its own tool names (`Execute`, `Create`, `ApplyPatch`,
 // `<server>___<tool>`) and shows PreToolUse context to nobody, so reads and
@@ -67,7 +76,7 @@ const PRE_TOOLS = [...READS, ...EDITS, "Bash", "Skill", ...DROID_TOOLS];
 const POST_TOOLS = [...READS, ...EDITS, "Bash", ...DROID_TOOLS];
 
 const PRE =
-  "^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash|Skill|Execute|Create|ApplyPatch|.*__kb_.*)$";
+  "^(Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash|Skill|Execute|Create|ApplyPatch|.*__kb_.*|.*__(create_pull_request|update_pull_request|[a-z_]*pull_request_ready[a-z_]*|mark_ready_for_review))$";
 const POST =
   "^(Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash|Execute|Create|ApplyPatch|.*__kb_.*)$";
 
@@ -79,7 +88,7 @@ describe.each([
     const matcher = matcherOf(file, "PreToolUse");
     expect(matcher).toBe(PRE);
     const re = new RegExp(matcher);
-    for (const tool of [...PRE_TOOLS, ...MCP_KB_TOOLS]) {
+    for (const tool of [...PRE_TOOLS, ...MCP_KB_TOOLS, ...PR_TOOLS]) {
       expect(re.test(tool), tool).toBe(true);
     }
     for (const tool of NOT_MATCHED) expect(re.test(tool), tool).toBe(false);

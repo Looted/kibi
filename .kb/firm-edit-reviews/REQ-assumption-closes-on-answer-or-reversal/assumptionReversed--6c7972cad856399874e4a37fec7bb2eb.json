@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionReversed",
+  "verdict": "keeps",
+  "note": "Searches HEAD, MERGE_HEAD, and GITHEAD_<40-hex-oid> env refs when checking whether rollback commits have been reverted, so clean git merge --no-ff pre-merge-commit sees reverts on the incoming branch.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:d2e1968fb5d4d74c3c2ac4b69f3f2cb049d83a88824764b3abc3b036d5913351",
+  "startLine": 180,
+  "endLine": 241,
+  "codeLines": 60,
+  "recordedAt": "2026-12-28T08:17:09.525Z"
+}

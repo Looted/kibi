@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+  ASSUMPTIONS_DIR,
+  ASSUMPTION_ANSWER_STEPS,
+  ASSUMPTION_VERSION,
+  type Assumption,
+  describeAssumption,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
+import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
   serializeCodeContradiction,
@@ -30,6 +38,7 @@ import {
   removedSymbolRecords,
   requirementStatement,
   reviewState,
+  treeAssumptions,
   treeCodeContradictions,
 } from "../../../src/public/impact/firm-edit-gate.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
@@ -894,7 +903,7 @@ describe("code contradictions", () => {
         docs: ["docs/entity-schema.md"],
         message: `REQ-key-expiry is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: zeta in src/a.ts (2026-12-02): Another; expireKey in src/keys.ts (2026-12-02): The code expires keys after 90 milliseconds. ${firmEditStatementLabel(STATEMENT)}`,
         suggestion:
-          'Tell the person which part of REQ-key-expiry the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede REQ-key-expiry with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says.',
+          'Tell the person which part of REQ-key-expiry the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede REQ-key-expiry with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says. To go on before they answer, record the side you recommend with verdict "assumption": the commit goes through and the merge waits for them.',
         evidence: {
           requirement: "REQ-key-expiry",
           statement: STATEMENT,
@@ -1333,5 +1342,161 @@ describe("a firm requirement with no recorded reason", () => {
       "firm_edit_unreviewed",
       "firm_reason_missing",
     ]);
+  });
+});
+
+describe("open assumptions", () => {
+  const assumption = (overrides: Partial<Assumption> = {}): Assumption => ({
+    version: ASSUMPTION_VERSION,
+    kind: "code_contradiction",
+    requirementId: "REQ-key-expiry",
+    statementHash: firmEditStatementHash(STATEMENT),
+    question: "Should keys still expire?",
+    recommendation: "Keep expiry.",
+    rollback: ["abc1234"],
+    recordedAt: "2026-12-02T10:00:00.000Z",
+    sourceFile: "src/keys.ts",
+    symbol: "expireKey",
+    behaviourCommit: "def5678",
+    behaviourSubject: "feat: expire keys",
+    side: "keep_code",
+    ...overrides,
+  });
+  const contradiction = (symbolName: string): CodeContradiction => ({
+    version: CODE_CONTRADICTION_VERSION,
+    requirementId: "REQ-key-expiry",
+    sourceFile: "src/keys.ts",
+    symbol: symbolName,
+    note: "Says otherwise.",
+    statementHash: firmEditStatementHash(STATEMENT),
+    codeHash: "sha256:x",
+    startLine: 1,
+    endLine: 3,
+    recordedAt: "2026-12-02T10:00:00.000Z",
+  });
+  const changes = (target: ExtractedSymbol) =>
+    receipts(receipt(target, { verdict: "changes" }));
+
+  test("assumption records of a Git tree are read from their directory", () => {
+    const record = assumption();
+    const asked: string[][] = [];
+    const found = treeAssumptions((args) => {
+      asked.push([...args]);
+      return Buffer.from(
+        args[0] === "ls-tree"
+          ? `${ASSUMPTIONS_DIR}/REQ-key-expiry/a.json\n`
+          : serializeAssumption(record),
+      );
+    }, "HEAD");
+    expect(found).toEqual([record]);
+    expect(asked[0]?.at(-1)).toBe(ASSUMPTIONS_DIR);
+  });
+
+  test("an assumed edit passes with a warning naming each assumption once", () => {
+    const first = assumption();
+    const second = assumption({
+      symbol: "renderKey",
+      question: "Should keys render?",
+    });
+    const later = assumption({
+      sourceFile: "src/a.ts",
+      symbol: "zeta",
+      question: "And the other file?",
+    });
+    const zeta = symbol("zeta", {
+      location: { file: "src/a.ts", startLine: 1, endLine: 3 },
+    });
+    expect(
+      gate([symbol("expireKey"), RENDER, zeta], {
+        extra: { readAssumptions: () => [first, second, later] },
+      }),
+    ).toEqual([
+      {
+        id: "firm_edit_assumed",
+        severity: "warning",
+        blocking: false,
+        category: "requirement",
+        entityId: "REQ-key-expiry",
+        files: ["src/a.ts", "src/keys.ts"],
+        docs: ["docs/entity-schema.md"],
+        message: `The change edits code of REQ-key-expiry on an assumption the person has not answered: ${[first, second, later].map(describeAssumption).join(" ")}`,
+        suggestion: `Commit goes through. End your final message with the question, the recommendation and how to roll it back; no pull request opens until the person answers. ${ASSUMPTION_ANSWER_STEPS}`,
+      },
+    ]);
+  });
+
+  test("only an unanswered assumption about the same rule and code lets an edit through", () => {
+    for (const other of [
+      assumption({ requirementId: "REQ-other" }),
+      assumption({ statementHash: "sha256:old" }),
+      assumption({ sourceFile: "src/a.ts" }),
+      assumption({ symbol: "renderKey" }),
+      assumption({ confirmed: { quote: "Keep it.", recordedAt: "x" } }),
+    ])
+      expect(
+        gate([symbol("expireKey")], {
+          extra: { readAssumptions: () => [other] },
+        }).map((entry) => entry.id),
+      ).toEqual(["firm_edit_unreviewed"]);
+    expect(
+      gate([symbol("expireKey")], {
+        extra: {
+          readAssumptions: () => [assumption()],
+          supersededBy: () => undefined,
+        },
+      }).map((entry) => entry.id),
+    ).toEqual(["firm_edit_assumed"]);
+  });
+
+  test("a changes verdict is not covered by an assumption", () => {
+    expect(
+      gate([symbol("expireKey")], {
+        readReceipt: changes(symbol("expireKey")),
+        extra: { readAssumptions: () => [assumption()] },
+      }).map((entry) => entry.id),
+    ).toEqual(["firm_edit_breaks_rule"]);
+  });
+
+  test("a contradiction is a warning once every record of it is assumed", () => {
+    const covered = gate([], {
+      extra: {
+        readContradictions: () => [contradiction("expireKey")],
+        readAssumptions: () => [assumption()],
+      },
+    });
+    expect(covered[0]).toMatchObject({
+      id: "firm_requirement_contradicted",
+      severity: "warning",
+      blocking: false,
+    });
+    expect(covered[0]?.message).toEndWith(
+      `${firmEditStatementLabel(STATEMENT)} Assumed until they answer: ${describeAssumption(assumption())}`,
+    );
+    const half = gate([], {
+      extra: {
+        readContradictions: () => [
+          contradiction("expireKey"),
+          contradiction("renderKey"),
+        ],
+        readAssumptions: () => [assumption()],
+      },
+    });
+    expect(half[0]).toMatchObject({ severity: "error", blocking: true });
+    const both = gate([], {
+      extra: {
+        readContradictions: () => [
+          contradiction("expireKey"),
+          contradiction("renderKey"),
+        ],
+        readAssumptions: () => [
+          assumption(),
+          assumption({ symbol: "renderKey" }),
+        ],
+      },
+    });
+    expect(both[0]).toMatchObject({ severity: "warning", blocking: false });
+    expect(both[0]?.message).toContain(
+      `${describeAssumption(assumption())} Assumed until they answer: ${describeAssumption(assumption({ symbol: "renderKey" }))}`,
+    );
   });
 });
