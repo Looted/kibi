@@ -46,6 +46,10 @@ semantic_clauses:
   - The kibi-usage and kibi-decisions skills must tell the agent to ask the person only for a decision
   - The kibi-usage and kibi-decisions skills must say that a rule the person stated is approved by their own words
   - The skills must tell the agent to put each decision to the person at the end of the work, before the pull request, and to carry on meanwhile with the option it recommends, recorded as an assumption; never to stop the work and wait for an answer
+tags:
+  - skills
+  - agent-guidance
+  - approvals
 ---
 The kibi-usage and kibi-decisions skills must tell the agent to ask the person only for a decision. The kibi-usage and kibi-decisions skills must say that a rule the person stated is approved by their own words. The skills must tell the agent to put each decision to the person at the end of the work, before the pull request, and to carry on meanwhile with the option it recommends, recorded as an assumption; never to stop the work and wait for an answer.
 

@@ -430,7 +430,11 @@ describe("unapproved requirements of the branch", () => {
     const full = git("rev-parse", "HEAD");
     git("checkout", "-q", "main");
     expect(listed({ commit: full })).toMatchObject([
-      { requirementId: ID, rollback: [recorded] },
+      {
+        requirementId: ID,
+        statementHash: firmEditStatementHash(""),
+        rollback: [recorded],
+      },
     ]);
   });
 

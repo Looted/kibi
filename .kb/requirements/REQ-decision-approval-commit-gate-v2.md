@@ -40,6 +40,9 @@ type: req
 semantic_clauses:
   - Unless an open assumption names that exact change, the staged check (kibi check --staged) must block a commit that changes the Kibi level or lowers a requirement's required_evidence until an approval record of that change, naming the person and quoting their words, is staged or committed
   - Where an open assumption names that exact change, the staged check must warn instead of blocking it
+tags:
+  - levels
+  - signoff
 ---
 Unless an open assumption names that exact change, the staged check (kibi check --staged) must block a commit that changes the Kibi level or lowers a requirement's required_evidence until an approval record of that change, naming the person and quoting their words, is staged or committed. Where an open assumption names that exact change, the staged check must warn instead of blocking it.
 
