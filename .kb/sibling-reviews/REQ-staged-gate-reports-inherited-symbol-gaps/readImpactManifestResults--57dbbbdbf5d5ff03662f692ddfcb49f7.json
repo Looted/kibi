@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-reports-inherited-symbol-gaps",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults only loads recorded symbols and relationship shards and does not count or report inherited unrecorded declarations.",
+  "statementHash": "sha256:5371ab476b7103d02779b0fe92dfd878b9ca7f78ad6779c569d53be58d205a75",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T15:05:23.358Z"
+}

@@ -306,11 +306,50 @@ function readHeadKnowledge(workspaceRoot: string): readonly ExtractionResult[] {
   return [];
 }
 
+function indexedWorkspaceSymbols(
+  workspaceRoot: string,
+  sourceFile: string,
+): readonly IndexedSymbol[] {
+  const fromIndex = loadKnowledgeIndex(workspaceRoot).files[sourceFile] ?? [];
+  const byId = new Map<string, IndexedSymbol>(
+    fromIndex.map((symbol) => [
+      symbol.id,
+      {
+        ...symbol,
+        implements: [...symbol.implements],
+        coveredBy: [...symbol.coveredBy],
+        executableFor: [...symbol.executableFor],
+      },
+    ]),
+  );
+  for (const result of readImpactManifestResults(workspaceRoot)) {
+    if ((result.sourceFile ?? result.entity.source) !== sourceFile) continue;
+    const implementsIds = result.relationships
+      .filter((rel) => rel.type === "implements" && rel.to.startsWith("REQ-"))
+      .map((rel) => rel.to);
+    if (implementsIds.length === 0) continue;
+    const existing = byId.get(result.entity.id);
+    if (existing !== undefined) {
+      for (const reqId of implementsIds)
+        if (!existing.implements.includes(reqId))
+          existing.implements.push(reqId);
+    } else {
+      byId.set(result.entity.id, {
+        id: result.entity.id,
+        title: result.entity.title,
+        implements: [...new Set(implementsIds)],
+        coveredBy: [],
+        executableFor: [],
+      });
+    }
+  }
+  return [...byId.values()];
+}
+
 export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   symbolsOf: workspaceSymbols,
   readStaged: readStagedFile,
-  indexedSymbols: (workspaceRoot, sourceFile) =>
-    loadKnowledgeIndex(workspaceRoot).files[sourceFile] ?? [],
+  indexedSymbols: indexedWorkspaceSymbols,
   headKnowledge: readHeadKnowledge,
   readHead: readHeadFile,
   changedGate: runChangedGate,
@@ -509,7 +548,9 @@ async function reviewedCode(input: {
   // did not list (a private helper): once no current record links this file
   // and name to the requirement, the commit gate judges it as removed
   // whether the record left the file or the file lost the declaration.
-  const repointed = linkingRecord(deps.headKnowledge(workspaceRoot), {
+  const headKnowledge = deps.headKnowledge(workspaceRoot);
+  const manifestResults = readImpactManifestResults(workspaceRoot);
+  const repointed = linkingRecord(headKnowledge, {
     sourceFile,
     name,
     requirementId,
@@ -517,17 +558,14 @@ async function reviewedCode(input: {
   if (
     coarse === undefined &&
     repointed?.entity.granularity_reason !== undefined &&
-    linkingRecord(readImpactManifestResults(workspaceRoot), {
+    linkingRecord(manifestResults, {
       sourceFile,
       name,
       requirementId,
     }) === undefined
   )
     return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
-  const removed = removedSymbolRecords(
-    deps.headKnowledge(workspaceRoot),
-    readImpactManifestResults(workspaceRoot),
-  ).some(
+  const removed = removedSymbolRecords(headKnowledge, manifestResults).some(
     (record) =>
       record.sourceFile === sourceFile &&
       record.symbol === name &&
