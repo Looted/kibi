@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-judges-changed-declarations",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "holds",
+  "testId": "TEST-staged-gate-inherited-symbol-gaps",
+  "note": "readImpactManifestResults supplies the recorded symbol manifest entries and merged shard links used to judge changed declarations.",
+  "statementHash": "sha256:ff1a625cfb88fdc96ac2b5e716fb3011e0f096c3e3860346eff7d69ffbe33d0e",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T15:05:23.358Z"
+}

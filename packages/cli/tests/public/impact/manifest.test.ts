@@ -95,6 +95,83 @@ describe("impact manifest", () => {
     });
   });
 
+  it("merges relationships from .kb/relationships shards onto matching symbols without duplicating inline links", () => {
+    withTempWorkspace((workspaceRoot) => {
+      mkdirSync(join(workspaceRoot, ".kb", "relationships"), {
+        recursive: true,
+      });
+      writeFileSync(
+        join(workspaceRoot, ".kb", "symbols.yaml"),
+        [
+          "symbols:",
+          "  - id: SYM-PREPARE",
+          "    title: prepare_env",
+          "    sourceFile: scripts/prepare.sh",
+          "    granularity_reason: config-artifact",
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-PARENT",
+          "",
+        ].join("\n"),
+      );
+      writeFileSync(
+        join(workspaceRoot, ".kb", "relationships", "01.yaml"),
+        [
+          "relationships:",
+          "  - id: rel-child",
+          "    type: implements",
+          "    from: SYM-PREPARE",
+          "    to: REQ-CHILD",
+          "    created_at: 2026-12-28T00:00:00Z",
+          "    created_by: test",
+          "    source: test",
+          "  - id: rel-dup",
+          "    type: implements",
+          "    from: SYM-PREPARE",
+          "    to: REQ-PARENT",
+          "    created_at: 2026-12-28T00:00:00Z",
+          "    created_by: test",
+          "    source: test",
+          "  - id: rel-diff-type-same-target",
+          "    type: relates_to",
+          "    from: SYM-PREPARE",
+          "    to: REQ-PARENT",
+          "    created_at: 2026-12-28T00:00:00Z",
+          "    created_by: test",
+          "    source: test",
+          "  - id: rel-other",
+          "    type: supersedes",
+          "    from: REQ-CHILD",
+          "    to: REQ-PARENT",
+          "    created_at: 2026-12-28T00:00:00Z",
+          "    created_by: test",
+          "    source: test",
+          "",
+        ].join("\n"),
+      );
+
+      expect(readImpactManifestResults(workspaceRoot)).toEqual([
+        expect.objectContaining({
+          entity: expect.objectContaining({ id: "SYM-PREPARE" }),
+          sourceFile: "scripts/prepare.sh",
+          relationships: [
+            { type: "implements", from: "SYM-PREPARE", to: "REQ-PARENT" },
+            expect.objectContaining({
+              type: "implements",
+              from: "SYM-PREPARE",
+              to: "REQ-CHILD",
+            }),
+            expect.objectContaining({
+              type: "relates_to",
+              from: "SYM-PREPARE",
+              to: "REQ-PARENT",
+            }),
+          ],
+        }),
+      ]);
+    });
+  });
+
   it("builds manifest lookup with traceability relationships only", () => {
     const manifestResults: readonly ExtractionResult[] = [
       {

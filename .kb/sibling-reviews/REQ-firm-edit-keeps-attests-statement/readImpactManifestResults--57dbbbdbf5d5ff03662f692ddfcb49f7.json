@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults only loads symbol manifests and relationship shards; it does not check statement versions or format firm-edit notes.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T11:05:02.481Z"
+}

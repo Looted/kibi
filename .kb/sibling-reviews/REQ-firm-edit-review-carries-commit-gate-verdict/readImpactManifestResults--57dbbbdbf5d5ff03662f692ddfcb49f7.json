@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "not_applicable",
+  "note": "readImpactManifestResults only loads symbol manifests and relationship shards; it does not run the commit gate or assemble review results.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T11:05:02.481Z"
+}

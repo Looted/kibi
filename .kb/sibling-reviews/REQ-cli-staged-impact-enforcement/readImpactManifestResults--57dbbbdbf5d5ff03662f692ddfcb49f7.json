@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-staged-impact-enforcement",
+  "sourceFile": "packages/cli/src/public/impact/manifest.ts",
+  "symbol": "readImpactManifestResults",
+  "verdict": "holds",
+  "testId": "TEST-staged-gate-inherited-symbol-gaps",
+  "note": "readImpactManifestResults reads .kb/symbols.yaml and merges .kb/relationships shards so staged impact enforcement sees every symbol-to-requirement link.",
+  "statementHash": "sha256:f7370ae0ddcda1eb8f126ec719a36a117b997a432b40b8664dc684909c53501b",
+  "codeHash": "sha256:101a6e96f936e9edfdef0665f1204003e469896687206d50d78d3d34a661a141",
+  "recordedAt": "2026-12-28T15:05:23.358Z"
+}
