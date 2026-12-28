@@ -860,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9b485d3eef0e
+  - type: covered_by
+    from: SYM-engine-limits-normalize-query-limits
+    to: TEST-core-engine-read-limits-cli
+    created_at: 2026-12-28T15:42:20.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65a8f40451ae

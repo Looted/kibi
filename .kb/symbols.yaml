@@ -75639,6 +75639,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-core-engine-read-limits
+      - type: covered_by
+        target: TEST-core-engine-read-limits-cli
       - type: implements
         target: REQ-core-engine-read-limits
   - id: SYM-env-get-prolog-timeout-ms

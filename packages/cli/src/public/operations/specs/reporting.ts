@@ -447,10 +447,11 @@ export async function readCoveragePages(
     const pageOffset = offset + rows.length;
     let page: CoveragePayload | undefined;
     if (nextMemoPageGoal !== undefined) {
+      const memoGoal = nextMemoPageGoal(pageLimit, pageOffset);
       try {
         const memoPage = await read<
           CoveragePayload & { readonly memoHit?: boolean }
-        >(nextMemoPageGoal(pageLimit, pageOffset));
+        >(memoGoal);
         if (memoPage.memoHit === true) {
           page = memoPage;
         } else {
