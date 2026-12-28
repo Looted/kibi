@@ -664,6 +664,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dcd2e4e5aa2e
+  - type: implements
+    from: SYM-schema-sources-read-sql-schema
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-27T18:47:30.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87aeadc72756
+  - type: covered_by
+    from: SYM-schema-sources-read-sql-schema
+    to: TEST-kibi-sql-source-proofs
+    created_at: 2026-12-27T18:47:30.976Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2757d588a60
   - type: constrains
     from: REQ-write-input-other-spellings
     to: FACT-SUBJECT-kibi-operation-result

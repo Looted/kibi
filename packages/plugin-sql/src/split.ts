@@ -70,6 +70,15 @@ function blockCommentEnd(sql: string, start: number): number {
   return sql.length;
 }
 
+const LINE_COMMENT = /--[^\r\n]*/y;
+
+/** The end (exclusive) of the `--` comment at `start`, before its line break. */
+function lineCommentEnd(sql: string, start: number): number {
+  LINE_COMMENT.lastIndex = start;
+  LINE_COMMENT.exec(sql);
+  return LINE_COMMENT.lastIndex;
+}
+
 /** `CREATE [OR REPLACE] FUNCTION|PROCEDURE`, whose body may hold `;`. */
 function definesRoutine(words: readonly string[]): boolean {
   if (words[0] !== "create") return false;
@@ -111,10 +120,7 @@ export function splitStatements(
   while (at < sql.length) {
     const char = sql[at] as string;
     if (sql.startsWith("--", at)) {
-      const newline = sql.indexOf("\n", at);
-      // rationale: equivalent, a newline after `--` is never at index 0.
-      // Stryker disable next-line EqualityOperator
-      const end = newline < 0 ? sql.length : newline;
+      const end = lineCommentEnd(sql, at);
       comments.push([at, end]);
       at = end;
       continue;

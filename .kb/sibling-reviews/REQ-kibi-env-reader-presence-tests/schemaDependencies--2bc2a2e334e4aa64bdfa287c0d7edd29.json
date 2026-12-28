@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-env-reader-presence-tests",
+  "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
+  "symbol": "schemaDependencies",
+  "verdict": "not_applicable",
+  "note": "Lists migration files, entry and plugin; it reads no environment references.",
+  "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
+  "codeHash": "sha256:7707574bf3dbca03843c62924d623df77590be27d9a55fd1f864b1d67aa1295f",
+  "recordedAt": "2026-12-27T18:47:49.275Z"
+}

@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ecc364f6d91e
+  - type: executable_for
+    from: SYM-test-cli-sql-schema-reader
+    to: TEST-kibi-sql-source-proofs
+    created_at: 2026-12-27T18:47:17.063Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3d997ec58ec
