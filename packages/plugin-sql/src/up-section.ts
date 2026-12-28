@@ -233,17 +233,23 @@ function checkOrder(tool: Tool, markers: readonly Marker[]): void {
 export function upSection(sql: string): Migration {
   const marked = sql.startsWith("\uFEFF");
   const text = marked ? sql.slice(1) : sql;
-  const lines = text.split("\n").map((line) => line.replace(/\r$/, ""));
+  const lines: string[] = [];
+  const starts: number[] = [];
+  const breaks: string[] = [];
+  let offset = 0;
+  for (const match of text.matchAll(/\r\n|\r|\n/g)) {
+    lines.push(text.slice(offset, match.index));
+    starts.push(offset);
+    breaks.push(match[0]);
+    offset = match.index + match[0].length;
+  }
+  lines.push(text.slice(offset));
+  starts.push(offset);
+  breaks.push("");
   // rationale: equivalent, an entry that is no span holds no line.
   // Stryker disable next-line ArrayDeclaration
   const spans: Array<readonly [number, number]> = [];
   splitStatements(text, spans);
-  const starts: number[] = [];
-  let offset = 0;
-  for (const line of text.split("\n")) {
-    starts.push(offset);
-    offset += line.length + 1;
-  }
   const quoted = (line: number) =>
     spans.some(([from, to]) => {
       const at = starts[line] as number;
@@ -316,8 +322,10 @@ export function upSection(sql: string): Migration {
   const kept = lines.map((line, index) => {
     const marker = markers.find((entry) => entry.line === index);
     if (marker) up = marker.up;
+    const end =
+      breaks[index] === "\r" ? "\r" : breaks[index] === "" ? "" : "\n";
     // Blank lines keep the line numbers of database messages.
-    return up ? line : "";
+    return `${up ? line : ""}${end}`;
   });
-  return { sql: kept.join("\n"), tool, runs: howItRuns(tool, lines) };
+  return { sql: kept.join(""), tool, runs: howItRuns(tool, lines) };
 }

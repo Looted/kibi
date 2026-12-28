@@ -96,12 +96,13 @@ client to send data and runs no programs. psql meta commands such as
 reports the file it was running.
 
 A file that holds the words `session authorization`, in any case, spaced or
-joined by an underscore, is refused, also when only a function body, a string or
+joined by an underscore, as whole words, is refused, also when only a function body, a string or
 a quoted name holds them; comments are not read. The embedded database cannot
 switch the session user back, so what followed would show the wrong owner. Use
 `SET ROLE` instead. Every file, the last one too, also has to end with the
 session user it started with, which catches words that a file puts together
-while it runs.
+while it runs, unless the same file then sets the user back to `postgres`:
+words built with `EXECUTE` or written as an escaped name are not seen there.
 
 Migrations written in code are not run. The read then fails at a later file that
 needs what they did, or the schema silently lacks it. A SQL file of your own,

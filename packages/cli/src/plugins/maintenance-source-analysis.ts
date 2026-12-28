@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { isGeneratedSource } from "@getkibi/agent-core/generated-sources";
@@ -49,9 +49,23 @@ function verifyFiles(
   if (Object.keys(files).length === 0)
     throw new Error("An approved analyzer must pin its executable closure");
   for (const [file, expected] of Object.entries(files)) {
+    refusePackagesBeside(root, file);
     if (digestFile(root, file) !== expected)
       throw new Error(`Source analyzer integrity mismatch: ${file}`);
   }
+}
+
+/**
+ * An approved file imports from the nearest node_modules folder, and the
+ * approved dependencies are verified as the package root resolves them, so no
+ * folder between the two may hold packages of its own.
+ */
+function refusePackagesBeside(root: string, file: string): void {
+  for (let folder = dirname(file); folder !== "."; folder = dirname(folder))
+    if (existsSync(join(root, folder, "node_modules")))
+      throw new Error(
+        `Unapproved packages beside approved files: ${folder}/node_modules`,
+      );
 }
 
 function dependencyRoot(importer: string, packageName: string): string {

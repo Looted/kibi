@@ -336,6 +336,7 @@ describe("the plugin", () => {
     const manifest = JSON.parse(
       readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     );
+    expect(kibiPlugin.apiVersion).toBe("kibi.plugin.v1");
     expect(kibiPlugin.version).toBe(manifest.version);
     expect(kibiPlugin.permissions).toEqual({
       network: false,

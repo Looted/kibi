@@ -76331,6 +76331,60 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-26T22:51:12.438Z
+  - id: SYM-test-cli-sql-schema-reader
+    title: sql-schema-reader.test.ts
+    status: active
+    sourceFile: packages/cli/tests/proofs/sql-schema-reader.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T18:47:14.925Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sql-source-proofs
+  - id: SYM-schema-sources-read-sql-schema
+    title: readSqlSchema
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T18:47:28.784Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-schema-sources-schema-dependencies
+    title: schemaDependencies
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T18:47:32.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-schema-sources-schema-read-timeout-ms
+    title: SCHEMA_READ_TIMEOUT_MS
+    status: active
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T18:47:38.605Z
+  - id: SYM-schema-sources-schema-reader-approvals
+    title: schemaReaderApprovals
+    status: active
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T18:47:44.747Z
   - id: SYM-secret-echo-with-call-secrets
     title: withCallSecrets
     sourceFile: packages/cli/src/public/operations/secret-echo.ts

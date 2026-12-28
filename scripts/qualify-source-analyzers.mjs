@@ -85,7 +85,21 @@ function hashes(directory, files) {
   );
 }
 /** What a runtime package runs: its code, WebAssembly and extension data. */
-const RUNTIME_FILE = /\.(?:[cm]?js|json|wasm|data|tar\.gz)$/;
+const RUNTIME_FILE = /(?:\.(?:[cm]?js|json|wasm|data|tar\.gz)|^LICENSE)$/;
+/** What a runtime package ships and never runs. */
+const RUNTIME_UNUSED = /\.(?:d\.[cm]?ts|map|md)$/;
+
+/**
+ * The files of `names` that run. A file of a type neither list knows fails the
+ * qualification, so a new kind of runtime file cannot be left out unseen.
+ */
+function running(names, runs, unused) {
+  return names.filter((name) => {
+    if (runs.test(name)) return true;
+    if (unused.test(name)) return false;
+    throw new Error(`Unknown file type in the closure: ${name}`);
+  });
+}
 
 function approve(plugin, pluginFiles) {
   return {
@@ -97,9 +111,7 @@ function approve(plugin, pluginFiles) {
       version: runtime.manifest.version,
       files: hashes(
         runtime.root,
-        filesBelow(runtime.root).filter(
-          (file) => RUNTIME_FILE.test(file) || file === "LICENSE",
-        ),
+        running(filesBelow(runtime.root), RUNTIME_FILE, RUNTIME_UNUSED),
       ),
     })),
   };
@@ -110,8 +122,10 @@ const built = (plugin, ...beside) => [
   "package.json",
   "THIRD_PARTY_NOTICES.md",
   ...beside,
-  ...filesBelow(plugin.pluginRoot, "dist").filter((file) =>
-    /\.(?:[cm]?js|json|wasm)$/.test(file),
+  ...running(
+    filesBelow(plugin.pluginRoot, "dist"),
+    /\.(?:[cm]?js|json|wasm)$/,
+    /\.(?:d\.[cm]?ts|map|tsbuildinfo)$/,
   ),
 ];
 

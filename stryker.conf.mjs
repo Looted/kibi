@@ -1400,6 +1400,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proofs/csharp-project-usings.test.ts",
     "packages/cli/tests/proofs/plugin-references.test.ts",
   ],
+  "packages/cli/src/plugins/schema-sources.ts": [
+    "packages/cli/tests/proofs/sql-schema-reader.test.ts",
+  ],
   "packages/cli/src/operations/proof/prolog-source-reader.ts": [
     "packages/cli/tests/operations-mutation/proof/prolog-source-reader.test.ts",
   ],

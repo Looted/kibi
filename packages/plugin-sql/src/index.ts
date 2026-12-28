@@ -19,12 +19,13 @@
 import { createRequire } from "node:module";
 import { extname } from "node:path";
 import { Worker } from "node:worker_threads";
-import {
-  KIBI_PLUGIN_API_VERSION,
-  type SchemaObjectsV1,
-  type SchemaSnapshotInput,
-  type SchemaSnapshotResultV1,
-  defineKibiPlugin,
+// Types only: the plugin's approval does not pin the SDK's files, so nothing of
+// it may run here.
+import type {
+  KibiPluginV1,
+  SchemaObjectsV1,
+  SchemaSnapshotInput,
+  SchemaSnapshotResultV1,
 } from "@getkibi/plugin-sdk";
 import type { Started } from "./worker.js";
 
@@ -88,13 +89,13 @@ export const schemaObjects: SchemaObjectsV1 = {
   snapshot: (input) => snapshot(input),
 };
 
-export const kibiPlugin = defineKibiPlugin({
-  apiVersion: KIBI_PLUGIN_API_VERSION,
+export const kibiPlugin: KibiPluginV1 = {
+  apiVersion: "kibi.plugin.v1",
   id: "kibi.plugin-sql",
   version: packageJson.version,
   permissions: { network: false, metered: false, secrets: [] },
   capabilities: { schemaObjects },
-});
+};
 
 export { runSnapshot } from "./run.js";
 export { splitStatements } from "./split.js";
