@@ -172,10 +172,60 @@ describe("open assumptions", () => {
     save(named);
     commit("assume");
     git("revert", "--no-edit", work);
+    const topicHead = git("rev-parse", "HEAD");
     git("checkout", "-q", base);
+    // Clean `git merge --no-ff` runs pre-merge-commit before writing MERGE_HEAD,
+    // exporting GITHEAD_<40-hex-oid> instead.
+    const prefixKey = `X_GITHEAD_${topicHead}`;
+    const suffixKey = `GITHEAD_${topicHead}_EXTRA`;
+    process.env[prefixKey] = "topic";
+    process.env[suffixKey] = "topic";
+    try {
+      expect(assumptionReversed(root, named)).toBe(false);
+    } finally {
+      delete process.env[prefixKey];
+      delete process.env[suffixKey];
+    }
+    const envKey = `GITHEAD_${topicHead}`;
+    process.env[envKey] = "topic";
+    try {
+      expect(assumptionReversed(root, named)).toBe(true);
+    } finally {
+      delete process.env[envKey];
+    }
     git("merge", "-q", "--no-ff", "--no-commit", "topic");
     expect(assumptionReversed(root, named)).toBe(true);
     git("merge", "--abort");
+  });
+
+  test("finds a requirement whose filename stem differs from its id", () => {
+    const discountId = "REQ-discount";
+    const discountStatement = "Discounts must never exceed 50 percent.";
+    write(
+      ".kb/a-decoy.md",
+      `---\nid: ${discountId}\nsemantic_text: Wrong folder.\n---\n`,
+    );
+    write(
+      ".kb/requirements/notes.txt",
+      `---\nid: ${discountId}\nsemantic_text: Wrong file.\n---\n`,
+    );
+    write(
+      ".kb/requirements/a-no-frontmatter.md",
+      `plain text\n---\nid: ${discountId}\nsemantic_text: Not frontmatter.\n---\n`,
+    );
+    write(
+      ".kb/requirements/nested/discount-policy.md",
+      `---\nid: ${discountId}\ntitle: Discount policy\ntype: req\nstatus: open\nsemantic_text: ${discountStatement}\n---\n\n${discountStatement}\n`,
+    );
+    save(
+      assumption({
+        requirementId: discountId,
+        statementHash: firmEditStatementHash(discountStatement),
+      }),
+    );
+    expect(openAssumptions(root).map((each) => each.requirementId)).toEqual([
+      discountId,
+    ]);
   });
 
   test("the line names the code and how to undo uncommitted work", () => {

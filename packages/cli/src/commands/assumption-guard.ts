@@ -157,28 +157,42 @@ function parseFrontMatter(
   }
 }
 
+function commitRequirementDocs(
+  root: string,
+  commit: string,
+): Map<string, { file: string; text: string }> {
+  const docs = new Map<string, { file: string; text: string }>();
+  for (const file of gitListTree(root, commit, ".kb/requirements")) {
+    if (!file.endsWith(".md")) continue;
+    const text = gitShowText(root, commit, file);
+    if (text === undefined) continue;
+    const front = parseFrontMatter(text);
+    const id =
+      typeof front?.id === "string" ? front.id : path.basename(file, ".md");
+    if (!docs.has(id)) docs.set(id, { file, text });
+  }
+  return docs;
+}
+
 function currentSuccessorsInCommit(
   root: string,
   commit: string,
+  reqDocs: ReadonlyMap<string, { file: string; text: string }>,
 ): Map<string, string> {
   const edges: { from: string; to: string }[] = [];
   const retired = new Map<string, boolean>();
   const isRetiredInCommit = (id: string): boolean => {
     const cached = retired.get(id);
     if (cached !== undefined) return cached;
-    const text = gitShowText(root, commit, `.kb/requirements/${id}.md`);
+    const text = reqDocs.get(id)?.text;
     const result =
       text === undefined || isRetiredStatus(requirementStatusFromDocument(text));
     retired.set(id, result);
     return result;
   };
-  for (const file of gitListTree(root, commit, ".kb/requirements")) {
-    if (!file.endsWith(".md")) continue;
-    const text = gitShowText(root, commit, file);
-    if (text === undefined || !text.includes("supersedes")) continue;
+  for (const [id, { text }] of reqDocs) {
+    if (!text.includes("supersedes")) continue;
     const front = parseFrontMatter(text);
-    const id =
-      typeof front?.id === "string" ? front.id : path.basename(file, ".md");
     retired.set(id, isRetiredStatus(requirementStatusFromDocument(text)));
     const links = Array.isArray(front?.links) ? front.links : [];
     for (const link of links) {
@@ -239,13 +253,10 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
     });
   const records = treeAssumptions(readGit, commit);
   if (records.length === 0) return [];
-  const successors = currentSuccessorsInCommit(root, commit);
+  const reqDocs = commitRequirementDocs(root, commit);
+  const successors = currentSuccessorsInCommit(root, commit, reqDocs);
   return records.filter((record) => {
-    const docText = gitShowText(
-      root,
-      commit,
-      `.kb/requirements/${record.requirementId}.md`,
-    );
+    const docText = reqDocs.get(record.requirementId)?.text;
     return (
       docText !== undefined &&
       !isRetiredStatus(requirementStatusFromDocument(docText)) &&

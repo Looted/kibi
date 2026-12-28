@@ -212,7 +212,10 @@ export function assumptionReversed(
     "--verify",
     "MERGE_HEAD",
   ])?.trim();
-  const refs = ["HEAD", ...(mergeHead ? [mergeHead] : [])];
+  const gitHeads = Object.keys(process.env)
+    .map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1])
+    .filter((oid): oid is string => oid !== undefined);
+  const refs = ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads];
   return record.rollback.every((commit) => {
     const full = git(workspaceRoot, [
       "rev-parse",

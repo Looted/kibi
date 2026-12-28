@@ -8688,11 +8688,32 @@ function requirementStatementFromDocument(text) {
   const title = frontMatterScalar(front, "title");
   return title !== undefined && title.trim() !== "" ? title : undefined;
 }
+function readRequirementDocument(workspaceRoot, requirementId) {
+  const reqDir = path4.join(workspaceRoot, ".kb", "requirements");
+  const direct = readText2(path4.join(reqDir, `${requirementId}.md`));
+  if (direct !== "")
+    return direct;
+  let entries;
+  try {
+    entries = fs3.readdirSync(reqDir, { recursive: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (!entry.endsWith(".md"))
+      continue;
+    const text = readText2(path4.join(reqDir, entry));
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+    if (front !== null && frontMatterScalar(front[1].split(/\r?\n/), "id") === requirementId)
+      return text;
+  }
+  return;
+}
 function readRequirementStatement(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID.test(requirementId))
     return;
-  const text = readText2(path4.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`));
-  return requirementStatementFromDocument(text);
+  const text = readRequirementDocument(workspaceRoot, requirementId);
+  return text === undefined ? undefined : requirementStatementFromDocument(text);
 }
 function readText2(file) {
   try {
@@ -9585,7 +9606,7 @@ function describeCodeChange(change) {
   const lines = shown ? ` (changed: ${shown})` : "";
   return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
 }
-function readRequirementDocument(workspaceRoot, requirementId) {
+function readRequirementDocument2(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID3.test(requirementId))
     return;
   try {
@@ -10427,7 +10448,7 @@ function readDoubt(workspaceRoot, entityId) {
       }
     };
   }
-  const document = readRequirementDocument(workspaceRoot, entityId);
+  const document = readRequirementDocument2(workspaceRoot, entityId);
   const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, entityId, document, linkedCodeOf(workspaceRoot, entityId));
   return changed === undefined ? {} : { codeChanged: changed };
 }
@@ -10737,7 +10758,8 @@ function assumptionReversed(workspaceRoot, record) {
     "--verify",
     "MERGE_HEAD"
   ])?.trim();
-  const refs = ["HEAD", ...mergeHead ? [mergeHead] : []];
+  const gitHeads = Object.keys(process.env).map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1]).filter((oid) => oid !== undefined);
+  const refs = ["HEAD", ...mergeHead ? [mergeHead] : [], ...gitHeads];
   return record.rollback.every((commit) => {
     const full = git2(workspaceRoot, [
       "rev-parse",
@@ -12649,7 +12671,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     if (open !== undefined)
       doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
-      const document = readRequirementDocument(workspaceRoot, id);
+      const document = readRequirementDocument2(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;

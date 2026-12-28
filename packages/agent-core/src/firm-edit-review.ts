@@ -644,21 +644,53 @@ export function requirementStatementFromDocument(
   return title !== undefined && title.trim() !== "" ? title : undefined;
 }
 
+function readRequirementDocument(
+  workspaceRoot: string,
+  requirementId: string,
+): string | undefined {
+  const reqDir = path.join(workspaceRoot, ".kb", "requirements");
+  // rationale: fast path for the conventional <id>.md filename; the scan below finds it too.
+  // Stryker disable next-line StringLiteral
+  const direct = readText(path.join(reqDir, `${requirementId}.md`));
+  // rationale: skipping the fast path still finds <id>.md in the scan below.
+  // Stryker disable next-line ConditionalExpression,StringLiteral
+  if (direct !== "") return direct;
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(reqDir, { recursive: true }) as string[];
+  } catch {
+    return undefined;
+  }
+  for (const entry of entries) {
+    if (!entry.endsWith(".md")) continue;
+    const text = readText(path.join(reqDir, entry));
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+    if (
+      front !== null &&
+      frontMatterScalar((front[1] as string).split(/\r?\n/), "id") ===
+        requirementId
+    )
+      return text;
+  }
+  return undefined;
+}
+
 /**
  * The statement of the requirement `requirementId` in the workspace, read
- * from `.kb/requirements/<id>.md` with `requirementStatementFromDocument`.
- * Undefined for an id that is not a requirement id or a document that cannot
- * be read.
+ * from `.kb/requirements/<id>.md` (or a `.md` under `.kb/requirements/`
+ * whose front matter declares `id: <requirementId>`) with
+ * `requirementStatementFromDocument`. Undefined for an id that is not a
+ * requirement id or a document that cannot be read.
  */
 export function readRequirementStatement(
   workspaceRoot: string,
   requirementId: string,
 ): string | undefined {
   if (!REQUIREMENT_ID.test(requirementId)) return undefined;
-  const text = readText(
-    path.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`),
-  );
-  return requirementStatementFromDocument(text);
+  const text = readRequirementDocument(workspaceRoot, requirementId);
+  return text === undefined
+    ? undefined
+    : requirementStatementFromDocument(text);
 }
 
 /**
