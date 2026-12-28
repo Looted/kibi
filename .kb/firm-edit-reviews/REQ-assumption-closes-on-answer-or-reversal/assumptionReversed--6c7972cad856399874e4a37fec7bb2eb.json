@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Comment-only change adding a nearby Stryker rationale line; reversal detection logic is unchanged.",
+  "note": "Searches MERGE_HEAD as well as HEAD when checking whether rollback commits have been reverted, so pre-merge-commit sees reverts on the merged branch.",
   "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
-  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
+  "codeHash": "sha256:40784044b9c2fa6ebf56ae83708bc77a0b778b5f64eea8d73d441d442d23f41b",
   "startLine": 180,
   "endLine": 238,
-  "codeLines": 56,
-  "recordedAt": "2026-12-28T07:24:04.098Z"
+  "codeLines": 57,
+  "recordedAt": "2026-12-28T07:48:18.047Z"
 }

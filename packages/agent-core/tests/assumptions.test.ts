@@ -163,6 +163,21 @@ describe("open assumptions", () => {
     expect(assumptionReversed(root, named)).toBe(true);
   });
 
+  test("sees a revert commit on MERGE_HEAD during a merge", () => {
+    const base = git("rev-parse", "--abbrev-ref", "HEAD");
+    git("checkout", "-q", "-b", "topic");
+    write("src/work.ts", "export const x = 1;\n");
+    const work = commit("work");
+    const named = assumption({ rollback: [work] });
+    save(named);
+    commit("assume");
+    git("revert", "--no-edit", work);
+    git("checkout", "-q", base);
+    git("merge", "-q", "--no-ff", "--no-commit", "topic");
+    expect(assumptionReversed(root, named)).toBe(true);
+    git("merge", "--abort");
+  });
+
   test("the line names the code and how to undo uncommitted work", () => {
     const record = assumption({
       sourceFile: "src/serve.ts",

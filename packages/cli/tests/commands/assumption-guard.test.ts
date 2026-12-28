@@ -328,6 +328,77 @@ describe("assumption guard", () => {
     git("checkout", "-q", "main");
     expect(push(removedCommit)).toBeUndefined();
   });
+
+  test("reads superseding requirements from the pushed commit rather than the working tree", () => {
+    // Branch 1: open assumption, no superseding requirement.
+    git("checkout", "-q", "-B", "feature", "main");
+    assume();
+    const openCommit = commit("assume on feature");
+
+    // Branch 2: supersedes REQ-inline via frontmatter link.
+    git("checkout", "-q", "-B", "feat-supersede", "feature");
+    write(
+      `.kb/requirements/${ID}-v2.md`,
+      `---\nid: ${ID}-v2\ntitle: Inline v2\ntype: req\nstatus: open\nlinks:\n  - type: supersedes\n    target: ${ID}\n---\n\nAttachments are required.\n`,
+    );
+    const supersededCommit = commit("supersede via frontmatter");
+
+    // Checked out on main (not superseded in worktree): pushing feat-supersede:main succeeds (no false refusal).
+    git("checkout", "-q", "main");
+    expect(push(supersededCommit)).toBeUndefined();
+
+    // Checked out on feat-supersede (superseded in worktree): pushing feature:main is still refused (no gate bypass).
+    git("checkout", "-q", "feat-supersede");
+    expect(push(openCommit)).toContain("Stay attachments?");
+
+    // Also supports superseding recorded in a relationship shard, and ignores retired successors.
+    git("checkout", "-q", "-B", "feat-shard", "feature");
+    write(
+      `.kb/requirements/${ID}-v3.md`,
+      `---\nid: ${ID}-v3\ntitle: Inline v3\ntype: req\nstatus: open\n---\n\nAttachments are required.\n`,
+    );
+    write(
+      ".kb/relationships/shard.yaml",
+      `relationships:\n  - type: supersedes\n    from: ${ID}-v3\n    to: ${ID}\n`,
+    );
+    const shardSupersededCommit = commit("supersede via shard");
+    git("checkout", "-q", "main");
+    expect(push(shardSupersededCommit)).toBeUndefined();
+
+    git("checkout", "-q", "-B", "feat-retired-successor", "feature");
+    write(
+      `.kb/requirements/${ID}-retired.md`,
+      `---\nid: ${ID}-retired\ntitle: Retired\ntype: req\nstatus: deprecated\nlinks:\n  - type: supersedes\n    target: ${ID}\n---\n\nRetired.\n`,
+    );
+    const retiredSuccessorCommit = commit("retired successor");
+    git("checkout", "-q", "main");
+    expect(push(retiredSuccessorCommit)).toContain("Stay attachments?");
+  });
+
+  test("pre-merge-commit sees a revert commit on MERGE_HEAD", () => {
+    git("checkout", "-q", "-B", "feature-revert", "main");
+    write("src/work.ts", "export const x = 1;\n");
+    const workCommit = commit("do work");
+    write(
+      assumptionPath(ID, "rule_change") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: "Stay attachments?",
+        recommendation: "Yes.",
+        rollback: [workCommit],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    commit("assume with rollback");
+    git("revert", "--no-edit", workCommit);
+    git("checkout", "-q", "main");
+    git("merge", "-q", "--no-ff", "--no-commit", "feature-revert");
+    expect(assumptionGuardRefusal(root, "pre-merge-commit")).toBeUndefined();
+    git("merge", "--abort");
+  });
 });
 
 describe("open assumptions in the whole-KB check", () => {

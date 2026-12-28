@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionReversed only detects whether an assumption's work was reversed and never formats stop hooks, signoff, or blocking messages.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
-  "recordedAt": "2026-12-28T07:23:59.232Z"
+  "codeHash": "sha256:40784044b9c2fa6ebf56ae83708bc77a0b778b5f64eea8d73d441d442d23f41b",
+  "recordedAt": "2026-12-28T07:48:13.098Z"
 }

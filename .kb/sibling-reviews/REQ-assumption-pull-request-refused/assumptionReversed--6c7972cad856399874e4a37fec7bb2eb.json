@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionReversed only checks whether assumption work was reversed and does not intercept pull-request tool calls.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:6803b28b82d6f6de0cc5ee0da353621c5a3e5c9f2d1bb8c0e56aa01fae38fc18",
-  "recordedAt": "2026-12-28T07:23:59.232Z"
+  "codeHash": "sha256:40784044b9c2fa6ebf56ae83708bc77a0b778b5f64eea8d73d441d442d23f41b",
+  "recordedAt": "2026-12-28T07:48:13.098Z"
 }

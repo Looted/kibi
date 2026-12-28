@@ -10738,20 +10738,31 @@ function assumptionReversed(workspaceRoot, record) {
         return true;
     } catch {}
   }
-  return record.rollback.length > 0 && record.rollback.every((commit) => {
+  if (record.rollback.length === 0)
+    return false;
+  const mergeHead = git2(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "MERGE_HEAD"
+  ])?.trim();
+  const refs = ["HEAD", ...mergeHead ? [mergeHead] : []];
+  return record.rollback.every((commit) => {
     const full = git2(workspaceRoot, [
       "rev-parse",
       "--verify",
       "--quiet",
       `${commit}^{commit}`
     ])?.trim();
-    return full !== undefined && (git2(workspaceRoot, [
+    if (full === undefined)
+      return false;
+    const reverted = git2(workspaceRoot, [
       "log",
       "-1",
       "--format=%H",
       `--grep=This reverts commit ${full}`,
-      "HEAD"
-    ])?.trim() ?? "") !== "";
+      ...refs
+    ]);
+    return Boolean(reverted?.trim());
   });
 }
 function assumptionUnanswered(record, statement, supersededBy) {
