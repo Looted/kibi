@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "resolveRequirementDocumentPath",
+  "verdict": "not_applicable",
+  "note": "resolveRequirementDocumentPath is a low-level requirement path and frontmatter id helper and does not implement REQ-kb-review-firm-edit-find-requirement.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:8608cdb4b5c73e20ac28c3c8caf04b8d22f5a88ad0094f87ccf970548104637c",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

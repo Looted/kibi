@@ -393,22 +393,15 @@ relationships:
     id: rel-de0adc44739f
   - type: implements
     from: SYM-firm-edit-review-resolve-requirement-document-path
-    to: REQ-firm-edit-warns-agent-commit-gate-blocks
-    created_at: 2026-12-28T08:53:41.620Z
+    to: REQ-kibi-firm-edit-receipts
+    created_at: 2026-12-28T09:07:23.332Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-cc8c7cd54466
+    id: rel-5ffc15fca315
   - type: covered_by
     from: SYM-firm-edit-review-resolve-requirement-document-path
-    to: TEST-agent-hosts-firm-edit-receipt-notice
-    created_at: 2026-12-28T08:53:41.626Z
+    to: TEST-kibi-firm-edit-receipts
+    created_at: 2026-12-28T09:07:23.338Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-6f52dec58d9a
-  - type: covered_by
-    from: SYM-firm-edit-review-resolve-requirement-document-path
-    to: TEST-claude-edit-snippet-hook
-    created_at: 2026-12-28T08:53:41.631Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-6d97f2c14350
+    id: rel-3b81b92e13af

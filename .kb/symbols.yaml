@@ -75362,14 +75362,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-28T08:53:38.927Z
+      recorded_at: 2026-12-28T09:07:21.049Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-firm-edit-receipt-notice
-      - type: covered_by
-        target: TEST-claude-edit-snippet-hook
+        target: TEST-kibi-firm-edit-receipts
       - type: implements
-        target: REQ-firm-edit-warns-agent-commit-gate-blocks
+        target: REQ-kibi-firm-edit-receipts
   - id: SYM-firm-edit-review-resolve-requirement-document-path
     title: resolveRequirementDocumentPath
     sourceFile: packages/agent-core/src/firm-edit-review.ts
@@ -75377,11 +75375,9 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-28T08:53:40.797Z
+      recorded_at: 2026-12-28T09:07:22.507Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-firm-edit-receipt-notice
-      - type: covered_by
-        target: TEST-claude-edit-snippet-hook
+        target: TEST-kibi-firm-edit-receipts
       - type: implements
-        target: REQ-firm-edit-warns-agent-commit-gate-blocks
+        target: REQ-kibi-firm-edit-receipts

@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
   "symbol": "resolveRequirementDocumentPath",
   "verdict": "keeps",
-  "note": "Resolves requirement document paths by filename or frontmatter id so hooks and commit gate always find the governing requirement.",
+  "note": "Re-linking helper symbol to REQ-kibi-firm-edit-receipts; readRequirementStatement remains linked and preserves REQ-firm-edit-warns-agent-commit-gate-blocks.",
   "statementHash": "sha256:fe341d51ae044b40b303de67a333a63032fc4ca3d38132cb6408aa25b290c7d3",
-  "codeHash": "sha256:8608cdb4b5c73e20ac28c3c8caf04b8d22f5a88ad0094f87ccf970548104637c",
-  "startLine": 655,
-  "endLine": 692,
-  "recordedAt": "2026-12-28T08:54:43.583Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-28T09:07:55.637Z"
 }

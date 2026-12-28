@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
   "symbol": "requirementIdFromDocument",
   "verdict": "keeps",
-  "note": "Reads the YAML frontmatter id so hooks and commit gate locate requirements regardless of filename stem.",
+  "note": "Re-linking helper symbol to REQ-kibi-firm-edit-receipts; readRequirementStatement remains linked and preserves REQ-firm-edit-warns-agent-commit-gate-blocks.",
   "statementHash": "sha256:fe341d51ae044b40b303de67a333a63032fc4ca3d38132cb6408aa25b290c7d3",
-  "codeHash": "sha256:a425cde88139f1af7433e1ab728784777a782ab43d627ad4f97e59f41d7a820a",
-  "startLine": 647,
-  "endLine": 653,
-  "recordedAt": "2026-12-28T08:54:43.583Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-28T09:07:55.637Z"
 }
