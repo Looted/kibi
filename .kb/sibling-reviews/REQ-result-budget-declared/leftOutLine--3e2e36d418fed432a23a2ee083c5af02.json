@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutLine",
+  "verdict": "not_applicable",
+  "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:4bda5568fc74ba262db3f1f04c989094f53e645a8c8a7ac4f578473df6eb4bc5",
+  "recordedAt": "2026-12-26T02:35:21.303Z"
+}

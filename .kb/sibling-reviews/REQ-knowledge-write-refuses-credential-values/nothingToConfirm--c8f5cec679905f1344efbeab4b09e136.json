@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-knowledge-write-refuses-credential-values",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "nothingToConfirm",
+  "verdict": "not_applicable",
+  "note": "nothingToConfirm only words a refusal already decided on; the check that refuses a knowledge write holding a credential value is not touched",
+  "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
+  "codeHash": "sha256:36b784c5d0f4741b723f590bfb9bf1faf8db381fee480b67305a5af855bb987b",
+  "recordedAt": "2026-12-26T07:45:00.299Z"
+}

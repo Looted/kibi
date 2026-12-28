@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-summary-rows-default",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readCodeFile",
+  "verdict": "not_applicable",
+  "note": "readCodeFile reads a code location's file from file, sourceFile or path before validation: it is not part of kb_coverage or kb_query and lists no rows",
+  "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
+  "codeHash": "sha256:3e889a7fed4c2dc030dd576dd4d8bb2b5b3905a9d6a4ed22c3985095daf37023",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

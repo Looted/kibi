@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-summary-rows-default",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutOfRetry",
+  "verdict": "not_applicable",
+  "note": "leftOutOfRetry compares what was sent with the retry and picks the values to name: it is not part of kb_coverage or kb_query and lists no rows",
+  "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
+  "codeHash": "sha256:da4ddc030d62040a5251b2e6d91901d273939cdc56e675499588d99a45c15d57",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

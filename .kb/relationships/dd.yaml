@@ -727,6 +727,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-609825a0e5b3
+  - type: assumes
+    from: SCEN-NEG-upsert-typed-value-replaces
+    to: FACT-NEG-upsert-typed-value-replaces
+    created_at: 2026-12-24T09:24:13.615Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-395da090b144
   - type: implements
     from: SYM-plugin-remind-at-next-prompt
     to: REQ-when-files-stop-reminder-still-unchecked

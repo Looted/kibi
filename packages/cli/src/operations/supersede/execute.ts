@@ -18,10 +18,16 @@
 
 import { InputError } from "../../cli-errors.js";
 import { syncCommand } from "../../commands/sync.js";
+import {
+  settledInput,
+  withReadings,
+} from "../../public/operations/input-forms.js";
 import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import { executeApplyPlan } from "../planning/apply-plan.js";
+import { normalizeSupersedeInput } from "./input.js";
 import {
   type SupersedeInput,
   type SupersedePlan,
@@ -76,10 +82,23 @@ export async function compileAfterSymbolRepoint(
  * all-or-nothing journaled commit; a stale or different hash writes nothing.
  */
 export async function executeSupersede(
+  given: SupersedeInput,
+  context: OperationContext,
+): Promise<OperationResult<SupersedePayload>> {
+  // Judged as sent and first, so no later answer repeats a secret value.
+  assertCallHoldsNoSecret("kb_supersede", given);
+  const normalized = normalizeSupersedeInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const input = settledInput<SupersedeInput>(normalized);
+  const result = await supersede(input, context);
+  return withReadings(result, normalized.applied, input);
+}
+
+async function supersede(
   input: SupersedeInput,
   context: OperationContext,
 ): Promise<OperationResult<SupersedePayload>> {
-  assertCallHoldsNoSecret("kb_supersede", input);
   if (input.approvedPlanHash !== undefined && input.dryRun === true)
     throw new InputError(
       "SUPERSEDE_DRY_RUN_WITH_HASH",
@@ -132,7 +151,7 @@ export async function executeSupersede(
   if (input.approvedPlanHash.toLowerCase() !== plan.planHash)
     throw new InputError(
       "SUPERSEDE_PLAN_HASH_MISMATCH",
-      `kb_supersede: approvedPlanHash ${input.approvedPlanHash.slice(0, 12)} does not match the current plan ${plan.planHash.slice(0, 12)} for ${input.from} -> ${input.to}. The KB, the sources or the input changed since that plan was returned. Call kb_supersede without approvedPlanHash, review the new plan, and approve its planHash. Nothing was written.`,
+      `kb_supersede: approvedPlanHash ${String(quotable(input.approvedPlanHash)).slice(0, 12)} does not match the current plan ${plan.planHash.slice(0, 12)} for ${input.from} -> ${input.to}. The KB, the sources or the input changed since that plan was returned. Call kb_supersede without approvedPlanHash, review the new plan, and approve its planHash. Nothing was written.`,
     );
   if (plan.status !== "ready")
     throw new InputError(

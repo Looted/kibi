@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-retry-keeps-or-names-values",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/mcp/tests/server/input-forms-consumer.test.ts",
+      "./packages/mcp/tests/server/misspelled-fields-consumer.test.ts",
+      "./packages/cli/tests/operations/input-forms.test.ts",
+      "./packages/cli/tests/operations/input-recovery.test.ts"
+    ]
+  ]
+}

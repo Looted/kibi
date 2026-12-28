@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "textsOf",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "textsOf collects a result's strings so the left-out line can tell what is already named: it only reads the rejection's texts and leaves the failures and the retry unchanged",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:b3934650889ca9070071f3fbebbd4ac0779b4df1096b97d19415ccd62c0596dc",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

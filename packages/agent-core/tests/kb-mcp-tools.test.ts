@@ -121,6 +121,18 @@ describe("stampKibiWorkspace", () => {
 });
 
 describe("firm-edit reviews run the commit gate", () => {
+  test("reviewedSourceFiles gives a flat file to the one review without one", () => {
+    const files = (reviews: unknown[]) =>
+      reviewedSourceFiles("kb_review_firm_edit", {
+        reviews,
+        file: "src/flat.ts",
+      });
+    expect(files([{ symbol: "a" }])).toEqual(["src/flat.ts"]);
+    expect(files([{ path: "src/own.ts" }])).toEqual(["src/own.ts"]);
+    expect(files([{ symbol: "a" }, { symbol: "b" }])).toEqual([]);
+    expect(files([])).toEqual([]);
+  });
+
   test("reviewedSourceFiles names each reviewed file once", () => {
     const reviews = [
       { sourceFile: "src/a.ts" },
@@ -142,6 +154,28 @@ describe("firm-edit reviews run the commit gate", () => {
     expect(
       reviewedSourceFiles("kb_review_firm_edit", { reviews: "src/a.ts" }),
     ).toEqual([]);
+  });
+
+  test("a review's file goes by sourceFile, file or path, flat or listed", () => {
+    for (const name of ["sourceFile", "file", "path"]) {
+      for (const payload of [
+        { [name]: "src/a.ts" },
+        { reviews: [{ [name]: "src/a.ts" }] },
+      ])
+        expect(reviewedSourceFiles("kb_review_firm_edit", payload)).toEqual([
+          "src/a.ts",
+        ]);
+    }
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", {
+        reviews: [{ sourceFile: "", file: "src/b.ts" }],
+      }),
+    ).toEqual(["src/b.ts"]);
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", {
+        reviews: [{ symbol: "f" }],
+      }),
+    ).toHaveLength(0);
   });
 
   test("ranCommitGate is kb_check, or a review that reported checked files", () => {
@@ -447,6 +481,15 @@ describe("CLI and host operations", () => {
       hostKbOperation(undefined, { command: "kibi status" }),
     ).toBeUndefined();
     expect(hostKbOperation("Bash", "kibi status")).toBeUndefined();
+  });
+});
+
+describe("a flat firm-edit review", () => {
+  test("reports the file it reviewed, as reviews: [it] does", () => {
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", { sourceFile: "src/a.ts" }),
+    ).toEqual(["src/a.ts"]);
+    expect(reviewedSourceFiles("kb_review_firm_edit", {})).toEqual([]);
   });
 });
 
