@@ -481,6 +481,29 @@ describe("assumption guard", () => {
     git("checkout", "-q", "main");
     expect(push(malformedCommit)).toContain("Stay attachments?");
   });
+
+  test("falls back cleanly when a subdirectory tree cannot be listed in a pushed commit", () => {
+    git("checkout", "-q", "-B", "feat-unreadable-tree", "main");
+    assume();
+    write(".kb/relationships/shard.yaml", "relationships: []\n");
+    const brokenTreeCommit = commit("add relationships shard");
+    const relTreeOid = git(
+      "rev-parse",
+      `${brokenTreeCommit}:.kb/relationships`,
+    );
+    git("checkout", "-q", "main");
+    rmSync(
+      path.join(
+        root,
+        ".git",
+        "objects",
+        relTreeOid.slice(0, 2),
+        relTreeOid.slice(2),
+      ),
+      { force: true },
+    );
+    expect(push(brokenTreeCommit)).toContain("Stay attachments?");
+  });
 });
 
 describe("open assumptions in the whole-KB check", () => {
