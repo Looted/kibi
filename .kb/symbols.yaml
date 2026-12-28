@@ -75362,12 +75362,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-28T09:07:21.049Z
+      recorded_at: 2026-12-28T09:09:55.574Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-firm-edit-receipts
+        target: TEST-write-routes-awkward-points
       - type: implements
-        target: REQ-kibi-firm-edit-receipts
+        target: REQ-kb-review-firm-edit-find-requirement
   - id: SYM-firm-edit-review-resolve-requirement-document-path
     title: resolveRequirementDocumentPath
     sourceFile: packages/agent-core/src/firm-edit-review.ts
@@ -75375,9 +75375,9 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-28T09:07:22.507Z
+      recorded_at: 2026-12-28T09:09:57.318Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-firm-edit-receipts
+        target: TEST-write-routes-awkward-points
       - type: implements
-        target: REQ-kibi-firm-edit-receipts
+        target: REQ-kb-review-firm-edit-find-requirement
