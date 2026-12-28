@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-paging-notice",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "not_applicable",
+  "note": "shownValue shortens one value's JSON for a refusal message: it serves write inputs and write results, which are never paged or cut to rows; a secret in the value shows as <redacted>",
+  "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "recordedAt": "2026-12-26T07:33:39.329Z"
+}

@@ -3,6 +3,8 @@ import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
 import { KbRejection } from "../../cli-errors.js";
 import { unstorableNumber } from "../../prolog/codec.js";
+import { shownValue } from "../../public/operations/input-forms.js";
+import { quotable } from "../../public/operations/secret-echo.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -209,6 +211,21 @@ export function reportedEntityErrors(
   });
 }
 
+const PAIR_REVIEW_ENTRY = /\/pair_reviews\/\d+(\/origin)?$/;
+
+/**
+ * Where an approval field a pair_reviews entry does not take belongs: the
+ * entry's origin, which the pair review rules read.
+ */
+function pairReviewHint(path: string, property: string): string {
+  if (!PAIR_REVIEW_ENTRY.test(path)) return "";
+  if (property === "approval_ref")
+    return " The person's words go in that entry's origin.ref.";
+  if (property === "approved_by")
+    return " A person's approval goes in that entry's origin.approved_by, set only when they confirmed the verdict; never approve it yourself.";
+  return "";
+}
+
 function formatEntityErrors(
   entity: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
@@ -253,7 +270,12 @@ function formatEntityErrors(
           : "";
         return `${path}: unknown propert${listed.length === 1 ? "y" : "ies"} ${listed.map((key) => `'${key}'`).join(", ")} (${error.message}). Remove ${listed.length === 1 ? "it" : "them"} from kb_upsert.properties or use fields the ${type} schema defines.${proseHint}`;
       }
-      return `${path}: unknown property '${property}' (${error.message}).`;
+      return `${path}: unknown property '${property}' (${error.message}).${pairReviewHint(path, property)}`;
+    }
+    // An unknown field was handled above, so what is left at an entry's origin
+    // is a value of the wrong type.
+    if (PAIR_REVIEW_ENTRY.exec(path)?.[1] !== undefined) {
+      return `${path}: ${error.message}. origin is {kind, ref, approved_by}: the person's words go in ref, and approved_by is set only when a person confirmed the verdict.`;
     }
     if (error.keyword === "enum") {
       const allowedValues = (error.params as { allowedValues: unknown[] })
@@ -317,14 +339,16 @@ export function validateUpsertInput(
   if (/[\s\p{Cc}/\\]/u.test(input.id) || /^\.+$/.test(input.id)) {
     throw new KbRejection(
       "VALIDATION_FAILED",
-      `'id' must not contain whitespace, control characters or path separators, or be only dots: ${JSON.stringify(input.id)}`,
+      `'id' must not contain whitespace, control characters or path separators, or be only dots: ${shownValue(input.id)}`,
       [{ rule: "id_format", field: "id" }],
     );
   }
   if (Buffer.byteLength(String(input.id)) > MAX_ID_BYTES) {
     throw new KbRejection(
       "VALIDATION_FAILED",
-      `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(String(input.id).slice(0, 40))}...`,
+      `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(
+        String(quotable(input.id)).slice(0, 40),
+      )}...`,
       [{ rule: "id_length", field: "id" }],
     );
   }

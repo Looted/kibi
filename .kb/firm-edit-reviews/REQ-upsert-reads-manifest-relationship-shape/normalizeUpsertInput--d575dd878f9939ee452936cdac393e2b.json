@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-upsert-reads-manifest-relationship-shape",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "normalizeUpsertInput",
+  "verdict": "keeps",
+  "note": "{type, target} rows are read and refused as before; only rows naming both ends and carrying Kibi's id lose the fields Kibi records.",
+  "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
+  "codeHash": "sha256:ba5ce24a911d087ce33dd2377754d33935bdbd0f5f4c8856c3ecd008cb927b5f",
+  "startLine": 402,
+  "endLine": 433,
+  "codeLines": 29,
+  "recordedAt": "2026-12-24T13:29:59.133Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:ac77717fb2c2f1d2d1b7363ee2e06b64a1b1ad139c502ccf9021f48866812fb7",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
+}

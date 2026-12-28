@@ -24,6 +24,7 @@ import { recordRoute } from "@getkibi/agent-core/route-trace";
 import {
   type DetachedReadOnlyDiagnostic,
   type InputRecovery,
+  LOSSY_RETRY_REASON,
   type NoGitRepositoryDiagnostic,
   type NoGitStoreAdoptedDiagnostic,
   type OperationRuntime,
@@ -43,8 +44,11 @@ import {
   publicRejectionCode,
   queryLimitExceededOf,
   redactCredentialValues,
+  refusalWithoutCopies,
   retryAction,
   retryOf,
+  withCallSecrets,
+  withoutCopies,
 } from "@getkibi/runtime";
 import {
   KB_DEPENDENCY_ARGUMENT,
@@ -519,7 +523,7 @@ export function addTool<TProlog>(
   if (businessInputSchema !== undefined) {
     deferInputValidationToKibi(server, name);
   }
-  const wrappedHandler = async (
+  const answerCall = async (
     rawArgs: Record<string, unknown>,
     extra?: ToolRequestExtra,
   ): Promise<unknown> => {
@@ -704,7 +708,7 @@ export function addTool<TProlog>(
           rawResult,
         );
         const data = operationData(result);
-        const envelope = withWorkspaceNotice(
+        const answered = withWorkspaceNotice(
           withWorkspaceNotice(
             withWorkspaceNotice(
               withWorkspaceNotice(
@@ -723,6 +727,8 @@ export function addTool<TProlog>(
           ),
           noGitStoreAdoptedDiagnostic(),
         );
+
+        const envelope = refusalWithoutCopies(answered);
 
         recordMcpToolTelemetry({
           operation: routedOperationName(name, businessArgs),
@@ -900,7 +906,7 @@ export function addTool<TProlog>(
           // like), or a refusal, answers with the same error envelope the CLI
           // JSON route prints, so a client can branch on error.code and
           // retryable instead of parsing the message.
-          const envelope = withWorkspaceNotice(
+          const refused = withWorkspaceNotice(
             withWorkspaceNotice(
               toKibiResult(operationSpec, null, {
                 status: "error",
@@ -915,11 +921,12 @@ export function addTool<TProlog>(
             ),
             observed.notice(),
           );
+          const envelope = refusalWithoutCopies(refused);
           return {
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${withoutKeys(coded.message)}`,
+                text: `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message))}`,
               },
             ],
             structuredContent: envelope,
@@ -934,7 +941,7 @@ export function addTool<TProlog>(
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
       // The SDK answers with this message, which may quote what was sent.
-      err.message = withoutKeys(err.message);
+      err.message = withoutCopies(withoutKeys(err.message));
       console.error(`[KIBI-MCP] Error in tool ${name}:`, err.message);
       if (err.stack) {
         debugLog(`[KIBI-MCP] Tool ${name} stack:`, withoutKeys(err.stack));
@@ -945,6 +952,14 @@ export function addTool<TProlog>(
       );
     }
   };
+
+  // A write's refusal quotes no copy of a secret the call sent.
+  const writes = spec?.effects.some((effect) => effect.endsWith("-write"));
+  const wrappedHandler = (
+    args: Record<string, unknown>,
+    extra?: ToolRequestExtra,
+  ): Promise<unknown> =>
+    withCallSecrets(writes ? args : undefined, () => answerCall(args, extra));
 
   (
     server as McpServer & {
@@ -1028,7 +1043,13 @@ export function canonicalInputError(
     retryable: false,
     ...(prepared.retryInput === undefined
       ? {}
-      : { retry: retryAction(operation, prepared.retryInput, RETRY_REASON) }),
+      : {
+          retry: retryAction(
+            operation,
+            prepared.retryInput,
+            prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+          ),
+        }),
   });
 }
 

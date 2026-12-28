@@ -21,17 +21,17 @@ id: TEST-kibi-sibling-rule-verdicts
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-57f23f6114672a45b529643b
+    receipt_id: PR-46ce91c9772e3dbc9bfaab6a
     test_id: TEST-kibi-sibling-rule-verdicts
     scope: end_to_end
     outcome: passed
-    code_snapshot: 320f07153e9bd2f20dda28191e439f0ff2d565d90974d0646141813716031146
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T19:55:05.053Z'
-    finished_at: '2026-12-26T20:05:17.292Z'
-    artifact_digest: ba81367166ef9dcaf4114f48415ab2c73133571c4dcd4c89601f0ff2aa5e308e
+    code_snapshot: e7f51114484561f340f0a10fb381305e16dc2bde2c5d5da13fba1474a7b7b176
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-27T18:51:11.467Z'
+    finished_at: '2026-12-27T19:24:20.437Z'
+    artifact_digest: b77bc03cb77f485cc14515291a55d81d733a82a64f8e4a5d8c09f5a1fcbb1f4b
     contract_hash: d0bfa81493007bba8541bef48b37d8a7bf704963d0718bd1e94888275f3c8408
-    binding_hash: 44caae96dd1af2e173c96e7ee3ab91592ffa3322b81a9e2b94572ae09fe1b1ba
+    binding_hash: 8c76cdb663795c97761881aac30b08a0cf60d0f2d0c6f4868b322e272215db51
     fingerprint: f9d7199b8f64cb428bf91f65acb6a50df55d651796741d369742ab93d8ef8ad3
     fingerprint_components:
       contract: d0bfa81493007bba8541bef48b37d8a7bf704963d0718bd1e94888275f3c8408

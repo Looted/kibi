@@ -28,7 +28,8 @@ describe("kb_upsert modeling guidance errors", () => {
         },
       }),
     ).rejects.toThrow(
-      /subjectKey[\s\S]*subject_key[\s\S]*propertyKey[\s\S]*property_key[\s\S]*value_type[\s\S]*value_bool[\s\S]*kb_model_requirement/,
+      // The camelCase names are read as their fields; a generic value is not.
+      /unknown property 'value'[\s\S]*value_type[\s\S]*value_bool[\s\S]*kb_model_requirement/,
     );
   });
 

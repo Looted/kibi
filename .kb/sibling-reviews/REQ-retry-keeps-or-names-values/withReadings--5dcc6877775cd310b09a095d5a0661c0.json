@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "not_applicable",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: it runs on a successful result, never on a refused write's retry",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
+}

@@ -390,6 +390,21 @@ export function defineWriteScenarios(point: ScenarioPoint): ScenarioRun {
                   path: ".kb/requirements/intake/REQ-intake-forward-prefix.md",
                   body: "Forwarded mail is recognised by the prefix of its subject.\n",
                 },
+                plannedFacts: [
+                  {
+                    type: "fact",
+                    id: "FACT-intake-forwarded-seen",
+                    properties: {
+                      title: "Forwarded mail was seen at intake",
+                      status: "active",
+                      fact_kind: "observation",
+                    },
+                    document: {
+                      path: ".kb/facts/intake/FACT-intake-forwarded-seen.md",
+                      body: "The owners saw forwarded mail reach intake last week and asked for it to be turned away.\n",
+                    },
+                  },
+                ],
               },
             ),
           );
@@ -661,6 +676,21 @@ export function defineWriteScenarios(point: ScenarioPoint): ScenarioRun {
               "Intake mail is accepted only from allowed senders and never when forwarded or bulk.",
             why: "Bulk mail from allowed senders flooded the archive, so the owners extended the rule to it.",
             origin: { kind: "agent", ref: "Team chat" },
+            plannedFacts: [
+              {
+                type: "fact",
+                id: "FACT-intake-bulk-seen",
+                properties: {
+                  title: "Bulk mail flooded the archive",
+                  status: "active",
+                  fact_kind: "observation",
+                },
+                document: {
+                  path: ".kb/facts/intake/FACT-intake-bulk-seen.md",
+                  body: "The owners reported in team chat that bulk mail from allowed senders had flooded the archive.\n",
+                },
+              },
+            ],
           };
           const plan = h.call("supersede plan", "kb_supersede", input);
           const planned = succeedsWith(plan);

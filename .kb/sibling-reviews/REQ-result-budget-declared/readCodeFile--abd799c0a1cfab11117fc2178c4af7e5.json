@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readCodeFile",
+  "verdict": "not_applicable",
+  "note": "readCodeFile reads a code location's file from file, sourceFile or path before validation: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:3e889a7fed4c2dc030dd576dd4d8bb2b5b3905a9d6a4ed22c3985095daf37023",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

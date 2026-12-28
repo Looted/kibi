@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "keeps",
+  "note": "It adds listed lines to a result and reads nothing: earlier readings stay listed, and a sent dropsReason or property the write put nowhere is named.",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "startLine": 451,
+  "endLine": 483,
+  "recordedAt": "2026-12-24T02:09:43.612Z"
+}

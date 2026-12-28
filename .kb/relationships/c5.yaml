@@ -482,6 +482,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d0c679d5543e
+  - type: covered_by
+    from: SYM-upsert-input-read-planned-facts
+    to: TEST-write-input-other-spellings
+    created_at: 2026-12-23T05:37:46.830Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aead5933334e
+  - type: implements
+    from: SYM-upsert-input-read-planned-facts
+    to: REQ-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-23T05:41:47.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-852f4951c008
+  - type: covered_by
+    from: SYM-upsert-input-read-planned-facts
+    to: TEST-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-23T05:41:47.961Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e45d5f887bc
   - type: verified_by
     from: SCEN-NEG-pi-mcp-server
     to: TEST-pi-extension-hooks

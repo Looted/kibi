@@ -412,6 +412,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83cde594c65b
+  - type: constrains
+    from: REQ-retry-keeps-or-names-values
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-22T11:14:52.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05ba348954df
+  - type: requires_property
+    from: REQ-retry-keeps-or-names-values
+    to: FACT-PROP-retry-silent-drops
+    created_at: 2026-12-22T11:14:52.523Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3e679f4ce81
+  - type: specified_by
+    from: REQ-retry-keeps-or-names-values
+    to: SCEN-retry-keeps-or-names-values
+    created_at: 2026-12-22T11:15:00.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e29552dcf692
+  - type: specified_by
+    from: REQ-retry-keeps-or-names-values
+    to: SCEN-NEG-retry-keeps-or-names-values
+    created_at: 2026-12-22T11:15:00.590Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-523681c2eee2
+  - type: verified_by
+    from: REQ-retry-keeps-or-names-values
+    to: TEST-retry-keeps-or-names-values
+    created_at: 2026-12-22T11:15:06.913Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b930c13fa88b
   - type: executable_for
     from: SYM-test-coverage-only-test-ratchet
     to: TEST-coverage-only-test-ratchet

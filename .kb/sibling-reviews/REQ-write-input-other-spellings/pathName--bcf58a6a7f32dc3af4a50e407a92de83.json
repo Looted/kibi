@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "pathName",
+  "verdict": "not_applicable",
+  "note": "pathName writes a field path the way a caller would, for refusal messages: it reads no spelling; it only words or fills a refusal after the input was judged",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:2c3d2f25a0b0d5c0bc8f87ec59e788887df6505cc3563e014d0913f604c2010a",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

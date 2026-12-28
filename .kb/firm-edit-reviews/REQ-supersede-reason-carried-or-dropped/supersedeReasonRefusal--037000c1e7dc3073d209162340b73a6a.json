@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-supersede-reason-carried-or-dropped",
+  "sourceFile": "packages/cli/src/operations/mutation/supersede-reason.ts",
+  "symbol": "supersedeReasonRefusal",
+  "verdict": "keeps",
+  "note": "The same supersede is refused; only a parenthesis about a retry was removed from the message.",
+  "statementHash": "sha256:07fedb01ed079b547e257202c17ccc36b808ba2a4250ff97080a4f5c9a25eab3",
+  "codeHash": "sha256:e29f0ad2885e63559b68b4db3eb7f5f6ccd9f408a5573d32c5bbbfb2ac2e4327",
+  "startLine": 217,
+  "endLine": 229,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
+}

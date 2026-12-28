@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "keeps",
+  "note": "shownValue names each value a retry leaves out; a secret inside one shows as <redacted> and the value is still named by its field",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:1c870452be5a056a9e1975721f62bb03a5b735c3cb40be20a0f7de0e80d84e43",
+  "startLine": 246,
+  "endLine": 263,
+  "codeLines": 17,
+  "recordedAt": "2026-12-26T07:33:46.336Z"
+}
