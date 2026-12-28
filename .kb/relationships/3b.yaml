@@ -323,13 +323,6 @@ relationships:
     id: rel-ef7c7f35bced
   - type: requires_property
     from: REQ-cursor-hook-limits
-    to: FACT-cursor-hooks-advisory-only
-    created_at: 2026-11-05T10:01:22.792Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-94b957910a3e
-  - type: requires_property
-    from: REQ-cursor-hook-limits
     to: FACT-cursor-hooks-no-kb-writes
     created_at: 2026-11-05T10:01:22.839Z
     created_by: kibi/upsert
@@ -657,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8899cd7397d3
+  - type: requires_property
+    from: REQ-cursor-hook-limits
+    to: FACT-cursor-hooks-advisory-only
+    created_at: 2026-12-25T19:35:26.839Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94b957910a3e

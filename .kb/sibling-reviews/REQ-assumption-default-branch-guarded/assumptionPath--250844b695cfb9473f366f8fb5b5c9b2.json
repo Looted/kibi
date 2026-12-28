@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionPath",
+  "verdict": "not_applicable",
+  "note": "assumptionPath names the file of one assumption record; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:6d66cc81e38f5b567ead07fbbc84cd9c2a81c54de4ee31f3f5853566087842b5",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

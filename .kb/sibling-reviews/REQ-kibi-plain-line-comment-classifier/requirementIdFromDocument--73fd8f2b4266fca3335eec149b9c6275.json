@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "requirementIdFromDocument",
+  "verdict": "not_applicable",
+  "note": "requirementIdFromDocument is a low-level requirement path and frontmatter id helper and does not implement REQ-kibi-plain-line-comment-classifier.",
+  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "codeHash": "sha256:a425cde88139f1af7433e1ab728784777a782ab43d627ad4f97e59f41d7a820a",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "treeAssumptions",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "treeAssumptions reads the records a Git tree holds; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:a740f69bf3bd9e47d5c6d803df7b45b759baea6950c5422ca854a82f5b5568d8",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

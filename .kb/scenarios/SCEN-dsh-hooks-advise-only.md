@@ -1,5 +1,5 @@
 ---
-title: A dsh turn gets Kibi context and one reminder, and nothing is blocked
+title: A dsh turn gets Kibi context and one reminder, and only a contested pull request is denied
 status: active
 tags:
   - dsh
@@ -11,4 +11,4 @@ id: SCEN-dsh-hooks-advise-only
 type: scenario
 expects: success
 ---
-Given a Kibi repository with a firm requirement on a source file, when an agent is told a rule, reads and edits that file and tries to finish twice, then the rule note and the requirement arrive with the prompt and the tool results, one reminder is steered in, and every tool call and step keeps the decision dsh would have taken without the plugin.
+Given a Kibi repository with a firm requirement on a source file, when an agent is told a rule, reads and edits that file and tries to finish twice, then the rule note and the requirement arrive with the prompt and the tool results, one reminder is steered in, and every tool call and step keeps the decision dsh would have taken without the plugin. While an assumption is open, a call that opens a pull request is denied with the question.

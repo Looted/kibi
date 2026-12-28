@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/signoff/model.ts",
+  "symbol": "SignoffAssumption",
+  "verdict": "not_applicable",
+  "note": "SignoffAssumption is the row signoff shows for an open assumption; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:f022316ebce169203f491aba2fc21ed8f30de71c6f79139fb7600fdcb5390591",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

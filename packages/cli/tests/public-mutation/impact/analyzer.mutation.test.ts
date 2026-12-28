@@ -12,6 +12,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  ASSUMPTION_VERSION,
+  assumptionPath,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
+import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
   codeContradictionPath,
@@ -584,6 +589,40 @@ describe("firm requirements around the changed code", () => {
       f.write(file, record("1".repeat(64)));
       f.git("add", "-A");
       expect(contradicted(await staged(f))).toEqual([]);
+    });
+
+    test("only warns once the choice made against it is recorded", async () => {
+      const f = repo();
+      f.write(file, record(hash));
+      f.write(
+        assumptionPath(
+          "REQ-upload",
+          "code_contradiction",
+          "src/upload.ts",
+          "upload",
+        ) as string,
+        serializeAssumption({
+          version: ASSUMPTION_VERSION,
+          kind: "code_contradiction",
+          requirementId: "REQ-upload",
+          statementHash: hash,
+          question: "Keep the rename?",
+          recommendation: "Keep it.",
+          rollback: [],
+          recordedAt: "2026-11-16T00:00:00.000Z",
+          sourceFile: "src/upload.ts",
+          symbol: "upload",
+          behaviourCommit: "abc1234",
+          side: "keep_code",
+        }),
+      );
+      const severity = async (scope: typeof staged) =>
+        (await scope(f)).impactDiagnostics.find(
+          (entry) => entry.id === "firm_requirement_contradicted",
+        )?.severity;
+      expect(await severity(workingTree)).toBe("warning");
+      f.git("add", "-A");
+      expect(await severity(staged)).toBe("warning");
     });
 
     test("blocks a working tree that holds it", async () => {

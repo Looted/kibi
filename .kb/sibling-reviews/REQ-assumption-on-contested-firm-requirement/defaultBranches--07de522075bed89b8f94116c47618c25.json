@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "defaultBranches only says which branches the merge and push guards hold; it takes no part in recording or going ahead on a contested rule.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:7338b8ccfd0cb54e15fb83e4c1e834c51e947dfbb20a72cd90fd0f61fb4a9d86",
+  "recordedAt": "2026-12-27T20:52:29.831Z"
+}

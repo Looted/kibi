@@ -137,8 +137,10 @@ describe("installGitHooks hook-file write protection", () => {
       ["post-merge", "skipped-unsupported"],
       ["post-rewrite", "installed"],
       ["pre-commit", "skipped-foreign"],
+      ["pre-merge-commit", "installed"],
+      ["pre-push", "installed"],
     ]);
-    expect(successLine).toContain("(post-rewrite)");
+    expect(successLine).toContain("(post-rewrite, pre-merge-commit, pre-push)");
     expect(successLine).not.toContain("post-checkout");
     expect(successLine).not.toContain("post-merge");
     expect(successLine).not.toContain("pre-commit");
@@ -175,6 +177,8 @@ describe("installGitHooks hook-file write protection", () => {
       path.join(hooksDir, "post-rewrite"),
       "#!/bin/sh\necho user post-rewrite\n",
     );
+    for (const hook of ["pre-merge-commit", "pre-push"])
+      writeFileSync(path.join(hooksDir, hook), "#!/bin/sh\necho user hook\n");
 
     let results: ReturnType<typeof installGitHooks> = [];
     const output = captureConsoleLog(() => {
@@ -207,7 +211,7 @@ describe("installGitHooks hook-file write protection", () => {
     });
     expect(second.find((r) => r.hook === "pre-commit")?.result).toBe("updated");
     expect(output).toContain(
-      `✓ Installed/updated Kibi git hooks at ${hooksDir} (post-checkout, post-merge, post-rewrite, pre-commit)`,
+      `✓ Installed/updated Kibi git hooks at ${hooksDir} (post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit, pre-push)`,
     );
     expect(readFileSync(preCommitPath(), "utf8")).toBe(before);
   });

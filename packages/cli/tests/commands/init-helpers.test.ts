@@ -1085,3 +1085,83 @@ describe("init-helpers", () => {
     });
   });
 });
+
+describe("the recipe for a foreign assumption guard hook", () => {
+  test("names the guard command for that hook", () => {
+    const hooksDir = mkdtempSync(
+      path.join(tmpdir(), "kibi-test-guard-recipe-"),
+    );
+    try {
+      for (const hook of ["pre-merge-commit", "pre-push"])
+        writeFileSync(path.join(hooksDir, hook), "#!/bin/sh\necho mine\n");
+      const lines: string[] = [];
+      installGitHooks(hooksDir, { log: (line) => lines.push(line) });
+      for (const hook of ["pre-merge-commit", "pre-push"])
+        expect(lines).toContain(
+          `! ${hook}: existing non-Kibi hook left untouched; Kibi enforcement is NOT installed for this hook. To integrate: delegate from that hook to 'kibi hooks guard ${hook} "$@"'; print a copy-paste snippet that resolves a project-local kibi with 'kibi init --print-hook ${hook}'.`,
+        );
+    } finally {
+      rmSync(hooksDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the installed assumption guard hooks", () => {
+  test("say what they refuse, guard pre-merge-commit on records, and run pre-push unconditionally", () => {
+    const hooksDir = mkdtempSync(path.join(tmpdir(), "kibi-test-guard-hook-"));
+    try {
+      installGitHooks(hooksDir, { log: () => {} });
+      const mergeScript = readFileSync(
+        path.join(hooksDir, "pre-merge-commit"),
+        "utf8",
+      );
+      expect(mergeScript).toStartWith("#!/bin/sh\n");
+      expect(mergeScript).toContain(
+        [
+          "# pre-merge-commit hook for kibi",
+          "# Refuses a merge commit on the default branch while the person has not",
+          "# answered an assumption the change was made on. Other branches go through.",
+          "",
+          "if [ -d .kb/assumptions ]; then",
+          "  set -e",
+        ].join("\n"),
+      );
+      expect(mergeScript).toContain("kibi_run()");
+      expect(mergeScript).toContain(
+        '\n  kibi_run hooks guard pre-merge-commit "$@"\nfi\n',
+      );
+      expect(mergeScript).not.toContain("${KIBI_BIN_RESOLVER}");
+
+      const pushScript = readFileSync(path.join(hooksDir, "pre-push"), "utf8");
+      expect(pushScript).toStartWith("#!/bin/sh\n");
+      expect(pushScript).toContain(
+        [
+          "# pre-push hook for kibi",
+          "# Refuses a push to the default branch while the person has not",
+          "# answered an assumption the change was made on. Other branches go through.",
+          "",
+          "set -e",
+        ].join("\n"),
+      );
+      expect(pushScript).not.toContain("[ -d .kb/assumptions ]");
+      expect(pushScript).toContain("kibi_run()");
+      expect(pushScript).toContain('\nkibi_run hooks guard pre-push "$@"\n');
+      expect(pushScript).not.toContain("${KIBI_BIN_RESOLVER}");
+
+      expect(hookDelegationSnippet("pre-merge-commit")).toContain(
+        "if [ -d .kb/assumptions ]; then",
+      );
+      expect(hookDelegationSnippet("pre-merge-commit")).toContain(
+        '  kibi_run hooks guard pre-merge-commit "$@" || exit $?\nfi\n',
+      );
+      expect(hookDelegationSnippet("pre-push")).not.toContain(
+        "[ -d .kb/assumptions ]",
+      );
+      expect(hookDelegationSnippet("pre-push")).toContain(
+        'kibi_run hooks guard pre-push "$@" || exit $?\n',
+      );
+    } finally {
+      rmSync(hooksDir, { recursive: true, force: true });
+    }
+  });
+});

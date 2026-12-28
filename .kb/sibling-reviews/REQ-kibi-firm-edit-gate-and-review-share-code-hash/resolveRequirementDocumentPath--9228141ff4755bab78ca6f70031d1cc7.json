@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-gate-and-review-share-code-hash",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "resolveRequirementDocumentPath",
+  "verdict": "not_applicable",
+  "note": "resolveRequirementDocumentPath is a low-level requirement path and frontmatter id helper and does not implement REQ-kibi-firm-edit-gate-and-review-share-code-hash.",
+  "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
+  "codeHash": "sha256:8608cdb4b5c73e20ac28c3c8caf04b8d22f5a88ad0094f87ccf970548104637c",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

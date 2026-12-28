@@ -569,6 +569,8 @@ describe("kibi init hook-path coverage messaging", () => {
       "post-checkout",
       "post-merge",
       "post-rewrite",
+      "pre-merge-commit",
+      "pre-push",
     ]) {
       writeFileSync(
         path.join(configured, hook),

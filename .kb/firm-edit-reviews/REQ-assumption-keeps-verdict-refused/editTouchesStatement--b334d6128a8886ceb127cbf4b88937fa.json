@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "editTouchesStatement",
+  "verdict": "keeps",
+  "note": "Only comments were added here; the same changed lines are compared with the statement terms.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:51f36405164b409a9525c12e336683d3fca5e9b8e06847fad3bc0fafa6c037a0",
+  "startLine": 730,
+  "endLine": 768,
+  "recordedAt": "2026-12-26T14:10:16.086Z"
+}

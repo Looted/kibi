@@ -19,6 +19,7 @@ export type KibiImpactDiagnosticId =
   | "firm_edit_breaks_rule"
   | "firm_edit_comment_only_skipped"
   | "sibling_rule_unreviewed"
+  | "firm_edit_assumed"
   | "firm_requirement_contradicted"
   | "firm_reason_missing"
   | "decision_unapproved"

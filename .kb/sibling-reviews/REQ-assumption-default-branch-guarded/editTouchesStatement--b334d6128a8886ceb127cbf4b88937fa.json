@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "editTouchesStatement",
+  "verdict": "not_applicable",
+  "note": "editTouchesStatement tells whether an edit changes lines the statement speaks about; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:51f36405164b409a9525c12e336683d3fca5e9b8e06847fad3bc0fafa6c037a0",
+  "recordedAt": "2026-12-26T14:09:13.408Z"
+}

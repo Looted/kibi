@@ -9,8 +9,9 @@ value_type: set
 value_set:
   - reminder
   - warning
-claim_text: kibi-cursor hooks must only emit reminders and warnings
-claim_key: CLAIM-915BBD5BF9462870
+  - pull_request_denial
+claim_text: kibi-cursor hooks must only emit reminders and warnings, except that they refuse a call that opens a pull request or marks one ready while an assumption is open
+claim_key: CLAIM-C003663EF589ABC2
 text_ref: REQ-cursor-hook-limits
 origin:
   kind: agent

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "defaultBranches only says which branches the merge and push guards hold; it judges no verdict given to kb_review_firm_edit.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:7338b8ccfd0cb54e15fb83e4c1e834c51e947dfbb20a72cd90fd0f61fb4a9d86",
+  "recordedAt": "2026-12-27T20:52:29.831Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/cli/src/public/operations/code-contradictions.ts",
+  "symbol": "OPEN_ASSUMPTION_RULE",
+  "verdict": "not_applicable",
+  "note": "OPEN_ASSUMPTION_RULE names the check rule for open assumptions; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:aad695ede12770b5dd27c6639c91195d5cd8318b4612239268c8d61ef5e27d6c",
+  "recordedAt": "2026-12-26T05:03:26.417Z"
+}
