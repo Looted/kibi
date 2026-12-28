@@ -271,10 +271,17 @@ describe("the pull request gate", () => {
         serializeAssumption(assumption({ requirementId: "xREQ-1" })),
       ),
     ).toBeUndefined();
+    expect(
+      parseAssumption(
+        serializeAssumption(assumption({ requirementId: "REQ-1!" })),
+      ),
+    ).toBeUndefined();
     for (const [tool, input] of [
       ["Bash", { command: "gh pr create --fill" }],
       ["run_command", { CommandLine: "gh pr ready 4" }],
       ["create_pull_request", {}],
+      ["mark_pull_request_ready", {}],
+      ["mark_pull_request_ready_for_review", {}],
       ["mcp__github__create_pull_request", {}],
       ["mcp__github__update_pull_request", { draft: false }],
       [
@@ -291,6 +298,7 @@ describe("the pull request gate", () => {
       ["Bash", { command: "gh pr view 4" }],
       ["xcreate_pull_request", {}],
       ["create_pull_request_x", {}],
+      ["update_pull_request_x", { draft: false }],
       ["mcp__github__update_pull_request", { draft: true }],
       ["Read", undefined],
       [undefined, { note: 1 }],

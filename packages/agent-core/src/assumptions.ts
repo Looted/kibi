@@ -585,7 +585,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
 
 /** MCP tools that open a pull request or take one out of draft. */
 const PR_OPEN_TOOL =
-  /(?:^|[_.:])(?:create_pull_request|mark_pull_request_ready(?:_for_review)?|mark_ready_for_review|pull_request_ready)$/;
+  /(?:^|[_.:])(?:create_pull_request|mark_pull_request_ready_for_review|mark_ready_for_review|pull_request_ready)$/;
 const PR_UPDATE_TOOL = /(?:^|[_.:])update_pull_request$/;
 
 /** True for a shell command or tool call that opens a pull request or marks one ready. */
