@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-guarded-migration",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "ensureJournaledBranchStoreAsync",
+  "verdict": "keeps",
+  "note": "Only replaced hardcoded 120s migrator PrologProcess timeout with getPrologTimeoutMs(); guarded migration staging and verification are unchanged.",
+  "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
+  "codeHash": "sha256:44abcdaad54c08a3ff58dc8463c75d728b1fccb39fb6cf0c2491c1460b6d13c7",
+  "startLine": 2343,
+  "endLine": 2476,
+  "codeLines": 120,
+  "recordedAt": "2026-12-28T11:29:40.839Z"
+}

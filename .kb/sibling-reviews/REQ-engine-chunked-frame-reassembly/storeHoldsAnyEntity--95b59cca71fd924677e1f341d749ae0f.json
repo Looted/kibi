@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-chunked-frame-reassembly",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "storeHoldsAnyEntity",
+  "verdict": "not_applicable",
+  "note": "storeHoldsAnyEntity is a CLI sync helper using EngineClient; socket frame reassembly lives in engine.ts.",
+  "statementHash": "sha256:7e4cad1d28818fe5c0a7a4476ad668d45d6a635ec280023250e852b807cd2e28",
+  "codeHash": "sha256:556b3bb58505e0ec754edbcfa590001a11f0a1763e83db5680c5cad980cc261c",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

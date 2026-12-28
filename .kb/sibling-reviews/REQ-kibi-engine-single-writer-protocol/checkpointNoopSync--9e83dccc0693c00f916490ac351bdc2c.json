@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-single-writer-protocol",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "checkpointNoopSync",
+  "verdict": "holds",
+  "testId": "TEST-core-journaled-engine-delta-sync",
+  "note": "checkpointNoopSync connects exclusively through EngineClient using the framed local engine protocol rather than one-shot Prolog.",
+  "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
+  "codeHash": "sha256:08ec35c3707d85dd9082d8c7179700c9f0f0261f666a386da8e5e931db49ef31",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

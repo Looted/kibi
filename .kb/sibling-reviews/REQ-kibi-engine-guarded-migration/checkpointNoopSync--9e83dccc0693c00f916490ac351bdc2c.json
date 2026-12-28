@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-guarded-migration",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "checkpointNoopSync",
+  "verdict": "not_applicable",
+  "note": "checkpointNoopSync runs on an already-migrated journaled branch store and does not perform legacy branch migration.",
+  "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
+  "codeHash": "sha256:08ec35c3707d85dd9082d8c7179700c9f0f0261f666a386da8e5e931db49ef31",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

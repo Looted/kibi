@@ -1901,7 +1901,8 @@ queue:
 
 | Variable | Effect |
 | --- | --- |
-| `KIBI_ENGINE_READ_TIME_LIMIT_MS` | Wall-clock budget, in milliseconds, for each read-only engine request (capped at 115000, below the engine's hard 120 s query timeout). |
+| `KIBI_PROLOG_TIMEOUT_MS` | Hard per-query timeout, in milliseconds, for Prolog queries across the CLI, engine daemon, and MCP server (default `120000`). Raise this for very large KBs on contended CI runners. |
+| `KIBI_ENGINE_READ_TIME_LIMIT_MS` | Wall-clock budget, in milliseconds, for each read-only engine request (capped at 5 s below `KIBI_PROLOG_TIMEOUT_MS`, 115000 by default). |
 | `KIBI_ENGINE_READ_INFERENCE_LIMIT` | Logical-inference budget for each read-only engine request. |
 
 Both are unset by default (reads are unbounded, as before). Write requests,

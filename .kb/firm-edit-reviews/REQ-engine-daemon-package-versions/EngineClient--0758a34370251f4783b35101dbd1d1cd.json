@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The rpc method goes through the ordinary command request path, so the handshake, rejection of other package versions, daemon replacement and doctor report apply to it unchanged.",
+  "note": "Only replaced hardcoded 120s timeout default with getPrologTimeoutMs(); handshake version reporting and mismatch rejection/replacement are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:c276614d34e287799ffb4700cdb35b9a6288b4093d456c86475b5b7573c5e066",
-  "startLine": 1279,
-  "endLine": 2321,
+  "codeHash": "sha256:e69acb4fb28bbfa5e1c7f7596ed83866227d03afb987894b28de0db357d27ed8",
+  "startLine": 1299,
+  "endLine": 2341,
   "codeLines": 972,
-  "recordedAt": "2026-12-24T08:57:25.821Z"
+  "recordedAt": "2026-12-28T11:29:40.839Z"
 }

@@ -569,6 +569,106 @@ describe("executeCoverage", () => {
     ]);
   });
 
+  test("builds coverage_memo_page_json goals for pages 2..N on long-lived engines", async () => {
+    statusFails("Failed to resolve active branch");
+    const fullPage = Array.from({ length: COVERAGE_ROW_PAGE_SIZE }, (_, i) => ({
+      id: `REQ-${i}`,
+      proofStatus: "tested",
+    }));
+    const tailPage = [
+      { id: `REQ-${COVERAGE_ROW_PAGE_SIZE}`, proofStatus: "tested" },
+    ];
+    const makeLongLived = (withContract: boolean) => {
+      const goals: string[] = [];
+      let page = 0;
+      const prolog = {
+        oneShotMode: false,
+        storageStatus: async () => ({}),
+        goals,
+        async query(goal: string) {
+          goals.push(goal);
+          if (goal.startsWith("kb:kb_use_core_module("))
+            return { success: true, bindings: {} };
+          if (goal.includes("domain_sources_json")) return json([]);
+          if (goal.includes("kb_query_proof_contracts("))
+            return {
+              success: true,
+              bindings: {
+                Results: withContract
+                  ? `[['T-1',test,[source="tests/T-1.md",proof_contract=${toPrologString(JSON.stringify({ version: "v" }))}]]]`
+                  : "[]",
+              },
+            };
+          if (goal.includes("coverage_report_json")) {
+            page++;
+            return json({
+              summary: { total: COVERAGE_ROW_PAGE_SIZE + 1 },
+              rows: page === 1 ? fullPage : tailPage,
+              meta: {
+                snapshotId: "snap-9",
+                scopeComplete: false,
+                branch: "key",
+              },
+            });
+          }
+          if (goal.includes("coverage_memo_page_json")) {
+            return json({
+              memoHit: true,
+              summary: { total: COVERAGE_ROW_PAGE_SIZE + 1 },
+              rows: tailPage,
+            });
+          }
+          return { success: true, bindings: {} };
+        },
+      } as unknown as PrologPort & { goals: string[] };
+      return prolog;
+    };
+
+    // Strict snapshot mode with default includePassing/includeTransitive and explicit tags/statuses.
+    process.env.KIBI_PROOF_BINDING_MODE = "strict-snapshot";
+    const strict = makeLongLived(false);
+    await executeCoverage(
+      {
+        by: "req",
+        tags: ["core"],
+        statuses: ["tested"],
+        limit: COVERAGE_ROW_PAGE_SIZE + 5,
+        offset: 2,
+      },
+      context({ prolog: strict, git: snapshotGit } as never),
+      { fullListing: true },
+    );
+    expect(
+      strict.goals.filter((g) => g.includes("coverage_memo_page_json")),
+    ).toEqual([
+      `discovery:coverage_memo_page_json('req', ['core'], false, ['tested'], strict_snapshot, true, 5, ${2 + COVERAGE_ROW_PAGE_SIZE}, '${"f".repeat(64)}', '2026-03-04T05:15:00.000Z', 604800, JsonString)`,
+    ]);
+
+    // Per-contract mode with explicit includePassing: true and includeTransitive: false.
+    Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
+    const perContract = makeLongLived(true);
+    const root = workspace({ "tests/T-1.md": "---\nid: T-1\n---\nBody.\n" });
+    await executeCoverage(
+      {
+        by: "req",
+        includePassing: true,
+        includeTransitive: false,
+        limit: COVERAGE_ROW_PAGE_SIZE + 3,
+      },
+      context({
+        workspaceRoot: root,
+        prolog: perContract,
+        fs: { readFile: (file: string) => readFile(file, "utf8") },
+      } as never),
+      { fullListing: true },
+    );
+    expect(
+      perContract.goals.filter((g) => g.includes("coverage_memo_page_json")),
+    ).toEqual([
+      `discovery:coverage_memo_page_json('req', [], true, [], per_contract, false, 3, ${COVERAGE_ROW_PAGE_SIZE}, 'unknown', '2026-03-04T05:15:00.000Z', 604800, JsonString)`,
+    ]);
+  });
+
   test("rejects an unknown status", async () => {
     await expect(
       executeCoverage({ statuses: ["tested", "done"] }, context()),

@@ -8,6 +8,7 @@
     coverage_report_json/11,
     coverage_report_json/12,
     coverage_report_json/13,
+    coverage_memo_page_json/12,
     coverage_evidence_json/5,
     coverage_evidence_json/7,
     evidence_floor_json/6,
@@ -612,6 +613,82 @@ binding_coverage_rows(By, Tags, IncludePassing, _BindingMode, _TestBindings, Inc
     coverage_rows(By, Tags, IncludePassing, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds, Rows, Summary).
 
 :- dynamic coverage_memo/4.
+:- dynamic coverage_memo_header/5.
+:- dynamic coverage_memo_row/3.
+
+coverage_memo_max_entries(4).
+
+coverage_memo_page_key(
+    binding(By, Tags, IncludePassing, BindingMode, _TestBindings, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds),
+    page_key(By, Tags, IncludePassing, [], BindingMode, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds)) :- !.
+coverage_memo_page_key(
+    status(By, Tags, IncludePassing, StatusFilter, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds),
+    page_key(By, Tags, IncludePassing, StatusFilter, strict_snapshot, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds)) :- !.
+coverage_memo_page_key(
+    status_binding(By, Tags, IncludePassing, StatusFilter, BindingMode, _TestBindings, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds),
+    page_key(By, Tags, IncludePassing, StatusFilter, BindingMode, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds)) :- !.
+coverage_memo_page_key(Args, page_key(Args)).
+
+%% coverage_memo_page_json(+By, +Tags, +IncludePassing, +StatusFilter, +BindingMode, +IncludeTransitive, +Limit, +Offset, +VerificationSnapshot, +CheckedAt, +MaxAgeSeconds, -JsonString)
+% Read a page of rows from the indexed coverage memo without resending
+% TestBindings or deep-copying the full sorted row list. Returns memoHit:false
+% when no matching entry exists for the current graph and store generation.
+coverage_memo_page_json(By, Tags, IncludePassing, StatusFilter, BindingMode, IncludeTransitive, Limit, Offset, VerificationSnapshot, CheckedAt, MaxAgeSeconds, JsonString) :-
+    (kb:kb_graph(Graph) -> true ; Graph = none),
+    kb:kb_store_generation(Generation),
+    PageKey = page_key(By, Tags, IncludePassing, StatusFilter, BindingMode, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds),
+    (   coverage_memo_header(PageKey, Graph, Generation, MemoId, header(Matched, Summary, Meta))
+    ->  coverage_memo_slice(MemoId, Matched, Offset, Limit, Rows),
+        Response = _{memoHit: true, summary: Summary, rows: Rows, matched: Matched, meta: Meta}
+    ;   Response = _{memoHit: false}
+    ),
+    dict_json_string(Response, JsonString).
+
+coverage_memo_slice(MemoId, Matched, Offset, Limit, Rows) :-
+    Start is min(max(0, Offset), Matched),
+    Count is min(max(0, Limit), Matched - Start),
+    End is Start + Count - 1,
+    (   Count =< 0
+    ->  Rows = []
+    ;   findall(Row,
+            (   between(Start, End, Index),
+                coverage_memo_row(MemoId, Index, Row)
+            ),
+            Rows)
+    ).
+
+store_indexed_coverage_memo(PageKey, Graph, Generation, MemoId, SortedRows, Summary, Meta) :-
+    length(SortedRows, Matched),
+    % Drop any prior entry for the same PageKey or from an older generation.
+    forall(
+        (   coverage_memo_header(OldPageKey, OldGraph, OldGen, OldId, _),
+            (   OldGen \== Generation
+            ;   OldGraph \== Graph
+            ;   OldPageKey =@= PageKey
+            )
+        ),
+        (   retractall(coverage_memo_header(OldPageKey, OldGraph, OldGen, OldId, _)),
+            retractall(coverage_memo_row(OldId, _, _))
+        )
+    ),
+    % Keep at most coverage_memo_max_entries/1 recent entries (e.g. req + symbol).
+    coverage_memo_max_entries(MaxEntries),
+    findall(ExistingId, coverage_memo_header(_, _, _, ExistingId, _), ExistingIds),
+    length(ExistingIds, ExistingCount),
+    (   ExistingCount >= MaxEntries,
+        ExistingIds = [EvictId|_]
+    ->  retractall(coverage_memo_header(_, _, _, EvictId, _)),
+        retractall(coverage_memo_row(EvictId, _, _))
+    ;   true
+    ),
+    assert_indexed_coverage_rows(SortedRows, MemoId, 0),
+    assertz(coverage_memo_header(PageKey, Graph, Generation, MemoId, header(Matched, Summary, Meta))).
+
+assert_indexed_coverage_rows([], _, _).
+assert_indexed_coverage_rows([Row|Rest], MemoId, Index) :-
+    assertz(coverage_memo_row(MemoId, Index, Row)),
+    Next is Index + 1,
+    assert_indexed_coverage_rows(Rest, MemoId, Next).
 
 %% memo_sorted_coverage(+Args, :Compute, -SortedRows, -Summary, -Meta)
 % Large coverage reports are fetched in bounded pages so no single answer
@@ -636,8 +713,13 @@ memo_sorted_coverage(Args, Compute, SortedRows, Summary, Meta) :-
     ;   call(Compute, Rows0, Summary),
         sort_dict_rows(Rows0, SortedRows),
         status_meta_dict(Meta),
-        retractall(coverage_memo(_, _, _, _)),
-        assertz(coverage_memo(Key, SortedRows, Summary, Meta))
+        variant_sha1(Key, MemoId),
+        coverage_memo_page_key(Args, PageKey),
+        with_mutex(kibi_coverage_memo, (
+            retractall(coverage_memo(_, _, _, _)),
+            assertz(coverage_memo(Key, SortedRows, Summary, Meta)),
+            store_indexed_coverage_memo(PageKey, Graph, Generation, MemoId, SortedRows, Summary, Meta)
+        ))
     ).
 
 status_filtered_coverage_rows(By, Tags, IncludePassing, [], IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds, Rows, Summary) :-
@@ -1219,7 +1301,7 @@ coverage_rows(type, _Tags, _IncludePassing, _IncludeTransitive, _VerificationSna
 coverage_rows(req, Tags, IncludePassing, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds, Rows, Summary) :-
     coverage_rows(req, Tags, IncludePassing, IncludeTransitive, VerificationSnapshot, CheckedAt, MaxAgeSeconds, strict_snapshot, _{}, Rows, Summary).
 
-requirement_coverage_row(Tags, IncludeTransitive, ProofContext, Row) :-
+requirement_coverage_row(Tags, _IncludeTransitive, ProofContext, Row) :-
     kb_entity(Id, req, Props),
     matches_tags(Tags, Props),
     entity_title_status_source(Props, Title, Status, Source),
@@ -1227,7 +1309,7 @@ requirement_coverage_row(Tags, IncludeTransitive, ProofContext, Row) :-
     count_distinct_targets(specified_by, Id, source, ScenarioCount),
     requirement_test_count(Id, TestCount),
     count_direct_symbols(Id, DirectSymbolCount),
-    count_transitive_symbols(Id, IncludeTransitive, TransitiveSymbolCount),
+    TransitiveSymbolCount = DirectSymbolCount,
     requirement_coverage_state(Id, Props, Gaps, Evaluated, CoverageStatus),
     requirement_coverage_depth(Id, ScenarioCount, CoverageDepth, CoverageEvidence),
     BaseRow = _{

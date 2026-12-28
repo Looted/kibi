@@ -27,6 +27,7 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import { markErrorReported } from "../cli-command.js";
+import { getPrologTimeoutMs } from "../env.js";
 import type { Diagnostic, SyncSummary } from "../diagnostics.js";
 import {
   branchErrorToDiagnostic,
@@ -368,7 +369,7 @@ export async function checkpointNoopSync(
   const engine = new EngineClient({
     workspaceRoot,
     branch,
-    timeout: 120_000,
+    timeout: getPrologTimeoutMs(),
   });
   try {
     await engine.start();
@@ -393,7 +394,7 @@ export async function storeHoldsAnyEntity(
   const engine = new EngineClient({
     workspaceRoot,
     branch,
-    timeout: 120_000,
+    timeout: getPrologTimeoutMs(),
   });
   try {
     await engine.start();
@@ -1610,7 +1611,7 @@ export async function syncCommand(
       const engine = new EngineClient({
         workspaceRoot,
         branch: currentBranch,
-        timeout: 120_000,
+        timeout: getPrologTimeoutMs(),
         // Compilation reads (source lookups before retracts) must finish;
         // operator read limits are for interactive queries.
         readLimits: null,
@@ -1829,8 +1830,8 @@ export async function syncCommand(
     }
 
     const prolog =
-      runtime.createProlog?.({ timeout: 120000 }) ??
-      new PrologProcess({ timeout: 120000 });
+      runtime.createProlog?.({ timeout: getPrologTimeoutMs() }) ??
+      new PrologProcess({ timeout: getPrologTimeoutMs() });
     await prolog.start();
 
     const attachResult = await prolog.query(
