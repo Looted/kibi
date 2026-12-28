@@ -463,15 +463,15 @@ relationships:
     id: rel-6aff33b97646
   - type: implements
     from: SYM-sync-store-holds-any-entity
-    to: REQ-kibi-sync-delta-compilation
-    created_at: 2026-12-28T11:31:50.579Z
+    to: REQ-cli-sync-summary-kb-totals
+    created_at: 2026-12-28T17:14:09.983Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-e12b47c825a8
+    id: rel-51808d370506
   - type: covered_by
     from: SYM-sync-store-holds-any-entity
-    to: TEST-core-journaled-engine-delta-sync
-    created_at: 2026-12-28T11:34:41.559Z
+    to: TEST-cli-migrated-kb-type-backfill-sync-totals
+    created_at: 2026-12-28T17:14:10.005Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-682a82248cf6
+    id: rel-88b9ef12aa96
