@@ -324,6 +324,12 @@ describe("a comment that only reads like a section marker", () => {
     expect(() => upSection("-- Up Migration\na;\n-- Down Migration")).toThrow(
       '"-- Down Migration" reads',
     );
+    expect(() => upSection("a;\r-- Down Migration\rb;")).toThrow(
+      '"-- Down Migration" reads',
+    );
+    expect(() => upSection("-- +goose Up\nselect '\n-- +goose Down")).toThrow(
+      "a section marker stands inside a string or comment",
+    );
   });
 });
 

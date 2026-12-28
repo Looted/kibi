@@ -1,11 +1,13 @@
 // executable_for TEST-kibi-tree-sitter-language-packs
 import { afterEach, describe, expect, it } from "bun:test";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   languagePackWaiver,
   readSnapshotSourceConfig,
+  verifyApprovedSourceAnalyzer,
 } from "../../src/plugins/maintenance-source-analysis.js";
 import type { GitChangeSnapshot } from "../../src/traceability/git-change-snapshot.js";
 
@@ -97,5 +99,41 @@ describe("snapshot source configuration", () => {
         snapshot({ head, base: { ...head } }, ["src/a.go"]),
       ),
     ).toEqual({ plugins: [], ...head });
+  });
+});
+
+describe("verifyApprovedSourceAnalyzer", () => {
+  it("refuses node_modules beside approved files", () => {
+    const root = fs.mkdtempSync(path.join(tmpdir(), "kibi-approved-m-"));
+    roots.push(root);
+    const files = {
+      "package.json": '{"name":"reader","version":"1.0.0"}',
+      "dist/sub/index.js": "export {};\n",
+    };
+    fs.mkdirSync(path.join(root, "dist/sub"), { recursive: true });
+    fs.mkdirSync(path.join(root, "node_modules"));
+    for (const [file, content] of Object.entries(files))
+      fs.writeFileSync(path.join(root, file), content);
+    const approval = {
+      packageName: "reader",
+      version: "1.0.0",
+      files: Object.fromEntries(
+        Object.entries(files).map(([file, content]) => [
+          file,
+          createHash("sha256").update(content).digest("hex"),
+        ]),
+      ),
+      dependencies: [],
+    };
+    expect(verifyApprovedSourceAnalyzer(root, approval)).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
+    for (const folder of ["dist", "dist/sub"]) {
+      fs.mkdirSync(path.join(root, folder, "node_modules"));
+      expect(() => verifyApprovedSourceAnalyzer(root, approval)).toThrow(
+        `Unapproved packages beside approved files: ${folder}/node_modules`,
+      );
+      fs.rmSync(path.join(root, folder, "node_modules"), { recursive: true });
+    }
   });
 });

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
   "symbol": "readSqlSchema",
   "verdict": "not_applicable",
-  "note": "Runs SQL migrations through the plugin; it reads no environment references.",
+  "note": "readSqlSchema reads SQL migration schemas through @getkibi/plugin-sql and does not inspect process.env references in source code.",
   "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
-  "codeHash": "sha256:81aebb96773e88056867914bf85efa2ca9f2c1eb29113e2722cd8340a7238428",
-  "recordedAt": "2026-12-27T18:47:49.275Z"
+  "codeHash": "sha256:99d69886eb8ccceac77a91564bff4f58f4d680f5d97f7dd66715f6fb32d311ad",
+  "recordedAt": "2026-12-28T08:21:03.211Z"
 }

@@ -25,6 +25,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -445,8 +446,77 @@ describe("the refusals say what to do", () => {
   test("two entries run the files", async () => {
     ready([ENTRY, ENTRY]);
     expect(await refusal()).toBe(
-      "2 entries of package.json#kibi.schemas run these files; keep one of them",
+      "2 entries of package.json#kibi.schemas run these files; narrow their patterns or exclude lists so only one entry covers them",
     );
+  });
+
+  test("the suggested entry covers sibling and later migrations", async () => {
+    write("db/002.sql", JSON.stringify([table("public", "orders")]));
+    configure({ plugins: [PLUGIN_ROW] });
+    install();
+    const reason = await refusal({ files: "db/001.sql" });
+    expect(reason).toContain('{"files":["db/*.sql"],"dialect":"postgresql"}');
+    follow(reason);
+    expect(await members({ files: "db/001.sql" })).toContain("orders");
+    write("db/003.sql", JSON.stringify([table("public", "invoices")]));
+    expect(await members({ files: "db/001.sql" })).toContain("invoices");
+  });
+
+  test("suggested paths at the repo root and with glob metacharacters are escaped", async () => {
+    write("001.sql", SCHEMA);
+    configure({ plugins: [PLUGIN_ROW] });
+    install();
+    const rootReason = await refusal({ files: "001.sql" });
+    expect(rootReason).toContain('{"files":["*.sql"],"dialect":"postgresql"}');
+    follow(rootReason);
+    expect(await members({ files: "001.sql" })).toContain("users");
+
+    const oddDir = "db/[v1]/(a)/{x,y}/a*b?c";
+    write(`${oddDir}/001.[sql]`, SCHEMA);
+    configure({ plugins: [PLUGIN_ROW] });
+    const oddGlob = "db/[[]v1[]]/[(]a[)]/[{]x,y[}]/a[*]b[?]c/*";
+    const oddReason = await refusal({ files: oddGlob });
+    expect(oddReason).toContain(
+      `{"files":["db/[[]v1[]]/[(]a[)]/[{]x,y[}]/a[*]b[?]c/*.[[]sql[]]"],"dialect":"postgresql"}`,
+    );
+    follow(oddReason);
+    expect(await members({ files: oddGlob })).toContain("users");
+  });
+
+  test("uses the project's package manager and advises clean reinstall on byte mismatch", async () => {
+    for (const [lockfile, cmd] of [
+      ["bun.lock", `bun add -d ${PACKAGE}@1.0.0`],
+      ["pnpm-lock.yaml", `pnpm add -D ${PACKAGE}@1.0.0`],
+      ["yarn.lock", `yarn add -D ${PACKAGE}@1.0.0`],
+    ] as const) {
+      write(lockfile, "");
+      configure({});
+      expect(await refusal()).toContain(`run \`${cmd}\``);
+      rmSync(path.join(root, lockfile));
+    }
+
+    // Same version installed with modified byte -> clean reinstall advice.
+    ready();
+    write(
+      `node_modules/${PACKAGE}/dist/index.js`,
+      "throw new Error('tampered')",
+    );
+    expect(await refusal()).toContain(
+      `reinstall ${PACKAGE}@1.0.0 cleanly (remove its copy in node_modules, then run \`npm install --save-dev ${PACKAGE}@1.0.0\`)`,
+    );
+
+    // Wrong version installed -> normal install command (no clean-reinstall loop).
+    const pkgPath = path.join(root, `node_modules/${PACKAGE}/package.json`);
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+      version: string;
+    };
+    pkg.version = "0.9.0";
+    writeFileSync(pkgPath, JSON.stringify(pkg));
+    const wrongVer = await refusal();
+    expect(wrongVer).toContain(
+      `: run \`npm install --save-dev ${PACKAGE}@1.0.0\``,
+    );
+    expect(wrongVer).not.toContain("reinstall");
   });
 });
 
@@ -484,7 +554,7 @@ describe("each refusal says exactly what it is about", () => {
       ],
     });
     expect(await refusal()).toBe(
-      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\`; no entry of package.json#kibi.schemas runs db/001.sql: add one that does, such as {"files":["db/001.sql"],"dialect":"postgresql"}, to package.json#kibi.schemas`,
+      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\`; no entry of package.json#kibi.schemas runs db/001.sql: add one that runs all migrations of that schema, such as {"files":["db/*.sql"],"dialect":"postgresql"}, to package.json#kibi.schemas`,
     );
     expect(await refusal({ files: ["a/*.sql", "b/*.sql"] })).toBe(
       "a/*.sql, b/*.sql matches no file",
@@ -538,6 +608,117 @@ describe("each refusal says exactly what it is about", () => {
     expect(await members({ select: "foreign_keys" })).toEqual([
       "a.x,y->a.x,y on delete set default (x,y)",
     ]);
+  });
+
+  test("distinguishes foreign keys when a column name holds a comma or arrow", async () => {
+    write(
+      "db/001.sql",
+      JSON.stringify([
+        table("public", "a"),
+        key(["public", "a", ["x,y"]], ["public", "a", ["id"]]),
+        key(["public", "a", ["x", "y"]], ["public", "a", ["id", "id2"]]),
+        key(["public", "a", ["x->y"]], ["public", "a", ["id"]]),
+      ]),
+    );
+    ready();
+    expect(await members({ select: "foreign_keys" })).toEqual([
+      'a."x,y"->a.id',
+      'a."x->y"->a.id',
+      "a.x,y->a.id,id2",
+    ]);
+  });
+
+  test("refuses an empty pattern, a linked folder, and a dangling link", async () => {
+    ready([{ files: ["db/*.sql", "missing/*.sql"], dialect: "postgresql" }]);
+    expect(await refusal()).toBe(
+      'pattern "missing/*.sql" in package.json#kibi.schemas matches no file',
+    );
+
+    // A symlink to a regular file is allowed.
+    write("shared/002.sql", JSON.stringify([table("public", "shared_t")]));
+    symlinkSync(
+      path.join(root, "shared/002.sql"),
+      path.join(root, "db/002.sql"),
+    );
+    ready();
+    expect(await members()).toContain("shared_t");
+    rmSync(path.join(root, "db/002.sql"));
+
+    // A dangling symlink is refused unless excluded (including dot-files).
+    symlinkSync(
+      path.join(root, "shared/gone.sql"),
+      path.join(root, "db/.002.down.sql"),
+    );
+    ready([{ ...ENTRY, exclude: ["**/*.down.sql"] }]);
+    expect(await members()).toContain("users");
+    ready();
+    expect(await refusal()).toBe("dangling symbolic link db/.002.down.sql");
+    rmSync(path.join(root, "db/.002.down.sql"));
+
+    // Default-ignored folders (node_modules, .git, .kb) are not inspected.
+    for (const ignored of ["node_modules", ".git", ".kb"]) {
+      mkdirSync(path.join(root, "db", ignored), { recursive: true });
+      symlinkSync(
+        path.join(root, "shared/gone.sql"),
+        path.join(root, "db", ignored, "bad.sql"),
+      );
+    }
+    ready([{ files: ["db/**/*.sql"], dialect: "postgresql" }]);
+    expect(await members()).toContain("users");
+    for (const ignored of ["node_modules", ".git", ".kb"])
+      rmSync(path.join(root, "db", ignored), { recursive: true });
+
+    // A symlinked directory under a glob is refused.
+    symlinkSync(path.join(root, "shared"), path.join(root, "db/linked"));
+    ready([{ files: ["db/**/*.sql"], dialect: "postgresql" }]);
+    expect(await refusal()).toBe(
+      "symbolic link to directory db/linked is not followed",
+    );
+
+    // An entry naming a symlinked directory directly is refused too.
+    ready([{ files: ["db/linked/*.sql"], dialect: "postgresql" }]);
+    expect(await refusal({ files: "db/linked/*.sql" })).toBe(
+      "symbolic link to directory db/linked is not followed",
+    );
+
+    // A claim whose own pattern hits only a dangling symlink refuses with the link reason.
+    symlinkSync(path.join(root, "shared/missing"), path.join(root, "db/bad"));
+    expect(await refusal({ files: "db/bad/*.sql" })).toBe(
+      "dangling symbolic link db/bad",
+    );
+  });
+
+  test("refuses a vanished file and invalid UTF-8 instead of throwing or replacing", async () => {
+    ready();
+    // File vanishes between match and read.
+    const vanished = await readSqlSchema(root, ["db/001.sql"], () => [
+      "db/001.sql",
+      "db/gone.sql",
+    ]);
+    expect(vanished).toEqual({
+      ok: false,
+      reason: expect.stringContaining("could not read db/gone.sql:"),
+    });
+
+    // Invalid UTF-8 bytes are refused.
+    writeFileSync(path.join(root, "db/001.sql"), Buffer.from([0xff, 0xfe]));
+    expect(await refusal()).toBe("db/001.sql is not valid UTF-8");
+
+    // Valid UTF-8 BOM is preserved for the plugin to inspect.
+    writeFileSync(
+      path.join(root, "db/001.sql"),
+      Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(SCHEMA)]),
+    );
+    const bomRead = await readSqlSchema(root, ["db/001.sql"], (f, e) =>
+      matchWorkspaceFiles(root, f, e),
+    );
+    // Stub calls JSON.parse(file.content), which rejects leading BOM, proving it was preserved.
+    expect(bomRead.ok).toBe(false);
+    expect(
+      (
+        reads().at(-1)?.files as Array<{ content: string }>
+      )[0]?.content.startsWith("\uFEFF"),
+    ).toBe(true);
   });
 });
 

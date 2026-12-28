@@ -24,7 +24,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync } from "node:fs";
 import path, { relative, sep } from "node:path";
 import {
   type ProjectKibiConfig,
@@ -37,10 +37,12 @@ import {
   type SchemaTableRefV1,
   validateSchemaSnapshotResult,
 } from "@getkibi/plugin-sdk";
+import fg from "fast-glob";
 import type {
   SourceCodeEvaluation,
   SourceEntity,
 } from "../public/proof-sources.js";
+import { devInstallCommand } from "../utils/package-manager.js";
 import {
   APPROVED_SCHEMA_READERS,
   type ApprovedSourceAnalyzer,
@@ -81,12 +83,20 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** How to get the plugin this Kibi release qualified. */
-function installCommand(): string {
+const DEFAULT_IGNORE = ["**/node_modules/**", "**/.git/**", "**/.kb/**"];
+const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+/** The plugin spec this Kibi release qualified. */
+function qualifiedSpec(): string {
   const version = schemaReaderApprovals.current.find(
     (item) => item.packageName === SCHEMA_PLUGIN_PACKAGE,
   )?.version;
-  return `npm install --save-dev ${SCHEMA_PLUGIN_PACKAGE}${version === undefined ? "" : `@${version}`}`;
+  return `${SCHEMA_PLUGIN_PACKAGE}${version === undefined ? "" : `@${version}`}`;
+}
+
+/** How to get the plugin this Kibi release qualified. */
+function installCommand(workspaceRoot: string): string {
+  return devInstallCommand(workspaceRoot, [qualifiedSpec()]);
 }
 
 /**
@@ -103,9 +113,10 @@ function qualifiedSchemaReader(
   );
   if (active.length === 0)
     return {
-      problem: `format sql runs the migrations through the SQL plugin, which is not active here: run \`${installCommand()}\` and add ${PLUGIN_ROW} to package.json#kibi.plugins`,
+      problem: `format sql runs the migrations through the SQL plugin, which is not active here: run \`${installCommand(workspaceRoot)}\` and add ${PLUGIN_ROW} to package.json#kibi.plugins`,
     };
   const problems: string[] = [];
+  let reinstall = false;
   for (const { package: name } of active) {
     try {
       const approval = schemaReaderApprovals.current.find(
@@ -114,6 +125,7 @@ function qualifiedSchemaReader(
       if (!approval)
         throw new Error(`${name} is not a release-qualified schema reader`);
       const resolved = resolveProjectLocalPackage(workspaceRoot, name);
+      if (resolved.packageJson.version === approval.version) reinstall = true;
       const entryRelative = relative(resolved.packageRoot, resolved.entryPath)
         .split(sep)
         .join("/");
@@ -133,8 +145,11 @@ function qualifiedSchemaReader(
       problems.push(message(error));
     }
   }
+  const action = reinstall
+    ? `reinstall ${qualifiedSpec()} cleanly (remove its copy in node_modules, then run \`${installCommand(workspaceRoot)}\`)`
+    : `run \`${installCommand(workspaceRoot)}\``;
   return {
-    problem: `no release-qualified SQL schema reader is installed (${problems.join("; ")}): run \`${installCommand()}\``,
+    problem: `no release-qualified SQL schema reader is installed (${problems.join("; ")}): ${action}`,
   };
 }
 
@@ -159,11 +174,82 @@ type SchemaEntry = Readonly<{
 }>;
 
 /**
+ * Escape glob metacharacters with character classes rather than backslashes:
+ * `kibi.schemas` globs forbid `\` for cross-platform safety, and `[x]` matches
+ * literal `x` in fast-glob on every OS.
+ */
+function escapeGlob(value: string): string {
+  return value.replace(/[*?[\]{}()!@+]/g, "[$&]");
+}
+
+/** Directory globs covering the whole schema sequence of each file in `wanted`. */
+function suggestedSchemaPatterns(wanted: readonly string[]): string[] {
+  return [
+    ...new Set(
+      wanted.map((file) => {
+        const dir = path.posix.dirname(file);
+        const leaf = `*${escapeGlob(path.posix.extname(file))}`;
+        return dir === "." ? leaf : `${escapeGlob(dir)}/${leaf}`;
+      }),
+    ),
+  ];
+}
+
+function inspectSymlink(
+  workspaceRoot: string,
+  rel: string,
+): string | undefined {
+  const full = path.join(workspaceRoot, rel);
+  if (!lstatSync(full).isSymbolicLink()) return undefined;
+  try {
+    return statSync(full).isDirectory()
+      ? `symbolic link to directory ${rel} is not followed`
+      : undefined;
+  } catch {
+    return `dangling symbolic link ${rel}`;
+  }
+}
+
+/**
+ * Refuse any symlinked directory or dangling symlink encountered while
+ * expanding `patterns` (respecting `exclude`), so migrations behind a skipped
+ * link are never silently omitted.
+ */
+function findBrokenLink(
+  workspaceRoot: string,
+  patterns: readonly string[],
+  exclude?: readonly string[],
+): string | undefined {
+  const ignore =
+    exclude === undefined ? DEFAULT_IGNORE : [...DEFAULT_IGNORE, ...exclude];
+  for (const pattern of patterns) {
+    const segments = pattern.split("/");
+    for (const sub of segments.map((_, i) =>
+      segments.slice(0, i + 1).join("/"),
+    )) {
+      const entries = fg.sync([sub], {
+        cwd: workspaceRoot,
+        ignore,
+        dot: true,
+        onlyFiles: false,
+        followSymbolicLinks: false,
+      });
+      for (const entry of entries) {
+        const problem = inspectSymlink(workspaceRoot, entry);
+        if (problem !== undefined) return problem;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
  * The one `kibi.schemas` entry that lists every file of `wanted`, or why there
  * is none. A file the entry excludes is left out on purpose. The whole entry is
  * read: a part of the migrations builds another schema than the database has.
  */
 function coveringSchemaEntry(
+  workspaceRoot: string,
   config: ProjectKibiConfig,
   wanted: readonly string[],
   match: MatchFiles,
@@ -179,11 +265,25 @@ function coveringSchemaEntry(
       wanted.some((file) => files.includes(file)),
   );
   const [only, ...others] = covering;
-  if (only !== undefined && others.length === 0)
+  if (only !== undefined && others.length === 0) {
+    const broken = findBrokenLink(
+      workspaceRoot,
+      only.entry.files,
+      only.entry.exclude,
+    );
+    if (broken !== undefined) return { problem: broken };
+    const empty = only.entry.files.find(
+      (pattern) => match([pattern], undefined).length === 0,
+    );
+    if (empty !== undefined)
+      return {
+        problem: `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`,
+      };
     return { entry: only.entry, files: only.files };
+  }
   if (only !== undefined)
     return {
-      problem: `${covering.length} entries of package.json#kibi.schemas run these files; keep one of them`,
+      problem: `${covering.length} entries of package.json#kibi.schemas run these files; narrow their patterns or exclude lists so only one entry covers them`,
     };
   const outside = wanted.find(
     (file) => !entries.some(({ files }) => files.includes(file)),
@@ -192,8 +292,9 @@ function coveringSchemaEntry(
     outside === undefined
       ? "no single entry of package.json#kibi.schemas runs all these files"
       : `no entry of package.json#kibi.schemas runs ${outside}`;
+  const suggested = suggestedSchemaPatterns(wanted);
   return {
-    problem: `${why}: add one that does, such as {"files":${JSON.stringify(wanted)},"dialect":"postgresql"}, to package.json#kibi.schemas`,
+    problem: `${why}: add one that runs all migrations of that schema, such as {"files":${JSON.stringify(suggested)},"dialect":"postgresql"}, to package.json#kibi.schemas`,
   };
 }
 
@@ -215,7 +316,7 @@ function schemaSources(
   }
   return {
     reader: qualifiedSchemaReader(workspaceRoot, config),
-    found: coveringSchemaEntry(config, wanted, match),
+    found: coveringSchemaEntry(workspaceRoot, config, wanted, match),
   };
 }
 
@@ -247,7 +348,7 @@ export const SCHEMA_READ_TIMEOUT_MS = 300_000;
 
 /** A name, quoted only when it would be read as more than one part. */
 function part(name: string): string {
-  return /[.() "]/.test(name) ? `"${name.replaceAll('"', '""')}"` : name;
+  return /[.(), "]|->/.test(name) ? `"${name.replaceAll('"', '""')}"` : name;
 }
 
 function tableName({ schema, name }: SchemaTableRefV1): string {
@@ -299,6 +400,23 @@ function refusal(reason: string): SourceCodeEvaluation {
   return { ok: false, reason };
 }
 
+function readMigrationFile(
+  workspaceRoot: string,
+  file: string,
+): { content: string } | { problem: string } {
+  let bytes: Buffer;
+  try {
+    bytes = readFileSync(path.join(workspaceRoot, file));
+  } catch (error) {
+    return { problem: `could not read ${file}: ${message(error)}` };
+  }
+  try {
+    return { content: UTF8.decode(bytes) };
+  } catch {
+    return { problem: `${file} is not valid UTF-8` };
+  }
+}
+
 /**
  * The tables of the schema the files `patterns` match are a part of. `match`
  * is the source reader's file matching, so both read the same files.
@@ -309,8 +427,10 @@ export async function readSqlSchema(
   match: MatchFiles,
 ): Promise<SourceCodeEvaluation> {
   const wanted = match(patterns);
-  if (wanted.length === 0)
-    return refusal(`${patterns.join(", ")} matches no file`);
+  if (wanted.length === 0) {
+    const broken = findBrokenLink(workspaceRoot, patterns);
+    return refusal(broken ?? `${patterns.join(", ")} matches no file`);
+  }
   const { reader, found } = schemaSources(workspaceRoot, wanted, match);
   // Both are named at once, so one edit of package.json answers the refusal.
   if ("problem" in reader || "problem" in found)
@@ -325,10 +445,12 @@ export async function readSqlSchema(
       ].join("; "),
     );
   const { dialect, extensions } = found.entry;
-  const files = found.files.map((file) => ({
-    path: file,
-    content: readFileSync(path.join(workspaceRoot, file), "utf8"),
-  }));
+  const files: { path: string; content: string }[] = [];
+  for (const file of found.files) {
+    const readFile = readMigrationFile(workspaceRoot, file);
+    if ("problem" in readFile) return refusal(readFile.problem);
+    files.push({ path: file, content: readFile.content });
+  }
   const key = createHash("sha256")
     .update(JSON.stringify([reader.fingerprint, dialect, extensions, files]))
     .digest("hex");

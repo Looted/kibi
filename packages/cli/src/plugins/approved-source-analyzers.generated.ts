@@ -155,7 +155,7 @@ export const qualifiedSchemaReaders = [
       "dist/split.js":
         "295bb5d4f7bcc6034654dad00eef71c09e395842e763c7ffab1ecb6bd3768b06",
       "dist/up-section.js":
-        "d708c5d1306694d8ccb1901124b8c011eff9b1be4560e89eaee34622d4ed0c79",
+        "b9d25175ab0051ecc9358c5e842ca8452ebbef9418e9327ffe593e9c0699bf2b",
       "dist/worker.js":
         "0440b5f23a8a29f0129dc12cb0b1c0e5370f0458014beb227f963928199ee890",
       "package.json":
