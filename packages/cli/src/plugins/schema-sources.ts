@@ -174,12 +174,12 @@ type SchemaEntry = Readonly<{
 }>;
 
 /**
- * Escape glob metacharacters with character classes rather than backslashes:
- * `kibi.schemas` globs forbid `\` for cross-platform safety, and `[x]` matches
- * literal `x` in fast-glob on every OS.
+ * Escape glob metacharacters without backslashes (`kibi.schemas` forbids `\`):
+ * `[x]` matches literal `x` on every OS, and `@(!)` matches literal `!`
+ * (since `[!]` is an empty negated class in picomatch and leading `!` negates).
  */
 function escapeGlob(value: string): string {
-  return value.replace(/[*?[\]{}()!@+]/g, "[$&]");
+  return value.replace(/[*?[\]{}()@+]/g, "[$&]").replaceAll("!", "@(!)");
 }
 
 /** Directory globs covering the whole schema sequence of each file in `wanted`. */

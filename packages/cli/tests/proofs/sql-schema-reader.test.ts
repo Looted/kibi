@@ -481,6 +481,21 @@ describe("the refusals say what to do", () => {
     );
     follow(oddReason);
     expect(await members({ files: oddGlob })).toContain("users");
+
+    for (const [dir, glob, expected] of [
+      ["dir!1", "dir@(!)1/*.sql", "dir@(!)1/*.sql"],
+      ["!dir", "@(!)dir/*.sql", "@(!)dir/*.sql"],
+      ["!(a)", "@(!)[(]a[)]/*.sql", "@(!)[(]a[)]/*.sql"],
+    ] as const) {
+      write(`${dir}/001.sql`, SCHEMA);
+      configure({ plugins: [PLUGIN_ROW] });
+      const bangReason = await refusal({ files: glob });
+      expect(bangReason).toContain(
+        `{"files":[${JSON.stringify(expected)}],"dialect":"postgresql"}`,
+      );
+      follow(bangReason);
+      expect(await members({ files: glob })).toContain("users");
+    }
   });
 
   test("uses the project's package manager and advises clean reinstall on byte mismatch", async () => {
