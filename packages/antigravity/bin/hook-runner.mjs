@@ -11166,7 +11166,7 @@ var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_re
 function record(value) {
   return value !== null && typeof value === "object" ? value : undefined;
 }
-var PR_OPEN_TOOL = /(?:^|[_.:])(?:create_pull_request|mark_pull_request_ready(?:_for_review)?|mark_ready_for_review|pull_request_ready)$/;
+var PR_OPEN_TOOL = /(?:^|[_.:])(?:create_pull_request|mark_pull_request_ready_for_review|mark_ready_for_review|pull_request_ready)$/;
 var PR_UPDATE_TOOL = /(?:^|[_.:])update_pull_request$/;
 function toolOpensPullRequest(toolName, toolInput) {
   const input = record(toolInput);

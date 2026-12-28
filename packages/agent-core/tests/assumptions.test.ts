@@ -10,7 +10,6 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  ASSUMPTION_ANSWER_STEPS,
   type Assumption,
   assumptionFileHash,
   assumptionPath,
@@ -270,10 +269,17 @@ describe("the pull request gate", () => {
         serializeAssumption(assumption({ requirementId: "xREQ-1" })),
       ),
     ).toBeUndefined();
+    expect(
+      parseAssumption(
+        serializeAssumption(assumption({ requirementId: "REQ-1!" })),
+      ),
+    ).toBeUndefined();
     for (const [tool, input] of [
       ["Bash", { command: "gh pr create --fill" }],
       ["run_command", { CommandLine: "gh pr ready 4" }],
       ["create_pull_request", {}],
+      ["mark_pull_request_ready", {}],
+      ["mark_pull_request_ready_for_review", {}],
       ["mcp__github__create_pull_request", {}],
       ["mcp__github__update_pull_request", { draft: false }],
       [
@@ -290,6 +296,7 @@ describe("the pull request gate", () => {
       ["Bash", { command: "gh pr view 4" }],
       ["xcreate_pull_request", {}],
       ["create_pull_request_x", {}],
+      ["update_pull_request_x", { draft: false }],
       ["mcp__github__update_pull_request", { draft: true }],
       ["Read", undefined],
       [undefined, { note: 1 }],
@@ -303,7 +310,7 @@ describe("the pull request gate", () => {
     save(assumption());
     const refused = pullRequestRefusal(root, "Bash", call);
     expect(refused).toContain("has not answered an assumption");
-    expect(refused).toContain(ASSUMPTION_ANSWER_STEPS);
+    expect(refused).toContain('record verdict "holds"');
     save(assumption({ kind: "level" }));
     expect(pullRequestRefusal(root, "Bash", call)).toContain(
       "has not answered 2 assumptions",
