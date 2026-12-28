@@ -3,7 +3,7 @@ title: No skill tells the agent to stop the work and wait
 status: active
 fact_kind: property_value
 subject_key: kibi.skills.bundled
-property_key: skills_tell_agent_to_stop_and_wait
+property_key: skills_stop_and_wait_count
 operator: eq
 value_type: int
 value_int: 0

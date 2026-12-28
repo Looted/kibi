@@ -3,7 +3,7 @@ title: A person-only decision it names stops the work
 status: active
 fact_kind: property_value
 subject_key: kibi.assumption
-property_key: person_only_decisions_that_stop_the_work
+property_key: person_only_decision_stops_work
 operator: gt
 value_type: int
 value_int: 0

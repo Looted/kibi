@@ -3,7 +3,7 @@ title: Such an assumption changes a rule, approves a move or closes without word
 status: active
 fact_kind: property_value
 subject_key: kibi.assumption
-property_key: person_only_assumptions_that_approve_or_close_by_themselves
+property_key: person_only_auto_close_count
 operator: gt
 value_type: int
 value_int: 0
