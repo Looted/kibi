@@ -3690,6 +3690,9 @@
           "additionalProperties": true
         }
       },
+      "assumptions": {
+        "type": "array"
+      },
       "check": {
         "type": "object",
         "additionalProperties": true,

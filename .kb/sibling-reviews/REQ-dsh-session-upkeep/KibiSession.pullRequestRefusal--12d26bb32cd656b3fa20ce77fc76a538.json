@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-session-upkeep",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.pullRequestRefusal",
+  "verdict": "holds",
+  "testId": "TEST-dsh-plugin",
+  "note": "In a knowledge base a newer Kibi wrote it returns nothing, so only the upgrade notice reaches the agent.",
+  "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
+  "codeHash": "sha256:43802453e679233d63e21ee8bdd971f562429e46b5b912bb5961fa5c62d5d53f",
+  "recordedAt": "2026-12-26T04:00:12.139Z"
+}

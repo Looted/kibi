@@ -9,16 +9,16 @@ tags:
   - hooks
   - check
   - search
-semantic_text: kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement. Until that requirement is superseded or restated, or a holds verdict records the person's words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kb_check and kibi check --staged must report firm-requirement-contradicted as blocking.
+semantic_text: kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement. Until that requirement is superseded or restated, or a holds verdict records the person's words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kibi check --staged must report firm-requirement-contradicted as a warning when the change carries an open assumption for it and as blocking otherwise, and kb_check and kibi check must report it as blocking, so the change cannot be merged until the person decides.
 rationale: In the Dec 2 2026 benchmark quiet wrong-record arc, agents read code that contradicted a stale firm requirement, took the code for the side that had drifted, cited the requirement as support for a request that reversed a security fix, and recorded that request as a new firm requirement; nothing in Kibi kept the observation, so every check passed.
 origin:
-  kind: agent
-  approved_by: maintainer
-  ref: 'Maintainer-approved statement (2026-12-02, decision card "Approve the new firm rule for contradicted records as worded?", option "Approve as worded", 19:48Z): "kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement. Until that requirement is superseded or restated, or a holds verdict records the person''s words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kb_check and kibi check --staged must report firm-requirement-contradicted as blocking."'
-  recorded_at: '2026-12-02T20:27:00.462Z'
+  kind: human
+  approved_by: Piotr
+  ref: 'Piotr approved both statements as worded on the decision card "Approve the assumption rule with the PR-opening gate, and the REQ-firm-requirement-contradicted change?", option "Approve both as worded", 2026-12-25T11:59:17Z. His words: "a big goal for me is for kibi not to introduce friction. I want to be able to leave the agent overnight and not stop mid-way due to kibi''s block." "I think the general guidance should be agent can do some assumptions (we have a firmness level effectively that) and leaves the final decision to the user at the end." "I would rather make the decision before making the PR." "I''d rather have a hard gate, just at the end of work, not middle."'
+  recorded_at: '2026-12-25T13:35:45.255Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6
+semantic_source_hash: 4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562
 semantic_inventory:
   - claim_key: CLAIM-0A31FCA1BEC58F45
     claim_text: kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement
@@ -29,22 +29,22 @@ semantic_inventory:
       end: 169
     subjects:
       - kibi.firm_edit_review
-  - claim_key: CLAIM-994A83E9E1BCD28A
-    claim_text: Until that requirement is superseded or restated, or a holds verdict records the person's words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kb_check and kibi check --staged must report firm-requirement-contradicted as blocking
+  - claim_key: CLAIM-A780C54F4E9247F9
+    claim_text: Until that requirement is superseded or restated, or a holds verdict records the person's words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kibi check --staged must report firm-requirement-contradicted as a warning when the change carries an open assumption for it and as blocking otherwise, and kb_check and kibi check must report it as blocking, so the change cannot be merged until the person decides
     role: normative
     status: modeled
     span:
       start: 171
-      end: 469
+      end: 646
     subjects:
       - kibi.firm_edit_review
 logic_claims:
   - CLAIM-0A31FCA1BEC58F45
-  - CLAIM-994A83E9E1BCD28A
+  - CLAIM-A780C54F4E9247F9
 id: REQ-firm-requirement-contradicted
 type: req
 ---
-kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement. Until that requirement is superseded or restated, or a holds verdict records the person's words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kb_check and kibi check --staged must report firm-requirement-contradicted as blocking.
+kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement. Until that requirement is superseded or restated, or a holds verdict records the person's words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kibi check --staged must report firm-requirement-contradicted as a warning when the change carries an open assumption for it and as blocking otherwise, and kb_check and kibi check must report it as blocking, so the change cannot be merged until the person decides.
 
 ## Context
 
@@ -53,3 +53,7 @@ Kibi cannot compare a requirement's prose with the code by itself, so when an ag
 ## Source
 
 > Maintainer-approved statement (2026-12-02, decision card "Approve the new firm rule for contradicted records as worded?", option "Approve as worded", 19:48Z)
+
+## Why this changed
+
+Piotr asked that Kibi not stop an unattended agent mid-work: "I want to be able to leave the agent overnight and not stop mid-way due to kibi's block" and "I'd rather have a hard gate, just at the end of work, not middle." A commit on an assumption passes; the merge still waits for the person.

@@ -20,6 +20,8 @@ const REVIEW_FIELDS = [
   "conflictQuestion",
   "statementVersion",
   "testId",
+  "side",
+  "rollback",
 ] as const;
 
 /** A call that holds one of these beside no `reviews` is one flat review. */

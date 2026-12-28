@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "requirementIdFromDocument",
+  "verdict": "not_applicable",
+  "note": "requirementIdFromDocument only parses frontmatter ids from markdown documents and does not write or validate firm-edit receipts.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:a425cde88139f1af7433e1ab728784777a782ab43d627ad4f97e59f41d7a820a",
+  "recordedAt": "2026-12-28T09:10:00.237Z"
+}

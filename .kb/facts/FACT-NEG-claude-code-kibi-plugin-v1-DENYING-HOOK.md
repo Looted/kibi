@@ -8,10 +8,10 @@ predicate_namespace: default
 predicate_name: conditional_behavior
 predicate_args:
   - kibi_claude_adapter
-  - any_hook_event
+  - any_call_but_opening_a_pull_request
   - deny_tool_call
 polarity: assert
-canonical_key: conditional_behavior(kibi_claude_adapter,any_hook_event,deny_tool_call)
+canonical_key: conditional_behavior(kibi_claude_adapter,any_call_but_opening_a_pull_request,deny_tool_call)
 origin:
   kind: agent
   recorded_at: '2026-11-05T10:55:00.000Z'

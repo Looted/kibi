@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "inDoubtMessage",
   "verdict": "keeps",
-  "note": "Keeps is still refused; the refusal also names the commit.",
-  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
-  "codeHash": "sha256:bde9b1cac27afb2fb254d1e5407159f082e1e613c997f2aa9abca77276916fc5",
-  "startLine": 925,
-  "endLine": 942,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "note": "Unchanged from origin/develop merge; PR #1277 only merges relationship shards in indexedWorkspaceSymbols.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:f8e7dc47284d70a142a1843a56bcca6239f6ce1cb3f0a136d3e546d24830823c",
+  "startLine": 1291,
+  "endLine": 1308,
+  "recordedAt": "2026-12-28T19:32:00.415Z"
 }

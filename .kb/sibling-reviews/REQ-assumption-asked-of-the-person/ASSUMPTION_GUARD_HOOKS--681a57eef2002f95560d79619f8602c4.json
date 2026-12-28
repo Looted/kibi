@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
+  "symbol": "ASSUMPTION_GUARD_HOOKS",
+  "verdict": "not_applicable",
+  "note": "ASSUMPTION_GUARD_HOOKS lists the two git hooks that can refuse; stop hooks, signoff and blocking findings put the question elsewhere, not by this symbol.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:e72e498db40010ed0cfc896dc27e72a68e50483e642db30d33120059c084ac85",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

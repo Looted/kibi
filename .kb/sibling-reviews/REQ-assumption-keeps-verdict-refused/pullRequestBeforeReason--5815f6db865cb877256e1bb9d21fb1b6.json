@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/vibe/bin/hooks/kibi-guard.d.mts",
+  "symbol": "pullRequestBeforeReason",
+  "verdict": "not_applicable",
+  "note": "pullRequestBeforeReason is the Vibe hook entry that returns the shared refusal; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:7675a90ecd2b295c487bd7ea5cf969c6a698974a0706bdf85a1d65e41326745b",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

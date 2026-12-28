@@ -86,6 +86,18 @@ function writeKeepsReceipt(root: string): void {
   );
 }
 
+/**
+ * A workspace with an empty Kibi KB, so what a stop says does not depend on
+ * what this repository's own KB holds.
+ */
+function emptyWorkspace(): string {
+  const cwd = createTempRoot("kibi-cursor-cwd-");
+  tempRoots.push(cwd);
+  fs.mkdirSync(path.join(cwd, ".kb"));
+  fs.writeFileSync(path.join(cwd, ".kb", "manifest.json"), "{}");
+  return cwd;
+}
+
 describe("Cursor hook runner", () => {
   test("a workspace without Kibi gets nothing and keeps no state", async () => {
     const cwd = createTempRoot("kibi-cursor-cwd-");
@@ -480,10 +492,12 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet for test-only edits", async () => {
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "Write",
         tool_input: { file_path: "packages/mcp/tests/tools/check.test.ts" },
@@ -491,9 +505,9 @@ describe("Cursor hook runner", () => {
       { pluginData },
     );
 
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
   });
 
   test("stop prompts impact-enabled kb_check after source edits without impact check", async () => {
@@ -595,10 +609,12 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop stays quiet after Read or Grep of source files", async () => {
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "Read",
         tool_input: { file_path: "packages/cursor/src/hook-runner.ts" },
@@ -607,6 +623,7 @@ describe("Cursor hook runner", () => {
     );
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "Grep",
         tool_input: { path: "packages/cursor/src/messages.ts" },
@@ -615,16 +632,18 @@ describe("Cursor hook runner", () => {
     );
 
     expect(loadHookState(pluginData).dirtyPaths).toEqual([]);
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
   });
 
   test("stop stays quiet after CreatePlan without edits", async () => {
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "CreatePlan",
         tool_input: {
@@ -636,9 +655,9 @@ describe("Cursor hook runner", () => {
 
     expect(loadHookState(pluginData).planDelivered).toBe(true);
     expect(loadHookState(pluginData).dirtyPaths).toEqual([]);
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
     expect(loadHookState(pluginData).planDelivered).toBe(false);
   });
 
@@ -706,10 +725,12 @@ describe("Cursor hook runner", () => {
   });
 
   test("stop does not treat SwitchMode as plan delivery", async () => {
+    const cwd = emptyWorkspace();
     const pluginData = createTempRoot("kibi-cursor-data-");
     tempRoots.push(pluginData);
     await runHook(
       {
+        cwd,
         hook_event_name: "postToolUse",
         tool_name: "SwitchMode",
         tool_input: {
@@ -722,9 +743,9 @@ describe("Cursor hook runner", () => {
 
     expect(loadHookState(pluginData).planDelivered).toBe(false);
     expect(loadHookState(pluginData).dirtyPaths).toEqual([]);
-    expect(await runHook({ hook_event_name: "stop" }, { pluginData })).toEqual(
-      {},
-    );
+    expect(
+      await runHook({ cwd, hook_event_name: "stop" }, { pluginData }),
+    ).toEqual({});
   });
 
   test("stop stays quiet when status is aborted even after source edits", async () => {

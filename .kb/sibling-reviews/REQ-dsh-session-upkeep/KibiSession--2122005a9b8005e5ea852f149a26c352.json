@@ -5,8 +5,8 @@
   "symbol": "KibiSession",
   "verdict": "holds",
   "testId": "TEST-dsh-plugin",
-  "note": "The compaction epoch still decides whether a row was shown, and a newer knowledge base gets the upgrade notice only.",
+  "note": "Compaction epochs are unchanged and a newer knowledge base still returns only the upgrade notice.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:4c06e0064b1be45654379ed94aa0264f860c073c416feba445f4428f51fd28de",
-  "recordedAt": "2026-12-26T00:30:29.495Z"
+  "codeHash": "sha256:eacecdc7ce6f9e691fd55318fc1baabd43193a3022069b9994a68b4f62f16f36",
+  "recordedAt": "2026-12-26T08:50:17.066Z"
 }

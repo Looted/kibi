@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "assumptionInsteadOfKeeps",
+  "verdict": "not_applicable",
+  "note": "assumptionInsteadOfKeeps words the refusal of a keeps verdict; the merge and push refusals are made by assumptionGuardRefusal, not by this symbol.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:6ab0f70787531dfbd206a0b1b3eb2f623d53bb7db57101ff671560d832345867",
+  "recordedAt": "2026-12-26T05:00:36.292Z"
+}

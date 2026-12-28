@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/vibe/bin/hooks/kibi-guard.d.mts",
+  "symbol": "pullRequestBeforeReason",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "pullRequestBeforeReason is the Vibe hook entry that returns the shared refusal; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:7675a90ecd2b295c487bd7ea5cf969c6a698974a0706bdf85a1d65e41326745b",
+  "recordedAt": "2026-12-27T18:54:36.333Z"
+}

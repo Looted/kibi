@@ -12,8 +12,8 @@ value_type: bool
 value_bool: true
 polarity: forbid
 canonical_key: kibi_zcode_adapter:hard_enforcement_gate_provided:eq:true
-claim_key: CLAIM-F8AF7D7F356F442D
-claim_text: The kibi-zcode adapter must not provide a hard enforcement gate
+claim_key: CLAIM-B9C6B5969EB4569B
+claim_text: Apart from refusing a call that opens a pull request or marks one ready while an assumption is open, which is also its one output that is not advisory, the kibi-zcode adapter must not provide a hard enforcement gate
 claim_span_start: 376
 claim_span_end: 439
 id: FACT-PROP-ZCODE-NO-HARD-GATE

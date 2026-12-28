@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "AssumptionSide",
+  "verdict": "not_applicable",
+  "note": "AssumptionSide is the type of the side the agent took; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:9975e00fe9ce86a9a91f9e278729cd16a4b8d2558214bac4bc3a171771b5a4d3",
+  "recordedAt": "2026-12-27T18:53:16.535Z"
+}

@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1e3957c7ba6a
+  - type: implements
+    from: SYM-firm-edit-review-requirement-id-from-document
+    to: REQ-kb-review-firm-edit-find-requirement
+    created_at: 2026-12-28T09:09:56.640Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-721940133a8d
+  - type: covered_by
+    from: SYM-firm-edit-review-requirement-id-from-document
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-28T09:09:56.660Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e42821ef702

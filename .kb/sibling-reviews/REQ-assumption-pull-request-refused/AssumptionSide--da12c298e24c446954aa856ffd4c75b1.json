@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "AssumptionSide",
+  "verdict": "not_applicable",
+  "note": "AssumptionSide is the type of the side the agent took; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:9975e00fe9ce86a9a91f9e278729cd16a4b8d2558214bac4bc3a171771b5a4d3",
+  "recordedAt": "2026-12-26T05:01:59.100Z"
+}

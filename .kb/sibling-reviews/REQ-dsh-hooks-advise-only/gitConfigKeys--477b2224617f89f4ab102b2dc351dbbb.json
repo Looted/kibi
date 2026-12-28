@@ -4,8 +4,8 @@
   "sourceFile": "packages/dsh/src/index.ts",
   "symbol": "gitConfigKeys",
   "verdict": "not_applicable",
-  "note": "This declaration takes part in no hook and decides no tool call, step or reminder.",
-  "statementHash": "sha256:aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee",
+  "note": "It only copies Git config variable names into the MCP server environment.",
+  "statementHash": "sha256:ed95bac65448ffc126b745a6be45b8da0457e8da81ea022f39c1f593c70e0743",
   "codeHash": "sha256:e0498bbff4a48ea59f9f36a83653f1e0667c4a51831ad5b72683e66b23bc054b",
-  "recordedAt": "2026-12-25T02:27:14.755Z"
+  "recordedAt": "2026-12-26T04:00:12.139Z"
 }

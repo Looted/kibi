@@ -1,4 +1,12 @@
 import {
+  ASSUMPTIONS_DIR,
+  ASSUMPTION_ANSWER_STEPS,
+  type Assumption,
+  assumptionUnanswered,
+  describeAssumption,
+  parseAssumption,
+} from "@getkibi/agent-core/assumptions";
+import {
   CODE_CONTRADICTIONS_DIR,
   type CodeContradiction,
   openCodeContradictions,
@@ -315,16 +323,24 @@ export type FirmEditGateOptions = {
   readonly readContradictions?: () => readonly CodeContradiction[];
   /** The commit behind a contradicted record's code, as words to add after naming it. */
   readonly contradictedCodeNote?: (record: CodeContradiction) => string;
+  /**
+   * The assumptions the change carries. An open one turns the finding about
+   * its requirement and symbol into a warning: the person decides before the
+   * pull request.
+   */
+  readonly readAssumptions?: () => readonly Assumption[];
 };
 
 /**
- * The code contradictions a Git tree holds under `.kb/code-contradictions/`.
- * A tree without that directory, or a file that is not one, holds none.
+ * The records under a directory of a Git tree, parsed. A tree without the
+ * directory, or a file that is not a record, holds none.
  */
-export function treeCodeContradictions(
+function treeRecords<Parsed>(
   readGit: (args: readonly string[]) => Buffer,
   tree: string,
-): CodeContradiction[] {
+  dir: string,
+  parse: (text: string | undefined) => Parsed | undefined,
+): Parsed[] {
   let listing: string;
   try {
     listing = readGit([
@@ -333,7 +349,7 @@ export function treeCodeContradictions(
       "--name-only",
       tree,
       "--",
-      CODE_CONTRADICTIONS_DIR,
+      dir,
     ]).toString("utf8");
   } catch {
     // A tree Git cannot list holds nothing Kibi can read.
@@ -348,11 +364,35 @@ export function treeCodeContradictions(
       try {
         text = readGit(["show", `${tree}:${file}`]).toString("utf8");
       } catch {
-        // An unreadable entry holds no contradiction.
+        // An unreadable entry holds no record.
       }
-      const record = parseCodeContradiction(text);
+      const record = parse(text);
       return record === undefined ? [] : [record];
     });
+}
+
+/** The assumption records a Git tree holds under `.kb/assumptions/`. */
+export function treeAssumptions(
+  readGit: (args: readonly string[]) => Buffer,
+  tree: string,
+): Assumption[] {
+  return treeRecords(readGit, tree, ASSUMPTIONS_DIR, parseAssumption);
+}
+
+/**
+ * The code contradictions a Git tree holds under `.kb/code-contradictions/`.
+ * A tree without that directory, or a file that is not one, holds none.
+ */
+export function treeCodeContradictions(
+  readGit: (args: readonly string[]) => Buffer,
+  tree: string,
+): CodeContradiction[] {
+  return treeRecords(
+    readGit,
+    tree,
+    CODE_CONTRADICTIONS_DIR,
+    parseCodeContradiction,
+  );
 }
 
 /**
@@ -367,6 +407,7 @@ export function createCodeContradictionDiagnostics(
     FirmEditGateOptions,
     | "readContradictions"
     | "contradictedCodeNote"
+    | "readAssumptions"
     | "readRequirement"
     | "readRequirementText"
     | "supersededBy"
@@ -389,6 +430,10 @@ export function createCodeContradictionDiagnostics(
     );
     const open = openCodeContradictions(records, id, statement);
     if (open.length === 0) return [];
+    const assumed = unansweredAssumptions(options, id, statement);
+    const covered = open.every((record) =>
+      assumed.some((each) => sameCode(each, record.sourceFile, record.symbol)),
+    );
     const listed = open
       .map(
         (record) =>
@@ -401,14 +446,14 @@ export function createCodeContradictionDiagnostics(
     return [
       {
         id: "firm_requirement_contradicted",
-        severity: "error",
-        blocking: true,
+        severity: covered ? "warning" : "error",
+        blocking: !covered,
         category: "requirement",
         entityId: id,
         files: [...new Set(open.map((record) => record.sourceFile))].sort(),
         docs: ["docs/entity-schema.md"],
-        message: `${id} is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: ${listed}. ${firmEditStatementLabel(statement)}`,
-        suggestion: `Tell the person which part of ${id} the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede ${id} with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says.`,
+        message: `${id} is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: ${listed}. ${firmEditStatementLabel(statement)}${assumed.map((each) => ` Assumed until they answer: ${describeAssumption(each)}`).join("")}`,
+        suggestion: `Tell the person which part of ${id} the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede ${id} with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says. To go on before they answer, record the side you recommend with verdict "assumption": the commit goes through and the merge waits for them.`,
         evidence: {
           requirement: id,
           statement: statement.replace(/\s+/g, " ").trim(),
@@ -448,6 +493,30 @@ const REASON: Record<Exclude<FirmEditReview["state"], "kept">, string> = {
  */
 export function firmEditStatementLabel(statement: string): string {
   return `Statement [version ${firmEditStatementVersion(statement)}]: "${statement.replace(/\s+/g, " ").trim()}"`;
+}
+
+/** The assumptions about `id` that nothing has answered. */
+function unansweredAssumptions(
+  options: Pick<FirmEditGateOptions, "readAssumptions" | "supersededBy">,
+  id: string,
+  statement: string,
+): Assumption[] {
+  // rationale: any stand-in entry has no requirement id, so the filter drops it
+  // as it does an empty list.
+  // Stryker disable next-line ArrayDeclaration
+  return (options.readAssumptions?.() ?? []).filter(
+    (record) =>
+      record.requirementId === id &&
+      assumptionUnanswered(record, statement, options.supersededBy?.(id)),
+  );
+}
+
+function sameCode(
+  assumption: Assumption,
+  sourceFile: string,
+  symbol: string,
+): boolean {
+  return assumption.sourceFile === sourceFile && assumption.symbol === symbol;
 }
 
 /**
@@ -544,6 +613,8 @@ export function createFirmEditGateDiagnostics(
       options.readRequirementText?.(requirement),
     );
     const open: { symbol: GatedSymbol; review: FirmEditReview }[] = [];
+    const assumed = unansweredAssumptions(options, id, statement);
+    const waiting = new Set<Assumption>();
     const seen = new Set<string>();
     // id is one of the map's own keys.
     for (const symbol of symbolsByRequirement.get(id) as GatedSymbol[]) {
@@ -558,9 +629,29 @@ export function createFirmEditGateDiagnostics(
         codeHash: symbol.codeHash(),
         readReceipt: options.readReceipt,
       });
-      if (!STAGED_PASSING_REVIEW_STATES.includes(review.state))
-        open.push({ symbol, review });
+      if (STAGED_PASSING_REVIEW_STATES.includes(review.state)) continue;
+      // An open assumption lets the symbol through; a changes verdict does not.
+      const assumption = assumed.find((each) =>
+        sameCode(each, symbol.sourceFile, symbol.name),
+      );
+      if (assumption !== undefined && review.state !== "changes")
+        waiting.add(assumption);
+      else open.push({ symbol, review });
     }
+    if (waiting.size > 0)
+      diagnostics.push({
+        id: "firm_edit_assumed",
+        severity: "warning",
+        blocking: false,
+        category: "requirement",
+        entityId: id,
+        files: [
+          ...new Set([...waiting].map((each) => each.sourceFile as string)),
+        ].sort(),
+        docs: ["docs/entity-schema.md"],
+        message: `The change edits code of ${id} on an assumption the person has not answered: ${[...waiting].map(describeAssumption).join(" ")}`,
+        suggestion: `Commit goes through. End your final message with the question, the recommendation and how to roll it back; no pull request opens until the person answers. ${ASSUMPTION_ANSWER_STEPS}`,
+      });
     if (open.length === 0) continue;
     open.sort((left, right) =>
       `${left.symbol.sourceFile}\0${left.symbol.name}`.localeCompare(

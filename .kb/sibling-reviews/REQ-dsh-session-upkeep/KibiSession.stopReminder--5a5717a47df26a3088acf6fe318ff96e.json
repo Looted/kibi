@@ -7,6 +7,6 @@
   "testId": "TEST-dsh-plugin",
   "note": "It returns nothing when the knowledge base was written by a newer Kibi.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:c6d51cd0ce423f20f3877c5befb2d6262714723b8c606a4e502293923d5e6176",
-  "recordedAt": "2026-12-25T02:21:57.845Z"
+  "codeHash": "sha256:966bf62c1a9fc753f6607e29efe6e7b414543e7c56fd05a40e7bc6418c3d1589",
+  "recordedAt": "2026-12-26T01:54:01.713Z"
 }

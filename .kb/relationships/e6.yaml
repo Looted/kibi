@@ -615,3 +615,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8731ea07800
+  - type: depends_on
+    from: REQ-assumption-asked-of-the-person
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:53:07.327Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0233f1b2652
+  - type: constrains
+    from: REQ-assumption-asked-of-the-person
+    to: FACT-SUBJECT-kibi-assumption
+    created_at: 2026-12-26T04:53:07.353Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f84d8d22a4e
+  - type: verified_by
+    from: REQ-assumption-asked-of-the-person
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T04:53:07.375Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2256ca0468b7
+  - type: specified_by
+    from: REQ-assumption-asked-of-the-person
+    to: SCEN-assumption-waits-before-merge
+    created_at: 2026-12-26T04:53:07.392Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72e0103cdd96
+  - type: specified_by
+    from: REQ-assumption-asked-of-the-person
+    to: SCEN-NEG-assumption-flow-breaks
+    created_at: 2026-12-26T04:53:07.405Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6f6a85ae5b2
+  - type: requires_property
+    from: REQ-assumption-asked-of-the-person
+    to: FACT-assumption-stops-asking-for-signoff
+    created_at: 2026-12-26T04:53:07.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4746e95190e
+  - type: requires_property
+    from: REQ-assumption-asked-of-the-person
+    to: FACT-assumption-signoff-views-listing-it-later
+    created_at: 2026-12-26T04:53:07.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d41e16dce25c
+  - type: requires_property
+    from: REQ-assumption-asked-of-the-person
+    to: FACT-assumption-findings-without-the-question
+    created_at: 2026-12-26T04:53:07.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-39989ae9e43d
+  - type: requires_property
+    from: REQ-assumption-asked-of-the-person
+    to: FACT-assumption-ci-runs-without-summary-or-annotation
+    created_at: 2026-12-26T04:53:07.450Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12aff73378af
+  - type: restates
+    from: REQ-assumption-asked-of-the-person
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T04:56:41.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f498c08ceab

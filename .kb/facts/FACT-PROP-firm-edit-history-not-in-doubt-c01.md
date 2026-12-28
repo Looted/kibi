@@ -7,8 +7,8 @@ property_key: note_states_file_history
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-33707338DA8E0C1A
-claim_text: When a firm requirement is not in doubt and the file being edited last changed in a commit before the requirement was recorded that is not missing from origin's default branch, with no later commit changing the file, the pre-edit firm-edit note must follow the requirement's statement with a line naming the commit that introduced the current behaviour of the edited symbol's lines (the file's when those lines are unknown), its subject and date and the date the requirement was recorded, stating that the code has not drifted from the record and that the agent must ask the person before changing that behaviour, and also naming the last commit that touched those lines when it is a different one
+claim_key: CLAIM-A82A1ECE93967A55
+claim_text: When a firm requirement is not in doubt and the file being edited last changed in a commit before the requirement was recorded that is not missing from origin's default branch, with no later commit changing the file, the pre-edit firm-edit note must follow the requirement's statement with a line naming the commit that introduced the current behaviour of the edited symbol's lines (the file's when those lines are unknown), its subject and date and the date the requirement was recorded, stating that the code has not drifted from the record, that only the person can say which holds, and that the agent goes on with the side it recommends as a recorded assumption and asks at the end, and also naming the last commit that touched those lines when it is a different one
 text_ref: packages/agent-core/src/decision-guard.ts
 tags:
   - firmness

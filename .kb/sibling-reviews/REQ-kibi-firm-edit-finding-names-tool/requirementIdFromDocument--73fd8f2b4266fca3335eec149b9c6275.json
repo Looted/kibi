@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/agent-core/src/firm-edit-review.ts",
+  "symbol": "requirementIdFromDocument",
+  "verdict": "not_applicable",
+  "note": "requirementIdFromDocument is a low-level requirement path and frontmatter id helper and does not implement REQ-kibi-firm-edit-finding-names-tool.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:a425cde88139f1af7433e1ab728784777a782ab43d627ad4f97e59f41d7a820a",
+  "recordedAt": "2026-12-28T09:06:13.397Z"
+}

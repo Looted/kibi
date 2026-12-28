@@ -46,10 +46,10 @@ describe("initCommand --print-hook", () => {
     const io = captureConsole();
     const root = workspace();
     expect(
-      await withCwd(root, () => initCommand({ printHook: "pre-push" })),
+      await withCwd(root, () => initCommand({ printHook: "pre-rebase" })),
     ).toStrictEqual({ exitCode: 1 });
     expect(io.errors).toStrictEqual([
-      "Error: unknown hook 'pre-push' for --print-hook. Expected one of: post-checkout, post-merge, post-rewrite, pre-commit, all.",
+      "Error: unknown hook 'pre-rebase' for --print-hook. Expected one of: post-checkout, post-merge, post-rewrite, pre-commit, pre-merge-commit, pre-push, all.",
     ]);
   });
 

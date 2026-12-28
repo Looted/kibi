@@ -4,8 +4,8 @@
   "sourceFile": "packages/dsh/src/index.ts",
   "symbol": "SKILLS_DIR",
   "verdict": "not_applicable",
-  "note": "This declaration takes part in no hook and decides no tool call, step or reminder.",
-  "statementHash": "sha256:aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee",
+  "note": "It is only the path of the bundled skills directory inside the package.",
+  "statementHash": "sha256:ed95bac65448ffc126b745a6be45b8da0457e8da81ea022f39c1f593c70e0743",
   "codeHash": "sha256:f329e21319062a84f137e6a82a506016b5f1b785726ca609d3d85b821ed0873c",
-  "recordedAt": "2026-12-25T02:27:14.755Z"
+  "recordedAt": "2026-12-26T04:00:12.139Z"
 }
