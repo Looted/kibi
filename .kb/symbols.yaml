@@ -77047,3 +77047,11 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-ts-declaration-views-consumer
+  - id: SYM-symbol-granularity-built-in-source
+    title: BUILT_IN_SOURCE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/symbol-granularity.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T17:19:02.557Z
