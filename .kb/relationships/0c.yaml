@@ -748,6 +748,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9b308a057f5a
+  - type: implements
+    from: SYM-assumption-assumption-subject
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:46:58.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-680f12718a1c
+  - type: covered_by
+    from: SYM-assumption-assumption-subject
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:46:58.351Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03835b53ca3f
   - type: assumes
     from: SCEN-cfamily-staged-positional-branch-copies-rejected
     to: FACT-NEG-CFAMILY-BRANCH-COPY-SYMBOLS

@@ -22,14 +22,14 @@
  * commit time, which an agent seldom reaches.
  */
 export const SESSION_BRIEF_LINES: readonly string[] = [
-  "Kibi records this repository's requirements and decisions with their reasons.",
-  "- Before changing behaviour, kb_search for the recorded intent and kb_query the requirement that governs it.",
+  "Kibi records requirements, decisions and their reasons.",
+  "- Before changing behaviour, kb_search the recorded intent; kb_query the requirement that governs it.",
   "- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.",
   "- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.",
-  "- A request that makes a recorded rule false or defeats its why is a question, not a task: name every rule and ask. Work its why allows past what was said or tested is a task: fix the record.",
-  '- kb_record restsOn: what must stay true for their rule, in their words ("prices are all in euros").',
+  "- A request that makes a recorded rule false or defeats its why is the person's decision: do what you recommend, record it as an assumption, and put it to them before the pull request (kibi signoff lists it). Work its why allows past what was said or tested is a task: fix the record.",
+  "- kb_record restsOn: what must stay true for their rule, in their words.",
   "- Read answer.governing[] whole, never sliced; if truncated and no rule covers your terms, search again.",
-  "- Hook rows are the code's rules, not the task's: a rule governs only if it covers the request.",
+  "- Hook rows: a rule governs only if it covers the request.",
 ];
 
 /** The session brief as one block of text. */

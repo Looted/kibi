@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
+  "symbol": "unapprovedRequirements",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "Each item carries the branch commits to roll back, which the pull request refusal lists with its question and recommendation.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

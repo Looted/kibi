@@ -853,7 +853,7 @@ describe("firmReviewInput", () => {
       `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
     );
     expect(lines[3]).toBe(
-      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person\'s call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
+      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person\'s call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice. If this edit makes part of it false, the verdict is "changes": add side "make_change" and conflictQuestion to record it as an assumption the person settles before the pull request.',
     );
     expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
     expect(lines).toHaveLength(5);
@@ -1181,23 +1181,21 @@ describe("firm edit texts", () => {
     );
   });
 
-  test("notice for hosts that cannot ask tells the agent to ask first", () => {
+  test("notice for hosts that cannot ask tells the agent to record an assumption", () => {
     expect(firmEditNotice("src/a.ts", [firm])).toBe(
       [
         "Kibi: this edit changes src/a.ts, which implements a firm requirement, a rule the person set: REQ-a: Only admins delete.",
-        'Unless the edit keeps that rule, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.',
+        'Unless the edit keeps the rule, make the change you recommend and record it as an assumption (kb_review_firm_edit): the person settles it before the pull request, and it is rolled back if they decline. Change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt, unless an open assumption covers that requirement and symbol. A receipt is your own judgment: record it without asking the person to approve it.',
       ].join("\n"),
     );
     const held = firmEditNotice("src/a.ts", [firm, untitled], "INPUT", true);
     expect(held).toStartWith(
       "Kibi: this edit changes src/a.ts, which implements firm requirements",
     );
-    expect(held).toContain(
-      "This edit was held and has not been applied. Unless the edit keeps those rules, ask the person before making it and name the rule; if it keeps those rules, make the same edit again and it goes through;",
-    );
+    expect(held).toContain("This edit was held and has not been applied.");
     expect(held).toContain("kb_review_firm_edit");
     expect(firmEditNotice("src/a.ts", [firm], undefined, true)).toContain(
-      "if it keeps that rule, make the same edit again",
+      "Make the same edit again and it goes through.",
     );
     expect(firmEditNotice("src/a.ts", [firm])).not.toContain("held");
     expect(firmEditNotice("src/a.ts", [firm], "INPUT")).toEndWith(
@@ -1207,7 +1205,7 @@ describe("firm edit texts", () => {
     expect(many).toContain(
       "implements firm requirements, a rule the person set: REQ-a: Only admins delete; REQ-b (+1 more).",
     );
-    expect(many).toContain("Unless the edit keeps those rules");
+    expect(many).toContain("Unless the edit keeps the rule");
   });
 });
 
@@ -2071,7 +2069,7 @@ describe("held rule notes", () => {
 
 describe("the notice after an edit of firm code", () => {
   const review =
-    'If the edit does not keep that rule, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.';
+    'If the edit does not keep that rule, keep it only if you recommend the change and record it as an assumption (kb_review_firm_edit), else undo it: the person settles it before the pull request. Change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt, unless an open assumption covers that requirement and symbol. A receipt is your own judgment: record it without asking the person to approve it.';
 
   test("names one requirement, with or without its title", () => {
     expect(firmEditAfterNotice("src/a.ts", [{ id: "REQ-a" }])).toBe(

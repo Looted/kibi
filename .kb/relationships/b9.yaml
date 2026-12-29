@@ -377,13 +377,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e4a363536d52
-  - type: implements
-    from: SYM-level-guard-proposed-content
-    to: REQ-vibe-guarded-change-warns-agent
-    created_at: 2026-12-18T21:01:42.688Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3cebfe59a5b7
   - type: covered_by
     from: SYM-level-guard-proposed-content
     to: TEST-vibe-guarded-change-warns
@@ -517,6 +510,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9ccd3a0c2ed1
+  - type: implements
+    from: SYM-level-guard-proposed-content
+    to: REQ-vibe-guarded-change-warns-agent-v2
+    created_at: 2026-12-26T16:33:53.903Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-985ccdc2dfd3
   - type: covered_by
     from: SYM-preprocessor-idioms-blank-idioms
     to: TEST-cfamily-declaration-symbols

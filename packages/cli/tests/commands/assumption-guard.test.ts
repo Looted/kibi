@@ -504,6 +504,52 @@ describe("assumption guard", () => {
     );
     expect(push(brokenTreeCommit)).toContain("Stay attachments?");
   });
+
+  test("refuses a push for open level and evidence assumptions in the pushed commit", () => {
+    git("checkout", "-q", "-B", "feat-level", "main");
+    write(".kb/manifest.json", JSON.stringify({ level: "light" }));
+    write(
+      assumptionPath(undefined, "level", "", "", {
+        from: "strict",
+        to: "light",
+      }) as string,
+      serializeAssumption({
+        version: 1,
+        kind: "level",
+        change: { from: "strict", to: "light" },
+        question: "Lower Kibi level to light?",
+        recommendation: "Keep strict.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    const levelCommit = commit("lower level");
+    git("checkout", "-q", "main");
+    expect(push(levelCommit)).toContain("Lower Kibi level to light?");
+
+    git("checkout", "-q", "-B", "feat-evidence", "main");
+    write(
+      `.kb/requirements/${ID}.md`,
+      `---\nid: ${ID}\ntitle: Inline\ntype: req\nstatus: open\nrequired_evidence: tested\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+    );
+    write(
+      assumptionPath(ID, "evidence") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "evidence",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        change: { from: "proved", to: "tested" },
+        question: "Lower required evidence to tested?",
+        recommendation: "Keep proved.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    const evidenceCommit = commit("lower evidence");
+    git("checkout", "-q", "main");
+    expect(push(evidenceCommit)).toContain("Lower required evidence to tested?");
+  });
 });
 
 describe("open assumptions in the whole-KB check", () => {
@@ -540,5 +586,37 @@ describe("open assumptions in the whole-KB check", () => {
       { GITHUB_ACTIONS: "true", GITHUB_STEP_SUMMARY: root },
       () => {},
     );
+  });
+});
+
+describe("an unapproved requirement of the branch", () => {
+  const unapproved = () => {
+    write(".kb/manifest.json", JSON.stringify({ schemaVersion: 23 }));
+    commit("manifest");
+    git("checkout", "-q", "-b", "work");
+    write(
+      ".kb/requirements/REQ-new.md",
+      "---\nid: REQ-new\ntitle: New\nstatus: open\npriority: must\norigin: {kind: agent}\n---\n\nNew.\n",
+    );
+    write(
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-a\n    title: a\n    sourceFile: src/a.ts\n    relationships:\n      - type: implements\n        target: REQ-new\n",
+    );
+    return commit("record");
+  };
+
+  test("refuses a push of its commit to the default branch, once", () => {
+    const sha = unapproved();
+    expect(push(sha)).toContain("an assumption this change");
+    git("checkout", "-q", "main");
+    expect(push(sha)).toContain("Do you approve REQ-new");
+    expect(push(git("rev-parse", "HEAD"))).toBeUndefined();
+  });
+
+  test("is a finding of the whole-KB check", () => {
+    unapproved();
+    expect(
+      collectOpenAssumptionViolations(new Set(["open-assumption"]), root),
+    ).toMatchObject([{ rule: "open-assumption", entityId: "REQ-new" }]);
   });
 });

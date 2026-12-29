@@ -405,6 +405,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ae88291e64f2
+  - type: verified_by
+    from: SCEN-NEG-decision-approval-assumed
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-26T05:55:57.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1764ae08befa
+  - type: assumes
+    from: SCEN-NEG-decision-approval-assumed
+    to: FACT-NEG-decision-approval-assumed-blocks
+    created_at: 2026-12-26T05:59:05.182Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c63064a6af4f
+  - type: assumes
+    from: SCEN-NEG-decision-approval-assumed
+    to: FACT-NEG-decision-approval-assumed-warns
+    created_at: 2026-12-26T05:59:05.211Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e1ec12f9a0fa
   - type: covered_by
     from: SYM-preprocessor-passes-passtexts
     to: TEST-cfamily-conditional-passes

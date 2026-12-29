@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/codex/src/hook-runner.ts",
+  "symbol": "guardedNotice",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:474d06054db30c477edfb65975878f8021ee590c2b63ba19eedfc1e78e9c3e5f",
+  "codeHash": "sha256:be3c3ee4c2557c6592fd35297736008d12b6fe600152c921392b0612da2dad7a",
+  "recordedAt": "2026-12-26T16:56:28.732Z"
+}

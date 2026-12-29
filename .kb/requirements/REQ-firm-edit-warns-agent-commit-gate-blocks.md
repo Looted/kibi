@@ -1,6 +1,6 @@
 ---
 title: Before an edit tool call or an in-place shell write changes a symbol that implements a current…
-status: open
+status: closed
 firmness: firm
 priority: must
 required_evidence: tested
@@ -10,9 +10,10 @@ origin:
   approved_by: maintainer
   recorded_at: '2026-12-18T16:31:54.713Z'
 tags:
-  - hooks
   - claude-code
   - firmness
+  - historical-status:superseded
+  - hooks
 rationale: The maintainer asked that the agent be warned and only the commit gate block such an edit, because a permission prompt for every firm edit stops a session nobody is watching, so it cannot be left to run overnight.
 semantic_text: Before an edit tool call or an in-place shell write changes a symbol that implements a current firm requirement, the kibi-claude PreToolUse hook must warn the agent, naming the symbol and the requirement, and must not ask the person to confirm the call; the commit gate (kibi check --staged) is what blocks the change until each edited symbol has a current keeps receipt. After an edit that changes a firm requirement lands, the hook must not warn about that requirement again in the same session.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -16,6 +16,7 @@ import {
   questionKind,
   questionOpen,
   statementSentenceDiff,
+  unapprovedLabel,
 } from "./model.js";
 
 /** Rows shown in chat before the rest is left to the HTML view. */
@@ -177,6 +178,13 @@ export function renderSummaryMarkdownBody(
   const lines = [headline(summary), ""];
   if (summary.assumptions !== undefined)
     lines.push(...assumptionBlock(summary.assumptions), "");
+  if (summary.unapproved !== undefined)
+    lines.push(
+      `### Implemented requirements nobody approved (${summary.unapproved.length})`,
+      "",
+      ...summary.unapproved.map((row) => `- ${unapprovedLabel(row)}`),
+      "",
+    );
   lines.push(levelLabel(summary.level));
   if (summary.decisions.length > 0) {
     lines.push("", "### Decisions only you make");

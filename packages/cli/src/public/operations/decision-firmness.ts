@@ -300,7 +300,7 @@ export function evaluateDecisionFirmness(
         rule: DECISION_FIRM_SUPERSEDED_RULE,
         entityId: entity.id,
         description: `${entity.id} (firmness: ${firmnessOf(entity)}) supersedes the firm decision${firmTargets.length === 1 ? "" : "s"} ${firmTargets.join(", ")}; only a human may change a firm decision`,
-        suggestion: `Ask the person who stated the firm decision; if they agree, mark the replacement firmness: firm with origin.ref to their words, otherwise remove the supersedes link and propose the change instead${preSchema10 && implicit.size > 0 ? `.${PRE_SCHEMA10_FIRM_NOTE}` : ""}`,
+        suggestion: `With the words of the person who stated the firm decision, mark the replacement firmness: firm with origin.ref to them; without their words, remove the supersedes link and, if you recommend the change to a requirement, record it with kibi signoff --assume - (kind "supersede") for them to settle before the pull request${preSchema10 && implicit.size > 0 ? `.${PRE_SCHEMA10_FIRM_NOTE}` : ""}`,
         source: entity.path,
         evidence: { firmness: firmnessOf(entity), firmTargets },
       });

@@ -15,6 +15,7 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
+import { ISO_TIMESTAMP_PATTERN } from "@getkibi/agent-core/approval-clock";
 
 /**
  * Entity provenance (`origin`): who authored an entity and on what authority.
@@ -46,12 +47,10 @@ export type EntityOrigin = {
   recorded_at?: string;
 };
 
+export { ISO_TIMESTAMP_PATTERN };
+
 /** `ref` recorded on entities backfilled by the schema v5 -> v6 migration. */
 export const SCHEMA6_MIGRATION_ORIGIN_REF = "kibi migrate v5->v6";
-
-/** An ISO-8601 date, optionally with a time and zone offset. */
-export const ISO_TIMESTAMP_PATTERN =
-  "^\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?$";
 
 /** JSON Schema shared by the entity schema and the kb_upsert input schema. */
 export const ENTITY_ORIGIN_SCHEMA = {

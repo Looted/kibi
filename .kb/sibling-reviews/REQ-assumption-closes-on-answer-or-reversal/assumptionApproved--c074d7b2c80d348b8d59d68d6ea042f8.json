@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionApproved",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "A record closes only on the words of the person, as an approval or a superseding requirement carrying them; reversal is judged separately and unchanged.",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
+  "codeHash": "sha256:5c4f7ba6d533ba9ad4bc45070db5baa4f2864f8dd6e25412f671432e24322e9c",
+  "recordedAt": "2026-12-27T17:55:35.372Z"
+}

@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Assumption is the shape of one assumption record; refusing keeps on older code is decided by the review operation, not by this symbol.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:8541c5a987466e741f6d7e99ba8613acad691ec0af052f5f7fbfc902d0414330",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:d666423bc9066ab5e051f728c58cf695b321948c31fb41c0d14b2027b10af905",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

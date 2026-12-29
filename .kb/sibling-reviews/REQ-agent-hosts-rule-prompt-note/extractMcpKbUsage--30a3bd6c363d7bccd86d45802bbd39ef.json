@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-rule-prompt-note",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide the note given after a prompt that reads as a rule.",
+  "statementHash": "sha256:f4a54562f28d3d138650c0a14e8bb55aa30c6837841de23f964c9e48104e61a7",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}

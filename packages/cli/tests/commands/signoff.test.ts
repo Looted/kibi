@@ -14,6 +14,7 @@ import path from "node:path";
 
 import {
   approveDecisionsCommand,
+  assumeDecisionsCommand,
   signoffCommand,
 } from "../../src/commands/signoff.js";
 import { parseSignoffQuestionsInput } from "../../src/signoff/collect.js";
@@ -926,5 +927,269 @@ describe("kibi signoff --approve", () => {
       process.stdout.write = realWrite;
     }
     expect(chunks.join("")).toMatch(/^Recorded 1 approval:\n/);
+  });
+});
+
+describe("kibi signoff --assume", () => {
+  const assume = (assumptions: unknown, out = capture()) =>
+    assumeDecisionsCommand("-", {
+      cwd: () => root,
+      readStdin: () => JSON.stringify({ assumptions }),
+      write: out.write,
+      now,
+    });
+  const entry = {
+    question: "Should the level drop?",
+    recommendation: "Drop it while the module is a prototype.",
+  };
+  const level = { ...entry, kind: "level", from: "test", to: "remember" };
+  const evidence = {
+    ...entry,
+    kind: "evidence",
+    requirementId: "REQ-refunds-audit",
+    from: "tested",
+    to: "asserted",
+  };
+  const supersede = {
+    ...entry,
+    kind: "supersede",
+    requirementId: "REQ-refunds-approval",
+    side: "make_change",
+    proposedStatement: "Refunds above 900 EUR need approval.",
+    rollback: ["abc1234"],
+  };
+
+  function lowerBoth(): void {
+    writeFileSync(path.join(root, "package.json"), "{}\n");
+    writeRequirement(
+      "REQ-refunds-audit",
+      requirement(
+        "REQ-refunds-audit",
+        "Every refund is written to the audit log.",
+        { required_evidence: "tested" },
+      ),
+    );
+    git("add", ".");
+    git("commit", "-q", "-m", "level test");
+    writeFileSync(
+      path.join(root, "package.json"),
+      '{"kibi":{"level":"remember"}}\n',
+    );
+    writeRequirement(
+      "REQ-refunds-audit",
+      requirement(
+        "REQ-refunds-audit",
+        "Every refund is written to the audit log.",
+        { required_evidence: "asserted" },
+      ),
+    );
+  }
+
+  test("names each file it wrote, one to a line", () => {
+    lowerBoth();
+    const out = capture();
+    const written = assume([level, evidence], out);
+    expect(out.chunks.join("")).toStartWith(
+      `Recorded 2 assumptions:\n  ${written[0]}\n  ${written[1]}\nStage them (git add)`,
+    );
+    const one = capture();
+    assume([supersede], one);
+    expect(one.chunks.join("")).toStartWith("Recorded 1 assumption:\n  ");
+  });
+
+  test("reads standard input as utf8 by default, and says how to pipe it", () => {
+    lowerBoth();
+    const seen: unknown[][] = [];
+    const real = nodeFs.readFileSync;
+    let failure: Error | undefined;
+    const spy = spyOn(nodeFs, "readFileSync").mockImplementation(((
+      file: unknown,
+      ...rest: unknown[]
+    ) => {
+      if (file !== 0)
+        return (real as (...args: unknown[]) => unknown)(file, ...rest);
+      seen.push([file, ...rest]);
+      if (failure) throw failure;
+      return JSON.stringify({ assumptions: [level] });
+    }) as never);
+    try {
+      const deps = { cwd: () => root, write: () => undefined };
+      expect(assumeDecisionsCommand("-", deps)).toHaveLength(1);
+      failure = new Error("EAGAIN");
+      expect(() => assumeDecisionsCommand("-", deps)).toThrow(
+        /^Unable to read the assumptions from standard input: EAGAIN\. Pipe the JSON in, for example: echo '.+' \| kibi signoff --assume -$/,
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect(seen).toStrictEqual([
+      [0, "utf8"],
+      [0, "utf8"],
+    ]);
+  });
+
+  test("prints to stdout and records from the current directory by default", () => {
+    lowerBoth();
+    const chunks: string[] = [];
+    const realWrite = process.stdout.write.bind(process.stdout);
+    const realCwd = process.cwd();
+    writeFileSync(
+      path.join(root, "assume.json"),
+      JSON.stringify({ assumptions: [level] }),
+    );
+    process.stdout.write = ((text: string) => {
+      chunks.push(text);
+      return true;
+    }) as typeof process.stdout.write;
+    process.chdir(root);
+    try {
+      assumeDecisionsCommand("assume.json");
+    } finally {
+      process.chdir(realCwd);
+      process.stdout.write = realWrite;
+    }
+    expect(chunks.join("")).toStartWith("Recorded 1 assumption:\n  ");
+    expect(existsSync(path.join(root, ".kb", "assumptions"))).toBe(true);
+  });
+
+  test("writes one open assumption per choice, which signoff lists", async () => {
+    lowerBoth();
+    const out = capture();
+    const written = assume([level, evidence, supersede], out);
+    expect(written).toHaveLength(3);
+    expect(written[0]).toStartWith(".kb/assumptions/_level/");
+    expect(written[1]).toStartWith(".kb/assumptions/REQ-refunds-audit/");
+    expect(written[2]).toStartWith(".kb/assumptions/REQ-refunds-approval/");
+    expect(out.chunks.join("")).toStartWith("Recorded 3 assumptions:\n");
+    expect(out.chunks.join("")).toContain("not the person's approval");
+    const view = (await signoffCommand(
+      { format: "json" },
+      {
+        cwd: () => root,
+        now,
+        write: () => undefined,
+        loadAffected: async () => new Map(),
+        loadProof: async () => new Map(),
+      },
+    )) as SignoffSummary;
+    expect(view.assumptions).toHaveLength(3);
+    expect(view.decisions.map((each) => each.kind).sort()).toEqual([
+      "evidence",
+      "level",
+    ]);
+  });
+
+  test("says 1 assumption for one", () => {
+    const out = capture();
+    assume([supersede], out);
+    expect(out.chunks.join("")).toStartWith("Recorded 1 assumption:\n");
+  });
+
+  test("refuses a move the change does not hold, naming those it does", () => {
+    expect(() => assume([level])).toThrow("The change holds none.");
+    lowerBoth();
+    expect(() => assume([{ ...level, to: "test" }])).toThrow(
+      "level test to remember",
+    );
+    expect(() =>
+      assume([{ ...evidence, requirementId: "REQ-refunds-legacy" }]),
+    ).toThrow("evidence REQ-refunds-audit tested to asserted");
+  });
+
+  test("refuses an entry it cannot record and writes nothing", () => {
+    const bad = (input: unknown, message: string) =>
+      expect(() => assume([supersede, input])).toThrow(message);
+    bad(null, "assumptions[1] must be an object");
+    bad({ ...entry, kind: "rule_change" }, "kind must be");
+    bad({ ...supersede, rollback: [1] }, "rollback must list commits");
+    bad({ ...supersede, question: " " }, "question is required");
+    bad({ ...supersede, recommendation: 3 }, "recommendation is required");
+    bad(
+      { ...supersede, requirementId: "REQ-refunds-none" },
+      "is not a requirement",
+    );
+    bad({ ...supersede, requirementId: "../secret" }, "is not a requirement");
+    writeRequirement(
+      "REQ-refunds-audit",
+      requirement(
+        "REQ-refunds-audit",
+        "Every refund is written to the audit log.",
+        { firmness: "exploratory" },
+      ),
+    );
+    bad(
+      { ...supersede, requirementId: "REQ-refunds-audit" },
+      "not a current firm requirement",
+    );
+    bad({ ...supersede, side: "both" }, "side must be");
+    bad({ ...supersede, proposedStatement: "" }, "proposedStatement");
+    for (const raw of ["{", "{}", '{"assumptions":[]}', "null"])
+      expect(() =>
+        assumeDecisionsCommand("-", {
+          cwd: () => root,
+          readStdin: () => raw,
+          write: () => undefined,
+        }),
+      ).toThrow(/Assumptions input/);
+    expect(existsSync(path.join(root, ".kb", "assumptions"))).toBe(false);
+  });
+});
+
+describe("implemented requirements nobody approved", () => {
+  const view = async () =>
+    (await signoffCommand(
+      { format: "json" },
+      {
+        cwd: () => root,
+        now,
+        write: () => undefined,
+        loadAffected: async () => new Map(),
+        loadProof: async () => new Map(),
+      },
+    )) as SignoffSummary;
+
+  function agentRule(): void {
+    writeRequirement(
+      "REQ-refunds-limit",
+      "---\nid: REQ-refunds-limit\ntitle: Refund limit\ntype: req\nstatus: open\npriority: must\nsemantic_text: Refunds stop at 900 EUR.\norigin:\n  kind: agent\n  ref: asked in chat\n  recorded_at: 2026-01-01T00:00:00.000Z\n---\nRefunds stop at 900 EUR.\n",
+    );
+    writeFileSync(
+      path.join(root, ".kb", "manifest.json"),
+      '{"manifestVersion":1,"schemaVersion":15,"semanticAdvisorBackfill":"not_applicable"}\n',
+    );
+  }
+
+  test("are listed with the code that implements them", async () => {
+    agentRule();
+    expect((await view()).unapproved).toBeUndefined();
+    writeFileSync(
+      path.join(root, ".kb", "symbols.yaml"),
+      "symbols:\n  - id: SYM-refund\n    title: refund\n    sourceFile: src/refund.ts\n    relationships:\n      - type: implements\n        target: REQ-refunds-limit\n",
+    );
+    const summary = await view();
+    expect(summary.unapproved).toEqual([
+      {
+        requirement: "REQ-refunds-limit",
+        title: "Refund limit",
+        symbols: ["refund"],
+      },
+    ]);
+    for (const text of [
+      renderSignoffMarkdown(summary),
+      renderSignoffChatMarkdown(summary),
+      renderSignoffHtml(summary),
+    ]) {
+      expect(text).toContain("Implemented requirements nobody approved (1)");
+      expect(text).toContain("REQ-refunds-limit");
+    }
+  });
+
+  test("are not listed before the approval floor's schema", async () => {
+    agentRule();
+    writeFileSync(
+      path.join(root, ".kb", "manifest.json"),
+      '{"manifestVersion":1,"schemaVersion":14,"semanticAdvisorBackfill":"not_applicable"}\n',
+    );
+    expect((await view()).unapproved).toBeUndefined();
   });
 });

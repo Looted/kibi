@@ -218,6 +218,10 @@ export function registerReportingCommands(program: Command): void {
       'Render decision questions from a JSON file (use - for stdin): {"questions":[{"statement":"...","quote":"...","firmness":"firm"}]}',
     )
     .option(
+      "--assume <path>",
+      "Record your own choice where only the person decides (level, evidence or supersede) as open assumptions from JSON (- for stdin)",
+    )
+    .option(
       "--approve <path>",
       'Record the person\'s answer to a decision only they make (a moved Kibi level, a lowered required_evidence) from a JSON file (use - for stdin): {"approvals":[{"kind":"evidence","requirementId":"REQ-...","from":"tested","to":"asserted","approvedBy":"...","ref":"their words, quoted"}]}',
     )
@@ -236,6 +240,10 @@ export function registerReportingCommands(program: Command): void {
       const command = await import("./commands/signoff.js");
       if (options.approve !== undefined) {
         command.approveDecisionsCommand(options.approve);
+        return;
+      }
+      if (options.assume !== undefined) {
+        command.assumeDecisionsCommand(options.assume);
         return;
       }
       await command.signoffCommand(resolveJsonFormat(options));

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "removedSymbolRecords",
+  "verdict": "not_applicable",
+  "note": "removedSymbolRecords lists symbol records the change removes or unlinks; it does not decide showing the statement and version or refusing keeps.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:122dfa884c6f969466bfa3ef2a25672c4f5633909f5144101f1d599f1f83516f",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

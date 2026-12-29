@@ -713,6 +713,62 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4a1d0caa0bb5
+  - type: constrains
+    from: REQ-decision-approval-commit-gate-v2
+    to: FACT-SUBJ-kibi-decision-approval
+    created_at: 2026-12-26T05:51:21.198Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0694da2f58ed
+  - type: supersedes
+    from: REQ-decision-approval-commit-gate-v2
+    to: REQ-decision-approval-commit-gate
+    created_at: 2026-12-26T05:51:21.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8183f0b9caaa
+  - type: requires_property
+    from: REQ-decision-approval-commit-gate-v2
+    to: FACT-decision-approval-assumed-blocks
+    created_at: 2026-12-26T05:56:04.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6abcdc57c9a
+  - type: requires_property
+    from: REQ-decision-approval-commit-gate-v2
+    to: FACT-decision-approval-assumed-warns
+    created_at: 2026-12-26T05:56:04.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f10bdac6e9d3
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate-v2
+    to: SCEN-decision-approval-assumed
+    created_at: 2026-12-26T05:56:04.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7dfa1a04fdf4
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate-v2
+    to: SCEN-NEG-decision-approval-assumed
+    created_at: 2026-12-26T05:56:04.444Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8808f50c8c58
+  - type: verified_by
+    from: REQ-decision-approval-commit-gate-v2
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-26T05:56:04.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55e7a5c5bd8d
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate-v2
+    to: SCEN-decision-approval-commit-gate
+    created_at: 2026-12-26T17:22:29.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32ff4361f40c
   - type: implements
     from: SYM-index-snapshot
     to: REQ-kibi-schema-object-snapshot

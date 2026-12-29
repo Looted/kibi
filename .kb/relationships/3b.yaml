@@ -671,3 +671,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-94b957910a3e
+  - type: verified_by
+    from: SCEN-NEG-kibi-skills-ask-at-end
+    to: TEST-kibi-skills-core-arc
+    created_at: 2026-12-26T05:56:54.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63f6f36a16a6
+  - type: assumes
+    from: SCEN-NEG-kibi-skills-ask-at-end
+    to: FACT-NEG-kibi-skills-ask-at-end-end
+    created_at: 2026-12-26T06:00:07.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c17dc5414bf3

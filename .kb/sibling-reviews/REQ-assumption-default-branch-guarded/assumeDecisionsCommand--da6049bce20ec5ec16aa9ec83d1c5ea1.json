@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/cli/src/commands/signoff.ts",
+  "symbol": "assumeDecisionsCommand",
+  "verdict": "not_applicable",
+  "note": "assumeDecisionsCommand runs kibi signoff --assume and prints the files it wrote; it does not decide refusing a merge or push on the default branch.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:4d953e142f0f8b7fffb2e123c8ee3b7402de7e27757b163b9da23dc413533f97",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

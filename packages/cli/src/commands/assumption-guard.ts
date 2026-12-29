@@ -3,12 +3,15 @@ import path from "node:path";
 import {
   ASSUMPTION_ANSWER_STEPS,
   type Assumption,
+  EVIDENCE_KIND,
   assumptionFileHash,
   assumptionUnanswered,
+  assumptionWaiting,
+  derivedAssumptions,
   describeAssumption,
   openAssumptions,
 } from "@getkibi/agent-core/assumptions";
-import { recordedDefaultBranch } from "@getkibi/agent-core/code-drift";
+import { defaultBranches, gitText } from "@getkibi/agent-core/default-branch";
 import { requirementStatementFromDocument } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/knowledge-index";
 import { parse as parseYaml } from "yaml";
@@ -25,29 +28,7 @@ export type AssumptionGuardHook = (typeof ASSUMPTION_GUARD_HOOKS)[number];
 
 const NO_COMMIT = /^0+$/;
 
-function gitText(root: string, args: readonly string[]): string | undefined {
-  try {
-    return execFileSync("git", [...args], {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The branches the guard holds: the remote's default branch as this clone
- * records it (see `recordedDefaultBranch`). Where it records none, `main` and
- * `master` are both held, so the guard does not fall silent.
- */
-export function defaultBranches(root: string, remote = "origin"): string[] {
-  const ref = recordedDefaultBranch(root, remote);
-  return ref === undefined
-    ? ["main", "master"]
-    : [ref.slice(`refs/remotes/${remote}/`.length)];
-}
+export { defaultBranches };
 
 function gitShowText(
   root: string,
@@ -256,16 +237,20 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
   const reqDocs = commitRequirementDocs(root, commit);
   const successors = currentSuccessorsInCommit(root, commit, reqDocs);
   return records.filter((record) => {
+    if (assumptionReversedInCommit(root, commit, record)) return false;
+    if (record.requirementId === undefined)
+      return assumptionWaiting(root, record);
     const docText = reqDocs.get(record.requirementId)?.text;
     return (
       docText !== undefined &&
       !isRetiredStatus(requirementStatusFromDocument(docText)) &&
-      assumptionUnanswered(
-        record,
-        requirementStatementFromDocument(docText),
-        successors.get(record.requirementId),
-      ) &&
-      !assumptionReversedInCommit(root, commit, record)
+      (record.kind === EVIDENCE_KIND
+        ? assumptionWaiting(root, record)
+        : assumptionUnanswered(
+            record,
+            requirementStatementFromDocument(docText),
+            successors.get(record.requirementId),
+          ))
     );
   });
 }
@@ -327,7 +312,10 @@ export function assumptionGuardRefusal(
     const found = toDefault.flatMap((push) =>
       push.commit === head
         ? openAssumptions(root)
-        : assumptionsInCommit(root, push.commit),
+        : [
+            ...assumptionsInCommit(root, push.commit),
+            ...derivedAssumptions(root, { commit: push.commit }),
+          ],
     );
     const byRecord = new Map<string, Assumption>();
     for (const each of found) {

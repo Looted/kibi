@@ -2,7 +2,7 @@
 id: kibi-decisions
 name: kibi-decisions
 description: "Use when the person states a rule or decision (must, never, always, from now on, we decided), when a Kibi hook asks to confirm or warns about an edit to code that implements a firm requirement or about a change of the Kibi level or a lowered evidence floor, when the Stop hook says source files changed but nothing was recorded, when kb_check quotes requirement_statement_unverified, or when a request conflicts with a recorded requirement or ADR. Covers reading firmness and origin, recording a person's rule as firm with origin.ref, superseding with a Why this changed section, the kb_compile_intent unresolved/reviewCandidates/conflictReviews loop, asking before overriding a firm rule, putting decisions to the person as one numbered kibi signoff --questions view, and getting a batch of statement changes, splits, reasons or retirements approved during a knowledge base cleanup."
-version: 1.17.6
+version: 1.17.7
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -18,7 +18,10 @@ resources:
 
 Keep the people's rules theirs. A recorded requirement or ADR says how firmly
 it was decided; follow it, record new rules when they are stated, and put any
-conflict with a rule to the person instead of coding around it.
+conflict with a rule to the person instead of coding around it. Put each
+decision to the person at the end of the work, before the pull request, and
+carry on meanwhile with the option you recommend, recorded as an assumption;
+never stop the work to wait for an answer.
 
 ## Interface Selection
 
@@ -34,15 +37,19 @@ name the missing capability. Never read or edit `.kb/` files directly.
   admins may", "we decided X because Y". The prompt hook may have noted it
   ("this request reads as a rule or decision").
 - A hook warns that an edit changes code that implements a firm requirement.
-  No host prompts the person for it; unless the edit keeps the rule, ask the
-  person first. `kibi check --staged` blocks the commit until each edited
-  symbol has a current keeps receipt.
+  No host prompts the person for it; unless the edit keeps the rule, make the
+  change you recommend and record it as an assumption
+  (`kb_review_firm_edit`): the person settles it before the pull request, and
+  it is rolled back if they decline. `kibi check --staged` blocks the commit
+  until each edited symbol has a current keeps receipt or an open
+  assumption.
 - A hook warns that a change moves the Kibi level or lowers a requirement's
   `required_evidence`. That is the person's decision and no host asks them
   while you work: carry on, and put it to them at the end with
   `kibi signoff --questions`. `kibi check --staged` blocks the commit
-  (`decision_unapproved`) until their answer is recorded; see "A change only
-  the person decides" below.
+  (`decision_unapproved`) until their answer is recorded, or warns where you
+  recorded your recommendation as an assumption; see "A change only the
+  person decides" below.
 - The Stop hook says the session changed source files and recorded nothing.
 - `kb_check` reports `requirement_statement_unverified`, quoting a requirement
   the changed code implements, and the code no longer does what it says.
@@ -85,15 +92,17 @@ name the missing capability. Never read or edit `.kb/` files directly.
    reports it.
 5. At level `test`, when the request adds a `must` requirement, write its success scenario
    on the same subjects (`must-positive-scenario`). A `scenario-feasibility`
-   refusal of that scenario names the recorded rule it conflicts with: ask
-   the person which one holds.
+   refusal of that scenario names the recorded rule it conflicts with: do
+   what you recommend, record it as an assumption, and put which one holds to
+   the person at the end.
 6. When `related-requirement-unmodeled` reports a pair you cannot model,
    compare the two statements and record a `pair_reviews` verdict. An
    `interacts` verdict's `resolved_by` must name something other than the
    two requirements. On a `must` or firm requirement, or on a requirement an
-   agent wrote, show the verdict to the person; set `origin.approved_by`
-   only after they confirm it, and treat a conflict as a rule change to ask
-   about.
+   agent wrote, show the verdict to the person at the end of the work; set
+   `origin.approved_by` only after they confirm it, and treat a conflict as a
+   rule change only they decide: carry on with what you recommend, recorded
+   as an assumption.
 
 ## Decide
 
@@ -102,11 +111,16 @@ name the missing capability. Never read or edit `.kb/` files directly.
   person said or its test checks, no more: a change its why allows that only
   goes past words nobody said (a list the person left open, an operation its
   test does not cover) is a task; make it and correct the record's wording.
-  Touching the same code is not a conflict; when you cannot tell, ask.
-  Name the rule (id and what it requires) and ask whether to change it. Do not implement the
-  request and do not supersede the rule until the person says to change that
-  rule. A message in which they say they are changing it is that decision:
-  supersede, do not ask again.
+  Touching the same code is not a conflict; when you cannot tell, treat it as
+  their decision. Do what you recommend, record it as an assumption, and
+  carry on: for a firm rule, `kb_review_firm_edit` verdict `changes` with
+  `side: "make_change"`, `conflictQuestion` and your recommendation as `note`
+  on the edited symbols, or `kibi signoff --assume -` (kind `supersede`,
+  `side` and the `proposedStatement`) where you left the code. Do not
+  supersede the rule until the person says to change it. At the end, name the
+  rule (id and what it requires) and ask whether to change it. A message in
+  which they say they are changing it is that decision: supersede, do not ask
+  again.
 - **Edit confirmation declined by the person:** the requirement stands. Say
   which rule blocked it and ask how to proceed; never reach the same change
   another way (another tool, a shell write, another file).
@@ -131,10 +145,13 @@ name the missing capability. Never read or edit `.kb/` files directly.
   file also has unstaged edits, add `"staged": true` to review the staged
   code. A `keeps` review without the current version is refused with the
   statement to read. If your edit makes part of the statement false, record
-  `changes` and ask the person, naming the part: the commit stays blocked
-  (`firm_edit_breaks_rule`) until they agree and the rule is superseded with
-  their words. A receipt is your own judgment: record it without asking
-  the person to approve it; `kibi signoff` shows it as yours.
+  `changes`. When you recommend keeping the edit, add `side: "make_change"`
+  and `conflictQuestion` naming the part, which records it as an assumption:
+  the commit check warns, and no pull request opens until the person answers.
+  Without the assumption the commit stays blocked (`firm_edit_breaks_rule`);
+  if you do not recommend the edit, undo it. A receipt is your own judgment:
+  record it without asking the person to approve it; `kibi signoff` shows it
+  as yours.
 - **The code already contradicts a firm rule:** the record may be stale (a
   later change replaced it on purpose; look for a changeset, changelog entry,
   test or commit saying why) or the code drifted, and only the person can say
@@ -249,7 +266,8 @@ name the missing capability. Never read or edit `.kb/` files directly.
 Needs the person: a request that conflicts with a recorded rule; a
 substantial change to a firm requirement; a rule you recorded in words that
 say more, less or something else than theirs; an exception or waiver; a
-firm pair verdict.
+firm pair verdict. Each is put to them at the end of the work, before the
+pull request.
 
 Does not: recording a rule they stated (their words are the approval);
 rewording that keeps a rule's sense; a `keeps` receipt (your judgment,
@@ -275,7 +293,8 @@ printf '%s\n' '{"questions":[{"title":"Refund approvals","statement":"Refunds ab
 Put the printed Markdown in your reply unchanged (or, when your replies go
 through a messaging tool, in that tool's message, with
 `.kb/briefs/signoff/latest.html` attached or published when it can carry a
-page), then wait. In the OpenCode terminal use `--format md` so the fenced
+page), at the end of the work: record each choice you made meanwhile as an
+assumption and carry on. In the OpenCode terminal use `--format md` so the fenced
 block renders as a card. Set `id` when a question would change a recorded
 requirement and `conflictsWith` to the recorded rules it conflicts with: the
 view quotes their current text from the knowledge base, so never retype it.
@@ -303,7 +322,19 @@ clear a finding, and never undo it and make it again another way: the commit
 gate sees the change either way.
 
 `kibi check --staged` blocks the commit (`decision_unapproved`) until an
-approval of that exact change is staged or committed. At the end of the
+approval of that exact change is staged or committed. To carry on, make the
+change you recommend and record it as an assumption, then stage its file:
+
+```
+printf '%s\n' '{"assumptions":[{"kind":"evidence","requirementId":"REQ-refunds","from":"tested","to":"asserted","question":"May REQ-refunds need only asserted evidence?","recommendation":"Yes: no end-to-end test can run yet","rollback":[]}]}' | npx --no-install kibi signoff --assume -
+```
+
+For a level change send `{"kind":"level","from":"test","to":"remember",...}`.
+The commit check then warns for that exact change, and no pull request opens
+until the person answers. A firm rule you would supersede or restate without
+their words takes `{"kind":"supersede","requirementId","proposedStatement",
+"side":"keep_code"|"make_change","question","recommendation"}`; the rule
+itself stays as it is. At the end of the
 work, put the change to the person (it is listed under "Decisions only you
 make" in `kibi signoff`, with who approved it or that it is waiting). When
 they approve, record their answer with the words they used, and stage the
@@ -323,14 +354,15 @@ the change.
 
 Parse `kibiProtocol`, `status`, diagnostics and typed `nextActions`. A
 refused write (`Entity validation failed: <ID> is a firm decision ...`)
-wrote nothing: do not retry it with the same payload; ask, then supersede or
-cite new words. On `committed_with_repairs` the write stands: run the repair
+wrote nothing: do not retry it with the same payload. With the person's
+words, supersede or cite them; without them, record the statement you would
+write as a `supersede` assumption and carry on. On `committed_with_repairs` the write stands: run the repair
 actions and never resend the original. Kibi authors tracked files but never
 Git-stages or commits them.
 
 Validation is not completion:
 
-- When you stop to ask about a conflict, `kb_query` the rule by id and make
+- When your answer asks about a conflict, `kb_query` the rule by id and make
   the conflict the verdict of your answer: the rule's id and what it
   requires, in the answer format the request asked for, then your question.
   A questions view never replaces that verdict.
@@ -354,5 +386,6 @@ check), and say:
 - which rules you followed, asked about, recorded or changed (ids, firmness,
   evidence level);
 - under "Decisions I changed", each supersede and its evidence;
-- the open question, if a conflict is waiting on the person;
+- each open assumption with its question, and any other question waiting on
+  the person;
 - or, when the session made no decision, one line saying so.

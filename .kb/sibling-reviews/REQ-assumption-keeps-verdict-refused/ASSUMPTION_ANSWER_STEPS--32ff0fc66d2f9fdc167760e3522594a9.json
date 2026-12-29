@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "ASSUMPTION_ANSWER_STEPS is the wording of how the person answers; refusing keeps on older code is decided by the review operation, not by this symbol.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:e2e600807102a4b9612a3087a6a277e9955d94e035c832f8e0cf66838128cc37",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:07802e9687d8b1b0eb0b3d1e398c5434070323e3f56d5607e8c8bd4b6844b3a8",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

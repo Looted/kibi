@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-asked-of-the-person",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "Assumption",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "The record carries the question that findings and signoff show.",
+  "verdict": "not_applicable",
+  "note": "Assumption is the record type of an assumption; it does not decide the stop hooks or the listing and ordering of open assumptions.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:8541c5a987466e741f6d7e99ba8613acad691ec0af052f5f7fbfc902d0414330",
-  "recordedAt": "2026-12-26T04:59:04.836Z"
+  "codeHash": "sha256:d666423bc9066ab5e051f728c58cf695b321948c31fb41c0d14b2027b10af905",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/agent-core/src/decision-approvals.ts",
+  "symbol": "readApprovals",
+  "verdict": "not_applicable",
+  "note": "readApprovals reads approval records that already exist; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:6c20c95e54354b186540bc52d92efc6db5cee288734e8fec93c350711b5aff3c",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

@@ -22,6 +22,7 @@ import {
   questionKind,
   questionOpen,
   statementSentenceDiff,
+  unapprovedLabel,
 } from "./model.js";
 
 function escapeHtml(value: string): string {
@@ -199,6 +200,14 @@ function summaryBody(summary: SignoffSummary): string {
       ...summary.assumptions.map(
         (each) =>
           `<p class="callout"><span class="id">${escapeHtml(each.requirement)}</span> ${escapeHtml(each.question)}<br>Recommendation: ${escapeHtml(each.recommendation)}${each.took ? ` (the agent ${escapeHtml(each.took)})` : ""}${each.code ? `<br>Code: ${escapeHtml(each.code)}${each.behaviourCommit ? `, from ${escapeHtml(each.behaviourCommit)}` : ""}` : ""}<br>Confirm: ${escapeHtml(each.confirm)}<br>Reverse: ${escapeHtml(each.reverse)}</p>`,
+      ),
+    );
+  }
+  if (summary.unapproved !== undefined) {
+    sections.push(
+      `<h2>Implemented requirements nobody approved (${summary.unapproved.length})</h2>`,
+      ...summary.unapproved.map(
+        (row) => `<p class="callout">${escapeHtml(unapprovedLabel(row))}</p>`,
       ),
     );
   }

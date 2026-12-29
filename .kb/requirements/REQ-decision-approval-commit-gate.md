@@ -1,6 +1,6 @@
 ---
 title: kibi check --staged blocks a level change or a lowered floor until the person's approval is recorded
-status: open
+status: closed
 priority: must
 firmness: firm
 required_evidence: tested

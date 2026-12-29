@@ -637,6 +637,27 @@ describe("the firm-edit gate's readers", () => {
     expect(dirty("src/a.ts")).toBe(true);
   });
 
+  test("the assumptions come from the head tree", async () => {
+    h.world.inventory = [src()];
+    const read: unknown[][] = [];
+    spies.push(
+      spyOn(firmEditGate, "treeAssumptions").mockImplementation(
+        (...args: unknown[]) => {
+          read.push(args);
+          return [{ marker: "assumption" }] as never;
+        },
+      ),
+    );
+    const input = await gateInput();
+    h.world.git = (args) => `git ${args.join(" ")}`;
+    const assumptions = (input.readAssumptions as () => unknown)();
+    expect(assumptions).toEqual([{ marker: "assumption" }]);
+    expect(read[0]?.[1]).toBe("HEAD");
+    expect(
+      (read[0]?.[0] as (args: string[]) => Buffer)(["show", "x"]).toString(),
+    ).toBe("git show x");
+  });
+
   test("the contradictions come from the head tree", async () => {
     h.world.inventory = [src()];
     const read: unknown[][] = [];

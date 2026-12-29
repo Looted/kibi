@@ -469,13 +469,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-1d4b726767c0
   - type: implements
-    from: SYM-hook-runner-guarded-notice
-    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
-    created_at: 2026-12-18T21:00:54.021Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9f91a2dfcb61
-  - type: implements
     from: SYM-validate-validate-rank-properties-result
     to: REQ-property-alignment-providers-return-only-supplied
     created_at: 2026-12-21T22:14:25.208Z
@@ -594,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a585c75b3520
+  - type: implements
+    from: SYM-hook-runner-guarded-notice
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2
+    created_at: 2026-12-26T16:38:54.017Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16bc4f5db4f0

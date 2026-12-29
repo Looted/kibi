@@ -2,6 +2,7 @@ import {
   ASSUMPTIONS_DIR,
   ASSUMPTION_ANSWER_STEPS,
   type Assumption,
+  CODE_CONTRADICTION_KIND,
   assumptionUnanswered,
   describeAssumption,
   parseAssumption,
@@ -430,7 +431,9 @@ export function createCodeContradictionDiagnostics(
     );
     const open = openCodeContradictions(records, id, statement);
     if (open.length === 0) return [];
-    const assumed = unansweredAssumptions(options, id, statement);
+    const assumed = unansweredAssumptions(options, id, statement).filter(
+      (record) => record.kind === CODE_CONTRADICTION_KIND,
+    );
     const covered = open.every((record) =>
       assumed.some((each) => sameCode(each, record.sourceFile, record.symbol)),
     );
@@ -630,12 +633,12 @@ export function createFirmEditGateDiagnostics(
         readReceipt: options.readReceipt,
       });
       if (STAGED_PASSING_REVIEW_STATES.includes(review.state)) continue;
-      // An open assumption lets the symbol through; a changes verdict does not.
+      // An open assumption lets the symbol through, whatever its review
+      // says: the person decides before the pull request.
       const assumption = assumed.find((each) =>
         sameCode(each, symbol.sourceFile, symbol.name),
       );
-      if (assumption !== undefined && review.state !== "changes")
-        waiting.add(assumption);
+      if (assumption !== undefined) waiting.add(assumption);
       else open.push({ symbol, review });
     }
     if (waiting.size > 0)
@@ -702,8 +705,8 @@ export function createFirmEditGateDiagnostics(
         ? `The change edits code that implements ${id}, a firm rule the person set, and the recorded review says the change breaks it: ${listed}. ${shown}`
         : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. ${shown}`,
       suggestion: breaks
-        ? `Ask the person whether ${id} should change. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) in this change; otherwise undo the edit.`
-        : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes" and ask the person before keeping the change, naming that part. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, and ask the person which holds.`,
+        ? `Do not stop to wait. If you recommend the change, record it as an assumption: send kb_review_firm_edit (without MCP: kibi review-firm-edit --input -) each review with verdict "changes", side "make_change", conflictQuestion (your question to the person) and your recommendation as note, then stage what it writes: the commit goes through and the person decides before the pull request. Otherwise undo the edit. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) instead.`
+        : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes"; if you recommend keeping the change, add side "make_change" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, record the side you recommend with verdict "assumption", and put the question to the person at the end.`,
       evidence: {
         requirement: id,
         statement: flat,
@@ -766,7 +769,7 @@ export function missingReasonDiagnostics(
       files,
       docs: ["docs/entity-schema.md"],
       message: recordReasonStep([id]) as string,
-      suggestion: `Ask the person why, if they have not said, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with ${JSON.stringify(input)}, replacing the placeholders with their words and the words that gave the reason. Only if they say they have none, send why "Reason not stated" with their words (that they gave none) as approval_ref instead; that is their answer on record, and this warning stops. Never write a reason of your own, and never send "Reason not stated" without asking: a write that cites no words of theirs is refused. This warning does not block the commit.`,
+      suggestion: `If the person has given the reason, call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with ${JSON.stringify(input)}, replacing the placeholders with their words and the words that gave the reason. Otherwise do not stop to ask: list the question why among the questions at the end of your work. Only if they say they have none, send why "Reason not stated" with their words (that they gave none) as approval_ref instead; that is their answer on record, and this warning stops. Never write a reason of your own, and never send "Reason not stated" without asking: a write that cites no words of theirs is refused. This warning does not block the commit.`,
       evidence: { requirement: id, reasonInput: input },
     };
   });

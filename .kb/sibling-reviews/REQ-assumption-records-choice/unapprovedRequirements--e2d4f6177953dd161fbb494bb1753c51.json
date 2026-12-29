@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
+  "symbol": "unapprovedRequirements",
+  "verdict": "not_applicable",
+  "note": "unapprovedRequirements computes its items when read and never writes a record of a choice the agent made.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

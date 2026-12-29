@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
+  "symbol": "unapprovedRequirements",
+  "verdict": "keeps",
+  "note": "Uses -c core.quotepath=false and -z with NUL splitting so non-ASCII and quoted requirement paths are read and still close once approved or reverted.",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
+  "startLine": 123,
+  "endLine": 240,
+  "codeLines": 117,
+  "recordedAt": "2026-12-28T08:14:48.502Z"
+}

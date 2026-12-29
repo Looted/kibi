@@ -180,7 +180,7 @@ describe("session start", () => {
       "SessionStart",
     );
     expect(text).toContain("the 1 linked source files");
-    expect(text).toContain("is a question, not a task");
+    expect(text).toContain("is the person's decision");
     expect(text).toContain("kb_search");
     expect(text).toContain("kibi-usage");
   });
@@ -1168,7 +1168,7 @@ describe("firm requirement notice", () => {
       "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.",
     );
     expect(specific?.additionalContext).toContain(
-      "kibi check --staged blocks the commit until each has a current keeps receipt.",
+      "kibi check --staged blocks the commit until each has a current keeps receipt, unless an open assumption covers that requirement and symbol.",
     );
   });
 
@@ -2034,7 +2034,7 @@ describe("Kibi level and required evidence warning", () => {
       expect(specific?.permissionDecision).toBeUndefined();
       expect(specific?.permissionDecisionReason).toBeUndefined();
       expect(specific?.additionalContext).toContain(
-        "this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+        "this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change.",
       );
     }
     // An edit that keeps the level is not warned about.

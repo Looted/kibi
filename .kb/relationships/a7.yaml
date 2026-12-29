@@ -465,6 +465,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-96439a056bb3
+  - type: implements
+    from: SYM-assumption-assumed-move
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:46:46.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a8a0718f4e9
+  - type: covered_by
+    from: SYM-assumption-assumed-move
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:46:46.210Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-305548ba991b
   - type: validates
     from: TEST-kibi-schema-objects-capability
     to: SCEN-kibi-schema-objects-capability

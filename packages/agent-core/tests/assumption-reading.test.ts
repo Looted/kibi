@@ -159,6 +159,19 @@ describe("the stop while a choice is open", () => {
     expect(claimStopDecisionNote(session("a"), root)).toContain(
       "recorded as contradicting it",
     );
+    // An assumption about something else of the requirement does not answer it.
+    const other = { ...record, kind: "rule_change", question: "Widen it?" };
+    const otherFile = assumptionPath(
+      ID,
+      other.kind,
+      other.sourceFile,
+      other.symbol,
+    ) as string;
+    write(otherFile, serializeAssumption(other));
+    const both = claimStopDecisionNote(session("other"), root);
+    expect(both).toContain("Widen it?");
+    expect(both).toContain(`${ID}: the code is recorded as contradicting it`);
+    rmSync(path.join(root, otherFile));
     write(
       assumptionPath(
         ID,
@@ -168,9 +181,9 @@ describe("the stop while a choice is open", () => {
       ) as string,
       serializeAssumption(record),
     );
-    expect(claimStopDecisionNote(session("b"), root)).toContain(
-      "Stay attachments?",
-    );
+    const answered = claimStopDecisionNote(session("b"), root);
+    expect(answered).toContain("Stay attachments?");
+    expect(answered).not.toContain("recorded as contradicting");
     expect(claimStopDecisionNote(session("b"), root)).toBeUndefined();
   });
 

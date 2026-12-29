@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-symbol-debt-count",
+  "sourceFile": "packages/claude/src/snippets.ts",
+  "symbol": "stopReminder",
+  "verdict": "not_applicable",
+  "note": "stopReminder builds the stop-time reminder text about unchecked edits; it does not decide counting unrecorded declarations in kibi check.",
+  "statementHash": "sha256:df4ebc44185369895adda8089d5d5684006519cf7148a001a0b590af88eae6bb",
+  "codeHash": "sha256:43dab09840bb8c3f9eea0ff4557b0d5b7321563d1bb7a4779ea37011e293bfec",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

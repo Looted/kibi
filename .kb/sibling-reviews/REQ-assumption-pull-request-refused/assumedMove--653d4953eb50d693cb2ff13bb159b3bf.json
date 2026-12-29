@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumedMove",
+  "verdict": "not_applicable",
+  "note": "assumedMove reads the from and to values a level or evidence record names; it does not decide refusing to open a pull request.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:04824cc6c327ce3c21d953c13a16af09ecfce24d5be6b8ff46cbe57b2c552428",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

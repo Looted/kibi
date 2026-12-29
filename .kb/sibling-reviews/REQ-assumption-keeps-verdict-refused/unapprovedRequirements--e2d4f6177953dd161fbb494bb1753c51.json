@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/unapproved-requirements.ts",
+  "symbol": "unapprovedRequirements",
+  "verdict": "not_applicable",
+  "note": "unapprovedRequirements only reads files and Git; it records no approval, changes no requirement and judges no keeps verdict.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:8748015f01ab58b59a083001ec436d18e92ec7d64112b0b980cf0d9a853fe5c7",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

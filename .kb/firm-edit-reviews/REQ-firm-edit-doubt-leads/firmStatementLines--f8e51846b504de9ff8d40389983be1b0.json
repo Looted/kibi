@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "The doubt and the contradicted instruction are still written before any keeps instruction; only span handling and the uncommitted-record note changed.",
+  "note": "The doubt and the contradicted instruction still come before the keeps instruction; the merge combines the history lookup with the assumption wording.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:3668285553f1a93fe90ebbb0e66de5926aeb4ef425d956dded0959db744810f2",
-  "startLine": 222,
-  "endLine": 310,
+  "codeHash": "sha256:a1578b43b62f922ea26ce60d12a22724a6f77aa90ebdc5943ee4b511ca562958",
+  "startLine": 223,
+  "endLine": 311,
   "codeLines": 85,
-  "recordedAt": "2026-12-26T08:50:23.834Z"
+  "recordedAt": "2026-12-27T08:40:43.111Z"
 }

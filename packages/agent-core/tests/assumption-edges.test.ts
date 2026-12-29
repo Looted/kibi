@@ -179,7 +179,7 @@ describe("an assumption record", () => {
       named("rule_change", "rule_change"),
     );
     expect(assumptionPath(ID, "rule_change", "src/a.ts", "a")).toBe(
-      named("src/a.ts", "a"),
+      named("rule_change:src/a.ts", "a"),
     );
   });
 
@@ -207,7 +207,7 @@ describe("an assumption record", () => {
 
   test("is told with its code and commit only where it has them", () => {
     expect(describeAssumption(assumption())).toBe(
-      `${ID}. Question: Stay attachments? Recommendation: Keep them. Roll back: ${assumptionRollbackText(assumption())}.`,
+      `${ID} changed by an edit. Question: Stay attachments? Recommendation: Keep them. Roll back: ${assumptionRollbackText(assumption())}.`,
     );
     expect(describeAssumption(conflict)).toBe(
       `${ID}, serve in src/serve.ts (code from abc1234 "fix: attach"). Question: Stay attachments? Recommendation: Keep them. Roll back: ${assumptionRollbackText(conflict)}.`,

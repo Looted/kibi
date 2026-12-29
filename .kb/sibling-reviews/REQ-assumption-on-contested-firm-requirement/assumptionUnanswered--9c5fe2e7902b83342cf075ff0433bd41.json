@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "assumptionUnanswered tells whether the person or a newer rule answered a record; it is a part of the whole rule, moved to the requirement that quotes that part.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:fa73231f084c42c584b8204713ff11e8cc2ac776b6e0cd71916fea9723d87e7b",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:373aa51cc561ff084420f28eb9c0b8927dedb134367226e6ee1d58c5be341716",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

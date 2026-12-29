@@ -1158,7 +1158,7 @@ describe("Cursor decision guard", () => {
     const first = await event(edit);
     expect(first.permission).toBe("allow");
     expect(first.agent_message).toStartWith(
-      `${FIRM_NOTICE}\nUnless the edit keeps that rule, ask the person before making it and name the rule;`,
+      `${FIRM_NOTICE}\nUnless the edit keeps the rule, make the change you recommend and record it as an assumption (kb_review_firm_edit): the person settles it before the pull request, and it is rolled back if they decline.`,
     );
     // The requirement's whole statement, with the version a keeps review carries.
     expect(first.agent_message).toContain(

@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionGuardRefusal only reads recorded assumptions during git hooks and never authors or records assumption choices.",
   "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:21fb431121ffc8ddf254503a9ae721b83fcbb033a3bd87ddd9b342fb01f92429",
-  "recordedAt": "2026-12-28T06:47:39.944Z"
+  "codeHash": "sha256:3fbdbd66ada03bbdbe84b40d7882dcd701a47ef48766963d8eac1ad6132b1b4c",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

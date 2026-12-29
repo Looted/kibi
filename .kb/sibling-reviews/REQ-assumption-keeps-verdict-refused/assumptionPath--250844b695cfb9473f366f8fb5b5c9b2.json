@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionPath names the file of one assumption record; refusing keeps on older code is decided by the review operation, not by this symbol.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:6d66cc81e38f5b567ead07fbbc84cd9c2a81c54de4ee31f3f5853566087842b5",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:25c832aa5fbb5b803c71fcc62954c67bf8d58b7d6a8cfefd431b2feff6ade615",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

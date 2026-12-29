@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-requirement",
+  "sourceFile": "packages/cli/src/signoff/model.ts",
+  "symbol": "unapprovedLabel",
+  "verdict": "not_applicable",
+  "note": "unapprovedLabel formats the label of an unapproved row in signoff; it does not decide the kibi check failure for unapproved requirements.",
+  "statementHash": "sha256:122ae8777b2d8a03c1ada9eb3a7c5205948201913fa17215ea9778d0bc8bb92a",
+  "codeHash": "sha256:c07611fb3a1725137a817abaa0ee6d975d8cee2a5ac7c46184e0257fbbbd41b2",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

@@ -1,8 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
+  type Assumption,
+  EVIDENCE_KIND,
+  LEVEL_KIND,
+  RULE_CHANGE_KIND,
+  SUPERSEDE_KIND,
   assumptionRollbackText,
+  assumptionSubject,
   openAssumptions,
 } from "@getkibi/agent-core/assumptions";
 import {
@@ -18,19 +24,24 @@ import {
   linkedCodeOf,
   supersedingRequirement,
 } from "@getkibi/agent-core/knowledge-index";
+import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
   EVIDENCE_LEVELS,
   evidenceFloor,
 } from "@getkibi/agent-core/level-guard";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
+import { UNAPPROVED_REQUIREMENT_KIND } from "@getkibi/agent-core/unapproved-requirements";
 import { InputError } from "../cli-errors.js";
 import { effectiveFirmness } from "../decision-firmness.js";
 import {
   type ExtractedEntity,
   extractFromMarkdownString,
 } from "../extractors/markdown.js";
+import { planUnapprovedAgentMusts } from "../operations/migration/evidence-floor.js";
 import { SCHEMA6_MIGRATION_ORIGIN_REF } from "../public/entity-origin.js";
+import { APPROVAL_FLOOR_SCHEMA_VERSION } from "../public/operations/evidence-floor.js";
 import { readAllShards } from "../relationships/shards.js";
+import { readKbManifest } from "../utils/kb-manifest.js";
 import {
   type DecisionApproval,
   approvalFor,
@@ -56,7 +67,6 @@ import {
 const REQUIREMENTS_DIR = ".kb/requirements";
 const SCENARIOS_DIR = ".kb/scenarios";
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-const REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
 
 export type SignoffScope = "staged" | "working";
 
@@ -73,7 +83,7 @@ export type SignoffCollectDeps = Readonly<{
   now?: () => Date;
 }>;
 
-export function gitRunner(workspaceRoot: string) {
+function gitRunner(workspaceRoot: string) {
   return (args: readonly string[]): string =>
     execFileSync("git", [...args], {
       cwd: workspaceRoot,
@@ -186,24 +196,26 @@ function currentContent(
   return undefined;
 }
 
-/** Requirement entities in the working tree, read lazily by id. */
+/** Requirement entities in the working tree, read once by id. */
 function workspaceRequirements(workspaceRoot: string) {
-  const cache = new Map<string, ExtractedEntity | undefined>();
+  let byId: Map<string, ExtractedEntity> | undefined;
   return (id: string): ExtractedEntity | undefined => {
-    if (!REQUIREMENT_ID.test(id)) return undefined;
-    // rationale: the cache only saves re-reading a document that does not
+    // rationale: the cache only saves re-reading documents that do not
     // change while a view is collected.
     // Stryker disable next-line ConditionalExpression
-    if (!cache.has(id)) {
-      const file = path.join(workspaceRoot, REQUIREMENTS_DIR, `${id}.md`);
-      cache.set(
-        id,
-        existsSync(file)
-          ? parseEntity(readFileSync(file, "utf8"), file)
-          : undefined,
-      );
+    if (byId === undefined) {
+      byId = new Map();
+      const dir = path.join(workspaceRoot, REQUIREMENTS_DIR);
+      if (existsSync(dir)) {
+        for (const entry of readdirSync(dir)) {
+          if (!entry.endsWith(".md")) continue;
+          const file = path.join(dir, entry);
+          const entity = parseEntity(readFileSync(file).toString(), file);
+          if (entity !== undefined) byId.set(entity.id, entity);
+        }
+      }
     }
-    return cache.get(id);
+    return byId.get(id);
   };
 }
 
@@ -489,6 +501,21 @@ export function collectDecisions(
   return decisions;
 }
 
+/**
+ * The decisions of the change being made: those of the working tree against
+ * HEAD, else, once it is committed, of the branch against its default branch.
+ */
+export function collectChangeDecisions(
+  workspaceRoot: string,
+): SignoffDecision[] {
+  const git = gitRunner(workspaceRoot);
+  // The base is HEAD while anything is uncommitted.
+  return collectDecisions(workspaceRoot, "working", {
+    git,
+    base: resolveWorkingBase(git),
+  });
+}
+
 function headExists(git: (args: readonly string[]) => string): boolean {
   return (
     tryGit(git, ["rev-parse", "--verify", "--quiet", "HEAD"]) !== undefined
@@ -541,12 +568,54 @@ function withApprovals(
   });
 }
 
+/** How the person confirms an assumption of each kind. */
+function assumptionConfirmation(record: Assumption): string {
+  if (record.kind === LEVEL_KIND || record.kind === EVIDENCE_KIND)
+    return "say so: your words are recorded with kibi signoff --approve";
+  if (record.kind === RULE_CHANGE_KIND || record.kind === SUPERSEDE_KIND)
+    return `say so: a requirement that supersedes ${record.requirementId} with your words`;
+  if (record.kind === UNAPPROVED_REQUIREMENT_KIND)
+    return `say so: your approval is recorded in the origin of ${record.requirementId}`;
+  return `say so: a "holds" verdict with your words, or a requirement that supersedes ${record.requirementId}`;
+}
+
+/**
+ * The must requirements an agent wrote that production code implements and no
+ * person approved within the grace period (schema 15 on), which `kibi check`
+ * blocks on until a person approves them.
+ */
+function unapprovedRows(
+  workspaceRoot: string,
+  now: Date,
+): Pick<SignoffSummary, "unapproved"> {
+  const schema = readKbManifest(workspaceRoot)?.schemaVersion;
+  if (schema === undefined || schema < APPROVAL_FLOOR_SCHEMA_VERSION) return {};
+  const waiting = planUnapprovedAgentMusts(workspaceRoot, now.toISOString());
+  const symbols = Object.values(loadKnowledgeIndex(workspaceRoot).files).flat();
+  const read = workspaceRequirements(workspaceRoot);
+  const rows = waiting.flatMap(({ id }) => {
+    const code = symbols
+      .filter((symbol) => symbol.implements.includes(id))
+      .map((symbol) => symbol.title);
+    return code.length === 0
+      ? []
+      : [
+          {
+            requirement: id,
+            title: flat(read(id)?.title ?? id),
+            symbols: code,
+          },
+        ];
+  });
+  return rows.length === 0 ? {} : { unapproved: rows };
+}
+
 /** The open assumptions as the view lists them. */
 function openAssumptionRows(
   workspaceRoot: string,
 ): Pick<SignoffSummary, "assumptions"> {
   const rows = openAssumptions(workspaceRoot).map((each) => ({
-    requirement: each.requirementId,
+    requirement: assumptionSubject(each),
     question: each.question,
     recommendation: each.recommendation,
     ...(each.side === undefined
@@ -562,7 +631,7 @@ function openAssumptionRows(
       : {
           behaviourCommit: `${each.behaviourCommit}${each.behaviourSubject === undefined ? "" : ` "${each.behaviourSubject}"`}`,
         }),
-    confirm: `say so: a "holds" verdict with your words, or a requirement that supersedes ${each.requirementId}`,
+    confirm: assumptionConfirmation(each),
     reverse: assumptionRollbackText(each),
   }));
   return rows.length === 0 ? {} : { assumptions: rows };
@@ -844,6 +913,7 @@ export async function collectSignoffSummary(
     ...(branch && branch !== "HEAD" ? { branch } : {}),
     level: level.level,
     ...openAssumptionRows(workspaceRoot),
+    ...unapprovedRows(workspaceRoot, (deps.now ?? (() => new Date()))()),
     decisions: withApprovals(
       decisions,
       scope === "staged"

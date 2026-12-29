@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-linked-requirement-context",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractCliKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractCliKbUsage reads which Kibi CLI routes a shell command ran; it does not decide adding linked requirement ids before a read or edit.",
+  "statementHash": "sha256:172ed150418be4697f3e1a5c6f7c140fa51160174f5bb03527964246c5d567e8",
+  "codeHash": "sha256:34b0a59fff06558718fab0fc5ed668afc1551630f7cf79a431ebe90122c4fe73",
+  "recordedAt": "2026-12-28T12:09:37.309Z"
+}

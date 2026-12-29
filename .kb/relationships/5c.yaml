@@ -728,6 +728,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-4b9c2257c399
   - type: covered_by
+    from: SYM-signoff-unapproved-type
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T06:47:24.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac01dcada19c
+  - type: covered_by
     from: SYM-plugin-session-brief
     to: TEST-kibi-plugin-offer-upgraded-project
     created_at: 2026-12-25T14:06:52.736Z

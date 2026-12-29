@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/agent-core/src/decision-approvals.ts",
+  "symbol": "approvalMatches",
+  "verdict": "not_applicable",
+  "note": "approvalMatches compares an approval with a decision key; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:ba5f7df2087f1973901a3df7b4510899d73883ede2b7ae94076518ec5aa00695",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

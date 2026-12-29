@@ -538,6 +538,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-566393ade3bf
+  - type: implements
+    from: SYM-assumption-input-parse
+    to: REQ-assumption-person-only-decisions
+    created_at: 2026-12-26T06:47:07.649Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7227d860541f
+  - type: covered_by
+    from: SYM-assumption-input-parse
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:47:07.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-beab67d877cf
   - type: executable_for
     from: SYM-cfamily-conditional-passes-tests
     to: TEST-cfamily-conditional-passes

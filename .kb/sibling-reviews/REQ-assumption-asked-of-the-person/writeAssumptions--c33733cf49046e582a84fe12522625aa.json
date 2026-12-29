@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "writeAssumptions",
+  "verdict": "not_applicable",
+  "note": "writeAssumptions writes assumption record files for level, evidence and supersede choices; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:af1e666b2c677527014f1a87ee61089cbb888faa0edac5c3a2c36118495e8e57",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

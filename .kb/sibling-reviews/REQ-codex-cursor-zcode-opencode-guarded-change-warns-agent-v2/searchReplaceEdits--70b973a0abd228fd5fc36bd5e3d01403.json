@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "searchReplaceEdits",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:f43092ff5e2e569e536ae578c74b0144146df29d2db22b19000eb2e168cae293",
+  "codeHash": "sha256:68e184e84969ff07cc4f1ccdbefa8b46c1f1c533cddb2d36056170437ce60b9d",
+  "recordedAt": "2026-12-26T16:56:28.732Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/signoff/collect.ts",
+  "symbol": "gitRunner",
+  "verdict": "not_applicable",
+  "note": "gitRunner runs git commands for the signoff collection; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:7c132b0c995e9d2ccc107f6dd68d4e3634ee87e066da5d2190bdd290b192ffc7",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

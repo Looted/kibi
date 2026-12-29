@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "derivedAssumptions",
+  "verdict": "not_applicable",
+  "note": "This lists items for the person and changes nothing in the whole-KB check rule that fails them.",
+  "statementHash": "sha256:122ae8777b2d8a03c1ada9eb3a7c5205948201913fa17215ea9778d0bc8bb92a",
+  "codeHash": "sha256:69b71d38afffedde684bfde87dba41d1afbc8e495e74c6398cc7fad3fe1a6133",
+  "recordedAt": "2026-12-26T15:07:43.565Z"
+}

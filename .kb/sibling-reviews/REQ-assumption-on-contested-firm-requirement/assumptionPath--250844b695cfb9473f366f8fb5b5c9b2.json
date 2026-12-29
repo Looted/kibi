@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "assumptionPath names the file of one assumption record; it is a part of the whole rule, moved to the requirement that quotes that part.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:6d66cc81e38f5b567ead07fbbc84cd9c2a81c54de4ee31f3f5853566087842b5",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:25c832aa5fbb5b803c71fcc62954c67bf8d58b7d6a8cfefd431b2feff6ade615",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

@@ -52,7 +52,7 @@ describe("staged evidence floor by Kibi level", () => {
     expect([...added]).toEqual(["REQ-new"]);
   });
 
-  test("a floor finding on an added requirement is reported; every other finding blocks", () => {
+  test("a floor finding on an added requirement and an unapproved requirement are reported; every other finding blocks", () => {
     const findings = [
       finding("evidence-floor", "REQ-new"),
       finding("evidence-floor", "REQ-old"),
@@ -61,12 +61,12 @@ describe("staged evidence floor by Kibi level", () => {
     expect(
       partitionStagedFloorFindings(findings, new Set(["REQ-new"])),
     ).toEqual({
-      blocking: [findings[1], findings[2]],
-      reported: [findings[0]],
+      blocking: [findings[1]],
+      reported: [findings[0], findings[2]],
     });
     expect(partitionStagedFloorFindings(findings, new Set())).toEqual({
-      blocking: findings,
-      reported: [],
+      blocking: [findings[0], findings[1]],
+      reported: [findings[2]],
     });
   });
 

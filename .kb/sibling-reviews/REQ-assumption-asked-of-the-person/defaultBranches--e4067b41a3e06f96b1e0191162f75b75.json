@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/default-branch.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "It only names the default branch and decides nothing about an assumption.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:867681f2a624ac924f2932f7483a37e1e5d5b57dcc19395d148ce891c3b69432",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

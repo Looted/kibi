@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-mcp-tool-catalog-v2",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide which tools the MCP catalog holds.",
+  "statementHash": "sha256:8e3bde4c52b156ea639fb50f8820271c173c3c7e5f9e9efae3c225ac33747a13",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

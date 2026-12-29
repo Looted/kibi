@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "requirementStatement",
+  "verdict": "not_applicable",
+  "note": "requirementStatement reads the statement of a requirement document; it does not decide the gate verdict carried in a review result.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:225544c1919735ae84db4e6c4f99f1058d3a9de11e5101941668e710860c5685",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

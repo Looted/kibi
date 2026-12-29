@@ -633,6 +633,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-821125976904
+  - type: verified_by
+    from: SCEN-NEG-assumption-person-only
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T05:55:10.098Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b41781d035b
+  - type: assumes
+    from: SCEN-NEG-assumption-person-only
+    to: FACT-NEG-assumption-person-only-kinds
+    created_at: 2026-12-26T05:58:03.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4cf372c5803
+  - type: assumes
+    from: SCEN-NEG-assumption-person-only
+    to: FACT-NEG-assumption-person-only-no-approval
+    created_at: 2026-12-26T05:58:03.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1fbe8bccf383
+  - type: assumes
+    from: SCEN-NEG-assumption-person-only
+    to: FACT-NEG-assumption-person-only-gates
+    created_at: 2026-12-26T05:58:03.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbb24ca33a14
+  - type: implements
+    from: SYM-default-branch-git-text
+    to: REQ-kibi-unapproved-implemented-commit-warns
+    created_at: 2026-12-26T14:52:40.776Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a388f2571f8
+  - type: covered_by
+    from: SYM-default-branch-git-text
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T14:52:40.810Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a8ed808274e
   - type: assumes
     from: SCEN-NEG-kibi-subject-namespace-split
     to: FACT-NEG-kibi-subject-namespace-split-not-blocking

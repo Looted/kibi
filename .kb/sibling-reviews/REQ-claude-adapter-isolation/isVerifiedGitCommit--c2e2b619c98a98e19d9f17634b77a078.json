@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-adapter-isolation",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "isVerifiedGitCommit",
+  "verdict": "holds",
+  "testId": "TEST-claude-code-kibi-plugin-v1",
+  "note": "Pure string handling: it starts no CLI or engine process and denies no tool call.",
+  "statementHash": "sha256:bba907f485baa736cde3d2589b762149317de3e4a06967daba17247a85e86de1",
+  "codeHash": "sha256:e99d81571e4d09487825d26e280201e31b29bda5e930c11c4524d0de548cc100",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

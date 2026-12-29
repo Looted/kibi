@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-requirement",
+  "sourceFile": "packages/agent-core/src/kb-schema.ts",
+  "symbol": "kbSchemaVersion",
+  "verdict": "not_applicable",
+  "note": "This lists items for the person and changes nothing in the whole-KB check rule that fails them.",
+  "statementHash": "sha256:122ae8777b2d8a03c1ada9eb3a7c5205948201913fa17215ea9778d0bc8bb92a",
+  "codeHash": "sha256:3cc49d7cc09e03439716ec7f540ff541de3538c97ef9cb3802569fc64584157b",
+  "recordedAt": "2026-12-26T15:07:43.565Z"
+}

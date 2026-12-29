@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  ASSUMPTION_ANSWER_STEPS,
   type Assumption,
   assumptionFileHash,
   assumptionPath,
@@ -75,6 +76,7 @@ function save(record: Assumption): void {
     record.kind,
     record.sourceFile,
     record.symbol,
+    record.change,
   ) as string;
   write(file, serializeAssumption(record));
 }
@@ -310,8 +312,10 @@ describe("the pull request gate", () => {
     save(assumption());
     const refused = pullRequestRefusal(root, "Bash", call);
     expect(refused).toContain("has not answered an assumption");
-    expect(refused).toContain('record verdict "holds"');
-    save(assumption({ kind: "level" }));
+    expect(refused).toContain(ASSUMPTION_ANSWER_STEPS);
+    save(
+      assumption({ kind: "level", change: { from: "remember", to: "test" } }),
+    );
     expect(pullRequestRefusal(root, "Bash", call)).toContain(
       "has not answered 2 assumptions",
     );

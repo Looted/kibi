@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumedMove",
+  "verdict": "not_applicable",
+  "note": "assumedMove reads the from and to values a level or evidence record names; it does not decide refusing a merge or push on the default branch.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:04824cc6c327ce3c21d953c13a16af09ecfce24d5be6b8ff46cbe57b2c552428",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

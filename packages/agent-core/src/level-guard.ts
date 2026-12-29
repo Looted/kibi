@@ -446,6 +446,15 @@ function currentRequirement(
   return undefined;
 }
 
+/** A requirement's evidence floor now; undefined when it has no document. */
+export function currentEvidenceFloor(
+  workspaceRoot: string,
+  requirementId: string,
+): EvidenceLevel | undefined {
+  const fields = currentRequirement(workspaceRoot, requirementId);
+  return fields === undefined ? undefined : floorOfDocument(fields);
+}
+
 function lowering(
   requirementId: string,
   from: EvidenceLevel,
@@ -946,8 +955,8 @@ function describe(change: GuardedChange): string {
  * What the agent is told about such a change, on every host, whether the hook
  * runs before the call or after it. The change is the person's decision, but
  * nothing asks the person during the work: the commit gate blocks until the
- * person has approved it at signoff.
+ * person has approved it at signoff or an open assumption records it.
  */
 export function guardedChangeNotice(change: GuardedChange): string {
-  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change. Record that assumption with kibi signoff --assume - and carry on, then put it to them at the end, before the pull request (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }

@@ -867,3 +867,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3bee377df365
+  - type: verified_by
+    from: SCEN-decision-approval-assumed
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-26T05:55:55.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8244e3cd2a5c
+  - type: assumes
+    from: SCEN-decision-approval-assumed
+    to: FACT-decision-approval-assumed-blocks
+    created_at: 2026-12-26T05:59:02.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c16202694296
+  - type: assumes
+    from: SCEN-decision-approval-assumed
+    to: FACT-decision-approval-assumed-warns
+    created_at: 2026-12-26T05:59:02.354Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5206855aa803

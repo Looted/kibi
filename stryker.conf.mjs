@@ -202,12 +202,21 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/signoff/model.ts": [
     "packages/cli/tests/signoff/model-pure.test.ts",
+    "packages/cli/tests/signoff/render-waiting.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/signoff/markdown.ts": [
     "packages/cli/tests/signoff/markdown-render.test.ts",
+    "packages/cli/tests/signoff/render-waiting.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/signoff/html.ts": [
     "packages/cli/tests/signoff/html-render.test.ts",
+    "packages/cli/tests/signoff/render-waiting.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/proof/evaluate.ts": [
     "packages/cli/tests/proof/evaluate-contract.test.ts",
@@ -539,6 +548,8 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands/signoff-command-mutation.test.ts",
     "packages/cli/tests/commands/signoff.test.ts",
     "packages/cli/tests/commands-coverage/signoff.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/commands/report.ts": [
     "packages/cli/tests/commands/report-command-mutation.test.ts",
@@ -1438,6 +1449,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
     "packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
     "packages/cli/tests/public/impact/firm-edit-review-plan.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
+    "packages/cli/tests/commands-coverage/check-staged.test.ts",
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
@@ -1446,6 +1460,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public/operations/sibling-review.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
+    "packages/cli/tests/public/operations/other-rules-results.test.ts",
+    "packages/cli/tests/public-mutation/operations/finding-blocks.mutation.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",
@@ -1558,6 +1575,8 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-gate-edges.test.ts",
     "packages/cli/tests/commands/check-projection-cache-directory.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-secrets.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess.test.ts",
+    "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",

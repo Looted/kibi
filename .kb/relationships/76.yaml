@@ -384,3 +384,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d9185b1cd405
+  - type: executable_for
+    from: SYM-test-assumption-kinds
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T06:47:33.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d30b6168d2d

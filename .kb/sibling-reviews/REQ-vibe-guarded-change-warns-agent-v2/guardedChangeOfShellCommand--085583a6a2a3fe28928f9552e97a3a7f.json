@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/agent-core/src/level-guard.ts",
+  "symbol": "guardedChangeOfShellCommand",
+  "verdict": "holds",
+  "testId": "TEST-claude-antigravity-guarded-change-warns",
+  "note": "Shared code every host runs: it warns that the change waits for the person, names the open assumption route, and asks or stops nothing.",
+  "statementHash": "sha256:474d06054db30c477edfb65975878f8021ee590c2b63ba19eedfc1e78e9c3e5f",
+  "codeHash": "sha256:6a1cc80a0957d80389b66fe988b46845e6febaf82aac46129b1b163f6da7c486",
+  "recordedAt": "2026-12-26T16:58:54.490Z"
+}

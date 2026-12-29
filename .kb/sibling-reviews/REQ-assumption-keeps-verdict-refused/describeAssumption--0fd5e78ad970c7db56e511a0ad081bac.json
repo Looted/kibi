@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "describeAssumption words one open assumption on a line; refusing keeps on older code is decided by the review operation, not by this symbol.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:f57c5c8537a892484f52ab5f02ad8e9d6f5ad33848639ab0256b68040f08e359",
-  "recordedAt": "2026-12-27T18:54:36.333Z"
+  "codeHash": "sha256:10841e5da6c807de82a4ed6433f9f8b783a119f775d7dc14005ac7abccc5fecd",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

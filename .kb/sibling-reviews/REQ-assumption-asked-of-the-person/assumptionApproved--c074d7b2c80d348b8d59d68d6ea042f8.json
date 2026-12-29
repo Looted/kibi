@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionApproved",
+  "verdict": "not_applicable",
+  "note": "assumptionApproved checks recorded approvals against the move a record names; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:5c4f7ba6d533ba9ad4bc45070db5baa4f2864f8dd6e25412f671432e24322e9c",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}

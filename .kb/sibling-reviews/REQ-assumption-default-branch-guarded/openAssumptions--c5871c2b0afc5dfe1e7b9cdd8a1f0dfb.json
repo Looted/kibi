@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "openAssumptions reads workspace assumptions and does not implement git pre-merge-commit or pre-push default branch guards.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
-  "codeHash": "sha256:01cb0a550e6fa20ab9c2861a3fa9aa2cd077d278a477f96caddc56ffb6358a95",
-  "recordedAt": "2026-12-28T11:34:02.397Z"
+  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
+  "recordedAt": "2026-12-28T11:52:27.675Z"
 }

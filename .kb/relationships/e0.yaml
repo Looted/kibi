@@ -531,13 +531,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b390cdece1d1
-  - type: implements
-    from: SYM-decision-hooks-guarded-change-stop
-    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
-    created_at: 2026-12-18T21:01:01.882Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-36d1163cf167
   - type: covered_by
     from: SYM-decision-hooks-guarded-change-stop
     to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
@@ -706,3 +699,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2026bb82d4f2
+  - type: implements
+    from: SYM-decision-hooks-guarded-change-stop
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2
+    created_at: 2026-12-26T16:38:49.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d3765717029

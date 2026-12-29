@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "LEVEL_KIND",
+  "verdict": "not_applicable",
+  "note": "LEVEL_KIND names the record kind for a Kibi level move; it does not decide refusing keeps verdicts or approving or changing a requirement.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:9a6b6db9d7b9011286dd61f88474d9a556729fef7d3e5c023cb46e41a14eb029",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

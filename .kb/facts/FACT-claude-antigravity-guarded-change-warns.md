@@ -8,7 +8,7 @@ operator: eq
 value_type: int
 claim_key: CLAIM-D9630BBA9F02AE60
 claim_text: The Claude Code and Antigravity hooks must warn the agent when a tool call changes the Kibi level or lowers a requirement's required_evidence
-text_ref: REQ-claude-antigravity-guarded-change-warns-agent
+text_ref: REQ-claude-antigravity-guarded-change-warns-agent-v2
 tags:
   - levels
 value_int: 0

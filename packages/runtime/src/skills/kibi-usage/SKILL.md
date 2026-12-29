@@ -2,7 +2,7 @@
 id: kibi-usage
 name: Kibi Usage
 description: "Load before changing code in a repository that has a `.kb/` folder or `kb_*` tools, and whenever a Kibi hook, check or write result leaves you unsure what to do next. Covers the change arc over MCP or the trusted local CLI: find the requirement that governs the code, edit, record a stated rule with kb_record, run the linked tests and the changed-files check, finish without asking, commit with the `.kb` files and Git-stages them yourself, plus partial-completion repair. Also use for knowledge base quality work: cleaning up or auditing a KB, clearing kibi check review findings (broad_requirement_review, multi_requirement_symbol_review, coarse_anchor_only_review, entity-context-missing), splitting a requirement that covers several behaviors, choosing which function owns a behavior, writing why a requirement exists, and retiring knowledge whose behavior is gone."
-version: 3.3.3
+version: 3.3.4
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -39,19 +39,20 @@ resources:
 ---
 # Kibi Usage
 
-Kibi records what the code must do and why. These steps expand the brief
-every Kibi surface opens with. Ask the person only for a decision: a
+Kibi records what the code must do and why. Ask the person only for a decision: a
 request that would make a recorded rule false or defeat its why, a choice
-between behaviours, or wording that says more or less than theirs. Do the steps a
+between behaviours, or wording that says more or less than theirs. Ask at the
+end, before any pull request; meanwhile carry on with your recommendation,
+as an assumption; never stop to wait. Do the steps a
 Kibi result lists without asking, then report them.
 
 ## Interface Selection
 
-Use listed `kb_*` MCP tools (hosts may prefix them); one not
-listed (`remember`, `core`) is the trusted project-local CLI, same
-object:
+Use the `kb_*` MCP tools when visible;
+otherwise the trusted project-local CLI, which takes the
+same object:
 `printf '%s\n' '{"query":"checkout"}' | npx --no-install kibi search --input -`.
-If neither exists, stop and name the missing capability; never use a
+If neither works, stop and name the gap; never use a
 global or installing runner. Elsewhere, pass `workspaceRoot`. Shapes agents
 guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
@@ -59,7 +60,7 @@ guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 - `kb_record {"statement", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
   `symbol` is the exported or top-level declaration holding the behaviour
 - `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note", "statementVersion"}]}`
-  for the symbols the hook or finding names
+  for the named symbols
 
 ## 1. Search for prior intent
 
@@ -80,9 +81,11 @@ Hook snippets (`resources/hook-snippets.md`) name the requirements a file
 implements, what they keep true, and their tests. Their rows are the
 rules of the code in view, not of the task: a rule governs only if its
 statement covers the request; name what differs when you ask. A request that
-would make a recorded rule false or defeat its why is a question, not a task:
-name the rule and ask. A change its why allows past what the person said or
-its test checks is a task: make it, correct the record. Load `kibi-decisions` when a request conflicts with a rule.
+would make a recorded rule false or defeat its why is the person's decision:
+do what you recommend, record the assumption, name the rule in your question.
+A change its why allows
+past what the person said or its test checks is a task: make it, correct the
+record. Load `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record
 
@@ -112,9 +115,9 @@ Before your final message, run the tests linked to the code you changed
 (the snippet's "Covered by" lines or the TEST ids `kb_check` names) and
 update any that pin the old behaviour. Then run `kb_check` with
 `changed: true` and `sourceFiles` (CLI: `kibi check --changed <files>`) after
-your last write (`kb_check` with `rules` is a probe, not the closing check).
+your last write (a `rules` run is only a probe).
 Fix every blocking finding on what you wrote, including ones your own write
-introduced, and re-run until `commitAllowed` is true. Say if tests did not run. See `workflows.md` "Checking your own work".
+introduced, and re-run until `commitAllowed` is true. Say if tests did not run; see `workflows.md`.
 At level `remember` (`kb_status`) Kibi asks for no scenarios or proofs; at
 `test`, follow `nextActions` (`resources/proof-first.md`).
 
@@ -139,5 +142,5 @@ Read one with `kb_skills` (`action: "read"`, `id: "kibi-usage"`,
   `branch-lifecycle.md`
 - Proof: `proof-first.md`, then `proof.md`, `prolog-proofs.md`; UI:
   `ui-requirements.md`
-- Fields and recipes: `operation-fields.md` (large; search it),
+- Fields and recipes: `operation-fields.md`,
   `workflows.md`, `relationship-directions.md`

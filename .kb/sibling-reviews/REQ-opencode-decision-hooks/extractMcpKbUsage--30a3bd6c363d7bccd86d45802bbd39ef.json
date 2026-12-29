@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-decision-hooks",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide which decision guard the OpenCode plugin runs.",
+  "statementHash": "sha256:1b3a471e725f02d7dbcdd2a8ee791426387dc3f68d9ca4f80edcb0f423dd95b7",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

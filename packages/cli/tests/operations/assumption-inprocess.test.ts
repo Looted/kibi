@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -29,10 +30,10 @@ import {
   assumptionFileHash,
   assumptionPath,
   openAssumptions,
-  readAssumptions,
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
 import {
+  CODE_CONTRADICTION_VERSION,
   codeContradictionPath,
   serializeCodeContradiction,
 } from "@getkibi/agent-core/code-contradictions";
@@ -62,6 +63,7 @@ import { pullRequestBeforeReason } from "../../../vibe/src/guard.js";
 import { runHook as zcodeHook } from "../../../zcode/src/hook-runner.js";
 import { registerFoundationCommands } from "../../src/cli-register-foundation.js";
 import { assumptionGuardCommand } from "../../src/commands/assumption-guard.js";
+import { analyzeChangedFileImpact } from "../../src/public/impact/analyzer.js";
 import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
 import {
   type FirmEditReviewEntry,
@@ -106,7 +108,6 @@ function commit(message: string): string {
 async function review(
   extra: Partial<FirmEditReviewEntry>,
   dryRun = false,
-  deps: Partial<typeof REVIEW_FIRM_EDIT_DEPS> = {},
 ): Promise<string> {
   const entry = {
     requirementId: ID,
@@ -127,7 +128,6 @@ async function review(
           exitCode: 0,
           stdout: JSON.stringify({ structuredContent: { messages: [] } }),
         }),
-        ...deps,
       },
     );
     return JSON.stringify(result);
@@ -201,7 +201,12 @@ describe("an assumption, start to finish", () => {
     expect(await review({ verdict: "keeps", note: "Header." })).toContain(
       'verdict "assumption"',
     );
-    expect(await review({ side: "keep_code" })).toContain("conflictQuestion");
+    expect(await review({ side: "keep_code" })).toContain(
+      "needs conflictQuestion",
+    );
+    expect(
+      await review({ side: "keep_code", conflictQuestion: "  " }),
+    ).toContain("needs conflictQuestion");
     expect(await review({ conflictQuestion: QUESTION })).toContain("side");
     await review({ conflictQuestion: QUESTION, side: "make_change" }, true);
     expect(openAssumptions(root)).toEqual([]);
@@ -405,8 +410,10 @@ describe("what an assumption is recorded against", () => {
   };
 
   test("an assumption already made keeps its commit and first file", async () => {
+    write("src/serve.ts", SERVE("attachment; a header"));
     await review(assumed);
     const [before] = openAssumptions(root);
+    expect(before?.baseFileHash).toBe(assumptionFileHash(SERVE("attachment")));
     changeAfterRecord();
     expect(await review(assumed)).toContain("assumptions");
     const [after] = openAssumptions(root);
@@ -466,257 +473,556 @@ describe("what an assumption is recorded against", () => {
     expect(answer).toContain("assumptions");
   }, 120_000);
 
-  /** The structured answer of a review that was not refused. */
-  const structured = (answer: string) => {
-    expect(answer).not.toContain("refused:");
-    return (
-      JSON.parse(answer) as {
-        content: Array<{ text: string }>;
-        structuredContent: {
-          receipts: Array<{ verdict: string }>;
-          assumptions?: Array<Record<string, unknown>>;
-        };
-      }
-    ).structuredContent;
-  };
-
-  const requirement = (id: string) =>
-    write(
-      `.kb/requirements/${id}.md`,
-      `---\nid: ${id}\ntitle: ${id}\ntype: req\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+  test("a changes verdict records the change as an assumption", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    const changes = { verdict: "changes", note: "Send attachments." } as const;
+    expect(await review({ ...changes, side: "make_change" })).toContain(
+      "needs conflictQuestion",
     );
-
-  type Decoy = Partial<{
-    requirementId: string;
-    sourceFile: string;
-    symbol: string;
-    statementHash: string;
-    behaviourCommit: string;
-    behaviourSubject: string;
-    confirmed: {
-      quote: string;
-      conflictQuestion?: string;
-      recordedAt: string;
-    };
-  }>;
-
-  /** An assumption record written as a file, as another session left it. */
-  const writeAssumption = (extra: Decoy) => {
-    const record = {
-      version: 1 as const,
-      kind: "code_contradiction" as const,
-      requirementId: ID,
-      statementHash: firmEditStatementHash(STATEMENT),
-      question: QUESTION,
-      recommendation: "Keep it.",
-      rollback: [],
-      recordedAt: "2026-01-01",
-      sourceFile: "src/serve.ts",
+    expect(
+      await review({
+        ...changes,
+        conflictQuestion: QUESTION,
+        side: "keep_code",
+      }),
+    ).toContain("side is make_change");
+    expect(await review(changes)).not.toContain("refused");
+    expect(openAssumptions(root)).toEqual([]);
+    const recorded = await review({
+      ...changes,
+      conflictQuestion: QUESTION,
+      rollback: [attachmentCommit],
+    });
+    expect(recorded).toContain("assumptions");
+    const [first] = openAssumptions(root);
+    expect(first).toMatchObject({
+      kind: "rule_change",
+      side: "make_change",
       symbol: "serveDocument",
-      side: "keep_code" as const,
-      behaviourCommit: "abc0000",
-      ...extra,
-    };
-    write(
-      assumptionPath(
-        record.requirementId,
-        record.kind,
-        record.sourceFile,
-        record.symbol,
-      ) as string,
-      serializeAssumption(record),
+      recommendation: "Send attachments.",
+    });
+    // Reviewing again keeps the file the work started from.
+    write("src/serve.ts", SERVE("attachment; a document"));
+    await review({ ...changes, conflictQuestion: QUESTION });
+    expect(openAssumptions(root)[0]?.baseFileHash).toBe(
+      first?.baseFileHash as string,
     );
-  };
+    git("add", "-A");
+    const impact = await analyzeChangedFileImpact({
+      workspaceRoot: root,
+      staged: true,
+      includeImpactDiagnostics: true,
+    });
+    const found = impact.impactDiagnostics.filter((each) =>
+      each.id.startsWith("firm_edit"),
+    );
+    expect(found.map((each) => [each.id, each.blocking])).toEqual([
+      ["firm_edit_assumed", false],
+    ]);
+  }, 120_000);
 
-  const writeContradiction = (sourceFile: string, symbol: string) =>
+  test("a changes review of removed code records no work file", async () => {
+    unlinkSync(path.join(root, "src/serve.ts"));
+    await review({
+      verdict: "changes",
+      note: "Drop serving.",
+      conflictQuestion: QUESTION,
+    });
+    expect(openAssumptions(root)[0]?.workFileHash).toBeUndefined();
+  }, 120_000);
+
+  /** An open assumption written by hand, sorting where its path puts it. */
+  const writeAssumption = (
+    requirementId: string,
+    kind: "rule_change" | "code_contradiction",
+    sourceFile: string,
+    symbol: string,
+    extra: Record<string, unknown> = {},
+  ) =>
+    write(
+      assumptionPath(requirementId, kind, sourceFile, symbol) as string,
+      serializeAssumption({
+        version: 1,
+        kind,
+        requirementId,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: QUESTION,
+        recommendation: "Keep it.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+        sourceFile,
+        symbol,
+        ...extra,
+      }),
+    );
+
+  test("only this symbol's contradiction assumption gives its commit", async () => {
+    changeAfterRecord();
+    write(
+      ".kb/requirements/REQ-another.md",
+      `---\nid: REQ-another\ntitle: Another\ntype: req\nstatus: open\n---\n\n${STATEMENT}\n`,
+    );
+    const origin = { behaviourCommit: "abc1234", side: "keep_code" };
+    writeAssumption(ID, "rule_change", "src/serve.ts", "serveDocument", origin);
+    writeAssumption(
+      "REQ-another",
+      "code_contradiction",
+      "src/serve.ts",
+      "serveDocument",
+      origin,
+    );
+    writeAssumption(
+      ID,
+      "code_contradiction",
+      "src/other.ts",
+      "serveDocument",
+      origin,
+    );
+    writeAssumption(ID, "code_contradiction", "src/serve.ts", "other", origin);
+    expect(openAssumptions(root)).toHaveLength(4);
+    expect(await review(assumed)).toContain("Nothing sets");
+    writeAssumption(
+      ID,
+      "code_contradiction",
+      "src/serve.ts",
+      "serveDocument",
+      origin,
+    );
+    expect(await review(assumed)).toContain("assumptions");
+  }, 120_000);
+
+  test("a review that keeps the rule records no rule change", async () => {
+    changeAfterRecord();
+    await review({
+      verdict: "keeps",
+      note: "Header.",
+      conflictQuestion: QUESTION,
+      side: "make_change",
+    });
+    expect(openAssumptions(root)).toEqual([]);
+  }, 120_000);
+
+  test("a rule-change assumption records exactly what was sent", async () => {
+    const changes = {
+      verdict: "changes",
+      side: "make_change",
+      note: "  Send attachments.  ",
+    } as const;
+    write("src/serve.ts", SERVE("attachment; document"));
+    expect(await review({ ...changes, conflictQuestion: "   " })).toContain(
+      "needs conflictQuestion",
+    );
+    // An assumption about other work sorts first and is not this one.
+    writeAssumption(ID, "rule_change", "src/a.ts", "a", {
+      baseFileHash: `sha256:${"0".repeat(64)}`,
+    });
+    const answer = JSON.parse(
+      await review({ ...changes, conflictQuestion: `  ${QUESTION}  ` }),
+    );
+    const mine = () =>
+      openAssumptions(root).find((each) => each.sourceFile === "src/serve.ts");
+    const atHead = assumptionFileHash(SERVE("attachment"));
+    expect(mine()).toMatchObject({
+      question: QUESTION,
+      recommendation: "Send attachments.",
+      rollback: [],
+      baseFileHash: atHead,
+      workFileHash: assumptionFileHash(SERVE("attachment; document")),
+    });
+    expect(answer.structuredContent.assumptions).toEqual([
+      expect.objectContaining({
+        path: assumptionPath(
+          ID,
+          "rule_change",
+          "src/serve.ts",
+          "serveDocument",
+        ),
+        question: QUESTION,
+      }),
+    ]);
+    const text = answer.content[0].text as string;
+    expect(text).toContain("An assumption is yours");
+    expect(text).not.toContain('A "changes" verdict keeps');
+    // HEAD moved on; the file the work started from stays the first one.
+    commit("fix: say the attachment is a document");
+    write("src/serve.ts", SERVE("attachment; a document"));
+    await review({ ...changes, conflictQuestion: QUESTION });
+    expect(mine()?.baseFileHash).toBe(atHead);
+  }, 120_000);
+
+  test("a contradiction assumption lists itself with its path", async () => {
+    const answer = JSON.parse(await review(assumed));
+    expect(answer.structuredContent.assumptions).toEqual([
+      expect.objectContaining({
+        path: assumptionPath(
+          ID,
+          "code_contradiction",
+          "src/serve.ts",
+          "serveDocument",
+        ),
+        side: "keep_code",
+        rollback: [],
+      }),
+    ]);
+  }, 120_000);
+
+  test("code that HEAD does not have records no file it started from", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    git("rm", "-q", "--cached", "src/serve.ts");
+    git("commit", "-q", "-m", "chore: stop tracking the server");
+    expect(
+      await review({
+        verdict: "changes",
+        note: "Send attachments.",
+        conflictQuestion: QUESTION,
+      }),
+    ).not.toContain("refused");
+    const [open] = openAssumptions(root);
+    expect(open?.baseFileHash).toBeUndefined();
+    expect(open?.workFileHash).toBeDefined();
+  }, 120_000);
+
+  /** A record of the contradicted code, written by hand. */
+  const writeContradiction = (
+    sourceFile: string,
+    symbol: string,
+    extra: Record<string, unknown> = {},
+  ) =>
     write(
       codeContradictionPath(ID, sourceFile, symbol) as string,
       serializeCodeContradiction({
-        version: 1,
+        version: CODE_CONTRADICTION_VERSION,
         requirementId: ID,
         sourceFile,
         symbol,
-        note: "Says otherwise.",
+        note: "Sends an attachment.",
         statementHash: firmEditStatementHash(STATEMENT),
-        codeHash: "0".repeat(64),
+        codeHash: "sha256:x",
         startLine: 1,
         endLine: 3,
         recordedAt: "2026-01-01",
+        ...extra,
       }),
     );
 
-  test("an assumption holds what the person needs to answer it", async () => {
-    write("src/serve.ts", SERVE("attachment; document"));
-    const { assumptions, receipts } = structured(
-      await review({
-        ...assumed,
-        conflictQuestion: `  ${QUESTION}  `,
-        note: "  Keep attachments.  ",
-      }),
-    );
-    expect(receipts).toEqual([]);
-    expect(assumptions).toHaveLength(1);
-    expect(assumptions?.[0]).toMatchObject({
-      question: QUESTION,
-      recommendation: "Keep attachments.",
-      rollback: [],
-      behaviourCommit: attachmentCommit,
-      behaviourSubject: "fix: serve documents as attachments",
-      baseFileHash: assumptionFileHash(SERVE("attachment")),
-      workFileHash: assumptionFileHash(SERVE("attachment; document")),
+  const OTHER = "export function other(): number {\n  return 1;\n}\n";
+
+  test("only an open contradiction of this code is reason for an assumption", async () => {
+    changeAfterRecord();
+    writeContradiction("src/serve.ts", "other");
+    writeContradiction("src/other.ts", "serveDocument");
+    writeContradiction("src/serve.ts", "serveDocument", {
+      confirmed: { quote: "It holds.", recordedAt: "2026-01-02" },
     });
-    expect(assumptions?.[0]?.path).toContain(".kb/");
+    expect(await review(assumed)).toContain("Nothing sets");
   }, 120_000);
 
-  test("the rollback commits given are recorded", async () => {
-    const { assumptions } = structured(
-      await review({ ...assumed, rollback: [attachmentCommit] }),
+  test("a contradiction assumption takes its commit from the contradicted lines", async () => {
+    write("src/serve.ts", `${SERVE("attachment; document")}${OTHER}`);
+    const changed = commit("fix: say the attachment is a document");
+    write(
+      "src/serve.ts",
+      `${SERVE("attachment; document")}${OTHER.replace("1", '"document"')}`,
     );
-    expect(assumptions?.[0]?.rollback).toEqual([attachmentCommit]);
+    commit("fix: return the document");
+    writeContradiction("src/serve.ts", "serveDocument");
+    expect(await review(assumed)).toContain("assumptions");
+    expect(openAssumptions(root)[0]?.behaviourCommit).toBe(changed);
   }, 120_000);
 
-  test("a file HEAD cannot show leaves no base to compare with", async () => {
-    const { structuredContent } = await executeReviewFirmEdit(
+  test("an assumption already made keeps the commit's subject", async () => {
+    changeAfterRecord();
+    const recorded = async (extra: Record<string, unknown>) => {
+      writeAssumption(
+        ID,
+        "code_contradiction",
+        "src/serve.ts",
+        "serveDocument",
+        { behaviourCommit: "abc1234", side: "keep_code", ...extra },
+      );
+      expect(await review(assumed)).toContain("assumptions");
+      return openAssumptions(root)[0]?.behaviourSubject;
+    };
+    expect(await recorded({ behaviourSubject: "fix: attach" })).toBe(
+      "fix: attach",
+    );
+    expect(await recorded({})).toBe("");
+  }, 120_000);
+
+  test("an edit beside the symbol does not stop a keeps review", async () => {
+    write(
+      "src/serve.ts",
+      `${SERVE("attachment")}export const document = "browser";\n`,
+    );
+    expect(await review({ verdict: "keeps", note: "Below." })).not.toContain(
+      "refused",
+    );
+    // Inside it, a line that shares no word with the rule does not either.
+    write(
+      "src/serve.ts",
+      SERVE("attachment").replace("{\n", "{\n  const x = 1;\n"),
+    );
+    expect(await review({ verdict: "keeps", note: "Spare." })).not.toContain(
+      "refused",
+    );
+    // The same words inside it do, also where a line break is all that parts them.
+    write(
+      "src/serve.ts",
+      SERVE("attachment").replace("{\n", "{\n  name as\ndocument;\n"),
+    );
+    expect(await review({ verdict: "keeps", note: "Inside." })).toContain(
+      'verdict "assumption"',
+    );
+  }, 120_000);
+
+  test("a symbol HEAD does not declare is judged by the whole file's history", async () => {
+    write(
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-other\n    title: serveFile\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
+    );
+    write(
+      "src/serve.ts",
+      `${SERVE("attachment")}export function serveFile(): string {\n  return "inline document";\n}\n`,
+    );
+    expect(
+      await review({ symbol: "serveFile", verdict: "keeps", note: "New." }),
+    ).toContain('verdict "assumption"');
+  }, 120_000);
+
+  test("a new symbol's older lines in HEAD do not age a file committed with its rule", async () => {
+    const late = "REQ-late";
+    const extra =
+      "export function sendRaw(): string {\n  return 'inline document';\n}\n";
+    write("src/serve.ts", `${SERVE("attachment")}${extra}`);
+    write(
+      `.kb/requirements/${late}.md`,
+      `---\nid: ${late}\ntitle: Late\ntype: req\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+    );
+    write(
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-plain\n    title: plain\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${late}\n`,
+    );
+    commit("feat: send raw documents, and the rule for it");
+    // Added above the old code, so its lines are HEAD's older ones; the file
+    // itself last changed with the record.
+    write(
+      "src/serve.ts",
+      `export function plain(): string {\n  return "inline document";\n}\n${SERVE("attachment")}${extra}`,
+    );
+    expect(
+      await review({
+        requirementId: late,
+        symbol: "plain",
+        verdict: "keeps",
+        note: "New.",
+      }),
+    ).not.toContain("refused");
+  }, 120_000);
+
+  test("a new symbol is compared with the whole file HEAD has", async () => {
+    write(
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-plain\n    title: plain\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
+    );
+    write(
+      "src/serve.ts",
+      `${SERVE("attachment")}export function plain(): number {\n  return 1;\n}\n`,
+    );
+    expect(
+      await review({ symbol: "plain", verdict: "keeps", note: "New." }),
+    ).toContain('verdict "assumption"');
+  }, 120_000);
+
+  test("lines that point at older code in HEAD do not age the symbol", async () => {
+    const late = "REQ-late";
+    const older =
+      "export function sendRaw(): string {\n  return 'inline document';\n}\n";
+    write("src/serve.ts", `${SERVE("attachment")}${older}`);
+    commit("feat: send raw documents");
+    write(
+      `.kb/requirements/${late}.md`,
+      `---\nid: ${late}\ntitle: Late\ntype: req\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+    );
+    write(
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-serve-document\n    title: serveDocument\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${late}\n`,
+    );
+    commit("docs: record the late rule");
+    write("src/serve.ts", `${SERVE("attachment; document")}${older}`);
+    commit("fix: say the attachment is a document");
+    // Three lines added above: the symbol now sits where HEAD has sendRaw.
+    write("src/serve.ts", `\n\n\n${SERVE("attachment; a document")}${older}`);
+    expect(
+      await review({ requirementId: late, verdict: "keeps", note: "Header." }),
+    ).not.toContain("refused");
+  }, 120_000);
+
+  test("only a confirmation of this rule that names the commit answers the conflict", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    const confirmed = {
+      quote: "Keep attachments.",
+      conflictQuestion: `Should ${attachmentCommit} stay?`,
+      recordedAt: "2026-01-02",
+    };
+    const keeps = () => review({ verdict: "keeps", note: "Header." });
+    write(
+      ".kb/requirements/REQ-another.md",
+      `---\nid: REQ-another\ntitle: Another\ntype: req\nstatus: open\n---\n\n${STATEMENT}\n`,
+    );
+    writeAssumption("REQ-another", "rule_change", "src/serve.ts", "a", {
+      confirmed,
+    });
+    writeAssumption(ID, "rule_change", "src/serve.ts", "b", {
+      confirmed,
+      statementHash: firmEditStatementHash("Another statement."),
+    });
+    writeAssumption(ID, "rule_change", "src/serve.ts", "c", {
+      confirmed: { quote: "Yes.", recordedAt: "2026-01-02" },
+    });
+    expect(await keeps()).toContain('verdict "assumption"');
+    writeAssumption(ID, "rule_change", "src/serve.ts", "d", { confirmed });
+    expect(await keeps()).not.toContain("refused");
+  }, 120_000);
+
+  test("holds confirms the assumption along with the contradiction", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    await review(assumed);
+    writeContradiction("src/serve.ts", "serveDocument");
+    await review({
+      verdict: "holds",
+      conflictQuestion: `Should ${attachmentCommit} stay?`,
+      requestQuote: "Yes, keep attachments; the rule still holds.",
+    });
+    const file = assumptionPath(
+      ID,
+      "code_contradiction",
+      "src/serve.ts",
+      "serveDocument",
+    ) as string;
+    expect(readFileSync(path.join(root, file), "utf8")).toContain(
+      "Yes, keep attachments",
+    );
+  }, 120_000);
+
+  /** A call's text and structured answer, as a host reads them. */
+  const answerOf = async (extra: Partial<FirmEditReviewEntry>) => {
+    const raw = await review(extra);
+    expect(raw).not.toStartWith("refused");
+    const answer = JSON.parse(raw);
+    expect(answer.content[0].text).not.toContain("Stryker was here");
+    return {
+      text: answer.content[0].text as string,
+      structured: answer.structuredContent as {
+        receipts: unknown[];
+        assumptions: Record<string, unknown>[];
+      },
+    };
+  };
+
+  test("the answer names contradicted code only where Git knows it", async () => {
+    const contradicted = {
+      verdict: "contradicted",
+      note: "Sends an attachment.",
+    } as const;
+    expect((await answerOf(contradicted)).text).toContain(
+      "The contradicted code: serveDocument in src/serve.ts",
+    );
+    write(
+      "src/fresh.ts",
+      "export function fresh(): number {\n  return 1;\n}\n",
+    );
+    write(
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-serve-document\n    title: serveDocument\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n  - id: SYM-fresh\n    title: fresh\n    sourceFile: src/fresh.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
+    );
+    const unknown = await answerOf({
+      ...contradicted,
+      sourceFile: "src/fresh.ts",
+      symbol: "fresh",
+    });
+    expect(unknown.text).not.toContain("The contradicted code");
+    const changes = await answerOf({ verdict: "changes", note: "Inline." });
+    expect(changes.text).not.toContain("The contradicted code");
+  }, 120_000);
+
+  test("an assumption about contested code records exactly what was sent", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    const { structured } = await answerOf({
+      ...assumed,
+      note: "  Keep them.  ",
+      rollback: ["abc1234"],
+    });
+    expect(structured.receipts).toEqual([]);
+    expect(structured.assumptions[0]).toMatchObject({
+      recommendation: "Keep them.",
+      rollback: ["abc1234"],
+      baseFileHash: assumptionFileHash(SERVE("attachment")),
+    });
+  }, 120_000);
+
+  /** The assumption a dry-run rule change would record, as the call returns it. */
+  const plannedChange = async (
+    verdict: "changes" | "assumption" = "changes",
+  ) => {
+    const result = await executeReviewFirmEdit(
       {
         reviews: [
           {
-            ...assumed,
             requirementId: ID,
             sourceFile: "src/serve.ts",
             symbol: "serveDocument",
-            note: "Keep attachments.",
-            statementVersion: firmEditStatementVersion(STATEMENT),
+            verdict,
+            ...(verdict === "assumption" ? { side: "keep_code" as const } : {}),
+            note: "Drop serving.",
+            conflictQuestion: QUESTION,
+            rollback: ["abc1234"],
           },
         ],
         dryRun: true,
       },
       { workspaceRoot: root } as OperationContext,
-      { ...REVIEW_FIRM_EDIT_DEPS, readHead: () => undefined },
+      REVIEW_FIRM_EDIT_DEPS,
     );
-    const [made] = (structuredContent as { assumptions: object[] }).assumptions;
-    expect(Object.keys(made as object)).not.toContain("baseFileHash");
-  }, 120_000);
+    const [assumption] = (
+      result.structuredContent as { assumptions: Record<string, unknown>[] }
+    ).assumptions;
+    return assumption as Record<string, unknown>;
+  };
 
-  test("a question left out is asked for by name", async () => {
-    expect(await review({ side: "keep_code" })).toContain(
-      "needs conflictQuestion",
-    );
-  }, 120_000);
-
-  test("a commit recorded without its subject is carried as it is", async () => {
-    changeAfterRecord();
-    writeAssumption({ behaviourCommit: "abc1234" });
-    const [made] = structured(await review(assumed)).assumptions ?? [];
-    expect(made).toMatchObject({
-      behaviourCommit: "abc1234",
-      behaviourSubject: "",
-    });
-  }, 120_000);
-
-  test("a commit recorded with its subject keeps both", async () => {
-    changeAfterRecord();
-    writeAssumption({
-      behaviourCommit: "abc1234",
-      behaviourSubject: "feat: before",
-    });
-    const [made] = structured(await review(assumed)).assumptions ?? [];
-    expect(made).toMatchObject({
-      behaviourCommit: "abc1234",
-      behaviourSubject: "feat: before",
-    });
-  }, 120_000);
-
-  test("only the reviewed symbol's own records count", async () => {
-    changeAfterRecord();
-    requirement("REQ-other");
-    writeAssumption({
-      requirementId: "REQ-other",
-      behaviourCommit: "bad0001",
-    });
-    writeAssumption({
-      sourceFile: "src/elsewhere.ts",
-      behaviourCommit: "bad0002",
-    });
-    writeAssumption({ symbol: "another", behaviourCommit: "bad0003" });
-    writeContradiction("src/elsewhere.ts", "serveDocument");
-    writeContradiction("src/serve.ts", "another");
-    expect(openAssumptions(root)).toHaveLength(3);
-    expect(await review(assumed)).toContain("Nothing sets");
-  }, 120_000);
-
-  test("a contradiction dates the commit by its own lines", async () => {
-    changeAfterRecord();
-    const own = git("rev-parse", "--short", "HEAD");
-    write(
-      "src/serve.ts",
-      `${SERVE("attachment; document")}export const documentCount = 1;\n`,
-    );
-    commit("feat: count documents");
-    await review({ verdict: "contradicted", note: "Sends an attachment." });
-    const [made] = structured(await review(assumed)).assumptions ?? [];
-    expect(made?.behaviourCommit).toBe(own);
-  }, 120_000);
-
-  test("holds answers the contradiction and the assumption at once", async () => {
-    await review(assumed);
-    await review({ verdict: "contradicted", note: "Sends an attachment." });
-    await review({
-      verdict: "holds",
-      conflictQuestion: `${attachmentCommit} made them attachments; keep that?`,
-      requestQuote: "Yes, keep attachments; the rule still holds.",
-    });
-    expect(openAssumptions(root)).toEqual([]);
-    expect(readAssumptions(root)[0]?.confirmed?.quote).toContain("Yes, keep");
-  }, 120_000);
-
-  test("only an answer to this rule and statement lets keeps through", async () => {
+  test("a rule change answers with its rollback and only the files there are", async () => {
+    unlinkSync(path.join(root, "src/serve.ts"));
+    const removed = await plannedChange();
+    expect(removed.rollback).toEqual(["abc1234"]);
+    expect(removed).not.toHaveProperty("workFileHash");
+    git("rm", "-q", "--cached", "src/serve.ts");
+    git("commit", "-q", "-m", "chore: stop tracking the server");
     write("src/serve.ts", SERVE("attachment; document"));
-    const confirmed = {
-      quote: "Yes.",
-      conflictQuestion: `${attachmentCommit} made them attachments; keep that?`,
-      recordedAt: "2026-01-02",
-    };
-    requirement("REQ-other");
-    writeAssumption({ requirementId: "REQ-other", confirmed });
-    writeAssumption({ statementHash: "f".repeat(64), confirmed });
-    writeAssumption({
-      symbol: "another",
-      confirmed: { quote: "Yes.", recordedAt: "2026-01-02" },
-    });
-    expect(await review({ verdict: "keeps", note: "Header." })).toContain(
-      'verdict "assumption"',
-    );
-    writeAssumption({ symbol: "third", confirmed });
-    expect(await review({ verdict: "keeps", note: "Header." })).not.toContain(
-      "refused:",
-    );
+    const untracked = await plannedChange();
+    expect(untracked).not.toHaveProperty("baseFileHash");
+    expect(untracked).toHaveProperty("workFileHash");
   }, 120_000);
 
-  test("keeps looks at the lines of the symbol alone", async () => {
-    write(
-      "src/serve.ts",
-      `${SERVE("attachment")}export const documentCount = 1;\n`,
-    );
-    expect(await review({ verdict: "keeps", note: "A count." })).not.toContain(
-      "refused:",
-    );
+  test("an assumption about code HEAD lacks records no starting file", async () => {
+    writeContradiction("src/serve.ts", "serveDocument");
+    git("rm", "-q", "--cached", "src/serve.ts");
+    git("commit", "-q", "-m", "chore: stop tracking the server");
+    const untracked = await plannedChange("assumption");
+    expect(untracked).not.toHaveProperty("baseFileHash");
+    expect(untracked).toHaveProperty("workFileHash");
   }, 120_000);
 
-  test("one call with a change and an assumption says both", async () => {
+  test("a call with a doubt says nothing of its other reviews' code", async () => {
     write("src/serve.ts", `${SERVE("attachment")}export const other = 1;\n`);
     write(
       ".kb/symbols.yaml",
       `symbols:\n  - id: SYM-serve-document\n    title: serveDocument\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n  - id: SYM-other\n    title: other\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
     );
     const answer = await reviewAll(
+      { verdict: "contradicted" },
       { symbol: "other", verdict: "changes" },
-      assumed,
     );
-    expect(answer).toContain("An assumption is yours");
-    expect(answer).toContain("stage its file with the change");
-    const { receipts, assumptions } = structured(answer);
-    expect(receipts.map((receipt) => receipt.verdict)).toEqual(["changes"]);
-    expect(assumptions?.map((made) => made.symbol)).toEqual(["serveDocument"]);
+    expect(answer).toContain("The contradicted code: serveDocument");
+    expect(answer).not.toContain("Stryker was here");
   }, 120_000);
 
   test("signoff lists an assumption about no code", async () => {
@@ -820,86 +1126,5 @@ describe("what an assumption is recorded against", () => {
       if (stdin) Object.defineProperty(process, "stdin", stdin);
       errors.mockRestore();
     }
-  }, 120_000);
-});
-
-describe("a declaration that is no longer there under its name", () => {
-  let first: string;
-  beforeAll(() => {
-    first = root;
-    root = mkdtempSync(path.join(tmpdir(), "kibi-assumption-removed-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.com");
-    git("config", "user.name", "t");
-    const handle = (name: string, value: string) =>
-      `export function ${name}(): string {\n  const document = "${value}";\n  return document;\n}\n`;
-    write("src/serve.ts", handle("handle", "inline"));
-    commit("feat: handle inline");
-    write("src/serve.ts", handle("handle", "attachment"));
-    commit("fix: handle attachments");
-    write(".kb/manifest.json", "{}\n");
-    write(
-      `.kb/requirements/${ID}.md`,
-      `---\nid: ${ID}\ntitle: Inline\ntype: req\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
-    );
-    write(
-      ".kb/symbols.yaml",
-      `symbols:\n  - id: SYM-handle\n    title: handle\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
-    );
-    commit("docs: record the inline rule");
-    write("src/serve.ts", handle("renamed", "attachment"));
-  });
-  afterAll(() => {
-    rmSync(root, { recursive: true, force: true });
-    root = first;
-  });
-
-  test("keeps compares the lines that are left, not the whole as one", async () => {
-    expect(
-      await review({ symbol: "handle", verdict: "keeps", note: "Renamed." }),
-    ).not.toContain("refused:");
-  }, 120_000);
-});
-
-describe("a symbol moved onto lines older than the rule", () => {
-  let first: string;
-  const other = (value: string) =>
-    `export function other(): string {\n  return "${value}";\n}\n`;
-  beforeAll(() => {
-    first = root;
-    root = mkdtempSync(path.join(tmpdir(), "kibi-assumption-moved-"));
-    git("init", "-q", "-b", "main");
-    git("config", "user.email", "t@example.com");
-    git("config", "user.name", "t");
-    write("src/serve.ts", other("note"));
-    commit("feat: add a note");
-    write("src/serve.ts", other("document"));
-    commit("fix: call it a document");
-    // The symbol itself arrives with the record, so no commit of it is older.
-    write("src/serve.ts", `${SERVE("attachment")}${other("document")}`);
-    write(".kb/manifest.json", "{}\n");
-    write(
-      `.kb/requirements/${ID}.md`,
-      `---\nid: ${ID}\ntitle: Inline\ntype: req\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
-    );
-    write(
-      ".kb/symbols.yaml",
-      `symbols:\n  - id: SYM-serve-document\n    title: serveDocument\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
-    );
-    commit("feat: serve documents, recorded as inline");
-    write(
-      "src/serve.ts",
-      `${other("document")}${SERVE("attachment; document")}`,
-    );
-  });
-  afterAll(() => {
-    rmSync(root, { recursive: true, force: true });
-    root = first;
-  });
-
-  test("is read at the lines HEAD has it", async () => {
-    expect(await review({ verdict: "keeps", note: "Moved." })).not.toContain(
-      "refused:",
-    );
   }, 120_000);
 });

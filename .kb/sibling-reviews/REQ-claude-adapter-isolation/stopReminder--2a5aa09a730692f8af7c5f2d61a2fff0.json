@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-adapter-isolation",
+  "sourceFile": "packages/claude/src/snippets.ts",
+  "symbol": "stopReminder",
+  "verdict": "holds",
+  "testId": "TEST-claude-code-kibi-plugin-v1",
+  "note": "Pure string handling: it starts no CLI or engine process and denies no tool call.",
+  "statementHash": "sha256:bba907f485baa736cde3d2589b762149317de3e4a06967daba17247a85e86de1",
+  "codeHash": "sha256:43dab09840bb8c3f9eea0ff4557b0d5b7321563d1bb7a4779ea37011e293bfec",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

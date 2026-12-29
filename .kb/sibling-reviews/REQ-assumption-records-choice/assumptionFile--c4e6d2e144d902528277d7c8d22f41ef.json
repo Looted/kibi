@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionFile",
+  "verdict": "not_applicable",
+  "note": "assumptionFile builds the path of an existing record file; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:6a349ab1a907e5eb1f9a99a6f315621e8f96b47be7b4ef5138bef0739f9a26a5",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

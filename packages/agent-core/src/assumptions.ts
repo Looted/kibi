@@ -4,14 +4,31 @@ import fs from "node:fs";
 import path from "node:path";
 import { commandOpensPullRequest, shellToolCommand } from "./bash-command.js";
 import {
+  type DecisionApproval,
+  approvalMatches,
+  readWorkspaceApprovals,
+} from "./decision-approvals.js";
+import {
   firmEditReceiptPath,
   firmEditStatementHash,
   readRequirementStatement,
 } from "./firm-edit-review.js";
+import { readKibiLevel } from "./kibi-level.js";
 import {
   readEntitySummary,
   supersedingRequirement,
 } from "./knowledge-index.js";
+import {
+  EVIDENCE_LEVELS,
+  type EvidenceLevel,
+  currentEvidenceFloor,
+} from "./level-guard.js";
+import {
+  UNAPPROVED_RECOMMENDATION,
+  UNAPPROVED_REQUIREMENT_KIND,
+  unapprovedQuestion,
+  unapprovedRequirements,
+} from "./unapproved-requirements.js";
 
 /**
  * Assumptions: a choice the agent made for itself where only the person can
@@ -22,9 +39,12 @@ import {
  * the requirement is superseded or restated, or when the work it names is
  * reversed.
  *
- * One file per requirement, kind and symbol under `.kb/assumptions/`. A
- * reader keeps records of kinds it does not know, so later kinds show up in
- * the same places.
+ * One file per requirement, kind and symbol under `.kb/assumptions/`, and
+ * one per Kibi level change under `.kb/assumptions/_level/`, which names no
+ * requirement. A reader keeps records of kinds it does not know, so later
+ * kinds show up in the same places. `openAssumptions` also lists, without a
+ * file, each unapproved requirement the branch's change touches (see
+ * `unapproved-requirements`).
  */
 
 /** Workspace-relative directory of the assumption records. */
@@ -35,15 +55,34 @@ export const ASSUMPTION_VERSION = 1;
 /** The kind for a firm requirement the code disagrees with. */
 export const CODE_CONTRADICTION_KIND = "code_contradiction";
 
+/** The kind for an edit that makes part of a firm requirement false. */
+export const RULE_CHANGE_KIND = "rule_change";
+
+/** The kind for a change of the project's Kibi level. */
+export const LEVEL_KIND = "level";
+
+/** The kind for a lowered `required_evidence`. */
+export const EVIDENCE_KIND = "evidence";
+
+/** The kind for a firm requirement the agent would supersede or restate. */
+export const SUPERSEDE_KIND = "supersede";
+
+/** The directory of the records that name no requirement. */
+const LEVEL_DIR = "_level";
+
 export type AssumptionSide = "keep_code" | "make_change";
 
 export type Assumption = {
   version: typeof ASSUMPTION_VERSION;
   /** `code_contradiction`, or a kind this build does not know. */
   kind: string;
-  requirementId: string;
-  /** The hash of the statement the choice was made against. */
-  statementHash: string;
+  /** Absent only for the `level` kind. */
+  requirementId?: string;
+  /**
+   * The hash of the statement the choice was made against; absent only for
+   * the `level` kind.
+   */
+  statementHash?: string;
   question: string;
   recommendation: string;
   /** The commits that carry the work, so it can be rolled back. */
@@ -54,7 +93,10 @@ export type Assumption = {
   behaviourCommit?: string;
   behaviourSubject?: string;
   side?: AssumptionSide;
-  /** For other kinds: what would change. Kept as given. */
+  /**
+   * For other kinds: what would change, `{from, to}` for `level` and
+   * `evidence`, `{proposedStatement}` for `supersede`. Kept as given.
+   */
   change?: Record<string, unknown>;
   /** The file's hash before the work, and when the assumption was recorded. */
   baseFileHash?: string;
@@ -69,21 +111,60 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
-/** Where the assumption for one requirement, kind and symbol lives. */
+/** The `{from, to}` move a `level` or `evidence` record names. */
+export function assumedMove(
+  record: Pick<Assumption, "change">,
+): { from: string; to: string } | undefined {
+  const { from, to } = record.change ?? {};
+  return isText(from) && isText(to) ? { from, to } : undefined;
+}
+
+/**
+ * Where the assumption for one requirement, kind and symbol lives. The `level`
+ * kind has no requirement: it is filed by the move it names.
+ */
 export function assumptionPath(
-  requirementId: string,
+  requirementId: string | undefined,
   kind: string,
   sourceFile = "",
   symbol = "",
+  change?: Record<string, unknown>,
 ): string | undefined {
+  if (kind === LEVEL_KIND) {
+    const move = assumedMove({ change } as Pick<Assumption, "change">);
+    return move === undefined
+      ? undefined
+      : `${ASSUMPTIONS_DIR}/${LEVEL_DIR}/${createHash("sha256")
+          .update(`${move.from}\0${move.to}`)
+          .digest("hex")
+          .slice(0, 32)}.json`;
+  }
+  // The other kinds of one symbol are filed apart from its contradiction.
+  const file =
+    sourceFile !== "" && kind !== CODE_CONTRADICTION_KIND
+      ? `${kind}:${sourceFile}`
+      : sourceFile;
   const receipt = firmEditReceiptPath(
-    requirementId,
-    sourceFile || kind,
+    // A missing id reads as "undefined", which is not a requirement id.
+    String(requirementId),
+    file || kind,
     symbol || kind,
   );
   return receipt === undefined
     ? undefined
     : `${ASSUMPTIONS_DIR}/${requirementId}/${path.basename(receipt)}`;
+}
+
+/** The file of a record that was read, so it can be rewritten or traced. */
+export function assumptionFile(record: Assumption): string {
+  // A parsed record always names what its path is made of.
+  return assumptionPath(
+    record.requirementId,
+    record.kind,
+    record.sourceFile,
+    record.symbol,
+    record.change,
+  ) as string;
 }
 
 /** A record read from its file's text; undefined when it is not one. */
@@ -97,12 +178,17 @@ export function parseAssumption(
     // No text, or not JSON: nothing to read.
   }
   const record = (value ?? {}) as Record<string, unknown>;
+  if (record.version !== ASSUMPTION_VERSION || !isText(record.kind))
+    return undefined;
   if (
-    record.version !== ASSUMPTION_VERSION ||
-    !isText(record.kind) ||
-    !isText(record.requirementId) ||
-    !REQUIREMENT_ID.test(record.requirementId) ||
-    !isText(record.statementHash) ||
+    record.kind === LEVEL_KIND
+      ? assumedMove(record as Pick<Assumption, "change">) === undefined
+      : !isText(record.requirementId) ||
+        !REQUIREMENT_ID.test(record.requirementId) ||
+        !isText(record.statementHash)
+  )
+    return undefined;
+  if (
     !isText(record.question) ||
     !isText(record.recommendation) ||
     typeof record.recordedAt !== "string" ||
@@ -243,12 +329,17 @@ export function assumptionReversed(
 /**
  * True when nothing answered the record: the person has not, and its
  * requirement still stands with the statement the choice was made against.
+ * A `level` record has no requirement, so only the person's words answer it.
  */
 export function assumptionUnanswered(
   record: Assumption,
   statement: string | undefined,
   supersededBy: string | undefined,
 ): boolean {
+  // A move of the level or of an evidence floor waits for an approval or its
+  // reversal, whatever happens to the requirement's words meanwhile.
+  if (record.kind === LEVEL_KIND || record.kind === EVIDENCE_KIND)
+    return record.confirmed === undefined;
   return (
     record.confirmed === undefined &&
     supersededBy === undefined &&
@@ -257,14 +348,91 @@ export function assumptionUnanswered(
   );
 }
 
+/** True when a recorded approval answers the move a record names. */
+export function assumptionApproved(
+  record: Assumption,
+  approvals: readonly DecisionApproval[],
+): boolean {
+  const move = assumedMove(record);
+  if (
+    move === undefined ||
+    (record.kind !== LEVEL_KIND && record.kind !== EVIDENCE_KIND)
+  )
+    return false;
+  const key = {
+    kind: record.kind,
+    ...(record.kind === EVIDENCE_KIND && record.requirementId !== undefined
+      ? { requirementId: record.requirementId }
+      : {}),
+    ...move,
+  } as const;
+  return approvals.some((approval) => approvalMatches(approval, key));
+}
+
+/**
+ * True when the workspace no longer holds the move a `level` or `evidence`
+ * record names: the level is back where it was, or the requirement's evidence
+ * floor is as high again.
+ */
+function assumedMoveUndone(workspaceRoot: string, record: Assumption): boolean {
+  const move = assumedMove(record);
+  if (move === undefined) return false;
+  if (record.kind === LEVEL_KIND)
+    return readKibiLevel(workspaceRoot).level === move.from;
+  if (record.kind !== EVIDENCE_KIND) return false;
+  const floor = currentEvidenceFloor(
+    workspaceRoot,
+    record.requirementId as string,
+  );
+  return (
+    floor !== undefined &&
+    EVIDENCE_LEVELS.indexOf(floor) >=
+      EVIDENCE_LEVELS.indexOf(move.from as EvidenceLevel)
+  );
+}
+
+/**
+ * True when nothing in the workspace answered the record: no words of the
+ * person, no superseding requirement, no recorded approval.
+ */
+export function assumptionWaiting(
+  workspaceRoot: string,
+  record: Assumption,
+  approvals: readonly DecisionApproval[] = readWorkspaceApprovals(
+    workspaceRoot,
+  ),
+): boolean {
+  if (assumptionApproved(record, approvals)) return false;
+  const id = record.requirementId;
+  // rationale: only a level record names no requirement, and it is answered by
+  // the person's words alone, which the reading below also finds.
+  // Stryker disable next-line ConditionalExpression
+  if (id === undefined)
+    return assumptionUnanswered(record, undefined, undefined);
+  if (record.kind === EVIDENCE_KIND) {
+    // A firm superseding requirement carries the person's words; one the
+    // agent wrote on its own answers nothing.
+    const superseder = supersedingRequirement(workspaceRoot, id);
+    if (
+      superseder !== undefined &&
+      // rationale: `doubt: false` only skips work; the firmness is the same.
+      // Stryker disable next-line BooleanLiteral,ObjectLiteral
+      readEntitySummary(workspaceRoot, superseder, { doubt: false })
+        .firmness === "firm"
+    )
+      return false;
+    return assumptionUnanswered(record, undefined, undefined);
+  }
+  return assumptionUnanswered(
+    record,
+    readRequirementStatement(workspaceRoot, id),
+    supersedingRequirement(workspaceRoot, id),
+  );
+}
+
 /** The commits the record names, and the one that added the record. */
 function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
-  const file = assumptionPath(
-    record.requirementId,
-    record.kind,
-    record.sourceFile,
-    record.symbol,
-  ) as string;
+  const file = assumptionFile(record);
   const added = (
     git(workspaceRoot, [
       "log",
@@ -280,29 +448,45 @@ function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
   return [...new Set([...record.rollback, ...added])];
 }
 
+/** The derived items, in the shape of a record. */
+export function derivedAssumptions(
+  workspaceRoot: string,
+  options: Readonly<{ commit?: string }> = {},
+): Assumption[] {
+  return unapprovedRequirements(workspaceRoot, options).map((item) => ({
+    version: ASSUMPTION_VERSION,
+    kind: UNAPPROVED_REQUIREMENT_KIND,
+    requirementId: item.requirementId,
+    statementHash: item.statementHash,
+    question: unapprovedQuestion(item),
+    recommendation: UNAPPROVED_RECOMMENDATION,
+    rollback: item.rollback,
+    recordedAt: item.since,
+  }));
+}
+
 /**
  * Every open assumption of the workspace, of every kind, with the commits
- * that carry its work in `rollback`. The one reading the pull request gate,
- * the git hooks, `kibi check`, the stop hooks and signoff all share.
+ * that carry its work in `rollback`: the recorded ones, then the derived
+ * ones. The one reading the pull request gate, the git hooks, `kibi check`,
+ * the stop hooks and signoff all share.
  */
 export function openAssumptions(workspaceRoot: string): Assumption[] {
-  return readAssumptions(workspaceRoot)
+  const approvals = readWorkspaceApprovals(workspaceRoot);
+  const recorded = readAssumptions(workspaceRoot)
     .filter((record) => {
       const id = record.requirementId;
-      // rationale: looking for doubt changes no status, it only costs time.
-      // Stryker disable ObjectLiteral,BooleanLiteral
-      const status = readEntitySummary(workspaceRoot, id, {
-        doubt: false,
-      }).status;
-      // Stryker restore ObjectLiteral,BooleanLiteral
+      const status =
+        id === undefined
+          ? undefined
+          : // rationale: `doubt: false` only skips work; the status is the same.
+            // Stryker disable next-line BooleanLiteral,ObjectLiteral
+            readEntitySummary(workspaceRoot, id, { doubt: false }).status;
       return (
         status !== "rejected" &&
         status !== "deprecated" &&
-        assumptionUnanswered(
-          record,
-          readRequirementStatement(workspaceRoot, id),
-          supersedingRequirement(workspaceRoot, id),
-        ) &&
+        assumptionWaiting(workspaceRoot, record, approvals) &&
+        !assumedMoveUndone(workspaceRoot, record) &&
         !assumptionReversed(workspaceRoot, record)
       );
     })
@@ -310,6 +494,7 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
       ...record,
       rollback: carryingCommits(workspaceRoot, record),
     }));
+  return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 
 /**
@@ -351,6 +536,20 @@ export function assumptionRollbackText(record: Assumption): string {
     : `git revert ${record.rollback.join(" ")}`;
 }
 
+/** What a record is about: its requirement, or the change it names. */
+export function assumptionSubject(record: Assumption): string {
+  const move = assumedMove(record);
+  if (record.kind === LEVEL_KIND)
+    return `Kibi level ${move?.from} to ${move?.to}`;
+  const id = record.requirementId as string;
+  if (record.kind === EVIDENCE_KIND && move !== undefined)
+    return `${id} required_evidence ${move.from} to ${move.to}`;
+  const proposed = record.change?.proposedStatement;
+  if (record.kind === SUPERSEDE_KIND && isText(proposed))
+    return `${id} proposed as "${proposed.replace(/\s+/g, " ").trim()}"`;
+  return record.kind === RULE_CHANGE_KIND ? `${id} changed by an edit` : id;
+}
+
 /** One open assumption in plain words, on one line. */
 export function describeAssumption(record: Assumption): string {
   const where =
@@ -361,7 +560,7 @@ export function describeAssumption(record: Assumption): string {
     record.behaviourCommit === undefined
       ? ""
       : ` (code from ${record.behaviourCommit}${record.behaviourSubject === undefined ? "" : ` "${record.behaviourSubject}"`})`;
-  return `${record.requirementId}${where}${behind}. Question: ${record.question} Recommendation: ${record.recommendation} Roll back: ${assumptionRollbackText(record)}.`;
+  return `${assumptionSubject(record)}${where}${behind}. Question: ${record.question} Recommendation: ${record.recommendation} Roll back: ${assumptionRollbackText(record)}.`;
 }
 
 /**
@@ -373,7 +572,7 @@ export const ASSUME_AND_CARRY_ON =
 
 /** How the person answers an open assumption. */
 export const ASSUMPTION_ANSWER_STEPS =
-  'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words, or supersede the requirement with kb_supersede citing them; to reverse it, roll its work back.';
+  'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.';
 
 function record(value: unknown): Record<string, unknown> | undefined {
   // rationale: every field read from a value that is no object is undefined,

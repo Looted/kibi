@@ -1,6 +1,6 @@
 ---
 title: The skills have the agent ask the person only for decisions
-status: open
+status: closed
 priority: must
 firmness: firm
 required_evidence: tested

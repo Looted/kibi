@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/agent-core/src/level-guard.ts",
+  "symbol": "proposedContent",
+  "verdict": "holds",
+  "testId": "TEST-vibe-guarded-change-warns",
+  "note": "Shared code every host runs: it warns that the change waits for the person, names the open assumption route, and asks or stops nothing.",
+  "statementHash": "sha256:f43092ff5e2e569e536ae578c74b0144146df29d2db22b19000eb2e168cae293",
+  "codeHash": "sha256:11c498b2725090e75ec439fec494bed680fa2bf1d34a338b29446baf6c008125",
+  "recordedAt": "2026-12-26T17:01:17.649Z"
+}

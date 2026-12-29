@@ -741,6 +741,62 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91e04b1ca74e
+  - type: constrains
+    from: REQ-assumption-person-only-decisions
+    to: FACT-SUBJECT-kibi-assumption
+    created_at: 2026-12-26T05:49:45.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fc083d62a7f
+  - type: depends_on
+    from: REQ-assumption-person-only-decisions
+    to: REQ-assumption-on-contested-firm-requirement
+    created_at: 2026-12-26T05:49:45.208Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73a86fda4208
+  - type: requires_property
+    from: REQ-assumption-person-only-decisions
+    to: FACT-assumption-person-only-kinds
+    created_at: 2026-12-26T05:58:08.579Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-261921edb16e
+  - type: requires_property
+    from: REQ-assumption-person-only-decisions
+    to: FACT-assumption-person-only-no-approval
+    created_at: 2026-12-26T05:58:08.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-442f55130182
+  - type: requires_property
+    from: REQ-assumption-person-only-decisions
+    to: FACT-assumption-person-only-gates
+    created_at: 2026-12-26T05:58:08.624Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2e01daabda0
+  - type: specified_by
+    from: REQ-assumption-person-only-decisions
+    to: SCEN-assumption-person-only
+    created_at: 2026-12-26T05:58:08.640Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-463c81a33fdf
+  - type: specified_by
+    from: REQ-assumption-person-only-decisions
+    to: SCEN-NEG-assumption-person-only
+    created_at: 2026-12-26T05:58:08.654Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da25187228a8
+  - type: verified_by
+    from: REQ-assumption-person-only-decisions
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T05:58:08.667Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3cdf0daaa45f
   - type: implements
     from: SYM-preprocessor-idioms-directiveat
     to: REQ-cfamily-unread-branch-partial

@@ -573,3 +573,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-688fbba64330
+  - type: verified_by
+    from: SCEN-unapproved-commit-warns
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T05:56:26.693Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-13ca13597f71
+  - type: assumes
+    from: SCEN-unapproved-commit-warns
+    to: FACT-unapproved-commit-warns-commit
+    created_at: 2026-12-26T05:59:38.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-934786f6e9e5
+  - type: assumes
+    from: SCEN-unapproved-commit-warns
+    to: FACT-unapproved-commit-warns-listed
+    created_at: 2026-12-26T05:59:38.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5931a5914836

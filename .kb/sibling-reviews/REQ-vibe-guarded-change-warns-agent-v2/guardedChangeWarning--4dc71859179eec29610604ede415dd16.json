@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/opencode/src/decision-hooks.ts",
+  "symbol": "guardedChangeWarning",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:474d06054db30c477edfb65975878f8021ee590c2b63ba19eedfc1e78e9c3e5f",
+  "codeHash": "sha256:20c893b2f1baec60e7fee36fe7cb13bd51e874c57e1e00681551554549cd2153",
+  "recordedAt": "2026-12-26T16:53:54.031Z"
+}

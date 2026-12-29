@@ -1,10 +1,11 @@
 ---
 title: The Claude Code and Antigravity hooks warn the agent about a level change or a lowered floor and ask nobody
-status: open
+status: closed
 priority: must
 firmness: firm
 required_evidence: tested
 tags:
+  - historical-status:superseded
   - levels
 semantic_text: The Claude Code and Antigravity hooks must warn the agent when a tool call changes the Kibi level or lowers a requirement's required_evidence. The warning of the Claude Code and Antigravity hooks must say the change is the person's decision and the commit is blocked until they approve it at signoff. The Claude Code and Antigravity hooks must not ask the person, deny the call or stop it.
 rationale: 'The maintainer chose to warn the agent during work and gate the commit at signoff, so sessions can run unattended overnight: a permission prompt or a stopped call halts a session nobody is watching. The Kibi level and how much evidence a requirement needs are the person''s decisions, and agents lowered a requirement''s floor by themselves to clear a floor finding (10 of 42 benchmark sessions with one did this), so kibi check --staged blocks the commit until the person approves the change.'

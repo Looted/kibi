@@ -315,10 +315,10 @@ describe("firm decision edits", () => {
 
   test("the guidance names the reference fields each decision type accepts", () => {
     expect(firmEditGuidance("req")).toBe(
-      "Ask the person who stated it. If they agree, either write the change with origin.ref or approval_ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change. That origin.ref or approval_ref must quote the person's new words agreeing to this change, not the words already recorded",
+      'With the words of the person who stated it, either write the change with origin.ref or approval_ref pointing at them, or supersede it with a new firmness: firm decision that cites them. That origin.ref or approval_ref must quote the person\'s new words agreeing to this change, not the words already recorded. Without their words, do not stop to wait: leave it as it is and, if you recommend a change, record the statement you would put there with kibi signoff --assume - (kind "supersede"), so the person settles it before the pull request',
     );
     expect(firmEditGuidance("adr")).toBe(
-      "Ask the person who stated it. If they agree, either write the change with origin.ref pointing at their words, or supersede it with a new firmness: firm decision that cites them; otherwise leave it and propose the change. That origin.ref must quote the person's new words agreeing to this change, not the words already recorded",
+      "With the words of the person who stated it, either write the change with origin.ref pointing at them, or supersede it with a new firmness: firm decision that cites them. That origin.ref must quote the person's new words agreeing to this change, not the words already recorded. Without their words, leave it and propose the change at the end of your work",
     );
   });
 });

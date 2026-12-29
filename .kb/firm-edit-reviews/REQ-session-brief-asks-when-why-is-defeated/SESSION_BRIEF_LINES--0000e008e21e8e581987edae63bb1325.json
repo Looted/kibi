@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-session-brief-asks-when-why-is-defeated",
+  "sourceFile": "packages/agent-core/src/session-brief.ts",
+  "symbol": "SESSION_BRIEF_LINES",
+  "verdict": "keeps",
+  "note": "The line still hands a defeated why to the person, before the pull request, and keeps allowed work a task that fixes the record.",
+  "statementHash": "sha256:73f17e1276279042f60aacaef8688c68eb140483b79e9cc5ee43c419da0d86d0",
+  "codeHash": "sha256:f1466ba5d173ca1941026854fe240b1eb56236381c51d1704916fe9b7efcde46",
+  "startLine": 1,
+  "endLine": 33,
+  "recordedAt": "2026-12-26T06:58:54.856Z"
+}

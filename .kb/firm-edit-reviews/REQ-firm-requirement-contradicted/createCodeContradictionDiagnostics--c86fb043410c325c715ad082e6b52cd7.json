@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createCodeContradictionDiagnostics",
   "verdict": "keeps",
-  "note": "Same blocking findings; the listed symbol also names the commit.",
-  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
-  "codeHash": "sha256:0ca0baf50b19f8a3449905288512248a5ae287b7353d400fc9d15d153b36b545",
-  "startLine": 367,
-  "endLine": 435,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "note": "A contradiction is still a warning only with an open assumption recorded for that contradiction, and blocks otherwise.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:ac21c34dd40b9181fb361604d0b520f6943b21e0dbb243ff920ba93cc380b670",
+  "startLine": 408,
+  "endLine": 483,
+  "recordedAt": "2026-12-26T06:58:54.856Z"
 }

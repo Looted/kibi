@@ -22,7 +22,7 @@ describe("bundled skill parity", () => {
     const runtime = loadBundledSkillFrom(runtimeRoot, "kibi-usage");
     const scopedGuidance = [
       "## 1. Search for prior intent",
-      "is a question, not a task",
+      "is the person's decision",
     ];
 
     expect(runtime.body).toBe(canonical.body);
@@ -35,7 +35,7 @@ describe("bundled skill parity", () => {
         readBundledSkillResourceFrom(runtimeRoot, "kibi-usage", resource),
       ).toBe(readBundledSkillResource("kibi-usage", resource));
     }
-    expect(canonical.manifest.version).toBe("3.3.3");
+    expect(canonical.manifest.version).toBe("3.3.4");
   });
 
   test("every bundled skill file matches the runtime source byte for byte", () => {

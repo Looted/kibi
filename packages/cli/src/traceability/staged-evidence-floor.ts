@@ -33,6 +33,7 @@ import {
   readAuthoredEntity,
 } from "../public/operations/entity-context.js";
 import {
+  AGENT_REQUIREMENT_UNAPPROVED_IMPLEMENTED_RULE,
   EVIDENCE_FLOOR_RULE,
   EVIDENCE_FLOOR_SCHEMA_VERSION,
   REQUIREMENT_PROOF_RULES,
@@ -131,7 +132,10 @@ export function addedRequirementIds(
  * The staged floor findings split by what they stop. At level test a
  * requirement the commit adds may still be below its floor: the commit that
  * records it is reported, not refused, so the requirement can land before
- * the scenario and test that lift it. Every other finding blocks.
+ * the scenario and test that lift it. An unapproved implemented requirement
+ * is reported too: the commit goes through, the view at signoff lists it and
+ * full `kibi check` blocks until a person approves it. Every other finding
+ * blocks.
  */
 export function partitionStagedFloorFindings(
   findings: readonly Violation[],
@@ -140,7 +144,8 @@ export function partitionStagedFloorFindings(
   const blocking: Violation[] = [];
   const reported: Violation[] = [];
   for (const finding of findings)
-    (finding.rule === EVIDENCE_FLOOR_RULE && added.has(finding.entityId)
+    (finding.rule === AGENT_REQUIREMENT_UNAPPROVED_IMPLEMENTED_RULE ||
+    (finding.rule === EVIDENCE_FLOOR_RULE && added.has(finding.entityId))
       ? reported
       : blocking
     ).push(finding);

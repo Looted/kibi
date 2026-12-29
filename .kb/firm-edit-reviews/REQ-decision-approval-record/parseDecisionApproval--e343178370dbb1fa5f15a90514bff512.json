@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/signoff/decision-approvals.ts",
+  "symbol": "parseDecisionApproval",
+  "verdict": "keeps",
+  "note": "kibi signoff --approve writes the same files and the same parser, now in agent-core, still refuses a missing name or words.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-26T06:58:54.856Z"
+}

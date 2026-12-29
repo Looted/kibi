@@ -742,6 +742,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-56b3958cb879
   - type: implements
+    from: SYM-kb-schema-version-read
+    to: REQ-kibi-unapproved-implemented-commit-warns
+    created_at: 2026-12-26T14:52:48.887Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-743e4cf1489f
+  - type: covered_by
+    from: SYM-kb-schema-version-read
+    to: TEST-kibi-approval-evidence-floor
+    created_at: 2026-12-26T14:52:48.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f37753202eee
+  - type: implements
     from: SYM-store-writes-sources-of-store-writes
     to: REQ-kibi-sync-recompiles-direct-writes
     created_at: 2026-12-26T01:19:06.783Z

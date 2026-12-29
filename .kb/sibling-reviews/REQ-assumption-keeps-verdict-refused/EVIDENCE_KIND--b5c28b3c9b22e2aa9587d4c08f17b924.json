@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "EVIDENCE_KIND",
+  "verdict": "not_applicable",
+  "note": "EVIDENCE_KIND names the record kind for an evidence floor move; it does not decide refusing keeps verdicts or approving or changing a requirement.",
+  "statementHash": "sha256:91b1b5d018567832bffd1f567194c5e9b6248b8bce807534a0f0d58623edd4e2",
+  "codeHash": "sha256:8171c9c18ca638bf42fb9db07777c8995cd5bc5e763903267bac86849d0bbb23",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}
