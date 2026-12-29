@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-granularity.ts",
+  "symbol": "collectGranularityCandidates",
+  "verdict": "keeps",
+  "note": "Still collects declaration candidates with ts-morph, names class methods Class.method, and skips private class members via the shared two-view index.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:0d07a5e7d119c650fb990ed94c849778f25d155f0cbe9111448d5f0818562a65",
+  "startLine": 30,
+  "endLine": 98,
+  "codeLines": 66,
+  "recordedAt": "2026-12-29T10:21:59.932Z"
+}

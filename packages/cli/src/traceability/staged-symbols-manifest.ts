@@ -321,13 +321,24 @@ function expectedSymbolsForAnalysis(
   analysis: SourceAnalysisResult,
   authoredTitles: ReadonlySet<string>,
 ): ExpectedManifestSymbol[] {
-  return analysis.symbols.map((symbol) => ({
+  // Unlinked internal (`exported: false`) declarations are addressable when
+  // explicitly recorded in `.kb/symbols.yaml`, but are not required coverage
+  // targets when unrecorded.
+  const activeSymbols = analysis.symbols.filter((symbol) => {
+    if ((symbol as SourceSymbolAnalysisV2).exported !== false) return true;
+    const qualified = (symbol as SourceSymbolAnalysisV2).qualifiedName;
+    return (
+      authoredTitles.has(symbol.name) ||
+      (qualified !== undefined && authoredTitles.has(qualified))
+    );
+  });
+  return activeSymbols.map((symbol) => ({
     title: (() => {
       const qualified = (symbol as SourceSymbolAnalysisV2).qualifiedName;
       if (
         !qualified ||
         (authoredTitles.has(symbol.name) &&
-          analysis.symbols.filter((candidate) => candidate.name === symbol.name)
+          activeSymbols.filter((candidate) => candidate.name === symbol.name)
             .length === 1)
       )
         return symbol.name;

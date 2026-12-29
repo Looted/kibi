@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5146dc5c8124
+  - type: implements
+    from: SYM-ts-morph-index-collect-ts-morph-index
+    to: REQ-kibi-builtin-ts-symbols
+    created_at: 2026-12-29T10:21:46.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-179ca1d529de
+  - type: covered_by
+    from: SYM-ts-morph-index-collect-ts-morph-index
+    to: TEST-e2e-capability-plugins
+    created_at: 2026-12-29T10:21:46.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-740c72db13ae

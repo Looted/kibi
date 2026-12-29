@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a5658897dbed
+  - type: implements
+    from: SYM-ts-morph-index-source-range-at-offsets
+    to: REQ-kibi-builtin-ts-symbols
+    created_at: 2026-12-29T10:21:42.144Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1f0e668c8a9
+  - type: covered_by
+    from: SYM-ts-morph-index-source-range-at-offsets
+    to: TEST-e2e-capability-plugins
+    created_at: 2026-12-29T10:21:42.173Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a24c22fae595

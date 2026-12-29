@@ -280,6 +280,13 @@ export type ExtractSymbolsOptions = Readonly<{
     filePath: string,
     content: string,
   ) => SourceAnalysisResult | null | Promise<SourceAnalysisResult | null>;
+  /**
+   * Include internal (`exported: false`) declarations even when they have no
+   * `.kb/symbols.yaml` entry (used for rename pairing). Default: `false`, so
+   * unlinked internal helpers never steal line ownership or trigger coverage
+   * obligations.
+   */
+  includeInternal?: boolean;
 }>;
 
 function analyzeWithBuiltinFallback(
@@ -329,7 +336,12 @@ export function extractSymbolsFromStagedFile(
     }
   }
 
-  return symbolsFromAnalysis(stagedFile, cached.result, manifestLookup);
+  return symbolsFromAnalysis(
+    stagedFile,
+    cached.result,
+    manifestLookup,
+    options?.includeInternal,
+  );
 }
 
 /**
@@ -364,13 +376,23 @@ export async function extractSymbolsFromStagedFileAsync(
   // declarations the parser placed, so those are validated; a changed line
   // that no placed declaration contains is reviewed at file level instead.
   if (analysis && partialAnalysisSymbolsUsable(analysis))
-    return symbolsFromAnalysis(stagedFile, analysis, manifestLookup);
+    return symbolsFromAnalysis(
+      stagedFile,
+      analysis,
+      manifestLookup,
+      options.includeInternal,
+    );
   if (analysis?.status === "failed" || analysis?.status === "partial") {
     throw new Error(
       `Source analysis ${analysis.status} for ${stagedFile.path}; complete symbol validation is unavailable`,
     );
   }
-  return symbolsFromAnalysis(stagedFile, analysis, manifestLookup);
+  return symbolsFromAnalysis(
+    stagedFile,
+    analysis,
+    manifestLookup,
+    options.includeInternal,
+  );
 }
 
 type HunkLineRange = LineRange;
@@ -415,15 +437,46 @@ export function isValueAndTypePair(kinds: readonly string[]): boolean {
   );
 }
 
+function isSymbolInManifest(
+  symbol: SdkSourceAnalysisResult["symbols"][number] & {
+    qualifiedName?: string;
+  },
+  symbols: SdkSourceAnalysisResult["symbols"],
+  filePath: string,
+  manifestLookup?: ManifestLookup,
+): boolean {
+  if (!manifestLookup) return false;
+  const locator = sourceSymbolLocator(
+    symbol,
+    symbols,
+    filePath,
+    manifestLookup,
+  );
+  return manifestLookup.has(`${filePath}:${locator}`);
+}
+
 function symbolsFromAnalysis(
   stagedFile: StagedFile,
   analysis: SourceAnalysisResult | null,
   manifestLookup?: ManifestLookup,
+  includeInternal = false,
 ): ExtractedSymbol[] {
   if (!analysis) return [];
+  const activeSymbols = includeInternal
+    ? analysis.symbols
+    : analysis.symbols.filter(
+        (symbol) =>
+          (symbol as { exported?: boolean }).exported !== false ||
+          isSymbolInManifest(
+            symbol,
+            analysis.symbols,
+            stagedFile.path,
+            manifestLookup,
+          ),
+      );
   if (analysis.status !== undefined) {
     const kindsByLocator = new Map<string, string[]>();
-    for (const symbol of analysis.symbols) {
+    for (const symbol of activeSymbols) {
       const locator =
         (symbol as { qualifiedName?: string }).qualifiedName ?? symbol.name;
       const kinds = kindsByLocator.get(locator) ?? [];
@@ -441,14 +494,14 @@ function symbolsFromAnalysis(
 
   const results: ExtractedSymbol[] = [];
 
-  const ownership = lineOwnership(analysis.symbols.map(declarationLines));
-  for (const [index, symbol] of analysis.symbols.entries()) {
+  const ownership = lineOwnership(activeSymbols.map(declarationLines));
+  for (const [index, symbol] of activeSymbols.entries()) {
     results.push(
       buildSymbolResult(
         stagedFile,
         sourceSymbolLocator(
           symbol,
-          analysis.symbols,
+          activeSymbols,
           stagedFile.path,
           manifestLookup,
         ),

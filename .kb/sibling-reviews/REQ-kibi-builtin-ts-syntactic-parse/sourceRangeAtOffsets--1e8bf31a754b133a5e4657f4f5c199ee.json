@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-syntactic-parse",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-index.ts",
+  "symbol": "sourceRangeAtOffsets",
+  "verdict": "holds",
+  "testId": "TEST-e2e-capability-plugins",
+  "note": "sourceRangeAtOffsets computes line/column spans purely from the syntax-only ts-morph SourceFile without loading library declarations or resolving imports.",
+  "statementHash": "sha256:6b0d75ff26aa98ad14aeefdddf861800c319d019af2e0aca941b64d71d139499",
+  "codeHash": "sha256:ef6402403a81c3ba4ebb389c687336088e53d73cf00fe6a7c802669b2419995f",
+  "recordedAt": "2026-12-29T10:22:45.666Z"
+}

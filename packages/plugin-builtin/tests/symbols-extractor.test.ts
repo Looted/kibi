@@ -583,9 +583,17 @@ describe("v2 symbol extractor", () => {
 
   test("reports syntax diagnostics with exact ranges", async () => {
     const extractor = createBuiltinTsMorphSymbolExtractorV2();
+    const malformed = await extractor.analyze({
+      path: "src/malformed.ts",
+      content: MALFORMED,
+    });
+    expect({
+      ...malformed,
+      symbols: malformed.symbols.filter((s) => s.exported !== false),
+    }).toStrictEqual(MALFORMED_V2);
     expect(
-      await extractor.analyze({ path: "src/malformed.ts", content: MALFORMED }),
-    ).toStrictEqual(MALFORMED_V2);
+      malformed.symbols.filter((s) => s.exported === false).map((s) => s.name),
+    ).toStrictEqual(["ok"]);
     expect(
       await extractor.analyze({ path: "src/typed.js", content: TYPED_JS }),
     ).toStrictEqual(TYPED_JS_V2);
@@ -595,7 +603,21 @@ describe("v2 symbol extractor", () => {
     const extractor = createBuiltinTsMorphSymbolExtractorV2();
     const rich = await extractor.analyze({ path: "src/mod.ts", content: RICH });
     expect(rich.status).toBe("ok");
-    expect(rich.symbols).toStrictEqual(RICH_V2_SYMBOLS);
+    expect(rich.symbols.filter((s) => s.exported !== false)).toStrictEqual(
+      RICH_V2_SYMBOLS,
+    );
+    expect(
+      rich.symbols.filter((s) => s.exported === false).map((s) => s.name),
+    ).toStrictEqual([
+      "hidden",
+      "Internal",
+      "Internal.m",
+      "InternalShape",
+      "InternalAlias",
+      "InternalColor",
+      "c",
+      "c.m",
+    ]);
   });
 
   test("merges complementary accessor pairs in source order", async () => {
