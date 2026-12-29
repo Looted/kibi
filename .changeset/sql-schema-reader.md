@@ -4,7 +4,7 @@
 
 <!-- release: new -->
 
-**A new `@getkibi/plugin-sql` package reads the objects Postgres migrations leave behind.** <!-- test: packages/plugin-sql/tests/snapshot.test.ts::names every kind of object, under its schema when it is not public --> It runs the migrations in a throwaway in-memory database and names each table, column, constraint, policy, trigger, function, view, type and sequence with its definition. Nothing in Kibi reads the result yet.
+**A new `@getkibi/plugin-sql` package reads the objects Postgres migrations leave behind.** <!-- test: packages/plugin-sql/tests/snapshot.test.ts::names every kind of object, under its schema when it is not public --> It runs the migrations in a throwaway in-memory database and names each table, column, constraint, policy, trigger, function, view, type and sequence with its definition. A `format: sql` source proof is decided on the result.
 
 - A migration that does not run is reported with its file and the database message instead of a partial schema. <!-- test: packages/plugin-sql/tests/snapshot.test.ts::a migration that fails names its file and the database message -->
 - Tables, columns and foreign keys are also reported as data: names, nullability, defaults and referenced columns. <!-- test: packages/plugin-sql/tests/shapes.test.ts::tables, columns and foreign keys come as data -->

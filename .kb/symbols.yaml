@@ -76353,6 +76353,8 @@ symbols:
       recorded_at: 2026-12-27T18:47:28.784Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-sql-schema-layouts
+      - type: covered_by
         target: TEST-kibi-sql-source-proofs
       - type: covered_by
         target: TEST-kibi-sql-source-proofs-consumer
@@ -76688,3 +76690,15 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-sql-source-proofs-consumer
+  - id: SYM-test-cli-sql-schema-layouts
+    title: sql-schema-layouts.test.ts
+    status: active
+    sourceFile: packages/cli/tests/proofs/sql-schema-layouts.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:23:10.783Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sql-schema-layouts

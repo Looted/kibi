@@ -12,8 +12,10 @@
 - The whole entry is run, and one entry has to list every file of the claim. <!-- test: packages/cli/tests/proofs/sql-schema-reader.test.ts::no single entry runs the files -->
 - Tables outside `public` are named with their schema. <!-- test: packages/core/tests/model_check.plt::required_fields_of_dotted_table_names -->
 - Migrations that do not run or leave no table prove nothing, and MySQL is refused. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove decides the claim on the built database, or says why not -->
-- A receipt goes stale when a migration, the entry or the plugin changes. <!-- test: packages/cli/tests/proofs/sql-schema-reader.test.ts::with the entry, any of its migrations and the reader -->
-- An entry that leaves some `.sql` files of a folder out without naming them in `exclude` is refused. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove refuses an entry that leaves a migration of a folder out -->
+- A receipt goes stale when a migration or the entry changes. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove reads the whole entry for a claim naming one migration, and the receipt goes stale with it -->
+- A changed plugin is refused at the next read, and coverage notices it once something else in the workspace changes. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove refuses a changed plugin, and the coverage notices it with the next change -->
+- An entry is refused when it leaves out `.sql` files of a folder it runs, or of a folder under it, without naming them in `exclude` or another entry running them. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove refuses an entry that leaves a migration of a folder out -->
+- So is one that runs one numbered folder of several, as with one folder per migration. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove does not believe an entry of one folder per migration -->
 
 **Migration note.** Members are now what the database reports, so update facts written for the old reader and prove again:
 

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, symlinkSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  realpathSync,
+  symlinkSync,
+} from "node:fs";
 import path from "node:path";
 import {
   type ConsumerWorkspace,
@@ -175,6 +181,14 @@ function stale(ws: ConsumerWorkspace): unknown {
   return (ws.json(["prove", "--stale", "--list"]) as { tests: string[] }).tests;
 }
 
+/** How many claims coverage reports as proved. */
+function proved(ws: ConsumerWorkspace): number {
+  const report = ws.json(["coverage"], { by: "req" }) as {
+    data: { summary: { proofClaims: { proved: number } } };
+  };
+  return report.data.summary.proofClaims.proved;
+}
+
 /** The plugin this checkout built, installed by link. */
 function install(ws: ConsumerWorkspace): void {
   const scope = path.join(ws.root, "node_modules", "@getkibi");
@@ -183,6 +197,24 @@ function install(ws: ConsumerWorkspace): void {
     path.resolve(import.meta.dir, "../../../plugin-sql"),
     path.join(scope, "plugin-sql"),
   );
+}
+
+/** A copy of that plugin, so that a test can change its bytes. */
+function installCopy(ws: ConsumerWorkspace): string {
+  const built = path.resolve(import.meta.dir, "../../../plugin-sql");
+  const modules = path.join(ws.root, "node_modules");
+  const copy = path.join(modules, "@getkibi", "plugin-sql");
+  mkdirSync(path.join(modules, "@electric-sql"), { recursive: true });
+  // The approval covers the published files; a node_modules beside them fails it.
+  cpSync(built, copy, {
+    recursive: true,
+    filter: (source) => path.basename(source) !== "node_modules",
+  });
+  symlinkSync(
+    realpathSync(path.join(built, "node_modules/@electric-sql/pglite")),
+    path.join(modules, "@electric-sql", "pglite"),
+  );
+  return copy;
 }
 
 describe("SQL source proofs through the kibi CLI", () => {
@@ -313,4 +345,60 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(said).toContain("rejected: users");
     expect(said).not.toContain("evidence_level: proved");
   }, 240_000);
+
+  test("kibi prove does not believe an entry of one folder per migration", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    const init = "prisma/migrations/0001_init/migration.sql";
+    const second = "prisma/migrations/0002_opt/migration.sql";
+    ws.write(
+      init,
+      "CREATE TABLE users (id int PRIMARY KEY, created_at timestamptz NOT NULL);\n",
+    );
+    ws.write(second, "ALTER TABLE users ALTER created_at DROP NOT NULL;\n");
+    configure(ws, "postgresql", ["prisma/migrations/0001_init/*.sql"]);
+    install(ws);
+    seed(ws, { files: init });
+
+    const said = prove(ws);
+    expect(said).toContain(`but not ${second}`);
+    expect(said).toContain("prisma/migrations/*/*.sql");
+    expect(said).not.toContain("evidence_level: proved");
+
+    configure(ws, "postgresql", ["prisma/migrations/*/*.sql"]);
+    expect(prove(ws)).toContain("users.created_at is nullable");
+
+    // The answer follows the migrations: a later one is read without an edit.
+    ws.write(second, "-- nothing to change\n");
+    expect(prove(ws)).toContain("evidence_level: proved");
+    ws.write(
+      "prisma/migrations/0003_drop/migration.sql",
+      "ALTER TABLE users DROP COLUMN created_at;\n",
+    );
+    expect(stale(ws)).toEqual(["TEST-tables"]);
+    expect(prove(ws)).toContain("rejected: users");
+  }, 600_000);
+
+  test("kibi prove refuses a changed plugin, and the coverage notices it with the next change", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    ws.write(
+      "db/001.sql",
+      "CREATE TABLE a (id text PRIMARY KEY, created_at timestamptz NOT NULL);\n",
+    );
+    configure(ws, "postgresql");
+    const installed = installCopy(ws);
+    seed(ws);
+    expect(prove(ws)).toContain("evidence_level: proved");
+    expect(stale(ws)).toEqual([]);
+
+    // Alone, the edit goes unseen: node_modules is not part of the workspace.
+    appendFileSync(path.join(installed, "dist/index.js"), "\n// edited\n");
+    expect(proved(ws)).toBe(1);
+    ws.write("notes.txt", "something else changed\n");
+    expect(proved(ws)).toBe(0);
+    expect(stale(ws)).toEqual(["TEST-tables"]);
+    const said = prove(ws);
+    expect(said).toContain("differs from the qualified bytes");
+  }, 480_000);
 });
