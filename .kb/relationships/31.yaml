@@ -969,3 +969,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e9479ba67b8f
+  - type: assumes
+    from: SCEN-cfamily-staged-judges-macro-pair
+    to: FACT-PROP-cfamily-macro-containment-c01
+    created_at: 2026-12-29T12:50:49.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3cdb99c0f451

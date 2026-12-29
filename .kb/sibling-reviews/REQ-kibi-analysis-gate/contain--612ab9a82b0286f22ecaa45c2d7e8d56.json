@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
   "symbol": "contain",
   "verdict": "holds",
-  "testId": "TEST-cfamily-macro-reading",
-  "note": "It makes local places only; a file it cannot set a part apart in stays refused. Shown by the test \"is a finding, and the rest of the file is read\".",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "Paired-macro ends only move statement splits; unreadable files still block whole. Shown by the test \"judges a pair of macros by its own two lines\".",
   "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
-  "codeHash": "sha256:2e6c1ad990551133c79ea67a0415bfb6fa58d8951db6e04188cf561e841ebdac",
-  "recordedAt": "2026-12-29T03:35:10.425Z"
+  "codeHash": "sha256:cebacf7c9b1cc8f9aa378f270590f095383a475c3a2648d7ca067d397b3f80ad",
+  "recordedAt": "2026-12-29T12:56:27.584Z"
 }

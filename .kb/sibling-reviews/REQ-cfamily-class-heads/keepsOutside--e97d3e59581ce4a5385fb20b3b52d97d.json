@@ -3,10 +3,9 @@
   "requirementId": "REQ-cfamily-class-heads",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "keepsOutside",
-  "verdict": "holds",
-  "testId": "TEST-cfamily-macro-reading",
-  "note": "It can only reject leaving a part out. Shown by the test \"leaves a file refused where leaving a part out would move a name\".",
+  "verdict": "not_applicable",
+  "note": "It runs after heads are read and changes no head reading.",
   "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
-  "codeHash": "sha256:18f5cbf13700f875223c770623bbca97bf922613ef3c8b9c11b0e6e1b45cd5f2",
-  "recordedAt": "2026-12-29T03:35:10.425Z"
+  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
+  "recordedAt": "2026-12-29T12:56:27.584Z"
 }
