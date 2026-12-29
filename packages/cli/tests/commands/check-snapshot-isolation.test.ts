@@ -41,9 +41,7 @@ function kibi(root: string, ...args: string[]) {
 }
 
 // The helper's requirement link and its test coverage, from the manifest.
-const MANIFEST =
-  `${SYMBOLS_MANIFEST_COMMENT_BLOCK}` +
-  "symbols:\n  - id: SYM-snapshot\n    title: owned\n    sourceFile: src/owned.test.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-snapshot\n      - type: covered_by\n        target: TEST-snapshot\n";
+const MANIFEST = `${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: SYM-snapshot\n    title: owned\n    sourceFile: src/owned.test.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-snapshot\n      - type: covered_by\n        target: TEST-snapshot\n`;
 const TEST =
   "---\nid: TEST-snapshot\ntitle: Snapshot test\nstatus: passing\nlinks:\n  - type: validates\n    target: REQ-snapshot\n---\n\nFixture test: it checks that the owned helper returns its value, so the manifest link has qualifying coverage.\n";
 
