@@ -70,7 +70,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/declarations-cfamily.js":
         "8ed8c36ff96f19a847abae38a4d65cf274d70f149ef5c2f3b0f5a8eafa19def3",
       "dist/declarations-elixir.js":
-        "d2cb831118243b5af08ab9382fb2be9abb07ec731e9167a5ca8a09ccd4961461",
+        "302cd3d58c0c81ed1eeb6e9ccd23cae1b3742a27c4fec31e4e9ca1abecbf7614",
       "dist/declarations.js":
         "6f95640e64b64b403a4d944dbe36281e207e9df4817c7f16b4864e6c10f62654",
       "dist/extractor.js":
@@ -102,7 +102,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917",
       "integrity.json":
-        "93991c5a54c124e5170c93469f9581a44accf48af1318d86e543341c0aeedf6c",
+        "7cb1bae5a490593eef6b88f1826fa092c95c73893797989c1bdc8e25b1e618a9",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-source-mutation-lock-dead-holder-reclaim",
+  "sourceFile": "packages/cli/src/operations/mutation/workspace-mutation-lock.ts",
+  "symbol": "markWorkspaceMutationLockRecoveryRequired",
+  "verdict": "keeps",
+  "note": "The marker is still written once with the same content; only the default utf8 encoding option was dropped.",
+  "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
+  "codeHash": "sha256:c0efb48682aee40e9dea290421bc77463df44b4e8e5592912258941c36e1321e",
+  "startLine": 534,
+  "endLine": 554,
+  "recordedAt": "2026-12-29T11:53:00.645Z"
+}

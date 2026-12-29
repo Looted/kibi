@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-non-numeric-certificate-kinds",
+  "sourceFile": "packages/cli/src/operations/proof/code-models.ts",
+  "symbol": "evaluateRuleModel",
+  "verdict": "not_applicable",
+  "note": "It reads rule tables and does not decide which proof kinds exist.",
+  "statementHash": "sha256:018c51f226d4d7d58629f1f4f7dbcfeaee901c1412a9b8a5b7df596fa97d86d3",
+  "codeHash": "sha256:b615b425799604c92cb46bfd2b1a4f0f4e7d8ab6f685aa2e0093d607230bf768",
+  "recordedAt": "2026-12-29T10:45:09.724Z"
+}

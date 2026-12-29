@@ -194,7 +194,9 @@ function matchKey(
   map: Readonly<Record<string, unknown>>,
   name: string,
 ): { value: unknown; star: string } | null {
-  if (name in map && !name.includes("*")) return { value: map[name], star: "" };
+  // A specifier can be any word, `constructor` among them.
+  if (Object.hasOwn(map, name) && !name.includes("*"))
+    return { value: map[name], star: "" };
   let best: { value: unknown; star: string; length: number } | null = null;
   for (const [key, value] of Object.entries(map)) {
     const at = key.indexOf("*");

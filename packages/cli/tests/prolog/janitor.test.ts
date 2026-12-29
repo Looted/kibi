@@ -22,6 +22,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -646,6 +647,97 @@ describe("sweepSourceMutationLock", () => {
       sweep(new Date(ownerWritten + UNOWNED_SOURCE_LOCK_GRACE_MS))[0],
     ).toMatchObject({ holderState: "corrupt", action: "clean" });
     expect(existsSync(lockPath)).toBe(false);
+  });
+
+  /** A dead holder's lock with a reclaim claim made at `claimedAt` seconds. */
+  const claimedLock = (claimedAt: number) => {
+    const workspace = makeDir("kibi-janitor-sourcelock-claim-");
+    const recoveryDir = join(workspace, ".kb", "recovery");
+    const lockPath = join(recoveryDir, "source-authoring.lock");
+    const claimPath = `${lockPath}.reclaim`;
+    const tombstone = `${lockPath}.reclaimed-old-tok`;
+    mkdirSync(lockPath, { recursive: true });
+    mkdirSync(tombstone);
+    mkdirSync(claimPath);
+    writeFileSync(
+      join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "t1", acquiredAt: 1 }),
+    );
+    utimesSync(claimPath, claimedAt, claimedAt);
+    const sweep = (apply: boolean, ageMs: number) =>
+      sweepSourceMutationLock({
+        workspaceRoot: workspace,
+        runtimeDirectory: workspace,
+        apply,
+        now: new Date(claimedAt * 1000 + ageMs),
+      }).map((f) =>
+        f.kind === "source-mutation-lock"
+          ? [f.lockPath, f.holderState, f.action]
+          : [],
+      );
+    return { recoveryDir, lockPath, claimPath, tombstone, sweep };
+  };
+
+  test("sweeps nothing of a lock whose reclaim is in progress", () => {
+    const { claimPath, lockPath, tombstone, sweep } = claimedLock(1_000);
+    for (const apply of [false, true]) {
+      expect(sweep(apply, 30_000)).toStrictEqual([
+        [claimPath, "reclaim-in-progress", "keep"],
+      ]);
+    }
+    expect([claimPath, lockPath, tombstone].map((p) => existsSync(p))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  test("reports an abandoned reclaim claim and removes it on apply", () => {
+    const { recoveryDir, claimPath, lockPath, tombstone, sweep } =
+      claimedLock(1_000);
+    writeFileSync(join(claimPath, "left"), "");
+    utimesSync(claimPath, 1_000, 1_000);
+    const expected = [
+      [claimPath, "abandoned-reclaim-claim", "clean"],
+      [tombstone, "tombstone", "clean"],
+      [lockPath, "dead", "clean"],
+    ];
+    expect(sweep(false, 30_001)).toStrictEqual(expected);
+    expect(existsSync(claimPath)).toBe(true);
+    expect(sweep(true, 30_001)).toStrictEqual(expected);
+    expect(readdirSync(recoveryDir)).toStrictEqual([]);
+  });
+
+  test("holds the claim while it removes a lock, and keeps a lock it cannot claim", () => {
+    const { lockPath, claimPath, sweep } = claimedLock(1_000);
+    rmSync(claimPath, { recursive: true });
+    const workspaceRoot = join(lockPath, "..", "..", "..");
+    const run = (
+      claimLockReclaim: (target: string) => (() => void) | undefined,
+    ) =>
+      sweepSourceMutationLock({
+        workspaceRoot,
+        runtimeDirectory: workspaceRoot,
+        apply: true,
+        claimLockReclaim,
+      }).map((f) => (f.kind === "source-mutation-lock" ? f.holderState : ""));
+
+    // Another writer took the claim first.
+    expect(run(() => undefined)).toStrictEqual(["reclaim-in-progress"]);
+    expect(existsSync(lockPath)).toBe(true);
+
+    const seen: unknown[] = [];
+    expect(
+      run((target) => {
+        seen.push(["claim", target, existsSync(lockPath)]);
+        return () => seen.push(["release", existsSync(lockPath)]);
+      }),
+    ).toStrictEqual(["tombstone", "dead"]);
+    expect(seen).toStrictEqual([
+      ["claim", lockPath, true],
+      ["release", false],
+    ]);
+    expect(sweep(false, 0)).toStrictEqual([]);
   });
 
   test("cleans an unowned lock from exactly the grace on, and names the holder pid only when it has one", () => {
