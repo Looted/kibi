@@ -514,3 +514,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b879316c8b81
+  - type: covered_by
+    from: SYM-macro-place-around
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:42:41.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c4a8a22a3fe
+  - type: covered_by
+    from: SYM-macro-place-around
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:42:41.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b6faf541a2b
+  - type: implements
+    from: SYM-macro-place-around
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:42:41.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d381a223be8

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "kibi check still runs rules, can be limited to staged changes, and exits non-zero with violation logs; the staged mode reports more findings.",
+  "note": "Both merged changes only add refusals to the staged mode; kibi check still runs rules, can be limited to staged changes, and exits non-zero with violation logs.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:dbc2b8e2b810a975e380f1f82a8dc3082e59ca5583ba16efc548a9d9cb41e7f0",
-  "startLine": 1046,
-  "endLine": 2415,
-  "codeLines": 1276,
-  "recordedAt": "2026-12-29T07:43:00.654Z"
+  "codeHash": "sha256:d49c7267dd87b87842235eb5eb3b6f1f8eea48ac0bc2c2bee39b86b8b43b274b",
+  "startLine": 1063,
+  "endLine": 2441,
+  "codeLines": 1283,
+  "recordedAt": "2026-12-29T16:33:01.006Z"
 }

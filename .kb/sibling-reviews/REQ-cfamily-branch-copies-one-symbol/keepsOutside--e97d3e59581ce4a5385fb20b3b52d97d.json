@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "keepsOutside",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It can only reject leaving a part out. Shown by the test \"leaves a file refused where leaving a part out would move a name\".",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:18f5cbf13700f875223c770623bbca97bf922613ef3c8b9c11b0e6e1b45cd5f2",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

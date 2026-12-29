@@ -762,3 +762,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-966797c80224
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:42:06.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02f2d4330569
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: REQ-cfamily-macro-calls
+    created_at: 2026-12-27T20:42:06.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba923df820ef
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: REQ-cfamily-left-out-keeps-names
+    created_at: 2026-12-27T20:42:06.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d695ec29c21f
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: SCEN-cfamily-staged-contains-macro-part
+    created_at: 2026-12-27T20:42:06.801Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9021bf4c851d
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: SCEN-cfamily-staged-blocks-macro-place
+    created_at: 2026-12-27T20:42:06.850Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5daa9361c01e
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: SCEN-cfamily-staged-judges-beside-macro-call
+    created_at: 2026-12-27T20:42:06.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3d2c6b4a3e0
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: SCEN-cfamily-staged-blocks-macro-call
+    created_at: 2026-12-27T20:42:06.904Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff26fb22921e
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: SCEN-cfamily-staged-leaves-out-part-keeping-names
+    created_at: 2026-12-27T20:42:06.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1dbbcbf1ede1
+  - type: validates
+    from: TEST-cfamily-staged-macros
+    to: SCEN-cfamily-staged-refuses-moving-part
+    created_at: 2026-12-27T20:42:06.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a506facdb98
