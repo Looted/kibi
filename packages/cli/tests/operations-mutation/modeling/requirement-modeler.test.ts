@@ -107,6 +107,18 @@ describe("extractRequirementClaim refusals are typed rejections", () => {
       reason:
         "Partial extracted claim fields were omitted so kb_model (mode: requirement) can extract the claim automatically from text.",
     });
+    const defaultedSourceError = refusal(() =>
+      extractRequirementClaim({
+        text: "x",
+        source: "mcp://kibi/model-requirement",
+        subjectKey: "api_key.expiration",
+      }),
+    );
+    expect(defaultedSourceError.retry?.input).toStrictEqual({
+      mode: "requirement",
+      text: "x",
+    });
+    expect("source" in (defaultedSourceError.retry?.input ?? {})).toBe(false);
   });
 
   test("an operator that does not fit its value is a validation rejection", () => {

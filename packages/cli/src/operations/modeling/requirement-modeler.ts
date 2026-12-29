@@ -88,6 +88,9 @@ export function extractRequirementClaim(
         value: _value,
         ...withoutPartialClaim
       } = args;
+      if (withoutPartialClaim.source === "mcp://kibi/model-requirement") {
+        Reflect.deleteProperty(withoutPartialClaim, "source");
+      }
       throw new KbRejection(
         "VALIDATION_FAILED",
         'Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied (omit partial claim fields to extract automatically from text, or pass subjectHint to mode: "analyze" / "predicates")',

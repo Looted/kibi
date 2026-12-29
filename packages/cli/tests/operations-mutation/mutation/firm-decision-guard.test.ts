@@ -82,15 +82,25 @@ describe("assertFirmDecisionUnchanged", () => {
     );
     expect(error).toBeInstanceOf(KbRejection);
     expect(error.code).toBe("FIRM_DECISION_LOCKED");
+    expect(error.issues).toStrictEqual([]);
     expect(error.message).toBe(
       `Entity validation failed: REQ-1 is a firm decision, so kb_upsert does not change its title in place. ${REQ_GUIDANCE}.`,
     );
-    expect(error.retry).toStrictEqual({
+    expect(error.retry).toBeUndefined();
+    const withStatement = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", { semantic_text: "  Orders ship within 1 day.  " }),
+        root,
+        lookupOf(stored),
+      ),
+    );
+    expect(withStatement.issues).toStrictEqual([]);
+    expect(withStatement.retry).toStrictEqual({
       operation: "kb_supersede",
       input: {
         from: "REQ-1",
         to: "<REQ-new-id>",
-        statement: "<new requirement statement>",
+        statement: "Orders ship within 1 day.",
         why: "<why the prior rule no longer holds>",
         origin: {
           kind: "human",
@@ -98,37 +108,65 @@ describe("assertFirmDecisionUnchanged", () => {
         },
       },
       reason:
-        "Not ready to send: firm requirements cannot be edited in place with kb_upsert. Replace each <placeholder> with real values (never invent the person's words) and call kb_supersede instead.",
+        "Not ready to send: only call kb_supersede when the person already gave words for the new rule (replace each <placeholder> with real values; never invent their words). Without their words, do not stop: leave this requirement unchanged and record your proposed change with 'kibi signoff --assume -' (kind \"supersede\").",
     });
     const allowedKeys = Object.keys(
       supersedeSpec.businessInputSchema.properties,
     );
-    for (const key of Object.keys(error.retry?.input ?? {})) {
+    for (const key of Object.keys(withStatement.retry?.input ?? {})) {
       expect(allowedKeys).toContain(key);
     }
-    const withStatement = await rejection(
+    const blankStatement = await rejection(
       assertFirmDecisionUnchanged(
-        input("req", { semantic_text: "Orders ship within 1 day." }),
+        input("req", { semantic_text: "   " }),
         root,
         lookupOf(stored),
       ),
     );
-    expect(withStatement.retry?.input.statement).toBe(
-      "Orders ship within 1 day.",
+    expect(blankStatement.retry?.input.statement).toBe(
+      "<new requirement statement>",
     );
     writeIn(
       root,
       ".kb/requirements/REQ-1.md",
       "---\nid: REQ-1\ntype: req\ntitle: Old\nfirmness: firm\n---\nOrders ship.\n",
     );
-    const withBody = await rejection(
+    const authoredLookup = lookupOf({
+      title: "Old",
+      source: ".kb/requirements/REQ-1.md",
+    });
+    const withBodyNoProps = await rejection(
       assertFirmDecisionUnchanged(
-        input("req", {}, "Orders ship within 2 days.\n"),
+        {
+          type: "req",
+          id: "REQ-1",
+          document: { body: "Orders ship within 2 days.\n" },
+        } as unknown as UpsertInput,
         root,
-        lookupOf({ title: "Old", source: ".kb/requirements/REQ-1.md" }),
+        authoredLookup,
       ),
     );
-    expect(withBody.retry?.input.statement).toBe("Orders ship within 2 days.");
+    expect(withBodyNoProps.retry?.input.statement).toBe(
+      "Orders ship within 2 days.",
+    );
+    const blankSemanticWithBody = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", { semantic_text: "   " }, "Orders ship within 3 days.\n"),
+        root,
+        authoredLookup,
+      ),
+    );
+    expect(blankSemanticWithBody.retry?.input.statement).toBe(
+      "Orders ship within 3 days.",
+    );
+    const titleOnlyAuthored = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", { title: "Renamed" }),
+        root,
+        authoredLookup,
+      ),
+    );
+    expect(titleOnlyAuthored.retry).toBeUndefined();
     await expect(
       assertFirmDecisionUnchanged(
         input("req", { title: "Old" }, "Any body.\n"),
@@ -222,29 +260,25 @@ describe("assertFirmDecisionUnchanged and retirement", () => {
   test("guards retiring a firm decision and bringing a retired one back", async () => {
     const root = workspace();
     writeIn(root, ".kb/requirements/REQ-1.md", FIRM("open"));
-    expect(
-      (
-        await rejection(
-          assertFirmDecisionUnchanged(
-            input("req", { status: "deprecated" }),
-            root,
-            lookupOf(stored),
-          ),
-        )
-      ).message,
-    ).toContain("change its status in place");
+    const retired = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", { status: "deprecated" }),
+        root,
+        lookupOf(stored),
+      ),
+    );
+    expect(retired.message).toContain("change its status in place");
+    expect(retired.retry).toBeUndefined();
     writeIn(root, ".kb/requirements/REQ-1.md", FIRM("deprecated"));
-    expect(
-      (
-        await rejection(
-          assertFirmDecisionUnchanged(
-            input("req", { status: "open" }),
-            root,
-            lookupOf(stored),
-          ),
-        )
-      ).message,
-    ).toContain("change its status in place");
+    const reopened = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", { status: "open" }),
+        root,
+        lookupOf(stored),
+      ),
+    );
+    expect(reopened.message).toContain("change its status in place");
+    expect(reopened.retry).toBeUndefined();
   });
 });
 

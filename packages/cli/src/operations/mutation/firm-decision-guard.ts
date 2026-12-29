@@ -99,23 +99,23 @@ export async function assertFirmDecisionUnchanged(
   if (!current(before) && !current(after)) return;
   const changed = unapprovedFirmEdit(before, after);
   if (changed.length === 0) return;
-  const proposedStatement =
-    (typeof input.properties?.semantic_text === "string"
-      ? input.properties.semantic_text.trim()
-      : "") ||
-    (typeof input.document?.body === "string"
-      ? requirementSemanticText(input.document.body).trim()
-      : "");
-  const retry =
-    input.type === "req"
-      ? retryAction(
+  const retry = changed.includes("statement")
+    ? (() => {
+        const semanticText = input.properties?.semantic_text;
+        const proposed =
+          typeof semanticText === "string" && semanticText.trim() !== ""
+            ? semanticText.trim()
+            : typeof input.document?.body === "string"
+              ? requirementSemanticText(input.document.body)
+              : "";
+        return retryAction(
           "kb_supersede",
           {
             from: input.id,
             to: placeholder("REQ-new-id"),
             statement:
-              proposedStatement !== ""
-                ? proposedStatement
+              proposed !== ""
+                ? proposed
                 : placeholder("new requirement statement"),
             why: placeholder("why the prior rule no longer holds"),
             origin: {
@@ -123,9 +123,10 @@ export async function assertFirmDecisionUnchanged(
               ref: placeholder("quote from the user's request"),
             },
           },
-          "Not ready to send: firm requirements cannot be edited in place with kb_upsert. Replace each <placeholder> with real values (never invent the person's words) and call kb_supersede instead.",
-        )
-      : undefined;
+          "Not ready to send: only call kb_supersede when the person already gave words for the new rule (replace each <placeholder> with real values; never invent their words). Without their words, do not stop: leave this requirement unchanged and record your proposed change with 'kibi signoff --assume -' (kind \"supersede\").",
+        );
+      })()
+    : undefined;
   throw new KbRejection(
     "FIRM_DECISION_LOCKED",
     `Entity validation failed: ${input.id} is a firm decision, so kb_upsert does not change its ${changed.join(", ")} in place. ${firmEditGuidance(input.type)}.`,

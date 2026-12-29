@@ -186,8 +186,6 @@ export function loadProofSteps(
   // than the array held by proof/steps.json. Passing it directly checks the
   // same filename === test_id rule as reading its directory.
   if (
-    stepsPath !== undefined &&
-    source !== file &&
     name.endsWith(".json") &&
     name !== "steps.json" &&
     value !== null &&
