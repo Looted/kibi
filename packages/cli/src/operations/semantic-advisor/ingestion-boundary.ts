@@ -320,7 +320,8 @@ export function assertSemanticInventoryBoundary(
         /modeled semantic_inventory entries \((\d+)\) must equal logical grounding relationships \((\d+)\)/.exec(
           error,
         );
-      // The error is raised only when the counts differ, so >= would not.
+      // rationale: the error is raised only when the counts differ, so >= and >
+      // judge every input that reaches here alike.
       // Stryker disable next-line EqualityOperator
       return match !== null && Number(match[2]) > Number(match[1]);
     })

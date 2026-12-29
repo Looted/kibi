@@ -1860,8 +1860,9 @@ async function planSiblingReviews(
     result instanceof KbRejection ? [{ index, rejection: result }] : [],
   );
   if (refused.length > 0) {
-    const retry =
-      refused.length === 1 ? refused[0]?.rejection.retry : undefined;
+    // Only a single refused review has one corrected call to offer.
+    const [only] = refused.length === 1 ? refused : [];
+    const retry = only?.rejection.retry;
     throw new KbRejection(
       "VALIDATION_FAILED",
       refused

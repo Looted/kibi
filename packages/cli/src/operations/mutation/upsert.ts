@@ -549,7 +549,7 @@ function carriedProperties(
     PATH_PROPERTIES.includes(key) &&
     stored !== undefined &&
     stored !== null &&
-    // Asked only for a key the write sent, so its properties exist.
+    // rationale: asked only for a key the write sent, so its properties exist.
     // Stryker disable next-line OptionalChaining
     isDeepStrictEqual(sent.properties?.[key], stored[key]);
   return new Set(

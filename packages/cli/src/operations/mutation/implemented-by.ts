@@ -65,16 +65,7 @@ import {
 } from "./capture.js";
 import { configurationOnlyNote } from "./config-links.js";
 import { quantityWarnings } from "./quantity-warnings.js";
-import {
-  REASON_PLACEMENT_ISSUE,
-  reasonFieldsMisplacedRefusal,
-  withReasonFieldsMoved,
-} from "./reason-placement.js";
-import {
-  SUPERSEDE_REASON_ISSUE,
-  carriedReason,
-  supersedeReasons,
-} from "./supersede-reason.js";
+import { reasonFieldsMisplacedRefusal } from "./reason-placement.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,

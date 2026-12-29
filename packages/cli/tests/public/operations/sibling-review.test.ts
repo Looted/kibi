@@ -570,6 +570,29 @@ describe("sibling-rule verdicts", () => {
     expect(duplicate).toContain("Two sibling-rule verdicts name the same");
   });
 
+  test("offers a corrected call only when a single review is refused", async () => {
+    const root = workspace();
+    known = knowledge();
+    // REQ-firm is no sibling, so its refusal carries the call with one that is.
+    const stranger = holds({ requirementId: "REQ-firm" });
+    const retryOf = async (reviews: SiblingReviewEntry[]) => {
+      const rejection = await executeReviewFirmEdit(
+        { reviews },
+        context(root),
+        deps,
+      ).then(
+        () => undefined,
+        (error: unknown) => error as KbRejection,
+      );
+      expect(rejection).toBeInstanceOf(KbRejection);
+      return rejection?.retry;
+    };
+    expect((await retryOf([stranger]))?.operation).toBe("kb_review_firm_edit");
+    expect(
+      await retryOf([stranger, holds({ testId: "TEST-b" })]),
+    ).toBeUndefined();
+  });
+
   test("reads each knowledge source once per call, however many verdicts it records", async () => {
     const root = workspace();
     known = knowledge();

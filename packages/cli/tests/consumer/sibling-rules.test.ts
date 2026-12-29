@@ -247,6 +247,63 @@ describe("sibling rules of new code through the real CLI", () => {
     ).toEqual(["code-changed", "code-changed"]);
   }, 180_000);
 
+  test("a refused holds or non-sibling review says which verdict or sibling to send", () => {
+    const workspace = baseWorkspace();
+    addBulkRoute(workspace);
+    // Without its agent origin the implemented requirement is firm.
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK).replace(
+        /origin:\n {2}kind: agent\n/,
+        "",
+      ),
+    );
+    workspace.git("add", "-A");
+
+    expect(workspace.text(["review-firm-edit", "--help"])).toContain(
+      "holds (confirms contradicted/assumption;",
+    );
+
+    const onBulk = {
+      requirementId: "REQ-bulk-write",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulkWrite",
+      note: "The bulk route applies the whole list in one call.",
+    };
+    const unconfirmable = verdicts(workspace, [
+      { ...onBulk, verdict: "holds", requestQuote: "keep it" },
+    ]);
+    expect(unconfirmable.status).toBe("error");
+    expect(errorMessage(unconfirmable)).toContain(
+      "holds only confirms an open contradiction or assumption",
+    );
+    const [neutral] = unconfirmable.nextActions as Json[];
+    expect(neutral).toMatchObject({
+      operation: "kb_review_firm_edit",
+      input: {
+        reviews: [
+          {
+            verdict: "<keeps | changes | contradicted>",
+            statementVersion: expect.stringMatching(/^[0-9a-f]{8}$/),
+          },
+        ],
+      },
+    });
+    expect(String(neutral?.reason)).toStartWith("Not ready to send");
+
+    const stranger = verdicts(workspace, [
+      { ...onBulk, verdict: "sibling_not_applicable" },
+    ]);
+    expect(stranger.status).toBe("error");
+    expect(errorMessage(stranger)).toContain(
+      "REQ-bulk-write is not a sibling rule of bulkWrite: the siblings are REQ-write-evidence, REQ-write-firmness.",
+    );
+    const [named] = stranger.nextActions as Json[];
+    expect(JSON.stringify(named)).toContain(
+      "<one of REQ-write-evidence, REQ-write-firmness>",
+    );
+  }, 180_000);
+
   test("code added under a retired status is judged, and so is code a later commit revives", () => {
     const workspace = baseWorkspace();
     workspace.git("checkout", "-qb", "topic");
