@@ -3,6 +3,7 @@ import { KbRejection } from "../../../src/cli-errors.js";
 import { assertFirmDecisionUnchanged } from "../../../src/operations/mutation/firm-decision-guard.js";
 import type { StoredEntity } from "../../../src/operations/mutation/stored-entity.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
+import { supersedeSpec } from "../../../src/public/operations/specs/supersede.js";
 import { cleanupWorkspaces, workspace, writeIn } from "../workspace.js";
 
 afterEach(cleanupWorkspaces);
@@ -84,6 +85,50 @@ describe("assertFirmDecisionUnchanged", () => {
     expect(error.message).toBe(
       `Entity validation failed: REQ-1 is a firm decision, so kb_upsert does not change its title in place. ${REQ_GUIDANCE}.`,
     );
+    expect(error.retry).toStrictEqual({
+      operation: "kb_supersede",
+      input: {
+        from: "REQ-1",
+        to: "<REQ-new-id>",
+        statement: "<new requirement statement>",
+        why: "<why the prior rule no longer holds>",
+        origin: {
+          kind: "human",
+          ref: "<quote from the user's request>",
+        },
+      },
+      reason:
+        "Not ready to send: firm requirements cannot be edited in place with kb_upsert. Replace each <placeholder> with real values (never invent the person's words) and call kb_supersede instead.",
+    });
+    const allowedKeys = Object.keys(
+      supersedeSpec.businessInputSchema.properties,
+    );
+    for (const key of Object.keys(error.retry?.input ?? {})) {
+      expect(allowedKeys).toContain(key);
+    }
+    const withStatement = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", { semantic_text: "Orders ship within 1 day." }),
+        root,
+        lookupOf(stored),
+      ),
+    );
+    expect(withStatement.retry?.input.statement).toBe(
+      "Orders ship within 1 day.",
+    );
+    writeIn(
+      root,
+      ".kb/requirements/REQ-1.md",
+      "---\nid: REQ-1\ntype: req\ntitle: Old\nfirmness: firm\n---\nOrders ship.\n",
+    );
+    const withBody = await rejection(
+      assertFirmDecisionUnchanged(
+        input("req", {}, "Orders ship within 2 days.\n"),
+        root,
+        lookupOf({ title: "Old", source: ".kb/requirements/REQ-1.md" }),
+      ),
+    );
+    expect(withBody.retry?.input.statement).toBe("Orders ship within 2 days.");
     await expect(
       assertFirmDecisionUnchanged(
         input("req", { title: "Old" }, "Any body.\n"),
@@ -123,6 +168,7 @@ describe("assertFirmDecisionUnchanged", () => {
     expect(error.message).toBe(
       `Entity validation failed: ADR-1 is a firm decision, so kb_upsert does not change its title, body in place. ${ADR_GUIDANCE}.`,
     );
+    expect(error.retry).toBeUndefined();
   });
 
   test("falls back to the stored data for a document without front matter", async () => {

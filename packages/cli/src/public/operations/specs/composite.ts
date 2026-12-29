@@ -1,4 +1,5 @@
 import { InputError } from "../../../cli-errors.js";
+import { retryAction } from "../input-recovery.js";
 import type { OperationContext } from "../runtime-types.js";
 import type { OperationResult, OperationSpec } from "../types.js";
 import { modelRequirementSpec, suggestPredicatesSpec } from "./modeling.js";
@@ -51,6 +52,13 @@ const EQUIVALENT_PARAMETERS: Readonly<
 
 /** Routed operations whose `warnings` are `{ kind, message, nextAction }`. */
 const RECORD_WARNING_OPERATIONS = new Set(["kb_model_requirement"]);
+
+/** Routed `kb_model` operations that take prose as `text` (not `statement`). */
+const MODEL_TEXT_OPERATIONS = new Set([
+  "kb_semantic_advisor",
+  "kb_model_requirement",
+  "kb_suggest_predicates",
+]);
 
 /**
  * A composite accepts every route's parameters, so a parameter of another
@@ -107,14 +115,33 @@ export async function dispatchComposite(
     throw new InputError(
       "VALIDATION_FAILED",
       `${selector} must be one of: ${Object.keys(routes).join(", ")}`,
+      undefined,
+      [{ rule: "enum", field: selector }],
     );
   }
   const { [selector]: _selector, ...rest } = input;
   for (const field of requiredFields(route)) {
     if (rest[field] === undefined) {
+      const retry =
+        selector === "mode" &&
+        field === "text" &&
+        MODEL_TEXT_OPERATIONS.has(String(route.name)) &&
+        typeof rest.statement === "string" &&
+        rest.statement.trim().length > 0
+          ? (() => {
+              const { statement, ...other } = rest;
+              return retryAction(
+                "kb_model",
+                { mode: choice, ...other, text: statement },
+                "Retry kb_model with statement renamed to text.",
+              );
+            })()
+          : undefined;
       throw new InputError(
         "VALIDATION_FAILED",
         `${field} is required when ${selector} is ${choice}`,
+        retry,
+        [{ rule: "required", field }],
       );
     }
   }

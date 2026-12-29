@@ -38,6 +38,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { InputError } from "../cli-errors.js";
 import {
   PROOF_TEST_REPORT_ENV,
   PROOF_TEST_REPORT_VERSION,
@@ -67,7 +68,7 @@ export type ProofStepAttempt = Readonly<{
 }>;
 
 function fail(message: string): never {
-  throw new Error(`kibi proof run-steps: ${message}`);
+  throw new InputError("VALIDATION_FAILED", `kibi proof run-steps: ${message}`);
 }
 
 /** Validate a steps file: unique test ids, each with non-empty argv steps. */
@@ -177,9 +178,31 @@ export function loadProofSteps(
         ? directory
         : file
       : path.resolve(workspaceRoot, stepsPath);
-  return validateProofSteps(
-    isDirectory(source) ? readStepsDirectory(source) : readJson(source),
-  );
+  if (isDirectory(source))
+    return validateProofSteps(readStepsDirectory(source));
+  const value = readJson(source);
+  const name = path.basename(source);
+  // A per-test <test_id>.json file stores one {test_id, steps} object rather
+  // than the array held by proof/steps.json. Passing it directly checks the
+  // same filename === test_id rule as reading its directory.
+  if (
+    stepsPath !== undefined &&
+    source !== file &&
+    name.endsWith(".json") &&
+    name !== "steps.json" &&
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  ) {
+    const expected = name.slice(0, -".json".length);
+    const declared = (value as Record<string, unknown>).test_id;
+    if (declared !== expected)
+      fail(
+        `${source} declares test_id ${JSON.stringify(declared)}; a proof steps file must hold one {test_id, steps} object whose test_id is its file name`,
+      );
+    return validateProofSteps([value]);
+  }
+  return validateProofSteps(value);
 }
 
 /** The selected tests' entries, in request order; a missing id is an error. */

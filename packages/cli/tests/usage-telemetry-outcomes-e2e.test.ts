@@ -266,6 +266,90 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
       collector.stop();
     }
   }, 240_000);
+
+  test("kibi proof run-steps validation failures and kb_model composite refusals are rejected, not errors", async () => {
+    const workspace = gitWorkspace();
+    const state = temporaryDirectory("kibi-outcome-state-");
+    const collector = startCollector();
+    try {
+      const env = {
+        KIBI_TELEMETRY: "1",
+        KIBI_TELEMETRY_DIR: state,
+        KIBI_TELEMETRY_HOST: collector.url,
+      };
+      expect(
+        (await runKibi(["init", "--no-hooks"], workspace, env)).exitCode,
+      ).toBe(0);
+      const stepsDir = path.join(workspace, "proof", "steps");
+      fs.mkdirSync(stepsDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(stepsDir, "TEST-ok.json"),
+        JSON.stringify({
+          test_id: "TEST-ok",
+          steps: [["node", "-e", "process.exit(0)"]],
+        }),
+      );
+      fs.writeFileSync(
+        path.join(stepsDir, "TEST-wrong.json"),
+        JSON.stringify({
+          test_id: "TEST-other",
+          steps: [["node", "-e", "process.exit(0)"]],
+        }),
+      );
+      const okSingle = await runKibi(
+        ["proof", "run-steps", "proof/steps/TEST-ok.json"],
+        workspace,
+        env,
+      );
+      expect(okSingle.exitCode).toBe(0);
+      const badSingle = await runKibi(
+        ["proof", "run-steps", "proof/steps/TEST-wrong.json"],
+        workspace,
+        env,
+      );
+      expect(badSingle.exitCode).toBe(1);
+      expect(badSingle.stderr).toContain("Error [VALIDATION_FAILED]:");
+      const badModel = await runKibi(
+        ["model", "--input", "-"],
+        workspace,
+        env,
+        JSON.stringify({ mode: "predicates" }),
+      );
+      expect(badModel.exitCode).toBe(2);
+      const modelEnvelope = JSON.parse(badModel.stdout);
+      expect(modelEnvelope.error).toMatchObject({
+        code: "VALIDATION_FAILED",
+        message: "text is required when mode is predicates",
+        retryable: false,
+      });
+      // Twenty queued events make the next command's flush due.
+      for (let index = 0; index < 17; index += 1) {
+        await runKibi(["status"], workspace, env);
+      }
+      const events = collector.batches
+        .flatMap((batch) => batch.batch)
+        .map((event) => event.properties);
+      const proofFailure = events.find(
+        (event) =>
+          event.operation === "proof run-steps" && event.status !== "success",
+      );
+      expect(proofFailure).toMatchObject({
+        status: "rejected",
+        error_category: "validation_failed",
+        error_class: null,
+      });
+      const modelFailure = events.find((event) => event.operation === "model");
+      expect(modelFailure).toMatchObject({
+        status: "rejected",
+        error_category: "validation_failed",
+        error_class: null,
+        validation_rule: "required",
+        validation_field: "text",
+      });
+    } finally {
+      collector.stop();
+    }
+  }, 240_000);
 });
 
 describe("kibi CLI skill load telemetry (end to end)", () => {

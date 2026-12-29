@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KbRejection } from "../../cli-errors.js";
 import { carriesFirmness } from "../../decision-firmness.js";
+import { requirementSemanticText } from "../../extractors/markdown.js";
 import {
   type DecisionDocument,
   firmEditGuidance,
@@ -29,6 +30,10 @@ import {
   isCurrentAuthoredEntity,
   readAuthoredEntity,
 } from "../../public/operations/entity-context.js";
+import {
+  placeholder,
+  retryAction,
+} from "../../public/operations/input-recovery.js";
 import type { StoredEntityLookup } from "./stored-entity.js";
 import type { UpsertInput } from "./types.js";
 
@@ -94,8 +99,37 @@ export async function assertFirmDecisionUnchanged(
   if (!current(before) && !current(after)) return;
   const changed = unapprovedFirmEdit(before, after);
   if (changed.length === 0) return;
+  const proposedStatement =
+    (typeof input.properties?.semantic_text === "string"
+      ? input.properties.semantic_text.trim()
+      : "") ||
+    (typeof input.document?.body === "string"
+      ? requirementSemanticText(input.document.body).trim()
+      : "");
+  const retry =
+    input.type === "req"
+      ? retryAction(
+          "kb_supersede",
+          {
+            from: input.id,
+            to: placeholder("REQ-new-id"),
+            statement:
+              proposedStatement !== ""
+                ? proposedStatement
+                : placeholder("new requirement statement"),
+            why: placeholder("why the prior rule no longer holds"),
+            origin: {
+              kind: "human",
+              ref: placeholder("quote from the user's request"),
+            },
+          },
+          "Not ready to send: firm requirements cannot be edited in place with kb_upsert. Replace each <placeholder> with real values (never invent the person's words) and call kb_supersede instead.",
+        )
+      : undefined;
   throw new KbRejection(
     "FIRM_DECISION_LOCKED",
     `Entity validation failed: ${input.id} is a firm decision, so kb_upsert does not change its ${changed.join(", ")} in place. ${firmEditGuidance(input.type)}.`,
+    [],
+    retry,
   );
 }

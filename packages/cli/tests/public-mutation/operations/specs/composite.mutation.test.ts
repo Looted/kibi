@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { InputError } from "../../../../src/cli-errors.js";
 import type { OperationContext } from "../../../../src/public/operations/runtime-types.js";
 import {
   MODEL_ROUTES,
@@ -126,15 +127,92 @@ describe("dispatchComposite", () => {
       ).rejects.toThrow(/^action must be one of: one, two, three$/);
   });
 
-  test("refuses both as invalid input", async () => {
+  test("refuses both as invalid input with structured issues", async () => {
     const routes = {
       go: route({ id: {} }, () => ({}), { required: ["id"] }),
     };
-    for (const input of [{}, { mode: "go" }]) {
-      await expect(
-        dispatchComposite("mode", routes, input, context),
-      ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    const missingSelector = await dispatchComposite(
+      "mode",
+      routes,
+      {},
+      context,
+    ).catch((error: unknown) => error);
+    expect(missingSelector).toBeInstanceOf(InputError);
+    expect(missingSelector).toMatchObject({
+      code: "VALIDATION_FAILED",
+      retryable: false,
+      issues: [{ rule: "enum", field: "mode" }],
+      retry: undefined,
+    });
+    const missingField = await dispatchComposite(
+      "mode",
+      routes,
+      { mode: "go" },
+      context,
+    ).catch((error: unknown) => error);
+    expect(missingField).toBeInstanceOf(InputError);
+    expect(missingField).toMatchObject({
+      code: "VALIDATION_FAILED",
+      retryable: false,
+      issues: [{ rule: "required", field: "id" }],
+      retry: undefined,
+    });
+  });
+
+  test("maps statement to text in retryAction when text is missing on kb_model", async () => {
+    const clonedRoutes = {
+      analyze: { ...MODEL_ROUTES.analyze, execute: async () => ({}) },
+      requirement: { ...MODEL_ROUTES.requirement, execute: async () => ({}) },
+      predicates: { ...MODEL_ROUTES.predicates, execute: async () => ({}) },
+      "test-plan": { ...MODEL_ROUTES["test-plan"], execute: async () => ({}) },
+    };
+    for (const mode of ["analyze", "requirement", "predicates"] as const) {
+      const refused = (await dispatchComposite(
+        "mode",
+        clonedRoutes,
+        { mode, statement: "Orders must ship.", subjectHint: "orders" },
+        context,
+      ).catch((error: unknown) => error)) as InputError;
+      expect(refused).toBeInstanceOf(InputError);
+      expect(refused.code).toBe("VALIDATION_FAILED");
+      expect(refused.issues).toStrictEqual([
+        { rule: "required", field: "text" },
+      ]);
+      expect(refused.retry).toStrictEqual({
+        operation: "kb_model",
+        input: {
+          mode,
+          subjectHint: "orders",
+          text: "Orders must ship.",
+        },
+        reason: "Retry kb_model with statement renamed to text.",
+      });
     }
+    for (const input of [
+      { mode: "predicates", statement: "   " },
+      { mode: "predicates", statement: 42 },
+      { mode: "test-plan", statement: "Orders must ship." },
+    ]) {
+      const refused = (await dispatchComposite(
+        "mode",
+        clonedRoutes,
+        input,
+        context,
+      ).catch((error: unknown) => error)) as InputError;
+      expect(refused).toBeInstanceOf(InputError);
+      expect(refused.retry).toBeUndefined();
+    }
+    const skillRefused = (await dispatchComposite(
+      "action",
+      SKILL_ROUTES,
+      { action: "read", statement: "ignored" },
+      context,
+    ).catch((error: unknown) => error)) as InputError;
+    expect(skillRefused).toBeInstanceOf(InputError);
+    expect(skillRefused.issues).toStrictEqual([
+      { rule: "required", field: "id" },
+    ]);
+    expect(skillRefused.retry).toBeUndefined();
   });
 
   test("requires the chosen route's required fields", async () => {
