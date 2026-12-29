@@ -70,32 +70,62 @@ const read = (file: string) =>
       ),
   );
 
-/** Do what a refusal says: run its command and paste its row and entry. */
-function follow(reason: string): void {
+type Entry = { files: string[]; exclude?: string[]; dialect: string };
+
+const listed = (reason: string): string[] =>
+  [...reason.matchAll(/("(?:[^"\\]|\\.)*") \(\d+ files?, such as /g)].map(
+    (found) => JSON.parse(found[1] as string) as string,
+  );
+
+/** Changes package.json#kibi as a person editing it would. */
+function edit(change: (kibi: Record<string, unknown>) => void): void {
   const file = path.join(root, "package.json");
   const project = JSON.parse(readFileSync(file, "utf8"));
   project.kibi ??= {};
-  if (reason.includes("npm install --save-dev @getkibi/plugin-sql@")) {
-    project.devDependencies = { "@getkibi/plugin-sql": "*" };
-    const scope = path.join(root, "node_modules", "@getkibi");
-    if (!existsSync(scope)) {
-      mkdirSync(scope, { recursive: true });
-      symlinkSync(
-        path.resolve(import.meta.dir, "../../../plugin-sql"),
-        path.join(scope, "plugin-sql"),
-      );
-    }
-  }
-  const row = /add (\{"package".*?\}\}\}) to package\.json/.exec(reason)?.[1];
-  if (row) project.kibi.plugins = [JSON.parse(row)];
-  // Where Kibi cannot tell, these tests take the migrations to be one database.
-  const added = /(?:such as|if they are,) (\{"files".*?"postgresql"\})/.exec(
+  change(project.kibi);
+  writeFileSync(file, JSON.stringify(project));
+}
+
+const entries = (...rows: Entry[]) =>
+  edit((kibi) => {
+    kibi.schemas = rows;
+  });
+
+const sql = (...files: string[]): Entry => ({ files, dialect: "postgresql" });
+
+function installPlugin(): void {
+  const scope = path.join(root, "node_modules", "@getkibi");
+  if (existsSync(scope)) return;
+  mkdirSync(scope, { recursive: true });
+  symlinkSync(
+    path.resolve(import.meta.dir, "../../../plugin-sql"),
+    path.join(scope, "plugin-sql"),
+  );
+  write(
+    "package.json",
+    JSON.stringify({
+      name: "sample",
+      devDependencies: { "@getkibi/plugin-sql": "*" },
+      kibi: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-sql",
+            capabilities: { "kibi.schema-objects.v1": { mode: "augment" } },
+          },
+        ],
+      },
+    }),
+  );
+}
+
+/** Do what a first refusal says: its command, its row and its ready entry. */
+function follow(reason: string): void {
+  if (reason.includes("npm install --save-dev @getkibi/plugin-sql@"))
+    installPlugin();
+  const added = /add (\{"files".*?"postgresql"\}) to package\.json/.exec(
     reason,
   )?.[1];
-  if (added) project.kibi.schemas = [JSON.parse(added)];
-  const sequence = /this database, add to "files" (\[.*?\]);/.exec(reason)?.[1];
-  if (sequence) project.kibi.schemas[0].files.push(...JSON.parse(sequence));
-  writeFileSync(file, JSON.stringify(project));
+  if (added) entries(JSON.parse(added));
 }
 
 /** The columns that must hold a value, as the database reports them. */
@@ -141,7 +171,13 @@ describe("following a refusal gives the schema the migrations build", () => {
     test(`${name} layout, from no configuration and with a later migration`, async () => {
       write(first, INIT);
       write(second, OPTIONAL);
-      follow(await refused(first));
+      const reason = await refused(first);
+      follow(reason);
+      // Folders of one migration each are Kibi's to list, not to join.
+      if (name !== "one folder") {
+        installPlugin();
+        entries(sql(...listed(await refused(first))));
+      }
       expect(await required(first)).toEqual(["users.id"]);
       write(third, LATER);
       expect(await required(first)).toEqual(["users.id", "users.name"]);
@@ -151,87 +187,99 @@ describe("following a refusal gives the schema the migrations build", () => {
   test("an entry of the first folder alone is widened, not believed", async () => {
     const [, first, second] = LAYOUTS[0];
     write(first, INIT);
-    follow(await refused(first));
+    installPlugin();
+    entries(sql("prisma/migrations/0001_init/*.sql"));
     expect(await required(first)).toEqual(["users.email", "users.id"]);
     write(second, OPTIONAL);
-    const reason = await refused(first);
-    expect(reason).toContain(`but not ${second}`);
-    follow(reason);
+    const patterns = listed(await refused(first));
+    expect(patterns).toEqual(["prisma/migrations/0002_opt/*.sql"]);
+    entries(sql("prisma/migrations/0001_init/*.sql", ...patterns));
     expect(await required(first)).toEqual(["users.id"]);
   }, 120_000);
 });
 
-/** Do one of the two things a refusal about subfolders says. */
-function answer(reason: string, list: "exclude" | "files"): void {
-  const added = new RegExp(`add to "${list}" (\\[.*?\\])`).exec(reason)?.[1];
-  expect(added).toBeDefined();
-  const file = path.join(root, "package.json");
-  const project = JSON.parse(readFileSync(file, "utf8"));
-  const [entry] = project.kibi.schemas;
-  entry[list] = [...(entry[list] ?? []), ...JSON.parse(added as string)];
-  writeFileSync(file, JSON.stringify(project));
-}
+describe("the listed patterns are followed either way", () => {
+  /** The claim is refused; excluding, then running, what it lists answers. */
+  async function eitherWay(
+    first: Entry,
+    claim: string,
+    patterns: string[],
+    excluded: string[],
+    run: string[],
+  ): Promise<void> {
+    installPlugin();
+    entries(first);
+    expect(listed(await refused(claim))).toEqual(patterns);
+    entries({ ...first, exclude: [...(first.exclude ?? []), ...patterns] });
+    expect(await required(claim)).toEqual(excluded);
+    entries({ ...first, files: [...first.files, ...patterns] });
+    expect(await required(claim)).toEqual(run);
+  }
 
-function configure(files: string, exclude?: string[]): void {
-  write(
-    "package.json",
-    JSON.stringify({
-      name: "sample",
-      devDependencies: { "@getkibi/plugin-sql": "*" },
-      kibi: {
-        plugins: [
-          {
-            package: "@getkibi/plugin-sql",
-            capabilities: { "kibi.schema-objects.v1": { mode: "augment" } },
-          },
-        ],
-        schemas: [{ files: [files], exclude, dialect: "postgresql" }],
-      },
-    }),
-  );
-  const scope = path.join(root, "node_modules", "@getkibi");
-  mkdirSync(scope, { recursive: true });
-  symlinkSync(
-    path.resolve(import.meta.dir, "../../../plugin-sql"),
-    path.join(scope, "plugin-sql"),
-  );
-}
-
-describe("a refusal about subfolders gives both answers", () => {
-  test("one exclude resolves test data kept under the migrations", async () => {
+  test("test data kept under the migrations", async () => {
     write("migrations/000001_init.up.sql", INIT);
     write("migrations/000001_init.down.sql", "drop table users;\n");
     write("migrations/000002_opt.up.sql", OPTIONAL);
     write(
-      "migrations/testdata/fixtures/000001_init.up.sql",
+      "migrations/testdata/fixtures/000001.up.sql",
       "insert into users values (1, 'a');\n",
     );
     write(
       "migrations/testdata/full_dumps/v1/dump.up.sql",
-      "create table users(id int);\n",
+      "create table other(id int);\n",
     );
-    configure("migrations/*.up.sql", ["**/*.down.sql"]);
-    const first = "migrations/000001_init.up.sql";
-    const reason = await refused(first);
-    expect(reason).toContain('add to "exclude" ["migrations/testdata/**"]');
-    answer(reason, "exclude");
-    expect(await required(first)).toEqual(["users.id"]);
+    installPlugin();
+    entries({
+      ...sql("migrations/*.up.sql"),
+      exclude: ["**/*.down.sql"],
+    });
+    const claim = "migrations/000001_init.up.sql";
+    const patterns = listed(await refused(claim));
+    expect(patterns).toEqual([
+      "migrations/testdata/fixtures/*.sql",
+      "migrations/testdata/full_dumps/v1/*.sql",
+    ]);
+    entries({
+      ...sql("migrations/*.up.sql"),
+      exclude: ["**/*.down.sql", ...patterns],
+    });
+    expect(await required(claim)).toEqual(["users.id"]);
   }, 120_000);
 
-  test("one edit resolves a schema file at the project root", async () => {
+  test("a schema file at the root beside folders of queries", async () => {
     write("schema.sql", INIT);
-    write("fixtures/a.sql", "insert into users values (1, 'a');\n");
-    write("scripts/b.sql", "drop table users;\n");
-    configure("schema.sql");
-    answer(await refused("schema.sql"), "exclude");
-    expect(await required("schema.sql")).toEqual(["users.email", "users.id"]);
+    write("queries/users/a.sql", "select 2;\n");
+    write("queries/orders/b.sql", "select 1;\n");
+    await eitherWay(
+      sql("schema.sql"),
+      "schema.sql",
+      ["queries/*/*.sql"],
+      ["users.email", "users.id"],
+      ["users.email", "users.id"],
+    );
   }, 120_000);
 
-  test("a subfolder of migrations is added to the files", async () => {
+  test("a migration in a subfolder", async () => {
     write("m/001.sql", INIT);
     write("m/later/002.sql", OPTIONAL);
-    configure("m/*.sql");
-    answer(await refused("m/001.sql"), "files");
-    expect(await required("m/001.sql")).toEqual(["users.id"]);
+    await eitherWay(
+      sql("m/*.sql"),
+      "m/001.sql",
+      ["m/later/*.sql"],
+      ["users.email", "users.id"],
+      ["users.id"],
+    );
+  }, 120_000);
+
+  test("two databases each have their own entry", async () => {
+    write("auth/1.sql", INIT);
+    write("billing/1.sql", "create table bills(id int primary key);\n");
+    installPlugin();
+    entries(sql("auth/*.sql"));
+    const patterns = listed(await refused("auth/1.sql"));
+    expect(patterns).toEqual(["billing/*.sql"]);
+    entries(sql("auth/*.sql"), sql(...patterns));
+    expect(await required("auth/1.sql")).toEqual(["users.email", "users.id"]);
+    expect(await required("billing/1.sql")).toEqual(["bills.id"]);
   }, 120_000);
 });
