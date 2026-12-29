@@ -109,6 +109,12 @@ describe("preflight of plan-bearing calls", () => {
     );
   });
 
+  test("a refused call is coded as invalid input", async () => {
+    await expect(
+      preflightApplyPlan({ plan: null } as never, offline()),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
   test("a ready compile plan with its own hash passes", async () => {
     const plan = compilePlan();
     await expect(
