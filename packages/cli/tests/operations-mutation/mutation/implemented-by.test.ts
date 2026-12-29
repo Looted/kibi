@@ -1946,6 +1946,30 @@ describe("the project's symbol-extractor plugin", () => {
     }
   });
 
+  test("decides what another language's file declares, unless told otherwise", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-declares-go-"));
+    const spy = spyOn(
+      maintenance,
+      "createMaintenanceSourceAnalysisService",
+    ).mockImplementation(
+      () =>
+        ({
+          analyzeTextV2: async () => ({
+            status: "ok",
+            diagnostics: [],
+            symbols,
+          }),
+        }) as never,
+    );
+    try {
+      writeFileSync(path.join(root, "a.go"), "package a\n");
+      expect(await declaresExactly(root, "a.go", "Add")).toBe(true);
+    } finally {
+      spy.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("says which language has no plugin, or why the plugin cannot read the file", async () => {
     const unclaimed =
       "No active symbol-extractor plugin reads this language; activate one in package.json kibi.plugins, such as @getkibi/plugin-treesitter.";

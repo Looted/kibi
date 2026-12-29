@@ -879,6 +879,10 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/operations/mutation/origin.ts": [
     "packages/cli/tests/operations-mutation/mutation/origin.test.ts",
   ],
+  "packages/cli/src/operations/mutation/declarations.ts": [
+    "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
+  ],
   "packages/cli/src/operations/mutation/implemented-by.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",

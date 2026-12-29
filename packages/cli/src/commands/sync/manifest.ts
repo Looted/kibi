@@ -38,7 +38,7 @@ import {
   type ManifestSymbolEntry,
   enrichSymbolCoordinates,
 } from "../../extractors/symbols-coordinator.js";
-import type { declaresExactly } from "../../operations/mutation/implemented-by.js";
+import { declaresExactly } from "../../operations/mutation/declarations.js";
 import {
   COARSE_GRANULARITY_REASONS,
   COARSE_GRANULARITY_REASONS_PARENTHESIZED,
@@ -79,11 +79,7 @@ function resolveDeps(overrides?: Partial<ManifestDeps>): ManifestDeps {
     writeFileSync,
     writeCoordinateArtifact,
     resolveSymbolsManifestPaths,
-    // Loaded on first use: the write operations it sits beside import sync.
-    declaresExactly: async (...args) =>
-      (
-        await import("../../operations/mutation/implemented-by.js")
-      ).declaresExactly(...args),
+    declaresExactly,
     ...overrides,
   };
 }

@@ -54318,7 +54318,7 @@ symbols:
         target: REQ-git-hook-effective-install
   - id: SYM-implemented-by-plugin-declarations
     title: PluginDeclarations
-    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
     status: active
     symbol_role: type-shape
     origin:
@@ -54331,7 +54331,7 @@ symbols:
         target: REQ-kb-upsert-implemented-by
   - id: SYM-mutation-implemented-by-plugin-declarations
     title: pluginDeclarations
-    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -77351,7 +77351,7 @@ symbols:
         target: REQ-kibi-planned-symbol-link
   - id: SYM-implemented-by-declares-exactly
     title: declaresExactly
-    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -77370,6 +77370,43 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-29T21:12:27.484Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-declarations-built-in-source
+    title: BUILT_IN_SOURCE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:34.055Z
+  - id: SYM-declarations-linkable-declarations
+    title: LinkableDeclarations
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:38.227Z
+  - id: SYM-declarations-file-reading
+    title: FileReading
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:42.738Z
+  - id: SYM-declarations-read-content
+    title: readContent
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:50.571Z
     relationships:
       - type: covered_by
         target: TEST-kibi-planned-symbol-link
