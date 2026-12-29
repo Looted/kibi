@@ -5,7 +5,7 @@ sourceFile: packages/cli/tests/proofs/sql-schema-reader.test.ts
 origin:
   kind: agent
   recorded_at: '2026-12-29T05:06:21.929Z'
-verification_scope: end_to_end
+verification_scope: integration
 id: TEST-kibi-sql-source-proofs
 type: test
 proof_contract:
@@ -17,17 +17,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-16daede04b82222a6c9baf64
+    receipt_id: PR-c8c786bd2024b152bdc45fb3
     test_id: TEST-kibi-sql-source-proofs
-    scope: end_to_end
+    scope: integration
     outcome: passed
-    code_snapshot: d0dbfb3d841696d8406c0f3b968fdea7a31c103b93392c4a475015515c1a7bc4
+    code_snapshot: 80315fc1f951effbbe6e88f29a32afe7c2ea934cecaac04d45918c86c3edbffd
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T05:37:13.011Z'
-    finished_at: '2026-12-29T05:37:13.361Z'
-    artifact_digest: 438a5a6f00c62048098104f95c0a6c05ccbb2ba1c23705093994dc8c31e390ce
+    started_at: '2026-12-29T05:44:24.508Z'
+    finished_at: '2026-12-29T05:44:24.978Z'
+    artifact_digest: d3da2e731900b9bdd5987c58820b66189699e6f51b582b9afbbf4eedac3e66df
     contract_hash: 028f903fbe2eabaf844126af1d0cb4beae5b0a8b3cad07322ed9d8a55b9f5cc5
-    binding_hash: c558aadf5d2dcecfb054f7cd8f48f060da484e1d3c69a9c0ce9ce34bf0277414
+    binding_hash: 4cecda222875d699d4d505f3929e31d573d93365511f276950cb4601bc36544e
     fingerprint: dc172b39aa6151cf93631c6a034ff71a993d9d0c98f8c7641ccdd2954f7f9b4e
     fingerprint_components:
       contract: 028f903fbe2eabaf844126af1d0cb4beae5b0a8b3cad07322ed9d8a55b9f5cc5

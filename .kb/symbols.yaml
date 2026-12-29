@@ -76354,6 +76354,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-sql-source-proofs
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
       - type: implements
         target: REQ-kibi-sql-source-proof-reading
       - type: implements
@@ -76369,6 +76371,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-sql-source-proofs
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
       - type: implements
         target: REQ-kibi-source-proof-kinds
   - id: SYM-schema-sources-schema-read-timeout-ms
@@ -76668,5 +76672,19 @@ symbols:
         target: TEST-kibi-source-proof-kinds
       - type: covered_by
         target: TEST-kibi-sql-source-proofs
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
       - type: implements
         target: REQ-kibi-source-proof-kinds
+  - id: SYM-test-cli-consumer-sql-source-proofs
+    title: sql-source-proofs.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/sql-source-proofs.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:43:22.456Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sql-source-proofs-consumer
