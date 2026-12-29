@@ -10,6 +10,7 @@ import * as checkExecutor from "../../src/public/operations/check-executor.js";
 import * as tempKb from "../../src/traceability/temp-kb.js";
 import * as stagedValidate from "../../src/traceability/validate.js";
 import { finishCliTelemetry } from "../../src/usage-telemetry.js";
+import { keepCanonicalManifest } from "../../src/utils/symbols-manifest-canonical.js";
 import {
   captureIo,
   createGitWorkspace,
@@ -544,7 +545,9 @@ Fixture requirement for the staged check: users sign in before they reach their 
     );
     writeFileSync(
       path.join(cwd, ".kb", "symbols.yaml"),
-      `symbols:
+      keepCanonicalManifest(
+        undefined,
+        `symbols:
   - id: SYM-GREET
     title: greet
     sourceFile: src/greet.ts
@@ -553,6 +556,7 @@ Fixture requirement for the staged check: users sign in before they reach their 
       - type: implements
         to: REQ-1
 `,
+      ),
     );
     git(cwd, "add src/greet.ts .kb/symbols.yaml");
     const overlayDir = mkdtempSync(path.join(os.tmpdir(), "kibi-overlay-"));
@@ -733,7 +737,9 @@ Fixture requirement for the staged check: users sign in before they reach their 
     );
     writeFileSync(
       path.join(cwd, ".kb", "symbols.yaml"),
-      `symbols:
+      keepCanonicalManifest(
+        undefined,
+        `symbols:
   - title: nameless
     sourceFile: src/auth.ts
     status: active
@@ -751,6 +757,7 @@ Fixture requirement for the staged check: users sign in before they reach their 
       - type: relates_to
         to: REQ-2
 `,
+      ),
     );
     git(cwd, "add src/auth.ts .kb/symbols.yaml");
     const overlayDir = mkdtempSync(path.join(os.tmpdir(), "kibi-overlay-"));

@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e3d997ec58ec
+  - type: implements
+    from: SYM-impact-knowledge-entityRowsWithRelationships
+    to: REQ-kibi-staged-merge-judged
+    created_at: 2026-12-29T05:00:03.973Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b48dee74b33
+  - type: covered_by
+    from: SYM-impact-knowledge-entityRowsWithRelationships
+    to: TEST-kibi-staged-merge-judged
+    created_at: 2026-12-29T05:00:03.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aea38cc748fb

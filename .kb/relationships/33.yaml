@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb213db3a3f8
+  - type: implements
+    from: SYM-SnapshotDanglingRelationshipError
+    to: REQ-kibi-staged-merge-judged
+    created_at: 2026-12-29T05:00:23.559Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4cdf0053f6a0
+  - type: covered_by
+    from: SYM-SnapshotDanglingRelationshipError
+    to: TEST-kibi-staged-merge-judged
+    created_at: 2026-12-29T05:00:23.596Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d90ffdc64e2

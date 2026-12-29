@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-kibi-staged-merge-judged",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/commands/check-staged-gate-cli.test.ts",
+      "./packages/cli/tests/commands/check-staged-merge.test.ts",
+      "./packages/cli/tests/traceability/merge-dropped-links.test.ts",
+      "./packages/cli/tests/traceability/staged-dangling.test.ts"
+    ]
+  ]
+}

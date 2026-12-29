@@ -24,12 +24,68 @@ function knowledgeKind(file: string): KnowledgeKind | null {
 /** One authored knowledge file, with its text. */
 type KnowledgeFile = { file: string; kind: KnowledgeKind; content: string };
 
+/** A relationship of the knowledge that names an entity the tree lacks. */
+export type DanglingRelationship = Readonly<{
+  type: string;
+  from: string;
+  to: string;
+}>;
+
+/** The knowledge of a tree links to entities the tree does not hold. */
+export class SnapshotDanglingRelationshipError extends Error {
+  constructor(readonly relationships: readonly DanglingRelationship[]) {
+    super(
+      `Snapshot relationship has a missing endpoint: ${relationships
+        .map((relation) => `${relation.from} -> ${relation.to}`)
+        .join(", ")}`,
+    );
+    this.name = "SnapshotDanglingRelationshipError";
+  }
+}
+
 /** Compile authored knowledge from regular blobs of one immutable Git tree. */
 export function readSnapshotKnowledge(
   readGit: (args: readonly string[]) => Buffer,
   tree: string,
   readBlobs?: (oids: readonly string[]) => ReadonlyMap<string, Buffer>,
 ): ExtractionResult[] {
+  return requireWholeKnowledge(compileTreeKnowledge(readGit, tree, readBlobs));
+}
+
+/**
+ * The knowledge of a side a change is compared against, leaving out every
+ * relationship with a missing endpoint: such a side may be a tree nothing was
+ * committed from (a merge's comparison base), or hold a link the change being
+ * judged repairs.
+ */
+export function readBaseSnapshotKnowledge(
+  readGit: (args: readonly string[]) => Buffer,
+  tree: string,
+  readBlobs?: (oids: readonly string[]) => ReadonlyMap<string, Buffer>,
+): ExtractionResult[] {
+  return compileTreeKnowledge(readGit, tree, readBlobs).results;
+}
+
+/** Compiled knowledge, with the relationships it left out as dangling. */
+type CompiledKnowledge = {
+  results: ExtractionResult[];
+  dangling: DanglingRelationship[];
+};
+
+function requireWholeKnowledge({
+  results,
+  dangling,
+}: CompiledKnowledge): ExtractionResult[] {
+  if (dangling.length > 0)
+    throw new SnapshotDanglingRelationshipError(dangling);
+  return results;
+}
+
+function compileTreeKnowledge(
+  readGit: (args: readonly string[]) => Buffer,
+  tree: string,
+  readBlobs?: (oids: readonly string[]) => ReadonlyMap<string, Buffer>,
+): CompiledKnowledge {
   const authored = readGit(["ls-tree", "-r", "-z", tree, "--", ".kb"])
     .toString("utf8")
     .split("\0")
@@ -92,12 +148,12 @@ export function readWorkspaceKnowledge(
     }
   };
   walk(".kb");
-  return compileKnowledge(files);
+  return requireWholeKnowledge(compileKnowledge(files));
 }
 
 function compileKnowledge(
   authored: readonly KnowledgeFile[],
-): ExtractionResult[] {
+): CompiledKnowledge {
   const results: ExtractionResult[] = [];
   const relationships: RelationshipRecord[] = [];
   const compile: Record<
@@ -155,13 +211,16 @@ function compileKnowledge(
         })),
       )}`,
     );
+  const dangling: DanglingRelationship[] = [];
+  const held = (relation: DanglingRelationship): boolean =>
+    byId.has(relation.from) && byId.has(relation.to);
   for (const row of relationships) {
     const relation = convertRecordToRelationship(row);
-    const owner = byId.get(relation.from);
-    if (!owner || !byId.has(relation.to))
-      throw new Error(
-        `Snapshot relationship has a missing endpoint: ${relation.from} -> ${relation.to}`,
-      );
+    if (!held(relation)) {
+      dangling.push(relation);
+      continue;
+    }
+    const owner = byId.get(relation.from) as ExtractionResult;
     // A link the entity's own document declares may also sit in a shard;
     // sync stores it once, so the snapshot keeps one copy too.
     if (
@@ -172,12 +231,8 @@ function compileKnowledge(
       owner.relationships.push(relation);
   }
   for (const result of results) {
-    for (const relation of result.relationships) {
-      if (!byId.has(relation.from) || !byId.has(relation.to))
-        throw new Error(
-          `Snapshot relationship has a missing endpoint: ${relation.from} -> ${relation.to}`,
-        );
-    }
+    dangling.push(...result.relationships.filter((row) => !held(row)));
+    result.relationships = result.relationships.filter(held);
   }
-  return results;
+  return { results, dangling };
 }

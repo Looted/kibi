@@ -17,6 +17,7 @@ import * as commitAmend from "../../../src/traceability/commit-amend.js";
 import * as snapshotModule from "../../../src/traceability/git-change-snapshot.js";
 import * as impactEvaluator from "../../../src/traceability/impact-evaluator.js";
 import * as markdownValidate from "../../../src/traceability/markdown-validate.js";
+import * as mergeDropped from "../../../src/traceability/merge-dropped-links.js";
 import * as ownerFindings from "../../../src/traceability/owner-findings.js";
 import * as snapshotKnowledge from "../../../src/traceability/snapshot-knowledge.js";
 import * as consistency from "../../../src/traceability/staged-consistency.js";
@@ -134,7 +135,10 @@ export function stagedHarness() {
     }),
     validateStagedMarkdown: () => ({ errors: [] }),
     readSnapshotKnowledge: () => world.entities,
+    readBaseSnapshotKnowledge: () => world.entities,
     stagesKnowledge: () => false,
+    mergeDroppedSymbolRecords: () => [],
+    mergeDroppedCoverageIds: () => [],
     collectIntroducedConsistencyViolations: async () => [],
     formatConsistencyViolations: (violations: unknown[], label?: string) => [
       `consistency ${label ?? "-"} ${violations.length}`,
@@ -230,7 +234,10 @@ export function stagedHarness() {
     [fileCoverage, "analyzeStagedFileCoverage"],
     [markdownValidate, "validateStagedMarkdown"],
     [snapshotKnowledge, "readSnapshotKnowledge"],
+    [snapshotKnowledge, "readBaseSnapshotKnowledge"],
     [consistency, "stagesKnowledge"],
+    [mergeDropped, "mergeDroppedSymbolRecords"],
+    [mergeDropped, "mergeDroppedCoverageIds"],
     [consistency, "collectIntroducedConsistencyViolations"],
     [consistency, "formatConsistencyViolations"],
     [requirementRules, "stagedRequirementRules"],

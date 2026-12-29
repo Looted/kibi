@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { SYMBOLS_MANIFEST_COMMENT_BLOCK } from "../../src/utils/symbols-manifest-canonical.js";
+import {
+  createGitWorkspace,
+  git,
+  removeTempDir,
+} from "../helpers/in-process-workspace.js";
+import { isolatedCliSandboxEnv, spawnSync } from "../helpers/isolated-env.js";
+
+const roots: string[] = [];
+const BIN = path.resolve(import.meta.dir, "../../bin/kibi");
+
+afterEach(() => {
+  for (const root of roots.splice(0)) removeTempDir(root);
+});
+
+function kibi(cwd: string, args: string[]) {
+  const result = spawnSync("bun", [BIN, ...args], {
+    cwd,
+    encoding: "utf8",
+    env: isolatedCliSandboxEnv(),
+  });
+  return {
+    status: result.status,
+    text: `${result.stdout}\n${result.stderr}`,
+  };
+}
+
+const manifest = (links: string) =>
+  `${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: SYM-greet\n    title: greet\n    sourceFile: src/greet.ts\n    status: active\n    relationships:\n${links}`;
+const IMPLEMENTS = "      - type: implements\n        target: REQ-greet\n";
+const COVERED = "      - type: covered_by\n        target: TEST-greet\n";
+
+function commit(root: string, files: Record<string, string>) {
+  for (const [relative, content] of Object.entries(files)) {
+    const absolute = path.join(root, relative);
+    mkdirSync(path.dirname(absolute), { recursive: true });
+    writeFileSync(absolute, content);
+  }
+  git(root, "add -A");
+  git(root, "commit --no-verify -qm change");
+}
+
+/** A firm requirement, its test, and a function that implements it. */
+function repo(): string {
+  const root = createGitWorkspace("main");
+  roots.push(root);
+  expect(kibi(root, ["init", "--no-hooks"]).status).toBe(0);
+  commit(root, {
+    ".kb/requirements/REQ-greet.md":
+      "---\nid: REQ-greet\ntitle: Greeting\nstatus: open\nfirmness: firm\n---\n\nThe greeter returns a greeting.\n",
+    ".kb/requirements/REQ-extra.md":
+      "---\nid: REQ-extra\ntitle: Extra\nstatus: open\n---\n\nExtra.\n",
+    ".kb/tests/TEST-greet.md":
+      "---\nid: TEST-greet\ntitle: greet\nstatus: active\nlinks:\n  - type: validates\n    target: REQ-greet\n---\n\nCalls greet and asserts the value it returns for the fixture input.\n",
+    "src/greet.ts": 'export function greet() {\n  return "hello";\n}\n',
+    ".kb/symbols.yaml": manifest(IMPLEMENTS + COVERED),
+  });
+  return root;
+}
+
+/** Commit on a branch and on main, then merge without committing. */
+function merged(
+  root: string,
+  side: (root: string) => void,
+  main: Record<string, string>,
+) {
+  git(root, "checkout -q -b side");
+  side(root);
+  git(root, "checkout -q main");
+  commit(root, main);
+  git(root, "merge -q --no-ff --no-commit side");
+}
+
+describe("kibi check --staged as a command", () => {
+  test("refuses a staged manifest out of the canonical layout", () => {
+    const root = repo();
+    writeFileSync(
+      path.join(root, ".kb", "symbols.yaml"),
+      `${manifest(IMPLEMENTS + COVERED)}# note\n`,
+    );
+    git(root, "add -A");
+    const check = kibi(root, ["check", "--staged"]);
+    expect(check.status).toBe(1);
+    expect(check.text).toContain("[symbols-manifest-layout]");
+  }, 120_000);
+
+  test("refuses a merge whose link lost its endpoint with a coded finding", () => {
+    const root = repo();
+    merged(
+      root,
+      () => {
+        git(root, "rm -q .kb/requirements/REQ-extra.md");
+        git(root, "commit --no-verify -qm delete");
+      },
+      {
+        ".kb/relationships/aa.yaml":
+          "relationships:\n  - type: relates_to\n    from: REQ-greet\n    to: REQ-extra\n",
+      },
+    );
+    const check = kibi(root, ["check", "--staged"]);
+    expect(check.status).toBe(1);
+    expect(check.text).toContain(
+      "[no-dangling-refs] REQ-greet relates_to REQ-extra",
+    );
+  }, 120_000);
+
+  test("refuses a merge that lost a firm requirement's implements link", () => {
+    const root = repo();
+    merged(
+      root,
+      () => commit(root, { ".kb/symbols.yaml": manifest(COVERED) }),
+      { "x.txt": "x\n" },
+    );
+    const check = kibi(root, ["check", "--staged"]);
+    expect(check.status).toBe(1);
+    expect(check.text).toContain("firm_edit_unreviewed");
+  }, 120_000);
+});

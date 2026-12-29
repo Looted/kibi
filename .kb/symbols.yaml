@@ -76769,3 +76769,220 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-git-change-snapshot-merge-sides
+    title: MergeSides
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:25.228Z
+  - id: SYM-snapshot-knowledge-dangling-relationship
+    title: DanglingRelationship
+    status: active
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:31.972Z
+  - id: SYM-symbols-manifest-comment-block
+    title: SYMBOLS_MANIFEST_COMMENT_BLOCK
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:38.455Z
+  - id: SYM-impact-knowledge-readTreeKnowledge
+    title: readTreeKnowledge
+    status: active
+    sourceFile: packages/cli/src/traceability/impact-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:45.578Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-impact-knowledge-entityRows
+    title: entityRows
+    status: active
+    sourceFile: packages/cli/src/traceability/impact-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:53.251Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-impact-knowledge-entityRowsWithRelationships
+    title: entityRowsWithRelationships
+    status: active
+    sourceFile: packages/cli/src/traceability/impact-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:00.759Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-mergeDroppedSymbolRecords
+    title: mergeDroppedSymbolRecords
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:07.686Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-mergeDroppedCoverageIds
+    title: mergeDroppedCoverageIds
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:13.799Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-SnapshotDanglingRelationshipError
+    title: SnapshotDanglingRelationshipError
+    status: active
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:20.644Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-readBaseSnapshotKnowledge
+    title: readBaseSnapshotKnowledge
+    status: active
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:27.244Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-danglingViolations
+    title: danglingViolations
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-dangling.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:33.743Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-manifestLayoutViolations
+    title: manifestLayoutViolations
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-manifest-layout.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:40.273Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-serializeSymbolsManifest
+    title: serializeSymbolsManifest
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:46.807Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-symbolsManifestDrift
+    title: symbolsManifestDrift
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:53.347Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-keepCanonicalManifest
+    title: keepCanonicalManifest
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:59.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-withoutGeneratedFields
+    title: withoutGeneratedFields
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:01:06.008Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-test-kibi-staged-manifest-layout
+    title: Staged manifest layout suite
+    status: active
+    sourceFile: packages/cli/tests/commands/symbols-manifest-writers.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:36:26.493Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-manifest-layout
+  - id: SYM-test-kibi-staged-merge-judged
+    title: Staged merge judgement suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-gate-cli.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:36:33.885Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-merge-judged

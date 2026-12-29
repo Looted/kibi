@@ -3,8 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  isEntityLanePath,
   isDecisionApprovalPath,
+  isEntityLanePath,
   isFirmEditReceiptPath,
   isKbKnowledgePath,
   isSymbolsManifestPath,
@@ -49,6 +49,11 @@ export interface GitChangeSnapshot {
    */
   mergeParentTrees?: readonly string[];
   /**
+   * Staged merge commits only: the trees of the commits the merge joins,
+   * including when it inherits no file.
+   */
+  mergeSides?: MergeSides;
+  /**
    * Staged snapshots only: knowledge files the commit moves into the
    * canonical `.kb/` layout (for example after `kibi migrate`). `baseTree`
    * holds each source's committed content at its target path, so the
@@ -56,6 +61,18 @@ export interface GitChangeSnapshot {
    */
   renameResolved?: ReadonlyArray<{ from: string; to: string }>;
 }
+
+/** What a pending merge joins: HEAD, and each commit being merged into it. */
+export type MergeSides = Readonly<{
+  headTree: string;
+  incoming: ReadonlyArray<
+    Readonly<{
+      tree: string;
+      /** The tree the two histories last shared, absent for unrelated ones. */
+      baseTree?: string;
+    }>
+  >;
+}>;
 
 interface TreeEntry {
   mode: string;
@@ -763,6 +780,26 @@ function pendingMergeParents(root: string): string[] {
     .filter((line) => /^[a-f0-9]{40,64}$/.test(line));
 }
 
+function mergeSidesOf(
+  root: string,
+  headCommit: string,
+  parents: readonly string[],
+): MergeSides {
+  return {
+    headTree: treeForCommit(root, headCommit),
+    incoming: parents.map((parent) => {
+      const tree = treeForCommit(root, parent);
+      try {
+        const base = gitText(root, ["merge-base", headCommit, parent]);
+        return { tree, baseTree: treeForCommit(root, base) };
+      } catch {
+        // git merge-base exits 1 for histories that share no commit.
+        return { tree };
+      }
+    }),
+  };
+}
+
 /**
  * The paths that differ between two trees. The empty entry after the last
  * terminator is in every set, so it never counts as an inherited path.
@@ -1002,13 +1039,9 @@ export function captureStagedSnapshot(
   const headCommit = resolveHeadCommit(workspaceRoot);
   const headTree = gitText(workspaceRoot, ["write-tree"]);
   const commitTree = treeForCommit(workspaceRoot, headCommit);
+  const parents = pendingMergeParents(workspaceRoot);
   const merge = headCommit
-    ? mergeResolutionBase(
-        workspaceRoot,
-        commitTree,
-        headTree,
-        pendingMergeParents(workspaceRoot),
-      )
+    ? mergeResolutionBase(workspaceRoot, commitTree, headTree, parents)
     : null;
   const mergeTree = merge?.baseTree ?? commitTree;
   const relocation = renameResolutionBase(workspaceRoot, mergeTree, headTree);
@@ -1039,6 +1072,9 @@ export function captureStagedSnapshot(
           mergeInherited: merge.inherited,
           mergeParentTrees: merge.parentTrees,
         }
+      : {}),
+    ...(headCommit && parents.length > 0
+      ? { mergeSides: mergeSidesOf(workspaceRoot, headCommit, parents) }
       : {}),
     ...(relocation ? { renameResolved: relocation.renames } : {}),
   };

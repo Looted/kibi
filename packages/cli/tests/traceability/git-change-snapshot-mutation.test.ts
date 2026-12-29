@@ -892,6 +892,24 @@ describe("staged merge commits", () => {
     ]);
   });
 
+  test("names both sides of a merge and where they parted", () => {
+    const { root, base, side } = setup();
+    const tree = (commitish: string) =>
+      git(root, "rev-parse", `${commitish}^{tree}`);
+    expect("mergeSides" in captureStagedSnapshot(root)).toBe(false);
+    git(root, "checkout", "-q", "--orphan", "alone");
+    const alone = commit(root, { "alone.txt": "a\n" });
+    git(root, "checkout", "-q", "main");
+    writeFileSync(path.join(root, ".git/MERGE_HEAD"), `${side}\n${alone}\n`);
+    expect(captureStagedSnapshot(root).mergeSides).toStrictEqual({
+      headTree: tree("HEAD"),
+      incoming: [
+        { tree: tree(side), baseTree: tree(base) },
+        { tree: tree(alone) },
+      ],
+    });
+  });
+
   test("mergeResolutionBase needs a parent and a change", () => {
     const { root, side } = setup();
     const headTree = git(root, "rev-parse", "HEAD^{tree}");
