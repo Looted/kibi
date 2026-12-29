@@ -580,3 +580,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9c71f29a121
+  - type: covered_by
+    from: SYM-macro-pair-pairedmacros
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-29T03:59:12.961Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dfe10bd0e9bc
+  - type: covered_by
+    from: SYM-macro-pair-pairedmacros
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-29T03:59:12.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a368be616f4d
+  - type: implements
+    from: SYM-macro-pair-pairedmacros
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-29T03:59:13.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f95093aa5066

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-containment",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pairedMacros",
+  "verdict": "keeps",
+  "note": "Lines the definitions in force do not explain are findings.",
+  "statementHash": "sha256:612854167e7ee7c49213032ca749b77cb89928842f5c001c44931237762b87ad",
+  "codeHash": "sha256:c1ad7f3a1195421ab73ea968f849bc63d8e661a6f86f8575407e39ea96ec3461",
+  "startLine": 766,
+  "endLine": 822,
+  "recordedAt": "2026-12-29T12:56:46.298Z"
+}

@@ -76192,6 +76192,8 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-conditional-passes
       - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
         target: TEST-cfamily-staged-branches
       - type: implements
         target: REQ-cfamily-unread-branch-partial
@@ -77307,5 +77309,50 @@ symbols:
       kind: agent
       recorded_at: 2026-12-27T20:43:29.404Z
     relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+  - id: SYM-macro-pair-pairedmacros
+    title: pairedMacros
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T03:59:11.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-pair-contained
+    title: contained
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T03:59:15.770Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-pair-paired-type
+    title: Paired
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:31:21.464Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
