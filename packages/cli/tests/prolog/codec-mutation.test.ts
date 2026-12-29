@@ -450,24 +450,17 @@ describe("isCoreModuleGoal", () => {
 });
 
 describe("typed literals and property edge cases", () => {
-  test("unwraps a nested typed literal only inside a string datatype", () => {
+  test("never decodes a second typed literal inside a string datatype", () => {
     const string = "http://www.w3.org/2001/XMLSchema#string";
     const nested = '^^("7", "http://www.w3.org/2001/XMLSchema#integer")';
-    const nestedList =
-      '^^("[a, b]", "http://www.w3.org/2001/XMLSchema#string")';
-    expect(typedLiteralFromParts([nested, string], "orig")).toBe(7);
-    expect(
-      typedLiteralFromParts([nestedList, string], "orig", true),
-    ).toStrictEqual(["a", "b"]);
-    expect(typedLiteralFromParts([nestedList, string], "orig", false)).toBe(
-      "[a, b]",
-    );
+    expect(typedLiteralFromParts([nested, string], "orig")).toBe(nested);
+    expect(typedLiteralFromParts(['"[a, b]"', string], "orig")).toStrictEqual([
+      "a",
+      "b",
+    ]);
     expect(typedLiteralFromParts(['"[a, b]"', string], "orig", false)).toBe(
       "[a, b]",
     );
-    expect(
-      typedLiteralFromParts([nested, "http://example.org/other"], "orig"),
-    ).toBe(nested);
     expect(typedLiteralFromParts(["'q'", string], "orig")).toBe("'q'");
     expect(typedLiteralFromParts(["plain", string], "orig")).toBe("plain");
   });

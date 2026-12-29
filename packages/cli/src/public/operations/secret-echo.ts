@@ -95,6 +95,38 @@ function rewritten(
   );
 }
 
+/** The fact fields that hold a key, not text. */
+export const KEY_FIELDS = ["subject_key", "property_key"] as const;
+
+// A key is one word, however it is dotted or cased: a blank, a control or
+// format character or a "=value" part makes it text or an assignment.
+const NOT_A_KEY_RE = /^$|[\s\p{Cc}\p{Cf}=]/u;
+
+/** Whether `value` is text that is not shaped like a key. */
+export function isMalformedKey(value: unknown): boolean {
+  return typeof value === "string" && NOT_A_KEY_RE.test(value);
+}
+
+/**
+ * `value` with a placeholder naming the field for each key field whose text is
+ * not shaped like a key, so no input printed back repeats one. The placeholder
+ * holds spaces, so a retry sent without filling it in is refused too; the bare
+ * `<subject_key>` of a schema retry is replaced by it for the same reason.
+ */
+export function withoutMalformedKeys(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(withoutMalformedKeys);
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      (KEY_FIELDS as readonly string[]).includes(key) &&
+      (isMalformedKey(item) || item === `<${key}>`)
+        ? `<fill in ${key}>`
+        : withoutMalformedKeys(item),
+    ]),
+  );
+}
+
 /**
  * `value` with `mark` for each string that is secret only by the name of its
  * field or under JSON's escapes, and for each string that is the same value

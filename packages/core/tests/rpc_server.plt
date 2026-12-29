@@ -55,6 +55,16 @@ test(refuses_invalid_json_and_params) :-
     assertion(Resp3.ok == false),
     assertion(Resp3.error.code == invalid_params).
 
+test(refuses_a_duplicate_json_key_as_invalid_params) :-
+    dispatch_rpc_json('{"method":"ping","method":"ping"}', Status1, Resp1),
+    assertion(Status1 == 'F'),
+    assertion(Resp1.error.code == invalid_params),
+    assertion(Resp1.error.details.param == method),
+    dispatch_rpc_json('{"method":"get_entity","params":{"id":"a","id":"b"}}', Status2, Resp2),
+    assertion(Status2 == 'F'),
+    assertion(Resp2.error.code == invalid_params),
+    assertion(Resp2.error.message == "Duplicate key in JSON request: id").
+
 test(entity_pagination_summary_and_heavy_projection, [
     setup(setup_temp_kb(Dir)),
     cleanup(cleanup_temp_kb(Dir))
