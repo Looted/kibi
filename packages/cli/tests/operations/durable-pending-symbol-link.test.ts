@@ -96,8 +96,8 @@ describe("durable pending symbol links (D2)", () => {
 
   test("implementedBy with planned: true writes a durable pending symbol when file or declaration does not exist yet, while omitting planned still refuses", async () => {
     const written: UpsertInput[] = [];
-    const deps: ImplementedByDeps = {
-      validate: async (input) => ({
+    const deps = {
+      validate: async (input: UpsertInput) => ({
         validated: {
           entity: { id: input.id, type: input.type },
           relationships: [],
@@ -105,7 +105,7 @@ describe("durable pending symbol links (D2)", () => {
         derivedFields: [],
         inventoryApplied: [],
       }),
-      execute: async (input) => {
+      execute: async (input: UpsertInput) => {
         written.push(input);
         return {
           content: [{ type: "text", text: "ok" }],
@@ -118,7 +118,10 @@ describe("durable pending symbol links (D2)", () => {
         };
       },
       storedSymbols: async () => [],
-      pluginDeclarations: async () => undefined,
+      pluginDeclarations: async () => ({
+        candidates: [],
+        aliases: new Map<string, string>(),
+      }),
       captureReads: () => ({
         currentRequirements: async () => [],
         relatedRequirements: async () => [],
@@ -127,7 +130,7 @@ describe("durable pending symbol links (D2)", () => {
       }),
       codeOrigin: () => undefined,
       quantityWarnings: () => [],
-    };
+    } as unknown as ImplementedByDeps;
 
     const req = (planned?: boolean): UpsertInput => ({
       type: "req",
