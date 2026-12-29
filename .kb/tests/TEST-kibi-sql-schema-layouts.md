@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs packages/cli/tests/proofs/sql-schema-layouts.test.ts: calls the schema reader with the SQL plugin built from this checkout, linked into node_modules, over Prisma, Drizzle and one-folder layouts, doing literally what each refusal says. It does not go through the `kibi` command.
+Runs packages/cli/tests/proofs/sql-schema-layouts.test.ts: calls the schema reader with the SQL plugin built from this checkout, linked into node_modules, over Prisma, Drizzle and one-folder layouts, adding what a refusal gives or lists to the configuration. It does not go through the `kibi` command.

@@ -53,4 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs packages/cli/tests/consumer/sql-source-proofs.test.ts : a consumer repository whose claim the built `kibi prove` command decides. The SQL plugin is the real one built from this checkout, linked into node_modules; it is not a stub and not a packed tarball (the packed install is exercised by the packed source-proof-kinds end-to-end test). It also checks with `kibi prove --stale` that a proved receipt ages when another migration of the entry, or the entry, changes. Of the source proof kinds it exercises SQL only.
+Runs packages/cli/tests/consumer/sql-source-proofs.test.ts : a consumer repository whose claim the built `kibi prove` command decides. The SQL plugin is the real one built from this checkout, linked into node_modules; it is not a stub and not a packed tarball (the packed install is exercised by the packed source-proof-kinds end-to-end test). It also checks with `kibi prove --stale` that a proved receipt ages when another migration of the entry, or the entry, changes, or a .sql file appears that no entry runs or excludes. Of the source proof kinds it exercises SQL only.

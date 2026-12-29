@@ -246,6 +246,13 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("the migrations leave no table (1 file run)");
     ws.write("db/001.sql", "CREATE TABLE a (id text REFERENCES missing);\n");
     expect(prove(ws)).toContain("the migrations do not run at db/001.sql");
+    const entry = { files: ["db/*.sql"], dialect: "postgresql" };
+    const project = JSON.parse(ws.read("package.json"));
+    project.kibi.schemas = [entry, entry];
+    ws.write("package.json", JSON.stringify(project));
+    expect(prove(ws)).toContain(
+      "2 entries of package.json#kibi.schemas run these files",
+    );
     configure(ws, "mysql");
     expect(prove(ws)).toContain("SQL proofs are refused on MySQL");
     configure(ws, "postgresql");
@@ -272,6 +279,37 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(said).toContain("db/002.sql");
     expect(said).not.toContain("evidence_level: proved");
   }, 240_000);
+
+  test("kibi prove ages a receipt when a .sql file appears that no entry runs or excludes", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    ws.write(
+      "db/001.sql",
+      "CREATE TABLE a (id text PRIMARY KEY, created_at timestamptz NOT NULL);\n",
+    );
+    ws.write("other/001.sql", "CREATE TABLE b (id text);\n");
+    ws.write("seeds/a.sql", "INSERT INTO a VALUES ('1', now());\n");
+    configure(ws, "postgresql");
+    const project = JSON.parse(ws.read("package.json"));
+    project.kibi.schemas = [
+      { files: ["db/*.sql"], exclude: ["seeds/**"], dialect: "postgresql" },
+      { files: ["other/*.sql"], dialect: "postgresql" },
+    ];
+    ws.write("package.json", JSON.stringify(project));
+    install(ws);
+    seed(ws);
+    expect(prove(ws)).toContain("evidence_level: proved");
+    expect(stale(ws)).toEqual([]);
+
+    // Neither another database's migration nor an excluded file is read.
+    ws.write("other/001.sql", "CREATE TABLE c (id text);\n");
+    ws.write("seeds/a.sql", "-- none\n");
+    expect(stale(ws)).toEqual([]);
+
+    ws.write("tools/report.sql", "SELECT 1;\n");
+    expect(stale(ws)).toEqual(["TEST-tables"]);
+    expect(prove(ws)).toContain("tools/*.sql");
+  }, 600_000);
 
   test("kibi prove runs every migration and names a table outside public with its schema", () => {
     const ws = createConsumerWorkspace("kibi-sql-source-");
@@ -361,8 +399,9 @@ describe("SQL source proofs through the kibi CLI", () => {
     seed(ws, { files: init });
 
     const said = prove(ws);
-    expect(said).toContain(`but not ${second}`);
-    expect(said).toContain("prisma/migrations/*/*.sql");
+    expect(said).toContain(
+      `"prisma/migrations/0002_opt/*.sql" (1 file, such as ${second})`,
+    );
     expect(said).not.toContain("evidence_level: proved");
 
     configure(ws, "postgresql", ["prisma/migrations/*/*.sql"]);
