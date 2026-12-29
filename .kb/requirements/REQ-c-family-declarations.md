@@ -39,13 +39,15 @@ A file that does not parse as written, with conditionals that cut its syntax apa
 
 In C and C++ a class, struct, union or enum and its forward declarations in one scope are one symbol with the lines of each, as a prototype and its function are. Two definitions stay apart, as do a type named inside a function or an anonymous namespace and the one outside it. A use is a mention without a body that the syntax shows to be one, such as a parameter's type, a type argument or a declaration with a declarator: it is not listed where the file declares that name in its scope or one around it. A forward declaration is a mention that is no use and names no declarator. A mention that may be a class definition the grammar misreads is neither and stays listed, unless a lower-case word with parentheses follows the name and its `;` is not right behind the braces, as in `template <class T> class Foo lockable() {};`.
 
+In C and C++, what is read past the annotation macros of a class head is REQ-cfamily-class-heads's, a name taken for a macro call is REQ-cfamily-macro-calls's, and what is read where a macro keeps a part from parsing is REQ-cfamily-macro-containment's.
+
 Not covered yet:
 
 - Objective-C files.
 - Vouching for every `#if` branch. A C or C++ file with conditional compilation is reported as partly analyzed, except for include guards, C++ `extern "C"` guards, `#if 0` blocks with no `#else` or `#elif` that read as code and, in a file read several times, conditionals whose branches hold only words that are in no locator. A C# file is reported as partly analyzed when two declarations get the same locator, when a `#if false` branch cannot be read, when conditions cannot be tied, when a combination of branches does not parse, when a branch is in no reading, when a limit stopped the readings or when it has a syntax error. In any of the three languages a file that needs more readings than one analysis makes, or in which a branch parses in no reading, can miss declarations; it can list one of no build where the build ties conditions that are read as independent.
 - C# `@"..."` and `"""` strings: the reader of directives takes a line of one that starts with `#` for a directive, and a `/*` in one hides the directives after it.
 - Declarations that only a macro's expansion makes.
-- Limiting a block to the place of a macro Kibi cannot read. Such a macro can still make Kibi report the whole file as partly analyzed.
+- Limiting a block to the place of every macro Kibi cannot read. Kibi can still report a whole file as partly analyzed for a macro that may open or close something around other lines, and for a part that does not parse where no macro explains it.
 - Some declarations inside a function body: unions, aliases, typedefs of a pointer, array or function type, and C# local functions. Naming them would make many files partly analyzed, because such names repeat across functions, and would put line numbers in locators, which break when code moves. An edit to one is still judged through the function around it, so nothing goes unjudged.
 
 ## Why this changed
