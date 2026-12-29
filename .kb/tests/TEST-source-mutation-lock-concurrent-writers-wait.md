@@ -1,7 +1,7 @@
 ---
 title: 'Concurrent live source-mutation writers wait: half-written owner records, separate brief missing-owner windows and another user holder pid are not recovery states'
 status: passing
-verification_scope: integration
+verification_scope: end_to_end
 verification_perspective: internal
 origin:
   kind: agent
