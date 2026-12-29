@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/schema/validation.pl",
   "symbol": "valid_claim_provenance",
   "verdict": "keeps",
-  "note": "The predicate is not edited; a new explainer only reports when it has failed.",
+  "note": "The predicate is not edited; the change only names an unknown entity type in a refusal.",
   "statementHash": "sha256:6d4c6592db7617d2258e931f3a2a477ac5ca54f8dc88fc83dd110bb02ae4ce2a",
-  "codeHash": "sha256:8e31f2fd7307c168c49a7622f86ad3e01774d025189d81b8385befc05e1beaa7",
+  "codeHash": "sha256:94608bde9c5235b4726ac20804658c5e542b585c4758e1845b7aa7a521d33ab6",
   "startLine": 1,
-  "endLine": 297,
-  "stripFrom": 297,
-  "recordedAt": "2026-12-29T06:01:05.943Z"
+  "endLine": 300,
+  "stripFrom": 300,
+  "recordedAt": "2026-12-29T07:37:27.757Z"
 }
