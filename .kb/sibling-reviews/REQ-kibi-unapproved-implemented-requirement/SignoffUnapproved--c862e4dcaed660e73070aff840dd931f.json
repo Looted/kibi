@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-requirement",
+  "sourceFile": "packages/cli/src/signoff/model.ts",
+  "symbol": "SignoffUnapproved",
+  "verdict": "not_applicable",
+  "note": "SignoffUnapproved is the signoff type for an unapproved requirement row; it does not decide the kibi check failure for unapproved requirements.",
+  "statementHash": "sha256:122ae8777b2d8a03c1ada9eb3a7c5205948201913fa17215ea9778d0bc8bb92a",
+  "codeHash": "sha256:99cac9c024f102778e02fff2421ceb0632cee8a8ced188019f8deee2764b1374",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

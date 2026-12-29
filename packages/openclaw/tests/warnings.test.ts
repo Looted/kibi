@@ -103,7 +103,7 @@ describe("what a tool result carries", () => {
 
     const first = read(shop);
     expect(first).toContain(`Kibi project ${shop}:`);
-    expect(first).toContain("kb_search for the recorded intent");
+    expect(first).toContain("kb_search the recorded intent");
     expect(first).not.toContain("null");
     expect(read(shop)).toBe("");
     expect(read(tools)).toContain(`Kibi project ${tools}:`);

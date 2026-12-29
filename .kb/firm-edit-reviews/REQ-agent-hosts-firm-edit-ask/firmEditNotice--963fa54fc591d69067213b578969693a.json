@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-firm-edit-ask",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmEditNotice",
+  "verdict": "keeps",
+  "note": "The notice still tells the agent to record its verdict, and an assumption if the edit breaks the rule; only the sentence about the commit gate names the open assumption.",
+  "statementHash": "sha256:4947f8abb6fa6966da735876d1aa24261aa7cabc0cdf020df9364509b2c7fa0a",
+  "codeHash": "sha256:50f4ec8dd54217b621d16eb55de06b8794a023b51f1249cc354f4393186b34d4",
+  "startLine": 869,
+  "endLine": 905,
+  "recordedAt": "2026-12-26T16:44:59.145Z"
+}

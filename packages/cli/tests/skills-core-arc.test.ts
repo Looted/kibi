@@ -44,7 +44,7 @@ describe("skill core arc", () => {
       expect(bundle.manifest.resources).toContain(resource);
       expect(bundle.body).toContain(resource.replace("resources/", ""));
     }
-    expect(bundle.body).toContain("is a question, not a task");
+    expect(bundle.body).toContain("is the person's decision");
   });
 
   test("usage and decisions ask the person only for decisions, and a stated rule approves itself", () => {

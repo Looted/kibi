@@ -9,7 +9,7 @@ value_type: bool
 value_bool: true
 claim_key: CLAIM-C3E4247AADDF273A
 claim_text: After an edit that changes a firm requirement lands, the hook must not warn about that requirement again in the same session
-text_ref: REQ-firm-edit-warns-agent-commit-gate-blocks
+text_ref: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
 tags:
   - strict-modeling
   - lane:strict

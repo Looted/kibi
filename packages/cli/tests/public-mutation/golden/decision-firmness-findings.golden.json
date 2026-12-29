@@ -25,7 +25,7 @@
     "rule": "decision-firm-superseded",
     "entityId": "REQ-one",
     "description": "REQ-one (firmness: default) supersedes the firm decision REQ-firm-ref; only a human may change a firm decision",
-    "suggestion": "Ask the person who stated the firm decision; if they agree, mark the replacement firmness: firm with origin.ref to their words, otherwise remove the supersedes link and propose the change instead",
+    "suggestion": "With the words of the person who stated the firm decision, mark the replacement firmness: firm with origin.ref to them; without their words, remove the supersedes link and, if you recommend the change to a requirement, record it with kibi signoff --assume - (kind \"supersede\") for them to settle before the pull request",
     "source": ".kb/requirements/REQ-one.md",
     "evidence": {
       "firmness": "default",
@@ -36,7 +36,7 @@
     "rule": "decision-firm-superseded",
     "entityId": "REQ-retired",
     "description": "REQ-retired (firmness: default) supersedes the firm decision REQ-old-firm; only a human may change a firm decision",
-    "suggestion": "Ask the person who stated the firm decision; if they agree, mark the replacement firmness: firm with origin.ref to their words, otherwise remove the supersedes link and propose the change instead",
+    "suggestion": "With the words of the person who stated the firm decision, mark the replacement firmness: firm with origin.ref to them; without their words, remove the supersedes link and, if you recommend the change to a requirement, record it with kibi signoff --assume - (kind \"supersede\") for them to settle before the pull request",
     "source": ".kb/requirements/REQ-retired.md",
     "evidence": {
       "firmness": "default",
@@ -47,7 +47,7 @@
     "rule": "decision-firm-superseded",
     "entityId": "REQ-two",
     "description": "REQ-two (firmness: default) supersedes the firm decisions REQ-firm-ref, REQ-implicit; only a human may change a firm decision",
-    "suggestion": "Ask the person who stated the firm decision; if they agree, mark the replacement firmness: firm with origin.ref to their words, otherwise remove the supersedes link and propose the change instead. This decision has no firmness and was not written by an agent, so it reads as firm from schema 10; supersedes recorded before schema 10 are acknowledged by the plan's schema-config-upgrade (kibi migrate --yes).",
+    "suggestion": "With the words of the person who stated the firm decision, mark the replacement firmness: firm with origin.ref to them; without their words, remove the supersedes link and, if you recommend the change to a requirement, record it with kibi signoff --assume - (kind \"supersede\") for them to settle before the pull request. This decision has no firmness and was not written by an agent, so it reads as firm from schema 10; supersedes recorded before schema 10 are acknowledged by the plan's schema-config-upgrade (kibi migrate --yes).",
     "source": ".kb/requirements/REQ-two.md",
     "evidence": {
       "firmness": "default",

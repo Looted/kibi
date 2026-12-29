@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionWaiting",
+  "verdict": "keeps",
+  "note": "Behaviour is unchanged: the recorded move is read through the same function without a conditional spread, so waiting is decided as before.",
+  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "codeHash": "sha256:e7f3982fdbd6cbb5826ee15321427de920bffdb409f549895a8cc1d27c300114",
+  "startLine": 370,
+  "endLine": 407,
+  "codeLines": 35,
+  "recordedAt": "2026-12-27T00:16:05.553Z"
+}

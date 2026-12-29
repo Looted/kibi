@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/traceability/git-staged.ts",
+  "symbol": "parseDeletionPoints",
+  "verdict": "not_applicable",
+  "note": "parseDeletionPoints lists where a diff only removed lines; it does not decide the tool and input the unreviewed finding names.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:1f92bb372f0ba98e59ed0d0c1d13d1e4cb0ed9215be75b809490b3a08330f27a",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-rule-reason-capture",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide the why field of the capture template.",
+  "statementHash": "sha256:7a91cfa1b33737aec7fd7e77da37befcbff429f218a54df648eeb2f71e88d5b2",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}

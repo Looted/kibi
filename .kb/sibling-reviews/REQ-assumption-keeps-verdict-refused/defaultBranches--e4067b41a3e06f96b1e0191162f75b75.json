@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/default-branch.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "It only names the default branch and decides nothing about an assumption.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:867681f2a624ac924f2932f7483a37e1e5d5b57dcc19395d148ce891c3b69432",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "not_applicable",
+  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide the gate verdict carried in a review result.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:3465c943ad4c02d5666f58f53d0cf3bacdc6c2d7f903aa57f255fcdf925fc6e3",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

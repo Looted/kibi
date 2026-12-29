@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-warns-agent-commit-gate-blocks",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmEditNotice",
+  "verdict": "keeps",
+  "note": "The notice still warns, names symbol and requirement and asks nobody to confirm; it now says to record an assumption.",
+  "statementHash": "sha256:fe341d51ae044b40b303de67a333a63032fc4ca3d38132cb6408aa25b290c7d3",
+  "codeHash": "sha256:97b87c2bb9951ebda07adfb6cafe1a7b9334f5ae9c4e916cb289258c61990034",
+  "startLine": 869,
+  "endLine": 905,
+  "recordedAt": "2026-12-26T06:58:54.856Z"
+}

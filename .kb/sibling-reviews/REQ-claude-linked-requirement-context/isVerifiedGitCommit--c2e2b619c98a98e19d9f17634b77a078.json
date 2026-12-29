@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-linked-requirement-context",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "isVerifiedGitCommit",
+  "verdict": "not_applicable",
+  "note": "isVerifiedGitCommit recognises a tool call that really committed; it does not decide adding linked requirement ids before a read or edit.",
+  "statementHash": "sha256:172ed150418be4697f3e1a5c6f7c140fa51160174f5bb03527964246c5d567e8",
+  "codeHash": "sha256:e99d81571e4d09487825d26e280201e31b29bda5e930c11c4524d0de548cc100",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

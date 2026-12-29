@@ -52,8 +52,8 @@ const INSTRUCTIONS_LEAD =
  * it: whom to ask, firm-code edits, hand edits and the skill to load.
  */
 const INSTRUCTIONS_RULES: readonly string[] = [
-  "- Ask the person only for a decision: a request that would make a recorded rule false or defeat its why, a choice between behaviours, or a rule you recorded in words that say more or less than theirs. Do the steps a Kibi result lists (`nextActions`, `kb_check` findings about your change) without asking, then report them.",
-  '- Before editing code that implements a firm requirement (a rule the person set), ask the person unless the edit keeps that rule. After the edit, record your verdict for each edited symbol with `kb_review_firm_edit` (without MCP: `kibi review-firm-edit --input -`), "keeps" or "changes"; the commit is blocked until each has a current keeps receipt.',
+  "- Ask the person only for a decision: a request that would make a recorded rule false or defeat its why, a choice between behaviours, or a rule you recorded in words that say more or less than theirs. Put it to them at the end of the work, before the pull request, and carry on meanwhile with what you recommend, recorded as an assumption; never stop to wait. Do the steps a Kibi result lists (`nextActions`, `kb_check` findings about your change) without asking, then report them.",
+  '- Before editing code that implements a firm requirement (a rule the person set), check that the edit keeps that rule; unless it does, make the change you recommend and record it as an assumption, which the person settles before the pull request. After the edit, record your verdict for each edited symbol with `kb_review_firm_edit` (without MCP: `kibi review-firm-edit --input -`), "keeps" or "changes"; the commit is blocked until each has a current keeps receipt or an open assumption.',
   "- Do not edit `.kb/` files by hand.",
 ];
 

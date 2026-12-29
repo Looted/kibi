@@ -21,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  renameSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -34,6 +35,7 @@ import {
 } from "@getkibi/agent-core/assumptions";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
+  collectChangeDecisions,
   collectDecisions,
   collectSignoffQuestions,
   collectSignoffSummary,
@@ -435,6 +437,381 @@ describe("collectSignoffSummary in a repository", () => {
       loadAffected: async () => new Map(),
     });
     expect(staged.requirements.map((row) => row.id)).toStrictEqual(["REQ-y"]);
+  });
+});
+
+describe("signoff lists the branch's unapproved requirements", () => {
+  test("as open assumptions the person's approval confirms", async () => {
+    const { root, git } = repo();
+    write(root, ".kb/manifest.json", JSON.stringify({ schemaVersion: 23 }));
+    write(root, "src/a.ts", "export const a = 1;\n");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    writeReq(root, "REQ-a", "Serve it.", {
+      priority: "must",
+      origin: { kind: "agent", recorded_at: "2026-01-01T00:00:00Z" },
+    });
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-a\n    title: a\n    sourceFile: src/a.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n",
+    );
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(summary.assumptions).toStrictEqual([
+      {
+        requirement: "REQ-a",
+        question:
+          'Do you approve REQ-a ("REQ-a title") as written? An agent wrote it, code implements it and no person has approved it in 14 days.',
+        recommendation:
+          "Approve it if it states the intended behaviour, and record origin.approved_by with those words; otherwise fix it, or lower its priority from must.",
+        confirm: "say so: your approval is recorded in the origin of REQ-a",
+        reverse: "undo the uncommitted edit",
+      },
+    ]);
+  });
+
+  test("resolves the real title for a non-ASCII requirement filename whose stem differs from its id", async () => {
+    const { root, git } = repo();
+    write(
+      root,
+      ".kb/manifest.json",
+      JSON.stringify({
+        manifestVersion: 1,
+        schemaVersion: 23,
+        semanticAdvisorBackfill: "completed",
+      }),
+    );
+    write(root, "src/cafe.ts", "export const cafe = 1;\n");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    write(
+      root,
+      ".kb/requirements/café-rule.md",
+      [
+        "---",
+        "id: REQ-cafe-old",
+        "title: Café old rule",
+        "type: req",
+        "status: open",
+        "priority: must",
+        "origin:",
+        "  kind: agent",
+        "  recorded_at: '2026-01-01T00:00:00Z'",
+        "---",
+        "",
+        "Serve café inline.",
+        "",
+      ].join("\r\n"),
+    );
+    write(
+      root,
+      ".kb/requirements/notes.txt",
+      "---\nid: REQ-cafe-old\ntitle: Ignored non-markdown\ntype: req\n---\n\nIgnored.\n",
+    );
+    write(root, ".kb/requirements/unparsable.md", "not a requirement\n");
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-cafe\n    title: cafe\n    sourceFile: src/cafe.ts\n    relationships:\n      - type: implements\n        target: REQ-cafe-old\n",
+    );
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(summary.assumptions).toStrictEqual([
+      {
+        requirement: "REQ-cafe-old",
+        question:
+          'Do you approve REQ-cafe-old ("Café old rule") as written? An agent wrote it, code implements it and no person has approved it in 14 days.',
+        recommendation:
+          "Approve it if it states the intended behaviour, and record origin.approved_by with those words; otherwise fix it, or lower its priority from must.",
+        confirm:
+          "say so: your approval is recorded in the origin of REQ-cafe-old",
+        reverse: "undo the uncommitted edit",
+      },
+    ]);
+    expect(summary.unapproved).toStrictEqual([
+      {
+        requirement: "REQ-cafe-old",
+        title: "Café old rule",
+        symbols: ["cafe"],
+      },
+    ]);
+    rmSync(path.join(root, ".kb/requirements"), { recursive: true, force: true });
+    const withoutDir = collectSignoffQuestions(
+      root,
+      [{ statement: "New.", conflictsWith: ["REQ-cafe-old"] }],
+      now,
+    );
+    expect(withoutDir.questions[0]?.conflicts).toStrictEqual([]);
+  });
+});
+
+describe("the rows signoff lists for the person", () => {
+  const view = (root: string) =>
+    collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+  const record = (root: string, name: string, fields: object) =>
+    write(
+      root,
+      `.kb/assumptions/REQ-${name}/${name}.json`,
+      JSON.stringify({
+        version: 1,
+        requirementId: `REQ-${name}`,
+        statementHash: firmEditStatementHash("Serve it."),
+        question: "Q?",
+        recommendation: "R.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+        ...fields,
+      }),
+    );
+
+  test("says how to confirm each kind and what was taken", async () => {
+    const root = workspace();
+    for (const name of ["a", "b", "c", "d", "e", "f"])
+      writeReq(root, `REQ-${name}`, "Serve it.", {
+        required_evidence: "asserted",
+      });
+    record(root, "a", {
+      kind: "code_contradiction",
+      sourceFile: "src/a.ts",
+      symbol: "serveA",
+      behaviourCommit: "abc1234",
+      behaviourSubject: "feat: serve",
+      side: "keep_code",
+    });
+    record(root, "b", {
+      kind: "code_contradiction",
+      sourceFile: "src/b.ts",
+      symbol: "serveB",
+      behaviourCommit: "def5678",
+      side: "make_change",
+    });
+    record(root, "c", { kind: "rule_change" });
+    record(root, "d", {
+      kind: "supersede",
+      change: { proposedStatement: "Serve it twice." },
+    });
+    record(root, "e", {
+      kind: "evidence",
+      change: { from: "tested", to: "asserted" },
+    });
+    record(root, "f", {
+      kind: "level",
+      requirementId: undefined,
+      change: { from: "remember", to: "test" },
+    });
+
+    const rows = (await view(root)).assumptions ?? [];
+    const common = {
+      question: "Q?",
+      recommendation: "R.",
+      reverse: "undo the uncommitted edit",
+    };
+    const superseding = (id: string) =>
+      `say so: a requirement that supersedes ${id} with your words`;
+    const words = "say so: your words are recorded with kibi signoff --approve";
+    expect(rows).toStrictEqual([
+      {
+        ...common,
+        requirement: "REQ-a",
+        took: "kept the code",
+        code: "serveA in src/a.ts",
+        behaviourCommit: 'abc1234 "feat: serve"',
+        confirm:
+          'say so: a "holds" verdict with your words, or a requirement that supersedes REQ-a',
+      },
+      {
+        ...common,
+        requirement: "REQ-b",
+        took: "made the change",
+        code: "serveB in src/b.ts",
+        behaviourCommit: "def5678",
+        confirm:
+          'say so: a "holds" verdict with your words, or a requirement that supersedes REQ-b',
+      },
+      {
+        ...common,
+        requirement: "REQ-c changed by an edit",
+        confirm: superseding("REQ-c"),
+      },
+      {
+        ...common,
+        requirement: 'REQ-d proposed as "Serve it twice."',
+        confirm: superseding("REQ-d"),
+      },
+      {
+        ...common,
+        requirement: "REQ-e required_evidence tested to asserted",
+        confirm: words,
+      },
+      {
+        ...common,
+        requirement: "Kibi level remember to test",
+        confirm: words,
+      },
+    ]);
+  });
+
+  test("lists unapproved implemented requirements from schema 15 on", async () => {
+    const root = workspace();
+    const agent = {
+      priority: "must",
+      origin: { kind: "agent", recorded_at: "2026-01-01T00:00:00Z" },
+    };
+    writeReq(root, "REQ-a", "Serve it.", agent);
+    writeReq(root, "REQ-b", "Log it.", agent);
+    writeReq(root, "REQ-c", "Count it.", { ...agent, title: undefined });
+    write(
+      root,
+      ".kb/symbols.yaml",
+      [
+        "symbols:",
+        ...[
+          ["SYM-a", "serve", "REQ-a"],
+          ["SYM-b", "other", "REQ-x"],
+          ["SYM-c", "count", "REQ-c"],
+        ].flatMap(([id, title, target]) => [
+          `  - id: ${id}`,
+          `    title: ${title}`,
+          "    sourceFile: src/a.ts",
+          "    relationships:",
+          "      - type: implements",
+          `        target: ${target}`,
+        ]),
+        "",
+      ].join("\n"),
+    );
+    const manifest = (schemaVersion: number) =>
+      write(
+        root,
+        ".kb/manifest.json",
+        JSON.stringify({
+          manifestVersion: 1,
+          schemaVersion,
+          semanticAdvisorBackfill: "completed",
+        }),
+      );
+
+    expect((await view(root)).unapproved).toBeUndefined();
+    manifest(14);
+    expect((await view(root)).unapproved).toBeUndefined();
+    manifest(15);
+    expect((await view(root)).unapproved).toStrictEqual([
+      { requirement: "REQ-a", title: "REQ-a title", symbols: ["serve"] },
+      { requirement: "REQ-c", title: "REQ-c", symbols: ["count"] },
+    ]);
+    unlinkSync(path.join(root, ".kb/symbols.yaml"));
+    expect("unapproved" in (await view(root))).toBe(false);
+    for (const id of ["REQ-a", "REQ-b", "REQ-c"])
+      unlinkSync(path.join(root, `.kb/requirements/${id}.md`));
+    expect("unapproved" in (await view(root))).toBe(false);
+  });
+
+  test("quotes the commit behind a conflicting requirement's code", () => {
+    const { root, git } = repo();
+    writeReq(root, "REQ-a", "Refunds need approval.");
+    const link = (file: string) =>
+      write(
+        root,
+        ".kb/symbols.yaml",
+        `symbols:\n  - id: SYM-refund\n    title: refund\n    sourceFile: ${file}\n    relationships:\n      - type: implements\n        target: REQ-a\n`,
+      );
+    const coordinates = (...fields: string[]) =>
+      write(
+        root,
+        ".kb/symbol-coordinates.yaml",
+        `coordinates:\n  SYM-refund:\n${fields.map((field) => `    ${field}\n`).join("")}`,
+      );
+    const origin = () =>
+      collectSignoffQuestions(
+        root,
+        [{ statement: "S", conflictsWith: ["REQ-a"] }],
+        now,
+      ).questions[0]?.conflicts[0]?.codeOrigin;
+    link("src/a.ts");
+    write(root, "src/a.ts", "const a = 1;\n\n\nconst refund = 1;\n");
+    git("add", ".");
+    git("commit", "-q", "-m", "feat: refund without approval");
+    write(root, "src/a.ts", "const a = 2;\n\n\nconst refund = 1;\n");
+    git("commit", "-q", "-am", "chore: change the other line");
+
+    for (const partial of [["sourceLine: 4"], ["sourceEndLine: 4"], []]) {
+      coordinates(...partial);
+      expect([partial, origin()]).toStrictEqual([
+        partial,
+        expect.stringMatching(/^src\/a\.ts: .*chore: change the other line/),
+      ]);
+    }
+    coordinates("sourceLine: 4", "sourceEndLine: 4");
+    expect(origin()).toMatch(/^src\/a\.ts: .*feat: refund without approval/);
+    link("src/untracked.ts");
+    write(root, "src/untracked.ts", "x\n");
+    expect(origin()).toBeUndefined();
+  });
+
+  test("lists a change's decisions, committed or not", () => {
+    const { root, git } = repo();
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "tested" });
+    const lowered = () =>
+      writeReq(root, "REQ-low", "Low.", { required_evidence: "asserted" });
+    // Nothing is committed yet, so there is no change to compare.
+    expect(collectChangeDecisions(root)).toStrictEqual([]);
+    git("add", ".");
+    git("commit", "-qm", "base");
+    expect(collectChangeDecisions(root)).toStrictEqual([]);
+    git("checkout", "-q", "-b", "work");
+    lowered();
+    const expected = [
+      {
+        kind: "evidence" as const,
+        requirementId: "REQ-low",
+        title: "REQ-low title",
+        from: "tested",
+        to: "asserted",
+      },
+    ];
+    expect(collectChangeDecisions(root)).toStrictEqual(expected);
+    git("commit", "-qam", "lower");
+    expect(collectChangeDecisions(root)).toStrictEqual(expected);
+    // Uncommitted decisions stand for the change being made.
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "unverified" });
+    expect(collectChangeDecisions(root)).toStrictEqual([
+      { ...expected[0], from: "asserted", to: "unverified" },
+    ]);
+    // A moved requirement's new file is untracked, and still compared by id.
+    const directory = path.join(root, ".kb/requirements");
+    renameSync(
+      path.join(directory, "REQ-low.md"),
+      path.join(directory, "REQ-moved.md"),
+    );
+    expect(collectChangeDecisions(root)).toStrictEqual([
+      { ...expected[0], from: "asserted", to: "unverified" },
+    ]);
+  });
+
+  test("dates the summary with the current time by default", async () => {
+    const { root } = repo();
+    write(
+      root,
+      ".kb/manifest.json",
+      JSON.stringify({
+        manifestVersion: 1,
+        schemaVersion: 15,
+        semanticAdvisorBackfill: "completed",
+      }),
+    );
+    const before = Date.now();
+    const summary = await collectSignoffSummary(root, "working", {
+      loadAffected: async () => new Map(),
+    });
+    expect(Date.parse(summary.generatedAt)).toBeGreaterThanOrEqual(before);
   });
 });
 

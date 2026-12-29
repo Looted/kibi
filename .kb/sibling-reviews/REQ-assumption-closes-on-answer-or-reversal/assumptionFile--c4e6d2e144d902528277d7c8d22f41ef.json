@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionFile",
+  "verdict": "not_applicable",
+  "note": "assumptionFile builds the path of an existing record file; it does not decide when an assumption closes.",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
+  "codeHash": "sha256:6a349ab1a907e5eb1f9a99a6f315621e8f96b47be7b4ef5138bef0739f9a26a5",
+  "recordedAt": "2026-12-27T17:55:35.372Z"
+}

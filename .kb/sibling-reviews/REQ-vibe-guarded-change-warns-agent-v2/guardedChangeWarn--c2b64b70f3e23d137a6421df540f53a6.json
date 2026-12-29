@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/antigravity/src/hook-runner.ts",
+  "symbol": "guardedChangeWarn",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:474d06054db30c477edfb65975878f8021ee590c2b63ba19eedfc1e78e9c3e5f",
+  "codeHash": "sha256:b422f4dfc5c3b8a7299c373eda7966105c5913a7fddaf9ee02cb989ef7b5b828",
+  "recordedAt": "2026-12-26T17:03:52.708Z"
+}

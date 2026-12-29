@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "RULE_CHANGE_KIND",
+  "verdict": "not_applicable",
+  "note": "RULE_CHANGE_KIND names the record kind for an edit that changes a rule; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:b9f752775458bba276deb60fffaf543e006bcda7d49443a5cbcb260fbb9ef59e",
+  "codeHash": "sha256:5f1a48d1bcc5db0c85ce33c2f25b8a45be1fca2095c5ca2fa03e6c2860686127",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

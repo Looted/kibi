@@ -497,6 +497,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-2e01b4294a9d
   - type: assumes
+    from: SCEN-claude-stop-reminder
+    to: FACT-PROP-E5A7DECFE2B39039
+    created_at: 2026-12-26T06:50:12.092Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46661ea3cb16
+  - type: verified_by
+    from: SCEN-claude-stop-reminder
+    to: TEST-claude-code-kibi-plugin-v1
+    created_at: 2026-12-26T06:50:12.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9f4626eb19c
+  - type: assumes
     from: SCEN-cfamily-installed-left-out-declaration-rejected
     to: FACT-NEG-CFAMILY-BRANCH-DECLARATIONS
     created_at: 2026-12-27T09:47:30.113Z

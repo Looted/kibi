@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-decision-hooks",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmEditNotice",
+  "verdict": "not_applicable",
+  "note": "The rule governs which guard the OpenCode plugin runs; linking this shared function changes nothing there.",
+  "statementHash": "sha256:1b3a471e725f02d7dbcdd2a8ee791426387dc3f68d9ca4f80edcb0f423dd95b7",
+  "codeHash": "sha256:50f4ec8dd54217b621d16eb55de06b8794a023b51f1249cc354f4393186b34d4",
+  "recordedAt": "2026-12-26T16:49:19.242Z"
+}

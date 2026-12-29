@@ -5,7 +5,7 @@
   "symbol": "AssumptionGuardHook",
   "verdict": "not_applicable",
   "note": "AssumptionGuardHook is the type of the two git hook names; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:6b988f363290a34edf08c258e71897a7a285ac2b88a2937adec9a8f7c8cdabdb",
-  "recordedAt": "2026-12-26T05:00:36.292Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

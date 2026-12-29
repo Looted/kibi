@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "EVIDENCE_KIND",
+  "verdict": "not_applicable",
+  "note": "EVIDENCE_KIND names the record kind for an evidence floor move; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:8171c9c18ca638bf42fb9db07777c8995cd5bc5e763903267bac86849d0bbb23",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

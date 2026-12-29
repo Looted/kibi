@@ -447,7 +447,8 @@ export function guardedChangeAfter(
 /**
  * post_tool after an edit, bash write, or kb_upsert/kb_record: the notice that
  * a change of the Kibi level or a lowered required_evidence is the person's
- * decision, held by the commit gate until they approve it (once per change
+ * decision, held by the commit gate until they approve it or an open
+ * assumption records it (once per change
  * per session), the firm-requirement notice
  * (once per requirement per session), then the rule-capture template on the
  * first source edit of a session whose prompt stated a rule.
@@ -692,7 +693,7 @@ export function firmEditBeforeReason(
       ].join("\n\n");
     }
     return [
-      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt or an assumption recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted". ${ASSUME_AND_CARRY_ON} If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
+      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt or an assumption recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted". ${ASSUME_AND_CARRY_ON} If the edit makes part of it false, record verdict "changes" with side "make_change" and conflictQuestion, an assumption the person settles before the pull request. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
       ...[firmReviewInput(relative, targets, workspaceRoot), downstream].filter(
         (part): part is string => part !== undefined,
       ),

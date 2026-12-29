@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-antigravity-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/zcode/src/hook-runner.ts",
+  "symbol": "guardedNotice",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:9f03a652a7211b863f5f3445d8d20df700fbbf3f245ea5c0535f601a67d472dd",
+  "codeHash": "sha256:16b045bbe3c53a07917168b8efacce9666330baa8d69d5c731682fb3c40ec4a7",
+  "recordedAt": "2026-12-26T17:01:17.649Z"
+}

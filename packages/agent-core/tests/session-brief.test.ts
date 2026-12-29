@@ -15,7 +15,7 @@ describe("session brief", () => {
     const [lead, search, record, check, conflict, condition, reading, rows] =
       SESSION_BRIEF_LINES;
     expect(lead).toBe(
-      "Kibi records this repository's requirements and decisions with their reasons.",
+      "Kibi records requirements, decisions and their reasons.",
     );
     expect(search).toStartWith("- Before changing behaviour, kb_search");
     expect(search).toContain("kb_query the requirement that governs it");
@@ -29,7 +29,7 @@ describe("session brief", () => {
     );
     expect(check).toContain("kb_check with changed: true");
     expect(conflict).toContain(
-      "makes a recorded rule false or defeats its why is a question, not a task: name every rule and ask.",
+      "makes a recorded rule false or defeats its why is the person's decision: do what you recommend, record it as an assumption, and put it to them before the pull request",
     );
     expect(conflict).toEndWith(
       "Work its why allows past what was said or tested is a task: fix the record.",

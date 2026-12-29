@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { Assumption } from "@getkibi/agent-core/assumptions";
 import { createDecisionGateDiagnostics } from "../../../src/public/impact/decision-gate.js";
 import { parseDecisionApprovalsInput } from "../../../src/signoff/decision-approvals.js";
 import type { SignoffDecision } from "../../../src/signoff/model.js";
@@ -42,9 +43,10 @@ describe("createDecisionGateDiagnostics", () => {
     expect(found[1]?.entityId).toBe("REQ-a");
   });
 
-  test("tells the agent to ask the person at signoff and record their quoted answer", () => {
+  test("tells the agent to record an assumption and carry on, then record their quoted answer", () => {
     const [finding] = createDecisionGateDiagnostics([lowered], []);
-    expect(finding?.suggestion).toContain("Ask the person at signoff");
+    expect(finding?.suggestion).toStartWith("Do not stop to wait.");
+    expect(finding?.suggestion).toContain("kibi signoff --assume -");
     expect(finding?.suggestion).toContain("kibi signoff --approve -");
     expect(finding?.suggestion).toContain("their own words quoted");
     expect(finding?.suggestion).toContain(
@@ -113,5 +115,51 @@ describe("createDecisionGateDiagnostics", () => {
 
   test("no decision, no finding", () => {
     expect(createDecisionGateDiagnostics([], [])).toStrictEqual([]);
+  });
+
+  test("an open assumption for the exact change makes the finding a warning", () => {
+    const assumed = (from: string, to: string): Assumption => ({
+      version: 1,
+      kind: "evidence",
+      requirementId: "REQ-a",
+      question: "Should REQ-a need less evidence?",
+      recommendation: "Lower it.",
+      change: { from, to },
+      rollback: [],
+      recordedAt: "2026-01-01T00:00:00.000Z",
+    });
+    const [warned] = createDecisionGateDiagnostics(
+      [lowered],
+      [],
+      [assumed("tested", "asserted")],
+    );
+    expect(warned).toMatchObject({
+      id: "decision_unapproved",
+      severity: "warning",
+      blocking: false,
+    });
+    const [blocked] = createDecisionGateDiagnostics(
+      [lowered],
+      [],
+      [assumed("proved", "asserted")],
+    );
+    expect(blocked?.blocking).toBe(true);
+  });
+
+  test("an open level assumption covers only the level change it names", () => {
+    const record: Assumption = {
+      version: 1,
+      kind: "level",
+      question: "Should the level drop?",
+      recommendation: "Drop it.",
+      change: { from: "test", to: "remember" },
+      rollback: [],
+      recordedAt: "2026-01-01T00:00:00.000Z",
+    };
+    const found = createDecisionGateDiagnostics([level, lowered], [], [record]);
+    expect(found.map((finding) => finding.severity)).toStrictEqual([
+      "warning",
+      "error",
+    ]);
   });
 });

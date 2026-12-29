@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "parseAssumptionsInput",
+  "verdict": "not_applicable",
+  "note": "parseAssumptionsInput validates the input of kibi signoff --assume; it does not decide when an assumption closes.",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
+  "codeHash": "sha256:b6ce89e525f94bfe8ca655796f713b231a6ee1f9ed52f84f6f8be52e5ea93102",
+  "recordedAt": "2026-12-27T17:55:35.372Z"
+}

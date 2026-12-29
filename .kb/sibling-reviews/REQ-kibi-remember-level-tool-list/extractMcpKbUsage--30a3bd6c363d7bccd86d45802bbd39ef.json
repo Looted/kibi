@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-remember-level-tool-list",
+  "sourceFile": "packages/claude/src/kb-tools.ts",
+  "symbol": "extractMcpKbUsage",
+  "verdict": "not_applicable",
+  "note": "extractMcpKbUsage reads which Kibi MCP tools a tool call used; it does not decide which tools the remember level lists.",
+  "statementHash": "sha256:c465cea50d7d0c7c39cce5add3e5793478a42c7fe29d4d1c672b1b0ff0a7887f",
+  "codeHash": "sha256:159e71c3c2bd88a04cf07361cb8dd9253a90abd2d2833910aa4c6fe7c5094f5f",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

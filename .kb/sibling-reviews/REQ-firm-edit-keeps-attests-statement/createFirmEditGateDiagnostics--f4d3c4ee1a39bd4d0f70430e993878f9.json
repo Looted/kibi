@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createFirmEditGateDiagnostics",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Merging the two reviewed changes leaves which edits are judged, and how, as each side had them.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:8a96c48034a65a504c19b444a92926af1b69e37f84efa3059cb9bcbd4f4f9c69",
+  "recordedAt": "2026-12-27T08:40:30.415Z"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/agent-core/src/decision-approvals.ts",
+  "symbol": "parseDecisionApproval",
+  "verdict": "keeps",
+  "note": "Behaviour is unchanged: unreadable JSON still yields no approval, so only an approval with a name and words is accepted.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:e6b5b3d67997336a50a20277f962ed7fba3d49527a05b129d7e883a20fee1601",
+  "startLine": 49,
+  "endLine": 96,
+  "codeLines": 47,
+  "recordedAt": "2026-12-27T00:16:05.553Z"
+}

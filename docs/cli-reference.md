@@ -245,8 +245,9 @@ The bootstrap skill has the agent ask the person for the level before it runs `k
 - The pre-commit hook also blocks behavior-changing source edits that lack staged Kibi impact evidence (KB entity docs, authored `.kb/symbols.yaml` entries, or a symbol manifest that already covers every declaration the commit adds or changes in the edited file). Test-only and docs-only edits are exempt.
 - The pre-commit hook also blocks a commit whose staged knowledge introduces a `domain-contradictions`, `scenario-feasibility`, `exception-claim-keys` or `kb-consistency` violation, the same finding full `kibi check` reports on that tree. A violation already present at the last commit does not block an unrelated commit.
 - The pre-commit hook also runs the requirement-scoped blocking rules on the entity documents the commit stages, from the KB schema that blocks each: `claim-subject-missing`, `claim-subject-undefined` and `subject-definition-missing` (schema 16), `must-positive-scenario` (schema 17, except requirements the upgrade recorded) `related-requirement-unmodeled` (schema 18, run only when a staged requirement has an unmodeled claim) and `quantity-duplicate` (schema 19; a pair counts when the commit stages one of its facts or the requirements grounding them, and a `distinct_from` entry naming no value fact counts on its fact). A finding on an entity the commit does not stage, or one the same entity already had at the last commit, does not block.
+- An implemented, unapproved agent-written must requirement past its grace period (`agent-requirement-unapproved-implemented`) is reported at commit as a non-blocking finding; full `kibi check`, which CI runs, still blocks on it, and `kibi signoff` lists it. When the branch's change adds such a requirement or moves its `status`, `priority`, `firmness`, `required_evidence` or `origin`, it is also an open assumption (`unapproved_requirement`, computed rather than recorded): no pull request is opened and nothing is pushed to the default branch until it records `origin.approved_by`.
 - At [Kibi level](#kibi-level) `remember` the pre-commit hook runs no verification rule: no `evidence-floor`, `must-positive-scenario` or `symbol-coverage` on the staged change. At `test`, a requirement the commit adds while it is below its floor is reported as a non-blocking evidence floor finding, not refused, so it can land before the scenario and test that lift it.
-- The pre-commit hook also blocks a commit that adds a current requirement, or changes the fields that set its evidence floor (`status`, `priority`, `firmness`, `required_evidence`, `origin`), while that requirement is below its floor (`evidence-floor`) or is an implemented, unapproved agent-written must requirement past its grace period (`agent-requirement-unapproved-implemented`). The requirement's front matter and links are judged as staged: its evidence (tests, symbols, proof receipts) is read from the synced branch store, as `kibi check` reads it, through a private copy with the staged requirement document projected over the synced one, so an edit not synced yet (adding or removing `origin.approved_by`, say) is judged as it will be committed. A requirement the store does not hold yet is not judged; run `kibi sync` first.
+- The pre-commit hook also blocks a commit that adds a current requirement, or changes the fields that set its evidence floor (`status`, `priority`, `firmness`, `required_evidence`, `origin`), while that requirement is below its floor (`evidence-floor`). The requirement's front matter and links are judged as staged: its evidence (tests, symbols, proof receipts) is read from the synced branch store, as `kibi check` reads it, through a private copy with the staged requirement document projected over the synced one, so an edit not synced yet (adding or removing `origin.approved_by`, say) is judged as it will be committed. A requirement the store does not hold yet is not judged; run `kibi sync` first.
 - The pre-commit hook also blocks a commit that adds or edits an entity document without the body context full `kibi check` requires (`entity-context-missing`). An entity that already lacked context at the last commit, or that the schema 8 migration acknowledged in `.kb/manifest.json`, does not block.
 - The pre-commit hook warns, without blocking, when a commit edits the test of a current firm requirement and the code that test's receipts cover and the edit drops or loosens a check (fewer assertions or cases, more skip/only/todo markers, trivially true assertions, a widened bound) on a requirement the commit leaves alone. It replays the test as it is at `HEAD` against the staged tree to confirm, and prints `Warning (does not block the commit): TEST-... ` naming the test, the requirement and the lost check only when that old test fails. An old test that still passes draws no warning; a replay that cannot run (a timeout, a broken environment, no `command` integration) prints a short note that the weakening could not be confirmed. The exit code never changes and nothing is written (no receipt, status or `.kb/` file). `KIBI_STAGED_WEAKENING_WARNING=0` turns the warning off; `KIBI_STAGED_WEAKENING_TIMEOUT=<seconds>` (default 120) bounds the whole replay. The selection and the checks comparison need no test run and reuse the knowledge the gate already read; a commit that edits no such test pays only that, and the replay starts only for a test whose checks the comparison found lost. See [`kibi proof replay-base`](#kibi-proof-replay-base---base-ref) for the same report over a revision range.
 - Idempotent: safe to run multiple times
@@ -935,6 +936,7 @@ skills say when to run it. Viewing reports and never blocks; the commit gate
 kibi signoff [--staged] [--format chat|md|html|json] [--output PATH] [--open] [--no-proof]
 kibi signoff --questions <path|-> [--format chat|md|html|json] [--output PATH] [--open]
 kibi signoff --approve <path|->
+kibi signoff --assume <path|->
 ```
 
 **Summary view (default):** lists each requirement the change adds, rewrites
@@ -979,6 +981,22 @@ staged or committed approval matches its kind, requirement, `from` and `to`.
 The agent records the person's stated answer; as with `origin.ref`, the record
 is only as honest as the quote. The hooks of every host only warn the agent
 about such a change while it works, and ask nobody.
+
+**Recording an assumption (`--assume`):** where only the person decides and no
+code edit carries the choice, the agent records it and carries on. Reads JSON
+from a file or stdin (`-`):
+`{"assumptions":[{"kind":"level"|"evidence"|"supersede", "requirementId"? (not for level), "from"?, "to"? (level and evidence), "proposedStatement"?, "side"? (supersede), "question", "recommendation", "rollback"?: [commit]}]}`.
+A `level` or `evidence` entry must name a change the working tree or branch
+holds, so make the change first; a `supersede` entry names a current firm
+requirement, the statement the agent would record and the side it took
+(`keep_code` or `make_change`), and leaves the requirement as it is. An edit
+that makes part of a firm requirement false is recorded with `kibi
+review-firm-edit` instead. Each assumption is one tracked file under
+`.kb/assumptions/`; stage it with the change. `kibi check --staged` then warns
+where it would block, and no pull request opens until the person answers:
+`--approve` for a level or evidence change, a requirement that supersedes the
+rule for the others, or reversal of the work. An assumption is never an
+approval.
 
 **Output:**
 - `chat` (default) prints the view as plain Markdown (headings, quoted
@@ -1078,7 +1096,9 @@ however far apart the runs have moved.
 - `changes` turns the finding into `firm_edit_breaks_rule`, which stays
   blocking until the requirement is superseded with the person's words in
   `origin.ref` (a superseded requirement is no longer current, so its code is
-  no longer gated).
+  no longer gated). With `conflictQuestion` (and `side: "make_change"`) the
+  same call also records a `rule_change` assumption: the finding becomes a
+  warning, and the person decides before the pull request.
 
 A receipt is the agent's judgment, never the person's approval; `kibi
 signoff` shows it as such. Hooks read receipts too: the Claude Code

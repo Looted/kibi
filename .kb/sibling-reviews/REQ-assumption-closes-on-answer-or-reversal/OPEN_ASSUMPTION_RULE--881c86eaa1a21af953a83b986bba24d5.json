@@ -5,7 +5,7 @@
   "symbol": "OPEN_ASSUMPTION_RULE",
   "verdict": "not_applicable",
   "note": "OPEN_ASSUMPTION_RULE names the check rule for open assumptions; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:aad695ede12770b5dd27c6639c91195d5cd8318b4612239268c8d61ef5e27d6c",
-  "recordedAt": "2026-12-26T05:03:26.417Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

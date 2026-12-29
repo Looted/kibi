@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "ASSUMPTIONS_DIR is the directory the records live in; it is a part of the whole rule, moved to the requirement that quotes that part.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:9b794190bab0e19076b4411c192242e502a991b5e708324c6644ed0ff994f957",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:b2bc56127e44f3747d615f09e30e662cf5ec92b60485e4622b8dc9ea83315bb5",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

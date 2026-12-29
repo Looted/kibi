@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "requirementStatement",
+  "verdict": "not_applicable",
+  "note": "requirementStatement reads the statement of a requirement document; it does not decide recording receipts or when a receipt stops matching.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:225544c1919735ae84db4e6c4f99f1058d3a9de11e5101941668e710860c5685",
+  "recordedAt": "2026-12-26T07:21:03.148Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-first-write-record",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "confirmFirmEdits",
+  "verdict": "not_applicable",
+  "note": "It concerns warning about firm code edits, not capture reminders, rule prompts or recording.",
+  "statementHash": "sha256:e93307691a92b50b6f233df08de92f5e658a079d64c08e58b4b642b3d7b42fb2",
+  "codeHash": "sha256:846d1d0a36c420bdb716f83952148b498011dd71dd81f23a21fc029f8d19453f",
+  "recordedAt": "2026-12-26T16:47:11.377Z"
+}

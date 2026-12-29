@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-rule-reason-capture",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmEditNotice",
+  "verdict": "not_applicable",
+  "note": "It concerns warning about firm code edits, not capture reminders, rule prompts or recording.",
+  "statementHash": "sha256:7a91cfa1b33737aec7fd7e77da37befcbff429f218a54df648eeb2f71e88d5b2",
+  "codeHash": "sha256:50f4ec8dd54217b621d16eb55de06b8794a023b51f1249cc354f4393186b34d4",
+  "recordedAt": "2026-12-26T16:49:19.242Z"
+}

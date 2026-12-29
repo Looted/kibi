@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-commit-warns",
+  "sourceFile": "packages/agent-core/src/kb-schema.ts",
+  "symbol": "kbSchemaVersion",
+  "verdict": "keeps",
+  "note": "The derived item lists the requirement in signoff and the open assumptions, and nothing here blocks the commit check.",
+  "statementHash": "sha256:68e0e217f13a9b78d4dc301c411fdc61320e494854ba51c76841fafaeb324b66",
+  "codeHash": "sha256:3cc49d7cc09e03439716ec7f540ff541de3538c97ef9cb3802569fc64584157b",
+  "startLine": 63,
+  "endLine": 67,
+  "recordedAt": "2026-12-26T15:01:34.526Z"
+}

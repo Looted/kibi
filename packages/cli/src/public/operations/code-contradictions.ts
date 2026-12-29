@@ -90,6 +90,10 @@ export function collectFirmRequirementContradictedViolations(
  */
 export const OPEN_ASSUMPTION_RULE = "open-assumption";
 
+/** The file a finding points at; a level change is made in package.json. */
+const requirementSource = (id: string | undefined): string =>
+  id ? `.kb/requirements/${id}.md` : "package.json";
+
 /** One finding per open assumption, of every kind. */
 export function collectOpenAssumptionViolations(
   rules: ReadonlySet<string>,
@@ -98,10 +102,11 @@ export function collectOpenAssumptionViolations(
   if (!rules.has(OPEN_ASSUMPTION_RULE)) return [];
   return openAssumptions(workspaceRoot).map((assumption) => ({
     rule: OPEN_ASSUMPTION_RULE,
-    entityId: assumption.requirementId,
+    // A level change names no requirement.
+    entityId: assumption.requirementId ?? "kibi-level",
     description: `Open assumption waiting for the person: ${describeAssumption(assumption)}`,
     suggestion: ASSUMPTION_ANSWER_STEPS,
-    source: `.kb/requirements/${assumption.requirementId}.md`,
+    source: requirementSource(assumption.requirementId),
     evidence: { assumption },
   }));
 }

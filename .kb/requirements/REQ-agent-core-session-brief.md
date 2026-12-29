@@ -3,19 +3,19 @@ title: Kibi session brief names the three steps of a change and the conflict rul
 status: open
 priority: must
 required_evidence: tested
-semantic_text: The Kibi session brief must tell the agent to search for recorded intent before changing behaviour, to record the person's decisions with their reason, and to run the commit check before finishing. The Kibi session brief must say that a request that would make a recorded requirement or decision false is a question for the person, not a task.
-rationale: Each host wrote its own session-start text, so a Claude Code agent, a Codex agent and an agent on a plain MCP client were told different things, and none of them was told all three steps that keep the knowledge base true. One short brief with the three steps and the conflict rule is the policy every surface shares; host lines add only what differs per host.
+semantic_text: The Kibi session brief must tell the agent to search for recorded intent before changing behaviour, to record the person's decisions with their reason, and to run the commit check before finishing. The Kibi session brief must say that a request that would make a recorded requirement or decision false is the person's decision, to be taken as the agent recommends, recorded as an assumption and put to them before the pull request.
+rationale: 'Piotr, 2026-12-25: "a big goal for me is for kibi not to introduce friction. I want to be able to leave the agent overnight and not stop mid-way due to kibi''s block." "agent can do some assumptions ... and leaves the final decision to the user at the end." "proceed with assumption, but leave the final decision to me at the end (with possible rollback of work already done). Since in most cases I agree with reccomended action ... it''s generally less friction." "I would rather make the decision before making the PR." "I''d rather have a hard gate, just at the end of work, not middle." Each host wrote its own session-start text, so a Claude Code agent, a Codex agent and an agent on a plain MCP client were told different things, and none of them was told all three steps that keep the knowledge base true. One short brief with the three steps and the conflict rule is the policy every surface shares; host lines add only what differs per host.'
 tags:
   - agent-hosts
   - session-brief
 origin:
-  kind: agent
-  ref: 'Maintainer decision, 2026-11-16, approving the W4 statements as worded in the statement file (decision card, 17:53Z). Requested as: Maintainer request, 2026-11-16: one short session brief in kibi-agent-core that every host adapter uses and that the MCP initialize instructions and kb_status serve, with three imperative lines (search for prior intent, record the person''s decisions with the reason, run the commit check) plus the conflict rule; and, since Gemini CLI reads GEMINI.md, have kibi init write the managed section there too.'
-  recorded_at: '2026-11-16T17:00:00.000Z'
-  approved_by: maintainer
+  kind: human
+  approved_by: Piotr
+  ref: 'Piotr approved the wording of section 6 of the audit document "as worded": decision card "Approve the firm-rule wording in section 6 of the audit doc?", answer "Approve as worded", 2026-12-25T12:01:22Z.'
+  recorded_at: '2026-12-25T12:01:22Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: b0a24d0a6d2b5361b4af1c61808377640d9256786f940a847147a2cd49e96888
+semantic_source_hash: af7faaa14cd5053c0e21690f8a3082e3a086be7d07b493455337ed125e2cdeb4
 semantic_inventory:
   - claim_key: CLAIM-CE38AF4C57C98CA5
     claim_text: The Kibi session brief must tell the agent to search for recorded intent before changing behaviour, to record the person's decisions with their reason, and to run the commit check before finishing
@@ -24,27 +24,30 @@ semantic_inventory:
     span:
       start: 0
       end: 196
-    reason: Grounded by the linked fact with this claim key.
-  - claim_key: CLAIM-A930044B42FFF3BD
-    claim_text: The Kibi session brief must say that a request that would make a recorded requirement or decision false is a question for the person, not a task
+  - claim_key: CLAIM-5C0066CF8F75B42B
+    claim_text: The Kibi session brief must say that a request that would make a recorded requirement or decision false is the person's decision, to be taken as the agent recommends, recorded as an assumption and put to them before the pull request
     role: normative
     status: modeled
     span:
       start: 198
-      end: 342
-    reason: Grounded by the linked fact with this claim key.
+      end: 430
 logic_claims:
   - CLAIM-CE38AF4C57C98CA5
-  - CLAIM-A930044B42FFF3BD
+  - CLAIM-5C0066CF8F75B42B
 id: REQ-agent-core-session-brief
 type: req
+firmness: firm
 ---
-The Kibi session brief must tell the agent to search for recorded intent before changing behaviour, to record the person's decisions with their reason, and to run the commit check before finishing. The Kibi session brief must say that a request that would make a recorded requirement or decision false is a question for the person, not a task.
+The Kibi session brief must tell the agent to search for recorded intent before changing behaviour, to record the person's decisions with their reason, and to run the commit check before finishing. The Kibi session brief must say that a request that would make a recorded requirement or decision false is the person's decision, to be taken as the agent recommends, recorded as an assumption and put to them before the pull request.
 
-## Why
+## Context
 
-Each host wrote its own session-start text, so a Claude Code agent, a Codex agent and an agent on a plain MCP client were told different things, and none of them was told all three steps that keep the knowledge base true. One short brief with the three steps and the conflict rule is the policy every surface shares; host lines add only what differs per host.
+Piotr, 2026-12-25: "a big goal for me is for kibi not to introduce friction. I want to be able to leave the agent overnight and not stop mid-way due to kibi's block." "agent can do some assumptions ... and leaves the final decision to the user at the end." "proceed with assumption, but leave the final decision to me at the end (with possible rollback of work already done). Since in most cases I agree with reccomended action ... it's generally less friction." "I would rather make the decision before making the PR." "I'd rather have a hard gate, just at the end of work, not middle." Each host wrote its own session-start text, so a Claude Code agent, a Codex agent and an agent on a plain MCP client were told different things, and none of them was told all three steps that keep the knowledge base true. One short brief with the three steps and the conflict rule is the policy every surface shares; host lines add only what differs per host.
+
+## Why this changed
+
+The brief told the agent to stop on a conflicting request; unattended work must carry on and the person decides before the pull request.
 
 ## Source
 
-> Maintainer request, 2026-11-16: one short session brief in kibi-agent-core that every host adapter uses and that the MCP initialize instructions and kb_status serve, with three imperative lines (search for prior intent, record the person's decisions with the reason, run the commit check) plus the conflict rule; and, since Gemini CLI reads GEMINI.md, have kibi init write the managed section there too.
+> Piotr approved the wording of section 6 of the audit document "as worded": decision card "Approve the firm-rule wording in section 6 of the audit doc?", answer "Approve as worded", 2026-12-25T12:01:22Z.

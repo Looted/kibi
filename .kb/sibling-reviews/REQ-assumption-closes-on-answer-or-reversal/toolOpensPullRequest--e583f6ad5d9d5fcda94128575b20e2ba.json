@@ -5,7 +5,7 @@
   "symbol": "toolOpensPullRequest",
   "verdict": "not_applicable",
   "note": "toolOpensPullRequest recognises tool calls that open or ready a pull request; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:6995de18e47f6e210477d3f16bf194a7d7aa84a2178646ed92c23d256dafe991",
-  "recordedAt": "2026-12-26T14:09:13.408Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

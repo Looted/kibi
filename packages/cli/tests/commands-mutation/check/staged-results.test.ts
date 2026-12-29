@@ -113,7 +113,10 @@ describe("snapshot symbols for granularity", () => {
     ]);
     expect(
       gitCalls.filter(
-        (args) => args[0] === "ls-tree" && args[5] !== ".kb/decision-approvals",
+        (args) =>
+          args[0] === "ls-tree" &&
+          args[5] !== ".kb/decision-approvals" &&
+          args[5] !== ".kb/assumptions",
       ),
     ).toEqual([
       ["ls-tree", "HEAD", "--", ":(literal)src/active.ts"],

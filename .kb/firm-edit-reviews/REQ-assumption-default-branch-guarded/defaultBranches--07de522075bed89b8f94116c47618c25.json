@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "defaultBranches",
   "verdict": "keeps",
-  "note": "Holds the default branch origin/HEAD records, and main and master when it records none or names a gone branch, which previously let updates to the real default through; a clone that records no default and uses another name is still not recognised, as before.",
+  "note": "The hooks still refuse a merge commit on, and a push to, the default branch while any assumption is open; the branch lookup only moved into a shared module.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
-  "codeHash": "sha256:7338b8ccfd0cb54e15fb83e4c1e834c51e947dfbb20a72cd90fd0f61fb4a9d86",
-  "startLine": 37,
-  "endLine": 47,
-  "recordedAt": "2026-12-27T20:52:07.055Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-26T14:59:58.500Z"
 }

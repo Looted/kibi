@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "parseAssumption",
+  "verdict": "keeps",
+  "note": "Validates recorded assumption payloads including code_contradiction fields and rollback commits.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
+  "startLine": 170,
+  "endLine": 208,
+  "recordedAt": "2026-12-28T12:09:41.288Z"
+}

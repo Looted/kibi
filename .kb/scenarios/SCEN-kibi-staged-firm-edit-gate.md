@@ -12,4 +12,4 @@ origin:
 id: SCEN-kibi-staged-firm-edit-gate
 type: scenario
 ---
-Given a staged change inside a symbol that implements a current firm requirement, when kibi check --staged runs without a matching receipt, then it blocks with firm_edit_unreviewed and prints the kibi review-firm-edit input. After the agent records a keeps receipt for that requirement and symbol and stages it, the same check passes.
+Given a staged change inside a symbol that implements a current firm requirement, when kibi check --staged runs without a matching receipt and no open assumption names it, then it blocks with firm_edit_unreviewed and prints the kibi review-firm-edit input. After the agent records a keeps receipt for that requirement and symbol and stages it, the same check passes. Given instead a firm-code edit with verdict changes and an open assumption for the requirement and symbol, when kibi check --staged runs, then it warns and does not block.

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/antigravity/src/hook-runner.ts",
+  "symbol": "guardedChangeWarn",
+  "verdict": "not_applicable",
+  "note": "This is one host adapter's own code; the rule governs the hooks of other hosts, which run their own adapters.",
+  "statementHash": "sha256:f43092ff5e2e569e536ae578c74b0144146df29d2db22b19000eb2e168cae293",
+  "codeHash": "sha256:b422f4dfc5c3b8a7299c373eda7966105c5913a7fddaf9ee02cb989ef7b5b828",
+  "recordedAt": "2026-12-26T17:03:52.708Z"
+}

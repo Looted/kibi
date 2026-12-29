@@ -882,7 +882,7 @@ describe("Codex decision guard", () => {
     });
     const first = contextOf(denied);
     expect(first).toStartWith(
-      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nThis edit was held and has not been applied. Unless the edit keeps that rule, ask the person before making it and name the rule; if it keeps that rule, make the same edit again and it goes through;",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nThis edit was held and has not been applied. Unless the edit keeps the rule, make the change you recommend and record it as an assumption (kb_review_firm_edit): the person settles it before the pull request, and it is rolled back if they decline. Make the same edit again and it goes through.",
     );
     expect(first).toContain("kb_review_firm_edit");
     expect(first).not.toContain("already applied");
@@ -1970,8 +1970,8 @@ describe("Codex hook command firm-edit hold (end to end)", () => {
       denied.hookSpecificOutput as { permissionDecisionReason: string }
     ).permissionDecisionReason;
     expect(reason).toContain("REQ-checkout-rounding");
-    expect(reason).toContain("ask the person before making it");
-    expect(reason).toContain("make the same edit again");
+    expect(reason).toContain("record it as an assumption");
+    expect(reason).toContain("Make the same edit again");
     expect(reason).toContain("kb_review_firm_edit");
 
     // The same edit in the same session is not denied; a new session is.
@@ -2784,7 +2784,7 @@ describe("Codex Kibi level and required evidence notices", () => {
       { pluginData },
     );
     expect(contextOf(result)).toContain(
-      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff, unless an open assumption records this exact change.",
     );
   });
 

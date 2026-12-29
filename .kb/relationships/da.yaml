@@ -878,3 +878,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-85faf67b1350
+  - type: verified_by
+    from: SCEN-kibi-skills-ask-at-end
+    to: TEST-kibi-skills-core-arc
+    created_at: 2026-12-26T05:56:52.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88099869abd7
+  - type: assumes
+    from: SCEN-kibi-skills-ask-at-end
+    to: FACT-kibi-skills-ask-at-end-end
+    created_at: 2026-12-26T06:00:04.796Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-993d2eb662ae

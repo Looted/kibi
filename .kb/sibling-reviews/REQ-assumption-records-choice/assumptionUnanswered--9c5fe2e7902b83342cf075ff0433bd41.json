@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionUnanswered tells whether the person or a newer rule answered a record; recording the choice is done by the review operation and the record type, not by this symbol.",
   "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:fa73231f084c42c584b8204713ff11e8cc2ac776b6e0cd71916fea9723d87e7b",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:373aa51cc561ff084420f28eb9c0b8927dedb134367226e6ee1d58c5be341716",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
 }

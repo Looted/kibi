@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "writeAssumptions",
+  "verdict": "not_applicable",
+  "note": "writeAssumptions writes assumption record files for level, evidence and supersede choices; it does not decide refusing to open a pull request.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:af1e666b2c677527014f1a87ee61089cbb888faa0edac5c3a2c36118495e8e57",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

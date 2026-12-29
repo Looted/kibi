@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-rule-phrase-detection",
+  "sourceFile": "packages/claude/src/session-state.ts",
+  "symbol": "applyEvent",
+  "verdict": "not_applicable",
+  "note": "Applying a session event never decides whether a prompt reads as a rule.",
+  "statementHash": "sha256:f6850f358170acaa9d2f109f877f0697e0c216b18439973ec747fc81b8441f68",
+  "codeHash": "sha256:6e497f53e06485f5a69dd7c3f4d28b63b34c19a114151cdcf280e849ba3f62b4",
+  "recordedAt": "2026-12-26T16:53:54.031Z"
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-commit-gate-v2",
+  "sourceFile": "packages/cli/src/signoff/collect.ts",
+  "symbol": "gitRunner",
+  "verdict": "keeps",
+  "note": "The Git reader behaves the same and is only no longer exported; the staged check still blocks or warns as stated.",
+  "statementHash": "sha256:0fe204d8cf49005addf276961fbb5a0b67f3b2486747bbcd64e3d00b9689ce3d",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-26T17:50:49.707Z"
+}

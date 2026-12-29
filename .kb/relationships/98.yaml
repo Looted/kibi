@@ -790,3 +790,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b639ad7f520
+  - type: verified_by
+    from: SCEN-assumption-person-only
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T05:55:07.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28cfe5f72b39
+  - type: assumes
+    from: SCEN-assumption-person-only
+    to: FACT-assumption-person-only-kinds
+    created_at: 2026-12-26T05:58:00.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5c0fc8db310
+  - type: assumes
+    from: SCEN-assumption-person-only
+    to: FACT-assumption-person-only-no-approval
+    created_at: 2026-12-26T05:58:00.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3fee040fc1d
+  - type: assumes
+    from: SCEN-assumption-person-only
+    to: FACT-assumption-person-only-gates
+    created_at: 2026-12-26T05:58:00.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5c210696f37

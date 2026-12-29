@@ -423,13 +423,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1fe0b43ad8d9
-  - type: implements
-    from: SYM-decision-guard-claim-guarded-change-notice
-    to: REQ-vibe-guarded-change-warns-agent
-    created_at: 2026-12-18T21:01:53.005Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-93418442a805
   - type: covered_by
     from: SYM-decision-guard-claim-guarded-change-notice
     to: TEST-vibe-guarded-change-warns
@@ -549,6 +542,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad4c12d4d54a
+  - type: implements
+    from: SYM-decision-guard-claim-guarded-change-notice
+    to: REQ-vibe-guarded-change-warns-agent-v2
+    created_at: 2026-12-26T16:33:29.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d841c29f80c9
   - type: covered_by
     from: SYM-declarations-cfamily-in-extern-template
     to: TEST-cfamily-declaration-symbols

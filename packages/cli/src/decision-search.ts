@@ -189,10 +189,19 @@ type Prepared = Readonly<{
 const prepared = new Map<string, Prepared>();
 
 function vectorText(entity: CorpusEntity): string {
-  return [entity.title, entity.semantic_text, entity.body]
-    .filter((part): part is string => typeof part === "string" && part !== "")
-    .join("\n")
-    .slice(0, VECTOR_TEXT_CHARS);
+  const join = (parts: readonly unknown[]) =>
+    parts.filter((part): part is string => Boolean(part)).join("\n");
+  const full = join([entity.title, entity.semantic_text, entity.body]);
+  const deduped =
+    full.length > VECTOR_TEXT_CHARS &&
+    // rationale: when body or semantic_text is absent, deduping is equivalent
+    // to keeping full because there is no duplicate statement to omit.
+    // Stryker disable next-line StringLiteral
+    String(entity.body ?? "").includes(String(entity.semantic_text ?? ""));
+  return (deduped ? join([entity.title, entity.body]) : full).slice(
+    0,
+    VECTOR_TEXT_CHARS,
+  );
 }
 
 function prepare(

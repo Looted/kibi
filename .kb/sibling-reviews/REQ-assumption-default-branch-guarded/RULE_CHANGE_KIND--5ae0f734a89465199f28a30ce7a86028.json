@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-default-branch-guarded",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "RULE_CHANGE_KIND",
+  "verdict": "not_applicable",
+  "note": "RULE_CHANGE_KIND names the record kind for an edit that changes a rule; it does not decide refusing a merge or push on the default branch.",
+  "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
+  "codeHash": "sha256:5f1a48d1bcc5db0c85ce33c2f25b8a45be1fca2095c5ca2fa03e6c2860686127",
+  "recordedAt": "2026-12-26T07:13:45.936Z"
+}

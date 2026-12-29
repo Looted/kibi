@@ -397,4 +397,68 @@ describe("decision search", () => {
     expect(close.ambiguous).toBe(true);
     expect(close.supersededBy["REQ-old-export"]).toBe("REQ-export-pdf");
   });
+
+  test("omits duplicate semantic_text from vector text when repeating it would exceed the 2000-char budget", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "kibi-decisions-vec-"));
+    try {
+      const longStatement = "Staged checks must preserve rule intent. ".repeat(
+        26,
+      );
+      const longTitle = "Long rule with context";
+      const longBody = `${longStatement}\n\n## Context\nUNIQUE_CONTEXT_MARKER`;
+      const longFile = path.join(dir, ".kb/requirements/REQ-long.md");
+      mkdirSync(path.dirname(longFile), { recursive: true });
+      writeFileSync(
+        longFile,
+        `---\nid: REQ-long\ntitle: ${longTitle}\nstatus: open\nsemantic_text: ${JSON.stringify(longStatement)}\n---\n${longBody}\n`,
+      );
+
+      const distinctStatement = "Distinct statement text. ".repeat(45);
+      const distinctBody = "Other body text. ".repeat(70).trimEnd();
+      const distinctFile = path.join(dir, ".kb/requirements/REQ-distinct.md");
+      writeFileSync(
+        distinctFile,
+        `---\nid: REQ-distinct\ntitle: Distinct rule\nstatus: open\nsemantic_text: ${JSON.stringify(distinctStatement)}\n---\n${distinctBody}\n`,
+      );
+
+      const exactTitle = "Exact";
+      // exactTitle (5) + "\n" (1) + sem (996) + "\n" (1) + body (996 + "\n" = 997) = 2000
+      const exactStatement = "x".repeat(996);
+      const exactBody = `${exactStatement}\n`;
+      const exactFile = path.join(dir, ".kb/requirements/REQ-exact.md");
+      writeFileSync(
+        exactFile,
+        `---\nid: REQ-exact\ntitle: ${exactTitle}\nstatus: open\nsemantic_text: ${JSON.stringify(exactStatement)}\n---\n${exactBody}`,
+      );
+
+      const noSemFile = path.join(dir, ".kb/requirements/REQ-nosem.md");
+      const noSemBody = "z".repeat(2050);
+      writeFileSync(
+        noSemFile,
+        `---\nid: REQ-nosem\ntitle: ""\nstatus: open\n---\n${noSemBody}\n`,
+      );
+
+      const seen = new Map<string, string>();
+      await searchDecisions(dir, {
+        query: "rule context",
+        meaning: async (_query, entities) => {
+          for (const entity of entities) seen.set(entity.id, entity.text);
+          return new Map();
+        },
+      });
+
+      expect(seen.get("REQ-long")).toBe(
+        `${longTitle}\n${longBody}\n`.slice(0, 2000),
+      );
+      expect(seen.get("REQ-distinct")).toBe(
+        `Distinct rule\n${distinctStatement}\n${distinctBody}\n`.slice(0, 2000),
+      );
+      expect(seen.get("REQ-exact")).toBe(
+        `${exactTitle}\n${exactStatement}\n${exactBody}`,
+      );
+      expect(seen.get("REQ-nosem")).toBe(noSemBody.slice(0, 2000));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

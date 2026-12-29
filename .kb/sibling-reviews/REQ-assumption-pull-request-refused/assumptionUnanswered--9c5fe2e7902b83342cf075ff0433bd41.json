@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionUnanswered",
   "verdict": "not_applicable",
-  "note": "assumptionUnanswered tells whether the person or a newer rule answered a record; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "note": "assumptionUnanswered decides whether no words or superseding requirement answered a record; it does not decide refusing to open a pull request.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:fa73231f084c42c584b8204713ff11e8cc2ac776b6e0cd71916fea9723d87e7b",
-  "recordedAt": "2026-12-26T05:01:59.100Z"
+  "codeHash": "sha256:373aa51cc561ff084420f28eb9c0b8927dedb134367226e6ee1d58c5be341716",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
 }

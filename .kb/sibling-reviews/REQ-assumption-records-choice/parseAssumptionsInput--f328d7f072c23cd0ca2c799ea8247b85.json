@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "parseAssumptionsInput",
+  "verdict": "not_applicable",
+  "note": "parseAssumptionsInput validates the input of kibi signoff --assume; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:b6ce89e525f94bfe8ca655796f713b231a6ee1f9ed52f84f6f8be52e5ea93102",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

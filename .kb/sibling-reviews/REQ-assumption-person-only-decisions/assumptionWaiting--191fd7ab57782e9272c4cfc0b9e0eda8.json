@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-person-only-decisions",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionWaiting",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It still reads an assumption as waiting until the person confirms it or its work is reversed.",
+  "statementHash": "sha256:a1fe51d78b31a52c1a771e8ff16d4c196c0a73cc16ebca9a2151d95ef6b6710d",
+  "codeHash": "sha256:e7f3982fdbd6cbb5826ee15321427de920bffdb409f549895a8cc1d27c300114",
+  "recordedAt": "2026-12-27T00:15:56.983Z"
+}

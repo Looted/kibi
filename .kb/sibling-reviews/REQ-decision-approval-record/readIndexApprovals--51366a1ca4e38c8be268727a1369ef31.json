@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/signoff/decision-approvals.ts",
+  "symbol": "readIndexApprovals",
+  "verdict": "not_applicable",
+  "note": "readIndexApprovals reads approval records staged in the index; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:1266c1bbad48925079cd89be8d2ccd24e97f1fcb022769dd562de0ed5665b1d4",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

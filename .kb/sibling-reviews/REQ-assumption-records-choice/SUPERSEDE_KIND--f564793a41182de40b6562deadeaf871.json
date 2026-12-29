@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "SUPERSEDE_KIND",
+  "verdict": "not_applicable",
+  "note": "SUPERSEDE_KIND names the record kind for a proposed superseding statement; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:27ab0c2b7fece8fca922bc69b35b1a61ee8191e8e4d7fed7493952fb859db8be",
+  "codeHash": "sha256:3c45b614e154b3f4adcde8e7283c46f5507c09215516bcc11c0f68d639057140",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

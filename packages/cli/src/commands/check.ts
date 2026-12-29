@@ -88,7 +88,10 @@ import {
 } from "../public/impact/sibling-rules.js";
 import { executeCheck } from "../public/operations/check-executor.js";
 import { reportOpenAssumptionsToCi } from "../public/operations/code-contradictions.js";
-import { EVIDENCE_FLOOR_RULE } from "../public/operations/evidence-floor.js";
+import {
+  AGENT_REQUIREMENT_UNAPPROVED_IMPLEMENTED_RULE,
+  EVIDENCE_FLOOR_RULE,
+} from "../public/operations/evidence-floor.js";
 import { tagBlocks } from "../public/operations/finding-blocks.js";
 import type { MigrationPlan } from "../public/operations/migration-plan.js";
 import { nodeFilesystem, nodeGit } from "../public/operations/node-ports.js";
@@ -1013,6 +1016,23 @@ export function collectWeakeningWarnings(
   }).catch(() => []);
 }
 
+/** What the gate reports about requirement proofs without refusing the commit. */
+function nonBlockingFloorLines(reported: readonly Violation[]): string[] {
+  const unapproved = reported.filter(
+    (finding) => finding.rule === AGENT_REQUIREMENT_UNAPPROVED_IMPLEMENTED_RULE,
+  );
+  const floor = reported.filter((finding) => !unapproved.includes(finding));
+  const groups: Array<[Violation[], string]> = [
+    [floor, "non-blocking evidence floor"],
+    [unapproved, "non-blocking unapproved requirement"],
+  ];
+  return groups
+    .filter(([findings]) => findings.length > 0)
+    .flatMap(([findings, label]) =>
+      formatConsistencyViolations(findings, label),
+    );
+}
+
 export async function checkCommand(
   options: CheckOptions,
 ): Promise<{ exitCode: number }> {
@@ -1496,13 +1516,7 @@ export async function checkCommand(
             floorFindings,
             addedRequirementIds(markdownFiles, readStagedBase),
           );
-        if (reportedFloor.length > 0)
-          baselineNotes.push(
-            ...formatConsistencyViolations(
-              reportedFloor,
-              "non-blocking evidence floor",
-            ),
-          );
+        baselineNotes.push(...nonBlockingFloorLines(reportedFloor));
         if (floor.length > 0) {
           printSnapshotResult({
             format: options.format,
@@ -1809,6 +1823,7 @@ export async function checkCommand(
                 .split("\n"),
               (name) => readTreeFile(snapshot.headTree)(name) ?? undefined,
             ),
+            treeAssumptions(snapshot.readGit, snapshot.headTree),
           ),
         );
         stagedKibiDiagnostics.push(

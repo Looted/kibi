@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionSubject",
+  "verdict": "not_applicable",
+  "note": "assumptionSubject names what a record is about for messages; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:0d4d93ad62daa847fccc35eebaa8f206d76a93b722c58dd04b937cb0a5e8a368",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

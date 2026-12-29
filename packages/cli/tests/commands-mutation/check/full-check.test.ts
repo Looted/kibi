@@ -6,6 +6,7 @@ import { checkCommand } from "../../../src/commands/check.js";
 import { EngineClient } from "../../../src/engine.js";
 import { PrologProcess } from "../../../src/prolog.js";
 import * as executor from "../../../src/public/operations/check-executor.js";
+import * as contradictions from "../../../src/public/operations/code-contradictions.js";
 import { EVIDENCE_FLOOR_RULE } from "../../../src/public/operations/evidence-floor.js";
 import {
   nodeFilesystem,
@@ -373,6 +374,17 @@ describe("result rendering", () => {
   };
   const QUALITY_TEXT =
     "Quality diagnostics (1):\n[WARNING q1] Weak\n  Blocking: no\n  Suggestion: Improve";
+
+  test("the findings are annotated for CI", async () => {
+    const report = spyOn(
+      contradictions,
+      "reportOpenAssumptionsToCi",
+    ).mockImplementation(() => {});
+    spies.push(report);
+    checkResult = { structuredContent: { violations: [violation()] } };
+    await checkCommand({ kbPath: "/kb", format: "json" });
+    expect(report.mock.calls).toEqual([[[violation()]]]);
+  });
 
   test("json output carries the result", async () => {
     checkResult = {

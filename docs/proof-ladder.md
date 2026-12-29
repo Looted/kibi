@@ -633,7 +633,8 @@ future: the finding names the unusable date, and its evidence carries
 keep its own requirement out of review with a date. The stored `created_at`
 is not read, because sync fills a missing one with the sync time. The schema 15
 upgrade (`kibi migrate`) lists the agent's must requirements this rule can
-fail right away.
+fail right away. The rule blocks full `kibi check`; the commit gate reports it without
+refusing the commit, and `kibi signoff` lists the requirements waiting.
 
 The schema 12 upgrade binds certificates to claims. `kibi migrate --yes` pins
 `proves` on each certificate-kind contract whose test reaches exactly one

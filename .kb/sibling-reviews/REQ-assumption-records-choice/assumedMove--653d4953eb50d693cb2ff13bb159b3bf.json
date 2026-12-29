@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumedMove",
+  "verdict": "not_applicable",
+  "note": "assumedMove reads the from and to values a level or evidence record names; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "codeHash": "sha256:04824cc6c327ce3c21d953c13a16af09ecfce24d5be6b8ff46cbe57b2c552428",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

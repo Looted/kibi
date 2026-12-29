@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionWaiting",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It still reads an assumption as waiting until the person confirms it or its work is reversed.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:e7f3982fdbd6cbb5826ee15321427de920bffdb409f549895a8cc1d27c300114",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

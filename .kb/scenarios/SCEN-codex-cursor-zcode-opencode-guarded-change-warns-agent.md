@@ -10,4 +10,4 @@ origin:
 id: SCEN-codex-cursor-zcode-opencode-guarded-change-warns-agent
 type: scenario
 ---
-Given a project at level test, when the agent edits package.json to set kibi.level to remember, or lowers a requirement's required_evidence from tested to asserted, then the Codex, Cursor, ZCode and OpenCode hook warns the agent that the change is the person's decision and that kibi check --staged blocks the commit until they approve it at signoff. The hook asks nobody, denies nothing and stops nothing, and the agent carries on.
+Given a project at level test, when the agent edits package.json to set kibi.level to remember, or lowers a requirement's required_evidence from tested to asserted, then the Codex, Cursor, ZCode and OpenCode hook warns the agent that the change is the person's decision and that kibi check --staged blocks the commit until they approve it at signoff unless an open assumption records that exact change. The hook asks nobody, denies nothing and stops nothing, and the agent carries on.

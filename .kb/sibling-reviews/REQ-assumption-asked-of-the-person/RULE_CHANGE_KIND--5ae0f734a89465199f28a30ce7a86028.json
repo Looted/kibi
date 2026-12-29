@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-asked-of-the-person",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "RULE_CHANGE_KIND",
+  "verdict": "not_applicable",
+  "note": "RULE_CHANGE_KIND names the record kind for an edit that changes a rule; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
+  "codeHash": "sha256:5f1a48d1bcc5db0c85ce33c2f25b8a45be1fca2095c5ca2fa03e6c2860686127",
+  "recordedAt": "2026-12-26T07:10:38.255Z"
+}

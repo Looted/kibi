@@ -9,7 +9,7 @@ value_type: bool
 value_bool: false
 claim_key: CLAIM-663DF35DC5DD143D
 claim_text: the requirement, and must not ask the person to confirm the call
-text_ref: REQ-firm-edit-warns-agent-commit-gate-blocks
+text_ref: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
 tags:
   - strict-modeling
   - lane:strict

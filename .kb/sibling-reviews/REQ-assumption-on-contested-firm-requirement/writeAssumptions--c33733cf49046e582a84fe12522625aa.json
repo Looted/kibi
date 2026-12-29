@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/cli/src/signoff/assumption-input.ts",
+  "symbol": "writeAssumptions",
+  "verdict": "not_applicable",
+  "note": "writeAssumptions writes assumption record files for level, evidence and supersede choices; it does not decide how a choice on a contested requirement is recorded.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:af1e666b2c677527014f1a87ee61089cbb888faa0edac5c3a2c36118495e8e57",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

@@ -5,7 +5,7 @@
   "symbol": "CODE_CONTRADICTION_KIND",
   "verdict": "not_applicable",
   "note": "CODE_CONTRADICTION_KIND names the record kind for contested firm code; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:f58397be2b47d6b516e7d7baa82f22f6414def9637af18c8628346016bdc4c74",
-  "recordedAt": "2026-12-26T05:01:59.100Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }

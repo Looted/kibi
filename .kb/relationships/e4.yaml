@@ -601,3 +601,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e0eb858e4552
+  - type: constrains
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: FACT-SUBJECT-KIBI-CLAUDE-FIRM-EDIT-CONFIRMATION
+    created_at: 2026-12-26T16:37:59.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-912e5eb0beaa
+  - type: requires_property
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: FACT-claude-firm-edit-warns-agent
+    created_at: 2026-12-26T16:37:59.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1617e7d2a071
+  - type: requires_property
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: FACT-claude-firm-edit-asks-nobody
+    created_at: 2026-12-26T16:37:59.800Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0321ccfe677a
+  - type: requires_property
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: FACT-claude-firm-edit-commit-gate-blocks-v2
+    created_at: 2026-12-26T16:37:59.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f233df316ce
+  - type: requires_property
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: FACT-claude-firm-edit-once-after-landed
+    created_at: 2026-12-26T16:37:59.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b35229664c9e
+  - type: specified_by
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: SCEN-claude-firm-edit-receipt
+    created_at: 2026-12-26T16:37:59.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d07a0b4f31d
+  - type: specified_by
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: SCEN-claude-firm-edit-confirmation
+    created_at: 2026-12-26T16:37:59.861Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2cf1e36e595
+  - type: specified_by
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: SCEN-NEG-claude-firm-edit-commit-gate-allows
+    created_at: 2026-12-26T16:37:59.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2737ae8a3d20
+  - type: specified_by
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: SCEN-NEG-claude-firm-edit-confirmation-UNCONFIRMED-EDIT
+    created_at: 2026-12-26T16:37:59.884Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ee32c043dfd
+  - type: verified_by
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: TEST-claude-edit-snippet-hook
+    created_at: 2026-12-26T16:37:59.899Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ffe3c9df396
+  - type: supersedes
+    from: REQ-firm-edit-warns-agent-commit-gate-blocks-v2
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks
+    created_at: 2026-12-26T16:37:59.913Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bef3503959ac

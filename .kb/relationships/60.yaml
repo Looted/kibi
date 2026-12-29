@@ -335,13 +335,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-23223f41338b
-  - type: implements
-    from: SYM-cli-staged-firm-edit-gate-options
-    to: REQ-kibi-staged-firm-edit-gate-v2
-    created_at: 2026-12-16T13:58:24.224Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cb86884ee972
   - type: assumes
     from: SCEN-NEG-kb-query-keep-error
     to: FACT-NEG-kb-query-keep-error
@@ -461,6 +454,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fe114ce8b8bf
+  - type: implements
+    from: SYM-cli-staged-firm-edit-gate-options
+    to: REQ-kibi-staged-firm-edit-gate-v3
+    created_at: 2026-12-26T06:48:20.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19a4107c567f
   - type: implements
     from: SYM-store-writes-note-attached-store-writes
     to: REQ-kibi-sync-recompiles-direct-writes

@@ -8,4 +8,4 @@ origin:
 id: SCEN-NEG-claude-firm-edit-commit-gate-allows
 type: scenario
 ---
-Given the hook only warned the agent about an edit of computeTotal, which implements a firm requirement, when the agent stages the edit without a current keeps receipt for computeTotal and commits, then kibi check --staged reports firm_edit_unreviewed and blocks the commit. The warning never replaces the commit gate.
+Given the hook only warned the agent about an edit of computeTotal, which implements a firm requirement, when the agent stages the edit without a current keeps receipt for computeTotal, with no open assumption covering it, and commits, then kibi check --staged reports firm_edit_unreviewed and blocks the commit. The warning never replaces the commit gate.

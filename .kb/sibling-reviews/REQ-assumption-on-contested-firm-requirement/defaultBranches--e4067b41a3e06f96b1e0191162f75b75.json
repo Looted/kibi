@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/default-branch.ts",
+  "symbol": "defaultBranches",
+  "verdict": "not_applicable",
+  "note": "It only names the default branch and decides nothing about an assumption.",
+  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "codeHash": "sha256:867681f2a624ac924f2932f7483a37e1e5d5b57dcc19395d148ce891c3b69432",
+  "recordedAt": "2026-12-28T08:14:09.145Z"
+}

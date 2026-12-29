@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-unapproved-implemented-commit-warns",
+  "sourceFile": "packages/agent-core/src/approval-clock.ts",
+  "symbol": "ISO_TIMESTAMP_PATTERN",
+  "verdict": "holds",
+  "testId": "TEST-kibi-approval-evidence-floor",
+  "note": "The same 14 day clock decides which requirement the commit check reports and signoff lists.",
+  "statementHash": "sha256:68e0e217f13a9b78d4dc301c411fdc61320e494854ba51c76841fafaeb324b66",
+  "codeHash": "sha256:fb0ad12aa07395e2c3e904f200e7b0046ef3fb4d18077f040ba9b503cbdd38d9",
+  "recordedAt": "2026-12-26T15:03:09.899Z"
+}

@@ -13,6 +13,8 @@ import {
   type Assumption,
   type AssumptionSide,
   CODE_CONTRADICTION_KIND,
+  RULE_CHANGE_KIND,
+  assumptionFile,
   assumptionFileHash,
   assumptionPath,
   openAssumptions,
@@ -146,7 +148,8 @@ import type { OperationContext, OperationResult } from "./types.js";
  * `CodeContradiction`); `holds` records the person's words, in
  * `requestQuote`, that a contradicted requirement holds as stated;
  * `assumption` records the side the agent took where only the person can
- * decide (see `Assumption`).
+ * decide (see `Assumption`). A `changes` verdict that carries
+ * `conflictQuestion` also records the change as such an assumption.
  */
 export type FirmEditReviewVerdict =
   | FirmEditVerdict
@@ -173,9 +176,15 @@ export type FirmEditReviewEntry = {
    * full statement.
    */
   statementVersion?: string;
-  /** For `assumption`: what the agent did about the code. */
+  /**
+   * For `assumption`: what the agent did about the code; `make_change` for a
+   * `changes` verdict recorded as an assumption.
+   */
   side?: AssumptionSide;
-  /** For `assumption`: the commits that carry the work, when there are any yet. */
+  /**
+   * For an assumption: the commits that carry the work, when there are any
+   * yet.
+   */
   rollback?: readonly string[];
 };
 
@@ -400,6 +409,8 @@ type Planned = {
   };
   /** The assumption this review records, at `path`. */
   assumption?: Assumption;
+  /** The assumption a `changes` review records beside its receipt. */
+  ruleChange?: { path: string; assumption: Assumption } | undefined;
   /** Assumptions this review's holds answers, rewritten as confirmed. */
   answers?: readonly { path: string; assumption: Assumption }[];
 };
@@ -872,12 +883,7 @@ async function planReceipt(
         "requestQuote",
       );
     const answers = matchingAssumptions.map((each) => ({
-      path: assumptionPath(
-        requirementId,
-        each.kind,
-        sourceFile,
-        name,
-      ) as string,
+      path: assumptionFile(each),
       assumption: {
         ...each,
         confirmed: {
@@ -922,9 +928,25 @@ async function planReceipt(
       receipt: carried,
     };
   }
+  const ruleChange =
+    verdict === "changes" &&
+    (entry.side !== undefined || entry.conflictQuestion !== undefined)
+      ? planRuleChange({
+          entry,
+          workspaceRoot,
+          requirementId,
+          sourceFile,
+          name,
+          content,
+          statement,
+          deps,
+          recordedAt,
+        })
+      : undefined;
   return {
     path: receiptPath,
     unattested,
+    ruleChange,
     ...(legacy?.sourceFile === sourceFile && legacy.symbol === name
       ? { legacyPath: legacyPath as string }
       : {}),
@@ -1014,6 +1036,7 @@ async function planAssumption(input: {
     );
   const existing = openAssumptions(workspaceRoot).find(
     (each) =>
+      each.kind === CODE_CONTRADICTION_KIND &&
       each.requirementId === requirementId &&
       each.sourceFile === sourceFile &&
       each.symbol === name,
@@ -1082,6 +1105,68 @@ async function planAssumption(input: {
       behaviourCommit: origin.commit,
       behaviourSubject: origin.subject,
       side,
+      ...(base === undefined ? {} : { baseFileHash: base }),
+      ...(input.content === undefined
+        ? {}
+        : { workFileHash: assumptionFileHash(input.content) }),
+    },
+  };
+}
+
+/**
+ * The assumption a `changes` review records: the agent made the edit that
+ * makes part of the rule false because it recommends it, and the person
+ * settles it before the pull request.
+ */
+function planRuleChange(input: {
+  entry: FirmEditReviewEntry;
+  workspaceRoot: string;
+  requirementId: string;
+  sourceFile: string;
+  name: string;
+  content: string | undefined;
+  statement: string;
+  deps: ReviewFirmEditDeps;
+  recordedAt: string;
+}): { path: string; assumption: Assumption } {
+  const { entry, workspaceRoot, requirementId, sourceFile, name } = input;
+  const question = entry.conflictQuestion?.trim();
+  if (!question)
+    refuse(
+      `A changes review of ${name} for ${requirementId} recorded as an assumption needs conflictQuestion: the question the person has to answer.`,
+    );
+  if (entry.side !== undefined && entry.side !== "make_change")
+    refuse(
+      `A changes review of ${name} for ${requirementId} records a change you made, so its side is make_change; where you kept the code, record keeps or verdict "assumption".`,
+    );
+  // A requirement id always yields a path.
+  const file = assumptionPath(
+    requirementId,
+    RULE_CHANGE_KIND,
+    sourceFile,
+    name,
+  ) as string;
+  const existing = openAssumptions(workspaceRoot).find(
+    (each) => assumptionFile(each) === file,
+  );
+  const head = input.deps.readHead(workspaceRoot, sourceFile);
+  const base =
+    existing?.baseFileHash ??
+    (head === undefined ? undefined : assumptionFileHash(head));
+  return {
+    path: file,
+    assumption: {
+      version: ASSUMPTION_VERSION,
+      kind: RULE_CHANGE_KIND,
+      requirementId,
+      statementHash: firmEditStatementHash(input.statement),
+      question,
+      recommendation: entry.note.trim(),
+      rollback: [...(entry.rollback ?? [])],
+      recordedAt: input.recordedAt,
+      sourceFile,
+      symbol: name,
+      side: "make_change",
       ...(base === undefined ? {} : { baseFileHash: base }),
       ...(input.content === undefined
         ? {}
@@ -1343,7 +1428,7 @@ export function unattestedKeepsMessage(
   return [
     `A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:`,
     ...lines,
-    `If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale (verdict "assumption" records what you do meanwhile). If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.`,
+    `If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale (verdict "assumption" records what you do meanwhile). If this edit makes part of it false, record verdict "changes" instead; if you recommend keeping the edit, add side "make_change" and conflictQuestion naming the part, so the person settles it before the pull request. Nothing was recorded.`,
   ].join("\n");
 }
 
@@ -1375,6 +1460,12 @@ function writeReceipt(workspaceRoot: string, planned: Planned): void {
         ? serializeFirmEditReceipt(planned.receipt as FirmEditReceipt)
         : serializeCodeContradiction(planned.contradiction),
   );
+  if (planned.ruleChange !== undefined)
+    writeRecord(
+      workspaceRoot,
+      planned.ruleChange.path,
+      serializeAssumption(planned.ruleChange.assumption),
+    );
   if (planned.legacyPath !== undefined)
     rmSync(path.join(workspaceRoot, planned.legacyPath), { force: true });
 }
@@ -1589,7 +1680,16 @@ async function executeFirmEditReviews(
   const dryRun = input.dryRun === true;
   if (!dryRun) for (const entry of planned) writeReceipt(workspaceRoot, entry);
   const changes = planned.filter(
-    (entry) => entry.receipt.verdict === "changes",
+    (entry) =>
+      entry.receipt.verdict === "changes" && entry.ruleChange === undefined,
+  );
+  // Every assumption the call records, whatever verdict records it.
+  const assumptions = planned.flatMap((entry) =>
+    entry.ruleChange !== undefined
+      ? [{ path: entry.ruleChange.path, ...entry.ruleChange.assumption }]
+      : entry.assumption === undefined
+        ? []
+        : [{ path: entry.path, ...entry.assumption }],
   );
   const inDoubt = [...contradicted];
   const contradictedCode = planned.flatMap((entry) => {
@@ -1650,14 +1750,14 @@ async function executeFirmEditReviews(
                 `The person's words confirm ${confirmed.join(", ")} as stated; ${confirmed.length === 1 ? "it is" : "they are"} no longer in doubt, and code that contradicts ${confirmed.length === 1 ? "it" : "them"} is now what changes.`,
               ]
             : []),
-          ...(planned.some((entry) => entry.receipt.verdict === "assumption")
+          ...(assumptions.length > 0
             ? [
                 `An assumption is yours, not the person's approval: carry on with the task and stage its file with the change. End your final message with the question, your recommendation and how to roll it back. No pull request opens and nothing merges to the default branch until the person answers.`,
               ]
             : []),
           ...(changes.length > 0
             ? [
-                `A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person's words: ask them about ${[...new Set(changes.map((entry) => entry.receipt.requirementId))].join(", ")}.`,
+                `A "changes" verdict keeps kibi check --staged blocked. If you recommend keeping the change to ${[...new Set(changes.map((entry) => entry.receipt.requirementId))].join(", ")}, send the review again with side "make_change" and conflictQuestion (your question to the person), which records it as an assumption they settle before the pull request; otherwise undo the edit. Do not stop to wait.`,
               ]
             : []),
           ...(others === undefined ? [] : [others.text]),
@@ -1676,15 +1776,7 @@ async function executeFirmEditReviews(
           path: entry.path,
           ...entry.receipt,
         })),
-      ...(planned.some((entry) => entry.assumption !== undefined)
-        ? {
-            assumptions: planned.flatMap((entry) =>
-              entry.assumption === undefined
-                ? []
-                : [{ path: entry.path, ...entry.assumption }],
-            ),
-          }
-        : {}),
+      ...(assumptions.length > 0 ? { assumptions } : {}),
       ...(planned.some((entry) => entry.contradiction !== undefined)
         ? {
             contradictions: planned.flatMap((entry) =>

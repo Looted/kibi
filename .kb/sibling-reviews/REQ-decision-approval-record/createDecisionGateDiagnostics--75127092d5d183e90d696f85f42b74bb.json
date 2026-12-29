@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/public/impact/decision-gate.ts",
+  "symbol": "createDecisionGateDiagnostics",
+  "verdict": "not_applicable",
+  "note": "createDecisionGateDiagnostics builds the commit finding for an unanswered decision; it does not decide how signoff --approve records or refuses an approval.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:9957ee49c3c4fbabb504e3024928c2b0970872c30fc86c1936b87893089e3ccd",
+  "recordedAt": "2026-12-26T07:17:19.708Z"
+}

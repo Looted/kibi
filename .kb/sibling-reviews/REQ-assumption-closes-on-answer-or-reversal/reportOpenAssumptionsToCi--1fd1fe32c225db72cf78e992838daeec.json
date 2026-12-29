@@ -5,7 +5,7 @@
   "symbol": "reportOpenAssumptionsToCi",
   "verdict": "not_applicable",
   "note": "reportOpenAssumptionsToCi writes open-assumption findings to the job summary and annotations; whether an assumption is closed is decided by openAssumptions, not by this symbol.",
-  "statementHash": "sha256:fcaf2b2eea135eea43b48680dcea0510ce2cb8b797d8a77c9108a974e6b672c6",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:e8ee26551b392354577575b4d1e87c612547947add79b76ac969eeeceb236e59",
-  "recordedAt": "2026-12-26T05:05:01.664Z"
+  "recordedAt": "2026-12-27T17:55:35.372Z"
 }
