@@ -26,6 +26,7 @@ logic_claims:
   - CLAIM-823FE61038AB2A8F
 id: REQ-source-mutating-kibi-operation-wait-live
 type: req
+required_evidence: tested
 ---
 A source-mutating Kibi operation must wait for a live concurrent writer, not fail with SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED, when it sees a half-written owner record, separate brief missing-owner windows, or a holder pid owned by another user.
 
