@@ -1179,9 +1179,11 @@ describe("planned implementedBy entries", () => {
       new Error("plugin crashed"),
       new KbRejection("VALIDATION_FAILED", "plugin refused"),
     ]) {
-      const using = deps();
-      using.pluginDeclarations = async () => {
-        throw fault;
+      const using: ImplementedByDeps = {
+        ...deps(),
+        pluginDeclarations: async () => {
+          throw fault;
+        },
       };
       await expect(
         executeUpsertRequest(planned("src/a.go", "Later"), CONTEXT, using),

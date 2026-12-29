@@ -7,7 +7,9 @@ tags:
   - traceability
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-29T12:39:34.000Z'
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve this rule" for the statement: "The staged check must block a commit while a symbol record in its staged knowledge is still pending."'
 firmness: default
 semantic_text: The staged check must block a commit while a symbol record in its staged knowledge is still pending.
 semantic_clauses:
@@ -27,6 +29,7 @@ logic_claims:
   - CLAIM-CD7E6F4DFB5EA2E3
 id: REQ-kibi-staged-check-blocks-pending-symbol
 type: req
+required_evidence: tested
 ---
 The staged check must block a commit while a symbol record in its staged knowledge is still pending.
 

@@ -9,6 +9,7 @@ import {
   type AmbiguousManifestEntry,
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
+  type KibiImpactDiagnostic,
   createPendingSymbolDiagnostics,
 } from "../../src/traceability/staged-diagnostics.js";
 
@@ -349,7 +350,11 @@ describe("createPendingSymbolDiagnostics", () => {
     entity: { id, title: "later", ...(status ? { status } : {}) },
     ...(sourceFile ? { sourceFile } : {}),
   });
-  const pending = (id: string, sourceFile: string, files: string[]) => ({
+  const pending = (
+    id: string,
+    sourceFile: string,
+    files: string[],
+  ): KibiImpactDiagnostic => ({
     id: "pending_symbol_unresolved",
     severity: "error",
     blocking: true,

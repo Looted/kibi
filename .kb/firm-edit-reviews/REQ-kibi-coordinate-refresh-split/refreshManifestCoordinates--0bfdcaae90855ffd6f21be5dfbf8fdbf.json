@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync/manifest.ts",
   "symbol": "refreshManifestCoordinates",
   "verdict": "keeps",
-  "note": "Still strips all generated coordinates from symbols.yaml and writes them only to symbol-coordinates.yaml; consecutive refreshes over unchanged sources remain idempotent.",
+  "note": "Generated coordinates are still stripped from symbols.yaml and written only to symbol-coordinates.yaml; promotion changes a status once, so repeated refreshes stay idempotent.",
   "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
-  "codeHash": "sha256:382be9010fa75dcb1d921420959b040d1fce67bdf1246c9913848981b278b46a",
+  "codeHash": "sha256:710720d8dc4b2298fd05ccb01c7068b8e1ba88cf1696fb0ccfbd5b7a5a537424",
   "startLine": 259,
-  "endLine": 606,
-  "codeLines": 323,
-  "recordedAt": "2026-12-29T10:37:58.632Z"
+  "endLine": 613,
+  "codeLines": 329,
+  "recordedAt": "2026-12-29T16:41:14.887Z"
 }
