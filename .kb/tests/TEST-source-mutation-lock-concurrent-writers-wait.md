@@ -19,15 +19,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4b1aa3034075be7b7f41bc37
+    receipt_id: PR-0840390433ffe5f885ea852b
     test_id: TEST-source-mutation-lock-concurrent-writers-wait
     scope: integration
     outcome: passed
-    code_snapshot: cff6911109a9682485ff2cdd3972919b67c7441f7db030a35e7c0c5b2b3dc0d4
+    code_snapshot: 417c97e520c30d8ae05e60059ef754d4b3858211ffb15be9b7e90bf939ddf7ef
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T11:54:07.326Z'
-    finished_at: '2026-12-29T11:54:25.496Z'
-    artifact_digest: c332bf911431a5eebd0b55620f061800106ee16322431b5cb79106676c9ce131
+    started_at: '2026-12-29T11:56:55.387Z'
+    finished_at: '2026-12-29T11:57:13.389Z'
+    artifact_digest: 3ddaef94c3dde4bbc7398b4f67f96fe5dc354c6cf7208729a34ae580c623afe8
     contract_hash: dbc517707f67dccc536283b39156cb59d476d0fa5c8ba42d30bb7dccd3f421a9
     binding_hash: 8ea68016cd637101c159c54767beed34b8eee02966309a0fec7b515a8b34cd4e
     fingerprint: ecfe8ad0a505feecf6c16beb23997cc2b589898e249544cbcd9566728b34a2aa
