@@ -17,6 +17,7 @@ import {
   claimCaptureReminder,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -857,6 +858,8 @@ export async function runHook(
           );
         // Source changed and nothing was recorded: ask once per session for
         // the decision behind the change, with any impact-check reminder.
+        // What only the person can decide is said first.
+        const waiting = claimWaitingNote(session, workspace.root);
         const capture = claimCaptureReminder(session)
           ? captureReminder(sessionRulePhrase(session))
           : undefined;
@@ -865,6 +868,7 @@ export async function runHook(
         // claims the signoff reminder in a Stop that shows the capture one.
         const signoff = claimStopDecisionNote(session, workspace.root);
         if (
+          waiting !== undefined ||
           capture !== undefined ||
           signoff !== undefined ||
           uncheckedSourcePaths.length > 0
@@ -873,12 +877,13 @@ export async function runHook(
           trace.action =
             capture !== undefined
               ? "stop_capture_reminder"
-              : signoff !== undefined
+              : signoff !== undefined || waiting !== undefined
                 ? "stop_signoff_reminder"
                 : "stop_reminder";
           return contextResult(
             input.event,
             [
+              waiting,
               capture,
               signoff,
               uncheckedSourcePaths.length > 0

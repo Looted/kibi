@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
   "symbol": "pairReviewDoubtWarnings",
   "verdict": "keeps",
-  "note": "Still names the doubt and tells the writer to show it; adds the commit.",
+  "note": "The warning still names the doubt and tells the writer to show it; it adds the recorded question.",
   "statementHash": "sha256:d6f5ed697a73bee9638d2b76c7f611641e5dce215a26e851a0553cd7468b11a5",
-  "codeHash": "sha256:85eace9998b289bb769712fa74f67588c0c264a466bb94974c19cd0bdae135e5",
-  "startLine": 109,
-  "endLine": 135,
-  "recordedAt": "2026-12-25T12:47:24.601Z"
+  "codeHash": "sha256:ac06e983dedd97c7ff901e44d7dbd0a17a8afd27d6846d0ccc861ad0f544a16c",
+  "startLine": 134,
+  "endLine": 160,
+  "recordedAt": "2026-12-29T11:29:58.600Z"
 }

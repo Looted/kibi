@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only adds session-start context; it denies nothing and its once-per-release record lives under .git, not .kb.",
-  "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:1183e8629eb7968d2c6a7037a43f368d9f23999aef026b361afe77d493486289",
+  "note": "Stop still only asks the agent to continue and nothing new is denied or written to .kb; the waiting note is prepended to the reason.",
+  "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
+  "codeHash": "sha256:d67bceb031b900b98ae184523906e1abf124d0f83906699444dccda6a7084804",
   "startLine": 1,
-  "endLine": 1032,
-  "stripFrom": 1032,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "endLine": 1056,
+  "stripFrom": 1056,
+  "recordedAt": "2026-12-29T11:29:58.600Z"
 }

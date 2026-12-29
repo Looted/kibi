@@ -49,6 +49,15 @@ export type CodeContradiction = {
   symbol: string;
   /** What in the code contradicts which part of the statement. */
   note: string;
+  /** What the agent asks the person, when it recorded a question. */
+  conflictQuestion?: string;
+  /**
+   * The commit that introduced the contradicted behaviour, as Git said when
+   * the contradiction was recorded, so that a later commit of the agent's own
+   * edit is never named for it.
+   */
+  behaviourCommit?: string;
+  behaviourSubject?: string;
   statementHash: string;
   /** The symbol's code when the contradiction was recorded. */
   codeHash: string;
@@ -96,6 +105,11 @@ export function parseCodeContradiction(
     !isText(record.sourceFile) ||
     !isText(record.symbol) ||
     !isText(record.note) ||
+    ![
+      record.conflictQuestion,
+      record.behaviourCommit,
+      record.behaviourSubject,
+    ].every((field) => field === undefined || typeof field === "string") ||
     !isText(record.statementHash) ||
     !isText(record.codeHash) ||
     !Number.isInteger(record.startLine) ||
@@ -121,15 +135,30 @@ export function serializeCodeContradiction(record: CodeContradiction): string {
     sourceFile: record.sourceFile,
     symbol: record.symbol,
     note: record.note,
+    conflictQuestion: record.conflictQuestion,
+    behaviourCommit: record.behaviourCommit,
+    behaviourSubject: record.behaviourSubject,
     statementHash: record.statementHash,
     codeHash: record.codeHash,
     startLine: record.startLine,
     endLine: record.endLine,
     recordedAt: record.recordedAt,
-    // JSON.stringify leaves out a confirmation that is undefined.
+    // JSON.stringify leaves out the fields that are undefined.
     confirmed: record.confirmed,
   };
   return `${JSON.stringify(ordered, null, 2)}\n`;
+}
+
+/**
+ * The words a text showing a contradiction adds for its question to the
+ * person; empty when none was recorded.
+ */
+export function contradictionQuestionText(
+  record: Pick<CodeContradiction, "conflictQuestion">,
+): string {
+  return record.conflictQuestion
+    ? ` (question for the person: ${record.conflictQuestion.replace(/\s+/g, " ").trim()})`
+    : "";
 }
 
 /**

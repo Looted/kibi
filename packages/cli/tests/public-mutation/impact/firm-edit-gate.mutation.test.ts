@@ -892,6 +892,23 @@ describe("code contradictions", () => {
     ...overrides,
   });
 
+  test("shows the question recorded with a contradiction", () => {
+    const [diagnostic] = gate([], {
+      requirements: { "REQ-key-expiry": req("REQ-key-expiry") },
+      extra: {
+        readContradictions: () => [
+          contradiction({ conflictQuestion: "Ninety\n  days?" }),
+        ],
+      },
+    });
+    expect(diagnostic?.message).toContain(
+      "90 milliseconds (question for the person: Ninety days?). ",
+    );
+    expect(diagnostic?.evidence).toMatchObject({
+      contradictions: [{ conflictQuestion: "Ninety\n  days?" }],
+    });
+  });
+
   test("an open contradiction blocks whatever code the change edits", () => {
     const open = contradiction();
     const other = contradiction({

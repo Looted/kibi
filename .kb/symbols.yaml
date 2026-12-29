@@ -76769,3 +76769,93 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-decision-guard-claim-waiting-note
+    title: claimWaitingNote
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:17.009Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-decision-guard-waiting-contradictions
+    title: waitingContradictions
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:19.526Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-decision-guard-describe-contradiction
+    title: describeContradiction
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:21.784Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-decision-guard-awaits-person
+    title: awaitsPerson
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:23.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-code-contradictions-contradiction-question-text
+    title: contradictionQuestionText
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:25.851Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-model-signoff-contradiction
+    title: SignoffContradiction
+    sourceFile: packages/cli/src/signoff/model.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:28.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-test-contradiction-question
+    title: Contradiction question consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/contradiction-question.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:20:08.109Z
+    relationships:
+      - type: executable_for
+        target: TEST-contradiction-question-reaches-person

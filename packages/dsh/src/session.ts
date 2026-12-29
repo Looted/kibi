@@ -32,6 +32,7 @@ import {
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -504,6 +505,8 @@ export class KibiSession {
     if (this.schemaRefusal() !== undefined) return undefined;
     const slot = `${this.sessionId}\u0000stop-reminder`;
     if (snippetSlotTaken(this.stateDir, slot)) return undefined;
+    // What only the person can decide is said first.
+    const waiting = claimWaitingNote(this.decision(), this.workspaceRoot);
     const capture = claimCaptureReminder(this.decision())
       ? captureReminder(sessionRulePhrase(this.decision()))
       : undefined;
@@ -512,6 +515,7 @@ export class KibiSession {
         ? claimStopDecisionNote(this.decision(), this.workspaceRoot)
         : undefined;
     const reminder = joined([
+      waiting,
       capture,
       decisions,
       this.engine(this.workspaceRoot).onStop().advisory,

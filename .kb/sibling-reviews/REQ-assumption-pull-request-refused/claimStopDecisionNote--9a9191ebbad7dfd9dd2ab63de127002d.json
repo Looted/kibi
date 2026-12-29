@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "claimStopDecisionNote",
   "verdict": "not_applicable",
-  "note": "claimStopDecisionNote picks what a stop says about decisions; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "note": "REQ-assumption-pull-request-refused governs closing, refusing or recording assumptions; claimStopDecisionNote still only chooses between the waiting note and the signoff request.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:71675c835b7ddc4488fe8e5e116cd72303fe999a30b1484f71e11a1cfcd8d0b1",
-  "recordedAt": "2026-12-26T05:01:59.100Z"
+  "codeHash": "sha256:1d58f045619c65c0d713af1c0ab93dd5cfcc4d19bda946487ea7caed6d543988",
+  "recordedAt": "2026-12-29T11:29:43.635Z"
 }

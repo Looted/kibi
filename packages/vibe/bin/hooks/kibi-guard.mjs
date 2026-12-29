@@ -9368,9 +9368,16 @@ function parseCodeContradiction(text) {
   } catch {}
   const record = value ?? {};
   const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText2(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText2(record.sourceFile) || !isText2(record.symbol) || !isText2(record.note) || !isText2(record.statementHash) || !isText2(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText2(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText2(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText2(record.sourceFile) || !isText2(record.symbol) || !isText2(record.note) || ![
+    record.conflictQuestion,
+    record.behaviourCommit,
+    record.behaviourSubject
+  ].every((field) => field === undefined || typeof field === "string") || !isText2(record.statementHash) || !isText2(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText2(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
     return;
   return record;
+}
+function contradictionQuestionText(record) {
+  return record.conflictQuestion ? ` (question for the person: ${record.conflictQuestion.replace(/\s+/g, " ").trim()})` : "";
 }
 function openCodeContradictions(records, requirementId, statement) {
   const hash = firmEditStatementHash(statement);
@@ -9943,6 +9950,19 @@ function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
   return { commit, date, subject: subject.join("\x1F") };
 }
 function contradictedCodeNote(workspaceRoot, record) {
+  if (record.behaviourCommit !== undefined) {
+    const since = git(workspaceRoot, [
+      "rev-list",
+      "--count",
+      `${record.behaviourCommit}..HEAD`,
+      "--",
+      record.sourceFile
+    ])?.trim();
+    return ` (${since === "0" ? "current" : "contradicted"} behaviour from ${describeCodeOrigin({
+      commit: record.behaviourCommit,
+      subject: record.behaviourSubject ?? ""
+    })})`;
+  }
   const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
   return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
 }
@@ -10875,6 +10895,7 @@ function readDoubt(workspaceRoot, entityId) {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note,
+        ...open.conflictQuestion ? { conflictQuestion: open.conflictQuestion } : {},
         ...madeBy === "" ? {} : { madeBy }
       }
     };
@@ -13122,7 +13143,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(open)})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));

@@ -8,6 +8,10 @@ import {
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
 import {
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "@getkibi/agent-core/code-contradictions";
+import {
   captureReminder,
   ruleCaptureTemplate,
   rulePromptNote,
@@ -682,4 +686,45 @@ describe("the decision hooks on OpenCode 2.x", () => {
       decisions.beforeTool("bash", "s1", { command: "gh pr create --fill" }),
     ).toThrow("no pull request is opened");
   });
+});
+
+test("idle says an open contradiction, a blank line, then the capture request", async () => {
+  const root = linkedWorkspace();
+  write(
+    root,
+    codeContradictionPath(
+      "REQ-checkout-rounding",
+      "src/checkout.ts",
+      "computeTotal",
+    ) as string,
+    serializeCodeContradiction({
+      version: 1,
+      requirementId: "REQ-checkout-rounding",
+      sourceFile: "src/checkout.ts",
+      symbol: "computeTotal",
+      note: "Rounds half to even.",
+      statementHash: firmEditStatementHash("Checkout totals round to cents"),
+      codeHash: "sha256:x",
+      startLine: 1,
+      endLine: 3,
+      recordedAt: "2026-01-01",
+    }),
+  );
+  const prompts: string[] = [];
+  const decisions = createDecisionHooks({
+    workspaceRoot: root,
+    stateRoot: tempRoot("kibi-opencode-state-"),
+    env: {},
+    prompt: async (_session, said) => {
+      prompts.push(said);
+    },
+  });
+  decisions.afterTool("write", "s1", {
+    filePath: path.join(root, "src/other.ts"),
+  });
+  await decisions.sessionIdle("s1");
+  expect(prompts).toHaveLength(1);
+  const said = prompts[0] as string;
+  expect(said).toStartWith("Kibi: the person has not decided something");
+  expect(said).toEndWith(`\n\n${captureReminder(undefined)}`);
 });

@@ -16,6 +16,7 @@ import {
   claimCaptureReminder,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -924,8 +925,14 @@ export async function runHook(
         // Source changed and nothing was recorded: continue the turn once with
         // the capture request, before the context that holds the decision ends.
         const session = { stateDir, sessionId: input.sessionId };
+        // What only the person can decide is said first, ahead of every
+        // reminder.
+        const waiting = input.stopHookActive
+          ? undefined
+          : claimWaitingNote(session, workspace.root);
         if (!input.stopHookActive && claimCaptureReminder(session)) {
           const reason = [
+            ...(waiting === undefined ? [] : [waiting]),
             captureReminder(sessionRulePhrase(session)),
             ...(uncheckedSourcePaths.length > 0
               ? [impactCheckReminder(uncheckedSourcePaths)]
@@ -939,7 +946,7 @@ export async function runHook(
         // signoff view: continue once with the request to show `kibi signoff`.
         const decisionNote = input.stopHookActive
           ? undefined
-          : claimStopDecisionNote(session, workspace.root);
+          : (waiting ?? claimStopDecisionNote(session, workspace.root));
         if (decisionNote !== undefined) {
           trace.action = "stop_signoff_reminder";
           return {

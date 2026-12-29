@@ -9042,9 +9042,16 @@ function parseCodeContradiction(text) {
   } catch {}
   const record = value ?? {};
   const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || ![
+    record.conflictQuestion,
+    record.behaviourCommit,
+    record.behaviourSubject
+  ].every((field) => field === undefined || typeof field === "string") || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
     return;
   return record;
+}
+function contradictionQuestionText(record) {
+  return record.conflictQuestion ? ` (question for the person: ${record.conflictQuestion.replace(/\s+/g, " ").trim()})` : "";
 }
 function openCodeContradictions(records, requirementId, statement) {
   const hash = firmEditStatementHash(statement);
@@ -9626,6 +9633,19 @@ function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
   return { commit, date, subject: subject.join("\x1F") };
 }
 function contradictedCodeNote(workspaceRoot, record) {
+  if (record.behaviourCommit !== undefined) {
+    const since = git(workspaceRoot, [
+      "rev-list",
+      "--count",
+      `${record.behaviourCommit}..HEAD`,
+      "--",
+      record.sourceFile
+    ])?.trim();
+    return ` (${since === "0" ? "current" : "contradicted"} behaviour from ${describeCodeOrigin({
+      commit: record.behaviourCommit,
+      subject: record.behaviourSubject ?? ""
+    })})`;
+  }
   const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
   return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
 }
@@ -10558,6 +10578,7 @@ function readDoubt(workspaceRoot, entityId) {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note,
+        ...open.conflictQuestion ? { conflictQuestion: open.conflictQuestion } : {},
         ...madeBy === "" ? {} : { madeBy }
       }
     };
@@ -13733,7 +13754,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(open)})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
@@ -14265,13 +14286,17 @@ function mtimeMs(file) {
   } catch {}
   return time;
 }
-function unassumedContradictions(workspaceRoot, assumed) {
-  const covered = new Set(assumed.filter((each) => each.kind === CODE_CONTRADICTION_KIND).map((each) => each.requirementId));
+function waitingContradictions(workspaceRoot, assumed) {
+  const covered = (record) => assumed.some((each) => each.kind === CODE_CONTRADICTION_KIND && each.requirementId === record.requirementId && each.sourceFile === record.sourceFile && each.symbol === record.symbol);
   return [
     ...new Set(workspaceCodeContradictions(workspaceRoot).map((record) => record.requirementId))
-  ].filter((id) => !covered.has(id) && openWorkspaceContradictions(workspaceRoot, id).length > 0);
+  ].filter((id) => supersedingRequirement(workspaceRoot, id) === undefined && isCurrentFirmSummary(readEntitySummary(workspaceRoot, id, { doubt: false }))).flatMap((id) => openWorkspaceContradictions(workspaceRoot, id)).filter((record) => !covered(record));
 }
-function assumptionReminder(assumed, unassumed) {
+function describeContradiction(workspaceRoot, record) {
+  return `${record.requirementId}: ${record.symbol} in ${record.sourceFile}${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}`;
+}
+function assumptionReminder(workspaceRoot, assumed, unassumed) {
+  const ids = [...new Set(unassumed.map((record) => record.requirementId))];
   return [
     "Kibi: the person has not decided something this work depends on. Ask for no signoff and offer no one-line approval yet.",
     ...assumed.length > 0 ? [
@@ -14279,16 +14304,24 @@ function assumptionReminder(assumed, unassumed) {
       ...assumed.map((each) => `- ${describeAssumption(each)}`)
     ] : [],
     ...unassumed.length > 0 ? [
-      `${unassumed.join(", ")}: the code is recorded as contradicting ${unassumed.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`
+      `${ids.join(", ")}: the code is recorded as contradicting ${ids.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`,
+      ...unassumed.map((record) => `- ${describeContradiction(workspaceRoot, record)}`)
     ] : []
   ].join(`
 `);
 }
-function claimStopDecisionNote(session, workspaceRoot) {
+function claimWaitingNote(session, workspaceRoot) {
   const assumed = openAssumptions(workspaceRoot);
-  const unassumed = unassumedContradictions(workspaceRoot, assumed);
-  if (assumed.length > 0 || unassumed.length > 0)
-    return claimDecisionFlag(session, "assumption-asked") ? assumptionReminder(assumed, unassumed) : undefined;
+  const unassumed = waitingContradictions(workspaceRoot, assumed);
+  return (assumed.length > 0 || unassumed.length > 0) && claimDecisionFlag(session, "assumption-asked") ? assumptionReminder(workspaceRoot, assumed, unassumed) : undefined;
+}
+function awaitsPerson(workspaceRoot) {
+  const assumed = openAssumptions(workspaceRoot);
+  return assumed.length > 0 || waitingContradictions(workspaceRoot, assumed).length > 0;
+}
+function claimStopDecisionNote(session, workspaceRoot) {
+  if (awaitsPerson(workspaceRoot))
+    return claimWaitingNote(session, workspaceRoot);
   return claimSignoffReminder(session, workspaceRoot) ? signoffReminder() : undefined;
 }
 function claimSignoffReminder(session, workspaceRoot) {
@@ -17113,8 +17146,10 @@ ${context}` : guarded;
         const state = loadHookState(stateDir);
         const uncheckedSourcePaths = state.dirtyPaths.filter(isSourceImpactRelevantPath2).filter((sourcePath) => !state.impactCheckedPaths.includes(sourcePath));
         const session = { stateDir, sessionId: input.sessionId };
+        const waiting = input.stopHookActive ? undefined : claimWaitingNote(session, workspace.root);
         if (!input.stopHookActive && claimCaptureReminder(session)) {
           const reason = [
+            ...waiting === undefined ? [] : [waiting],
             captureReminder(sessionRulePhrase(session)),
             ...uncheckedSourcePaths.length > 0 ? [impactCheckReminder(uncheckedSourcePaths)] : []
           ].join(`
@@ -17123,7 +17158,7 @@ ${context}` : guarded;
           trace.action = "stop_capture_reminder";
           return { continue: true, decision: "block", reason };
         }
-        const decisionNote = input.stopHookActive ? undefined : claimStopDecisionNote(session, workspace.root);
+        const decisionNote = input.stopHookActive ? undefined : waiting ?? claimStopDecisionNote(session, workspace.root);
         if (decisionNote !== undefined) {
           trace.action = "stop_signoff_reminder";
           return {

@@ -82,6 +82,7 @@ import {
   captureReminder,
   claimDownstreamNote,
   claimStopDecisionNote,
+  claimWaitingNote,
   downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
@@ -1227,20 +1228,23 @@ function stop(
   const unreminded = state.pendingSource.filter(
     (pending) => !state.reminded.has(pending),
   );
+  // What only the person can decide is said first, ahead of every reminder.
+  const session = {
+    stateDir: workspace.stateDir,
+    sessionId: input.conversationId,
+  };
+  const waiting = claimWaitingNote(session, workspace.root);
   const capture =
     state.sourceEdited &&
     !state.kbRecorded &&
     !state.notices.has("capture-stop");
   const signoff = capture
     ? undefined
-    : claimStopDecisionNote(
-        { stateDir: workspace.stateDir, sessionId: input.conversationId },
-        workspace.root,
-      );
-  if (unreminded.length === 0 && !capture && !signoff) return {};
+    : claimStopDecisionNote(session, workspace.root);
+  if (unreminded.length === 0 && !capture && !signoff && !waiting) return {};
 
   const events: SessionEvent[] = [];
-  const parts: string[] = [];
+  const parts: string[] = waiting ? [waiting] : [];
   if (capture) {
     events.push({ kind: "notice", name: "capture-stop" });
     parts.push(captureReminder(state.rulePhrase));
@@ -1253,7 +1257,7 @@ function stop(
   appendSessionEvents(workspace.stateDir, events);
   trace.action = capture
     ? "stop_capture_reminder"
-    : signoff
+    : signoff || waiting
       ? "stop_signoff_reminder"
       : "stop_reminder";
   trace.kbUsedBefore = state.kbUsed;

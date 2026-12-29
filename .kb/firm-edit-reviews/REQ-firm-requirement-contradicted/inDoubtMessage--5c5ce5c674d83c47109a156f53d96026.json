@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "inDoubtMessage",
   "verdict": "keeps",
-  "note": "Unchanged from origin/develop merge; PR #1277 only merges relationship shards in indexedWorkspaceSymbols.",
+  "note": "Severity, blocking and refusal of keeps are as before; the finding and the refusal only add the recorded question.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:f8e7dc47284d70a142a1843a56bcca6239f6ce1cb3f0a136d3e546d24830823c",
-  "startLine": 1291,
-  "endLine": 1308,
-  "recordedAt": "2026-12-28T19:32:00.415Z"
+  "codeHash": "sha256:55e323cbaa32c55d59bd2c2bc19244d3abffd7921daa661d92acadf0545dd78b",
+  "startLine": 1440,
+  "endLine": 1457,
+  "recordedAt": "2026-12-29T11:29:58.600Z"
 }

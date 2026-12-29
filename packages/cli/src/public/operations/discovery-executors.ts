@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { stillRestedOnTexts } from "@getkibi/agent-core/assumption-text";
+import { contradictionQuestionText } from "@getkibi/agent-core/code-contradictions";
 import {
   describeCodeChange,
   describeCodeOrigin,
@@ -2037,7 +2038,7 @@ function doubtOf(summary: EntitySummary): Doubt | undefined {
   const record = summary.contradicted;
   if (record !== undefined)
     return {
-      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}${record.madeBy ?? ""}: ${record.note.replace(/\s+/g, " ").trim()}); not support for a change: ask the person which holds`,
+      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}${record.madeBy ?? ""}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}); not support for a change: ask the person which holds`,
       brief: "the code was recorded as contradicting it",
     };
   if (summary.codeChanged !== undefined) {

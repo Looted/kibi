@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "claimStopDecisionNote",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "claimStopDecisionNote picks what a stop says about decisions; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "verdict": "not_applicable",
+  "note": "REQ-assumption-on-contested-firm-requirement governs closing, refusing or recording assumptions; claimStopDecisionNote still only chooses between the waiting note and the signoff request.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:71675c835b7ddc4488fe8e5e116cd72303fe999a30b1484f71e11a1cfcd8d0b1",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:1d58f045619c65c0d713af1c0ab93dd5cfcc4d19bda946487ea7caed6d543988",
+  "recordedAt": "2026-12-29T11:29:43.635Z"
 }

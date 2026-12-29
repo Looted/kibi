@@ -15,9 +15,11 @@ import {
   codeOriginOf,
   describeCodeOrigin,
 } from "@getkibi/agent-core/code-drift";
+import { waitingContradictions } from "@getkibi/agent-core/decision-guard";
 import {
   FIRM_EDIT_REVIEWS_DIR,
   parseFirmEditReceipt,
+  readRequirementStatement,
 } from "@getkibi/agent-core/firm-edit-review";
 import { kibiLevelInSettings } from "@getkibi/agent-core/kibi-level";
 import {
@@ -638,6 +640,49 @@ function openAssumptionRows(
 }
 
 /**
+ * The open contradictions as the view lists them; one an assumption covers
+ * is listed there, with its question.
+ */
+function openContradictionRows(
+  workspaceRoot: string,
+): Pick<SignoffSummary, "contradictions"> {
+  const rows = waitingContradictions(
+    workspaceRoot,
+    openAssumptions(workspaceRoot),
+  ).map((each) => {
+    const origin =
+      each.behaviourCommit === undefined
+        ? codeOriginOf(
+            workspaceRoot,
+            each.sourceFile,
+            [{ line: each.startLine, endLine: each.endLine }],
+            // An open contradiction is of a statement that can be read.
+            readRequirementStatement(
+              workspaceRoot,
+              each.requirementId,
+            ) as string,
+          )
+        : {
+            commit: each.behaviourCommit,
+            subject: each.behaviourSubject ?? "",
+          };
+    return {
+      requirement: each.requirementId,
+      code: `${each.symbol} in ${each.sourceFile}`,
+      note: flat(each.note),
+      ...(origin === undefined
+        ? {}
+        : { behaviourCommit: describeCodeOrigin(origin) }),
+      ...(each.conflictQuestion === undefined
+        ? {}
+        : { question: flat(each.conflictQuestion) }),
+      confirm: `say which holds: a "holds" verdict with your words, or a requirement that supersedes ${each.requirementId}`,
+    };
+  });
+  return rows.length === 0 ? {} : { contradictions: rows };
+}
+
+/**
  * The end-of-work signoff summary: the requirements the change adds, rewrites,
  * retires, or leaves unchanged while changing code that implements them, each
  * with its statement, firmness, origin, scenarios and proof state.
@@ -913,6 +958,7 @@ export async function collectSignoffSummary(
     ...(branch && branch !== "HEAD" ? { branch } : {}),
     level: level.level,
     ...openAssumptionRows(workspaceRoot),
+    ...openContradictionRows(workspaceRoot),
     ...unapprovedRows(workspaceRoot, (deps.now ?? (() => new Date()))()),
     decisions: withApprovals(
       decisions,

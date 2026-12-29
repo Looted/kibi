@@ -706,7 +706,9 @@ export function codeHistoryBeforeRecord(
 export type CodeOrigin = { commit: string; subject: string; date: string };
 
 /** How a conflict text names the commit behind the code: `abc1234 "subject"`. */
-export function describeCodeOrigin(origin: CodeOrigin): string {
+export function describeCodeOrigin(
+  origin: Pick<CodeOrigin, "commit" | "subject">,
+): string {
   return `${origin.commit} "${origin.subject}"`;
 }
 
@@ -750,8 +752,27 @@ export function contradictedCodeNote(
     sourceFile: string;
     startLine: number;
     endLine: number;
+    behaviourCommit?: string;
+    behaviourSubject?: string;
   },
 ): string {
+  // The commit recorded with the contradiction stays the one named. Once a
+  // later commit changed the file, it is no longer the current behaviour.
+  if (record.behaviourCommit !== undefined) {
+    const since = git(workspaceRoot, [
+      "rev-list",
+      "--count",
+      `${record.behaviourCommit}..HEAD`,
+      "--",
+      record.sourceFile,
+    ])?.trim();
+    return ` (${since === "0" ? "current" : "contradicted"} behaviour from ${describeCodeOrigin(
+      {
+        commit: record.behaviourCommit,
+        subject: record.behaviourSubject ?? "",
+      },
+    )})`;
+  }
   const origin = codeOriginOf(
     workspaceRoot,
     record.sourceFile,

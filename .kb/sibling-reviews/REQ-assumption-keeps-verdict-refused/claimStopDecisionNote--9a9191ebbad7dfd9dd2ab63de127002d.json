@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "claimStopDecisionNote",
   "verdict": "not_applicable",
-  "note": "claimStopDecisionNote picks what a stop says about decisions; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "note": "REQ-assumption-keeps-verdict-refused governs closing, refusing or recording assumptions; claimStopDecisionNote still only chooses between the waiting note and the signoff request.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:71675c835b7ddc4488fe8e5e116cd72303fe999a30b1484f71e11a1cfcd8d0b1",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:1d58f045619c65c0d713af1c0ab93dd5cfcc4d19bda946487ea7caed6d543988",
+  "recordedAt": "2026-12-29T11:29:43.635Z"
 }

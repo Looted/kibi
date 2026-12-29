@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "relayPreToolContext",
   "verdict": "not_applicable",
-  "note": "It relays held context by event and call id; tool names are aliased earlier.",
+  "note": "The change does not edit relayPreToolContext: only the stop reminder and imports elsewhere in the file changed.",
   "statementHash": "sha256:f2a2d117a82387dd0f34a41209b69d4f0d621038126a975a2f8152cf44608332",
-  "codeHash": "sha256:4dfdd94146b9302743ae3d704e1ac88cafd4e7927238c8ec11bfa414d579a447",
-  "recordedAt": "2026-12-26T08:50:17.066Z"
+  "codeHash": "sha256:bd81b310f7ef79df30a302bb2b9ab16a5d04310178d7c07f653154861e02e7ac",
+  "recordedAt": "2026-12-29T11:29:43.635Z"
 }

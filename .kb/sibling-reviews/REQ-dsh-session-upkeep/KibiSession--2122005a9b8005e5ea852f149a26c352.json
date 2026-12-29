@@ -3,10 +3,9 @@
   "requirementId": "REQ-dsh-session-upkeep",
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession",
-  "verdict": "holds",
-  "testId": "TEST-dsh-plugin",
-  "note": "Compaction epochs are unchanged and a newer knowledge base still returns only the upgrade notice.",
+  "verdict": "not_applicable",
+  "note": "Only the text of the stop reminder gains the waiting note; wiring, session brief, compaction and schema refusal behaviour are untouched.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:eacecdc7ce6f9e691fd55318fc1baabd43193a3022069b9994a68b4f62f16f36",
-  "recordedAt": "2026-12-26T08:50:17.066Z"
+  "codeHash": "sha256:6c65edccee521537cf9cbba56a12116b69153bb71fdc5d8af0829d666abbfa9d",
+  "recordedAt": "2026-12-29T11:29:43.635Z"
 }

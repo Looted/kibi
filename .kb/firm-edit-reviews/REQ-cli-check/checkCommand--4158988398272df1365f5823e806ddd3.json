@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Merge of develop: the Prolog timeout now comes from getPrologTimeoutMs (default unchanged at 120000 ms) alongside this branch's assumption and non-blocking report groups; check still validates the branch KB, can be restricted to rules or staged changes, and exits non-zero with violation logs on failure.",
+  "note": "kibi check --staged runs the same rules and exit codes; the contradiction finding now also names the commit behind the code.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:84253ec765bc897fcb96a43a913d796fbf15856682e14ddc05050195c6cf0906",
-  "startLine": 1036,
-  "endLine": 2347,
-  "codeLines": 1225,
-  "recordedAt": "2026-12-29T02:08:48.235Z"
+  "codeHash": "sha256:6ccabb44fab906139d14e1a67ae480f99ff169f5b894b3b4c74937ebce414acf",
+  "startLine": 1037,
+  "endLine": 2350,
+  "codeLines": 1227,
+  "recordedAt": "2026-12-29T11:29:58.600Z"
 }
