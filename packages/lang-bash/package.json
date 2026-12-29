@@ -14,7 +14,13 @@
     "url": "https://github.com/Looted/kibi/issues"
   },
   "keywords": ["kibi", "tree-sitter", "bash"],
-  "files": ["tree-sitter-bash.wasm", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": [
+    "tree-sitter-bash.wasm",
+    "tree-sitter-bash-0.25.1-valid-code.patch",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "publishConfig": {
     "access": "public"
   }

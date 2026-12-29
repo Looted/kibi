@@ -10,12 +10,14 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-gdscript
 
 | File | Extensions | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| `tree-sitter-gdscript.wasm` | `.gd` | 471391 | `390d21feb3d6ed7eb98aa4bc25ddad4d3e2c2655ad891cdff6a63b121ae64c64` |
+| `tree-sitter-gdscript.wasm` | `.gd` | 472571 | `23adec42b8039b2605336f458dcb8ad5b6598c69a626a86cb2193d764a17e1b7` |
 
-The grammar is [`tree-sitter-gdscript`](https://registry.npmjs.org/tree-sitter-gdscript/-/tree-sitter-gdscript-6.1.0.tgz) 6.1.0, built from [d2a0ee914d29](https://github.com/PrestonKnopp/tree-sitter-gdscript/commit/d2a0ee914d297b873a40dd4596bd1f7157ebc52b), under the MIT license in `LICENSE`, with one patch. Release 6.1.0 refuses two things Godot 4 accepts, so `tree-sitter-gdscript-6.1.0-godot4.patch` (in this package) changes `grammar.js`:
+The grammar is [`tree-sitter-gdscript`](https://registry.npmjs.org/tree-sitter-gdscript/-/tree-sitter-gdscript-6.1.0.tgz) 6.1.0, built from [d2a0ee914d29](https://github.com/PrestonKnopp/tree-sitter-gdscript/commit/d2a0ee914d297b873a40dd4596bd1f7157ebc52b), under the MIT license in `LICENSE`, with one patch. Release 6.1.0 refuses some things Godot 4 accepts, so `tree-sitter-gdscript-6.1.0-godot4.patch` (in this package) changes `grammar.js` and `src/scanner.c`:
 
 - an identifier may use any Unicode letter (`_` or `XID_Start`, then `XID_Continue`), not only ASCII;
-- after `;` any statement may follow, an `if`, `for`, `while`, `match`, `func`, `class` or `enum` included, and in a class body any class member; an `enum` may also end with `;`.
+- after `;` any statement may follow, an `if`, `for`, `while`, `match`, `func`, `class` or `enum` included, and in a class body any class member; an `enum` may also end with `;`;
+- a comment at the start of a line stands in the block of the line after it, so it may stand before an indented `else`, `elif`, `continue` or `match` arm (runs of up to 100 such lines; a longer run ends the block, as upstream);
+- `onready` is a keyword only before `var`, and a name elsewhere.
 
 The package ships no tags query; the query `@getkibi/plugin-treesitter` uses is Kibi-authored and recorded in its `catalog.json`.
 

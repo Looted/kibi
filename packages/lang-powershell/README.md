@@ -10,7 +10,7 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-powershell
 
 | File | Extensions | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| `tree-sitter-powershell.wasm` | `.ps1`, `.psm1` | 1130381 | `8065769a66ed837051dca7410409f9367079133d4c43d474b1899190c8537250` |
+| `tree-sitter-powershell.wasm` | `.ps1`, `.psm1` | 1141106 | `750ffc0478d95665d7fb3a4a386f960a7c5d09ff8a77f5618e690149932b6bc6` |
 
 The grammar is [`tree-sitter-powershell`](https://registry.npmjs.org/tree-sitter-powershell/-/tree-sitter-powershell-0.26.6.tgz) 0.26.6, under the MIT license in `LICENSE`. It was published from [65ea6919e816](https://github.com/airbus-cert/tree-sitter-powershell/commit/65ea6919e816a7ac142acec7ee72757f89db8439), with one patch. Release 0.26.6 refuses some valid PowerShell, so `tree-sitter-powershell-0.26.6-valid-code.patch` (in this package) changes `grammar.js` and `src/scanner.c`:
 
@@ -28,7 +28,9 @@ The grammar is [`tree-sitter-powershell`](https://registry.npmjs.org/tree-sitter
 - `using` lines stand before a script's param block and are not commands;
 - `<#` inside a string starts no comment;
 - a `switch` on one line may have several clauses, and a quoted pattern such as `"^(x)$"` is read whole;
-- a class may carry attributes.
+- a class may carry attributes;
+- `-cin`, `-iin`, `-cnotin` and `-inotin` are operators;
+- a block comment inside the braces of `using module @{ ... }` hides its quotes and braces.
 
 The query `@getkibi/plugin-treesitter` uses for PowerShell is recorded in its `catalog.json`: kibi-authored declaration query; upstream package ships no tags.scm.
 

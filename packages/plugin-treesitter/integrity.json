@@ -31,8 +31,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 6116,
-      "sha256": "fd48c93e7dd91a9634c12c84b32066f9bcfbb3c4863a264c5d5439a487080c58"
+      "bytes": 6615,
+      "sha256": "b4d2764a47259837aa2e7c25462c0143df8e62e7de42d2982ecba54e2acbfb66"
     },
     {
       "path": "assets/queries/bash.scm",
@@ -166,8 +166,8 @@
     },
     {
       "path": "catalog.json",
-      "bytes": 31840,
-      "sha256": "af274a4b8b757a6c8fac9e505e2754733b5f77e3d68935539b08a1be9d59513e"
+      "bytes": 33295,
+      "sha256": "c25ec1fb1f389ed71766ef0472beb01a86f1b0e8e78d20c2fe0c5f8408fb181c"
     },
     {
       "path": "dist/analysis-worker.d.ts",
