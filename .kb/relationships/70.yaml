@@ -475,3 +475,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-88b9ef12aa96
+  - type: verified_by
+    from: REQ-source-mutating-kibi-operation-wait-live
+    to: TEST-source-mutation-lock-concurrent-writers-wait
+    created_at: 2026-12-29T10:33:51.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1eba0bb63fac
+  - type: constrains
+    from: REQ-source-mutating-kibi-operation-wait-live
+    to: FACT-SUBJ-source-mutation-lock-recovery
+    created_at: 2026-12-29T10:36:15.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf779d853b62
+  - type: requires_property
+    from: REQ-source-mutating-kibi-operation-wait-live
+    to: FACT-PROP-source-mutation-lock-live-writer-waits
+    created_at: 2026-12-29T10:36:15.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad83193fd1e2

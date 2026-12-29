@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-source-mutation-lock-dead-holder-reclaim",
+  "sourceFile": "packages/cli/src/operations/mutation/workspace-mutation-lock.ts",
+  "symbol": "acquireWorkspaceMutationLock",
+  "verdict": "holds",
+  "testId": "TEST-source-mutation-lock-dead-holder-reclaim",
+  "note": "Dead-holder reclaim and its journal gate are unchanged; a dead pid (ESRCH) is still reclaimed and live holders are kept.",
+  "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
+  "codeHash": "sha256:395f00f1acd1738d715f297e699ca9e75709f8ceff130c491a5230c0811dd04e",
+  "recordedAt": "2026-12-29T10:38:29.499Z"
+}

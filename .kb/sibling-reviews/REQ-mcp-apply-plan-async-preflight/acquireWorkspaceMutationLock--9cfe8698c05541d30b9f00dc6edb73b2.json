@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-apply-plan-async-preflight",
+  "sourceFile": "packages/cli/src/operations/mutation/workspace-mutation-lock.ts",
+  "symbol": "acquireWorkspaceMutationLock",
+  "verdict": "not_applicable",
+  "note": "The lock does not check approved plan hashes or shape asynchronous apply call errors.",
+  "statementHash": "sha256:949d9a0a83a6982712f2bc19717114843d48fb1ead0ad79a12fdbff8d2766cc0",
+  "codeHash": "sha256:395f00f1acd1738d715f297e699ca9e75709f8ceff130c491a5230c0811dd04e",
+  "recordedAt": "2026-12-29T10:38:29.499Z"
+}

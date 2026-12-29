@@ -307,7 +307,13 @@ function observeExistingLock(
   let record: LockRecord | null = null;
   let source = "lock owner metadata";
   try {
-    record = readLockRecord(fileSystem.readFileSync(ownerPath));
+    const content = fileSystem.readFileSync(ownerPath);
+    // An owner file that exists but holds nothing yet is a write in progress
+    // (a writer without an atomic rename), not corrupt metadata.
+    if (content.trim() === "") {
+      return { kind: "missing", description: "lock owner metadata is empty" };
+    }
+    record = readLockRecord(content);
   } catch (ownerError) {
     const ownerMissing = errorCode(ownerError) === "ENOENT";
     try {
@@ -350,7 +356,10 @@ function observeExistingLock(
       const parsed = JSON.parse(readFileSync(markerPath, "utf8")) as {
         reason?: unknown;
       };
-      if (typeof parsed.reason === "string" && parsed.reason.trim().length > 0) {
+      if (
+        typeof parsed.reason === "string" &&
+        parsed.reason.trim().length > 0
+      ) {
         markerReason = parsed.reason.trim();
       }
     } catch {
@@ -425,10 +434,50 @@ function defaultIsProcessAlive(pid: number): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    // process.kill throws only errno errors; only ESRCH proves the pid gone.
-    if ((error as NodeJS.ErrnoException).code === "ESRCH") return false;
+    // process.kill throws only errno errors; only ESRCH proves the pid gone,
+    // and EPERM proves it exists under another user.
+    const { code } = error as NodeJS.ErrnoException;
+    if (code === "ESRCH") return false;
+    if (code === "EPERM") return true;
     throw error;
   }
+}
+
+/**
+ * Write the owner record into the lock directory this writer just created.
+ * With a rename, the record is written aside and moved into place, so another
+ * writer never reads a half-written owner file.
+ */
+function publishLockOwner(
+  fileSystem: WorkspaceMutationLockFileSystem,
+  ownerPath: string,
+  stagedPath: string,
+  payload: string,
+): void {
+  const rename = fileSystem.renameSync;
+  const written = rename === undefined ? ownerPath : stagedPath;
+  const writeResult = retryTransientFilesystemOperation(
+    () =>
+      fileSystem.writeFileSync(written, payload, {
+        encoding: "utf8",
+        flag: "wx",
+      }),
+    () => {
+      try {
+        fileSystem.readFileSync(written);
+        return false;
+      } catch (probeError) {
+        return errorCode(probeError) === "ENOENT";
+      }
+    },
+  );
+  if (!writeResult.ok) throw writeResult.error;
+  if (rename === undefined) return;
+
+  const renameResult = retryTransientFilesystemOperation(() =>
+    rename(stagedPath, ownerPath),
+  );
+  if (!renameResult.ok) throw renameResult.error;
 }
 
 async function defaultSleep(ms: number): Promise<void> {
@@ -554,8 +603,9 @@ export async function acquireWorkspaceMutationLock(
 
   let acquired = false;
   const reclaimed: WorkspaceMutationLockReclaim[] = [];
-  let lastBlocker = "unknown";
-  let lastObservationMissing = false;
+  // The last observation of an owned lock, and of a missing owner.
+  let lastBlocker: string | undefined;
+  let lastMissing: string | undefined;
   let missingOwnerRereads = 0;
   while (now() < deadline) {
     const targetResult = retryTransientFilesystemOperation(() => {
@@ -577,9 +627,8 @@ export async function acquireWorkspaceMutationLock(
       ownerPath,
       isProcessAlive,
     );
-    lastBlocker = observation.description;
-    lastObservationMissing = observation.kind === "missing";
     if (observation.kind === "missing") {
+      lastMissing = observation.description;
       // A missing owner is usually another holder's transient
       // mkdir->owner-publish or unlink->rmdir window. Reread a bounded number
       // of times; never reclaim the lock automatically.
@@ -594,6 +643,10 @@ export async function acquireWorkspaceMutationLock(
         false,
       );
     }
+    // The reread cap is per sustained window: separate brief windows of
+    // successive holders never add up.
+    missingOwnerRereads = 0;
+    lastBlocker = observation.description;
     if (
       observation.deadHolder !== undefined &&
       fileSystem.renameSync !== undefined &&
@@ -632,18 +685,18 @@ export async function acquireWorkspaceMutationLock(
   }
 
   if (!acquired) {
-    if (lastObservationMissing) {
-      // The deadline expired inside a sustained missing-owner window: that is
-      // a fail-closed recovery state, not a busy holder.
+    if (lastBlocker === undefined && lastMissing !== undefined) {
+      // No owner showed up before the deadline: that is a fail-closed
+      // recovery state, not a busy holder.
       throw new OperationError(
         "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
-        `workspace mutation lock at ${target} requires operator recovery: ${lastBlocker} for the whole acquisition window. Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
+        `workspace mutation lock at ${target} requires operator recovery: ${lastMissing} for the whole acquisition window. Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
         false,
       );
     }
     throw new OperationError(
       "SOURCE_MUTATION_LOCK_TIMEOUT",
-      `workspace mutation lock is ${lastBlocker}; acquisition timed out after ${timeoutMs}ms while the live owner remained in place; retry after the owner releases the lock to avoid a lost update`,
+      `workspace mutation lock is ${lastBlocker ?? "unknown"}; acquisition timed out after ${timeoutMs}ms while the live owner remained in place; retry after the owner releases the lock to avoid a lost update`,
       true,
     );
   }
@@ -654,25 +707,20 @@ export async function acquireWorkspaceMutationLock(
     acquiredAt: now(),
   } satisfies LockRecord)}\n`;
 
+  const stagedOwnerPath = `${ownerPath}.${token}.tmp`;
   try {
-    const ownerResult = retryTransientFilesystemOperation(
-      () =>
-        fileSystem.writeFileSync(ownerPath, payload, {
-          encoding: "utf8",
-          flag: "wx",
-        }),
-      () => {
-        try {
-          fileSystem.readFileSync(ownerPath);
-          return false;
-        } catch (probeError) {
-          return errorCode(probeError) === "ENOENT";
-        }
-      },
-    );
-    if (!ownerResult.ok) throw ownerResult.error;
+    publishLockOwner(fileSystem, ownerPath, stagedOwnerPath, payload);
   } catch (error) {
     const cleanupFailures: string[] = [];
+    if (fileSystem.renameSync !== undefined) {
+      try {
+        removeLockOwner(fileSystem, target, stagedOwnerPath, true);
+      } catch (cleanupError) {
+        cleanupFailures.push(
+          `staged owner cleanup: ${errorDetail(cleanupError)}`,
+        );
+      }
+    }
     try {
       removeLockOwner(fileSystem, target, ownerPath, true);
     } catch (cleanupError) {

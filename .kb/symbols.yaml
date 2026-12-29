@@ -15157,10 +15157,16 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-bootstrap-apply-long-running
-      - type: implements
-        target: REQ-bootstrap-apply-long-running
       - type: covered_by
         target: TEST-core-atomic-upsert-persistence
+      - type: covered_by
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-bootstrap-apply-long-running
+      - type: implements
+        target: REQ-source-mutating-kibi-operation-wait-live
   - id: SYM-withWorkspaceMutationLock
     title: withWorkspaceMutationLock
     sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
@@ -76769,3 +76775,14 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-lock-fixtures-memory-fs
+    title: memoryFs
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/lock-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:39:57.075Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait

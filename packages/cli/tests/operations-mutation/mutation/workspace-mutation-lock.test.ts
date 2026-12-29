@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -94,9 +94,11 @@ describe("acquireWorkspaceMutationLock", () => {
       `mkdir ${PARENT}`,
       "  recursive",
       `mkdir ${TARGET}`,
-      `write ${OWNER}`,
+      expect.stringMatching(/^write \S+\/owner\.json\.\S+\.tmp$/),
       '  {"encoding":"utf8","flag":"wx"}',
+      expect.stringMatching(/^rename \S+\.tmp -> \S+\/owner\.json$/),
     ]);
+    expect([...memory.files.keys()]).toStrictEqual([OWNER]);
     expect(sleeps).toStrictEqual([]);
     const owner = JSON.parse(memory.files.get(OWNER) as string);
     expect(Object.keys(owner)).toStrictEqual(["pid", "token", "acquiredAt"]);
@@ -525,11 +527,197 @@ describe("reclaiming a dead holder's lock", () => {
   });
 });
 
+/** A filesystem that cannot rename, so the owner record is written in place. */
+function direct(memory: Memory): Partial<WorkspaceMutationLockOptions> {
+  return { fileSystem: { ...memory.fileSystem, renameSync: undefined } };
+}
+
+/** A memory filesystem whose calls on the staged owner file can be changed. */
+function onStaged(
+  memory: Memory,
+  outcomes: Partial<Record<"write" | "rename" | "unlink", unknown[]>>,
+): Partial<WorkspaceMutationLockOptions> {
+  const next = (op: "write" | "rename" | "unlink", target: string) => {
+    if (!target.endsWith(".tmp")) return;
+    const error = outcomes[op]?.shift();
+    if (error !== undefined) throw error;
+  };
+  return {
+    fileSystem: {
+      ...memory.fileSystem,
+      writeFileSync: (target, data, options) => {
+        next("write", target);
+        memory.fileSystem.writeFileSync(target, data, options);
+      },
+      renameSync: (from, to) => {
+        next("rename", from);
+        memory.fileSystem.renameSync(from, to);
+      },
+      unlinkSync: (target) => {
+        next("unlink", target);
+        memory.fileSystem.unlinkSync(target);
+      },
+    },
+  };
+}
+
+describe("publishing the owner record", () => {
+  test("writes the record in place when the filesystem cannot rename", async () => {
+    const memory = memoryFs();
+    const { options } = optionsFor(memory, direct(memory));
+    const handle = await acquireWorkspaceMutationLock(ROOT, options);
+    expect(memory.calls.slice(3)).toStrictEqual([
+      `write ${OWNER}`,
+      '  {"encoding":"utf8","flag":"wx"}',
+    ]);
+    handle.release();
+    expect([...memory.dirs]).toStrictEqual([PARENT]);
+  });
+
+  test("retries a transient failure to write or move the staged record", async () => {
+    for (const op of ["write", "rename"] as const) {
+      const memory = memoryFs();
+      const { outcome } = await acquireWith(
+        memory,
+        onStaged(memory, { [op]: [errno("EBUSY")] }),
+      );
+      expect(outcome).toBe("ok");
+      expect([...memory.files.keys()]).toStrictEqual([OWNER]);
+    }
+  });
+
+  test("leaves nothing behind when the record cannot be published", async () => {
+    for (const op of ["write", "rename"] as const) {
+      const memory = memoryFs();
+      const { outcome } = await acquireWith(
+        memory,
+        onStaged(memory, { [op]: [errno("ENOSPC")] }),
+      );
+      expect(outcome).toStrictEqual({
+        name: "WorkspaceMutationLockError",
+        message: `failed to initialize workspace mutation lock owner at ${OWNER}: ENOSPC: ENOSPC happened; lock directory cleanup completed`,
+      });
+      expect([...memory.files.keys()]).toStrictEqual([]);
+      expect([...memory.dirs]).toStrictEqual([PARENT]);
+    }
+  });
+
+  test("reports a staged record that cannot be removed", async () => {
+    const memory = memoryFs();
+    const { outcome } = await acquireWith(
+      memory,
+      onStaged(memory, {
+        rename: [errno("ENOSPC")],
+        unlink: [errno("EIO")],
+      }),
+    );
+    expect((outcome as { message: string }).message).toContain(
+      `lock remains fail-closed at ${TARGET}; staged owner cleanup: failed to remove workspace mutation lock owner at ${OWNER}.`,
+    );
+  });
+});
+
+describe("waiting on another live writer", () => {
+  test("waits while the owner file is still empty", async () => {
+    for (const partial of ["", " \n"]) {
+      const memory = memoryFs();
+      held(memory, partial);
+      const { options, sleeps } = optionsFor(memory, { timeoutMs: 1000 });
+      const handle = await acquireWorkspaceMutationLock(ROOT, {
+        ...options,
+        sleep: async (ms) => {
+          await options.sleep?.(ms);
+          if (sleeps.length === 1) memory.files.set(OWNER, record(42));
+          else {
+            memory.files.delete(OWNER);
+            memory.dirs.delete(TARGET);
+          }
+        },
+      });
+      expect(sleeps).toStrictEqual([25, 25]);
+      handle.release();
+    }
+  });
+
+  test("an owner file that stays empty needs recovery", async () => {
+    const memory = memoryFs();
+    held(memory, "");
+    expect(
+      (await acquireWith(memory, { timeoutMs: 1000 })).outcome,
+    ).toStrictEqual(recovery("lock owner metadata is empty after 4 reread(s)"));
+    expect(memory.files.get(OWNER)).toBe("");
+  });
+
+  test("never adds up the brief missing windows of successive holders", async () => {
+    const memory = memoryFs();
+    held(memory, record(42));
+    // Every other observation finds no owner file, ten times over.
+    let reads = 0;
+    const { options, sleeps } = optionsFor(memory, { timeoutMs: 800 });
+    const outcome = await failure(() =>
+      acquireWorkspaceMutationLock(ROOT, {
+        ...options,
+        fileSystem: {
+          ...memory.fileSystem,
+          readFileSync: (target) => {
+            if (target !== OWNER) throw errno("EISDIR");
+            reads += 1;
+            if (reads % 2 === 1) throw errno("ENOENT");
+            return record(42);
+          },
+        },
+      }),
+    );
+    expect(sleeps).toHaveLength(20);
+    expect(outcome).toStrictEqual(timeout("held by pid 42", 800));
+  });
+
+  test("times out, not fails, when the deadline lands in a brief window", async () => {
+    const memory = memoryFs();
+    held(memory, record(42));
+    const { options } = optionsFor(memory);
+    const outcome = await failure(() =>
+      acquireWorkspaceMutationLock(ROOT, {
+        ...options,
+        sleep: async (ms) => {
+          await options.sleep?.(ms);
+          // The holder is releasing: its owner file is already gone.
+          if ((options.now?.() ?? 0) >= 1080) memory.files.delete(OWNER);
+        },
+      }),
+    );
+    expect(outcome).toStrictEqual(timeout("held by pid 42"));
+  });
+
+  test("counts another user's holder process as live", async () => {
+    const kill = spyOn(process, "kill").mockImplementation(() => {
+      throw errno("EPERM");
+    });
+    try {
+      const memory = memoryFs();
+      held(memory, record(42));
+      expect(
+        (await acquireWith(memory, { isProcessAlive: undefined })).outcome,
+      ).toStrictEqual(timeout("held by pid 42"));
+      expect(kill).toHaveBeenCalledWith(42, 0);
+
+      kill.mockImplementation(() => {
+        throw errno("EINVAL");
+      });
+      expect(
+        (await acquireWith(memory, { isProcessAlive: undefined })).outcome,
+      ).toStrictEqual(recovery("holder pid 42 could not be verified as live"));
+    } finally {
+      kill.mockRestore();
+    }
+  });
+});
+
 describe("the owner record", () => {
   test("retries an owner write only while no owner file exists", async () => {
     const retried = memoryFs();
     retried.fail("write", OWNER, errno("EBUSY"));
-    expect((await acquireWith(retried)).outcome).toBe("ok");
+    expect((await acquireWith(retried, direct(retried))).outcome).toBe("ok");
     expect(
       retried.calls.filter((call) => call === `write ${OWNER}`),
     ).toHaveLength(2);
@@ -539,7 +727,7 @@ describe("the owner record", () => {
       memory.fail("write", OWNER, errno("EBUSY"));
       if (left) memory.files.set(OWNER, "x");
       else memory.fail("read", OWNER, errno("EIO"));
-      const { outcome } = await acquireWith(memory);
+      const { outcome } = await acquireWith(memory, direct(memory));
       expect((outcome as { message: string }).message).toStartWith(
         `failed to initialize workspace mutation lock owner at ${OWNER}: EBUSY: EBUSY happened; `,
       );
@@ -552,7 +740,7 @@ describe("the owner record", () => {
   test("cleans up a lock whose owner cannot be written", async () => {
     const clean = memoryFs();
     clean.fail("write", OWNER, errno("ENOSPC"));
-    expect((await acquireWith(clean)).outcome).toStrictEqual({
+    expect((await acquireWith(clean, direct(clean))).outcome).toStrictEqual({
       name: "WorkspaceMutationLockError",
       message: `failed to initialize workspace mutation lock owner at ${OWNER}: ENOSPC: ENOSPC happened; lock directory cleanup completed`,
     });
@@ -562,7 +750,7 @@ describe("the owner record", () => {
     stuck.fail("write", OWNER, errno("ENOSPC"));
     stuck.fail("unlink", OWNER, errno("EIO"));
     stuck.fail("rmdir", TARGET, errno("EIO"));
-    expect((await acquireWith(stuck)).outcome).toStrictEqual({
+    expect((await acquireWith(stuck, direct(stuck))).outcome).toStrictEqual({
       name: "WorkspaceMutationLockError",
       message: `failed to initialize workspace mutation lock owner at ${OWNER}: ENOSPC: ENOSPC happened; lock remains fail-closed at ${TARGET}; owner cleanup: failed to remove workspace mutation lock owner at ${OWNER} after 1 attempt(s): EIO: EIO happened; lock remains fail-closed. ${CLEANUP}; directory cleanup: failed to remove workspace mutation lock directory at ${TARGET} after 1 attempt(s): EIO: EIO happened; lock remains fail-closed. ${CLEANUP}`,
     });
