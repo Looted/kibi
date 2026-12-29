@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { InputError } from "../../cli-errors.js";
 
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { ApplyPlanArgs, ApplyPlanInput } from "./apply-plan-types.js";
@@ -101,7 +102,8 @@ export function loadStoredCompilePlan(
   }
   const plan = record?.plan as CompilePlanV1 | undefined;
   if (!plan || plan.planHash !== hash)
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       `Apply plan failed: no compiled plan with hash ${hash.slice(0, 12)} is stored for this workspace (it was never compiled here, or it was removed). ${fix}`,
     );
   const storedAt = Date.parse(String(record?.storedAt));
@@ -109,7 +111,8 @@ export function loadStoredCompilePlan(
     !Number.isFinite(storedAt) ||
     context.clock().getTime() - storedAt > COMPILE_PLAN_TTL_MS
   )
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       `Apply plan failed: the stored plan ${hash.slice(0, 12)} has expired (plans are kept for 7 days). ${fix}`,
     );
   return plan;
@@ -129,11 +132,13 @@ export function withStoredPlan(
   if ("plan" in args || "recoveryJournalId" in args) return args;
   const hashOnly = args as { approvedPlanHash?: unknown };
   if (typeof hashOnly.approvedPlanHash !== "string")
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       "Apply plan failed: pass approvedPlanHash (the planHash kb_compile_intent returned), the complete plan with its approvedPlanHash, or recoveryJournalId",
     );
   if (!/^[a-f0-9]{64}$/i.test(hashOnly.approvedPlanHash))
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       "Apply plan failed: approvedPlanHash must be a SHA-256 hash",
     );
   const plan = loadStoredCompilePlan(context, hashOnly.approvedPlanHash);

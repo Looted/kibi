@@ -1,0 +1,14 @@
+diff --git a/common/define-grammar.js b/common/define-grammar.js
+index 5148b0f..089c28e 100644
+--- a/common/define-grammar.js
++++ b/common/define-grammar.js
+@@ -1378,7 +1378,8 @@ module.exports = function defineGrammar(dialect) {
+       _simple_string_array_access_argument: $ => choice(
+         $.integer,
+         alias($._simple_string_subscript_unary_expression, $.unary_op_expression),
+-        $.name,
++        // A bare key may be any word, as in `"$frame[class]"`.
++        reserved('nothing', $.name),
+         $.variable_name,
+       ),
+ 

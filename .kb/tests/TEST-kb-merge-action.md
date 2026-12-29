@@ -21,15 +21,15 @@ id: TEST-kb-merge-action
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a2bb7c3d391163774f117a78
+    receipt_id: PR-9a15fa8103e7d75dedd0f2f5
     test_id: TEST-kb-merge-action
     scope: end_to_end
     outcome: passed
-    code_snapshot: 0064cfe39827977a756076c6845afa5c7e62681b9243c5775ac3794ea6fb8522
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T06:16:43.389Z'
-    finished_at: '2026-12-23T06:17:00.253Z'
-    artifact_digest: a0ede081898bf9a4ad84b1637d7c7ca6c5ebc52f56a4cc29722091d997a8c880
+    code_snapshot: 96c22ea993af97cc072a0efb9aacf75b143422149cc686d8a1fe876dcb4c8356
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-29T04:57:08.853Z'
+    finished_at: '2026-12-29T05:05:07.497Z'
+    artifact_digest: 45d089821a9402b94d4ed077209f00e39c835034e8762fe73ffb4d74930906d3
     contract_hash: 799eff1b2a17f4985d7ff86bf2fa6e4f444cefb67e03f9f9abedce9699b224e5
     binding_hash: 409180c646184525b6ef842a550a1fa3b953fdd136ea7fd14edc7def93573a1f
     fingerprint: 90e71bbbf4b4c0b3056145e6c0e3717ea676470312d8d1d108353f3eed5c1a1b

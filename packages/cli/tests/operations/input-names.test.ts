@@ -481,9 +481,10 @@ const PROPERTIES: Record<string, Case> = {
     extra: { verification_scope: "end_to_end" },
   },
   fact_kind: { type: "fact", value: "meta" },
+  // A key holds no spaces, so these two cannot take the prose sample.
+  subject_key: fact("zq.subject_key"),
+  property_key: fact("zq.property_key"),
   ...texts(
-    "subject_key",
-    "property_key",
     "value_string",
     "unit",
     "scope",

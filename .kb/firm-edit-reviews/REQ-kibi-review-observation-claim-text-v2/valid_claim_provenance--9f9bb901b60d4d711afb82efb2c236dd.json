@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-review-observation-claim-text-v2",
+  "sourceFile": "packages/core/schema/validation.pl",
+  "symbol": "valid_claim_provenance",
+  "verdict": "keeps",
+  "note": "The predicate is not edited; the change only names an unknown entity type in a refusal.",
+  "statementHash": "sha256:6d4c6592db7617d2258e931f3a2a477ac5ca54f8dc88fc83dd110bb02ae4ce2a",
+  "codeHash": "sha256:94608bde9c5235b4726ac20804658c5e542b585c4758e1845b7aa7a521d33ab6",
+  "startLine": 1,
+  "endLine": 300,
+  "stripFrom": 300,
+  "recordedAt": "2026-12-29T07:37:27.757Z"
+}

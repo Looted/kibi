@@ -3,9 +3,10 @@
   "requirementId": "REQ-cfamily-unread-branch-partial",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "collectCFamilyCandidates",
-  "verdict": "not_applicable",
-  "note": "Collects declarations from the trees; it cannot clear a finding about an unread branch.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-conditional-passes",
+  "note": "The change only caches the candidates of a tree; behaviour unchanged. Shown by the test \"has a clause for each branch\".",
   "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
-  "codeHash": "sha256:f545de050888b660c8154a99dd1f91d975cbff43dbbc8bd46f01ea634571cd87",
-  "recordedAt": "2026-12-27T12:03:04.445Z"
+  "codeHash": "sha256:7471b1fabd0a0a1da92f251a35283f21be1b61d57eed35af979383d2d6cf6097",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
 }

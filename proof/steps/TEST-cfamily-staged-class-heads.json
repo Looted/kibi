@@ -1,0 +1,6 @@
+{
+  "test_id": "TEST-cfamily-staged-class-heads",
+  "steps": [
+    ["bun", "test", "--timeout", "240000", "./packages/cli/tests/commands/check-staged-cfamily-class-heads.test.ts"]
+  ]
+}

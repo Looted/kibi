@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { assertNoCredentialValue } from "../../credential-values.js";
 
-import { OperationError } from "../../cli-errors.js";
+import { InputError, OperationError } from "../../cli-errors.js";
 import {
   branchEnsureCommand,
   branchMigrateCommand,
@@ -482,15 +482,20 @@ function validateEntityDeletionPlan(
   }
 }
 
+/** An apply call refused for what it was given. */
+function refused(message: string): InputError {
+  return new InputError("VALIDATION_FAILED", message);
+}
+
 function validateMigrationPlanShape(
   args: Extract<ApplyPlanArgs, { plan: MigrationPlan }>,
 ): MigrationAction[] {
   if (!/^[a-f0-9]{64}$/i.test(args.approvedPlanHash))
-    throw new Error(
+    throw refused(
       "Migration apply failed: approvedPlanHash must be a SHA-256 hash",
     );
   if (args.approvedPlanHash !== args.plan.planHash)
-    throw new Error(
+    throw refused(
       "Migration apply failed: approvedPlanHash does not match plan.planHash",
     );
   const bodyHash = migrationPlanHash({
@@ -501,37 +506,35 @@ function validateMigrationPlanShape(
     diagnostics: args.plan.diagnostics,
   });
   if (bodyHash !== args.plan.planHash)
-    throw new Error(
+    throw refused(
       "Migration apply failed: planHash does not match the canonical plan body",
     );
   if (
     !Array.isArray(args.approvedActionIds) ||
     args.approvedActionIds.length === 0
   )
-    throw new Error(
+    throw refused(
       "Migration apply failed: approvedActionIds must contain at least one action",
     );
   const selected = new Set(args.approvedActionIds);
   const actions = args.plan.actions.filter((action) => selected.has(action.id));
   if (actions.length !== selected.size)
-    throw new Error(
+    throw refused(
       "Migration apply failed: approvedActionIds contains an action not present in the plan",
     );
   for (const action of actions) {
     if (action.state !== "ready")
-      throw new Error(
-        `Migration apply failed: action '${action.id}' is blocked`,
-      );
+      throw refused(`Migration apply failed: action '${action.id}' is blocked`);
     if (
       !(action.safety === "automatic" && action.autoApplicable === true) &&
       !isApprovableReviewAction(action)
     )
-      throw new Error(
+      throw refused(
         `Migration apply failed: action '${action.id}' is not automatic`,
       );
     for (const dependency of action.dependsOn) {
       if (!selected.has(dependency))
-        throw new Error(
+        throw refused(
           `Migration apply failed: action '${action.id}' requires approved dependency '${dependency}'`,
         );
     }
@@ -1203,9 +1206,9 @@ export async function preflightApplyPlan(
   const args = withStoredPlan(rawArgs, context);
   if (!("plan" in args)) return;
   if (!isRecord(args.plan))
-    throw new Error("Apply plan failed: plan must be an object");
+    throw refused("Apply plan failed: plan must be an object");
   if (!/^[a-f0-9]{64}$/i.test(args.approvedPlanHash))
-    throw new Error(
+    throw refused(
       "Apply plan failed: approvedPlanHash must be the SHA-256 planHash returned with the plan",
     );
   assertPlanHoldsNoSecret(args);

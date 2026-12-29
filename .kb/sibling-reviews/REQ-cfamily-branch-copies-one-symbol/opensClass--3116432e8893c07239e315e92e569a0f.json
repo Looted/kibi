@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "opensClass",
+  "verdict": "not_applicable",
+  "note": "It only tells a class body from an initializer and reports nothing.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:93f066ceda32f07553c314e11594badba040b170f006fa64f122fff083be12bc",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}

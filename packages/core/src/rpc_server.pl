@@ -517,6 +517,11 @@ rpc_error_dict(Code, Message, Details, _{code: Code, message: Message, details: 
 classify_rpc_error(error(rpc_invalid_params(Key, Msg), _), ErrorDict) :-
     !,
     rpc_error_dict(invalid_params, Msg, _{param: Key}, ErrorDict).
+% The JSON reader refuses an object that names one key twice.
+classify_rpc_error(error(duplicate_key(Key), _), ErrorDict) :-
+    !,
+    format(string(Msg), 'Duplicate key in JSON request: ~w', [Key]),
+    rpc_error_dict(invalid_params, Msg, _{param: Key}, ErrorDict).
 classify_rpc_error(error(syntax_error(Detail), _), ErrorDict) :-
     !,
     format(string(Msg), 'JSON syntax error: ~w', [Detail]),

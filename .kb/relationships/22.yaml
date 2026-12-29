@@ -986,3 +986,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b8d9158dda3
+  - type: covered_by
+    from: SYM-analysis-worker-readtrees
+    to: TEST-cfamily-class-heads
+    created_at: 2026-12-27T22:09:01.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2ff0a75587c
