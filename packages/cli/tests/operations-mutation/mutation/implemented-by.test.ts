@@ -1246,6 +1246,15 @@ describe("symbolChoice and isUnresolvedSymbol", () => {
     expect(
       isUnresolvedSymbol(new KbRejection("VALIDATION_FAILED", "m", [])),
     ).toBe(false);
+    // A refusal that names issues, none of them an unresolved symbol.
+    expect(
+      isUnresolvedSymbol(
+        new KbRejection("VALIDATION_FAILED", "m", [
+          { rule: "grounding_count", field: "relationships" },
+          { rule: "fact_kind_shape", field: "fact_kind" },
+        ]),
+      ),
+    ).toBe(false);
     expect(isUnresolvedSymbol(new Error("m"))).toBe(false);
     expect(listed(["a", "b"])).toBe("a, b");
   });
