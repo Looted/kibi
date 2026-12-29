@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-29T10:33:51.664Z'
+  ref: 'Maintainer decision, 2026-12-29, on the PR 1290 requirement card: "Approve as written"'
+  approved_by: maintainer
+  recorded_at: '2026-12-29T11:13:10.899Z'
 rationale: False recovery-required errors under concurrent kb_upsert told agents to run the janitor against live locks
 semantic_text: A source-mutating Kibi operation must wait for a live concurrent writer, not fail with SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED, when it sees a half-written owner record, separate brief missing-owner windows, or a holder pid owned by another user.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -76786,3 +76786,27 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-test-workspace-mutation-lock-concurrent-writers
+    title: Workspace mutation lock live-writer wait test suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/workspace-mutation-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:15:36.481Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-test-cli-concurrent-source-lock
+    title: kb_upsert against a source lock another writer holds test suite
+    status: active
+    sourceFile: packages/cli/tests/commands/concurrent-source-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:15:44.167Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
