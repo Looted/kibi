@@ -587,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-783c943cf230
+  - type: assumes
+    from: SCEN-kibi-sql-source-proof-reading-no-table
+    to: FACT-kibi-sql-source-proof-needs-table-broken
+    created_at: 2026-12-29T05:06:14.977Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd7738d9aca7

@@ -482,3 +482,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d4893347cad
+  - type: assumes
+    from: SCEN-kibi-sql-source-proofs-not-run
+    to: FACT-kibi-sql-source-proof-built-database-broken
+    created_at: 2026-12-29T05:05:10.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b50f7efa2eda

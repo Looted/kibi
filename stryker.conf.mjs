@@ -1399,6 +1399,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proofs/script-references-remaining.coverage.test.ts",
     "packages/cli/tests/proofs/csharp-project-usings.test.ts",
     "packages/cli/tests/proofs/plugin-references.test.ts",
+    "packages/cli/tests/proofs/sql-schema-reader.test.ts",
   ],
   "packages/cli/src/plugins/schema-sources.ts": [
     "packages/cli/tests/proofs/sql-schema-reader.test.ts",
@@ -1440,6 +1441,7 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/public/proof-sources.ts": [
     "packages/cli/tests/public-mutation/proof-sources.mutation.test.ts",
     "packages/cli/tests/public-mutation/proof-sources-edges.mutation.test.ts",
+    "packages/cli/tests/proofs/sql-schema-reader.test.ts",
   ],
   "packages/cli/src/public/impact/analyzer.ts": [
     "packages/cli/tests/public-mutation/impact/analyzer.mutation.test.ts",

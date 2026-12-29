@@ -1,10 +1,10 @@
 ---
-title: SQL schema reading module tests
+title: SQL source proof reader tests
 status: active
 sourceFile: packages/cli/tests/proofs/sql-schema-reader.test.ts
 origin:
   kind: agent
-  recorded_at: '2026-12-27T18:47:12.007Z'
+  recorded_at: '2026-12-29T05:06:21.929Z'
 verification_scope: end_to_end
 id: TEST-kibi-sql-source-proofs
 type: test
@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Reads a SQL schema through a stub schema plugin and checks what is read, what is refused and what a read depends on.
+Reads SQL sources through a stub schema plugin and checks what is read and what is refused.

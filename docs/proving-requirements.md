@@ -654,7 +654,7 @@ list anything. The contract names the source:
 | `glob` | the files `pattern` matches (`capture: true` reads what each `*` and `**` matched, joined with `/`: `i18n/**/*.json` reads `finance/de` from `i18n/finance/de.json`) | |
 | `openapi` | `file`'s operations (`GET /invoices`) | `operations`, `unsecured_operations`, `security_schemes`, `responses` |
 | `references` | the code in `files` (TypeScript, JavaScript, Python, SWI-Prolog; Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through `@getkibi/plugin-treesitter`): `extract` `env`, `imports`, `calls`, `string_args` (with `callee`), `thrown` (the class of `throw new X()`, or the factory of `throw createX()`) or `property` (with `key`; not in Prolog) | |
-| `schema` | `format: drizzle` or `prisma` (`file`), or `sql` migrations replayed in order (`files`); `table` filters by name or glob | `tables`, `columns`, `required_columns`, `nullable_columns`, `foreign_keys` |
+| `schema` | `format: drizzle` or `prisma` (`file`), or `sql` migrations (`files`) as the database they build, read through `@getkibi/plugin-sql`; `table` filters by name or glob | `tables`, `columns`, `required_columns`, `nullable_columns`, `foreign_keys` |
 | `routes` | a Hono or Express app's route table, with the middleware that runs before each route (mounted routers included); `path_prefix` keeps the routes under a prefix | `routes`, `middleware` |
 | `validator` | a zod or valibot object (or one wrapped in refine, transform or pipe; any field that is a Standard Schema), or a pydantic model | `fields`, `required_fields`, `optional_fields` |
 | `prolog` | `file`'s facts with `functor` (`requires/1` in `pack.pl`): argument `arg` (or the only one) of each, a list contributing its items, in file order | |
@@ -686,16 +686,46 @@ Details that decide what a reader sees:
   `new Function`, `vm`) fail the read.
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
-- **SQL migrations.** The replay reads `CREATE TABLE` (quoted and
-  schema-qualified names such as `"public"."messages"` included), `DROP TABLE`
-  and the `ALTER TABLE` actions that change columns, nullability or foreign
-  keys, one or several per statement. Actions that change none of them (row
-  level security, triggers, ownership, defaults, column types, statistics,
-  replica identity, other constraints) are skipped. Function bodies in
-  `$$ ... $$` stay whole. Dropping a foreign key by a name the replay never
-  saw fails the read, unless the statement says `IF EXISTS`. A set of files
-  with no `CREATE TABLE` fails the read, as does a glob that matches no file,
-  so a mistyped pattern never proves a negative.
+- **SQL migrations.** Kibi reads no SQL itself. `@getkibi/plugin-sql` runs
+  the migrations in an embedded PostgreSQL (PGlite), and the proof is decided
+  on the tables, columns and foreign keys of the database they leave. Install
+  it, activate it and name the migrations in `package.json`:
+
+  ```json
+  {
+    "kibi": {
+      "schemas": [{ "files": ["migrations/*.sql"], "dialect": "postgresql" }],
+      "plugins": [
+        {
+          "package": "@getkibi/plugin-sql",
+          "capabilities": { "kibi.schema-objects.v1": { "mode": "augment" } }
+        }
+      ]
+    }
+  }
+  ```
+
+  The whole `kibi.schemas` entry that lists the claim's `files` is run, with
+  its `extensions` and without its `exclude`d files; one entry has to list
+  them all. An entry that runs some `.sql` files of a folder must name the
+  others in `exclude`, as down migrations are, or take them in. A pattern of
+  the entry that matches no file, and a linked folder or a dangling link that a
+  pattern meets, refuse the read. A table outside `public` is named with its schema (`auth.users`,
+  `auth.users.email`), and a name that holds a dot, space, parenthesis or
+  quote is written in quotes. Without the plugin, or with one whose installed
+  files are not the ones this Kibi release qualified, the read is refused and
+  nothing is imported. MySQL is refused. So is a set of migrations that does
+  not run, that takes longer than 300 seconds, or that leaves no table. A
+  receipt goes stale when a migration, the entry or the plugin changes.
+
+  What the members mean: a column is `nullable` when neither it nor its domain
+  is declared `NOT NULL` (a primary key and an identity column are), so a
+  `CHECK (c IS NOT NULL)` leaves it nullable. A foreign key is listed even where
+  its triggers are disabled. A partition is a table of its own, unquoted names
+  fold to lower case, and `table: "user*"` also matches `user_data.x` of another
+  schema, because `*` crosses the dot. The database runs today: migrations that
+  build names or rows from `now()` or `random()` build another schema on another
+  day, and neither the read nor its receipt notices.
 - **Middleware names.** `names_from` modules name middleware by the export it
   is, or by the export that makes it: a zero-argument factory such as
   `requireAuthentication()` that returns a fresh function per route is

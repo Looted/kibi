@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eeb12cd4cd87
+  - type: assumes
+    from: SCEN-kibi-sql-source-proof-reading-no-entry
+    to: FACT-kibi-sql-source-proof-one-entry-broken
+    created_at: 2026-12-29T05:06:09.884Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-204c90f29aeb
