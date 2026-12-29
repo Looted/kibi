@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-kibi-staged-check-blocks-pending-symbol",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/consumer/durable-pending-symbol-link.test.ts",
+      "./packages/cli/tests/operations/durable-pending-symbol-link.test.ts"
+    ]
+  ]
+}
