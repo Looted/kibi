@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
@@ -18,6 +19,9 @@ import {
   type WorkspaceMutationLockOptions,
   acquireWorkspaceMutationLock,
   classifySourceMutationFailure,
+  findUnfinishedRecoveryJournals,
+  markWorkspaceMutationLockRecoveryRequired,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
   withWorkspaceMutationLock,
 } from "../../../src/operations/mutation/workspace-mutation-lock.js";
@@ -1108,5 +1112,162 @@ describe("the real filesystem", () => {
     expect(handle.reclaimed?.map((entry) => entry.pid)).toStrictEqual([dead]);
     expect(readdirSync(recoveryDir)).toStrictEqual(["source-authoring.lock"]);
     handle.release();
+  });
+});
+
+describe("the dead-holder reclaim policy", () => {
+  let root = "";
+  let recoveryDir = "";
+  beforeEach(() => {
+    root = realpathSync(
+      mkdtempSync(path.join(os.tmpdir(), "kibi-lock-policy-")),
+    );
+    recoveryDir = path.join(root, ".kb", "recovery");
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  function journal(name: string, content: string) {
+    mkdirSync(recoveryDir, { recursive: true });
+    writeFileSync(path.join(recoveryDir, name), content);
+  }
+
+  /** A dead holder's lock at the default path. */
+  function deadLock(pid = spawnSync("true").pid as number) {
+    const lock = path.join(recoveryDir, "source-authoring.lock");
+    mkdirSync(lock, { recursive: true });
+    writeFileSync(path.join(lock, "owner.json"), record(pid));
+    return { lock, pid };
+  }
+
+  test("a workspace without a recovery directory has no journals", () => {
+    expect(findUnfinishedRecoveryJournals(root)).toStrictEqual([]);
+  });
+
+  test("a recovery directory that cannot be listed counts as unfinished", () => {
+    mkdirSync(path.join(root, ".kb"), { recursive: true });
+    writeFileSync(recoveryDir, "not a directory");
+    expect(findUnfinishedRecoveryJournals(root)).toStrictEqual([
+      "<unreadable-recovery-dir>",
+    ]);
+  });
+
+  test("only committed, rolled back and rejected journals are settled", () => {
+    for (const state of ["committed", "rolled_back", "rejected"]) {
+      journal(`settled-${state}.json`, JSON.stringify({ state }));
+    }
+    journal("notes.txt", "not a journal");
+    journal("a.json", JSON.stringify({ state: "applying" }));
+    journal("a-b.json", JSON.stringify({ state: 3 }));
+    journal("corrupt.json", "{");
+    journal("empty.json", "null");
+    journal("z.json", "{}");
+    const unfinished = ["a", "a-b", "corrupt", "empty", "z"];
+    expect(findUnfinishedRecoveryJournals(root)).toStrictEqual(unfinished);
+    expect(findUnfinishedRecoveryJournals(root, {})).toStrictEqual(unfinished);
+    expect(
+      findUnfinishedRecoveryJournals(root, { ignoreJournalId: "corrupt" }),
+    ).toStrictEqual(["a", "a-b", "empty", "z"]);
+  });
+
+  test("allows a reclaim without journals and names those that block it", () => {
+    const policy = reclaimDeadSourceLockPolicy(root, {
+      ignoreJournalId: "own",
+    });
+    const holder = { pid: 1, token: "t", acquiredAt: 1 };
+    journal("own.json", "{}");
+    expect(policy.deadHolderRefusalDetail?.()).toBeUndefined();
+    expect(policy.reclaimDeadHolder?.(holder)).toBe(true);
+    expect(policy.deadHolderRefusalDetail?.()).toBeUndefined();
+    journal("one.json", "{}");
+    journal("two.json", "{}");
+    expect(policy.reclaimDeadHolder?.(holder)).toBe(false);
+    expect(policy.deadHolderRefusalDetail?.()).toBe(
+      'Unfinished recovery journal(s) present: one, two. Resume or repair via kb_apply_plan({ recoveryJournalId: "one" }) before retrying.',
+    );
+  });
+
+  test("a refused reclaim reports the blocking journals", async () => {
+    const { lock, pid } = deadLock();
+    journal("half.json", "{}");
+    expect(
+      await failure(() =>
+        acquireWorkspaceMutationLock(root, reclaimDeadSourceLockPolicy(root)),
+      ),
+    ).toMatchObject({
+      code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+      message: `workspace mutation lock at ${lock} requires operator recovery: holder pid ${pid} is not live. Unfinished recovery journal(s) present: half. Resume or repair via kb_apply_plan({ recoveryJournalId: "half" }) before retrying.`,
+    });
+  });
+
+  test("a marked lock is never reclaimed and says why", async () => {
+    const { lock, pid } = deadLock();
+    const marker = path.join(lock, "recovery-required.json");
+    const fallback = "explicit recovery-required marker is present";
+    for (const [content, reason] of [
+      [JSON.stringify({ reason: "  rollback failed  " }), "rollback failed"],
+      [JSON.stringify({ reason: "   " }), fallback],
+      [JSON.stringify({ reason: 5 }), fallback],
+      ["{", fallback],
+    ] as const) {
+      writeFileSync(marker, content);
+      expect(
+        await failure(() =>
+          acquireWorkspaceMutationLock(root, reclaimDeadSourceLockPolicy(root)),
+        ),
+      ).toMatchObject({
+        code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+        message: `workspace mutation lock at ${lock} requires operator recovery: holder pid ${pid} left lock marked recovery-required (${reason}). Inspect ${marker} and reconcile any partial writes before removing ${lock} manually; kibi engine janitor keeps recovery-required locks intact`,
+      });
+    }
+  });
+
+  test("marks a held lock once with the writer and reason", () => {
+    const { lock } = deadLock();
+    const marker = path.join(lock, "recovery-required.json");
+    const before = Date.now();
+    markWorkspaceMutationLockRecoveryRequired(root, "rollback failed");
+    markWorkspaceMutationLockRecoveryRequired(root, "a later reason");
+    const written = JSON.parse(readFileSync(marker, "utf8"));
+    expect(written).toStrictEqual({
+      pid: process.pid,
+      reason: "rollback failed",
+      markedAt: expect.any(Number),
+    });
+    expect(written.markedAt).toBeGreaterThanOrEqual(before);
+  });
+
+  test("marking without a lock does nothing", () => {
+    markWorkspaceMutationLockRecoveryRequired(root, "nothing held");
+    expect(existsSync(recoveryDir)).toBe(false);
+  });
+});
+
+describe("asking about a dead holder", () => {
+  test("neither the policy nor its detail is consulted for other locks", async () => {
+    for (const content of [record(42), "{"]) {
+      const memory = memoryFs();
+      held(memory, content);
+      const asked: string[] = [];
+      await acquireWith(memory, {
+        reclaimDeadHolder: () => {
+          asked.push("policy");
+          return false;
+        },
+        deadHolderRefusalDetail: () => {
+          asked.push("detail");
+          return "journals";
+        },
+      });
+      expect(asked).toStrictEqual([]);
+    }
+  });
+
+  test("no staged record is removed when the filesystem cannot rename", async () => {
+    const memory = memoryFs();
+    memory.fail("write", OWNER, errno("EIO"));
+    await failure(() => acquireWorkspaceMutationLock(ROOT, direct(memory)));
+    expect(
+      memory.calls.filter((call) => call.startsWith("unlink ")),
+    ).toStrictEqual([`unlink ${OWNER}`]);
   });
 });

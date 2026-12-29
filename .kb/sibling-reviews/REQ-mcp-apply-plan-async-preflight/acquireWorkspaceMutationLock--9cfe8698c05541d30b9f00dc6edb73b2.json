@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Lock acquisition takes no approved plan hash, so it neither accepts nor rejects asynchronous apply calls.",
   "statementHash": "sha256:949d9a0a83a6982712f2bc19717114843d48fb1ead0ad79a12fdbff8d2766cc0",
-  "codeHash": "sha256:ef1ef7a805205349b4b452afc5e4acf38ae0531aed0187441fba6fdde6654db8",
-  "recordedAt": "2026-12-29T11:41:46.717Z"
+  "codeHash": "sha256:e84c120973d4179511f59547df0477fe6e9a82f37f3df3265bbbaae6a5e58012",
+  "recordedAt": "2026-12-29T11:52:55.349Z"
 }

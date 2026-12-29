@@ -180,7 +180,7 @@ function manualCleanupGuidance(target: string, ownerPath: string): string {
   return `To clean it safely, verify no operation is active, inspect ${ownerPath}, then run \`kibi engine janitor --apply\` (or remove ${target})`;
 }
 
-const SETTLED_RECOVERY_JOURNAL_STATES = new Set([
+const SETTLED_RECOVERY_JOURNAL_STATES = new Set<unknown>([
   "committed",
   "rolled_back",
   "rejected",
@@ -216,15 +216,11 @@ export function findUnfinishedRecoveryJournals(
     }
     const fullPath = path.join(recoveryDir, entry);
     try {
-      const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as {
+      // A journal that is not an object with a state throws or is not settled.
+      const { state } = JSON.parse(readFileSync(fullPath, "utf8")) as {
         state?: unknown;
       };
-      if (
-        typeof parsed?.state === "string" &&
-        SETTLED_RECOVERY_JOURNAL_STATES.has(parsed.state)
-      ) {
-        continue;
-      }
+      if (SETTLED_RECOVERY_JOURNAL_STATES.has(state)) continue;
     } catch {
       // Unreadable or corrupt journal: treat as unfinished (fail closed).
     }
@@ -360,12 +356,8 @@ function observeExistingLock(
       const parsed = JSON.parse(readFileSync(markerPath, "utf8")) as {
         reason?: unknown;
       };
-      if (
-        typeof parsed.reason === "string" &&
-        parsed.reason.trim().length > 0
-      ) {
-        markerReason = parsed.reason.trim();
-      }
+      // A reason that is not a string throws here, like a malformed marker.
+      markerReason = (parsed.reason as string).trim() || markerReason;
     } catch {
       // Malformed marker stays fail-closed.
     }
@@ -390,11 +382,13 @@ function isStillOwnedBy(
   ownerPath: string,
   token: string,
 ): boolean {
+  let record: LockRecord | null = null;
   try {
-    return readLockRecord(fileSystem.readFileSync(ownerPath))?.token === token;
+    record = readLockRecord(fileSystem.readFileSync(ownerPath));
   } catch {
-    return false;
+    // An owner record that cannot be read proves nothing about the holder.
   }
+  return record?.token === token;
 }
 
 /**
@@ -408,14 +402,16 @@ function restoreMovedLock(
   tombstone: string,
   target: string,
 ): boolean {
+  let restored = false;
   try {
     fileSystem.mkdirSync(target);
     fileSystem.rmdirSync(target);
     rename(tombstone, target);
-    return true;
+    restored = true;
   } catch {
-    return false;
+    // The path is taken or the rename failed; the caller reports it.
   }
+  return restored;
 }
 
 /**
@@ -550,7 +546,7 @@ export function markWorkspaceMutationLockRecoveryRequired(
     writeFileSync(
       path.join(target, RECOVERY_REQUIRED_MARKER),
       `${JSON.stringify({ pid: process.pid, reason, markedAt: Date.now() })}\n`,
-      { encoding: "utf8", flag: "wx" },
+      { flag: "wx" },
     );
   } catch {
     // Best effort: the lock directory remains unreleased regardless.
@@ -703,7 +699,7 @@ export async function acquireWorkspaceMutationLock(
       await sleep(RETRY_INTERVAL_MS);
       continue;
     }
-    if (holder !== undefined && reclaimable) {
+    if (reclaimable) {
       if (reclaimDeadLock(fileSystem, target, holder, token)) {
         reclaimed.push({
           pid: holder.pid,

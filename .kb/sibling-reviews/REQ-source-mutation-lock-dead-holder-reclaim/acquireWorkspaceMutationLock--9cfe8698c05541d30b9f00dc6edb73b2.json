@@ -7,6 +7,6 @@
   "testId": "TEST-source-mutation-lock-dead-holder-reclaim",
   "note": "A dead pid whose owner record still names it is reclaimed when no unfinished journal exists; only a holder that already released is skipped.",
   "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
-  "codeHash": "sha256:ef1ef7a805205349b4b452afc5e4acf38ae0531aed0187441fba6fdde6654db8",
-  "recordedAt": "2026-12-29T11:41:46.717Z"
+  "codeHash": "sha256:e84c120973d4179511f59547df0477fe6e9a82f37f3df3265bbbaae6a5e58012",
+  "recordedAt": "2026-12-29T11:52:55.349Z"
 }
