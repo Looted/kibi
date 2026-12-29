@@ -126,6 +126,17 @@ describe("dispatchComposite", () => {
       ).rejects.toThrow(/^action must be one of: one, two, three$/);
   });
 
+  test("refuses both as invalid input", async () => {
+    const routes = {
+      go: route({ id: {} }, () => ({}), { required: ["id"] }),
+    };
+    for (const input of [{}, { mode: "go" }]) {
+      await expect(
+        dispatchComposite("mode", routes, input, context),
+      ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    }
+  });
+
   test("requires the chosen route's required fields", async () => {
     const routes = {
       go: route({ id: {} }, () => ({}), { required: ["id"] }),

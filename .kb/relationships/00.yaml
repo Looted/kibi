@@ -489,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98f4c5a7b513
+  - type: executable_for
+    from: SYM-test-kibi-write-refuse-malformed-fact-key
+    to: TEST-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:20:57.367Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b7e90b304b2e
