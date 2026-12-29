@@ -1029,19 +1029,20 @@ describe("the migrations of one database across folders", () => {
     for (const file of files)
       write(file, JSON.stringify([table("public", file.replace(/\W+/g, "_"))]));
   };
-  const message = (files: string[], folder: string, left: string, to: string) =>
-    `the entry of package.json#kibi.schemas with files ${JSON.stringify(files)} runs some .sql files of ${folder} but not ${left}: set its "files" to take in every migration of that database, such as ${to}, name in "exclude" the files that never run, such as down migrations, and give another database its own entry`;
+  const head = (files: string[], folder: string, left: string) =>
+    `the entry of package.json#kibi.schemas with files ${JSON.stringify(files)} runs some .sql files of ${folder} but not ${left}`;
+  const unsure = "Kibi cannot tell, so look at the files and choose.";
+  const under = (exclude: string[], add: string[], more = "") =>
+    `, in a subfolder. ${unsure} If they never run, add to "exclude" ${JSON.stringify(exclude)}${more}. If they are migrations of this database, add to "files" ${JSON.stringify(add)}${more}.`;
+  const beside = (sequence: string, own: string) =>
+    `, in a numbered folder beside it. ${unsure} If they are migrations of this database, add to "files" ["${sequence}"]; if they are another database, give that database its own entry, such as {"files":["${own}"],"dialect":"postgresql"}. Files that never run are named in "exclude".`;
 
   test("a numbered folder beside a run one is part of the sequence", async () => {
     migrations("mig/0001_init/a.sql", "mig/0002_opt/b.sql");
     ready([entry("mig/0001_init/*.sql")]);
     expect(await refusal({ files: "mig/0001_init/a.sql" })).toBe(
-      message(
-        ["mig/0001_init/*.sql"],
-        "mig/0001_init",
-        "mig/0002_opt/b.sql",
-        '["mig/*/*.sql"]',
-      ),
+      head(["mig/0001_init/*.sql"], "mig/0001_init", "mig/0002_opt/b.sql") +
+        beside("mig/*/*.sql", "mig/0002_opt/*.sql"),
     );
     ready([entry("mig/*/*.sql")]);
     await members({ files: "mig/0001_init/a.sql" });
@@ -1059,7 +1060,7 @@ describe("the migrations of one database across folders", () => {
     migrations("2024/a.sql", "2025/q1/b.sql");
     ready([entry("2024/*.sql")]);
     expect(await refusal({ files: "2024/a.sql" })).toContain(
-      "runs some .sql files of 2024 but not 2025/q1/b.sql: ",
+      "runs some .sql files of 2024 but not 2025/q1/b.sql, in a numbered folder",
     );
   });
 
@@ -1067,12 +1068,8 @@ describe("the migrations of one database across folders", () => {
     migrations("db/more/deeper/x.sql");
     ready();
     expect(await refusal()).toBe(
-      message(
-        ["db/*.sql"],
-        "db",
-        "db/more/deeper/x.sql",
-        '["db/*.sql","db/more/deeper/*.sql"]',
-      ),
+      head(["db/*.sql"], "db", "db/more/deeper/x.sql") +
+        under(["db/more/**"], ["db/more/**/*.sql"]),
     );
   });
 
@@ -1111,8 +1108,107 @@ describe("the migrations of one database across folders", () => {
     expect(await refusal({ files: "s/v1/a.sql" })).toContain(
       "but not s/v2/b.sql",
     );
-    expect(await refusal({ files: "s/v2/b.sql" })).toContain(
-      'such as {"files":["s/*/*.sql"],"dialect":"postgresql"}',
+    expect(await refusal({ files: "s/v2/b.sql" })).toStartWith(
+      'no entry of package.json#kibi.schemas runs s/v2/b.sql: add one to package.json#kibi.schemas. Kibi cannot tell whether the numbered folders beside it are the same database, so look at the files and choose: if they are, {"files":["s/*/*.sql"],"dialect":"postgresql"}; if each is a database of its own, {"files":["s/v2/*.sql"],"dialect":"postgresql"}. An entry lists',
+    );
+  });
+
+  test("an unnumbered folder is not matched by the sequence suggested", async () => {
+    migrations("p/0001/a.sql", "p/0002/b.sql", "p/seeds/s.sql");
+    ready([entry("p/0001/*.sql")]);
+    expect(await refusal({ files: "p/0001/a.sql" })).toEndWith(
+      beside("p/*[0-9]*/*.sql", "p/0002/*.sql"),
+    );
+    ready([entry("p/*[0-9]*/*.sql")]);
+    await members({ files: "p/0001/a.sql" });
+    expect(ran()).toEqual(["p/0001/a.sql", "p/0002/b.sql"]);
+  });
+
+  test("a folder's own files are asked about before its subfolders", async () => {
+    migrations("o/a.sql", "o/sub/s.sql", "o/z.sql");
+    ready([entry("o/a.sql")]);
+    expect(await refusal({ files: "o/a.sql" })).toStartWith(
+      `${head(["o/a.sql"], "o", "o/z.sql")}: set its "files"`,
+    );
+  });
+
+  test("every subfolder is named at once, whole", async () => {
+    migrations("w/a.sql", "w/t/f/1.sql", "w/t/d/2.sql", "w/u/3.SQL");
+    ready([entry("w/*.sql")]);
+    expect(await refusal({ files: "w/a.sql" })).toBe(
+      head(["w/*.sql"], "w", "w/t/d/2.sql") +
+        under(["w/t/**", "w/u/**"], ["w/t/**/*.sql", "w/u/**/*.[sS][qQ][lL]"]),
+    );
+    ready([{ ...entry("w/*.sql"), exclude: ["w/t/**", "w/u/**"] }]);
+    await members({ files: "w/a.sql" });
+  });
+
+  test("one upper-case file widens the whole subfolder's pattern", async () => {
+    migrations("c/a.sql", "c/sub/b.sql", "c/sub/c.SQL");
+    ready([entry("c/*.sql")]);
+    expect(await refusal({ files: "c/a.sql" })).toEndWith(
+      under(["c/sub/**"], ["c/sub/**/*.[sS][qQ][lL]"]),
+    );
+  });
+
+  test("one claimed file in a sequence is enough to ask about it", async () => {
+    migrations("q/0001/a.sql", "q/0002/b.sql", "plain/c.sql");
+    ready([]);
+    expect(await refusal({ files: ["plain/c.sql", "q/0001/a.sql"] })).toContain(
+      "whether the numbered folders beside it are the same database",
+    );
+  });
+
+  test("a subfolder with run files is not excluded whole", async () => {
+    migrations("r/a.sql", "r/x/y/run.sql", "r/x/no.sql", "r/x/z/no.sql");
+    const files = ["r/*.sql", "r/x/y/*.sql"];
+    ready([entry(...files)]);
+    expect(await refusal({ files: "r/a.sql" })).toBe(
+      head(files, "r", "r/x/no.sql") +
+        under(["r/x/no.sql", "r/x/z/**"], ["r/x/no.sql", "r/x/z/**/*.sql"]),
+    );
+  });
+
+  test("a long list says it is not the whole list", async () => {
+    migrations("l/a.sql");
+    const names = Array.from({ length: 11 }, (_, i) => `l/d${10 + i}`);
+    migrations(...names.map((name) => `${name}/x.sql`));
+    ready([entry("l/*.sql")]);
+    const ten = names.slice(0, 10);
+    expect(await refusal({ files: "l/a.sql" })).toBe(
+      head(["l/*.sql"], "l", "l/d10/x.sql") +
+        under(
+          ten.map((name) => `${name}/**`),
+          ten.map((name) => `${name}/**/*.sql`),
+          " (the first 10 of 11: the next read names more)",
+        ),
+    );
+    ready([{ ...entry("l/*.sql"), exclude: ten.map((name) => `${name}/**`) }]);
+    expect(await refusal({ files: "l/a.sql" })).toContain('["l/d20/**"]. If');
+  });
+
+  test("exactly ten subfolders are the whole list", async () => {
+    migrations("k/a.sql");
+    migrations(...Array.from({ length: 10 }, (_, i) => `k/d${10 + i}/x.sql`));
+    ready([entry("k/*.sql")]);
+    expect(await refusal({ files: "k/a.sql" })).not.toContain("the first");
+  });
+
+  test("a dangling link in a subfolder or a neighbour is named first", async () => {
+    migrations("x/a.sql");
+    mkdirSync(path.join(root, "x/sub"));
+    const gone = path.join(root, "nowhere");
+    symlinkSync(gone, path.join(root, "x/sub/b.sql"));
+    ready([entry("x/a.sql")]);
+    expect(await refusal({ files: "x/a.sql" })).toBe(
+      "dangling symbolic link x/sub/b.sql",
+    );
+    migrations("y/0001/a.sql");
+    mkdirSync(path.join(root, "y/0002"));
+    symlinkSync(gone, path.join(root, "y/0002/b.sql"));
+    ready([entry("y/0001/*.sql")]);
+    expect(await refusal({ files: "y/0001/a.sql" })).toBe(
+      "dangling symbolic link y/0002/b.sql",
     );
   });
 
@@ -1146,7 +1242,7 @@ describe("the migrations of one database across folders", () => {
     migrations("2024/a.sql", "2025/b.sql");
     ready([entry("2024/*.sql")]);
     expect(await refusal({ files: "2024/a.sql" })).toContain(
-      "runs some .sql files of 2024 but not 2025/b.sql: ",
+      "runs some .sql files of 2024 but not 2025/b.sql, in a numbered folder",
     );
   });
 
