@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8222ab167c3a
+  - type: covered_by
+    from: SYM-macro-pair-paired-type
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-29T04:31:22.750Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa290a0a4b99
+  - type: covered_by
+    from: SYM-macro-pair-paired-type
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-29T04:31:22.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d566f9916580

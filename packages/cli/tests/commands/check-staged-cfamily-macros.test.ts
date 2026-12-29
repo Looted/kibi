@@ -266,6 +266,19 @@ describe("kibi check --staged around a macro Kibi cannot read", () => {
     passes(movedDown);
   }, 120_000);
 
+  test("judges a pair of macros by its own two lines", () => {
+    const other = "int other() { return 1; }";
+    const paired = SOURCE.replace(other, `LIB_BEGIN\n${other}\nLIB_END`);
+    fs.writeFileSync(path.join(root, FILE), paired);
+    git(`add ${FILE}`);
+    git('commit -qm "pair"');
+    passes(paired.replace("return 1", "return 2"));
+    passes(paired.replace("LIB_BEGIN\n", "LIB_BEGIN\n// between\n"));
+    const opener = paired.replace("LIB_BEGIN", "LIB_BEGIN(x)");
+    blocks(opener, ["line 7"], "LIB_BEGIN");
+    blocks(paired.replace("LIB_END", "LIB_END(x)"), ["line 9"], "LIB_END");
+  }, 120_000);
+
   test("lets an authored impact review of the place through", () => {
     const edited = SOURCE.replace("total += 1", "total += 2");
     const told = blocks(edited, ["lines 11-15"], "GPR_NOINLINE");
