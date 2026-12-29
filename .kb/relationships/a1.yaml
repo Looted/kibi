@@ -559,3 +559,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b43cca5dc392
+  - type: validates
+    from: TEST-cfamily-class-heads
+    to: REQ-cfamily-class-heads
+    created_at: 2026-12-27T19:15:35.087Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b5e3a21af89

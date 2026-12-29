@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-write-refuse-malformed-fact-key",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/engine-input.test.ts",
+      "-t",
+      "a key that is not shaped like a key is refused without repeating it"
+    ]
+  ]
+}

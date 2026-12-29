@@ -19,15 +19,15 @@ id: TEST-migrate-derives-inventories-new-requirements
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-474cac15ac0f3e7c7f3cd09e
+    receipt_id: PR-38815d48de6f688db23c7e5a
     test_id: TEST-migrate-derives-inventories-new-requirements
     scope: end_to_end
     outcome: passed
-    code_snapshot: 8c51521ee463195ee9590351ed1297364c4794a2cd7dce44ada04903a613b5fd
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T16:04:45.812Z'
-    finished_at: '2026-12-23T16:05:25.311Z'
-    artifact_digest: 33a59520a6cdd331970a684d07d2d872eda9c75a974abb64d229f82e50c5c7be
+    code_snapshot: 96c22ea993af97cc072a0efb9aacf75b143422149cc686d8a1fe876dcb4c8356
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-29T04:57:08.853Z'
+    finished_at: '2026-12-29T05:05:07.497Z'
+    artifact_digest: 45d089821a9402b94d4ed077209f00e39c835034e8762fe73ffb4d74930906d3
     contract_hash: ed353ab85c80d2c4edbe019dc3b5699f41086b6d3630f36965dbb0427844d0ee
     binding_hash: 748aed6d638c3f0ba79b0c645657247b8860afd4db4fd0a9ddbecd5236c1c50b
     fingerprint: 12495e554eca92a2c6faf2cb6c991c4a6d54637dd08424fb4dc333bfb0c28908

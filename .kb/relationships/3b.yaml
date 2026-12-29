@@ -323,6 +323,27 @@ relationships:
     id: rel-ef7c7f35bced
   - type: requires_property
     from: REQ-cursor-hook-limits
+    to: FACT-cursor-hooks-advisory-only
+    created_at: 2026-12-25T19:35:26.839Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94b957910a3e
+  - type: verified_by
+    from: SCEN-NEG-kibi-skills-ask-at-end
+    to: TEST-kibi-skills-core-arc
+    created_at: 2026-12-26T05:56:54.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63f6f36a16a6
+  - type: assumes
+    from: SCEN-NEG-kibi-skills-ask-at-end
+    to: FACT-NEG-kibi-skills-ask-at-end-end
+    created_at: 2026-12-26T06:00:07.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c17dc5414bf3
+  - type: requires_property
+    from: REQ-cursor-hook-limits
     to: FACT-cursor-hooks-no-kb-writes
     created_at: 2026-11-05T10:01:22.839Z
     created_by: kibi/upsert
@@ -664,24 +685,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bc8175dd1ad0
-  - type: requires_property
-    from: REQ-cursor-hook-limits
-    to: FACT-cursor-hooks-advisory-only
-    created_at: 2026-12-25T19:35:26.839Z
+  - type: validates
+    from: TEST-cfamily-staged-class-heads
+    to: REQ-cfamily-class-heads
+    created_at: 2026-12-27T19:16:11.031Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-94b957910a3e
-  - type: verified_by
-    from: SCEN-NEG-kibi-skills-ask-at-end
-    to: TEST-kibi-skills-core-arc
-    created_at: 2026-12-26T05:56:54.521Z
+    id: rel-6ac76bc9fc4d
+  - type: validates
+    from: TEST-cfamily-staged-class-heads
+    to: SCEN-cfamily-staged-names-annotated-class
+    created_at: 2026-12-27T19:16:11.078Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-63f6f36a16a6
-  - type: assumes
-    from: SCEN-NEG-kibi-skills-ask-at-end
-    to: FACT-NEG-kibi-skills-ask-at-end-end
-    created_at: 2026-12-26T06:00:07.429Z
+    id: rel-28ef760984cc
+  - type: validates
+    from: TEST-cfamily-staged-class-heads
+    to: SCEN-cfamily-staged-keeps-head-as-written
+    created_at: 2026-12-27T19:16:11.117Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-c17dc5414bf3
+    id: rel-cd34c6e94a95

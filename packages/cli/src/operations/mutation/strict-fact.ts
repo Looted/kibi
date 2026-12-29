@@ -34,6 +34,9 @@ export function factKindShapeHints(
   entity: Readonly<Record<string, unknown>>,
 ): string[] {
   if (entity.type !== "fact") return [];
+  if (entity.fact_kind === "subject" && entity.subject_key === undefined) {
+    return ["fact_kind 'subject' requires subject_key."];
+  }
   if (entity.fact_kind === "property_value") {
     const missing = [
       "subject_key",
@@ -62,6 +65,22 @@ export function factKindShapeHints(
     if (mismatched) {
       hints.push(
         `value_type '${String(entity.value_type)}' goes with value_${String(entity.value_type)}, and ${only} goes with value_type '${goesWith}'.`,
+      );
+    }
+    const needs =
+      entity.operator === "matches"
+        ? "string"
+        : ["includes", "subset_of", "excludes"].includes(
+              String(entity.operator),
+            )
+          ? "set"
+          : undefined;
+    if (
+      needs !== undefined &&
+      ![undefined, needs].includes(entity.value_type as string | undefined)
+    ) {
+      hints.push(
+        `operator '${String(entity.operator)}' requires value_type '${needs}'.`,
       );
     }
     if (hints.length > 0) {

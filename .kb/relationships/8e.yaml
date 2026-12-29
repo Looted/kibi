@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e3e3d28a55cf
+  - type: implements
+    from: SYM-validation-assert-key-shapes
+    to: REQ-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:21:04.059Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2852ec6ba08b
+  - type: covered_by
+    from: SYM-validation-assert-key-shapes
+    to: TEST-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:21:04.161Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90b2e8eb6a49

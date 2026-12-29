@@ -1,3 +1,4 @@
+import { InputError } from "../../../cli-errors.js";
 import type { OperationContext } from "../runtime-types.js";
 import type { OperationResult, OperationSpec } from "../types.js";
 import { modelRequirementSpec, suggestPredicatesSpec } from "./modeling.js";
@@ -103,14 +104,18 @@ export async function dispatchComposite(
   // A missing or non-string selector names no route either.
   const route = routes[String(choice)];
   if (route === undefined) {
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       `${selector} must be one of: ${Object.keys(routes).join(", ")}`,
     );
   }
   const { [selector]: _selector, ...rest } = input;
   for (const field of requiredFields(route)) {
     if (rest[field] === undefined) {
-      throw new Error(`${field} is required when ${selector} is ${choice}`);
+      throw new InputError(
+        "VALIDATION_FAILED",
+        `${field} is required when ${selector} is ${choice}`,
+      );
     }
   }
   const result = await route.execute(rest as never, context);
@@ -220,8 +225,7 @@ export const modelSpec = {
       mode: {
         type: "string",
         enum: ["analyze", "requirement", "predicates", "test-plan"],
-        description:
-          "test-plan takes entityId and no text.",
+        description: "test-plan takes entityId and no text.",
       },
       ...properties(semanticAdvisorSpec),
       ...properties(suggestPredicatesSpec),

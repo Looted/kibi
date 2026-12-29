@@ -38,7 +38,7 @@ export type ToolFile = SchemaFileV1 & Readonly<{ tool?: string | undefined }>;
 /**
  * Why the files of goose, sql-migrate, golang-migrate or postgrator would not
  * run as given: a down migration among them, or a numeric order that is not
- * path order.
+ * the given one.
  */
 export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
   const paths = new Set(files.map((file) => file.path));
@@ -88,7 +88,7 @@ export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
     if (before && version < before.version)
       return {
         path,
-        message: `${kind} runs ${name} before ${before.name}, but files run in path order; pad the numbers to one width`,
+        message: `${kind} runs ${name} before ${before.name}, but here it runs after it; pad the numbers to one width`,
       };
     latest.set(set, { version, name });
   }

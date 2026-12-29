@@ -83,9 +83,18 @@ describe("typed string literals read back as plain strings", () => {
     ).toBe(value);
   });
 
-  test("a literal wrapped in a literal by an earlier write is unwrapped", () => {
-    const wrapped = `^^(${toPrologString(literal)},'${xsd}#string')`;
-    expect(parsePrologValue(wrapped)).toBe(title);
+  test("text shaped like a typed literal is read back as that text", () => {
+    for (const text of [
+      literal,
+      `^^("42", '${xsd}#integer')`,
+      `^^("hi"@en, '${xsd}#string')`,
+      '"42"^^xsd:integer',
+      '"hi"@en',
+    ]) {
+      const stored = `^^(${toPrologString(text)},'${xsd}#string')`;
+      expect(parsePrologValue(stored)).toBe(text);
+      expect(parsePropertyList(`[title=${stored}]`)).toEqual({ title: text });
+    }
   });
 
   test("an unclosed literal is left as it is", () => {

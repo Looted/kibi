@@ -4,7 +4,11 @@ import {
   credentialValueRefusal,
   redactCredentialValues,
 } from "../../credential-values.js";
-import { withoutCopies, withoutFieldSecrets } from "./secret-echo.js";
+import {
+  withoutCopies,
+  withoutFieldSecrets,
+  withoutMalformedKeys,
+} from "./secret-echo.js";
 
 /**
  * What an operation does to input its schema would refuse, so a refused call
@@ -88,7 +92,8 @@ export function placeholder(what: string): string {
 
 /**
  * An input to send again, as Kibi prints it: <redacted> stands for each value
- * it reads as a secret, also one secret only by the name of its field.
+ * it reads as a secret, also one secret only by the name of its field, and a
+ * placeholder for a fact key that is not shaped like one.
  */
 export function redactedInput(input: unknown): unknown {
   const mark = placeholder("redacted");
@@ -97,7 +102,7 @@ export function redactedInput(input: unknown): unknown {
     mark,
     "values",
   );
-  return withoutCopies(read, input);
+  return withoutMalformedKeys(withoutCopies(read, input));
 }
 
 /** The retry for `operation`, or undefined when it would be too large. */

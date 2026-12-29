@@ -84,6 +84,53 @@ describe("factKindShapeHints", () => {
     ).toStrictEqual([]);
   });
 
+  test("a subject fact needs its key", () => {
+    const subject = { type: "fact", fact_kind: "subject" };
+    expect(factKindShapeHints(subject)).toStrictEqual([
+      "fact_kind 'subject' requires subject_key.",
+    ]);
+    expect(factKindShapeHints({ ...subject, subject_key: "s" })).toStrictEqual(
+      [],
+    );
+  });
+
+  test("some operators take one value type only", () => {
+    const fact = {
+      type: "fact",
+      fact_kind: "property_value",
+      subject_key: "s",
+      property_key: "p",
+    };
+    const bool = { ...fact, value_type: "bool", value_bool: true };
+    for (const [operator, needs] of [
+      ["matches", "string"],
+      ["includes", "set"],
+      ["subset_of", "set"],
+      ["excludes", "set"],
+    ]) {
+      expect(factKindShapeHints({ ...bool, operator })).toStrictEqual([
+        `operator '${operator}' requires value_type '${needs}'.`,
+        PV_NEXT,
+      ]);
+    }
+    expect(factKindShapeHints({ ...bool, operator: "eq" })).toStrictEqual([]);
+    expect(
+      factKindShapeHints({
+        ...fact,
+        operator: "matches",
+        value_type: "string",
+        value_string: "x",
+      }),
+    ).toStrictEqual([]);
+    // Without a value type only the missing field is named.
+    expect(
+      factKindShapeHints({ ...fact, operator: "matches", value_int: 1 }),
+    ).toStrictEqual([
+      "fact_kind 'property_value' requires value_type.",
+      PV_NEXT,
+    ]);
+  });
+
   test("property_value needs its fields and exactly one value", () => {
     expect(
       factKindShapeHints({ type: "fact", fact_kind: "property_value" }),

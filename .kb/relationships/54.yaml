@@ -657,3 +657,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e80b7c60e6ec
+  - type: verified_by
+    from: REQ-cfamily-class-heads
+    to: TEST-cfamily-class-heads
+    created_at: 2026-12-27T19:16:01.379Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3836cdd22c19
+  - type: relates_to
+    from: REQ-cfamily-class-heads
+    to: REQ-c-family-declarations
+    created_at: 2026-12-27T19:16:01.403Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-432dbbd05fdb
+  - type: requires_property
+    from: REQ-cfamily-class-heads
+    to: FACT-PROP-cfamily-class-heads-c01
+    created_at: 2026-12-27T19:16:01.438Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ae451a55c23
+  - type: constrains
+    from: REQ-cfamily-class-heads
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-27T19:16:01.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30bb1ed5da99
+  - type: verified_by
+    from: REQ-cfamily-class-heads
+    to: TEST-cfamily-staged-class-heads
+    created_at: 2026-12-27T19:16:38.792Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-26ab137608c6
+  - type: specified_by
+    from: REQ-cfamily-class-heads
+    to: SCEN-cfamily-staged-names-annotated-class
+    created_at: 2026-12-27T19:16:38.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee19a01ed48e
+  - type: specified_by
+    from: REQ-cfamily-class-heads
+    to: SCEN-cfamily-staged-keeps-head-as-written
+    created_at: 2026-12-27T19:16:38.859Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64760107c1b7

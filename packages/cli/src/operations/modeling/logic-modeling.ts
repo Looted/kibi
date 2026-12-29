@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { InputError } from "../../cli-errors.js";
 import {
   type LogicRuleIR,
   type LogicValidationResult,
@@ -52,7 +53,10 @@ export function buildLogicApplyPlan(
 ): LogicApplyPlanResult {
   const result = validateLogicIr(input.logic);
   if (!result.valid) {
-    throw new Error(`Logic IR validation failed: ${result.errors.join("; ")}`);
+    throw new InputError(
+      "VALIDATION_FAILED",
+      `Logic IR validation failed: ${result.errors.join("; ")}`,
+    );
   }
   // A valid result carries every derived field.
   const validation = result as Required<LogicValidationResult>;

@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-56bf0dba5097
+  - type: verified_by
+    from: SCEN-cfamily-staged-keeps-head-as-written
+    to: TEST-cfamily-staged-class-heads
+    created_at: 2026-12-27T19:16:36.153Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b87c2d89962
+  - type: assumes
+    from: SCEN-cfamily-staged-keeps-head-as-written
+    to: FACT-NEG-cfamily-class-heads-c01
+    created_at: 2026-12-27T19:16:36.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16b5dd0c2670
