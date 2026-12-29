@@ -363,3 +363,29 @@ describe("record nodes", () => {
     ).toStrictEqual(merged("symbols:\n  - id: A\n    v: 3 # theirs\n"));
   });
 });
+
+describe("what a merge keeps of the current file", () => {
+  const list = (...lines: string[]) => `${["symbols:", ...lines].join("\n")}\n`;
+
+  test("a record only ours changed keeps its own comments", () => {
+    const result = mergeKbManifests(
+      list("  - id: a", "    title: before"),
+      list("  - id: a", "    title: after # kept"),
+      list("  - id: a", "    title: before", "  - id: b"),
+    );
+    expect(result).toEqual(
+      merged(list("  - id: a", "    title: after # kept", "  - id: b")),
+    );
+  });
+
+  test("a note above the first record stays", () => {
+    const result = mergeKbManifests(
+      list("  - id: a"),
+      list("  # hand note", "  - id: a"),
+      list("  - id: a", "  - id: b"),
+    );
+    expect(result).toEqual(
+      merged(list("  # hand note", "  - id: a", "  - id: b")),
+    );
+  });
+});
