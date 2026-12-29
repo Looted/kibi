@@ -8,6 +8,7 @@ import {
   createBuiltinTsMorphSymbolExtractorV2,
   enrichSymbolCoordinatesWithTsMorph,
 } from "@getkibi/plugin-builtin";
+import { coarseLinkBehavioralNames } from "../../src/public/symbol-granularity.js";
 import {
   type ManifestLookup,
   extractSymbolsFromStagedFileAsync,
@@ -197,5 +198,24 @@ describe("two-view TypeScript declaration index", () => {
       "setupGetDeletedDocumentsRoute",
     ]);
     expect(withUnexportedLink[0]?.reqLinks).toEqual(["REQ-deleted-docs"]);
+  });
+
+  test("nested helpers inside an exported function do not make the enclosing function a coarse link", () => {
+    const candidates = collectGranularityCandidates(
+      "src/routes.ts",
+      ROUTES_SOURCE,
+    );
+    // Enclosing exported function with nested function + callable const stays granular.
+    expect(coarseLinkBehavioralNames("registerRoutes", candidates)).toEqual([]);
+    // Both enclosing function and nested helpers remain individually addressable.
+    expect(candidates.map((c) => c.name)).toContain("registerRoutes");
+    expect(candidates.map((c) => c.name)).toContain(
+      "registerRoutes.getDeleted",
+    );
+    expect(candidates.map((c) => c.name)).toContain("registerRoutes.validate");
+    // A class with public methods is still treated as coarse.
+    expect(coarseLinkBehavioralNames("InternalStore", candidates)).toEqual([
+      "InternalStore.read",
+    ]);
   });
 });

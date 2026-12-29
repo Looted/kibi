@@ -76902,3 +76902,16 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-symbol-granularity-narrower-symbols
+    title: narrowerSymbols
+    status: active
+    sourceFile: packages/cli/src/public/symbol-granularity.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:23:10.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-symbol-behavioral-anchors
+      - type: implements
+        target: REQ-symbol-behavioral-anchors
