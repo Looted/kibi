@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "isMacro",
+  "verdict": "not_applicable",
+  "note": "It only tests how a word is spelled and changes no text or finding.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:60e99c4b7a7217ef363739eca3118da762e5e6572dc7c6a9beda88e8adaf90f6",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}
