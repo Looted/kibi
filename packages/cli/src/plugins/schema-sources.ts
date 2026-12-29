@@ -24,7 +24,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path, { relative, sep } from "node:path";
 import {
   type ProjectKibiConfig,
@@ -49,7 +49,7 @@ import {
 } from "./approved-source-analyzers.js";
 import { loadPluginPackage } from "./load-plugin.js";
 import { verifyApprovedSourceAnalyzer } from "./maintenance-source-analysis.js";
-import { readProjectKibiConfig } from "./project-config.js";
+import { readProjectKibiConfig, servesKbDependency } from "./project-config.js";
 import { resolveProjectLocalPackage } from "./resolve-package.js";
 
 /** The files of the workspace that match `patterns`, without the excluded. */
@@ -99,6 +99,72 @@ function installCommand(workspaceRoot: string): string {
   return devInstallCommand(workspaceRoot, [qualifiedSpec()]);
 }
 
+/** The verified closures of this process, with what each file looked like. */
+const verified = new WeakMap<
+  ApprovedSourceAnalyzer,
+  Map<string, { fingerprint: string; files: [string, string][] }>
+>();
+
+/** What changes when a file is written again. */
+function stamp(file: string): string {
+  // A file that is gone throws, which refuses the reader like a changed one.
+  const { size, mtimeMs } = statSync(file);
+  return `${size}:${mtimeMs}`;
+}
+
+/**
+ * The fingerprint of an installed closure. A freshness check hashes it once a
+ * process and then trusts sizes and times; `recheck` hashes every byte again,
+ * as a read does before the plugin runs.
+ */
+function closureFingerprint(
+  root: string,
+  approval: ApprovedSourceAnalyzer,
+  recheck: boolean,
+): string {
+  const roots = verified.get(approval) ?? new Map();
+  verified.set(approval, roots);
+  const known = roots.get(root);
+  if (
+    !recheck &&
+    known?.files.every(([file, was]: [string, string]) => stamp(file) === was)
+  )
+    return known.fingerprint;
+  const files: [string, string][] = [];
+  const fingerprint = verifyApprovedSourceAnalyzer(root, approval, (file) =>
+    files.push([file, stamp(file)]),
+  );
+  roots.set(root, { fingerprint, files });
+  return fingerprint;
+}
+
+/**
+ * The activated reader as a KB dependency's settings declare it: nothing of the
+ * dependency is loaded, or need be installed, to compare its receipts with what
+ * this release qualified.
+ */
+function declaredSchemaReader(
+  config: ProjectKibiConfig,
+): QualifiedSchemaReader | { problem: string } {
+  const approval = schemaReaderApprovals.current.find((item) =>
+    config.plugins?.some(
+      (row) =>
+        row.package === item.packageName &&
+        row.capabilities[SCHEMA_OBJECTS_CAPABILITY_ID],
+    ),
+  );
+  // rationale: equivalent, only the presence of a problem is read here.
+  // Stryker disable next-line StringLiteral
+  if (!approval) return { problem: "no release-qualified reader declared" };
+  return {
+    package: approval.packageName,
+    version: approval.version,
+    fingerprint: createHash("sha256")
+      .update(JSON.stringify(approval))
+      .digest("hex"),
+  };
+}
+
 /**
  * The plugin activated for kibi.schema-objects.v1 whose installed bytes match
  * a release-qualified closure, or why there is none. A proof is evidence, so
@@ -107,6 +173,7 @@ function installCommand(workspaceRoot: string): string {
 function qualifiedSchemaReader(
   workspaceRoot: string,
   config: ProjectKibiConfig,
+  recheck: boolean,
 ): QualifiedSchemaReader | { problem: string } {
   const active = (config.plugins ?? []).filter(
     (entry) => entry.capabilities[SCHEMA_OBJECTS_CAPABILITY_ID],
@@ -116,6 +183,7 @@ function qualifiedSchemaReader(
       problem: `format sql runs the migrations through the SQL plugin, which is not active here: run \`${installCommand(workspaceRoot)}\` and add ${PLUGIN_ROW} to package.json#kibi.plugins`,
     };
   const problems: string[] = [];
+  let changed = "its copy in node_modules";
   let reinstall = false;
   for (const { package: name } of active) {
     try {
@@ -136,20 +204,35 @@ function qualifiedSchemaReader(
       return {
         package: name,
         version: approval.version,
-        fingerprint: verifyApprovedSourceAnalyzer(
+        fingerprint: closureFingerprint(
           resolved.packageRoot,
           approval,
+          recheck,
         ),
       };
     } catch (error) {
-      problems.push(message(error));
+      if (error instanceof Error && "folder" in error) {
+        const { packageName, folder, file } = error as unknown as Record<
+          string,
+          string
+        >;
+        problems.push(
+          `${file} of ${packageName} differs from the qualified bytes`,
+        );
+        changed = relative(realpathSync(workspaceRoot), folder as string)
+          .split(sep)
+          .join("/");
+      } else problems.push(message(error));
     }
   }
   const action = reinstall
-    ? `reinstall ${qualifiedSpec()} cleanly (remove its copy in node_modules, then run \`${installCommand(workspaceRoot)}\`)`
+    ? `reinstall ${qualifiedSpec()} cleanly (remove ${changed}, then run \`${installCommand(workspaceRoot)}\`)`
     : `run \`${installCommand(workspaceRoot)}\``;
+  const row = active.some((entry) => entry.package === SCHEMA_PLUGIN_PACKAGE)
+    ? ""
+    : ` and add ${PLUGIN_ROW} to package.json#kibi.plugins`;
   return {
-    problem: `no release-qualified SQL schema reader is installed (${problems.join("; ")}): ${action}`,
+    problem: `no release-qualified SQL schema reader is installed (${problems.join("; ")}): ${action}${row}`,
   };
 }
 
@@ -244,6 +327,46 @@ function findBrokenLink(
 }
 
 /**
+ * An entry that runs some .sql files of a folder and leaves others out without
+ * saying so builds another schema than the database has.
+ */
+function leftOutProblem(
+  { entry, files }: SchemaEntry,
+  match: MatchFiles,
+): string | undefined {
+  const run = new Set(files);
+  for (const folder of new Set(files.map((file) => path.posix.dirname(file)))) {
+    const left = match(
+      [path.posix.join(escapeGlob(folder), "*.[sS][qQ][lL]")],
+      entry.exclude,
+    ).find((file) => !run.has(file));
+    if (left !== undefined)
+      return `the entry of package.json#kibi.schemas with files ${JSON.stringify(entry.files)} runs some .sql files of ${folder === "." ? "the project root" : folder} but not ${left}: set its "files" to take in every migration of that database, such as ${JSON.stringify(suggestedSchemaPatterns([...files, left]))}, and name in "exclude" the files that never run, such as down migrations`;
+  }
+  return undefined;
+}
+
+/** Why the files of `found` are not all the migrations its entry means. */
+function incompleteProblem(
+  workspaceRoot: string,
+  found: SchemaEntry,
+  match: MatchFiles,
+): string | undefined {
+  const broken = findBrokenLink(
+    workspaceRoot,
+    found.entry.files,
+    found.entry.exclude,
+  );
+  if (broken !== undefined) return broken;
+  const empty = found.entry.files.find(
+    (pattern) => match([pattern], undefined).length === 0,
+  );
+  return empty === undefined
+    ? leftOutProblem(found, match)
+    : `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`;
+}
+
+/**
  * The one `kibi.schemas` entry that lists every file of `wanted`, or why there
  * is none. A file the entry excludes is left out on purpose. The whole entry is
  * read: a part of the migrations builds another schema than the database has.
@@ -266,35 +389,32 @@ function coveringSchemaEntry(
   );
   const [only, ...others] = covering;
   if (only !== undefined && others.length === 0) {
-    const broken = findBrokenLink(
-      workspaceRoot,
-      only.entry.files,
-      only.entry.exclude,
-    );
-    if (broken !== undefined) return { problem: broken };
-    const empty = only.entry.files.find(
-      (pattern) => match([pattern], undefined).length === 0,
-    );
-    if (empty !== undefined)
-      return {
-        problem: `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`,
-      };
-    return { entry: only.entry, files: only.files };
+    const problem = incompleteProblem(workspaceRoot, only, match);
+    return problem === undefined
+      ? { entry: only.entry, files: only.files }
+      : { problem };
   }
   if (only !== undefined)
     return {
-      problem: `${covering.length} entries of package.json#kibi.schemas run these files; narrow their patterns or exclude lists so only one entry covers them`,
+      problem: `${covering.length} entries of package.json#kibi.schemas run these files: narrow the claim's "files" to files that only one of them runs, or add to them a file that only the meant entry runs; entries of one database are narrowed by their patterns or "exclude" lists until one covers them`,
     };
+  // An entry that runs a part of these files and leaves some of their folder
+  // out is the one to widen; a second entry would run them twice.
+  for (const candidate of entries) {
+    if (!wanted.some((file) => candidate.files.includes(file))) continue;
+    const problem = incompleteProblem(workspaceRoot, candidate, match);
+    if (problem !== undefined) return { problem };
+  }
+  const whole = `{"files":${JSON.stringify(suggestedSchemaPatterns(wanted))},"dialect":"postgresql"}`;
+  const every = `An entry lists every migration of its database, and names in "exclude" the files that never run, such as down migrations ("exclude":["**/*.down.sql"])`;
   const outside = wanted.find(
     (file) => !entries.some(({ files }) => files.includes(file)),
   );
-  const why =
-    outside === undefined
-      ? "no single entry of package.json#kibi.schemas runs all these files"
-      : `no entry of package.json#kibi.schemas runs ${outside}`;
-  const suggested = suggestedSchemaPatterns(wanted);
   return {
-    problem: `${why}: add one that runs all migrations of that schema, such as {"files":${JSON.stringify(suggested)},"dialect":"postgresql"}, to package.json#kibi.schemas`,
+    problem:
+      outside === undefined
+        ? `no single entry of package.json#kibi.schemas runs all these files: narrow the claim's "files" to the migrations of one database; if they are all one database, give one entry all of them, such as ${whole}, in package.json#kibi.schemas. ${every}`
+        : `no entry of package.json#kibi.schemas runs ${outside}: add one that runs all migrations of that schema, such as ${whole}, to package.json#kibi.schemas. ${every}`,
   };
 }
 
@@ -303,19 +423,23 @@ function schemaSources(
   workspaceRoot: string,
   wanted: readonly string[],
   match: MatchFiles,
+  purpose: "read" | "compare",
 ): {
   reader: QualifiedSchemaReader | { problem: string };
   found: SchemaEntry | { problem: string };
 } {
+  const dependency = purpose === "compare" && servesKbDependency();
   let config: ProjectKibiConfig;
   try {
-    config = readProjectKibiConfig(workspaceRoot);
+    config = readProjectKibiConfig(workspaceRoot, { asData: dependency });
   } catch (error) {
     const problem = { problem: message(error) };
     return { reader: problem, found: problem };
   }
   return {
-    reader: qualifiedSchemaReader(workspaceRoot, config),
+    reader: dependency
+      ? declaredSchemaReader(config)
+      : qualifiedSchemaReader(workspaceRoot, config, purpose === "read"),
     found: coveringSchemaEntry(workspaceRoot, config, wanted, match),
   };
 }
@@ -330,7 +454,12 @@ export function schemaDependencies(
   wanted: readonly string[],
   match: MatchFiles,
 ): { files: readonly string[]; entry?: string; reader?: string } {
-  const { reader, found } = schemaSources(workspaceRoot, wanted, match);
+  const { reader, found } = schemaSources(
+    workspaceRoot,
+    wanted,
+    match,
+    "compare",
+  );
   return {
     files: "problem" in found ? [] : found.files,
     ...("problem" in found
@@ -393,8 +522,14 @@ function schemaEntities(objects: readonly SchemaObjectV1[]): SourceEntity[] {
   return [...tables.values()];
 }
 
-/** Reads of this process, so claims over one schema run it once. */
-const reads = new Map<string, Promise<SchemaSnapshotResultV1>>();
+/**
+ * The latest read of each entry, so claims over one schema run it once and a
+ * long-lived server keeps no snapshot of migrations that have changed since.
+ */
+const reads = new Map<
+  string,
+  { key: string; read: Promise<SchemaSnapshotResultV1> }
+>();
 
 function refusal(reason: string): SourceCodeEvaluation {
   return { ok: false, reason };
@@ -431,7 +566,7 @@ export async function readSqlSchema(
     const broken = findBrokenLink(workspaceRoot, patterns);
     return refusal(broken ?? `${patterns.join(", ")} matches no file`);
   }
-  const { reader, found } = schemaSources(workspaceRoot, wanted, match);
+  const { reader, found } = schemaSources(workspaceRoot, wanted, match, "read");
   // Both are named at once, so one edit of package.json answers the refusal.
   if ("problem" in reader || "problem" in found)
     return refusal(
@@ -454,7 +589,9 @@ export async function readSqlSchema(
   const key = createHash("sha256")
     .update(JSON.stringify([reader.fingerprint, dialect, extensions, files]))
     .digest("hex");
-  let read = reads.get(key);
+  const slot = JSON.stringify([workspaceRoot, found.entry.files]);
+  const latest = reads.get(slot);
+  let read = latest?.key === key ? latest.read : undefined;
   if (read === undefined) {
     read = loadSchemaReader(workspaceRoot, reader).then(async (provider) =>
       validateSchemaSnapshotResult(
@@ -467,22 +604,29 @@ export async function readSqlSchema(
         found.files,
       ),
     );
-    reads.set(key, read);
+    reads.set(slot, { key, read });
   }
   let result: SchemaSnapshotResultV1;
   try {
     result = await read;
   } catch (error) {
-    reads.delete(key);
+    reads.delete(slot);
     return refusal(
       `${reader.package} could not read the schema: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
   if (result.status !== "ok") {
     // A read that timed out or failed is tried again when asked again.
-    reads.delete(key);
+    reads.delete(slot);
     const at = result.file === undefined ? "" : ` at ${result.file}`;
-    return refusal(`the migrations do not run${at}: ${result.message}`);
+    const extension = /extension "([^"]+)" is not available/.exec(
+      result.message,
+    )?.[1];
+    const hint =
+      extension === undefined
+        ? ""
+        : `; list "${extension}" under "extensions" of the entry in package.json#kibi.schemas, and if the read then says PGlite does not bundle it, format sql cannot run these migrations`;
+    return refusal(`the migrations do not run${at}: ${result.message}${hint}`);
   }
   const entities = schemaEntities(result.objects);
   // A schema without a table would pass every subset_of and excludes fact.

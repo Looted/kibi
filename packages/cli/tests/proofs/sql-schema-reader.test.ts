@@ -26,6 +26,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -313,6 +314,26 @@ describe("format sql reads the schema the SQL plugin builds", () => {
     expect(reads()[1]).not.toHaveProperty("extensions.length", 0);
   });
 
+  test("keeps the read of each entry", async () => {
+    write("other/001.sql", SCHEMA);
+    ready([ENTRY, { ...ENTRY, files: ["other/*.sql"] }]);
+    await members();
+    await members({ files: "other/*.sql" });
+    await members();
+    expect(reads()).toHaveLength(2);
+  });
+
+  test("keeps only the latest read of an entry", async () => {
+    ready();
+    await members();
+    write("db/002.sql", "[]");
+    await members();
+    rmSync(path.join(root, "db/002.sql"));
+    await members();
+    await members();
+    expect(reads()).toHaveLength(3);
+  });
+
   test("is refused when the migrations do not run, and tries again", async () => {
     ready();
     for (const [content, reason] of [
@@ -367,14 +388,27 @@ describe("the refusals say what to do", () => {
       )?.[1];
     if (row) project.kibi.plugins = [JSON.parse(row)];
     const entry =
-      /such as (\{"files".*?\}), to package\.json#kibi\.schemas/.exec(
+      /such as (\{"files".*?"postgresql"\}), (to|in) package\.json#kibi\.schemas/.exec(
         reason,
-      )?.[1];
+      );
     if (entry)
-      project.kibi.schemas = [
-        ...(project.kibi.schemas ?? []),
-        JSON.parse(entry),
-      ];
+      project.kibi.schemas =
+        entry[2] === "to"
+          ? [...(project.kibi.schemas ?? []), JSON.parse(entry[1] as string)]
+          : [
+              JSON.parse(entry[1] as string),
+              ...(project.kibi.schemas ?? []).slice(1),
+            ];
+    const wider = /with files (.*?) runs .*such as (.*?), and name in/.exec(
+      reason,
+    );
+    if (wider)
+      project.kibi.schemas = (project.kibi.schemas ?? []).map((value) => {
+        const item = value as { files: string[] };
+        return JSON.stringify(item.files) === wider[1]
+          ? { ...item, files: JSON.parse(wider[2] as string) }
+          : item;
+      });
     write("package.json", JSON.stringify(project));
   }
 
@@ -387,6 +421,132 @@ describe("the refusals say what to do", () => {
     );
     follow(reason);
     expect(await members()).toContain("users");
+  });
+
+  test("an entry that leaves a .sql file of a folder out is widened", async () => {
+    write("db/002.sql", "[]");
+    ready([{ files: ["db/001.sql", "db/002.sql"], dialect: "postgresql" }]);
+    await members({ files: "db/001.sql" });
+    write("db/003.sql", "[]");
+    for (const files of ["db/001.sql", "db/*.sql"]) {
+      const reason = await refusal({ files });
+      expect(reason).toStartWith(
+        'the entry of package.json#kibi.schemas with files ["db/001.sql","db/002.sql"] runs some .sql files of db but not db/003.sql: ',
+      );
+      expect(reason).toContain('such as ["db/*.sql"]');
+    }
+    follow(await refusal({ files: "db/*.sql" }));
+    await members();
+    expect(
+      (reads().at(-1) as { files: { path: string }[] }).files.map(
+        (file) => file.path,
+      ),
+    ).toEqual(["db/001.sql", "db/002.sql", "db/003.sql"]);
+  });
+
+  test("an excluded file is left out on purpose, and no other", async () => {
+    write("db/002.down.sql", "fail");
+    ready([
+      {
+        files: ["db/001.sql"],
+        exclude: ["**/*.down.sql"],
+        dialect: "postgresql",
+      },
+    ]);
+    await members({ files: "db/001.sql" });
+    write("db/002.SQL", "[]");
+    expect(await refusal({ files: "db/001.sql" })).toContain(
+      "but not db/002.SQL",
+    );
+    write("root.sql", SCHEMA);
+    write("other.sql", "[]");
+    configure({
+      plugins: [PLUGIN_ROW],
+      schemas: [{ files: ["root.sql"], dialect: "postgresql" }],
+    });
+    expect(await refusal({ files: "root.sql" })).toContain(
+      "runs some .sql files of the project root but not other.sql",
+    );
+  });
+
+  test("a suggested entry leaves unrelated entries alone", async () => {
+    write("root.sql", SCHEMA);
+    write("db/002.sql", "[]");
+    ready([{ files: ["db/001.sql"], dialect: "postgresql" }]);
+    const reason = await refusal({ files: "root.sql" });
+    expect(reason).toStartWith(
+      "no entry of package.json#kibi.schemas runs root.sql: ",
+    );
+    follow(reason);
+    expect(await members({ files: "root.sql" })).toContain("users");
+  });
+
+  test("a changed file or entry point says exactly what to reinstall", async () => {
+    ready();
+    const [approval] = schemaReaderApprovals.current;
+    if (!approval) throw new Error("no approval");
+    const command = `npm install --save-dev ${PACKAGE}@1.0.0`;
+    write(`node_modules/${PACKAGE}/dist/index.js`, "// edited");
+    expect(await refusal()).toBe(
+      `no release-qualified SQL schema reader is installed (dist/index.js of ${PACKAGE} differs from the qualified bytes): reinstall ${PACKAGE}@1.0.0 cleanly (remove node_modules/${PACKAGE}, then run \`${command}\`)`,
+    );
+    schemaReaderApprovals.current = [
+      {
+        ...approval,
+        files: { "package.json": approval.files["package.json"] as string },
+      },
+    ];
+    expect(await refusal()).toContain(
+      `outside its qualified closure): reinstall ${PACKAGE}@1.0.0 cleanly (remove its copy in node_modules, then run \`${command}\`)`,
+    );
+  });
+
+  test("a changed dependency is named with its folder", async () => {
+    const [approval] = schemaReaderApprovals.current;
+    if (!approval) throw new Error("no approval");
+    schemaReaderApprovals.current = [
+      {
+        ...approval,
+        dependencies: [
+          {
+            packageName: "lib",
+            version: "2.0.0",
+            files: {
+              "i.js": createHash("sha256").update("// lib").digest("hex"),
+            },
+          },
+        ],
+      },
+    ];
+    ready();
+    write(
+      "node_modules/lib/package.json",
+      JSON.stringify({ name: "lib", version: "2.0.0", main: "i.js" }),
+    );
+    write("node_modules/lib/i.js", "// other");
+    expect(await refusal()).toContain(
+      `(i.js of lib differs from the qualified bytes): reinstall ${PACKAGE}@1.0.0 cleanly (remove node_modules/lib, then run \`npm install --save-dev ${PACKAGE}@1.0.0\`)`,
+    );
+  });
+
+  test("two broken readers get no second row", async () => {
+    ready();
+    configure({
+      plugins: [{ ...PLUGIN_ROW, package: "other-reader" }, PLUGIN_ROW],
+      schemas: [ENTRY],
+    });
+    write(`node_modules/${PACKAGE}/dist/index.js`, "// edited");
+    const reason = await refusal();
+    expect(reason).toContain("other-reader is not a release-qualified");
+    expect(reason).not.toContain("package.json#kibi.plugins");
+  });
+
+  test("points to extensions when one is not available", async () => {
+    write("db/001.sql", 'fail: extension "vector" is not available');
+    ready();
+    expect(await refusal()).toBe(
+      'the migrations do not run at db/001.sql: fail: extension "vector" is not available; list "vector" under "extensions" of the entry in package.json#kibi.schemas, and if the read then says PGlite does not bundle it, format sql cannot run these migrations',
+    );
   });
 
   test("an active plugin that is not installed is installed", async () => {
@@ -446,7 +606,7 @@ describe("the refusals say what to do", () => {
   test("two entries run the files", async () => {
     ready([ENTRY, ENTRY]);
     expect(await refusal()).toBe(
-      "2 entries of package.json#kibi.schemas run these files; narrow their patterns or exclude lists so only one entry covers them",
+      `2 entries of package.json#kibi.schemas run these files: narrow the claim's "files" to files that only one of them runs, or add to them a file that only the meant entry runs; entries of one database are narrowed by their patterns or "exclude" lists until one covers them`,
     );
   });
 
@@ -517,7 +677,7 @@ describe("the refusals say what to do", () => {
       "throw new Error('tampered')",
     );
     expect(await refusal()).toContain(
-      `reinstall ${PACKAGE}@1.0.0 cleanly (remove its copy in node_modules, then run \`npm install --save-dev ${PACKAGE}@1.0.0\`)`,
+      `reinstall ${PACKAGE}@1.0.0 cleanly (remove node_modules/${PACKAGE}, then run \`npm install --save-dev ${PACKAGE}@1.0.0\`)`,
     );
 
     // Wrong version installed -> normal install command (no clean-reinstall loop).
@@ -569,7 +729,7 @@ describe("each refusal says exactly what it is about", () => {
       ],
     });
     expect(await refusal()).toBe(
-      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\`; no entry of package.json#kibi.schemas runs db/001.sql: add one that runs all migrations of that schema, such as {"files":["db/*.sql"],"dialect":"postgresql"}, to package.json#kibi.schemas`,
+      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\` and add ${JSON.stringify(PLUGIN_ROW)} to package.json#kibi.plugins; no entry of package.json#kibi.schemas runs db/001.sql: add one that runs all migrations of that schema, such as {"files":["db/*.sql"],"dialect":"postgresql"}, to package.json#kibi.schemas. An entry lists every migration of its database, and names in "exclude" the files that never run, such as down migrations ("exclude":["**/*.down.sql"])`,
     );
     expect(await refusal({ files: ["a/*.sql", "b/*.sql"] })).toBe(
       "a/*.sql, b/*.sql matches no file",
@@ -762,6 +922,88 @@ describe("what a read of a schema depends on", () => {
     publish();
     install();
     expect(depends().reader).not.toBe(first.reader);
+  });
+
+  test("hashes the plugin again only when a file of it looks written", async () => {
+    ready();
+    const installed = path.join(root, `node_modules/${PACKAGE}/dist/index.js`);
+    const then = new Date("2026-01-01T00:00:00Z");
+    utimesSync(installed, then, then);
+    const first = depends().reader;
+    expect(first).toBeDefined();
+    const bytes = readFileSync(installed, "utf8");
+    writeFileSync(installed, bytes.replace("stub.schema", "stub.schemA"));
+    utimesSync(installed, then, then);
+    // Same size and time: a freshness check trusts them, a read does not.
+    expect(depends().reader).toBe(first as string);
+    expect(await refusal()).toContain("differs from the qualified bytes");
+    writeFileSync(installed, `${bytes} `);
+    expect(depends().reader).toBeUndefined();
+  });
+
+  test("of a KB dependency is compared without loading or installing it", () => {
+    ready();
+    const own = depends();
+    rmSync(path.join(root, "node_modules"), { recursive: true });
+    process.env.KIBI_KB_DEPENDENCY = "other";
+    try {
+      expect(depends()).toStrictEqual(own);
+      configure({ schemas: [ENTRY] });
+      expect(depends().reader).toBeUndefined();
+    } finally {
+      process.env.KIBI_KB_DEPENDENCY = "";
+    }
+  });
+
+  test("a file gone from the runtime leaves the reader out", () => {
+    const [approval] = schemaReaderApprovals.current;
+    if (!approval) throw new Error("no approval");
+    schemaReaderApprovals.current = [
+      {
+        ...approval,
+        dependencies: [
+          {
+            packageName: "lib",
+            version: "2.0.0",
+            files: {
+              "i.js": createHash("sha256").update("// lib").digest("hex"),
+            },
+          },
+        ],
+      },
+    ];
+    ready();
+    write(
+      "node_modules/lib/package.json",
+      JSON.stringify({ name: "lib", version: "2.0.0", main: "i.js" }),
+    );
+    write("node_modules/lib/i.js", "// lib");
+    expect(depends().reader).toBeDefined();
+    rmSync(path.join(root, "node_modules/lib/i.js"));
+    expect(depends().reader).toBeUndefined();
+  });
+
+  test("a KB dependency declares a reader by its package and capability", async () => {
+    ready();
+    process.env.KIBI_KB_DEPENDENCY = "other";
+    try {
+      // Reading is still refused: nothing the dependency names is loaded.
+      expect(await refusal()).toContain("which is not active here");
+      configure({
+        plugins: [{ ...PLUGIN_ROW, package: "other-reader" }, PLUGIN_ROW],
+        schemas: [ENTRY],
+      });
+      expect(depends().reader).toBeDefined();
+      for (const row of [
+        { ...PLUGIN_ROW, package: "other-reader" },
+        { package: PACKAGE, capabilities: {} },
+      ]) {
+        configure({ plugins: [row], schemas: [ENTRY] });
+        expect(depends().reader).toBeUndefined();
+      }
+    } finally {
+      process.env.KIBI_KB_DEPENDENCY = "";
+    }
   });
 
   test("leaves out what cannot be resolved", () => {

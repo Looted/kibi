@@ -141,7 +141,7 @@ export const qualifiedSchemaReaders = [
       "THIRD_PARTY_NOTICES.md":
         "1d0a15c84b68875000e6f27e82889a2b0b6a1bec21c3c64abaeeffe4f8c7f889",
       "dist/catalog.js":
-        "9a897ce25bf5d8349e901c3a0a8914e4250862f54a07ac5a2bb0d5a101892b1c",
+        "62d4d9484fad51ba564a1a99ca1fe8fe9afe7195fd80d48cb3ff1b1053db836f",
       "dist/extensions.js":
         "d4a364f636256d7938ce6d75577ae2cff9527289651c779a68aefce1dcb61eae",
       "dist/flyway.js":
