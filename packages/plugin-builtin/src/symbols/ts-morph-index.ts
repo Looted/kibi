@@ -23,11 +23,11 @@ import type {
   SourceSymbolKind,
 } from "@getkibi/plugin-sdk";
 import type {
+  ArrowFunction,
   Block,
   CallExpression,
   ClassDeclaration,
   ClassExpression,
-  FunctionDeclaration,
   Node,
   ParenthesizedExpression,
   SourceFile,
@@ -58,10 +58,8 @@ interface IndexedTsDeclaration {
   readonly kind: SourceSymbolKind;
   readonly exported: boolean;
   readonly containerName?: string;
-  readonly callable?: boolean;
   readonly node: Node;
   readonly nameNode: Node;
-  readonly nativeKind?: string;
   readonly startOffset: () => number;
   readonly symbol: SourceSymbolAnalysisV2;
 }
@@ -123,7 +121,7 @@ export function collectTsMorphIndex(
         appendNestedDeclarations(
           sourceFile,
           rawName,
-          decl.getBody?.(),
+          decl.getBody(),
           entries,
           includeV2Fields,
           strict,
@@ -133,7 +131,8 @@ export function collectTsMorphIndex(
   }
 
   for (const decl of sourceFile.getClasses()) {
-    let exported = false;
+    // Assigned by the first step below; members are read only after it ran.
+    let exported!: boolean;
     let rawName: string | undefined;
     let shouldInspectMembers = false;
     attempt(strict, () => {
@@ -227,7 +226,6 @@ export function collectTsMorphIndex(
       let varName = "";
       attempt(strict, () => {
         varName = declaration.getName();
-        if (!exported && !varName) return;
         const callable = hasCallableInitializer(declaration);
         entries.push(
           buildIndexedEntry(
@@ -268,13 +266,10 @@ export function collectTsMorphIndex(
           if (!init) return;
           const unwrapped = unwrapExpression(init);
           if (!isInlineFunction(unwrapped)) return;
-          const body = (
-            unwrapped as { getBody?: () => Node | undefined }
-          ).getBody?.();
           appendNestedDeclarations(
             sourceFile,
             varName,
-            body,
+            (unwrapped as ArrowFunction).getBody(),
             entries,
             includeV2Fields,
             strict,
@@ -325,48 +320,35 @@ export function findIndexedDeclaration(
   }
 
   // 2. Unique bare public class member name (methods first, then properties/accessors).
-  if (!title.includes(".")) {
-    const memberBareName = (
-      entry: IndexedTsDeclaration,
-    ): string | undefined => {
-      if (!entry.containerName) return undefined;
-      const prefix = `${entry.containerName}.`;
-      return entry.name.startsWith(prefix)
-        ? entry.name.slice(prefix.length)
-        : undefined;
-    };
-    const methodMatch = onlyCandidate(
-      entries.filter(
-        (entry) => entry.kind === "method" && memberBareName(entry) === title,
-      ),
-    );
-    if (methodMatch) return methodMatch;
-    const propMatch = onlyCandidate(
+  if (title.includes(".")) return undefined;
+  // A member of a named class is listed as `<container>.<member>`.
+  const memberBareName = (entry: IndexedTsDeclaration): string | undefined =>
+    entry.containerName
+      ? entry.name.slice(entry.containerName.length + 1)
+      : undefined;
+  const methodMatch = onlyCandidate(
+    entries.filter(
+      (entry) => entry.kind === "method" && memberBareName(entry) === title,
+    ),
+  );
+  return (
+    methodMatch ??
+    onlyCandidate(
       entries.filter(
         (entry) =>
           (entry.kind === "property" || entry.kind === "accessor") &&
           memberBareName(entry) === title,
       ),
-    );
-    if (propMatch) return propMatch;
-  }
-
-  return undefined;
+    )
+  );
 }
 
 function earliestEntry(
   candidates: readonly IndexedTsDeclaration[],
 ): IndexedTsDeclaration | undefined {
-  let best: IndexedTsDeclaration | undefined;
-  let bestPos = Number.POSITIVE_INFINITY;
-  for (const candidate of candidates) {
-    const pos = candidate.nameNode.getStart();
-    if (pos < bestPos) {
-      bestPos = pos;
-      best = candidate;
-    }
-  }
-  return best;
+  return [...candidates].sort(
+    (left, right) => left.nameNode.getStart() - right.nameNode.getStart(),
+  )[0];
 }
 
 /**
@@ -382,36 +364,25 @@ function appendNestedDeclarations(
   strict: boolean,
 ): void {
   if (!body) return;
+  // An expression-bodied arrow has no block, so no nested declarations.
   const block = body as unknown as Partial<Block>;
-  const nestedFunctions = (block.getFunctions?.() ?? []).filter(
-    (fn): fn is FunctionDeclaration => Boolean(fn.getName()),
-  );
-  const nestedCallableVars: VariableDeclaration[] = [];
-  for (const statement of block.getVariableStatements?.() ?? []) {
-    for (const declaration of statement.getDeclarations()) {
-      if (declaration.getName() && hasCallableInitializer(declaration)) {
-        nestedCallableVars.push(declaration);
-      }
-    }
-  }
-  const counts = new Map<string, number>();
-  for (const fn of nestedFunctions) {
-    const name = fn.getName();
-    if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  for (const decl of nestedCallableVars) {
-    const name = decl.getName();
-    if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  for (const fn of nestedFunctions) {
+  const functions = block.getFunctions?.() ?? [];
+  const variables = (block.getVariableStatements?.() ?? [])
+    .flatMap((statement) => statement.getDeclarations())
+    .filter(hasCallableInitializer);
+  const names = [...functions, ...variables].map((node) => node.getName());
+  const isUnique = (name: string | undefined): name is string =>
+    Boolean(name) && names.indexOf(name) === names.lastIndexOf(name);
+
+  for (const fn of functions) {
     const inner = fn.getName();
-    if (!inner || counts.get(inner) !== 1) continue;
+    if (!isUnique(inner)) continue;
     pushEntry(entries, strict, () =>
       buildIndexedEntry(
         sourceFile,
         `${outerName}.${inner}`,
         "function",
-        fn.getNameNode() ?? fn,
+        fn.getNameNodeOrThrow(),
         fn,
         false,
         includeV2Fields,
@@ -419,9 +390,9 @@ function appendNestedDeclarations(
       ),
     );
   }
-  for (const decl of nestedCallableVars) {
+  for (const decl of variables) {
     const inner = decl.getName();
-    if (!inner || counts.get(inner) !== 1) continue;
+    if (!isUnique(inner)) continue;
     pushEntry(entries, strict, () =>
       buildIndexedEntry(
         sourceFile,
@@ -446,9 +417,7 @@ function appendNestedDeclarations(
  * argument, such as `defineHandler(async (c) => {})`. Method chains such as
  * `z.string().refine((v) => v)` stay data.
  */
-function hasCallableInitializer(
-  declaration: VariableDeclaration,
-): boolean {
+function hasCallableInitializer(declaration: VariableDeclaration): boolean {
   const initializer = declaration.getInitializer?.();
   if (!initializer) return false;
   const value = unwrapExpression(initializer);
@@ -668,10 +637,8 @@ function buildIndexedEntry(
     kind,
     exported,
     ...(containerName ? { containerName } : {}),
-    ...(callable ? { callable: true } : {}),
     node: endNode,
     nameNode: startNode,
-    ...(nativeKindOverride ? { nativeKind: nativeKindOverride } : {}),
     startOffset,
     symbol,
   };

@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-index.ts",
   "symbol": "collectTsMorphIndex",
   "verdict": "holds",
-  "testId": "TEST-e2e-capability-plugins",
-  "note": "collectTsMorphIndex inspects only the AST of the supplied syntax-only SourceFile without loading TypeScript library declarations or resolving imports.",
+  "testId": "TEST-ts-two-view-symbol-index",
+  "note": "Reads only the syntax of the given source file and resolves no import.",
   "statementHash": "sha256:6b0d75ff26aa98ad14aeefdddf861800c319d019af2e0aca941b64d71d139499",
-  "codeHash": "sha256:c44a1c7d42d24aa64539301ec14e01bd3915c300fdfad18dc2e4878da92c8e9b",
-  "recordedAt": "2026-12-29T10:24:45.596Z"
+  "codeHash": "sha256:649604022cc221788bb8cf6aa5886d1d7f5495768adb199a49b0ea4a11db35d3",
+  "recordedAt": "2026-12-29T15:58:47.027Z"
 }

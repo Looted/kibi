@@ -52,6 +52,8 @@ export interface ExtractedSymbol {
   relationships?: TraceabilityRelationship[];
   /** A variable whose value is a function: it needs a link like one. */
   callable?: true;
+  /** `false` for a declaration its file does not export. */
+  exported?: false;
   /** The lines of each clause, when the declaration is made of several. */
   clauses?: readonly LineRange[];
   /** The parts of a declaration written in two places of the file. */
@@ -496,8 +498,11 @@ function symbolsFromAnalysis(
 
   const ownership = lineOwnership(activeSymbols.map(declarationLines));
   for (const [index, symbol] of activeSymbols.entries()) {
-    results.push(
-      buildSymbolResult(
+    results.push({
+      ...((symbol as { exported?: boolean }).exported === false
+        ? { exported: false as const }
+        : {}),
+      ...buildSymbolResult(
         stagedFile,
         sourceSymbolLocator(
           symbol,
@@ -513,7 +518,7 @@ function symbolsFromAnalysis(
         declarationLines(symbol),
         () => ownership.linesOf(index),
       ),
-    );
+    });
   }
 
   // Filter to only include symbols that intersect with at least one hunk

@@ -30,6 +30,7 @@ type Symbol = Readonly<{
   qualifiedName?: string;
   directiveText?: string;
   callable?: boolean;
+  exported?: boolean;
 }>;
 
 let sequence = 0;
@@ -104,6 +105,77 @@ describe("createManifestLookupSentinelKey", () => {
     expect(createManifestLookupSentinelKey("src/symbols.yaml")).toBe(
       "__manifest__:src/symbols.yaml",
     );
+  });
+});
+
+describe("internal declarations", () => {
+  const symbols = [
+    sym("shown", 1, 2, { exported: true }),
+    sym("unmarked", 3, 4),
+    sym("linked", 5, 6, { exported: false }),
+    sym("unlinked", 7, 8, { exported: false }),
+  ];
+  const names = (results: ExtractedSymbol[]) => results.map((r) => r.name);
+
+  test("without a manifest lookup only exported declarations are listed", () => {
+    noManifests();
+    expect(names(extract(staged(freshPath()), symbols))).toStrictEqual([
+      "shown",
+      "unmarked",
+    ]);
+  });
+
+  test("an internal declaration is listed when the manifest records it", () => {
+    noManifests();
+    const path = freshPath();
+    const lookup: ManifestLookup = new Map([[`${path}:linked`, { id: "S" }]]);
+    expect(names(extract(staged(path), symbols, lookup))).toStrictEqual([
+      "shown",
+      "unmarked",
+      "linked",
+    ]);
+  });
+
+  test("only an internal declaration is marked as not exported", () => {
+    noManifests();
+    const results = extract(staged(freshPath()), symbols, undefined, {});
+    expect(results.map((r) => r.exported)).toStrictEqual([
+      undefined,
+      undefined,
+    ]);
+    const all = extractSymbolsFromStagedFile(staged(freshPath()), undefined, {
+      analyzeText: () => analysis(symbols),
+      includeInternal: true,
+    });
+    expect(all.map((r) => "exported" in r)).toStrictEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  test("includeInternal lists unrecorded internal declarations too", async () => {
+    noManifests();
+    const all = ["shown", "unmarked", "linked", "unlinked"];
+    const options = {
+      analyzeText: () => analysis(symbols),
+      includeInternal: true,
+    };
+    expect(
+      names(
+        extractSymbolsFromStagedFile(staged(freshPath()), undefined, options),
+      ),
+    ).toStrictEqual(all);
+    expect(
+      names(
+        await extractSymbolsFromStagedFileAsync(
+          staged(freshPath()),
+          undefined,
+          options,
+        ),
+      ),
+    ).toStrictEqual(all);
   });
 });
 

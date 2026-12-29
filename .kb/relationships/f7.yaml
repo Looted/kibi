@@ -517,3 +517,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f18febdf2db4
+  - type: constrains
+    from: REQ-granularity-nested-function-not-narrower
+    to: FACT-SUBJ-SYMBOL-TRACEABILITY-GRANULARITY
+    created_at: 2026-12-29T12:56:04.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c50af42ae6a
+  - type: specified_by
+    from: REQ-granularity-nested-function-not-narrower
+    to: SCEN-granularity-nested-function-not-narrower
+    created_at: 2026-12-29T12:56:04.366Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec666af3ec0d
+  - type: verified_by
+    from: REQ-granularity-nested-function-not-narrower
+    to: TEST-ts-two-view-symbol-index
+    created_at: 2026-12-29T12:56:04.418Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-496642264ba6
+  - type: requires_property
+    from: REQ-granularity-nested-function-not-narrower
+    to: FACT-granularity-nested-function-not-narrower-c01
+    created_at: 2026-12-29T12:56:04.450Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-691c04c77cb0

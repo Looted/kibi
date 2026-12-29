@@ -491,6 +491,29 @@ async function reviewedCode(input: {
     implementedRequirementIds(symbol).includes(requirementId),
   );
   const symbol = implementing.find((candidate) => candidate.name === name);
+  // A declaration HEAD exports under a record of the requirement and the file
+  // no longer exports is reviewed as removed, as the commit gate judges it.
+  if (
+    symbol?.exported === false &&
+    linkingRecord(deps.headKnowledge(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) !== undefined
+  ) {
+    const head = deps.readHead(workspaceRoot, sourceFile);
+    if (
+      head !== undefined &&
+      (await deps.symbolsOf(workspaceRoot, sourceFile, head)).some(
+        (candidate) => candidate.name === name && candidate.exported !== false,
+      )
+    )
+      return {
+        codeHash: FIRM_EDIT_REMOVED_CODE_HASH,
+        startLine: 0,
+        endLine: 0,
+      };
+  }
   if (symbol !== undefined) {
     // The extractor's span always lies inside the text it read.
     const code = symbolCode(content as string, symbol) as FirmEditCode;

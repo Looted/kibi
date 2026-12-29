@@ -83,7 +83,7 @@ function recordFile(result: ExtractionResult): string {
  */
 async function vanishedDeclarations(
   input: StagedFirmEditInput,
-  symbolsByFile: ReadonlyMap<string, readonly ExtractedSymbol[]>,
+  symbolsByFile: Map<string, readonly ExtractedSymbol[]>,
   readBaseRecords: () => readonly ExtractionResult[],
 ): Promise<{
   vanished: RemovedFirmSymbol[];
@@ -133,7 +133,19 @@ async function vanishedDeclarations(
     const baseSymbols = await input.extractBase(file);
     const before = new Set(baseSymbols.map((symbol) => symbol.name));
     const afterSymbols = symbolsByFile.get(file.path) ?? [];
-    const after = new Set(afterSymbols.map((symbol) => symbol.name));
+    const exportedBefore = new Set(
+      baseSymbols
+        .filter((symbol) => symbol.exported !== false)
+        .map((symbol) => symbol.name),
+    );
+    // Still written in the file, but the change stops exporting it.
+    const unexported = (symbol: ExtractedSymbol) =>
+      symbol.exported === false && exportedBefore.has(symbol.name);
+    const after = new Set(
+      afterSymbols
+        .filter((symbol) => !unexported(symbol))
+        .map((symbol) => symbol.name),
+    );
     for (const { result, requirementIds } of records) {
       const title = result.entity.title;
       const now = current.get(result.entity.id) as ExtractionResult;
@@ -172,6 +184,13 @@ async function vanishedDeclarations(
       }
       if (kept && after.has(title)) continue;
       vanished.push({ sourceFile: basePath, symbol: title, requirementIds });
+      // Judged once, as removed, not also as an edit of the hidden code.
+      symbolsByFile.set(
+        file.path,
+        (symbolsByFile.get(file.path) ?? []).filter(
+          (symbol) => symbol.name !== title || !unexported(symbol),
+        ),
+      );
     }
   }
   return { vanished, commentOnly };

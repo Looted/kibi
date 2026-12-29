@@ -47,13 +47,10 @@ export function collectGranularityCandidates(
       scriptKind: chooseScriptKind(filePath),
     },
   );
-  const indexed = collectTsMorphIndex(source, {
-    exportedOnly: false,
-    includeV2Fields: false,
-    strict: false,
-  });
+  const indexed = collectTsMorphIndex(source);
   const found: GranularitySymbolCandidate[] = [];
   const seen = new Set<string>();
+  // Only a bare name one method has is listed, so the last one seen is it.
   const methodCounts = new Map<string, { count: number; exported: boolean }>();
 
   for (const entry of indexed) {
@@ -64,14 +61,12 @@ export function collectGranularityCandidates(
     )
       continue;
     if (entry.kind === "method") {
-      const bare =
-        entry.containerName && entry.name.startsWith(`${entry.containerName}.`)
-          ? entry.name.slice(entry.containerName.length + 1)
-          : entry.name;
-      const prev = methodCounts.get(bare);
+      const bare = entry.containerName
+        ? entry.name.slice(entry.containerName.length + 1)
+        : entry.name;
       methodCounts.set(bare, {
-        count: (prev?.count ?? 0) + 1,
-        exported: (prev?.exported ?? false) || entry.exported,
+        count: (methodCounts.get(bare)?.count ?? 0) + 1,
+        exported: entry.exported,
       });
       if (!entry.containerName) continue;
     }
@@ -86,7 +81,7 @@ export function collectGranularityCandidates(
     }
   }
   for (const [name, info] of methodCounts) {
-    if (info.count === 1 && !seen.has(`${name}:method`)) {
+    if (info.count === 1) {
       found.push({
         name,
         kind: "method",

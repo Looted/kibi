@@ -329,7 +329,7 @@ function expectedSymbolsForAnalysis(
     const qualified = (symbol as SourceSymbolAnalysisV2).qualifiedName;
     return (
       authoredTitles.has(symbol.name) ||
-      (qualified !== undefined && authoredTitles.has(qualified))
+      authoredTitles.has(qualified ?? symbol.name)
     );
   });
   return activeSymbols.map((symbol) => ({

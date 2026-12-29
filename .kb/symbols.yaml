@@ -76662,12 +76662,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-29T10:21:40.930Z
+      recorded_at: 2026-12-29T12:56:35.007Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-capability-plugins
+        target: TEST-ts-two-view-symbol-index
       - type: implements
-        target: REQ-kibi-builtin-ts-symbols
+        target: REQ-ts-declaration-index-views
   - id: SYM-ts-morph-index-collect-ts-morph-index
     title: collectTsMorphIndex
     status: active
@@ -76678,9 +76678,9 @@ symbols:
       recorded_at: 2026-12-29T10:21:45.451Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-capability-plugins
+        target: TEST-ts-two-view-symbol-index
       - type: implements
-        target: REQ-kibi-builtin-ts-symbols
+        target: REQ-ts-declaration-index-views
   - id: SYM-ts-morph-index-find-indexed-declaration
     title: findIndexedDeclaration
     status: active
@@ -76691,9 +76691,9 @@ symbols:
       recorded_at: 2026-12-29T10:21:51.064Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-capability-plugins
+        target: TEST-ts-two-view-symbol-index
       - type: implements
-        target: REQ-kibi-builtin-ts-symbols
+        target: REQ-ts-declaration-index-views
   - id: SYM-symbol-extract-extract-symbols-options
     title: ExtractSymbolsOptions
     status: active
@@ -76702,11 +76702,7 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-29T10:22:42.745Z
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-capability-plugins
-      - type: implements
-        target: REQ-kibi-builtin-ts-symbols
+    relationships: []
   - id: SYM-ts-morph-granularity-granularity-symbol-candidate
     title: GranularitySymbolCandidate
     status: active
@@ -76714,12 +76710,12 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-29T10:27:50.580Z
+      recorded_at: 2026-12-29T12:56:41.867Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-capability-plugins
+        target: TEST-ts-two-view-symbol-index
       - type: implements
-        target: REQ-kibi-builtin-ts-symbols
+        target: REQ-ts-declaration-index-views
   - id: SYM-test-kibi-write-refuse-malformed-fact-key
     title: call
     status: active
@@ -76912,6 +76908,6 @@ symbols:
       recorded_at: 2026-12-29T11:23:10.403Z
     relationships:
       - type: covered_by
-        target: TEST-cli-symbol-behavioral-anchors
+        target: TEST-ts-two-view-symbol-index
       - type: implements
-        target: REQ-symbol-behavioral-anchors
+        target: REQ-granularity-nested-function-not-narrower

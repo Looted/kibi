@@ -271,15 +271,15 @@ relationships:
     id: rel-0b9ea69f628d
   - type: implements
     from: SYM-ts-morph-index-find-indexed-declaration
-    to: REQ-kibi-builtin-ts-symbols
-    created_at: 2026-12-29T10:21:53.805Z
+    to: REQ-ts-declaration-index-views
+    created_at: 2026-12-29T12:55:37.605Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-9cf2a9e062e3
+    id: rel-d44bbef523f4
   - type: covered_by
     from: SYM-ts-morph-index-find-indexed-declaration
-    to: TEST-e2e-capability-plugins
-    created_at: 2026-12-29T10:21:53.870Z
+    to: TEST-ts-two-view-symbol-index
+    created_at: 2026-12-29T12:55:37.615Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-33852df73f69
+    id: rel-d5811b7eff3b
