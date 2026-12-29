@@ -19,6 +19,8 @@ logic_claims:
   - CLAIM-5564B7BEC6D22A1A
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve all six rules" for the statement: "On an MCP host that reads only text, the error text of a refused call must carry the corrected call unless its retry is lossy."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T12:44:50.196Z'
 id: REQ-mcp-text-host-retry-line
 type: req

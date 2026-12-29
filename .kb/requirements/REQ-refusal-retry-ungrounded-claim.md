@@ -19,6 +19,8 @@ logic_claims:
   - CLAIM-11DA22786CA2DCEA
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve all six rules" for the statement: "The retry input of a kb_upsert refused for a modeled claim sent with no grounding link must add a placeholder planned fact with its grounding link and keep the claim modeled."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T12:45:59.317Z'
 id: REQ-refusal-retry-ungrounded-claim
 type: req

@@ -19,6 +19,8 @@ logic_claims:
   - CLAIM-3F1146EF8DD65003
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve all six rules" for the statement: "The retry that kb_upsert takes from its retry registry must be the one for the earliest listed issue of the refusal that yields one."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T14:59:01.811Z'
 id: REQ-refusal-retry-issue-order
 type: req

@@ -19,6 +19,8 @@ logic_claims:
   - CLAIM-219E19373B26AFBD
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve all six rules" for the statement: "The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name the other value fields sent as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T12:43:45.673Z'
 id: REQ-refusal-retry-typed-value
 type: req
