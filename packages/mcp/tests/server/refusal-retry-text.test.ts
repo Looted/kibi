@@ -1,0 +1,99 @@
+import { describe, expect, test } from "bun:test";
+import { LOSSY_RETRY_REASON } from "@getkibi/runtime";
+import { refusalRetryText } from "../../src/server/tools.js";
+
+describe("refusalRetryText", () => {
+  test("embeds a compact retry line on text-only hosts for non-lossy retries", () => {
+    const line = refusalRetryText(
+      undefined,
+      {
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: { type: "fact", id: "FACT-a", dryRun: true },
+            reason: "The same input with Kibi's fixes applied.",
+          },
+        ],
+      },
+      "Tool kb_upsert failed: [VALIDATION_FAILED] bad value",
+    );
+    expect(line).toBe(
+      'Corrected input: kb_upsert {"type":"fact","id":"FACT-a","dryRun":true}',
+    );
+  });
+
+  test("marks placeholder retries as requiring fill before sending", () => {
+    const line = refusalRetryText(
+      undefined,
+      {
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: {
+              type: "req",
+              id: "REQ-a",
+              properties: { origin: { ref: "<the person's words>" } },
+            },
+            reason: "The same input with Kibi's fixes applied.",
+          },
+        ],
+      },
+      "Tool kb_upsert failed: [VALIDATION_FAILED] missing origin.ref",
+    );
+    expect(line).toStartWith(
+      "Corrected input (fill each <placeholder> before sending): kb_upsert ",
+    );
+  });
+
+  test("omits lossy retries and avoids duplicating already-printed JSON", () => {
+    const lossy = refusalRetryText(
+      undefined,
+      {
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: { type: "fact", id: "FACT-a" },
+            reason: `${LOSSY_RETRY_REASON} extra`,
+          },
+        ],
+      },
+      "Tool kb_upsert failed: [VALIDATION_FAILED] unknown field",
+    );
+    expect(lossy).toBeUndefined();
+
+    const duplicate = refusalRetryText(
+      undefined,
+      {
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: { type: "fact", id: "FACT-a" },
+            reason: "The same input with Kibi's fixes applied.",
+          },
+        ],
+      },
+      'Tool kb_upsert failed: kb_upsert {"type":"fact","id":"FACT-a"}',
+    );
+    expect(duplicate).toBeUndefined();
+  });
+
+  test("returns undefined for hosts that read structuredContent", () => {
+    const fakeServer = {
+      server: { getClientVersion: () => ({ name: "claude-code" }) },
+    } as never;
+    const line = refusalRetryText(
+      fakeServer,
+      {
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: { type: "fact", id: "FACT-a" },
+            reason: "The same input with Kibi's fixes applied.",
+          },
+        ],
+      },
+      "Tool kb_upsert failed: [VALIDATION_FAILED] bad value",
+    );
+    expect(line).toBeUndefined();
+  });
+});

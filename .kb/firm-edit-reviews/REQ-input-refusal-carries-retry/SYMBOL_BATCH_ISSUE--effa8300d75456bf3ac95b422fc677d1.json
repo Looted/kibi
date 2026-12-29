@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/batch-upsert.ts",
+  "symbol": "SYMBOL_BATCH_ISSUE",
+  "verdict": "keeps",
+  "note": "Tags symbol batch refusals so the exhaustive retry map provides a split retry input.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:8865e90e66b83f65ba4d3e91446904125c432f93275e4837a0d07e37e9f34d2b",
+  "startLine": 33,
+  "endLine": 36,
+  "recordedAt": "2026-12-29T09:40:15.491Z"
+}

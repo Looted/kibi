@@ -922,11 +922,16 @@ export function addTool<TProlog>(
             observed.notice(),
           );
           const envelope = refusalWithoutCopies(refused);
+          const baseText = `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message))}`;
+          const retryLine = refusalRetryText(server, envelope, baseText);
           return {
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message))}`,
+                text:
+                  retryLine === undefined
+                    ? baseText
+                    : `${baseText}\n${retryLine}`,
               },
             ],
             structuredContent: envelope,
@@ -992,6 +997,40 @@ export function addTool<TProlog>(
 /** Text to print, with any issued key it quotes replaced. */
 function withoutKeys(text: string): string {
   return redactCredentialValues(text, "<redacted>", "text");
+}
+
+/** Placeholder token in a retry input, excluding secret redaction markers. */
+const RETRY_PLACEHOLDER_TOKEN = /<(?!redacted>)[^>\n]+>/;
+
+/**
+ * Compact refusal retry line for text-only MCP hosts (and code-mode harnesses
+ * that surface only the error text). Lossy retries stay out of text (their
+ * reason explains what was left out), and placeholder retries are explicitly
+ * marked as requiring placeholders to be filled before sending.
+ */
+export function refusalRetryText(
+  server: McpServer | undefined,
+  envelope: { readonly nextActions?: readonly unknown[] },
+  baseText: string,
+): string | undefined {
+  if (!embedsStructuredText(server)) return undefined;
+  const first = envelope.nextActions?.[0] as
+    | { operation?: unknown; input?: unknown; reason?: unknown }
+    | undefined;
+  if (
+    typeof first?.operation !== "string" ||
+    first.input === undefined ||
+    typeof first.reason !== "string" ||
+    first.reason.startsWith(LOSSY_RETRY_REASON)
+  )
+    return undefined;
+  const serialized = JSON.stringify(first.input);
+  if (baseText.includes(serialized)) return undefined;
+  const needsFill = RETRY_PLACEHOLDER_TOKEN.test(serialized);
+  const label = needsFill
+    ? "Corrected input (fill each <placeholder> before sending)"
+    : "Corrected input";
+  return `${label}: ${first.operation} ${serialized}`;
 }
 
 /** The corrected call a refusal carries, as the envelope's next action. */

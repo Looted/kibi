@@ -1,0 +1,463 @@
+import { describe, expect, test } from "bun:test";
+import { prepareOperationInput } from "../../src/cli-validate.js";
+import { SYMBOL_BATCH_ISSUE } from "../../src/operations/mutation/batch-upsert.js";
+import { withDerivedFactFields } from "../../src/operations/mutation/derived-fields.js";
+import { symbolChoice } from "../../src/operations/mutation/implemented-by.js";
+import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "../../src/operations/mutation/relationships.js";
+import type { UpsertInput } from "../../src/operations/mutation/types.js";
+import {
+  UPSERT_RETRY_HANDLERS,
+  buildUpsertRetryForIssues,
+  fixTypedValueProperties,
+} from "../../src/operations/mutation/upsert-retries.js";
+import { analyzeSemanticAdvisorInput } from "../../src/operations/semantic-advisor/analyze-prose.js";
+import {
+  canonicalPredicateKey,
+  semanticClaimKey,
+} from "../../src/operations/semantic-advisor/clauses.js";
+import { assertSemanticInventoryBoundary } from "../../src/operations/semantic-advisor/ingestion-boundary.js";
+import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
+import {
+  LOSSY_RETRY_REASON,
+  placeholder,
+} from "../../src/public/operations/input-recovery.js";
+import { REVIEW_FIRM_EDIT_DESCRIPTION } from "../../src/public/operations/specs/firm-edit-review.js";
+import { upsertSpec } from "../../src/public/operations/specs/upsert.js";
+
+const EMPTY_CTX = {
+  workspaceRoot: "/tmp/unused",
+  clock: () => new Date("2026-12-29T00:00:00Z"),
+} as never;
+
+describe("D4: derived fact keys (claim_key and canonical_key)", () => {
+  test("fills omitted claim_key and replaces mismatched claim_key on grounding facts", () => {
+    const clause = "API keys must expire within 365 days.";
+    const expected = semanticClaimKey(clause);
+
+    const omitted = withDerivedFactFields({
+      type: "fact",
+      id: "FACT-expiry",
+      properties: {
+        title: "Expiry",
+        status: "active",
+        fact_kind: "property_value",
+        claim_text: clause,
+      },
+    });
+    expect(omitted.input.properties?.claim_key).toBe(expected);
+    expect(omitted.derived).toEqual([{ field: "claim_key", action: "filled" }]);
+
+    const mismatched = withDerivedFactFields({
+      type: "fact",
+      id: "FACT-expiry",
+      properties: {
+        title: "Expiry",
+        status: "active",
+        fact_kind: "property_value",
+        claim_text: clause,
+        claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
+      },
+    });
+    expect(mismatched.input.properties?.claim_key).toBe(expected);
+    expect(mismatched.derived).toEqual([
+      { field: "claim_key", action: "replaced" },
+    ]);
+
+    const exact = withDerivedFactFields({
+      type: "fact",
+      id: "FACT-expiry",
+      properties: {
+        title: "Expiry",
+        status: "active",
+        fact_kind: "property_value",
+        claim_text: clause,
+        claim_key: expected,
+      },
+    });
+    expect(exact.derived).toEqual([]);
+  });
+
+  test("keeps observation and meta facts keyless", () => {
+    for (const fact_kind of ["observation", "meta"]) {
+      const res = withDerivedFactFields({
+        type: "fact",
+        id: "FACT-note",
+        properties: {
+          title: "Note",
+          status: "active",
+          fact_kind,
+          claim_text: "Some note.",
+        },
+      });
+      expect(res.input.properties?.claim_key).toBeUndefined();
+      expect(res.derived).toEqual([]);
+    }
+  });
+
+  test("fills omitted canonical_key and replaces mismatched canonical_key on predicate facts", () => {
+    const expected = canonicalPredicateKey("permission_rule", [
+      "owner",
+      "update",
+      "api_key",
+      "allow",
+    ]);
+    const omitted = withDerivedFactFields({
+      type: "fact",
+      id: "FACT-pred",
+      properties: {
+        title: "Pred",
+        status: "active",
+        fact_kind: "predicate",
+        predicate_name: "permission_rule",
+        predicate_args: ["owner", "update", "api_key", "allow"],
+      },
+    });
+    expect(omitted.input.properties?.canonical_key).toBe(expected);
+    expect(omitted.derived).toEqual([
+      { field: "canonical_key", action: "filled" },
+    ]);
+
+    const mismatched = withDerivedFactFields({
+      type: "fact",
+      id: "FACT-pred",
+      properties: {
+        title: "Pred",
+        status: "active",
+        fact_kind: "predicate",
+        predicate_name: "permission_rule",
+        predicate_args: ["owner", "update", "api_key", "allow"],
+        canonical_key: "wrong(a,b)",
+      },
+    });
+    expect(mismatched.input.properties?.canonical_key).toBe(expected);
+    expect(mismatched.derived).toEqual([
+      { field: "canonical_key", action: "replaced" },
+    ]);
+  });
+});
+
+describe("D5: strict typed value contract with exact retries", () => {
+  test("refuses value_string with a number and offers value_int retry", () => {
+    const prepared = prepareOperationInput(
+      {
+        type: "fact",
+        id: "FACT-retention",
+        properties: {
+          title: "Retention",
+          status: "active",
+          fact_kind: "property_value",
+          subject_key: "docs.trash",
+          property_key: "retention_days",
+          operator: "eq",
+          value_type: "string",
+          value_string: 90,
+        },
+      },
+      upsertSpec.businessInputSchema,
+      upsertSpec.inputRecovery,
+    );
+    expect(prepared.valid).toBe(false);
+    if (!prepared.valid) {
+      expect(prepared.retryInput?.properties).toMatchObject({
+        value_type: "int",
+        value_int: 90,
+      });
+      expect(
+        (prepared.retryInput?.properties as Record<string, unknown>)
+          .value_string,
+      ).toBeUndefined();
+    }
+  });
+
+  test("refuses stringified boolean on value_bool and offers boolean retry", () => {
+    const prepared = prepareOperationInput(
+      {
+        type: "fact",
+        id: "FACT-inline",
+        properties: {
+          title: "Inline",
+          status: "active",
+          fact_kind: "property_value",
+          subject_key: "docs.files",
+          property_key: "inline",
+          operator: "eq",
+          value_type: "bool",
+          value_bool: "true",
+        },
+      },
+      upsertSpec.businessInputSchema,
+      upsertSpec.inputRecovery,
+    );
+    expect(prepared.valid).toBe(false);
+    if (!prepared.valid) {
+      expect(prepared.retryInput?.properties).toMatchObject({
+        value_type: "bool",
+        value_bool: true,
+      });
+    }
+  });
+
+  test("fixTypedValueProperties handles generic value and missing typed value", () => {
+    expect(
+      fixTypedValueProperties({ fact_kind: "property_value", value: true }),
+    ).toEqual({
+      fact_kind: "property_value",
+      value_type: "bool",
+      value_bool: true,
+    });
+    const missing = fixTypedValueProperties({
+      fact_kind: "property_value",
+      value_type: "int",
+    });
+    expect(missing?.value_int).toBe(placeholder("the int value"));
+  });
+});
+
+describe("D3 & structural retry map: owner aggregate retries and symbol batch split", () => {
+  test("rewrites REQ -> FACT on a fact upsert into one atomic req upsert with plannedFacts", async () => {
+    const input: UpsertInput = {
+      type: "fact",
+      id: "FACT-expiry",
+      dryRun: true,
+      properties: {
+        title: "Expiry",
+        status: "active",
+        fact_kind: "property_value",
+        subject_key: "api.keys",
+        property_key: "max_days",
+        operator: "lte",
+        value_type: "int",
+        value_int: 365,
+      },
+      relationships: [
+        {
+          type: "requires_property",
+          from: "REQ-key-expiry",
+          to: "FACT-expiry",
+        },
+      ],
+    };
+    const retry = await buildUpsertRetryForIssues(
+      [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+      {
+        input,
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect(retry?.operation).toBe("kb_upsert");
+    expect(retry?.input).toMatchObject({
+      type: "req",
+      id: "REQ-key-expiry",
+      dryRun: true,
+      plannedFacts: [{ type: "fact", id: "FACT-expiry" }],
+      relationships: [
+        {
+          type: "requires_property",
+          from: "REQ-key-expiry",
+          to: "FACT-expiry",
+        },
+      ],
+    });
+  });
+
+  test("rewrites REQ -> SCEN on a scenario upsert into an owner upsert marked not ready when scenario has properties", async () => {
+    const input: UpsertInput = {
+      type: "scenario",
+      id: "SCEN-expiry",
+      properties: { title: "Expiry scenario", status: "active" },
+      relationships: [
+        { type: "specified_by", from: "REQ-key-expiry", to: "SCEN-expiry" },
+      ],
+    };
+    const retry = await buildUpsertRetryForIssues(
+      [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+      {
+        input,
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect(retry?.input).toEqual({
+      type: "req",
+      id: "REQ-key-expiry",
+      relationships: [
+        { type: "specified_by", from: "REQ-key-expiry", to: "SCEN-expiry" },
+      ],
+    });
+    expect(retry?.reason).toStartWith(LOSSY_RETRY_REASON);
+  });
+
+  test("splits symbol batch refusal into plain symbol upsert marked not ready", async () => {
+    const retry = await buildUpsertRetryForIssues([SYMBOL_BATCH_ISSUE], {
+      input: {
+        type: "symbol",
+        id: "SYM-route",
+        properties: { title: "registerRoutes", sourceFile: "src/routes.ts" },
+        removeRelationships: [
+          { type: "implements", from: "SYM-route", to: "REQ-old" },
+        ],
+      },
+      context: EMPTY_CTX,
+      resolveFileDeclarations: async () => undefined,
+      symbolChoice,
+    });
+    expect(retry?.input).toEqual({
+      type: "symbol",
+      id: "SYM-route",
+      properties: { title: "registerRoutes", sourceFile: "src/routes.ts" },
+    });
+    expect(retry?.reason).toStartWith(LOSSY_RETRY_REASON);
+  });
+
+  test("strips generated symbol coordinate fields in retry while refusing", async () => {
+    const retry = await buildUpsertRetryForIssues(
+      [{ rule: "additionalProperties", field: "sourceLine" }],
+      {
+        input: {
+          type: "symbol",
+          id: "SYM-route",
+          properties: {
+            title: "registerRoutes",
+            sourceFile: "src/routes.ts",
+            sourceLine: 10,
+            sourceColumn: 1,
+          },
+        },
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect(retry?.input).toEqual({
+      type: "symbol",
+      id: "SYM-route",
+      properties: { title: "registerRoutes", sourceFile: "src/routes.ts" },
+    });
+  });
+
+  test("grounding_count retry uses plannedFacts placeholder and never strips modeled status", async () => {
+    const input: UpsertInput = {
+      type: "req",
+      id: "REQ-expiry",
+      properties: {
+        title: "Expiry",
+        status: "open",
+        semantic_text: "API keys must expire within 365 days.",
+        semantic_inventory: [
+          {
+            claim_key: semanticClaimKey(
+              "API keys must expire within 365 days.",
+            ),
+            status: "modeled",
+          },
+        ],
+      },
+    };
+    const retry = await buildUpsertRetryForIssues(
+      [{ rule: "grounding_count", field: "relationships" }],
+      {
+        input,
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect(retry?.reason).toStartWith(LOSSY_RETRY_REASON);
+    expect(Array.isArray(retry?.input.plannedFacts)).toBe(true);
+    expect(
+      (retry?.input.properties as Record<string, unknown>).semantic_inventory,
+    ).toEqual(input.properties?.semantic_inventory);
+  });
+
+  test("every registered rule in UPSERT_RETRY_HANDLERS is either a function or an explicit no_retry reason", () => {
+    for (const [rule, handler] of Object.entries(UPSERT_RETRY_HANDLERS)) {
+      if (typeof handler !== "function") {
+        expect(handler.kind, rule).toBe("no_retry");
+        expect(handler.reason.length, rule).toBeGreaterThan(10);
+      }
+    }
+  });
+});
+
+describe("Cat 1, Cat 5a ranking, and Cat 6 wording", () => {
+  test("grounding > modeled error includes semantic_clauses splitting guidance", () => {
+    const text = "API keys must expire within 365 days.";
+    const payload = {
+      type: "req",
+      id: "REQ-expiry",
+      properties: {
+        title: "Expiry",
+        status: "open",
+        semantic_text: text,
+      },
+    };
+    const { receipt } = analyzeSemanticAdvisorInput({
+      payload: { ...payload, relationships: [] },
+    });
+    expect(() =>
+      assertSemanticInventoryBoundary(
+        {
+          ...payload,
+          properties: {
+            ...payload.properties,
+            semantic_inventory_version: "kibi.semantic-inventory.v1",
+            semantic_source_field: "semantic_text",
+            semantic_source_hash: "0".repeat(64),
+            semantic_inventory: receipt.propositions.map((p) => ({
+              ...p,
+              status: "modeled",
+            })),
+            logic_claims: receipt.propositions.map((p) => p.claim_key),
+          },
+        },
+        [
+          { type: "requires_property", from: "REQ-expiry", to: "FACT-1" },
+          { type: "requires_rule", from: "REQ-expiry", to: "FACT-2" },
+        ],
+        receipt,
+      ),
+    ).toThrow("properties.semantic_clauses");
+  });
+
+  test("symbolChoice ranks close symbol names first", () => {
+    const names = [
+      "alpha",
+      "beta",
+      "gamma",
+      "delta",
+      "epsilon",
+      "zeta",
+      "eta",
+      "theta",
+      "iota",
+      "triggerWebhookDelivery",
+    ];
+    expect(symbolChoice(names, "triggerWebhook")).toContain(
+      "triggerWebhookDelivery",
+    );
+  });
+
+  test("Cat 6 description and nothingToConfirm clarify holds vs keeps/changes/contradicted", () => {
+    expect(REVIEW_FIRM_EDIT_DESCRIPTION).toContain(
+      "holds (confirms contradicted/assumption; requestQuote)",
+    );
+    const msg = nothingToConfirm(
+      {
+        requirementId: "REQ-expiry",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+      },
+      "API keys must expire after 90 days.",
+      "abcdef12",
+      { dryRun: false, staged: false },
+    );
+    expect(msg).toContain("No open contradiction of REQ-expiry");
+    expect(msg).toContain(
+      'send verdict "keeps" with statementVersion "abcdef12"',
+    );
+    expect(msg).toContain("kb_review_firm_edit");
+  });
+});

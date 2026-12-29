@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/operations/mutation/batch-upsert.ts",
+  "symbol": "SYMBOL_BATCH_ISSUE",
+  "verdict": "not_applicable",
+  "note": "SYMBOL_BATCH_ISSUE only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:8865e90e66b83f65ba4d3e91446904125c432f93275e4837a0d07e37e9f34d2b",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

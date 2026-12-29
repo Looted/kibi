@@ -503,3 +503,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-34f053819462
+  - type: implements
+    from: SYM-relationships-relationship-source-mismatch-issue
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-29T09:22:17.323Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2864829c391
+  - type: implements
+    from: SYM-upsert-retries-build-upsert-retry-for-issues
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-29T09:22:25.877Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15d877fa2dbb
+  - type: covered_by
+    from: SYM-relationships-relationship-source-mismatch-issue
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-29T09:36:49.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7ce644be589
+  - type: covered_by
+    from: SYM-upsert-retries-build-upsert-retry-for-issues
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-29T09:37:03.884Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c108c1d4cb49

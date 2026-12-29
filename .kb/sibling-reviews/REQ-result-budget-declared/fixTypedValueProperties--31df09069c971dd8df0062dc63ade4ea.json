@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "fixTypedValueProperties only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:574d17a97ec9cd045adad04c4cfbd5547a7c61637e0e4afa462881939876f0f7",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

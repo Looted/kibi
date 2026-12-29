@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "holds",
+  "testId": "TEST-input-refusal-carries-retry",
+  "note": "refusalRetryText preserves sent input values in retries or marks lossy retries not ready to send via leftOutOfRetry and LOSSY_RETRY_REASON.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

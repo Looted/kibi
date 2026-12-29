@@ -1,4 +1,5 @@
 import {
+  canonicalPredicateKey,
   normalizeSemanticClause,
   semanticClaimKey,
 } from "../semantic-advisor/clauses.js";
@@ -189,7 +190,10 @@ export function buildSuggestion(
     const missing = subjectArgument >= 0 ? "subject" : "subject_key";
     if (!unboundArguments.includes(missing)) unboundArguments.push(missing);
   }
-  const canonicalKey = `${schema.predicate_name}(${predicateArgs.join(",")})`;
+  const canonicalKey = canonicalPredicateKey(
+    schema.predicate_name,
+    predicateArgs,
+  );
   // Permission-style inference carries the deontic decision as its final
   // argument. Preserve that polarity in the typed suggestion instead of
   // silently turning a prohibition into an assertion. A reviewed decision

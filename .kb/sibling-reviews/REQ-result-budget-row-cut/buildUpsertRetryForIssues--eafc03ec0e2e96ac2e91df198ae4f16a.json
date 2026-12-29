@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "not_applicable",
+  "note": "buildUpsertRetryForIssues only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

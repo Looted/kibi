@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "keeps",
+  "note": "Surfaces non-lossy refusal retry inputs in MCP error text on text-only hosts while preserving dryRun and placeholder warnings.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
+  "startLine": 1005,
+  "endLine": 1034,
+  "recordedAt": "2026-12-29T09:40:15.491Z"
+}

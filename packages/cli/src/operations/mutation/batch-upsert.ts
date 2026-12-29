@@ -30,6 +30,11 @@ export function isBatchUpsert(input: UpsertInput): boolean {
   );
 }
 
+export const SYMBOL_BATCH_ISSUE = {
+  rule: "symbol_batch_unsupported",
+  field: "plannedFacts",
+} as const;
+
 /**
  * A symbol write refreshes generated coordinates under its own lock, so it
  * is not part of an atomic batch: refused the same way by the dry run and
@@ -40,6 +45,7 @@ export function assertBatchPayload(input: UpsertInput): void {
   throw new KbRejection(
     "VALIDATION_FAILED",
     `Upsert of ${input.id} rejected: plannedFacts and removeRelationships batch the writes of a requirement, scenario, test or fact, not a symbol (a symbol write refreshes generated coordinates on its own). Upsert the symbol alone, and remove relationships with kb_delete or from the requirement's upsert.`,
+    [SYMBOL_BATCH_ISSUE],
   );
 }
 

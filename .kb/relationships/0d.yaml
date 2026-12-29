@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f3ded43fb506
+  - type: implements
+    from: SYM-tools-refusal-retry-text
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-29T09:22:34.601Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2132f93b7d74
+  - type: covered_by
+    from: SYM-tools-refusal-retry-text
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-29T09:37:16.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72cf0577a970

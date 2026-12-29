@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "fixTypedValueProperties only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:574d17a97ec9cd045adad04c4cfbd5547a7c61637e0e4afa462881939876f0f7",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

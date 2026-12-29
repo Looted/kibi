@@ -1,5 +1,6 @@
 import { KbRejection } from "../../cli-errors.js";
 import { validateLogicIr } from "../../logic/ir.js";
+import { placeholder } from "../../public/operations/input-recovery.js";
 import { quotable } from "../../public/operations/secret-echo.js";
 import { predicateVocabularyErrors } from "../modeling/predicate-vocabulary.js";
 
@@ -28,6 +29,105 @@ export function valueFieldHint(value: unknown): string {
     return `Use value_type: "set" plus value_set: ${said()}.`;
   }
   return "Use value_type plus exactly one of value_string, value_int, value_number, value_bool, or value_set.";
+}
+
+function typedFieldForValue(
+  value: unknown,
+): { value_type: string; field: string; coerced: unknown } | undefined {
+  if (typeof value === "boolean")
+    return { value_type: "bool", field: "value_bool", coerced: value };
+  if (typeof value === "number")
+    return Number.isInteger(value)
+      ? { value_type: "int", field: "value_int", coerced: value }
+      : { value_type: "number", field: "value_number", coerced: value };
+  if (typeof value === "string")
+    return { value_type: "string", field: "value_string", coerced: value };
+  if (Array.isArray(value))
+    return { value_type: "set", field: "value_set", coerced: value };
+  return undefined;
+}
+
+/**
+ * Fix a typed-value mismatch in `properties` for a retry payload (D5: never
+ * coerce silently on write; build an exact retry switching `value_type` +
+ * typed field name or fixing a stringified boolean on `value_bool`).
+ */
+export function fixTypedValueProperties(
+  properties: Readonly<Record<string, unknown>>,
+): Record<string, unknown> | undefined {
+  const { value: genericValue, ...rest } = properties;
+  const next: Record<string, unknown> = { ...rest };
+  let changed = false;
+
+  if (Object.hasOwn(properties, "value")) {
+    const mapped = typedFieldForValue(genericValue);
+    if (mapped !== undefined) {
+      next.value_type = mapped.value_type;
+      next[mapped.field] = mapped.coerced;
+      changed = true;
+    } else {
+      next.value = genericValue;
+    }
+  }
+
+  for (const field of PROPERTY_VALUE_FIELDS) {
+    if (!Object.hasOwn(next, field) || next[field] === undefined) continue;
+    const raw = next[field];
+    if (field === "value_bool" && (raw === "true" || raw === "false")) {
+      next.value_bool = raw === "true";
+      next.value_type = "bool";
+      changed = true;
+      continue;
+    }
+    const expectedType = field.slice("value_".length);
+    const matches =
+      (expectedType === "string" && typeof raw === "string") ||
+      (expectedType === "bool" && typeof raw === "boolean") ||
+      (expectedType === "int" &&
+        typeof raw === "number" &&
+        Number.isInteger(raw)) ||
+      (expectedType === "number" && typeof raw === "number") ||
+      (expectedType === "set" && Array.isArray(raw));
+    if (!matches) {
+      const mapped = typedFieldForValue(raw);
+      if (mapped !== undefined) {
+        Reflect.deleteProperty(next, field);
+        next.value_type = mapped.value_type;
+        next[mapped.field] = mapped.coerced;
+        changed = true;
+      }
+    }
+  }
+
+  if (next.fact_kind === "property_value") {
+    const present = PROPERTY_VALUE_FIELDS.filter(
+      (field) => next[field] !== undefined,
+    );
+    if (present.length === 1) {
+      const only = present[0] as string;
+      const expected = only.slice("value_".length);
+      if (next.value_type !== expected) {
+        next.value_type = expected;
+        changed = true;
+      }
+    } else if (present.length === 0) {
+      if (next.value_type === undefined) {
+        next.value_type = placeholder("one of string, int, number, bool, set");
+        next.value_string = placeholder("the typed value matching value_type");
+      } else {
+        const vt = String(next.value_type);
+        const target = PROPERTY_VALUE_FIELDS.includes(
+          `value_${vt}` as (typeof PROPERTY_VALUE_FIELDS)[number],
+        )
+          ? `value_${vt}`
+          : "value_string";
+        next[target] = placeholder(`the ${vt} value`);
+      }
+      changed = true;
+    }
+  }
+
+  return changed ? next : undefined;
 }
 
 export function factKindShapeHints(

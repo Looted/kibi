@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "fixTypedValueProperties only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:574d17a97ec9cd045adad04c4cfbd5547a7c61637e0e4afa462881939876f0f7",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

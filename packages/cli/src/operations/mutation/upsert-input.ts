@@ -19,6 +19,7 @@ import {
   ENTITY_TYPES,
 } from "../../public/operations/specs/mutation-schemas.js";
 import entitySchema from "../../public/schemas/entity.js";
+import { fixTypedValueProperties } from "./strict-fact.js";
 
 /**
  * The shapes kb_upsert reads as the canonical input it advertises. The `.kb`
@@ -541,7 +542,13 @@ function refineRetry(
   retry: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const entity = entityOf(retry);
-  const planned = withPlanned(retry, refineRetry);
+  let planned = withPlanned(retry, refineRetry);
+  if (entity?.type === "fact" && isRecord(planned.properties)) {
+    const fixed = fixTypedValueProperties(planned.properties);
+    if (fixed !== undefined) {
+      planned = { ...planned, properties: fixed };
+    }
+  }
   if (entity === undefined || !Array.isArray(retry.relationships))
     return planned;
   // The schema's plain placeholders for a from and to the row lacked.

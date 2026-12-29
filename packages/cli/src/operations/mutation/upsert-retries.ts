@@ -1,0 +1,461 @@
+import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
+import { loadEntities } from "../../public/operations/discovery-entities.js";
+import {
+  LOSSY_RETRY_REASON,
+  RETRY_REASON,
+  type RetryAction,
+  placeholder,
+  retryAction,
+} from "../../public/operations/input-recovery.js";
+import type { OperationContext } from "../../public/operations/runtime-types.js";
+import { SYMBOL_BATCH_ISSUE } from "./batch-upsert.js";
+import {
+  REASON_PLACEMENT_ISSUE,
+  withReasonFieldsMoved,
+} from "./reason-placement.js";
+import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "./relationships.js";
+import { fixTypedValueProperties } from "./strict-fact.js";
+import {
+  SUPERSEDE_REASON_ISSUE,
+  carriedReason,
+  supersedeReasons,
+} from "./supersede-reason.js";
+import type {
+  ImplementedByInput,
+  RelationshipInput,
+  UpsertInput,
+} from "./types.js";
+import {
+  RELATIONSHIP_SHAPE_ISSUE,
+  withRetryRelationships,
+} from "./upsert-input.js";
+import { FIRM_REF_ISSUE } from "./upsert.js";
+
+/**
+ * Exhaustive structural retry registry for `kb_upsert` refusals.
+ * Every known refusal issue rule maps to either a retry builder or an explicit
+ * `no_retry` entry explaining why guessing a retry would be unsafe or moot.
+ */
+
+type UpsertRetryContext = Readonly<{
+  input: UpsertInput;
+  context: OperationContext;
+  resolveFileDeclarations: (
+    sourceFile: string,
+    requirementId: string,
+  ) => Promise<
+    | Readonly<{
+        names: readonly string[];
+        resolves: (symbol: string) => boolean;
+      }>
+    | undefined
+  >;
+  symbolChoice: (names: readonly string[], requested?: string) => string;
+}>;
+
+type UpsertRetryResult = Readonly<{
+  retry: Record<string, unknown>;
+  reason?: string;
+}>;
+
+type UpsertRetryHandler =
+  | ((ctx: UpsertRetryContext) => Promise<UpsertRetryResult | undefined>)
+  | Readonly<{ kind: "no_retry"; reason: string }>;
+
+const GROUNDING_REL_TYPES = new Set([
+  "requires_property",
+  "requires_predicate",
+  "requires_rule",
+  "constrains",
+]);
+
+const ID_PREFIX_TYPES: Readonly<Record<string, string>> = {
+  "REQ-": "req",
+  "SCEN-": "scenario",
+  "TEST-": "test",
+  "SYM-": "symbol",
+  "FACT-": "fact",
+  "ADR-": "adr",
+  "FLAG-": "flag",
+  "EVT-": "event",
+};
+
+const GENERATED_COORDINATE_FIELDS = new Set([
+  "sourceLine",
+  "sourceColumn",
+  "sourceEndLine",
+  "sourceEndColumn",
+]);
+
+export { fixTypedValueProperties };
+
+function inferEntityTypeFromId(id: string): string {
+  for (const [prefix, type] of Object.entries(ID_PREFIX_TYPES)) {
+    if (id.startsWith(prefix)) return type;
+  }
+  return placeholder("the source entity type");
+}
+
+/**
+ * D3: Rewrite a `RELATIONSHIP_SOURCE_MISMATCH` into the owner's aggregate form:
+ * - `SYM -> REQ` (`implements`) on a `req` upsert -> `implementedBy` (when symbol is known)
+ * - `REQ -> FACT` (`requires_*` / `constrains`) on a `fact` upsert -> `req` upsert with `plannedFacts`
+ * - any other reversed edge -> upsert of the owning `from` entity
+ */
+async function buildSourceMismatchRetry(
+  ctx: UpsertRetryContext,
+): Promise<UpsertRetryResult | undefined> {
+  const { input, context } = ctx;
+  const relationships = input.relationships ?? [];
+  const mismatched = relationships.filter((rel) => rel.from !== input.id);
+  const first = mismatched[0];
+  if (first === undefined || typeof first.from !== "string") return undefined;
+
+  const sameOwner = mismatched.every((rel) => rel.from === first.from);
+  if (!sameOwner) return undefined;
+
+  const ownerId = first.from;
+  const ownRelationships = relationships.filter((rel) => rel.from === input.id);
+
+  // Case 1: `SYM -> REQ` (implements) on a `req` upsert -> `implementedBy`
+  if (
+    input.type === "req" &&
+    mismatched.every(
+      (rel) => rel.type === "implements" && rel.to === input.id,
+    ) &&
+    context.prolog !== undefined
+  ) {
+    const loaded = await loadEntities(context.prolog, {
+      id: ownerId,
+      type: "symbol",
+    });
+    const sym = loaded[0];
+    if (typeof sym?.sourceFile === "string" && typeof sym?.title === "string") {
+      const existingImpl = Array.isArray(input.implementedBy)
+        ? input.implementedBy
+        : [];
+      const { relationships: _dropRels, ...restInput } = input;
+      const next: Record<string, unknown> = {
+        ...restInput,
+        implementedBy: [
+          ...existingImpl,
+          { sourceFile: sym.sourceFile, symbol: sym.title },
+        ],
+        ...(ownRelationships.length > 0
+          ? { relationships: ownRelationships }
+          : {}),
+      };
+      return { retry: next };
+    }
+  }
+
+  // Case 2: `REQ -> FACT` (`requires_*`/`constrains`) on a `fact` upsert -> `req` upsert with `plannedFacts`
+  if (
+    input.type === "fact" &&
+    mismatched.every(
+      (rel) =>
+        typeof rel.type === "string" &&
+        GROUNDING_REL_TYPES.has(rel.type) &&
+        rel.to === input.id,
+    )
+  ) {
+    const plannedFact: Record<string, unknown> = {
+      type: "fact",
+      id: input.id,
+      properties: input.properties ?? {},
+      ...(ownRelationships.length > 0
+        ? { relationships: ownRelationships }
+        : {}),
+      ...(input.document !== undefined ? { document: input.document } : {}),
+    };
+    return {
+      retry: {
+        type: "req",
+        id: ownerId,
+        plannedFacts: [plannedFact],
+        relationships: mismatched as RelationshipInput[],
+        ...(input.dryRun === true ? { dryRun: true } : {}),
+      },
+      reason:
+        "Rewritten into one atomic requirement upsert using plannedFacts so the requirement owns its grounding relationship.",
+    };
+  }
+
+  // Case 3: Generic reversed edge -> upsert of the owning entity.
+  let ownerType = inferEntityTypeFromId(ownerId);
+  if (context.prolog !== undefined && ownerType.startsWith("<")) {
+    const found = await loadEntities(context.prolog, { id: ownerId });
+    if (typeof found[0]?.type === "string") ownerType = found[0].type;
+  }
+  const hasOwnPayload =
+    Object.keys(input.properties ?? {}).length > 0 ||
+    input.document !== undefined;
+  return {
+    retry: {
+      type: ownerType,
+      id: ownerId,
+      relationships: mismatched as RelationshipInput[],
+      ...(input.dryRun === true ? { dryRun: true } : {}),
+    },
+    ...(hasOwnPayload
+      ? {
+          reason: `${LOSSY_RETRY_REASON} Upsert ${input.id} first (without the reversed relationship), then attach the relationship on ${ownerId}.`,
+        }
+      : {}),
+  };
+}
+
+/**
+ * Exhaustive registry of `kb_upsert` refusal rules -> retry strategy.
+ */
+export const UPSERT_RETRY_HANDLERS: Readonly<
+  Record<string, UpsertRetryHandler>
+> = {
+  [RELATIONSHIP_SHAPE_ISSUE.rule]: async ({ input }) => ({
+    retry: withRetryRelationships(input as unknown as Record<string, unknown>),
+  }),
+  [RELATIONSHIP_SOURCE_MISMATCH_ISSUE.rule]: buildSourceMismatchRetry,
+  [REASON_PLACEMENT_ISSUE.rule]: async ({ input }) => ({
+    retry: withReasonFieldsMoved(input as unknown as Record<string, unknown>),
+  }),
+  [FIRM_REF_ISSUE.rule]: async ({ input }) => {
+    const properties = (input.properties ?? {}) as Record<string, unknown>;
+    const origin = (properties.origin ?? {}) as Record<string, unknown>;
+    return {
+      retry: {
+        ...input,
+        properties: {
+          ...properties,
+          origin: { ...origin, ref: placeholder("the person's words") },
+        },
+      },
+    };
+  },
+  [SUPERSEDE_REASON_ISSUE.rule]: async ({ input, context }) => {
+    if (context.prolog === undefined) return undefined;
+    const properties = (input.properties ?? {}) as Record<string, unknown>;
+    const reasons = await supersedeReasons(input, {
+      prolog: context.prolog,
+      workspaceRoot: context.workspaceRoot,
+    });
+    if (reasons.gaps.length === 0) return undefined;
+    const carried = carriedReason(reasons.reason, reasons.gaps);
+    return {
+      retry: {
+        ...input,
+        why: carried,
+        ...(properties.rationale === undefined
+          ? {}
+          : { properties: { ...properties, rationale: carried } }),
+      },
+    };
+  },
+  implemented_by_unresolved: async ({
+    input,
+    resolveFileDeclarations,
+    symbolChoice,
+  }) => {
+    if (!Array.isArray(input.implementedBy)) return undefined;
+    const wanted = input.implementedBy as unknown[];
+    const fixed = await Promise.all(
+      wanted.map(async (given) => {
+        const entry = given as Partial<ImplementedByInput> | null;
+        if (
+          typeof entry?.sourceFile !== "string" ||
+          typeof entry.symbol !== "string"
+        )
+          return given;
+        const declared = await resolveFileDeclarations(
+          entry.sourceFile,
+          input.id,
+        );
+        return declared === undefined || declared.resolves(entry.symbol)
+          ? given
+          : { ...entry, symbol: symbolChoice(declared.names, entry.symbol) };
+      }),
+    );
+    if (!fixed.some((entry, index) => entry !== wanted[index]))
+      return undefined;
+    return { retry: { ...input, implementedBy: fixed } };
+  },
+  [SYMBOL_BATCH_ISSUE.rule]: async ({ input }) => {
+    const {
+      plannedFacts: _pf,
+      removeRelationships: _rr,
+      ...plain
+    } = input as unknown as Record<string, unknown>;
+    return {
+      retry: plain,
+      reason: `${LOSSY_RETRY_REASON} Upsert the symbol alone, then run kb_delete or attach plannedFacts on the requirement write.`,
+    };
+  },
+  fact_kind_shape: async ({ input }) => {
+    const fixed = fixTypedValueProperties(
+      (input.properties ?? {}) as Record<string, unknown>,
+    );
+    if (fixed === undefined) return undefined;
+    return {
+      retry: { ...input, properties: fixed },
+      reason: RETRY_REASON,
+    };
+  },
+  additionalProperties: async ({ input }) => {
+    const properties = (input.properties ?? {}) as Record<string, unknown>;
+    const fixedValue = fixTypedValueProperties(properties);
+    if (fixedValue !== undefined)
+      return { retry: { ...input, properties: fixedValue } };
+    if (input.type === "symbol") {
+      const stripped = Object.fromEntries(
+        Object.entries(properties).filter(
+          ([key]) => !GENERATED_COORDINATE_FIELDS.has(key),
+        ),
+      );
+      if (Object.keys(stripped).length < Object.keys(properties).length) {
+        return {
+          retry: { ...input, properties: stripped },
+          reason:
+            "Symbol coordinates (sourceLine, sourceColumn, sourceEndLine, sourceEndColumn) are derived by Kibi from source files; send the symbol without them.",
+        };
+      }
+    }
+    return undefined;
+  },
+  grounding_count: async ({ input }) => {
+    // Only offer a placeholder plannedFacts retry when modeled > 0 and 0 grounding
+    // links were sent. Never strip status: "modeled" to silently downgrade to missing.
+    const relationships = input.relationships ?? [];
+    const hasGrounding = relationships.some(
+      (rel) =>
+        rel.from === input.id &&
+        typeof rel.type === "string" &&
+        (rel.type === "requires_property" ||
+          rel.type === "requires_predicate" ||
+          rel.type === "requires_rule"),
+    );
+    if (hasGrounding || input.type !== "req") return undefined;
+    const factId = placeholder("FACT-area-claim");
+    return {
+      retry: {
+        ...input,
+        plannedFacts: [
+          {
+            type: "fact",
+            id: factId,
+            properties: {
+              title: placeholder("fact title"),
+              status: "active",
+              fact_kind: "property_value",
+              subject_key: placeholder("component.aspect"),
+              property_key: placeholder("property_name"),
+              operator: "eq",
+              value_type: placeholder("string | int | number | bool | set"),
+              value_string: placeholder("value"),
+              claim_text: placeholder("exact atomic clause from semantic_text"),
+            },
+          },
+        ],
+        relationships: [
+          ...relationships,
+          { type: "requires_property", from: input.id, to: factId },
+        ],
+      },
+      reason: `${LOSSY_RETRY_REASON} Fill in the grounding fact (or use kb_model) so every modeled claim has one grounding link.`,
+    };
+  },
+  // Explicit no-retry rules (documented so conformance tests verify coverage).
+  relationship_self_reference: {
+    kind: "no_retry",
+    reason: "Caller must choose a different target entity id.",
+  },
+  wrong_target_fact_kind: {
+    kind: "no_retry",
+    reason:
+      "Caller must point the relationship at a fact of the required kind.",
+  },
+  grounding_fact_missing: {
+    kind: "no_retry",
+    reason:
+      "Caller must supply the missing fact via plannedFacts or write it first.",
+  },
+  grounding_claim_key_mismatch: {
+    kind: "no_retry",
+    reason:
+      "Caller must align the fact's claim_text with the requirement's prose or supersede.",
+  },
+  grounding_claim_key_missing: {
+    kind: "no_retry",
+    reason: "Caller must add claim_text to the grounding fact.",
+  },
+  duplicate_grounding: {
+    kind: "no_retry",
+    reason: "Caller must split clauses or remove the duplicate grounding edge.",
+  },
+  predicate_vocabulary: {
+    kind: "no_retry",
+    reason: "Caller must choose a declared vocabulary constant.",
+  },
+  rule_ir_invalid: {
+    kind: "no_retry",
+    reason: "Caller must fix the typed kibi.logic.v1 rule IR.",
+  },
+  rule_hash_mismatch: {
+    kind: "no_retry",
+    reason: "Caller must recompute rule_hash via kb_model.",
+  },
+  semantic_key_mismatch: {
+    kind: "no_retry",
+    reason: "Caller must recompute semantic_key via kb_model.",
+  },
+  symbol_source_in_kb: {
+    kind: "no_retry",
+    reason: "Caller must point sourceFile at a code file outside .kb/.",
+  },
+  symbol_source_outside_workspace: {
+    kind: "no_retry",
+    reason: "Caller must pass a workspace-relative sourceFile.",
+  },
+  proof_path_outside_workspace: {
+    kind: "no_retry",
+    reason: "Caller must pass workspace-relative proof paths.",
+  },
+  subject_placeholder: {
+    kind: "no_retry",
+    reason: "Caller must replace template <subject_key> placeholders.",
+  },
+  unstorable_number: {
+    kind: "no_retry",
+    reason: "Caller must supply a finite/storable number.",
+  },
+  id_format: {
+    kind: "no_retry",
+    reason: "Caller must supply a file-name-safe entity id.",
+  },
+  id_length: {
+    kind: "no_retry",
+    reason: "Caller must supply a shorter entity id.",
+  },
+  proof_receipt_history: {
+    kind: "no_retry",
+    reason: "Proof receipt history is append-only.",
+  },
+};
+
+/** Resolve the first matching retry action from `UPSERT_RETRY_HANDLERS`. */
+export async function buildUpsertRetryForIssues(
+  issues: readonly RejectionIssue[],
+  ctx: UpsertRetryContext,
+): Promise<RetryAction | undefined> {
+  for (const issue of issues) {
+    const handler = UPSERT_RETRY_HANDLERS[issue.rule];
+    if (typeof handler !== "function") continue;
+    const built = await handler(ctx);
+    if (built !== undefined) {
+      return retryAction(
+        "kb_upsert",
+        built.retry,
+        built.reason ?? RETRY_REASON,
+      );
+    }
+  }
+  return undefined;
+}

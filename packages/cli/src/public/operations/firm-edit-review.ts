@@ -104,6 +104,7 @@ import {
 } from "./changed-check.js";
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
+  LOSSY_RETRY_REASON,
   type RetryAction,
   assertCallHoldsNoSecret,
   placeholder,
@@ -372,15 +373,27 @@ export const REVIEW_PLACEHOLDERS = {
 type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
 
 /** The field that fails a refused review and, when Kibi can fix it, the value to put there. */
-type ReviewFix = Readonly<{ field: ReviewField; fix?: string | undefined }>;
+type ReviewFix = Readonly<{
+  field: ReviewField | "verdict";
+  fix?: string | undefined;
+  extra?: Readonly<Record<string, unknown>> | undefined;
+  notReady?: boolean | undefined;
+}>;
 
 const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
 
-function refuse(message: string, field?: ReviewField, fix?: string): never {
+function refuse(
+  message: string,
+  field?: ReviewField | "verdict",
+  fix?: string,
+  extra?: Readonly<Record<string, unknown>>,
+  notReady?: boolean,
+): never {
   const rejection = new KbRejection("VALIDATION_FAILED", message, [
     REVIEW_ISSUE,
   ]);
-  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix });
+  if (field !== undefined)
+    REVIEW_FIXES.set(rejection, { field, fix, extra, notReady });
   throw rejection;
 }
 
@@ -649,7 +662,7 @@ export function nothingToConfirm(
       },
     ],
   };
-  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds only confirms an open contradiction or assumption. If your edit keeps ${requirementId}, send verdict "keeps" with statementVersion "${version}" (read the full statement below); if it changes it, send "changes". Only if the code BEFORE this edit already contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}`;
 }
 
 async function planReceipt(
@@ -868,6 +881,10 @@ async function planReceipt(
           version,
           { dryRun, staged },
         ),
+        "verdict",
+        placeholder("keeps | changes | contradicted"),
+        { statementVersion: version },
+        true,
       );
     if (histories.length > 0)
       refuseUnansweredConflict(
@@ -1516,16 +1533,22 @@ export function reviewsRetry(
   whole: ReviewFirmEditInput = input,
 ): RetryAction | undefined {
   let changed = false;
+  let notReady = false;
   const reviews = input.reviews.map((entry, index) => {
     const result = results[index] as Planned | KbRejection;
     const failing =
       result instanceof KbRejection ? REVIEW_FIXES.get(result) : undefined;
     if (failing !== undefined) {
       changed = true;
+      if (failing.notReady === true) notReady = true;
+      const fallback =
+        failing.field === "verdict"
+          ? placeholder("keeps | changes | contradicted")
+          : placeholder(REVIEW_PLACEHOLDERS[failing.field]);
       return {
         ...entry,
-        [failing.field]:
-          failing.fix ?? placeholder(REVIEW_PLACEHOLDERS[failing.field]),
+        ...failing.extra,
+        [failing.field]: failing.fix ?? fallback,
       };
     }
     const version =
@@ -1545,7 +1568,9 @@ export function reviewsRetry(
     ? retryAction(
         "kb_review_firm_edit",
         { ...whole, reviews: all },
-        REVIEWS_RETRY_REASON,
+        notReady
+          ? `${LOSSY_RETRY_REASON} ${REVIEWS_RETRY_REASON}`
+          : REVIEWS_RETRY_REASON,
       )
     : undefined;
 }
@@ -1844,7 +1869,9 @@ async function planSiblingReviews(
   const refused = results.flatMap((result, index) =>
     result instanceof KbRejection ? [{ index, rejection: result }] : [],
   );
-  if (refused.length > 0)
+  if (refused.length > 0) {
+    const retry =
+      refused.length === 1 ? refused[0]?.rejection.retry : undefined;
     throw new KbRejection(
       "VALIDATION_FAILED",
       refused
@@ -1856,7 +1883,9 @@ async function planSiblingReviews(
         .concat("Nothing was recorded.")
         .join("\n"),
       [SIBLING_REVIEW_ISSUE],
+      retry,
     );
+  }
   const planned = results as PlannedSiblingReview[];
   const paths = planned.map((entry) => entry.path);
   const duplicate = paths.find(

@@ -35,7 +35,7 @@ import {
   siblingReviewPath,
   siblingRulesOf,
 } from "../impact/sibling-rules.js";
-import { placeholder } from "./input-recovery.js";
+import { placeholder, retryAction } from "./input-recovery.js";
 
 /**
  * Sibling-rule verdicts, recorded through `kb_review_firm_edit` (CLI
@@ -305,14 +305,37 @@ export async function planSiblingReview(
   const siblings = siblingRulesOf(siblingIndex(knowledge), {
     implemented,
   });
-  if (!siblings.some((sibling) => sibling.id === requirementId))
-    refuse(
-      `${requirementId} is not a sibling rule of ${name}: ${
-        siblings.length === 0
-          ? `no other current requirement shares a subject with ${implemented.join(", ")}.`
-          : `the siblings are ${siblings.map((sibling) => sibling.id).join(", ")}.`
-      }`,
+  if (!siblings.some((sibling) => sibling.id === requirementId)) {
+    const siblingIds = siblings.map((sibling) => sibling.id);
+    const message = `${requirementId} is not a sibling rule of ${name}: ${
+      siblingIds.length === 0
+        ? `no other current requirement shares a subject with ${implemented.join(", ")}. sibling_holds and sibling_not_applicable apply only to sibling-rule findings (requirements sharing a subject fact with what ${name} implements); send no sibling review for ${name} (for a firm-edit review, use keeps, changes, or contradicted).`
+        : `the siblings are ${siblingIds.join(", ")}.`
+    }`;
+    const retry =
+      siblingIds.length > 0
+        ? retryAction(
+            "kb_review_firm_edit",
+            {
+              reviews: [
+                {
+                  ...entry,
+                  requirementId: placeholder(
+                    `one of ${siblingIds.slice(0, 8).join(", ")}`,
+                  ),
+                },
+              ],
+            },
+            "Choose one of the listed sibling requirement ids.",
+          )
+        : undefined;
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      message,
+      [SIBLING_REVIEW_ISSUE],
+      retry,
     );
+  }
   const testId = entry.testId?.trim();
   if (entry.verdict === "sibling_holds") {
     if (!testId)

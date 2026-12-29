@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
+import {
+  canonicalPredicateKey,
+  semanticClaimKey,
+} from "../semantic-advisor/clauses.js";
 import { CONTRACT_FIELDS } from "./requirement-semantics.js";
 import type { StoredEntityLookup } from "./stored-entity.js";
 import type { StagedUpsertState, UpsertInput } from "./types.js";
@@ -29,6 +33,71 @@ export type DerivedFieldReport = Readonly<{
    */
   action: "filled" | "replaced" | "ignored";
 }>;
+
+/** Fact kinds that quote a claim as a review note and never own a claim_key. */
+const KEYLESS_FACT_KINDS = new Set(["observation", "meta"]);
+
+/**
+ * Derive or replace deterministic fact keys (`claim_key` from `claim_text` on
+ * grounding facts, `canonical_key` from `predicate_name` + `predicate_args` on
+ * predicate facts) and report each filled or replaced field.
+ */
+export function withDerivedFactFields(input: UpsertInput): {
+  input: UpsertInput;
+  derived: readonly DerivedFieldReport[];
+} {
+  if (input.type !== "fact") return { input, derived: [] };
+  const properties = (input.properties ?? {}) as Record<string, unknown>;
+  const updates: Record<string, unknown> = {};
+  const derived: DerivedFieldReport[] = [];
+
+  if (
+    typeof properties.claim_text === "string" &&
+    properties.claim_text.trim() !== "" &&
+    !KEYLESS_FACT_KINDS.has(properties.fact_kind as string)
+  ) {
+    const expected = semanticClaimKey(properties.claim_text);
+    if (properties.claim_key === undefined) {
+      updates.claim_key = expected;
+      derived.push({ field: "claim_key", action: "filled" });
+    } else if (properties.claim_key !== expected) {
+      updates.claim_key = expected;
+      derived.push({ field: "claim_key", action: "replaced" });
+    }
+  }
+
+  if (
+    properties.fact_kind === "predicate" &&
+    typeof properties.predicate_name === "string" &&
+    properties.predicate_name.trim() !== "" &&
+    Array.isArray(properties.predicate_args) &&
+    properties.predicate_args.length > 0 &&
+    properties.predicate_args.every(
+      (arg): arg is string => typeof arg === "string",
+    )
+  ) {
+    const expected = canonicalPredicateKey(
+      properties.predicate_name,
+      properties.predicate_args,
+    );
+    if (properties.canonical_key === undefined) {
+      updates.canonical_key = expected;
+      derived.push({ field: "canonical_key", action: "filled" });
+    } else if (properties.canonical_key !== expected) {
+      updates.canonical_key = expected;
+      derived.push({ field: "canonical_key", action: "replaced" });
+    }
+  }
+
+  if (derived.length === 0) return { input, derived: [] };
+  return {
+    input: {
+      ...input,
+      properties: { ...properties, ...updates },
+    } as UpsertInput,
+    derived,
+  };
+}
 
 /** A requirement write without the derived contract fields it sent. */
 export function withoutDerivedContract(input: UpsertInput): {

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import type { ErrorObject } from "ajv";
 import Ajv from "ajv";
@@ -97,7 +98,11 @@ function retryFor(
     recovery.placeholders,
     schema,
   );
-  if (schemaRetry === undefined && conflicts.length === 0) return undefined;
+  if (schemaRetry === undefined && conflicts.length === 0) {
+    if (recovery.refineRetry === undefined) return undefined;
+    const refined = recovery.refineRetry(structuredClone(normalized.input));
+    return isDeepStrictEqual(refined, normalized.input) ? undefined : refined;
+  }
   const retry = structuredClone(schemaRetry ?? normalized.input);
   setConflictPlaceholders(retry, conflicts);
   return recovery.refineRetry?.(retry) ?? retry;

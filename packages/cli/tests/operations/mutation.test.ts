@@ -439,11 +439,14 @@ describe("shared mutation operation specs", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  test("validate-upsert rejects logical claim provenance with a mismatched stable key", async () => {
-    const { context, query, save } = createContext(() => ({
-      success: false,
-      bindings: {},
-    }));
+  test("validate-upsert replaces a mismatched claim_key on a fact and reports it as derived", async () => {
+    const { context, save } = createContext((goal) =>
+      goal.startsWith("kb_preview_upsert_contradiction(")
+        ? { success: true, bindings: {} }
+        : goal.startsWith("findall(")
+          ? { success: true, bindings: { Rows: "[]" } }
+          : { success: false, bindings: {} },
+    );
 
     const result = await validateUpsertSpec.execute(
       {
@@ -466,14 +469,9 @@ describe("shared mutation operation specs", () => {
     );
 
     expect(result.structuredContent).toMatchObject({
-      valid: false,
-      errors: [
-        expect.stringContaining(
-          "claim_key must equal the stable key derived from claim_text",
-        ),
-      ],
+      valid: true,
+      derivedFields: [{ field: "claim_key", action: "replaced" }],
     });
-    expect(query).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
   });
 

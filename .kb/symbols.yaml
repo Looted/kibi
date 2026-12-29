@@ -76653,3 +76653,129 @@ symbols:
         target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-derived-fields-with-derived-fact-fields
+    title: withDerivedFactFields
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:21:37.704Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-upsert-derives-fact-keys
+  - id: SYM-clauses-canonical-predicate-key
+    title: canonicalPredicateKey
+    sourceFile: packages/cli/src/operations/semantic-advisor/clauses.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:21:42.362Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-upsert-derives-fact-keys
+  - id: SYM-batch-upsert-assert-batch-payload
+    title: assertBatchPayload
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:21:55.681Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-batch-atomic
+      - type: implements
+        target: REQ-kb-upsert-plannedfacts-write-every-fact
+  - id: SYM-batch-upsert-symbol-batch-issue
+    title: SYMBOL_BATCH_ISSUE
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:10.942Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-relationships-relationship-source-mismatch-issue
+    title: RELATIONSHIP_SOURCE_MISMATCH_ISSUE
+    sourceFile: packages/cli/src/operations/mutation/relationships.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:15.041Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-strict-fact-fix-typed-value-properties
+    title: fixTypedValueProperties
+    sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:19.387Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-upsert-retries-build-upsert-retry-for-issues
+    title: buildUpsertRetryForIssues
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:23.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-upsert-retries-upsert-retry-handlers
+    title: UPSERT_RETRY_HANDLERS
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:27.789Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-tools-refusal-retry-text
+    title: refusalRetryText
+    sourceFile: packages/mcp/src/server/tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:32.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-test-write-ergonomics-pr1
+    title: write-ergonomics-pr1 suite
+    status: active
+    sourceFile: packages/cli/tests/operations/write-ergonomics-pr1.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:06:05.639Z
+    relationships:
+      - type: executable_for
+        target: TEST-upsert-derives-fact-keys

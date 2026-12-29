@@ -85,10 +85,9 @@ import {
   RELATIONSHIP_SHAPE_ISSUE,
   normalizeUpsertInput,
   unsourcedRelationships,
-  withRetryRelationships,
 } from "./upsert-input.js";
+import { buildUpsertRetryForIssues } from "./upsert-retries.js";
 import {
-  FIRM_REF_ISSUE,
   executeUpsert,
   refusedDryRun,
   validateUpsertForCommit,
@@ -169,6 +168,7 @@ type LinkableDeclarations = Readonly<{
   byName: Map<string, GranularSymbolCandidate>;
   /** Canonical names to offer as candidates, behavioral ones first. */
   names: readonly string[];
+  behavioralCount: number;
 }>;
 
 function isBareMethod(candidate: GranularSymbolCandidate): boolean {
@@ -196,13 +196,48 @@ function linkableDeclarations(
     );
     if (qualified !== undefined) byName.set(candidate.name, qualified);
   }
+  const behavioral = getBehavioralSymbolNames(accepted);
+  const nonBehavioral = getNonBehavioralSymbolNames(accepted);
   return {
     byName,
-    names: [
-      ...getBehavioralSymbolNames(accepted),
-      ...getNonBehavioralSymbolNames(accepted),
-    ],
+    names: [...behavioral, ...nonBehavioral],
+    behavioralCount: behavioral.length,
   };
+}
+
+function similarityScore(requested: string, candidate: string): number {
+  const req = requested.toLowerCase();
+  const cand = candidate.toLowerCase();
+  if (cand === req) return 100;
+  if (cand.startsWith(req) || req.startsWith(cand)) return 80;
+  if (cand.includes(req) || req.includes(cand)) return 60;
+  let shared = 0;
+  const max = Math.min(req.length, cand.length);
+  while (shared < max && req[shared] === cand[shared]) shared += 1;
+  return shared;
+}
+
+/**
+ * Rank candidate names by similarity to `requested` while preserving the
+ * behavioral-first / non-behavioral-second partition.
+ */
+function rankCandidates(
+  names: readonly string[],
+  requested: string | undefined,
+  behavioralCount?: number,
+): readonly string[] {
+  if (!requested || names.length <= 1) return names;
+  const sortSlice = (slice: readonly string[]) =>
+    [...slice].sort((a, b) => {
+      const diff =
+        similarityScore(requested, b) - similarityScore(requested, a);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    });
+  if (behavioralCount === undefined) return sortSlice(names);
+  return [
+    ...sortSlice(names.slice(0, behavioralCount)),
+    ...sortSlice(names.slice(behavioralCount)),
+  ];
 }
 
 /**
@@ -328,11 +363,15 @@ const MAX_CHOICES = 8;
  * declarations, even when there is one, because Kibi never picks the
  * declaration that implements a rule.
  */
-export function symbolChoice(names: readonly string[]): string {
+export function symbolChoice(
+  names: readonly string[],
+  requested?: string,
+): string {
+  const ranked = rankCandidates(names, requested);
   return placeholder(
-    names.length === 0
+    ranked.length === 0
       ? "a declaration in that file that implements it"
-      : `one of ${names.slice(0, MAX_CHOICES).join(", ")}`,
+      : `one of ${ranked.slice(0, MAX_CHOICES).join(", ")}`,
   );
 }
 
@@ -383,7 +422,7 @@ async function resolveEntry(
   refuse(
     qualified.length > 0
       ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${qualified.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(qualified)}.`
-      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
+      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(rankCandidates(linkable.names, entry.symbol, linkable.behavioralCount))}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
   );
 }
 
@@ -676,74 +715,15 @@ async function retryForIssues(
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<RetryAction | undefined> {
-  const properties = (input.properties ?? {}) as Record<string, unknown>;
-  const origin = (properties.origin ?? {}) as Record<string, unknown>;
-  let retry: Record<string, unknown> | undefined;
-  if (issues.some((issue) => issue.rule === RELATIONSHIP_SHAPE_ISSUE.rule)) {
-    retry = withRetryRelationships(input as unknown as Record<string, unknown>);
-  } else if (
-    issues.some((issue) => issue.rule === REASON_PLACEMENT_ISSUE.rule)
-  ) {
-    retry = withReasonFieldsMoved(input as unknown as Record<string, unknown>);
-  } else if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
-    retry = {
-      ...input,
-      properties: {
-        ...properties,
-        origin: { ...origin, ref: placeholder("the person's words") },
-      },
-    };
-  } else if (
-    issues.some((issue) => issue.rule === SUPERSEDE_REASON_ISSUE.rule) &&
-    context.prolog !== undefined
-  ) {
-    // The reason of each superseded requirement, carried after the one sent.
-    const reasons = await supersedeReasons(input, {
-      prolog: context.prolog,
-      workspaceRoot: context.workspaceRoot,
-    });
-    if (reasons.gaps.length > 0) {
-      const carried = carriedReason(reasons.reason, reasons.gaps);
-      // why and rationale are one reason: a sent rationale is carried too.
-      retry = {
-        ...input,
-        why: carried,
-        ...(properties.rationale === undefined
-          ? {}
-          : { properties: { ...properties, rationale: carried } }),
-      };
-    }
-  } else if (
-    namesUnresolvedSymbol(issues) &&
-    Array.isArray(input.implementedBy)
-  ) {
-    const wanted = input.implementedBy as unknown[];
-    const fixed = await Promise.all(
-      wanted.map(async (given) => {
-        const entry = given as Partial<ImplementedByInput> | null;
-        if (
-          typeof entry?.sourceFile !== "string" ||
-          typeof entry.symbol !== "string"
-        )
-          return given;
-        const declared = await fileDeclarations(
-          entry.sourceFile,
-          input.id,
-          context,
-          deps,
-        ).catch(() => undefined);
-        return declared === undefined || declared.resolves(entry.symbol)
-          ? given
-          : { ...entry, symbol: symbolChoice(declared.names) };
-      }),
-    );
-    // A refusal that no symbol explains (the wrong entity type) has no fix.
-    if (fixed.some((entry, index) => entry !== wanted[index]))
-      retry = { ...input, implementedBy: fixed };
-  }
-  return retry === undefined
-    ? undefined
-    : retryAction("kb_upsert", retry, RETRY_REASON);
+  return buildUpsertRetryForIssues(issues, {
+    input,
+    context,
+    resolveFileDeclarations: (sourceFile, requirementId) =>
+      fileDeclarations(sourceFile, requirementId, context, deps).catch(
+        () => undefined,
+      ),
+    symbolChoice,
+  });
 }
 
 /** A refusal with its corrected call, or the refusal as it is. */
