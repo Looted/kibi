@@ -176,7 +176,10 @@ export function quantityValue(
     const value = typeof raw === "number" ? raw : Number(text(raw));
     if (!Number.isFinite(value)) return null;
     const unitName = text(data.unit).toLowerCase();
-    const scale = UNIT_SCALE[unitName];
+    // A unit is the author's word, "constructor" among them.
+    const scale = Object.hasOwn(UNIT_SCALE, unitName)
+      ? UNIT_SCALE[unitName]
+      : undefined;
     const canonical = scale ? value * scale[0] : value;
     if (TRIVIAL_NUMBERS.includes(value)) return null;
     return {
