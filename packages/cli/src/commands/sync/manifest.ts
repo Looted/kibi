@@ -38,6 +38,7 @@ import {
   type ManifestSymbolEntry,
   enrichSymbolCoordinates,
 } from "../../extractors/symbols-coordinator.js";
+import type { declaresExactly } from "../../operations/mutation/implemented-by.js";
 import {
   COARSE_GRANULARITY_REASONS,
   COARSE_GRANULARITY_REASONS_PARENTHESIZED,
@@ -63,6 +64,7 @@ interface ManifestDeps {
   writeFileSync: typeof writeFileSync;
   writeCoordinateArtifact: typeof writeCoordinateArtifact;
   resolveSymbolsManifestPaths: typeof resolveSymbolsManifestPaths;
+  declaresExactly: typeof declaresExactly;
 }
 
 function resolveDeps(overrides?: Partial<ManifestDeps>): ManifestDeps {
@@ -77,6 +79,11 @@ function resolveDeps(overrides?: Partial<ManifestDeps>): ManifestDeps {
     writeFileSync,
     writeCoordinateArtifact,
     resolveSymbolsManifestPaths,
+    // Loaded on first use: the write operations it sits beside import sync.
+    declaresExactly: async (...args) =>
+      (
+        await import("../../operations/mutation/implemented-by.js")
+      ).declaresExactly(...args),
     ...overrides,
   };
 }
@@ -448,7 +455,14 @@ export async function refreshManifestCoordinates(
         // Stryker disable next-line OptionalChaining
         current?.status === "pending" &&
         hasAllGeneratedCoordinates(current) &&
-        typeof current.coordinateRefreshFailure !== "string"
+        typeof current.coordinateRefreshFailure !== "string" &&
+        // A span may come from a text match; only the extractor's own
+        // resolution of the name shows that the declaration is written.
+        (await resolved.declaresExactly(
+          workspaceRoot,
+          String(current.sourceFile),
+          String(current.title),
+        ))
       ) {
         enriched[i] = { ...current, status: "active" };
       }

@@ -35,7 +35,8 @@ function makeContext(files: Record<string, string>): OperationContext {
     fs: {
       readFile: async (filePath: string) => {
         const rel = path.relative(root, filePath).replace(/\\/g, "/");
-        if (!(rel in files)) throw new Error(`ENOENT: ${rel}`);
+        if (!(rel in files))
+          throw Object.assign(new Error(`ENOENT: ${rel}`), { code: "ENOENT" });
         return files[rel] as string;
       },
       stat: async (filePath: string) => {

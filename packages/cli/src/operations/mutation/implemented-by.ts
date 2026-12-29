@@ -274,13 +274,24 @@ async function readDeclarations(
       `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which cannot be read.`,
     );
   }
-  // TypeScript and JavaScript are read by the built-in extractor; any other
-  // language through the project's active symbol-extractor plugin, the same
-  // one sync places its symbols with.
+  return readContent(context.workspaceRoot, relative, content, deps);
+}
+
+/**
+ * TypeScript and JavaScript are read by the built-in extractor; any other
+ * language through the project's active symbol-extractor plugin, the same
+ * one sync places its symbols with.
+ */
+async function readContent(
+  workspaceRoot: string,
+  relative: string,
+  content: string,
+  deps: Pick<ImplementedByDeps, "pluginDeclarations">,
+): Promise<FileReading> {
   const builtIn = BUILT_IN_SOURCE.test(relative);
   const plugin = builtIn
     ? undefined
-    : await deps.pluginDeclarations(context.workspaceRoot, relative, content);
+    : await deps.pluginDeclarations(workspaceRoot, relative, content);
   const candidates = (
     builtIn
       ? collectGranularityCandidates(relative, content)
@@ -298,6 +309,116 @@ async function readDeclarations(
   return { relative, candidates, linkable, plugin };
 }
 
+/** What a name means in a file that was read. */
+type Meaning =
+  | Readonly<{ kind: "declaration"; declaration: GranularSymbolCandidate }>
+  | Readonly<{ kind: "coarse" | "several"; candidates: readonly string[] }>
+  | Readonly<{ kind: "absent" }>;
+
+function meaningOf(read: FileReading, symbol: string): Meaning {
+  const { candidates, linkable, plugin } = read;
+  const declaration = linkable.byName.get(symbol);
+  if (declaration !== undefined) return { kind: "declaration", declaration };
+  if (candidates.some((candidate) => candidate.name === symbol))
+    return {
+      kind: "coarse",
+      candidates: coarseLinkBehavioralNames(symbol, candidates),
+    };
+  // Declaration names are unique in a file; a bare name that several
+  // declarations share is listed only qualified, as Class.method.
+  const several =
+    plugin?.shared?.get(symbol) ??
+    candidates
+      .filter((candidate) => candidate.name.endsWith(`.${symbol}`))
+      .map((candidate) => candidate.name);
+  return several.length > 0
+    ? { kind: "several", candidates: several }
+    : { kind: "absent" };
+}
+
+/**
+ * Whether a planned link may wait for `symbol` in a file that exists: its
+ * extractor read the file and found no declaration by that name.
+ */
+function notWrittenYet(read: FileReading, symbol: string): boolean {
+  return (
+    meaningOf(read, symbol).kind === "absent" && read.plugin?.note === undefined
+  );
+}
+
+/**
+ * The path a planned entry names when nothing is there yet, with the reason
+ * no extractor will read it, if there is one. Anything already at the path
+ * is read like any implementedBy file.
+ */
+async function unwrittenTarget(
+  sourceFile: string,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<
+  Readonly<{ relative: string; note?: string | undefined }> | undefined
+> {
+  const absolute = resolveWorkspaceSourceAbsolute(
+    context.workspaceRoot,
+    sourceFile,
+  );
+  // rationale: a path outside the workspace resolves to null, and reading
+  // null fails for a reason other than absence, so the answer is the same.
+  // Stryker disable next-line ConditionalExpression
+  if (absolute === null) return undefined;
+  try {
+    await (context.fs as FilesystemPort).readFile(absolute);
+    return undefined;
+  } catch (error) {
+    // A directory or an unreadable file is there; only absence is expected.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") return undefined;
+  }
+  const relative = normalizeRepoRelativePath(
+    context.workspaceRoot,
+    sourceFile,
+  ) as string;
+  if (BUILT_IN_SOURCE.test(relative)) return { relative };
+  const { note } = await deps.pluginDeclarations(
+    context.workspaceRoot,
+    relative,
+    "",
+  );
+  return { relative, note };
+}
+
+/** Whether a workspace-relative path lies in the knowledge base directory. */
+function inKnowledgeBase(relative: string): boolean {
+  return relative === ".kb" || relative.startsWith(".kb/");
+}
+
+/**
+ * Whether the extractor resolves `name` in the file to one declaration an
+ * implements link accepts: what makes a pending symbol active.
+ */
+export async function declaresExactly(
+  workspaceRoot: string,
+  sourceFile: string,
+  name: string,
+  deps: Pick<ImplementedByDeps, "pluginDeclarations"> = IMPLEMENTED_BY_DEPS,
+): Promise<boolean> {
+  try {
+    // A path outside the workspace resolves to null, which cannot be read.
+    const content = readFileSync(
+      resolveWorkspaceSourceAbsolute(workspaceRoot, sourceFile) as string,
+      "utf8",
+    );
+    const relative = normalizeRepoRelativePath(
+      workspaceRoot,
+      sourceFile,
+    ) as string;
+    const read = await readContent(workspaceRoot, relative, content, deps);
+    return read.linkable.byName.has(name);
+  } catch {
+    // A file that cannot be read declares nothing.
+    return false;
+  }
+}
+
 /** What a file offers an implements link: its names, and whether one resolves. */
 export type FileDeclarations = Readonly<{
   /** The workspace-relative path. */
@@ -306,24 +427,54 @@ export type FileDeclarations = Readonly<{
   names: readonly string[];
   /** Whether the symbol resolves to a declaration the link accepts. */
   resolves: (symbol: string) => boolean;
+  /** A planned entry cannot wait for this path, whatever it names. */
+  unplannable?: true;
 }>;
 
 /**
  * The declarations of `file` that kb_upsert accepts as implementedBy
  * symbols. A file that is not in the workspace or cannot be read is refused
- * as kb_upsert refuses it.
+ * as kb_upsert refuses it. For a planned entry, a symbol also resolves when
+ * the link may wait for it, and a path it cannot wait for is reported.
  */
 export async function fileDeclarations(
   file: string,
   requirementId: string,
   context: OperationContext,
   deps: ImplementedByDeps = IMPLEMENTED_BY_DEPS,
+  planned = false,
 ): Promise<FileDeclarations> {
-  const read = await readDeclarations(file, requirementId, context, deps);
+  const unplannable = (relative: string): FileDeclarations => ({
+    file: relative,
+    names: [],
+    resolves: () => false,
+    unplannable: true,
+  });
+  if (planned) {
+    const target = await unwrittenTarget(file, context, deps);
+    if (target !== undefined)
+      return target.note !== undefined || inKnowledgeBase(target.relative)
+        ? unplannable(target.relative)
+        : { file: target.relative, names: [], resolves: () => true };
+  }
+  let read: FileReading;
+  try {
+    read = await readDeclarations(file, requirementId, context, deps);
+  } catch (error) {
+    if (planned && error instanceof KbRejection) return unplannable(file);
+    throw error;
+  }
+  if (
+    planned &&
+    (inKnowledgeBase(read.relative) || read.plugin?.note !== undefined)
+  )
+    return unplannable(read.relative);
   return {
     file: read.relative,
     names: read.linkable.names,
-    resolves: (symbol) => read.linkable.byName.has(symbol),
+    resolves: (symbol) =>
+      read.linkable.byName.has(symbol) ||
+      (planned && notWrittenYet(read, symbol)),
   };
 }
 
@@ -357,98 +508,70 @@ function namesUnresolvedSymbol(issues: KbRejection["issues"]): boolean {
  * declaration must exist under that name, and must not be coarse (a class
  * whose behavior lives in its methods is refused with the methods to link).
  */
-async function resolveEntry(
+export async function resolveEntry(
   entry: ImplementedByInput,
   requirementId: string,
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<Resolved> {
+  const pending = (relative: string): Resolved => ({
+    sourceFile: relative,
+    symbol: entry.symbol,
+    names: new Set([entry.symbol]),
+    candidate: { name: entry.symbol, kind: "function" },
+    coveredBy: entry.coveredBy ?? [],
+    pending: true,
+  });
   if (entry.planned === true) {
     const absolute = resolveWorkspaceSourceAbsolute(
       context.workspaceRoot,
       entry.sourceFile,
     );
-    if (absolute === null)
-      refuse(
-        `Upsert of ${requirementId} rejected: implementedBy names ${entry.sourceFile}, which is not a file inside the workspace.`,
-      );
-    const relative = normalizeRepoRelativePath(
-      context.workspaceRoot,
-      entry.sourceFile,
-    ) as string;
-    if (relative === ".kb" || relative.startsWith(".kb/"))
-      refuse(
-        `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which is inside .kb/ rather than a source file.`,
-      );
-    // Only a file that cannot be read (not created yet) is expected here;
-    // every other refusal or fault stands.
-    const read = await readDeclarations(
-      entry.sourceFile,
-      requirementId,
-      context,
-      deps,
-    ).catch((error: unknown) => {
-      if (
-        error instanceof KbRejection &&
-        error.message.includes("cannot be read")
-      )
-        return undefined;
-      throw error;
-    });
-    if (read !== undefined) {
-      const { candidates, linkable } = read;
-      const declaration = linkable.byName.get(entry.symbol);
-      if (declaration !== undefined)
-        return {
-          sourceFile: relative,
-          symbol: declaration.name,
-          names: namesOf(declaration, linkable),
-          candidate: declaration,
-          coveredBy: entry.coveredBy ?? [],
-          pending: false,
-        };
-      if (candidates.some((candidate) => candidate.name === entry.symbol))
+    if (absolute !== null) {
+      const relative = normalizeRepoRelativePath(
+        context.workspaceRoot,
+        entry.sourceFile,
+      ) as string;
+      if (inKnowledgeBase(relative))
         refuse(
-          `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(coarseLinkBehavioralNames(entry.symbol, candidates))}.`,
+          `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which is inside .kb/ rather than a source file.`,
         );
+      const target = await unwrittenTarget(entry.sourceFile, context, deps);
+      if (target !== undefined) {
+        if (target.note !== undefined)
+          refuse(
+            `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which no symbol extractor reads. ${target.note}`,
+          );
+        return pending(relative);
+      }
     }
-    return {
-      sourceFile: relative,
-      symbol: entry.symbol,
-      names: new Set([entry.symbol]),
-      candidate: { name: entry.symbol, kind: "function" },
-      coveredBy: entry.coveredBy ?? [],
-      pending: true,
-    };
   }
-  const { relative, candidates, linkable, plugin } = await readDeclarations(
+  const read = await readDeclarations(
     entry.sourceFile,
     requirementId,
     context,
     deps,
   );
-  const declaration = linkable.byName.get(entry.symbol);
-  if (declaration !== undefined)
+  const { relative, linkable, plugin } = read;
+  const meaning = meaningOf(read, entry.symbol);
+  if (meaning.kind === "declaration")
     return {
       sourceFile: relative,
-      symbol: declaration.name,
-      names: namesOf(declaration, linkable),
-      candidate: declaration,
+      symbol: meaning.declaration.name,
+      names: namesOf(meaning.declaration, linkable),
+      candidate: meaning.declaration,
       coveredBy: entry.coveredBy ?? [],
       pending: false,
     };
-  if (candidates.some((candidate) => candidate.name === entry.symbol))
+  if (entry.planned === true && notWrittenYet(read, entry.symbol))
+    return pending(relative);
+  if (meaning.kind === "coarse")
     refuse(
-      `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(coarseLinkBehavioralNames(entry.symbol, candidates))}.`,
+      `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(meaning.candidates)}.`,
     );
-  // Declaration names are unique in a file; a bare method name that
-  // several classes declare is listed only qualified, as Class.method.
-  const qualified = candidates
-    .filter((candidate) => candidate.name.endsWith(`.${entry.symbol}`))
-    .map((candidate) => candidate.name);
   refuse(
-    qualified.length > 0
-      ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${qualified.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(qualified)}.`
+    meaning.kind === "several"
+      ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${meaning.candidates.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(meaning.candidates)}.`
       : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
   );
 }
@@ -650,6 +773,8 @@ export type PluginDeclarations = Readonly<{
   candidates: readonly GranularSymbolCandidate[];
   /** Bare name -> qualified name, for names only one declaration has. */
   aliases: ReadonlyMap<string, string>;
+  /** Bare name -> qualified names, for names several declarations share. */
+  shared?: ReadonlyMap<string, readonly string[]>;
   /** Why the file yielded no declarations, when it did not. */
   note?: string;
 }>;
@@ -705,7 +830,14 @@ export async function pluginDeclarations(
       bareCounts.get(symbol.name) === 1
     )
       aliases.set(symbol.name, symbol.qualifiedName);
-  return { candidates, aliases };
+  const shared = new Map<string, string[]>();
+  for (const symbol of analysis.symbols)
+    if (bareCounts.get(symbol.name) !== 1)
+      shared.set(symbol.name, [
+        ...(shared.get(symbol.name) ?? []),
+        symbol.qualifiedName ?? symbol.name,
+      ]);
+  return { candidates, aliases, shared };
 }
 
 export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
@@ -800,10 +932,21 @@ async function retryForIssues(
           input.id,
           context,
           deps,
+          entry.planned === true,
         ).catch(() => undefined);
-        return declared === undefined || declared.resolves(entry.symbol)
-          ? given
-          : { ...entry, symbol: symbolChoice(declared.names) };
+        if (declared === undefined || declared.resolves(entry.symbol))
+          return given;
+        return {
+          ...entry,
+          ...(declared.unplannable
+            ? {
+                sourceFile: placeholder(
+                  "a source file a symbol extractor reads",
+                ),
+              }
+            : {}),
+          symbol: symbolChoice(declared.names),
+        };
       }),
     );
     // A refusal that no symbol explains (the wrong entity type) has no fix.

@@ -1369,10 +1369,6 @@ export async function executeUpsert(
           `Coordinate refresh could not find ${input.id} in the authored symbol manifest`,
         );
       }
-      if (refresh.unplaced !== undefined)
-        coordinateWarnings.push(
-          `${input.id} has no symbol coordinates: ${refresh.unplaced}. Until Kibi places it, its link is not checked against the code (impact review, coverage and proofs do not see it there). Use the name the extractor gives the declaration, install the plugins and grammar packs kibi doctor names, or add symbol_role and granularity_reason for a file-level link.`,
-        );
       const canonical = reextractCanonicalSymbolEntity(
         input.id,
         sourceWrite.receipt.path,
@@ -1383,6 +1379,14 @@ export async function executeUpsert(
           `Canonical symbol manifest ${sourceWrite.receipt.path} no longer contains ${input.id} after coordinate refresh`,
         );
       }
+      if (refresh.unplaced !== undefined)
+        coordinateWarnings.push(
+          `${input.id} has no symbol coordinates: ${refresh.unplaced}. ${
+            canonical.status === "pending"
+              ? "It is pending, so kibi check --staged blocks a commit that holds it. Write the declaration it names, then run kibi sync --refresh-symbol-coordinates, which makes it active."
+              : "Until Kibi places it, its link is not checked against the code (impact review, coverage and proofs do not see it there). Use the name the extractor gives the declaration, install the plugins and grammar packs kibi doctor names, or add symbol_role and granularity_reason for a file-level link."
+          }`,
+        );
       // The authored path is the entity's canonical identity. Runtime
       // transport provenance (mcp://...) must never survive a source-first
       // write or a later delete/sync cycle.

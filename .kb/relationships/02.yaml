@@ -692,3 +692,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1731f4f6499
+  - type: constrains
+    from: REQ-kibi-planned-symbol-link
+    to: FACT-SUBJ-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:18.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba9eabb2f2c9
+  - type: requires_property
+    from: REQ-kibi-planned-symbol-link
+    to: FACT-kibi-planned-symbol-link-pending
+    created_at: 2026-12-29T21:12:19.018Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d4d0801bc854
+  - type: requires_property
+    from: REQ-kibi-planned-symbol-link
+    to: FACT-kibi-planned-symbol-link-promotion
+    created_at: 2026-12-29T21:12:19.042Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8aa3794491c7
+  - type: specified_by
+    from: REQ-kibi-planned-symbol-link
+    to: SCEN-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:19.073Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5996d2a5dea
+  - type: specified_by
+    from: REQ-kibi-planned-symbol-link
+    to: SCEN-NEG-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:19.101Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3669015905f6
+  - type: verified_by
+    from: REQ-kibi-planned-symbol-link
+    to: TEST-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:19.130Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a85137b26e8

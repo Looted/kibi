@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync/manifest.ts",
   "symbol": "refreshManifestCoordinates",
   "verdict": "keeps",
-  "note": "Plain incremental kibi sync never writes symbols.yaml; pending-to-active promotion reaches the manifest only through the explicit coordinate refresh, which already rewrites it.",
+  "note": "A plain sync still never writes the manifest; only the refresh flag promotes, and now on fewer records.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:710720d8dc4b2298fd05ccb01c7068b8e1ba88cf1696fb0ccfbd5b7a5a537424",
-  "startLine": 259,
-  "endLine": 613,
-  "codeLines": 329,
-  "recordedAt": "2026-12-29T16:41:14.887Z"
+  "codeHash": "sha256:988703ccb06f24e1a57f8330c254f54c28d567ff748777c8d9fe2793c19b4350",
+  "startLine": 266,
+  "endLine": 627,
+  "codeLines": 334,
+  "recordedAt": "2026-12-29T21:12:32.801Z"
 }

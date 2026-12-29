@@ -294,14 +294,23 @@ describe("planned (pending) symbols", () => {
       entry("SYM-failed", "pending"),
       entry("SYM-old", "deprecated"),
       entry("SYM-unwritten", "pending"),
+      entry("SYM-text-only", "pending"),
       {
         ...entry("SYM-no-file", "pending", "src/none.ts"),
         coordinateRefreshFailure: "unreadable",
       },
     ]);
+    const asked: unknown[][] = [];
     await run({
       refresh: true,
+      extra: {
+        declaresExactly: async (...args: unknown[]) => {
+          asked.push(args);
+          return args[2] !== "SYM-text-only";
+        },
+      },
       results: {
+        "SYM-text-only": SPAN,
         "SYM-found": SPAN,
         "SYM-failed": { ...SPAN, coordinateRefreshFailure: "ambiguous" },
         "SYM-old": SPAN,
@@ -313,6 +322,12 @@ describe("planned (pending) symbols", () => {
       "deprecated",
       "pending",
       "pending",
+      "pending",
+    ]);
+    // Only records that already have a span are resolved.
+    expect(asked).toEqual([
+      [ROOT, "src/a.ts", "SYM-found"],
+      [ROOT, "src/a.ts", "SYM-text-only"],
     ]);
     expect(logs.join("\n")).toContain("failed=0");
   });

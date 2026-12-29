@@ -77316,3 +77316,62 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-test-kibi-planned-symbol-link
+    title: a planned implementedBy entry
+    status: active
+    sourceFile: packages/cli/tests/consumer/planned-implemented-by.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:11:52.027Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-planned-symbol-link
+  - id: SYM-implemented-by-file-declarations
+    title: FileDeclarations
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:11:58.023Z
+  - id: SYM-implemented-by-resolve-entry
+    title: resolveEntry
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:12:21.230Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-implemented-by-declares-exactly
+    title: declaresExactly
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:12:24.338Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-mutation-implemented-by-file-declarations
+    title: fileDeclarations
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:12:27.484Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
