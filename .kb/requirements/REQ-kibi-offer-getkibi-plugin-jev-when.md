@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-F58B84A75B8884A1
 id: REQ-kibi-offer-getkibi-plugin-jev-when
 type: req
+required_evidence: tested
 ---
 Kibi must offer @getkibi/plugin-jev when the repository holds at least five prose documents and neither @getkibi/plugin-jev nor @getkibi/plugin-local-semantic is activated or declined, and the offer must say that the plugin calls the TypeSafe service, needs TYPESAFE_API_KEY, and is declined by the agent without asking when that key is not set.
 
