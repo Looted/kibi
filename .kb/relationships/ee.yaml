@@ -846,3 +846,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ec684c9276d
+  - type: constrains
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: FACT-SUBJ-REQ-CLI-STAGED-IMPACT-ENFORCEMENT
+    created_at: 2026-12-29T12:40:12.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35b05ea35105
+  - type: requires_property
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: FACT-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:40:12.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4c8b8e62686
+  - type: specified_by
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:40:13.006Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4cf7e0d08d2
+  - type: verified_by
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: TEST-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:40:13.080Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4a44e5e03af

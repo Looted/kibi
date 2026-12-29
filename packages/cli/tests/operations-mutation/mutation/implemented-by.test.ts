@@ -1077,6 +1077,146 @@ export function area(): number { return 1; }
   });
 });
 
+describe("planned implementedBy entries", () => {
+  const planned = (sourceFile: string, symbol: string, extra = {}) =>
+    req([{ sourceFile, symbol, planned: true, ...extra }]);
+  const symbolWrite = (using: ReturnType<typeof deps>) =>
+    using.calls.executed.find((input) => input.type === "symbol");
+
+  async function links(input: UpsertInput, using: ImplementedByDeps = deps()) {
+    const result = await executeUpsertRequest(input, CONTEXT, using);
+    return result.structuredContent?.implementedBy;
+  }
+
+  test("refuses a planned flag that is not a boolean", async () => {
+    const refused = await refusal(
+      req([{ sourceFile: "src/keys.ts", symbol: "expireKey", planned: "yes" }]),
+    );
+    expect(refused.message).toContain(
+      "Upsert of REQ-key-expiry rejected: implementedBy[0].planned must be a boolean.",
+    );
+  });
+
+  test("planned: false is an ordinary entry", async () => {
+    const refused = await refusal(
+      req([{ sourceFile: "src/new.ts", symbol: "later", planned: false }]),
+    );
+    expect(refused.message).toContain("cannot be read");
+  });
+
+  test("a file not created yet becomes a pending behavioral symbol with its test link", async () => {
+    const using = deps();
+    expect(
+      await links(
+        planned("src/new.ts", "later", { coveredBy: ["TEST-later"] }),
+        using,
+      ),
+    ).toEqual([
+      {
+        sourceFile: "src/new.ts",
+        symbol: "later",
+        symbolId: "SYM-new-later",
+        created: true,
+        pending: true,
+      },
+    ]);
+    expect(symbolWrite(using)?.properties).toEqual({
+      title: "later",
+      sourceFile: "src/new.ts",
+      status: "pending",
+      symbol_role: "behavioral",
+    });
+    expect(symbolWrite(using)?.relationships).toEqual([
+      { type: "implements", from: "SYM-new-later", to: "REQ-key-expiry" },
+      { type: "covered_by", from: "SYM-new-later", to: "TEST-later" },
+    ]);
+  });
+
+  test("a declaration the file does not have yet is pending, with only its implements link", async () => {
+    const using = deps();
+    expect(await links(planned("src/keys.ts", "later"), using)).toMatchObject([
+      { symbol: "later", pending: true },
+    ]);
+    expect(symbolWrite(using)?.relationships).toHaveLength(1);
+  });
+
+  test("a declaration that already exists is linked as active", async () => {
+    for (const coveredBy of [undefined, ["TEST-a"]]) {
+      const using = deps();
+      const linked = await links(
+        planned("src/keys.ts", "expireKey", { coveredBy }),
+        using,
+      );
+      expect(linked?.[0]).not.toHaveProperty("pending");
+      expect(symbolWrite(using)?.properties.status).toBe("active");
+      expect(symbolWrite(using)?.relationships).toHaveLength(
+        coveredBy === undefined ? 1 : 2,
+      );
+    }
+  });
+
+  test("refuses a planned link to a class whose behavior lives in its methods", async () => {
+    const refused = await refusal(planned("src/keys.ts", "KeyStore"));
+    expect(refused.message).toContain("is a coarse link");
+    expect(refused.message).toContain("KeyStore.rotate");
+  });
+
+  test("refuses a planned file outside the workspace or inside .kb/", async () => {
+    expect(
+      (await refusal(planned("../elsewhere.ts", "later"))).message,
+    ).toContain(
+      "Upsert of REQ-key-expiry rejected: implementedBy names ../elsewhere.ts, which is not a file inside the workspace.",
+    );
+    for (const file of [".kb", ".kb/new.ts"]) {
+      expect((await refusal(planned(file, "later"))).message).toContain(
+        `Upsert of REQ-key-expiry rejected: implementedBy names ${file}, which is inside .kb/ rather than a source file.`,
+      );
+    }
+  });
+
+  test("a fault other than an unreadable file is not taken for code not written yet", async () => {
+    for (const fault of [
+      new Error("plugin crashed"),
+      new KbRejection("VALIDATION_FAILED", "plugin refused"),
+    ]) {
+      const using = deps();
+      using.pluginDeclarations = async () => {
+        throw fault;
+      };
+      await expect(
+        executeUpsertRequest(planned("src/a.go", "Later"), CONTEXT, using),
+      ).rejects.toBe(fault);
+    }
+  });
+
+  test("a stored symbol is reused, and reported pending only while it is", async () => {
+    for (const status of ["pending", "active"]) {
+      const linked = await links(
+        planned("src/new.ts", "later"),
+        deps({
+          stored: [
+            {
+              id: "SYM-stored",
+              title: "later",
+              sourceFile: "src/new.ts",
+              status,
+            },
+          ],
+        }),
+      );
+      expect(linked).toEqual([
+        {
+          sourceFile: "src/new.ts",
+          symbol: "later",
+          symbolId: "SYM-stored",
+          created: false,
+          ...(status === "pending" ? { pending: true } : {}),
+        },
+      ]);
+    }
+  });
+});
+
 describe("code links in languages the built-in extractor does not read", () => {
   const goPlugin: PluginDeclarations = {
     candidates: [

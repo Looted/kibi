@@ -9,6 +9,7 @@ import {
   type AmbiguousManifestEntry,
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
+  createPendingSymbolDiagnostics,
 } from "../../src/traceability/staged-diagnostics.js";
 
 const DOC = "docs/cli-reference.md#staged-impact-evidence";
@@ -340,5 +341,42 @@ describe("createAmbiguousManifestEntryDiagnostics", () => {
       "SYM-1",
     ]);
     expect(diagnostics[0]?.files).toStrictEqual(["m.yaml", "src/c.ts"]);
+  });
+});
+
+describe("createPendingSymbolDiagnostics", () => {
+  const record = (id: string, status?: string, sourceFile?: string) => ({
+    entity: { id, title: "later", ...(status ? { status } : {}) },
+    ...(sourceFile ? { sourceFile } : {}),
+  });
+  const pending = (id: string, sourceFile: string, files: string[]) => ({
+    id: "pending_symbol_unresolved",
+    severity: "error",
+    blocking: true,
+    category: "symbol",
+    entityId: id,
+    source: ".kb/symbols.yaml",
+    files,
+    docs: ["docs/symbol-traceability-taxonomy.md"],
+    message: `Planned symbol ${id} (later in ${sourceFile}) is still pending and cannot be committed until its declaration exists and is resolved.`,
+    suggestion: `Implement later in ${sourceFile} and run 'kibi sync --refresh-symbol-coordinates' (which promotes ${id} to active with exact coordinates), or delete/re-point ${id} before committing.`,
+    evidence: { symbolId: id, title: "later", sourceFile },
+  });
+
+  test("blocks each pending record and no other", () => {
+    expect(
+      createPendingSymbolDiagnostics(
+        [
+          record("SYM-active", "active", "src/a.ts"),
+          record("SYM-plain"),
+          record("SYM-a", "pending", "src/a.ts"),
+          record("SYM-b", "pending"),
+        ],
+        ".kb/symbols.yaml",
+      ),
+    ).toStrictEqual([
+      pending("SYM-a", "src/a.ts", ["src/a.ts", ".kb/symbols.yaml"]),
+      pending("SYM-b", "(unknown file)", [".kb/symbols.yaml"]),
+    ]);
   });
 });

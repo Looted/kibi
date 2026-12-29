@@ -380,13 +380,23 @@ async function resolveEntry(
       refuse(
         `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which is inside .kb/ rather than a source file.`,
       );
-    try {
-      const { candidates, linkable } = await readDeclarations(
-        entry.sourceFile,
-        requirementId,
-        context,
-        deps,
-      );
+    // Only a file that cannot be read (not created yet) is expected here;
+    // every other refusal or fault stands.
+    const read = await readDeclarations(
+      entry.sourceFile,
+      requirementId,
+      context,
+      deps,
+    ).catch((error: unknown) => {
+      if (
+        error instanceof KbRejection &&
+        error.message.includes("cannot be read")
+      )
+        return undefined;
+      throw error;
+    });
+    if (read !== undefined) {
+      const { candidates, linkable } = read;
       const declaration = linkable.byName.get(entry.symbol);
       if (declaration !== undefined)
         return {
@@ -401,14 +411,6 @@ async function resolveEntry(
         refuse(
           `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(coarseLinkBehavioralNames(entry.symbol, candidates))}.`,
         );
-    } catch (error) {
-      // Unreadable (not-yet-created) file is expected when planned: true;
-      // rethrow coarse-link or workspace-boundary refusals.
-      if (
-        error instanceof KbRejection &&
-        !error.message.includes("cannot be read")
-      )
-        throw error;
     }
     return {
       sourceFile: relative,

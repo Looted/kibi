@@ -279,6 +279,45 @@ describe("manifest normalization without a refresh", () => {
   });
 });
 
+describe("planned (pending) symbols", () => {
+  const entry = (id: string, status: string, sourceFile = "src/a.ts") => ({
+    id,
+    title: id,
+    sourceFile,
+    status,
+  });
+
+  test("only a pending symbol whose coordinates all resolve becomes active, and none is reported as a miss", async () => {
+    memory.files.set(`${ROOT}/src/a.ts`, "alpha beta\n");
+    manifest([
+      entry("SYM-found", "pending"),
+      entry("SYM-failed", "pending"),
+      entry("SYM-old", "deprecated"),
+      entry("SYM-unwritten", "pending"),
+      {
+        ...entry("SYM-no-file", "pending", "src/none.ts"),
+        coordinateRefreshFailure: "unreadable",
+      },
+    ]);
+    await run({
+      refresh: true,
+      results: {
+        "SYM-found": SPAN,
+        "SYM-failed": { ...SPAN, coordinateRefreshFailure: "ambiguous" },
+        "SYM-old": SPAN,
+      },
+    });
+    expect(writtenSymbols().map((symbol) => symbol.status)).toEqual([
+      "active",
+      "pending",
+      "deprecated",
+      "pending",
+      "pending",
+    ]);
+    expect(logs.join("\n")).toContain("failed=0");
+  });
+});
+
 describe("coordinate refresh", () => {
   test("binds extracted spans and reports misses", async () => {
     memory.files.set(`${ROOT}/src/a.ts`, "alpha beta\n");

@@ -431,20 +431,17 @@ export async function refreshManifestCoordinates(
     }
   }
 
-  // Promote durable pending symbols (`status: "pending"`) to `"active"` during
-  // explicit manifest/coordinate refresh once the declaration exists and exact
-  // coordinates resolve. Plain incremental `kibi sync` never mutates
-  // `.kb/symbols.yaml` (preserving REQ-symbol-coordinates-derived-locally).
-  if (!incremental) {
-    for (let i = 0; i < enriched.length; i++) {
-      const current = enriched[i];
-      if (
-        current?.status === "pending" &&
-        hasAllGeneratedCoordinates(current) &&
-        typeof current.coordinateRefreshFailure !== "string"
-      ) {
-        enriched[i] = { ...current, status: "active" };
-      }
+  // Promote durable pending symbols (`status: "pending"`) to `"active"` once
+  // the declaration exists and exact coordinates resolve. Only an explicit
+  // refresh writes the authored manifest, so plain incremental `kibi sync`
+  // never changes `.kb/symbols.yaml` (REQ-symbol-coordinates-derived-locally).
+  for (const [i, current] of enriched.entries()) {
+    if (
+      current.status === "pending" &&
+      hasAllGeneratedCoordinates(current) &&
+      typeof current.coordinateRefreshFailure !== "string"
+    ) {
+      enriched[i] = { ...current, status: "active" };
     }
   }
 

@@ -76704,9 +76704,9 @@ symbols:
       recorded_at: 2026-12-29T10:36:17.167Z
     relationships:
       - type: covered_by
-        target: TEST-cli-staged-impact-enforcement
+        target: TEST-kibi-staged-check-blocks-pending-symbol
       - type: implements
-        target: REQ-cli-staged-impact-enforcement
+        target: REQ-kibi-staged-check-blocks-pending-symbol
   - id: SYM-test-kibi-write-refuse-malformed-fact-key
     title: call
     status: active
