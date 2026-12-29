@@ -22,6 +22,7 @@ origin:
   recorded_at: '2026-12-29T12:45:59.317Z'
 id: REQ-refusal-retry-ungrounded-claim
 type: req
+required_evidence: tested
 ---
 The retry input of a kb_upsert refused for a modeled claim sent with no grounding link must add a placeholder planned fact with its grounding link and keep the claim modeled.
 

@@ -1,29 +1,30 @@
 ---
 title: A refused mistyped fact value is retried in the field of its value_type
 status: open
-semantic_text: The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name every other value field as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent.
+semantic_text: The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name the other value fields sent as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 6316ca91731a128969d050e38ce61656481be8b77a7103e3d158db2a5acaedc9
+semantic_source_hash: 4aeb4575c0777b214388dfd19fe49439cea0a439f38c4cd2a7839b7419d6be8a
 semantic_inventory:
-  - claim_key: CLAIM-031D39A1E85D0564
-    claim_text: The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name every other value field as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent
+  - claim_key: CLAIM-219E19373B26AFBD
+    claim_text: The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name the other value fields sent as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent
     role: normative
     status: modeled
     span:
       start: 0
-      end: 317
+      end: 321
     subjects:
       - kibi.operation_result
 logic_claims:
-  - CLAIM-031D39A1E85D0564
+  - CLAIM-219E19373B26AFBD
 origin:
   kind: agent
   recorded_at: '2026-12-29T12:43:45.673Z'
 id: REQ-refusal-retry-typed-value
 type: req
+required_evidence: tested
 ---
-The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name every other value field as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent.
+The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name the other value fields sent as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent.
 
 ## Context
 

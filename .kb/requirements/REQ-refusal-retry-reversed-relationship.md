@@ -22,6 +22,7 @@ origin:
   recorded_at: '2026-12-29T12:44:20.833Z'
 id: REQ-refusal-retry-reversed-relationship
 type: req
+required_evidence: tested
 ---
 The retry input of a kb_upsert refused for relationships that start at one other entity must write those relationships from that entity, as implementedBy or plannedFacts where that keeps them in one write.
 

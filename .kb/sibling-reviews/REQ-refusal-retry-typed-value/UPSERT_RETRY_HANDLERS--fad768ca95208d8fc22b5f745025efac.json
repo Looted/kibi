@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-upsert-derives-fact-keys",
   "note": "The fact_kind_shape and additionalProperties entries build their retry with fixTypedValueProperties and name the fields it leaves out.",
-  "statementHash": "sha256:6316ca91731a128969d050e38ce61656481be8b77a7103e3d158db2a5acaedc9",
+  "statementHash": "sha256:4aeb4575c0777b214388dfd19fe49439cea0a439f38c4cd2a7839b7419d6be8a",
   "codeHash": "sha256:4cfd1bddd0a929c2e5647def7a00ffbf457afc5fb55e5f9e4191391e202cbf38",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "recordedAt": "2026-12-29T17:00:19.070Z"
 }

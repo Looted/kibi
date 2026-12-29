@@ -5,7 +5,7 @@
   "symbol": "refusalRetryText",
   "verdict": "not_applicable",
   "note": "This code neither reads nor changes a fact's typed value fields; it handles a different part of a refusal.",
-  "statementHash": "sha256:6316ca91731a128969d050e38ce61656481be8b77a7103e3d158db2a5acaedc9",
+  "statementHash": "sha256:4aeb4575c0777b214388dfd19fe49439cea0a439f38c4cd2a7839b7419d6be8a",
   "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "recordedAt": "2026-12-29T17:00:19.070Z"
 }

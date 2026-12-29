@@ -22,6 +22,7 @@ origin:
   recorded_at: '2026-12-29T12:45:17.497Z'
 id: REQ-refusal-retry-mismatched-key
 type: req
+required_evidence: tested
 ---
 The retry input of a kb_upsert refused for a mismatched claim_key or canonical_key must carry the key derived from the sent claim_text or from the sent predicate_name and predicate_args.
 

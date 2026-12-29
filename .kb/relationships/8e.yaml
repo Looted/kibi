@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-90b2e8eb6a49
+  - type: assumes
+    from: SCEN-NEG-refusal-retry-typed-value
+    to: FACT-NEG-refusal-retry-typed-value
+    created_at: 2026-12-29T16:58:31.843Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8198632068f7
+  - type: verified_by
+    from: SCEN-NEG-refusal-retry-typed-value
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T16:58:31.912Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ddd0c8e04df

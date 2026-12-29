@@ -77341,3 +77341,19 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-batch-upsert-symbol-batch-issue
+    title: SYMBOL_BATCH_ISSUE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:55:48.681Z
+  - id: SYM-relationships-relationship-source-mismatch-issue
+    title: RELATIONSHIP_SOURCE_MISMATCH_ISSUE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/relationships.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:55:54.143Z

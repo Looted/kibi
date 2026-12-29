@@ -22,6 +22,7 @@ origin:
   recorded_at: '2026-12-29T12:44:50.196Z'
 id: REQ-mcp-text-host-retry-line
 type: req
+required_evidence: tested
 ---
 On an MCP host that reads only text, the error text of a refused call must carry the corrected call unless its retry is lossy.
 

@@ -671,3 +671,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16a9b8e60a67
+  - type: specified_by
+    from: REQ-refusal-retry-mismatched-key
+    to: SCEN-NEG-refusal-retry-mismatched-key
+    created_at: 2026-12-29T16:58:07.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5d9eafeea4b5

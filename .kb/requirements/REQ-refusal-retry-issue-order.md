@@ -22,6 +22,7 @@ origin:
   recorded_at: '2026-12-29T14:59:01.811Z'
 id: REQ-refusal-retry-issue-order
 type: req
+required_evidence: tested
 ---
 The retry that kb_upsert takes from its retry registry must be the one for the earliest listed issue of the refusal that yields one.
 
