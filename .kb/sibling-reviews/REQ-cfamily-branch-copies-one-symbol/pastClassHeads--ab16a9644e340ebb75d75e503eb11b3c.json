@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastClassHeads",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-class-heads",
+  "note": "No head that holds a directive is blanked, so branches stay as written. Shown by the test \"is not read past, which would blank one\".",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:c168757aa717c96cbbb82d5065d4010e02312437ad8b769452bc89fb33223d90",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}

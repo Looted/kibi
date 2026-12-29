@@ -76182,6 +76182,8 @@ symbols:
       recorded_at: 2026-12-27T10:17:10.984Z
     relationships:
       - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
         target: TEST-cfamily-conditional-passes
       - type: covered_by
         target: TEST-cfamily-staged-branches
@@ -76669,3 +76671,117 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-29T09:31:46.452Z
+  - id: SYM-cfamily-class-heads-tests
+    title: macro-reading
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/macro-reading.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:15:36.463Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-class-heads
+  - id: SYM-cfamily-class-head-ismacro
+    title: isMacro
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:15:40.666Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-cfamily-class-head-skeleton
+    title: skeleton
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:15:44.516Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-cfamily-class-head-opensclass
+    title: opensClass
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:15:48.335Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-cfamily-class-head-pastclassheads
+    title: pastClassHeads
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:15:52.247Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-cfamily-class-head-losesnames
+    title: losesNames
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:15:56.343Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-cfamily-staged-class-heads-tests
+    title: Staged C family class head suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-cfamily-class-heads.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:16:12.575Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-staged-class-heads
+  - id: SYM-cfamily-class-head-classbodies
+    title: classBodies
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T19:18:15.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads

@@ -341,14 +341,14 @@ describe("one locator for one declaration", () => {
     );
   });
 
-  it("does not replace two forward declarations", async () => {
+  it("joins two forward declarations with the definition", async () => {
     const result = await analyze(
       "a.cpp",
       "class A { class B; class B; };\nclass A::B {};\n",
     );
     assert.deepEqual(
       result.symbols.map((item) => item.qualifiedName),
-      ["A", "A.B@1:16", "A.B@1:25", "A.B@2:9"],
+      ["A", "A.B"],
     );
   });
 });
@@ -938,5 +938,290 @@ describe("C# declarations beside the tag queries", () => {
         ["this", 3, 3, "3:13", "3:17"],
       ],
     );
+  });
+});
+
+describe("a forward declaration and the class it names", () => {
+  /** `locator first-last` with the lines of each place, and the status. */
+  async function read(...lines: string[]) {
+    const result = await analyze("a.cpp", `${lines.join("\n")}\n`);
+    return [
+      result.status,
+      ...result.symbols.map((item) => {
+        const places = item.clauses?.map(({ startLine }) => startLine);
+        return `${item.qualifiedName} ${item.startLine}-${item.endLine}${places ? ` at ${places.join(",")}` : ""}`;
+      }),
+    ];
+  }
+
+  it("are one symbol, with the lines of each and none between", async () => {
+    for (const [source, symbol] of [
+      [["class Foo;", "int x();", "class Foo {};"], "Foo 1-3 at 1,3"],
+      [["class Foo {};", "int x();", "class Foo;"], "Foo 1-3 at 1,3"],
+      [["class Foo;", "int x();", "class Foo;"], "Foo 1-3 at 1,3"],
+      [
+        ["enum class E : int;", "int x();", "enum class E : int { A };"],
+        "enum.E 1-3 at 1,3",
+      ],
+      [
+        [
+          "template <class T> class V;",
+          "int x();",
+          "template <class T> class V {};",
+        ],
+        "V 1-3 at 1,3",
+      ],
+    ] as const)
+      assert.deepEqual(
+        (await read(...source)).sort(),
+        [symbol, "ok", "x() 2-2"].sort(),
+        source[0],
+      );
+    // Each branch of an `#if` is a place of its own.
+    assert.deepEqual(
+      (await read("class Foo {};", "#ifdef W", "class Foo;", "#endif")).slice(
+        1,
+      ),
+      ["Foo 1-3 at 1,3"],
+    );
+    // A friend declaration is no symbol, and a struct's forward one neither.
+    assert.deepEqual(
+      await read(
+        "class Foo;",
+        "class Bar { friend class Foo; };",
+        "class Foo {};",
+      ),
+      ["ok", "Bar 2-2", "Foo 1-3 at 1,3"],
+    );
+    assert.deepEqual(await read("struct S;", "struct S {};"), [
+      "ok",
+      "struct.S 2-2",
+    ]);
+  });
+
+  it("joins them in each namespace", async () => {
+    assert.deepEqual(
+      await read(
+        "namespace n { class Foo; class Foo; }",
+        "namespace n { class Foo {}; }",
+        "class Foo;",
+      ),
+      ["ok", "n.Foo 1-2 at 1,2", "Foo 3-3"],
+    );
+  });
+
+  it("stays apart from another type, and from another use of the name", async () => {
+    // The locator of a `struct` says so, and a `class` does not.
+    assert.deepEqual(await read("class Foo;", "struct Foo {};"), [
+      "ok",
+      "Foo 1-1",
+      "struct.Foo 2-2",
+    ]);
+    for (const source of [
+      ["class Foo;", "class Foo {};", "class Foo {};"],
+      ["namespace { class Foo; }", "class Foo {};"],
+      ["class Foo {};", "void f() { class Foo; }"],
+    ]) {
+      const [status, ...symbols] = await read(...source);
+      assert.equal(status, "partial", source[0]);
+      assert.ok(
+        symbols.filter((symbol) => /^Foo@\d+:\d+ /.test(String(symbol)))
+          .length > 1,
+        source[1],
+      );
+    }
+  });
+
+  it("keeps a class apart from a function or a specialization of its name", async () => {
+    assert.deepEqual(await read("class Foo {};", "Foo* Foo();"), [
+      "ok",
+      "Foo 1-1",
+      "Foo() 2-2",
+    ]);
+    assert.deepEqual(
+      await read("template <class T> class S;", "template <> class S<int> {};"),
+      ["ok", "S 1-1", "S<int> 2-2"],
+    );
+  });
+
+  it("takes a statement that is only the type for a forward declaration", async () => {
+    for (const forward of [
+      "class Foo;",
+      "static class Foo;",
+      'extern "C" { class Foo; }',
+      "#ifdef W\nclass Foo;\n#endif",
+    ]) {
+      const [, ...symbols] = await read(forward, "class Foo {};");
+      assert.equal(symbols.length, 1, `${forward}: ${symbols}`);
+      assert.match(String(symbols[0]), /^Foo \d-\d at /, forward);
+    }
+    assert.deepEqual(await read("struct X { class B; int i; class B {}; };"), [
+      "ok",
+      "struct.X 1-1",
+      "X.B 1-1",
+    ]);
+  });
+
+  it("lists no use of a type that the file declares", async () => {
+    for (const use of [
+      "std::vector<class Foo> g_list;",
+      "class Foo x;",
+      "class Foo *p;",
+      "int z = sizeof(class Foo);",
+    ])
+      assert.deepEqual(
+        await read("class Foo {};", "int x();", use),
+        ["ok", "Foo 1-1", "x() 2-2"],
+        use,
+      );
+    // Declared in a scope around it, also only forward.
+    assert.deepEqual(
+      await read("class Foo;", "namespace n { std::vector<class Foo> g; }"),
+      ["ok", "Foo 1-1"],
+    );
+    assert.deepEqual(
+      await read("union __packed U { int a; };", "void f() { union U u; }"),
+      ["ok", "union.U 1-1", "f() 2-2"],
+    );
+    assert.deepEqual(
+      await read("union U { int a; };", "union U g;", "union U *p;"),
+      ["ok", "union.U 1-1"],
+    );
+  });
+
+  it("keeps a use where the file declares no such type there", async () => {
+    assert.deepEqual(await read("union U u;"), ["ok", "union.U 1-1"]);
+    assert.deepEqual(await read("std::vector<class Foo> g;"), [
+      "ok",
+      "Foo 1-1",
+    ]);
+    // Declared in another namespace.
+    assert.deepEqual(
+      await read("namespace a { class Foo {}; }", "class Foo x;"),
+      ["ok", "a.Foo 1-1", "Foo 2-2"],
+    );
+  });
+
+  it("joins nothing that is in a disabled branch", async () => {
+    assert.deepEqual(
+      await read("class Foo;", "#if 0", "class Foo { int old; };", "#endif"),
+      ["ok", "Foo 1-1"],
+    );
+  });
+
+  it("joins no keyword that C takes for a name", async () => {
+    const result = await analyze(
+      "a.c",
+      "enum class A {\n  a,\n};\nenum class B {\n  b,\n};\n",
+    );
+    assert.equal(
+      result.symbols.filter((item) => item.name === "class").length,
+      2,
+    );
+  });
+
+  it("keeps a class that the grammar cannot read, wherever it is declared too", async () => {
+    // With a word after its name a class is read as a declaration or as a
+    // function, so it is no proven use and its line stays listed.
+    for (const head of [
+      "class Foo FINAL { int a; };",
+      "class Foo sealed { int a; };",
+      "class Foo sealed : B {};",
+      "class Foo FINAL {};",
+      "class Foo FINAL : public B { int a; };",
+      "class Foo FINAL { Foo(); ~Foo(); };",
+      "class Foo FINAL { void f() {} }",
+      "class Foo FINAL(x) { int a; };",
+      "class Foo X(a, b) { public: int a; }",
+      "class Foo ALIGN(8) { int a; };",
+    ])
+      for (const source of [
+        ["class Foo;", head],
+        [head, "class Foo;"],
+      ]) {
+        const [status, ...symbols] = await read(...source);
+        assert.equal(status, "partial", source.join(" "));
+        for (const line of [1, 2])
+          assert.ok(
+            symbols.some((symbol) => String(symbol).startsWith(`Foo@${line}:`)),
+            `${source.join(" ")}: ${symbols}`,
+          );
+      }
+    const [, ...inClass] = await read(
+      "class O { class Foo; class Foo FINAL : B {}; };",
+    );
+    assert.equal(
+      inClass.filter((symbol) => /^O\.Foo@/.test(String(symbol))).length,
+      2,
+    );
+    const [status, ...enums] = await read(
+      "enum E : int;",
+      "enum E FLAGS { A, B };",
+    );
+    assert.equal(status, "partial");
+    assert.equal(enums.length, 2);
+    assert.deepEqual(
+      await read(
+        "class Widget;",
+        "namespace a { class Widget FINAL { int x; }; }",
+      ),
+      ["ok", "Widget 1-1", "a.Widget 2-2"],
+    );
+    assert.deepEqual(
+      await read(
+        "namespace b { class Foo FINAL { int a; }; }",
+        "class LIB_API Foo { int b; };",
+      ),
+      ["ok", "b.Foo 1-1", "Foo 2-2"],
+    );
+  });
+
+  it("keeps the line of each branch of an `#if`", async () => {
+    assert.deepEqual(
+      (
+        await read(
+          "#ifdef A",
+          "int x;",
+          "#elifdef B",
+          "class Foo;",
+          "#endif",
+          "class Foo { };",
+        )
+      ).slice(1),
+      ["Foo 4-6 at 4,6"],
+    );
+    assert.deepEqual(
+      (
+        await read(
+          "#ifdef A",
+          "class Foo {};",
+          "#else",
+          "class Foo MACRO { int a; };",
+          "#endif",
+        )
+      ).slice(1),
+      ["Foo 2-4 at 2,4"],
+    );
+  });
+
+  it("lists no function's or declaration's mention of a declared type", async () => {
+    for (const use of [
+      "void g(class Foo);",
+      "void g(class Foo a);",
+      "typedef class Foo Bar;",
+      "class Foo f() { return {}; }",
+      "class Foo f(int a, const T& b) { return {}; }",
+      "class Foo y = {1};",
+      "class Foo z(1);",
+      "auto c = (class Foo*)0;",
+    ]) {
+      const [status, first, ...rest] = await read("class Foo {};", use);
+      assert.equal(status, "ok", use);
+      assert.equal(first, "Foo 1-1", use);
+      assert.ok(
+        rest.every((symbol) => !String(symbol).startsWith("Foo")),
+        `${use}: ${rest}`,
+      );
+    }
   });
 });
