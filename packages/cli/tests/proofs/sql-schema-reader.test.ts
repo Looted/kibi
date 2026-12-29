@@ -388,9 +388,7 @@ describe("the refusals say what to do", () => {
               JSON.parse(entry[1] as string),
               ...(project.kibi.schemas ?? []).slice(1),
             ];
-    const wider = /with files (.*?) runs .*such as (.*?), and name in/.exec(
-      reason,
-    );
+    const wider = /with files (.*?) runs .*such as (.*?), name in/.exec(reason);
     if (wider)
       project.kibi.schemas = (project.kibi.schemas ?? []).map((value) => {
         const item = value as { files: string[] };
@@ -449,9 +447,11 @@ describe("the refusals say what to do", () => {
     );
     write("root.sql", SCHEMA);
     write("other.sql", "[]");
+    // At the project root, every folder of the project is a folder under it.
+    const atRoot = { files: ["root.sql"], dialect: "postgresql" };
     configure({
       plugins: [PLUGIN_ROW],
-      schemas: [{ files: ["root.sql"], dialect: "postgresql" }],
+      schemas: [{ ...atRoot, exclude: ["db/**"] }],
     });
     expect(await refusal({ files: "root.sql" })).toContain(
       "runs some .sql files of the project root but not other.sql",
@@ -461,7 +461,7 @@ describe("the refusals say what to do", () => {
   test("a suggested entry leaves unrelated entries alone", async () => {
     write("root.sql", SCHEMA);
     write("db/002.sql", "[]");
-    ready([{ files: ["db/001.sql"], dialect: "postgresql" }]);
+    ready([{ files: ["db/001.sql", "db/002.sql"], dialect: "postgresql" }]);
     const reason = await refusal({ files: "root.sql" });
     expect(reason).toStartWith(
       "no entry of package.json#kibi.schemas runs root.sql: ",
@@ -612,6 +612,7 @@ describe("the refusals say what to do", () => {
   });
 
   test("suggested paths at the repo root and with glob metacharacters are escaped", async () => {
+    rmSync(path.join(root, "db/001.sql"));
     write("001.sql", SCHEMA);
     configure({ plugins: [PLUGIN_ROW] });
     install();
@@ -907,13 +908,13 @@ describe("each refusal and receipt row says exactly what it is about", () => {
     symlinkSync(path.join(root, "shared"), path.join(root, "db/linked"));
     ready([{ files: ["db/**/*.sql"], dialect: "postgresql" }]);
     expect(await refusal()).toBe(
-      "symbolic link to directory db/linked is not followed",
+      'symbolic link to directory db/linked is not followed: if no migration is behind it, add "db/linked" to the entry\'s "exclude"',
     );
 
     // An entry naming a symlinked directory directly is refused too.
     ready([{ files: ["db/linked/*.sql"], dialect: "postgresql" }]);
     expect(await refusal({ files: "db/linked/*.sql" })).toBe(
-      "symbolic link to directory db/linked is not followed",
+      'symbolic link to directory db/linked is not followed: if no migration is behind it, add "db/linked" to the entry\'s "exclude"',
     );
 
     // A claim whose own pattern hits only a dangling symlink refuses with the link reason.
@@ -1117,5 +1118,175 @@ describe("what a read of a schema depends on", () => {
     ready([ENTRY, ENTRY]);
     expect(Object.keys(depends())).toEqual(["files", "reader"]);
     expect(depends().files).toEqual([]);
+  });
+});
+
+describe("the migrations of one database across folders", () => {
+  const ran = () =>
+    (reads().at(-1) as { files: { path: string }[] }).files.map(
+      (file) => file.path,
+    );
+  const entry = (...files: string[]) => ({ files, dialect: "postgresql" });
+  const migrations = (...files: string[]) => {
+    // Each file makes a table of its own, so any set of them builds a schema.
+    for (const file of files)
+      write(file, JSON.stringify([table("public", file.replace(/\W+/g, "_"))]));
+  };
+  const message = (files: string[], folder: string, left: string, to: string) =>
+    `the entry of package.json#kibi.schemas with files ${JSON.stringify(files)} runs some .sql files of ${folder} but not ${left}: set its "files" to take in every migration of that database, such as ${to}, name in "exclude" the files that never run, such as down migrations, and give another database its own entry`;
+
+  test("a numbered folder beside a run one is part of the sequence", async () => {
+    migrations("mig/0001_init/a.sql", "mig/0002_opt/b.sql");
+    ready([entry("mig/0001_init/*.sql")]);
+    expect(await refusal({ files: "mig/0001_init/a.sql" })).toBe(
+      message(
+        ["mig/0001_init/*.sql"],
+        "mig/0001_init",
+        "mig/0002_opt/b.sql",
+        '["mig/*/*.sql"]',
+      ),
+    );
+    ready([entry("mig/*/*.sql")]);
+    await members({ files: "mig/0001_init/a.sql" });
+    expect(ran()).toEqual(["mig/0001_init/a.sql", "mig/0002_opt/b.sql"]);
+    ready([
+      {
+        ...entry("mig/0001_init/*.sql"),
+        exclude: ["mig/0002_opt/**"],
+      },
+    ]);
+    await members({ files: "mig/0001_init/a.sql" });
+  });
+
+  test("so is one at the root, and what it holds further down", async () => {
+    migrations("2024/a.sql", "2025/q1/b.sql");
+    ready([entry("2024/*.sql")]);
+    expect(await refusal({ files: "2024/a.sql" })).toContain(
+      "runs some .sql files of 2024 but not 2025/q1/b.sql: ",
+    );
+  });
+
+  test("a folder under a run one is part of it at any depth", async () => {
+    migrations("db/more/deeper/x.sql");
+    ready();
+    expect(await refusal()).toBe(
+      message(
+        ["db/*.sql"],
+        "db",
+        "db/more/deeper/x.sql",
+        '["db/*.sql","db/more/deeper/*.sql"]',
+      ),
+    );
+  });
+
+  test("folders without a number stand on their own", async () => {
+    migrations(
+      "d/migrations/a.sql",
+      "d/seeds/b.sql",
+      "d/v2/c.sql",
+      "n/0001/a.sql",
+      "n/queries/q.sql",
+    );
+    ready([entry("d/migrations/*.sql"), entry("n/0001/*.sql")]);
+    await members({ files: "d/migrations/a.sql" });
+    expect(ran()).toEqual(["d/migrations/a.sql"]);
+    await members({ files: "n/0001/a.sql" });
+    expect(ran()).toEqual(["n/0001/a.sql"]);
+  });
+
+  test("two databases side by side are each read alone", async () => {
+    migrations("s/v1/a.sql", "s/v2/b.sql");
+    const both = [entry("s/v1/*.sql"), entry("s/v2/*.sql")];
+    ready(both);
+    await members({ files: "s/v1/a.sql" });
+    expect(ran()).toEqual(["s/v1/a.sql"]);
+    await members({ files: "s/v2/b.sql" });
+    expect(ran()).toEqual(["s/v2/b.sql"]);
+    expect(await refusal({ files: "s/*/*.sql" })).toContain(
+      "no single entry of package.json#kibi.schemas runs all these files",
+    );
+    // A file no entry runs is left out by the database beside it.
+    migrations("s/v2/c.sql", "s/v3/d.sql");
+    expect(await refusal({ files: "s/v1/a.sql" })).toContain(
+      "but not s/v3/d.sql",
+    );
+    ready([entry("s/v1/*.sql")]);
+    expect(await refusal({ files: "s/v1/a.sql" })).toContain(
+      "but not s/v2/b.sql",
+    );
+    expect(await refusal({ files: "s/v2/b.sql" })).toContain(
+      'such as {"files":["s/*/*.sql"],"dialect":"postgresql"}',
+    );
+  });
+
+  test("a numbered folder without numbered neighbours is suggested alone", async () => {
+    migrations("n/0001/a.sql", "n/queries/q.sql");
+    ready([]);
+    expect(await refusal({ files: "n/0001/a.sql" })).toContain(
+      'such as {"files":["n/0001/*.sql"],"dialect":"postgresql"}',
+    );
+  });
+
+  test("a link to a migration that is gone is left out", async () => {
+    migrations("g/001.sql", "g/0010.sql");
+    ready([entry("g/0*.sql")]);
+    symlinkSync(path.join(root, "nowhere"), path.join(root, "g/10.sql"));
+    expect(await refusal({ files: "g/0010.sql" })).toBe(
+      "dangling symbolic link g/10.sql",
+    );
+    ready([{ ...entry("g/0*.sql"), exclude: ["g/10.sql"] }]);
+    await members({ files: "g/0010.sql" });
+    rmSync(path.join(root, "g/10.sql"));
+    migrations("h/1/a.sql", "h/2/b.sql");
+    symlinkSync(path.join(root, "nowhere"), path.join(root, "h/2/c.sql"));
+    ready([entry("h/1/*.sql", "h/2/b.sql")]);
+    expect(await refusal({ files: "h/1/a.sql" })).toBe(
+      "dangling symbolic link h/2/c.sql",
+    );
+  });
+
+  test("a numbered folder at the root is found by its own name", async () => {
+    migrations("2024/a.sql", "2025/b.sql");
+    ready([entry("2024/*.sql")]);
+    expect(await refusal({ files: "2024/a.sql" })).toContain(
+      "runs some .sql files of 2024 but not 2025/b.sql: ",
+    );
+  });
+
+  test("only links that lead nowhere count, wherever the reader walks", async () => {
+    migrations("g/001.sql");
+    mkdirSync(path.join(root, "g/folder.sql"));
+    mkdirSync(path.join(root, "g/node_modules"));
+    mkdirSync(path.join(root, "away"));
+    const gone = path.join(root, "nowhere");
+    symlinkSync(gone, path.join(root, "g/node_modules/dep.sql"));
+    symlinkSync(gone, path.join(root, "away/inner.sql"));
+    symlinkSync(path.join(root, "away"), path.join(root, "g/linked"));
+    ready([entry("g/0*.sql")]);
+    await members({ files: "g/001.sql" });
+    symlinkSync(gone, path.join(root, "g/.hidden.sql"));
+    expect(await refusal({ files: "g/001.sql" })).toBe(
+      "dangling symbolic link g/.hidden.sql",
+    );
+  });
+
+  test("a linked folder with a dot name is seen like any other", async () => {
+    mkdirSync(path.join(root, "elsewhere"));
+    symlinkSync(path.join(root, "elsewhere"), path.join(root, "db/.linked"));
+    ready([entry("db/**/*.sql")]);
+    expect(await refusal()).toContain(
+      "symbolic link to directory db/.linked is not followed",
+    );
+  });
+
+  test("a linked folder's refusal gives the exclude that resolves it", async () => {
+    mkdirSync(path.join(root, "elsewhere"));
+    symlinkSync(path.join(root, "elsewhere"), path.join(root, "db/(docs)"));
+    ready([entry("db/**/*.sql")]);
+    expect(await refusal()).toBe(
+      'symbolic link to directory db/(docs) is not followed: if no migration is behind it, add "db/[(]docs[)]" to the entry\'s "exclude"',
+    );
+    ready([{ ...entry("db/**/*.sql"), exclude: ["db/[(]docs[)]"] }]);
+    await members();
   });
 });
