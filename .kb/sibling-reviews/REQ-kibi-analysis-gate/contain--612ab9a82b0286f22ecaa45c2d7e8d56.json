@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "contain",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It makes local places only; a file it cannot set a part apart in stays refused. Shown by the test \"is a finding, and the rest of the file is read\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:2e6c1ad990551133c79ea67a0415bfb6fa58d8951db6e04188cf561e841ebdac",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

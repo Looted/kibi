@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastArguments",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It only finds where a macro's arguments end. Shown by the test \"blames none where there is none, or a pair, or a bracket is open\".",
+  "statementHash": "sha256:598068021559350dcbfd52cfa97e40bea7d7099aa9b590c9876903d00b5df192",
+  "codeHash": "sha256:8d886d369a2d939e3e18544a1bb184432ead48b7586f0ecbe335a2dd8ca480e4",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}
