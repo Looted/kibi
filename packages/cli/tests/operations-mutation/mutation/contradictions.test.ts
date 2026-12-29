@@ -408,9 +408,21 @@ describe("store failures", () => {
       upsertFailure(
         "SCEN-x",
         undefined,
-        record({ code: "validation_error", role: "source", entityId: "X-1" }),
+        record({ code: "internal_error", role: "source", entityId: "X-1" }),
       ),
     ).not.toBeInstanceOf(KbRejection);
+  });
+
+  test("refuse a write the store's rules refuse as invalid input", () => {
+    const failure = upsertFailure("FACT-x", undefined, {
+      code: "validation_error",
+      message: "A subject fact needs a subject_key",
+    } as PrologErrorRecord);
+    expect(failure).toBeInstanceOf(KbRejection);
+    expect((failure as KbRejection).code).toBe("VALIDATION_FAILED");
+    expect(failure.message).toBe(
+      "Failed to upsert entity FACT-x: A subject fact needs a subject_key",
+    );
   });
 
   test("leave a missing entity outside a relationship an ordinary error", () => {

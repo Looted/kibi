@@ -1400,6 +1400,14 @@ kb_stage_upsert_mutation(Type, Id, Props, Relationships, SkipContradiction) :-
     kb_check_upsert_contradiction(Type, Id, SkipContradiction, Baseline).
 
 kb_stage_upsert_mutation_unchecked(Type, Props, Relationships) :-
+    % An entity its schema refuses is reported as that, not as a goal that
+    % found no solution.
+    (   validate_entity(Type, Props)
+    ->  true
+    ;   memberchk(id=Id, Props),
+        format(atom(Msg), 'Entity ~w does not meet the schema rules for type ~w', [Id, Type]),
+        throw(error(validation_error(Msg), Msg))
+    ),
     kb_assert_entity_no_audit(Type, Props),
     kb_commit_relationships_no_audit(Relationships).
 

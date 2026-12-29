@@ -167,8 +167,13 @@ export function upsertFailure(
   const invalidRelationship = record
     ? record.code === "invalid_relationship"
     : raw !== undefined && formatInvalidRelationshipError(raw) !== null;
-  return invalidRelationship
-    ? new KbRejection("INVALID_RELATIONSHIP", message)
+  if (invalidRelationship) {
+    return new KbRejection("INVALID_RELATIONSHIP", message);
+  }
+  // The store refused what was written: a fact shape, a strict-lane pairing
+  // or a symbol role its rules do not allow.
+  return record?.code === "validation_error"
+    ? new KbRejection("VALIDATION_FAILED", message)
     : new Error(message);
 }
 

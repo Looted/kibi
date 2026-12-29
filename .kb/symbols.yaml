@@ -76275,3 +76275,39 @@ symbols:
         target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-test-kibi-write-refuse-malformed-fact-key
+    title: call
+    status: active
+    sourceFile: packages/cli/tests/consumer/engine-input.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T02:20:55.215Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-write-refuse-malformed-fact-key
+  - id: SYM-validation-assert-key-shapes
+    title: assertKeyShapes
+    status: active
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T02:21:01.916Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
+  - id: SYM-validation-malformed-key-fields
+    title: malformedKeyFields
+    status: active
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T02:21:08.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key

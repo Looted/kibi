@@ -682,3 +682,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06e6c58e1048
+  - type: validates
+    from: TEST-kibi-write-refuse-malformed-fact-key
+    to: SCEN-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:20:46.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32b2a9ac65c9
+  - type: validates
+    from: TEST-kibi-write-refuse-malformed-fact-key
+    to: SCEN-NEG-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:20:46.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-067e0feb98ab

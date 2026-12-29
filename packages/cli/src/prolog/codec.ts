@@ -194,12 +194,8 @@ export function typedLiteralFromParts(
     return splitTopLevelGeneral(listContent, ",").map((item) => item.trim());
   }
 
-  // A string that is itself a serialized typed literal was wrapped by an
-  // earlier write; unwrap it so it is never written as a literal in a literal.
-  if (datatype.includes("#string") && literalValue.startsWith("^^(")) {
-    return parsePrologValueInternal(literalValue, allowBracketList);
-  }
-
+  // One literal is one layer: the text inside is the value as it was written,
+  // also when it is itself shaped like a typed literal.
   return literalValue;
 }
 

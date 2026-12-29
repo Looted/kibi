@@ -620,7 +620,7 @@ export function redactCredentialValues(
 // Keys that hold identifiers, paths, hashes and code coordinates, not prose:
 // under them only an issued shape is a secret.
 const NOT_PROSE_KEY_RE =
-  /^(?:id|type|from|to|path|source|sourceFile|sourcePath|source_file|links|logic_claims|claim_key|subject_key|property_key|symbol|testId|requirementId|entityIds)$|(?:hash|hashes|fingerprint|digest|snapshot|snapshotId)$/i;
+  /^(?:id|type|from|to|path|source|sourceFile|sourcePath|source_file|links|logic_claims|claim_key|symbol|testId|requirementId|entityIds)$|(?:hash|hashes|fingerprint|digest|snapshot|snapshotId)$/i;
 
 /** A name safe to repeat in a message: one that holds a value is not. */
 function shown(name: string): string {

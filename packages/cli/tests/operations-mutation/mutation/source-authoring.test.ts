@@ -739,6 +739,62 @@ describe("front matter patches", () => {
     );
   });
 
+  test("patch a flow mapping in place, keeping what the write does not change", () => {
+    const head = "id: S-1, type: scenario, title: T";
+    const stamps =
+      "created_at: 2026-01-02T03:04:05+01:00, updated_at: '2026-01-03 04:05:06'";
+    expect(
+      patch(
+        { title: "a, b} c", tags: ["x", "w"] },
+        `{${head}, ${stamps}, tags: [x]}`,
+      ),
+    ).toBe(
+      `---\n{id: S-1, type: scenario, title: 'a, b} c', ${stamps}, tags: [x, w]}\n---\n`,
+    );
+    // New keys join the mapping, before a trailing comma's brace too.
+    expect(patch({ owner: "me", more: ["c"] }, `{${head}}`)).toBe(
+      `---\n{${head}, owner: me, more: [c]}\n---\n`,
+    );
+    expect(patch({ owner: "me" }, `{${head}, }`)).toBe(
+      `---\n{${head}, owner: me, }\n---\n`,
+    );
+    // A multi-line mapping keeps its layout and comments.
+    expect(
+      patch(
+        { title: "New", owner: "me" },
+        "{\n  id: S-1, # keep\n  type: scenario,\n  title: T # why\n}",
+      ),
+    ).toBe(
+      "---\n{\n  id: S-1, # keep\n  type: scenario,\n  title: New, owner: me # why\n}\n---\n",
+    );
+    // A key written without a value gets one.
+    expect(patch({ owner: "me" }, `{${head}, owner}`)).toBe(
+      `---\n{${head}, owner: me}\n---\n`,
+    );
+  });
+
+  test("drop keys from a flow mapping with their commas", () => {
+    const drop = (rest: string) =>
+      markdown(
+        "req",
+        { id: "R-1", type: "req", rests_on: [] },
+        `---\n${rest}\n---\n`,
+      );
+    const head = "id: R-1, type: req, title: T";
+    expect(drop(`{rests_on: [A], ${head}}`)).toBe(`---\n{${head}}\n---\n`);
+    expect(drop("{id: R-1, rests_on: [A], type: req, title: T}")).toBe(
+      `---\n{${head}}\n---\n`,
+    );
+    expect(drop(`{${head}, rests_on: [A]}`)).toBe(`---\n{${head}}\n---\n`);
+    expect(drop(`{${head}, rests_on: [A], }`)).toBe(`---\n{${head}, }\n---\n`);
+    // A key the mapping does not hold leaves it as it was.
+    expect(drop(`{${head}}`)).toBe(`---\n{${head}}\n---\n`);
+    // The only key: the keys the write states then fill the empty mapping.
+    expect(drop("{rests_on: [A]}")).toBe(
+      "---\n{id: R-1, title: R-1, type: req}\n---\n",
+    );
+  });
+
   test("write mappings in block style, in their key order, without anchors", () => {
     const shared = { k: 1 };
     expect(
@@ -817,7 +873,7 @@ describe("front matter patches", () => {
         { title: "New" },
         "{id: S-1, type: scenario, title: Old, note: 'q'}",
       ),
-    ).toBe("---\nid: S-1\ntype: scenario\ntitle: New\nnote: q\n---\n");
+    ).toBe("---\n{id: S-1, type: scenario, title: New, note: 'q'}\n---\n");
     expect(patch({}, "- a")).toBe(
       "---\ntitle: T\nid: S-1\ntype: scenario\n---\n",
     );

@@ -314,6 +314,47 @@ const NOTHING_CARRIED: ReadonlySet<string> = new Set();
 /** The longest id whose `<id>.md` file and its temporary siblings fit a file name. */
 export const MAX_ID_BYTES = 200;
 
+/** The fact fields that hold a key, not text. */
+const KEY_FIELDS = ["subject_key", "property_key"] as const;
+
+// A key is one word, however it is dotted or cased: a blank, a control
+// character or a "=value" part makes it text or an assignment.
+const NOT_A_KEY_RE = /^$|[\s\p{Cc}=]/u;
+
+/** The key fields of `properties` whose text is not shaped like a key. */
+export function malformedKeyFields(
+  // A link-only upsert sends none.
+  properties: Readonly<Record<string, unknown>> = {},
+): string[] {
+  return KEY_FIELDS.filter((field) => {
+    const value = properties[field];
+    return typeof value === "string" && NOT_A_KEY_RE.test(value);
+  });
+}
+
+/**
+ * Refuse a malformed key the call sends. One sent as `stored` holds it was
+ * written before keys were checked and is left to the write that changes it.
+ * The message never repeats the value: it may be a secret pasted as a key.
+ */
+export function assertKeyShapes(
+  properties: Readonly<Record<string, unknown>>,
+  stored: Readonly<Record<string, unknown>> | undefined | null,
+): void {
+  const refused = malformedKeyFields(properties).filter(
+    (field) => properties[field] !== stored?.[field],
+  );
+  if (refused.length === 0) return;
+  throw new KbRejection(
+    "VALIDATION_FAILED",
+    `${refused.map((field) => `'properties.${field}'`).join(" and ")} must be a key, such as billing.invoice.retention: not empty, with no spaces, control characters or "=value" part. The value sent is not repeated here.`,
+    refused.map((field) => ({
+      rule: "key_format",
+      field: `properties.${field}`,
+    })),
+  );
+}
+
 /**
  * `carried` names the properties the call did not send but took from the
  * stored entity (see `withStoredOmittedProperties`). A stored value is
