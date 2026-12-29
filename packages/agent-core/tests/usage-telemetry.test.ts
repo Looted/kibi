@@ -559,6 +559,8 @@ describe("anonymous usage telemetry events", () => {
         "prior_outcome",
         "skill_loaded_before",
         "result_count",
+        "returned_count_bucket",
+        "high_confidence_count_bucket",
         "abstained",
         "hints_shown",
         "search_repeat",

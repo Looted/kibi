@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aa316de9913e
+  - type: implements
+    from: SYM-code-models-evaluate-rule-model
+    to: REQ-kibi-rule-proofs
+    created_at: 2026-12-29T09:40:20.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aae5655e5c5f
+  - type: covered_by
+    from: SYM-code-models-evaluate-rule-model
+    to: TEST-kibi-non-numeric-proof-kinds
+    created_at: 2026-12-29T10:44:24.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e4b6bae1146

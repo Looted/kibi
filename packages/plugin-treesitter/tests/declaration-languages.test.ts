@@ -2010,3 +2010,13 @@ describe("Zig values that are not types", () => {
     );
   });
 });
+
+describe("an Elixir attribute named like an inherited key", () => {
+  it("declares nothing", async () => {
+    const result = await analyze(
+      "a.ex",
+      "defmodule A do\n  @constructor make(x)\n  @toString render(x)\n  @valueOf raw(x)\n  @hasOwnProperty own(x)\n  @__proto__ parent(x)\n  def f(x), do: x\nend\n",
+    );
+    assert.deepEqual(declared(result), ["class A", "function A.f/1"]);
+  });
+});

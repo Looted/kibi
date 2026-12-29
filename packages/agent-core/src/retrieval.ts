@@ -308,7 +308,8 @@ export function buildRetrievalIndex(
     });
   }
 
-  const postings: Record<string, Posting[]> = {};
+  // Keyed by words of the records, "constructor" among them: no inherited keys.
+  const postings: Record<string, Posting[]> = Object.create(null);
   const lengths: number[] = [];
   fieldsOf.forEach((fields, card) => {
     const weights = new Map<string, number>();
@@ -528,6 +529,19 @@ const NEGATION = new Set(["not", "no", "never", "without", "cannot"]);
 
 type Scored = Map<number, number>;
 
+/**
+ * The cards holding `token`. The index may have been read back from JSON, so
+ * only its own keys are words.
+ */
+function postingsOf(
+  index: RetrievalIndex,
+  token: string,
+): readonly Posting[] | undefined {
+  return Object.hasOwn(index.postings, token)
+    ? index.postings[token]
+    : undefined;
+}
+
 function bm25(
   index: RetrievalIndex,
   tokens: readonly string[],
@@ -536,7 +550,7 @@ function bm25(
   const idf = new Map<string, number>();
   const n = index.cards.length;
   for (const token of tokens) {
-    const postings = index.postings[token];
+    const postings = postingsOf(index, token);
     const frequency = postings?.length ?? 0;
     const weight = Math.log(1 + (n - frequency + 0.5) / (frequency + 0.5));
     idf.set(token, weight);
@@ -816,7 +830,7 @@ export function retrieve(
     total > 0
       ? questionTokens
           .filter((token) =>
-            index.postings[token]?.some(([card]) => card === position),
+            postingsOf(index, token)?.some(([card]) => card === position),
           )
           .reduce((sum, token) => sum + (questionIdf.get(token) ?? 0), 0) /
         total
@@ -854,7 +868,7 @@ export function retrieve(
   const covered = new Set<string>();
   for (const entry of shown.slice(0, limit)) {
     for (const token of questionTokens) {
-      const postings = index.postings[token];
+      const postings = postingsOf(index, token);
       if (postings?.some(([card]) => card === entry.card)) covered.add(token);
     }
   }
@@ -890,7 +904,7 @@ export function decisionCoverage(
   const total = [...idf.values()].reduce((sum, w) => sum + w, 0);
   const covered = tokens
     .filter((token) =>
-      index.postings[token]?.some(([card]) => card === position),
+      postingsOf(index, token)?.some(([card]) => card === position),
     )
     .reduce((sum, token) => sum + (idf.get(token) ?? 0), 0);
   return covered / total;
