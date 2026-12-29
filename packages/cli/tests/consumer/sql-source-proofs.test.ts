@@ -11,7 +11,7 @@ import {
 /**
  * Consumer view of a SQL source proof: `kibi prove` decides a required_fields
  * claim on the database the SQL plugin builds from the project's migrations,
- * and says why when it cannot.
+ * says why when it cannot, and ages the receipt when what it read changes.
  */
 
 let workspace: ConsumerWorkspace | undefined;
@@ -38,7 +38,10 @@ function upsert(ws: ConsumerWorkspace, input: Json): void {
 }
 
 /** A requirement about table fields and a source proof of it over db/. */
-function seed(ws: ConsumerWorkspace): void {
+function seed(
+  ws: ConsumerWorkspace,
+  source: { files?: string; table?: string } = {},
+): void {
   upsert(ws, {
     type: "scenario",
     id: "SCEN-tables",
@@ -88,7 +91,7 @@ proof_contract:
   source:
     reader: schema
     format: sql
-    files: db/*.sql
+    files: ${source.files ?? "db/*.sql"}${source.table ? `\n    table: ${source.table}` : ""}
   proves:
     - ${claim}
 links:
@@ -144,6 +147,7 @@ function configure(
   ws: ConsumerWorkspace,
   dialect: string,
   files = ["db/*.sql"],
+  extra: Json = {},
 ): void {
   ws.write(
     "package.json",
@@ -151,7 +155,7 @@ function configure(
       name: "sample",
       devDependencies: { "@getkibi/plugin-sql": "*" },
       kibi: {
-        schemas: [{ files, dialect }],
+        schemas: [{ files, dialect, ...extra }],
         plugins: [
           {
             package: "@getkibi/plugin-sql",
@@ -161,6 +165,14 @@ function configure(
       },
     }),
   );
+}
+
+/** The tests `kibi prove --stale` would run on the project as it is now. */
+function stale(ws: ConsumerWorkspace): unknown {
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "--allow-empty", "-m", "state");
+  ws.sync();
+  return (ws.json(["prove", "--stale", "--list"]) as { tests: string[] }).tests;
 }
 
 /** The plugin this checkout built, installed by link. */
@@ -226,6 +238,79 @@ describe("SQL source proofs through the kibi CLI", () => {
 
     const said = prove(ws);
     expect(said).toContain("db/002.sql");
+    expect(said).not.toContain("evidence_level: proved");
+  }, 240_000);
+
+  test("kibi prove runs every migration and names a table outside public with its schema", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    ws.write(
+      "db/001.sql",
+      [
+        "CREATE TABLE a (id text PRIMARY KEY, created_at timestamptz NOT NULL);",
+        "CREATE SCHEMA auth;",
+        "CREATE TABLE auth.sessions (id text PRIMARY KEY);",
+      ].join("\n"),
+    );
+    configure(ws, "postgresql");
+    install(ws);
+    seed(ws);
+
+    expect(prove(ws)).toContain("auth.sessions");
+    ws.write(
+      "db/002.sql",
+      "ALTER TABLE auth.sessions ADD created_at timestamptz NOT NULL;\n",
+    );
+    expect(prove(ws)).toContain("evidence_level: proved");
+  }, 480_000);
+
+  test("kibi prove reads the whole entry for a claim naming one migration, and the receipt goes stale with it", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    // db/001.sql alone lacks created_at: only the whole entry has it.
+    ws.write("db/001.sql", "CREATE TABLE a (id text PRIMARY KEY);\n");
+    const second = "ALTER TABLE a ADD created_at timestamptz NOT NULL;\n";
+    ws.write("db/002.sql", second);
+    configure(ws, "postgresql");
+    install(ws);
+    seed(ws, { files: "db/001.sql" });
+
+    expect(prove(ws)).toContain("evidence_level: proved");
+    expect(stale(ws)).toEqual([]);
+    ws.write("notes.txt", "not read by the proof\n");
+    expect(stale(ws)).toEqual([]);
+
+    // A migration of the entry that the claim does not name.
+    ws.write("db/002.sql", `${second}-- edited\n`);
+    expect(stale(ws)).toEqual(["TEST-tables"]);
+    prove(ws);
+    expect(stale(ws)).toEqual([]);
+
+    // The entry itself, with the same migrations as before.
+    configure(ws, "postgresql", ["db/*.sql"], {
+      exclude: ["**/*.down.sql"],
+    });
+    expect(stale(ws)).toEqual(["TEST-tables"]);
+  }, 600_000);
+
+  test("kibi prove keeps tables of one name in two schemas apart", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    ws.write(
+      "db/001.sql",
+      [
+        "CREATE TABLE users (id text PRIMARY KEY);",
+        "CREATE SCHEMA auth;",
+        "CREATE TABLE auth.users (id text PRIMARY KEY, created_at timestamptz NOT NULL);",
+      ].join("\n"),
+    );
+    configure(ws, "postgresql");
+    install(ws);
+    // The claim is over the public table only.
+    seed(ws, { table: "users" });
+
+    const said = prove(ws);
+    expect(said).toContain("rejected: users");
     expect(said).not.toContain("evidence_level: proved");
   }, 240_000);
 });

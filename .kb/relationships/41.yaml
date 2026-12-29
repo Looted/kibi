@@ -706,3 +706,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c8e0bb0526a1
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading
+    created_at: 2026-12-29T05:51:08.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b20703dd68da
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-part
+    created_at: 2026-12-29T05:51:09.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a187b5c1c1c5
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-same-name
+    created_at: 2026-12-29T05:51:09.054Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e1cd2ff101f
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-source-proof-kinds
+    created_at: 2026-12-29T05:51:09.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab0e56207270

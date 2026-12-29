@@ -18,17 +18,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-7ee19c136c3f1a8333677529
+    receipt_id: PR-1cea684195e0f088c61a650c
     test_id: TEST-kibi-sql-source-proofs-consumer
     scope: end_to_end
     outcome: passed
-    code_snapshot: 80315fc1f951effbbe6e88f29a32afe7c2ea934cecaac04d45918c86c3edbffd
+    code_snapshot: 2c2bb0a10e0f61b537655673855f4844b14e9c6eff255cc610d4678fcd6fa7de
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T05:44:31.253Z'
-    finished_at: '2026-12-29T05:45:16.910Z'
-    artifact_digest: f8675e7e1f0d2f8584d88c3fd5abbcb52c1a076d8756ea3a64e130e72f2e48dd
+    started_at: '2026-12-29T05:51:25.821Z'
+    finished_at: '2026-12-29T05:52:45.533Z'
+    artifact_digest: 20a6ae77d2c27304bf3ecc88a50ebd3d01957a79bb4913b5deeb50fa61840989
     contract_hash: b50ce8476a0c99de15d495a309cd49e763117caa1ffe0172c4a1c69a47617aff
-    binding_hash: 3dd3800445710e358a7cc37d41bbc5ac840ccea3ffe5417e3ef4d04298400489
+    binding_hash: 4b2a286919b2a183ccddd28f5977b6c8d67729fc0f5392b3c25ac079046241d3
     fingerprint: fdf451ad3b4745959d344372eb1cbb25c5ea2b0d11c8010eb90d89700e49feca
     fingerprint_components:
       contract: b50ce8476a0c99de15d495a309cd49e763117caa1ffe0172c4a1c69a47617aff
@@ -53,4 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs packages/cli/tests/consumer/sql-source-proofs.test.ts : a consumer repository whose claim the built `kibi prove` command decides. The SQL plugin is the real one built from this checkout, linked into node_modules; it is not a stub and not a packed tarball (the packed install is exercised by the packed source-proof-kinds end-to-end test). It does not exercise naming tables outside public, or a claim that names only part of an entry's migrations.
+Runs packages/cli/tests/consumer/sql-source-proofs.test.ts : a consumer repository whose claim the built `kibi prove` command decides. The SQL plugin is the real one built from this checkout, linked into node_modules; it is not a stub and not a packed tarball (the packed install is exercised by the packed source-proof-kinds end-to-end test). It also checks with `kibi prove --stale` that a proved receipt ages when another migration of the entry, or the entry, changes. Of the source proof kinds it exercises SQL only.
