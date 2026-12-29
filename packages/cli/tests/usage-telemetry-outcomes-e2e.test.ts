@@ -189,6 +189,8 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
       ]);
       expect(searches[0]).toMatchObject({
         result_count: "0",
+        returned_count_bucket: "0",
+        high_confidence_count_bucket: "0",
         abstained: true,
         hints_shown: false,
       });
