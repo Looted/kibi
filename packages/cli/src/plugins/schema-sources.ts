@@ -84,6 +84,8 @@ function message(error: unknown): string {
 }
 
 const DEFAULT_IGNORE = ["**/node_modules/**", "**/.git/**", "**/.kb/**"];
+const SQL_FILE = "*.[sS][qQ][lL]";
+const NUMBERED = /\d/;
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 /** The plugin spec this Kibi release qualified. */
@@ -265,17 +267,72 @@ function escapeGlob(value: string): string {
   return value.replace(/[*?[\]{}()@+]/g, "[$&]").replaceAll("!", "@(!)");
 }
 
+/**
+ * The .sql files in the numbered folders beside a numbered `folder`, as in
+ * `0001_init` beside `0002_add` or `2024` beside `2025`: there the sequence of
+ * migrations goes on from folder to folder.
+ */
+function numberedNeighbours(
+  folder: string,
+  exclude: readonly string[] | undefined,
+  find: MatchFiles,
+): string[] {
+  const name = path.posix.basename(folder);
+  if (!NUMBERED.test(name)) return [];
+  const parent = path.posix.dirname(folder);
+  const depth = parent === "." ? 0 : parent.split("/").length;
+  return find(
+    [path.posix.join(escapeGlob(parent), "*", "**", SQL_FILE)],
+    exclude,
+  ).filter((file) => {
+    const other = file.split("/")[depth] as string;
+    return other !== name && NUMBERED.test(other);
+  });
+}
+
 /** Directory globs covering the whole schema sequence of each file in `wanted`. */
-function suggestedSchemaPatterns(wanted: readonly string[]): string[] {
+function suggestedSchemaPatterns(
+  wanted: readonly string[],
+  match: MatchFiles,
+): string[] {
   return [
     ...new Set(
       wanted.map((file) => {
         const dir = path.posix.dirname(file);
         const leaf = `*${escapeGlob(path.posix.extname(file))}`;
+        if (numberedNeighbours(dir, undefined, match).length > 0)
+          return path.posix.join(
+            escapeGlob(path.posix.dirname(dir)),
+            "*",
+            leaf,
+          );
         return dir === "." ? leaf : `${escapeGlob(dir)}/${leaf}`;
       }),
     ),
   ];
+}
+
+/** The links among what `patterns` match that lead nowhere. */
+function danglingLinks(
+  workspaceRoot: string,
+  patterns: readonly string[],
+  exclude: readonly string[] | undefined,
+): string[] {
+  return fg
+    .sync([...patterns], {
+      cwd: workspaceRoot,
+      ignore:
+        exclude === undefined
+          ? DEFAULT_IGNORE
+          : [...DEFAULT_IGNORE, ...exclude],
+      dot: true,
+      onlyFiles: false,
+      followSymbolicLinks: false,
+    })
+    .filter(
+      (file) =>
+        !statSync(path.join(workspaceRoot, file), { throwIfNoEntry: false }),
+    );
 }
 
 function inspectSymlink(
@@ -286,7 +343,7 @@ function inspectSymlink(
   if (!lstatSync(full).isSymbolicLink()) return undefined;
   try {
     return statSync(full).isDirectory()
-      ? `symbolic link to directory ${rel} is not followed`
+      ? `symbolic link to directory ${rel} is not followed: if no migration is behind it, add ${JSON.stringify(escapeGlob(rel))} to the entry's "exclude"`
       : undefined;
   } catch {
     return `dangling symbolic link ${rel}`;
@@ -327,21 +384,34 @@ function findBrokenLink(
 }
 
 /**
- * An entry that runs some .sql files of a folder and leaves others out without
- * saying so builds another schema than the database has.
+ * An entry that runs some .sql files and leaves out others of the same database
+ * without saying so builds another schema than the database has: those in a
+ * folder it runs, in a folder under it, or in the numbered folders beside it.
+ * A file some entry runs (`accounted`) is in that entry's database.
  */
 function leftOutProblem(
+  workspaceRoot: string,
   { entry, files }: SchemaEntry,
+  accounted: ReadonlySet<string>,
   match: MatchFiles,
 ): string | undefined {
-  const run = new Set(files);
+  // A link that leads nowhere is a migration that is not there to run.
+  const find: MatchFiles = (patterns, exclude) => [
+    ...match(patterns, exclude),
+    ...danglingLinks(workspaceRoot, patterns, exclude),
+  ];
   for (const folder of new Set(files.map((file) => path.posix.dirname(file)))) {
-    const left = match(
-      [path.posix.join(escapeGlob(folder), "*.[sS][qQ][lL]")],
-      entry.exclude,
-    ).find((file) => !run.has(file));
-    if (left !== undefined)
-      return `the entry of package.json#kibi.schemas with files ${JSON.stringify(entry.files)} runs some .sql files of ${folder === "." ? "the project root" : folder} but not ${left}: set its "files" to take in every migration of that database, such as ${JSON.stringify(suggestedSchemaPatterns([...files, left]))}, and name in "exclude" the files that never run, such as down migrations`;
+    const left = [
+      ...find(
+        [path.posix.join(escapeGlob(folder), "**", SQL_FILE)],
+        entry.exclude,
+      ),
+      ...numberedNeighbours(folder, entry.exclude, find),
+    ].find((file) => !accounted.has(file));
+    if (left === undefined) continue;
+    const broken = inspectSymlink(workspaceRoot, left);
+    if (broken !== undefined) return broken;
+    return `the entry of package.json#kibi.schemas with files ${JSON.stringify(entry.files)} runs some .sql files of ${folder === "." ? "the project root" : folder} but not ${left}: set its "files" to take in every migration of that database, such as ${JSON.stringify(suggestedSchemaPatterns([...files, left], match))}, name in "exclude" the files that never run, such as down migrations, and give another database its own entry`;
   }
   return undefined;
 }
@@ -350,6 +420,7 @@ function leftOutProblem(
 function incompleteProblem(
   workspaceRoot: string,
   found: SchemaEntry,
+  accounted: ReadonlySet<string>,
   match: MatchFiles,
 ): string | undefined {
   const broken = findBrokenLink(
@@ -362,7 +433,7 @@ function incompleteProblem(
     (pattern) => match([pattern], undefined).length === 0,
   );
   return empty === undefined
-    ? leftOutProblem(found, match)
+    ? leftOutProblem(workspaceRoot, found, accounted, match)
     : `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`;
 }
 
@@ -387,9 +458,10 @@ function coveringSchemaEntry(
       wanted.every((file) => listed.has(file)) &&
       wanted.some((file) => files.includes(file)),
   );
+  const run = new Set(entries.flatMap((entry) => entry.files));
   const [only, ...others] = covering;
   if (only !== undefined && others.length === 0) {
-    const problem = incompleteProblem(workspaceRoot, only, match);
+    const problem = incompleteProblem(workspaceRoot, only, run, match);
     return problem === undefined
       ? { entry: only.entry, files: only.files }
       : { problem };
@@ -402,10 +474,10 @@ function coveringSchemaEntry(
   // out is the one to widen; a second entry would run them twice.
   for (const candidate of entries) {
     if (!wanted.some((file) => candidate.files.includes(file))) continue;
-    const problem = incompleteProblem(workspaceRoot, candidate, match);
+    const problem = incompleteProblem(workspaceRoot, candidate, run, match);
     if (problem !== undefined) return { problem };
   }
-  const whole = `{"files":${JSON.stringify(suggestedSchemaPatterns(wanted))},"dialect":"postgresql"}`;
+  const whole = `{"files":${JSON.stringify(suggestedSchemaPatterns(wanted, match))},"dialect":"postgresql"}`;
   const every = `An entry lists every migration of its database, and names in "exclude" the files that never run, such as down migrations ("exclude":["**/*.down.sql"])`;
   const outside = wanted.find(
     (file) => !entries.some(({ files }) => files.includes(file)),
