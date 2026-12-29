@@ -40,3 +40,5 @@ Leaving a part out changes how the grammar reads the rest, so it can drop or mov
 A declaration is outside the part when its name is not on one of the part's lines. One that the grammar had read under a syntax error may come to have another locator, as long as its name is still read where it stands. Where a part cannot be left out, the file is reported as partly analyzed as a whole.
 
 Kibi also leaves a part in where the file alone shows that a macro in it may open or close something around other lines: a name such as `X_BEGIN` or `X_END` beside another like it, an unbalanced `#define`, a macro alone on its line with nothing after it in its block, or two that each start a line with declarations between them.
+
+Both lines of a pair of macros that is read apart count as parts here. The pair is left as written when a declaration outside them and outside the other parts would be missing or have another locator with both macros blank. A namespace that the file's own `#define` gives a pair is added to the names between its macros: that reads the macro as defined and leaves nothing out.

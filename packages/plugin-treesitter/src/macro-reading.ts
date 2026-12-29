@@ -485,8 +485,340 @@ export function causedByMacros(
 export interface Contained {
   /** The file with each part it cannot read blank. */
   readonly text: string;
-  /** The first and last line of each such part, from 0, and its macros. */
-  readonly places: readonly (readonly [number, number, readonly string[]])[];
+  /**
+   * The first and last line of each such part, from 0, and its macros. A macro
+   * of a pair is a part of its own, which also gives the line of the other.
+   */
+  readonly places: readonly (readonly [
+    number,
+    number,
+    readonly string[],
+    number?,
+  ])[];
+}
+
+// The words that open something, and those that close what each opens.
+const CLOSERS: ReadonlyMap<string, readonly string[]> = new Map([
+  ["begin", ["end"]],
+  ["start", ["end", "stop"]],
+  ["open", ["close"]],
+  ["push", ["pop"]],
+  ["enter", ["leave"]],
+]);
+const DIRECTION = /^(?:begin|start|open|push|enter|end|stop|close|pop|leave)$/i;
+
+/** A macro alone on its line, where a statement starts. */
+interface Use {
+  readonly name: string;
+  /** The word of its name that opens or closes, and the name without it. */
+  readonly word: string;
+  readonly stem: string;
+  readonly row: number;
+  readonly from: number;
+  readonly to: number;
+}
+
+function usesIn(code: string): Use[] {
+  const uses: Use[] = [];
+  let from = 0;
+  // The last code before this line, and whether it ends a statement.
+  let ends = true;
+  for (const [row, line] of code.split("\n").entries()) {
+    const start = from;
+    from += line.length + 1;
+    const written = line.trim();
+    if (written === "") continue;
+    const name = [...line.matchAll(ALONE)][0]?.[1];
+    const before: boolean = ends;
+    // A macro call on a line of its own, as of a list, ends what it starts.
+    ends =
+      /[;{}]$/.test(written) ||
+      (before && written.endsWith(")") && isMacro(String(name)));
+    if (name === undefined || !(name.includes("_") || isMacro(name))) continue;
+    const parts = name.split("_");
+    const at = parts.reduce(
+      (last, part, index) => (DIRECTION.test(part) ? index : last),
+      -1,
+    );
+    // It stands alone only where what follows does not go on from it.
+    const next = code.slice(from).trimStart();
+    if (
+      at < 0 ||
+      !before ||
+      (CONTINUES.test(next) && !/^(?:\[\[|::)/.test(next))
+    )
+      continue;
+    ends = true;
+    uses.push({
+      name,
+      word: (parts[at] as string).toLowerCase(),
+      stem: JSON.stringify([parts.slice(0, at), parts.slice(at + 1)]),
+      row,
+      from: start + line.search(/\S/),
+      to: start + line.trimEnd().length,
+    });
+  }
+  return uses;
+}
+
+/** The openers and closers that pair by name, with brackets closed between. */
+function pairsIn(code: string): [Use, Use][] {
+  const open = Array.of<Use>();
+  const pairs: [Use, Use][] = [];
+  for (const use of usesIn(code)) {
+    if (CLOSERS.has(use.word)) {
+      open.push(use);
+      continue;
+    }
+    const top = open.at(-1);
+    if (
+      top?.stem !== use.stem ||
+      !(CLOSERS.get(top.word) as readonly string[]).includes(use.word)
+    )
+      continue;
+    open.pop();
+    if (balanced(code.slice(top.to, use.from))) pairs.push([top, use]);
+  }
+  return pairs;
+}
+
+/** What each name is defined as in a branch, undefined where that is open. */
+type Scope = Map<string, string[] | undefined>;
+
+interface Conditional {
+  /** Where the current branch writes. */
+  now: Scope;
+  /** The branches that are not `#if 0`. */
+  readonly live: Scope[];
+  whole: boolean;
+}
+
+/** A line with those it goes on over: its directive and what follows that. */
+interface Line {
+  readonly row: number;
+  readonly directive: string | undefined;
+  readonly rest: string;
+}
+
+function* logicalLines({
+  code,
+  goesOn,
+}: ReturnType<typeof readSource>): Generator<Line> {
+  let joined = "";
+  for (const [row, line] of code.entries()) {
+    // A backslash may have spaces after it, as compilers allow; CRLF leaves one.
+    const text = line.trimEnd();
+    const spliced = text.endsWith("\\");
+    // A directive goes on over a comment that is open at the end of a line too.
+    if (spliced || goesOn[row]) {
+      joined += `${spliced ? text.slice(0, -1) : text} `;
+      continue;
+    }
+    const match = /^\s*(?:#|%:)\s*(\w*)(.*)/.exec(joined + text);
+    joined = "";
+    yield { row, directive: match?.[1], rest: String(match?.[2]).trim() };
+  }
+}
+
+/** What a `#define` writes, `?` where it writes what it is given. */
+function written(parameters: string | undefined, body: string): string {
+  // What a parameter writes is not known here.
+  const taken = new Set(parameters?.match(/\w+/g));
+  if (parameters?.includes("...")) taken.add("__VA_ARGS__").add("__VA_OPT__");
+  return [...body.matchAll(/\w+/g)].some(([word]) => taken.has(word))
+    ? "?"
+    : body;
+}
+
+/**
+ * What the `#define`s of the file have in force for the name on each of these
+ * lines. Undefined where the file does not say: it has no `#define` before the
+ * line, one was undefined since, or a condition decides which there is.
+ */
+function inForce(
+  source: ReturnType<typeof readSource>,
+  wanted: ReadonlyMap<number, string>,
+): Map<number, string[] | undefined> {
+  const found = new Map<number, string[] | undefined>();
+  const top: Scope = new Map();
+  const open: Conditional[] = [];
+  const scope = () => open.at(-1)?.now ?? top;
+  const held = (name: string) =>
+    open
+      .reduce((best, at) => (at.now.has(name) ? at.now : best), top)
+      .get(name);
+  // A branch written `#if 0` is none.
+  const branch = (at: Conditional, { rest }: Line) => {
+    at.now = new Map();
+    if (rest !== "0") at.live.push(at.now);
+  };
+  // The include guard of a file needs no care: every use of what it defines
+  // stands inside it.
+  for (const line of logicalLines(source)) {
+    const { row, directive, rest } = line;
+    // Noted on every line: only those wanted are ever asked for.
+    found.set(row, held(String(wanted.get(row))));
+    const at = open.at(-1);
+    if (directive?.startsWith("if")) {
+      const next = { now: scope(), live: [], whole: false };
+      branch(next, line);
+      open.push(next);
+    } else if (directive?.startsWith("el") && at) {
+      at.whole ||= directive === "else";
+      branch(at, line);
+    } else if (directive === "endif" && at) {
+      open.pop();
+      for (const key of new Set(at.live.flatMap((one) => [...one.keys()]))) {
+        const each = at.live.map((one) => one.get(key));
+        scope().set(
+          key,
+          at.whole && each.every((one) => one !== undefined)
+            ? (each.flat() as string[])
+            : undefined,
+        );
+      }
+    } else if (directive === "undef") {
+      scope().set(rest, undefined);
+    } else if (directive === "define") {
+      const [, defined, parameters, body] = /^(\w+)(?:\(([^()]*)\))?(.*)/.exec(
+        rest,
+      ) as unknown as [string, string, string | undefined, string];
+      // Written twice with no `#undef` between, both are kept.
+      scope().set(defined, [
+        ...(scope().get(defined) ?? []),
+        written(parameters, body),
+      ]);
+    }
+  }
+  return found;
+}
+
+// What adds nothing that opens, closes or declares.
+const ANNOTATION =
+  /\b(?:_Pragma|__pragma|__attribute__|__declspec)\s*\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)/g;
+const OPENS =
+  /(?:extern\s*"C(?:\+\+)?"|((?:inline\s+)?namespace(?:\s+[A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*)?))\s*\{\s*/y;
+
+/** The blocks a definition opens or closes, and the namespaces among them. */
+interface Defined {
+  readonly depth: number;
+  readonly namespaces: readonly string[];
+}
+
+/** Undefined where it cannot be told, null where it is something else. */
+function definition(body: string, closes: boolean): Defined | null | undefined {
+  const written = body.replace(ANNOTATION, " ").trim();
+  const namespaces: string[] = [];
+  let depth = 0;
+  if (closes) {
+    if (!/[^}\s]/.test(written))
+      return { depth: written.replace(/\s/g, "").length, namespaces };
+  } else {
+    OPENS.lastIndex = 0;
+    let read = 0;
+    for (let match = OPENS.exec(written); match; match = OPENS.exec(written)) {
+      if (match[1] !== undefined) namespaces.push(match[1]);
+      depth += 1;
+      read = OPENS.lastIndex;
+    }
+    if (read === written.length) return { depth, namespaces };
+  }
+  return /[{}]/.test(written) ? null : undefined;
+}
+
+/**
+ * What the `#define`s of the file say a pair opens: its namespaces, nothing
+ * being none. Undefined where they do not say, null where they give something
+ * else than namespaces and linkage blocks, or blocks that do not balance.
+ */
+function decided(
+  opener: readonly string[] | undefined,
+  closer: readonly string[] | undefined,
+): readonly string[] | null | undefined {
+  const opens = opener?.map((body) => definition(body, false));
+  const closes = closer?.map((body) => definition(body, true));
+  // A side without a `#define` flattens to one `undefined`.
+  const all = [opens, closes].flat();
+  if (all.includes(null)) return null;
+  if (all.includes(undefined)) return undefined;
+  const depths = (found: NonNullable<typeof opens>) =>
+    [...new Set(found.map((item) => (item as Defined).depth))].sort().join();
+  if (depths(opens as Defined[]) !== depths(closes as Defined[])) return null;
+  const [first, ...rest] = (opens as Defined[]).map(({ namespaces }) =>
+    JSON.stringify(namespaces),
+  );
+  return rest.every((other) => other === first)
+    ? ((opens as Defined[])[0] as Defined).namespaces
+    : undefined;
+}
+
+export interface Paired extends Contained {
+  /** Whether namespaces were written in, so that offsets have moved. */
+  readonly rewritten: boolean;
+  /** The file with each macro blank, whatever it is read as. */
+  readonly blank: string;
+  /** The line of each macro of a pair that is read apart, as a part. */
+  readonly lines: Contained["places"];
+  /** Where each macro that was blanked stood: no statement goes past it. */
+  readonly ends: readonly number[];
+}
+
+/**
+ * The file with each pair of macros that opens and closes something around
+ * other lines taken out: blank, or written as the namespaces the file's own
+ * `#define`s give it. Undefined where there is no such pair.
+ */
+export function pairedMacros(text: string): Paired | undefined {
+  const source = readSource(text);
+  const pairs = pairsIn(skeleton(text, source));
+  const defines = inForce(
+    source,
+    new Map(pairs.flat().map(({ row, name }) => [row, name])),
+  );
+  const places: Paired["places"][number][] = [];
+  const edits: [number, number, string][] = [];
+  const lines: Contained["places"][number][] = [];
+  for (const [opener, closer] of pairs) {
+    const namespaces = decided(
+      defines.get(opener.row),
+      defines.get(closer.row),
+    );
+    if (namespaces === null) continue;
+    lines.push([opener.row, opener.row, []], [closer.row, closer.row, []]);
+    if (namespaces === undefined)
+      places.push(
+        [opener.row, opener.row, [opener.name], closer.row],
+        [closer.row, closer.row, [closer.name], opener.row],
+      );
+    edits.push(
+      [
+        opener.from,
+        opener.to,
+        (namespaces ?? []).map((n) => `${n} {`).join(""),
+      ],
+      [closer.from, closer.to, "}".repeat(namespaces?.length ?? 0)],
+    );
+  }
+  if (edits.length === 0) return undefined;
+  let out = "";
+  let blank = "";
+  let done = 0;
+  const ends: number[] = [];
+  for (const [from, to, put] of edits.sort(([a], [b]) => a - b)) {
+    out += text.slice(done, from);
+    if (!put) ends.push(out.length);
+    out += put || spaces(text.slice(from, to));
+    blank += text.slice(done, from) + spaces(text.slice(from, to));
+    done = to;
+  }
+  return {
+    text: out + text.slice(done),
+    blank: blank + text.slice(done),
+    lines,
+    places: places.sort(([a], [b]) => a - b),
+    rewritten: edits.some(([, , put]) => put !== ""),
+    ends,
+  };
 }
 
 // How many bodies inside one another are looked into.
@@ -502,10 +834,15 @@ export function contain(
   text: string,
   errors: readonly (readonly [number, number])[],
   parses: (text: string) => boolean,
+  ends?: readonly number[],
 ): Contained | undefined {
   const source = readSource(text);
   const directives = directiveRows(source);
   const code = skeleton(text);
+  // As `code`, with a statement ending where a macro of a pair was.
+  const marked = code.split("");
+  if (ends) for (const at of ends) marked[at] = ";";
+  const ended = marked.join("");
   if (mayEnclose(code, unbalancedDefines(text))) return undefined;
   // The line of every offset.
   const rows = text
@@ -521,7 +858,7 @@ export function contain(
     wrap: readonly [string, string],
     depth: number,
   ): boolean => {
-    for (const [start, end] of split(code, from, to)) {
+    for (const [start, end] of split(ended, from, to)) {
       const first = start + code.slice(start, end).search(/\S/);
       const top = lineOf(first);
       const bottom = lineOf(end - 1);
@@ -578,7 +915,7 @@ export function contain(
   };
 }
 
-// A name alone on its lines, with at most its arguments.
+// A line that holds one name and at most its arguments, over lines too.
 const ALONE =
   /^[^\S\n]*([A-Za-z_]\w*)(?:[^\S\n]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?[^\S\n]*$/gm;
 

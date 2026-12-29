@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-containment",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "contain",
+  "verdict": "keeps",
+  "note": "Parts are still reported; pair ends only split statements.",
+  "statementHash": "sha256:612854167e7ee7c49213032ca749b77cb89928842f5c001c44931237762b87ad",
+  "codeHash": "sha256:cebacf7c9b1cc8f9aa378f270590f095383a475c3a2648d7ca067d397b3f80ad",
+  "startLine": 827,
+  "endLine": 916,
+  "codeLines": 85,
+  "recordedAt": "2026-12-29T12:56:46.298Z"
+}

@@ -32,6 +32,7 @@ import {
   contain,
   isMacro,
   macroCall,
+  pairedMacros,
   pastClassHeads,
 } from "./macro-reading.js";
 import { blankForParsing } from "./preprocessor-idioms.js";
@@ -244,9 +245,7 @@ function candidateContext(
   root: Node,
 ): CandidateContext {
   const descendants =
-    language === "java" || language === "csharp" || language === "cpp"
-      ? allDescendants(root)
-      : [];
+    language === "java" || language === "csharp" ? allDescendants(root) : [];
   const javaPackage =
     language === "java"
       ? descendants.find((node) => node.type === "package_declaration")
@@ -2961,7 +2960,7 @@ function keptInPlaces(
   found: readonly DefinitionCandidate[],
   { places = [], replaced = [] }: Reading,
 ): DefinitionCandidate[] {
-  if (places.length === 0) return [];
+  if (places.length === 0 || replaced.length === 0) return [];
   const taken = new Set(found.map(({ nameNode }) => nameNode.startIndex));
   return collectCFamilyCandidates(
     language as "c" | "cpp",
@@ -2984,10 +2983,16 @@ function macroOmissions(
 ): Omission[] {
   const at = placesIn(content);
   return [
-    ...places.map(([from, to, names]) => ({
+    ...places.map(([from, to, names, other]) => ({
       node: at({ directives: [from], ends: [to] }),
       code: MACRO_UNREAD,
-      message: `Kibi cannot read a macro here (${names.join(", ")}); what this part declares or changes may be missing or listed without what the macro adds.`,
+      message: `Kibi cannot read a macro here (${names.join(", ")}); ${
+        other === undefined
+          ? "what this part declares or changes may be missing or listed without what the macro adds."
+          : other > from
+            ? `the names up to line ${other + 1} are listed without what it may add, such as a namespace.`
+            : `it closes what line ${other + 1} opens.`
+      }`,
       reason: "macro-not-read",
     })),
     ...calls.map(({ node, listed }) => {
@@ -3441,7 +3446,12 @@ function grammarFor(language: TreeSitterLanguage): Promise<LoadedGrammar> {
   return loaded;
 }
 
-type FileRead = { trees: Tree[]; reading: Reading } | null;
+type FileRead = {
+  trees: Tree[];
+  reading: Reading;
+  /** The text the trees are of, where it is not the file's by offsets. */
+  content?: string;
+} | null;
 
 const readsClean = (read: FileRead) =>
   read?.trees.every((tree) => !tree.rootNode.hasError) === true;
@@ -3644,6 +3654,8 @@ function keepsOutside(
   query: Query,
   [written, contained]: readonly [NonNullable<FileRead>, NonNullable<FileRead>],
   places: Contained["places"],
+  // Asks only for what was read without an error.
+  soundOnly = false,
 ): boolean {
   const read = ({ trees }: NonNullable<FileRead>) =>
     collectCFamilyCandidates(
@@ -3660,6 +3672,7 @@ function keepsOutside(
   const kept = read(written).every(
     (candidate) =>
       names.has(at(candidate)) ||
+      (soundOnly && candidate.definitionNode.hasError) ||
       rowIn(candidate, places) ||
       // What the grammar misread may be read under another locator.
       (ancestorsOf(candidate.nameNode).some((node) => node.type === "ERROR") &&
@@ -3718,32 +3731,81 @@ function readTrees(
   }
   if (first === null || readsClean(first) || first.reading.stopped)
     return first;
-  const errors = first.trees.flatMap((tree) =>
+  const pair = pairedMacros(heads);
+  if (pair === undefined)
+    return contained(parser, language, content, query, heads, first) ?? first;
+  const paired = readDead(parser, language, pair.text);
+  if (paired === null) return first;
+  const written = pair.rewritten ? pair.text : content;
+  const read = readsClean(paired)
+    ? paired
+    : contained(parser, language, written, query, pair.text, paired, pair.ends);
+  if (read === undefined) {
+    drop(paired);
+    return first;
+  }
+  // With the macros only blank, no declaration outside their lines and the
+  // parts left out may move from where the file as written has it.
+  const bare = pair.rewritten ? readDead(parser, language, pair.blank) : read;
+  const apart = [...pair.lines, ...(read.reading.places ?? [])];
+  const kept =
+    bare !== null &&
+    keepsOutside(language, content, query, [first, bare], apart, true);
+  if (bare !== read) drop(bare);
+  if (!kept) {
+    drop(read);
+    if (read !== paired) drop(paired);
+    return first;
+  }
+  drop(first);
+  const places = [...pair.places, ...(read.reading.places ?? [])];
+  return {
+    ...read,
+    reading: { ...read.reading, places },
+    ...(pair.rewritten && { content: written }),
+  };
+}
+
+/**
+ * `base`, the reading of `text`, without the parts that only macros keep from
+ * parsing, or undefined where that cannot be done.
+ */
+function contained(
+  parser: Parser,
+  language: "c" | "cpp",
+  content: string,
+  query: Query,
+  text: string,
+  base: NonNullable<FileRead>,
+  ends?: readonly number[],
+): NonNullable<FileRead> | undefined {
+  const errors = base.trees.flatMap((tree) =>
     errorRanges(tree.rootNode, Number.POSITIVE_INFINITY).map(
       (node) => [node.startPosition.row, node.endPosition.row] as const,
     ),
   );
-  const found = contain(heads, errors, (piece) => {
+  const parses = (piece: string) => {
     parser.reset();
     const tree = parser.parse(piece);
     const clean = tree?.rootNode.hasError === false;
     tree?.delete();
     return clean;
-  });
-  if (found === undefined) return first;
+  };
+  const found = contain(text, errors, parses, ends);
+  if (found === undefined) return undefined;
   const read = readDead(parser, language, found.text);
   if (
     read === null ||
     !readsClean(read) ||
-    !keepsOutside(language, content, query, [first, read], found.places)
+    !keepsOutside(language, content, query, [base, read], found.places)
   ) {
     drop(read);
-    return first;
+    return undefined;
   }
   const { places } = found;
   return {
     ...read,
-    reading: { ...read.reading, places, replaced: first.trees },
+    reading: { ...read.reading, places, replaced: base.trees },
   };
 }
 
@@ -3898,7 +3960,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
       const analysisStartedAt = timingEnabled ? performance.now() : 0;
       const result = analyzeInput(
         input.language,
-        input.content,
+        read.content ?? input.content,
         trees.map((tree) => tree.rootNode) as [Node, ...Node[]],
         query,
         input.path ?? "",

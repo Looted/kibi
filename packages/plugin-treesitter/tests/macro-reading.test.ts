@@ -12,6 +12,7 @@ const {
   isMacro,
   mayEnclose,
   mayPair,
+  pairedMacros,
   opensClass,
   pastArguments,
   pastClassHeads,
@@ -565,6 +566,525 @@ describe("two macros that could open and close", () => {
     // A macro that only touches a part is not in it.
     assert.equal(pairs("AA\nx;\nBB", 2), false);
     assert.equal(pairs("AA\nx;\nBB", 0, 6), false);
+  });
+});
+
+describe("two macros that open and close something", () => {
+  const found = (...text: string[]) => {
+    const pair = pairedMacros(lines(...text));
+    return pair?.places.map(([from, , [name], other]) => [from, name, other]);
+  };
+  /** The text a pair is read as, around one declaration. */
+  const written = (define: string[], opener: string, closer: string) =>
+    pairedMacros(lines(...define, opener, "int a;", closer))
+      ?.text.split("\n")
+      .slice(define.length);
+  const defined = (opens: string, closes: string) =>
+    written(
+      [`#define NS_BEGIN ${opens}`, `#define NS_END ${closes}`],
+      "NS_BEGIN",
+      "NS_END",
+    );
+
+  it("are paired by the words of their names", () => {
+    for (const [opener, closer] of [
+      ["AA_BEGIN", "AA_END"],
+      ["AA_START", "AA_END"],
+      ["AA_START", "AA_STOP"],
+      ["AA_OPEN", "AA_CLOSE"],
+      ["AA_PUSH", "AA_POP"],
+      ["AA_ENTER", "AA_LEAVE"],
+      ["Py_BEGIN_THREADS", "Py_END_THREADS"],
+      ["aa_begin", "aa_end"],
+      ["AA_BEGIN_ENDING", "AA_END_ENDING"],
+      ["AA_BEGIN_APPEND", "AA_END_APPEND"],
+      ["BEGIN", "END"],
+      ["AA_BEGIN(x)", "AA_END(x)"],
+    ] as const)
+      assert.deepEqual(
+        found(opener, "int a;", closer),
+        [
+          [0, opener.replace("(x)", ""), 2],
+          [2, closer.replace("(x)", ""), 0],
+        ],
+        opener,
+      );
+    for (const [opener, closer] of [
+      ["AA_BEGIN", "AA_CLOSE"],
+      ["AA_BEGIN", "BB_END"],
+      ["A_B_BEGIN", "AB_END"],
+      ["AA_END", "AA_BEGIN"],
+      ["AA_BEGINNING", "AA_END"],
+      ["begin", "end"],
+      ["AA_BEGIN {", "} AA_END"],
+    ] as const)
+      assert.equal(found(opener, "int a;", closer), undefined, opener);
+    // The inner pair of two that cross is the one that is closed.
+    assert.deepEqual(found("A_BEGIN", "B_BEGIN", "A_END", "B_END"), [
+      [1, "B_BEGIN", 3],
+      [3, "B_END", 1],
+    ]);
+    assert.deepEqual(found("A_BEGIN", "B_BEGIN", "B_END", "A_END"), [
+      [0, "A_BEGIN", 3],
+      [1, "B_BEGIN", 2],
+      [2, "B_END", 1],
+      [3, "A_END", 0],
+    ]);
+    const nested = pairedMacros(lines("A_BEGIN", "B_BEGIN", "B_END", "A_END"));
+    assert.equal(nested?.text, "       \n       \n     \n     ");
+    // One pair the file defines and one it does not.
+    const mixed = pairedMacros(
+      lines(
+        "#define A_BEGIN namespace n {",
+        "#define A_END }",
+        "A_BEGIN",
+        "B_BEGIN",
+        "B_END",
+        "A_END",
+      ),
+    );
+    assert.equal(mixed?.rewritten, true);
+    assert.equal(found("A_BEGIN", "int f() {", "A_END", "}"), undefined);
+  });
+
+  it("give each line of a pair, and as findings only where unexplained", () => {
+    const bare = pairedMacros(lines("A_BEGIN", "int a;", "A_END"));
+    assert.deepEqual(
+      [bare?.lines, bare?.places],
+      [
+        [
+          [0, 0, []],
+          [2, 2, []],
+        ],
+        [
+          [0, 0, ["A_BEGIN"], 2],
+          [2, 2, ["A_END"], 0],
+        ],
+      ],
+    );
+    const empty = pairedMacros(
+      lines("#define A_BEGIN", "#define A_END", "A_BEGIN", "A_END"),
+    );
+    assert.deepEqual(
+      [empty?.lines, empty?.places],
+      [
+        [
+          [2, 2, []],
+          [3, 3, []],
+        ],
+        [],
+      ],
+    );
+  });
+
+  it("stand where a statement starts, and alone", () => {
+    for (const before of ["", "int x;", "struct S {", "}", "LIST(x)\n"])
+      assert.ok(found(before, "A_BEGIN", "int a;", "A_END"), before);
+    for (const before of [
+      "x =",
+      "f(a,",
+      "int x",
+      "int y = f(a)",
+      "int a; int b",
+      "int x =\nLIST(a)",
+      "SOME_ATTR",
+    ])
+      assert.equal(found(before, "A_BEGIN", "A_END"), undefined, before);
+    for (const after of ["{", "  (x);", "(a::b);", "= 1;"])
+      assert.equal(found("A_BEGIN", after, "A_END"), undefined, after);
+    for (const after of ["[[nodiscard]] int f();", "  ::n::T t;"])
+      assert.ok(found("A_BEGIN", after, "A_END"), after);
+    assert.equal(
+      pairedMacros("    A_BEGIN(x)\nint a;\nA_END  ")?.text,
+      "              \nint a;\n       ",
+    );
+  });
+
+  it("end a statement where they stood", () => {
+    const source = lines("X_Y(a b)", "       ", "int z;");
+    const rowsOf = (ends?: number[]) =>
+      rows(contain(source, [[0, 0]], (piece) => !piece.includes("a b"), ends));
+    assert.deepEqual(rowsOf(), [[0, 2]]);
+    assert.deepEqual(rowsOf([9]), [[0, 1]]);
+  });
+
+  it("are written as the namespaces the file defines them to be", () => {
+    for (const [opens, closes, open, close] of [
+      ["namespace lib {", "}", "namespace lib {", "}"],
+      [
+        "namespace a { inline namespace v1 {",
+        "} }",
+        "namespace a {inline namespace v1 {",
+        "}}",
+      ],
+      ["namespace a::b {", "}", "namespace a::b {", "}"],
+      ["namespace {", "}", "namespace {", "}"],
+      ["namespace lib{", "}", "namespace lib {", "}"],
+      [
+        "inline  namespace  a ::  b {",
+        "}",
+        "inline  namespace  a ::  b {",
+        "}",
+      ],
+      ["namespace\\\nlib {", "}", "namespace lib {", "}"],
+      [
+        "namespace __attribute__((a(b(cd))))lib {",
+        "}",
+        "namespace  lib {",
+        "}",
+      ],
+      [
+        'namespace lib { __attribute__((visibility("x")))',
+        '} _Pragma("pop")',
+        "namespace lib {",
+        "}",
+      ],
+      ["\\\n  namespace lib {", "}", "namespace lib {", "}"],
+    ] as const) {
+      const read = defined(opens, closes)?.filter((line) => line !== "");
+      assert.deepEqual(read?.slice(-3), [open, "int a;", close], opens);
+    }
+    // Linkage blocks and empty definitions add nothing to a locator.
+    for (const [opens, closes] of [
+      ['extern "C" {', "}"],
+      ['extern"C++"{', "}"],
+      ['extern  "C" {', "}"],
+      ["", ""],
+      ["  ", "  "],
+    ] as const)
+      assert.deepEqual(defined(opens, closes), [
+        "        ",
+        "int a;",
+        "      ",
+      ]);
+    const pair = pairedMacros(
+      lines(
+        "#define A_BEGIN namespace n {",
+        "#define A_END }",
+        "A_BEGIN",
+        "A_END",
+      ),
+    );
+    assert.deepEqual(
+      [pair?.places, pair?.rewritten, pair?.ends],
+      [[], true, []],
+    );
+    const blanked = pairedMacros(lines("A_BEGIN", "A_END"));
+    assert.deepEqual([blanked?.rewritten, blanked?.ends], [false, [0, 8]]);
+    // The same definitions in two branches are one definition.
+    for (const [opens, closes, read] of [
+      [
+        ["namespace n {", "namespace n {"],
+        ["}", "}"],
+        ["namespace n {", "}"],
+      ],
+      [
+        ['extern "C" {', ""],
+        ["", "}"],
+        ["        ", "      "],
+      ],
+    ] as const) {
+      const two = written(
+        [
+          ...opens.map((body) => `#define NS_BEGIN ${body}`),
+          ...closes.map((body) => `  #  define  NS_END(x, y) ${body}`),
+        ],
+        "NS_BEGIN",
+        "NS_END",
+      );
+      assert.deepEqual(two, [read[0], "int a;", read[1]]);
+    }
+    // A name that only holds a parameter's letters is not the parameter.
+    const named = written(
+      ["#define NS_BEGIN(abc) namespace a {", "#define NS_END }"],
+      "NS_BEGIN",
+      "NS_END",
+    );
+    assert.deepEqual(named, ["namespace a {", "int a;", "}"]);
+  });
+
+  it("stay as written where the definitions give something else", () => {
+    for (const [opens, closes] of [
+      ["do {", "} while (0)"],
+      ["namespace a { namespace b {", "}"],
+      ["namespace a {", "} }"],
+      ["namespace a { int x;", "}"],
+      ["namespace a {", "x }"],
+      ["namespace a {", "} x"],
+      ["namespace a { namespace b {", "};"],
+    ] as const)
+      assert.equal(defined(opens, closes), undefined, opens);
+  });
+
+  it("are left unnamed where the definitions do not say", () => {
+    const blank = ["        ", "int a;", "      "];
+    for (const define of [
+      ["#define NS_BEGIN namespace lib {"],
+      ["#define NS_END }"],
+      ["#define NS_BEGIN f();", "#define NS_END g();"],
+      ["#define NS_BEGIN(x, name) namespace name {", "#define NS_END }"],
+      [
+        "#define NS_BEGIN namespace a {",
+        "#define NS_BEGIN namespace b {",
+        "#define NS_END }",
+      ],
+    ])
+      assert.deepEqual(
+        written([...define], "NS_BEGIN", "NS_END"),
+        blank,
+        define[0],
+      );
+  });
+
+  const PAIR = [
+    "#define NS_BEGIN namespace lib {",
+    "#define NS_END }",
+  ] as const;
+  /** What the lines of a pair are written as after these. */
+  const followed = (...before: string[]) =>
+    written(before, "NS_BEGIN", "NS_END");
+  const named = ["namespace lib {", "int a;", "}"];
+  const unnamed = ["        ", "int a;", "      "];
+  const branches = (...words: string[]) =>
+    words.flatMap((word) => [word, ...PAIR]);
+
+  it("leave a variadic namespace unnamed", () => {
+    for (const [parameters, body] of [
+      ["...", "__VA_ARGS__"],
+      ["a, ...", "__VA_ARGS__"],
+      ["...", "a __VA_OPT__(::b)"],
+      ["args...", "args"],
+      ["args...", "__VA_ARGS__"],
+    ])
+      assert.deepEqual(
+        followed(
+          `#define NS_BEGIN(${parameters}) namespace ${body} {`,
+          "#define NS_END }",
+        ),
+        unnamed,
+        `${parameters} ${body}`,
+      );
+    // Without `...` the word is a name like another.
+    assert.deepEqual(
+      followed(
+        "#define NS_BEGIN(x) namespace __VA_ARGS__ {",
+        "#define NS_END }",
+      ),
+      ["namespace __VA_ARGS__ {", "int a;", "}"],
+    );
+  });
+
+  it("follow only the definitions in force where they stand", () => {
+    for (const before of [
+      ["#if 0", ...PAIR, "#endif"],
+      ["#if 0", "#define NS_BEGIN", "#define NS_END", "#endif"],
+      [...PAIR, "#undef NS_BEGIN"],
+      [...PAIR, "# undef NS_END"],
+      ["#ifdef A", ...PAIR, "#endif"],
+      ["#ifndef NS_BEGIN", ...PAIR, "#endif", "int before;"],
+      ["#if defined(A)", ...PAIR, "#elif B", ...PAIR, "#endif"],
+      [...branches("#ifdef A"), "#else", "#define NS_END }", "#endif"],
+      [...PAIR, "#ifdef A", "#undef NS_BEGIN", "#endif"],
+      [...PAIR, "#ifdef A", "#define NS_BEGIN", "#endif"],
+      ["#ifdef A", "#ifdef B", ...PAIR, "#endif", "#else", ...PAIR, "#endif"],
+      // An include guard holds what it defines: it ends before the use.
+      ["#ifndef G", "#define G", ...PAIR, "#endif"],
+    ])
+      assert.deepEqual(followed(...before), unnamed, before.join(" "));
+    for (const before of [
+      [...branches("#ifdef A", "#else"), "#endif"],
+      [...branches("#if A", "#elif B", "#else"), "#endif"],
+      [...branches("#if 0", "#else"), "#endif"],
+      ["#if 0", "#define NS_BEGIN", "#endif", ...PAIR],
+      [...PAIR, "#if 0", "#undef NS_BEGIN", "#endif"],
+      ["#ifdef A", "#undef NS_BEGIN", "#endif", ...PAIR],
+      [...PAIR, "#undef NS_BEGIN", PAIR[0]],
+      ["#define NS_BEGIN namespace\\", "lib {", "#define NS_END }"],
+    ])
+      assert.deepEqual(
+        followed(...before)?.filter((line) => line !== ""),
+        named,
+        before.join(" "),
+      );
+    // A definition after the use, and one in the branch the use is in.
+    assert.deepEqual(
+      pairedMacros(lines("NS_BEGIN", "int a;", "NS_END", ...PAIR))?.places
+        .length,
+      2,
+    );
+    assert.equal(
+      pairedMacros(
+        lines("#ifdef A", ...PAIR, "NS_BEGIN", "int a;", "NS_END", "#endif"),
+      )?.places.length,
+      0,
+    );
+  });
+
+  it("follow definitions from the conditionals around a use", () => {
+    for (const text of [
+      [...PAIR, "#ifdef A", "NS_BEGIN", "int a;", "NS_END", "#endif"],
+      [
+        "#ifdef A",
+        ...PAIR,
+        "#ifdef B",
+        "NS_BEGIN",
+        "NS_END",
+        "#endif",
+        "#endif",
+      ],
+    ])
+      assert.equal(pairedMacros(lines(...text))?.places.length, 0, text.join());
+  });
+
+  it("follow a definition over its lines", () => {
+    for (const define of [
+      ["#define NS_BEGIN namespace \\\r", "  lib {\r", "#define NS_END }\r"],
+      ["#define NS_BEGIN /*", "  doc */ namespace lib {", "#define NS_END }"],
+      [
+        "#define NS_BEGIN /*",
+        "  doc",
+        "*/ namespace lib { \\",
+        "",
+        "#define NS_END }",
+      ],
+    ]) {
+      const pair = pairedMacros(
+        lines(...define, "NS_BEGIN", "int a;", "NS_END"),
+      );
+      const read = pair?.text.split("\n").slice(define.length);
+      assert.equal(
+        read?.[0]?.replace(/ +/g, " "),
+        "namespace lib {",
+        define[0],
+      );
+    }
+  });
+
+  it("read directives however they are spelled", () => {
+    for (const before of [
+      ["%:ifdef A", ...PAIR, "%:endif"],
+      ["  #  ifdef A", ...PAIR, "  #  endif"],
+      [...PAIR, "  #  undef   NS_BEGIN  "],
+      [
+        ...branches("#if 0x1", "#else"),
+        "#endif",
+        "#ifdef A",
+        PAIR[0],
+        "#endif",
+      ],
+      ["#ifdef 0", ...PAIR, "#endif"],
+      // A branch that is left open, and an `#endif` with none.
+      ["#ifdef A", PAIR[0], "#else", PAIR[1]],
+    ])
+      assert.deepEqual(followed(...before), unnamed, before.join(" "));
+    for (const before of [
+      ["#endif", "#else", "#elif A", ...PAIR],
+      [...PAIR, "x #define NS_BEGIN;"],
+      ["#if  0", "#undef NS_BEGIN", "#  else", ...PAIR, "#endif"],
+      [...PAIR, "#elif 0"],
+      ["#ifdef A", ...PAIR],
+    ])
+      assert.deepEqual(followed(...before), named, before.join(" "));
+  });
+
+  it("are not held back by the include guard of the file", () => {
+    const pair = pairedMacros(
+      lines(
+        "// A header.",
+        "#ifndef G_H",
+        "#define G_H",
+        ...PAIR,
+        "NS_BEGIN",
+        "int a;",
+        "NS_END",
+        "#endif // G_H",
+        "",
+      ),
+    );
+    assert.deepEqual([pair?.places.length, pair?.rewritten], [0, true]);
+  });
+
+  it("are findings that say what the names between them may lack", async () => {
+    const result = await extractor.analyze({
+      path: "a.cpp",
+      content: lines("LIB_NS_BEGIN", "int f();", "LIB_NS_END", ""),
+      language: "cpp",
+    });
+    assert.deepEqual(
+      result.symbols.map((symbol) => symbol.qualifiedName),
+      ["f()"],
+    );
+    assert.deepEqual(
+      result.diagnostics.map((item) => [item.range?.startLine, item.message]),
+      [
+        [
+          1,
+          "Kibi cannot read a macro here (LIB_NS_BEGIN); the names up to line 3 are listed without what it may add, such as a namespace.",
+        ],
+        [
+          3,
+          "Kibi cannot read a macro here (LIB_NS_END); it closes what line 1 opens.",
+        ],
+      ],
+    );
+  });
+
+  it("give the names between them the namespace of the file", async () => {
+    const found = await read(
+      lines(
+        "#define LIB_NS_BEGIN namespace lib {",
+        "#define LIB_NS_END }",
+        "LIB_NS_BEGIN",
+        "int f();",
+        "LIB_NS_END",
+      ),
+    );
+    assert.deepEqual(found.names, ["lib.f()"]);
+    assert.equal(found.status, "ok");
+  });
+
+  it("leave a part between them to be left out on its own", async () => {
+    for (const define of [
+      [],
+      ["#define A_NS_BEGIN namespace lib {", "#define A_NS_END }"],
+    ]) {
+      const found = await read(
+        lines(
+          ...define,
+          "A_NS_BEGIN",
+          "DECLARE_THING(a b) int y;",
+          "int g();",
+          "A_NS_END",
+        ),
+      );
+      const row = define.length + 2;
+      assert.deepEqual(found.names, [define.length > 0 ? "lib.g()" : "g()"]);
+      assert.ok(found.parts.includes(`${row}-${row}`), found.parts.join());
+      assert.equal(found.refused, false);
+    }
+  });
+
+  it("stay as written where reading them apart would lose a declaration", async () => {
+    // As written, `A_BEGIN` is the return type of `run`; alone, it is a call.
+    for (const define of [
+      [],
+      ["#define A_BEGIN namespace lib {", "#define A_END }"],
+    ]) {
+      const found = await read(
+        lines(...define, "A_BEGIN", "run(int a);", "A_END"),
+      );
+      assert.deepEqual(found.names, ["run(int)"], define.join());
+      assert.equal(found.refused, true);
+      assert.deepEqual(found.parts, []);
+    }
+  });
+
+  it("leave the file refused where a part cannot be left out", async () => {
+    const found = await read(
+      lines("A_NS_BEGIN", "int g();", "A_NS_END", "int f() { return (; }"),
+    );
+    assert.equal(found.refused, true);
+    assert.deepEqual(found.parts, []);
   });
 });
 
