@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 41564,
-      "sha256": "4fdc2237e52b857d8e1f6fb400b5e433d469fde05cf9380c165b5eb2ceb3fd16"
+      "bytes": 44197,
+      "sha256": "51ef4cf8444b3fb374f48ae8a8165e71d490b3795241dfafb801af8e73a67373"
     },
     {
       "path": "SBOM.spdx.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 109994,
-      "sha256": "24014c32e8002b515d514b3c72d0b96796081b95d51e459e833db2037fde49a4"
+      "bytes": 123184,
+      "sha256": "43af797f4256ef762e91618f473090ae0aaeb5f28c28b2967a4878d13d01796c"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -248,6 +248,16 @@
       "path": "dist/language-packs.js",
       "bytes": 9429,
       "sha256": "f6dc4d7c2220c770270649e51cff4e001616854439079521e0c2ab20b1577c8d"
+    },
+    {
+      "path": "dist/macro-reading.d.ts",
+      "bytes": 1043,
+      "sha256": "d00d06266ba8ae59e0b8f0d4e47ac90ec7bb482b2e6671378e574e01d8c053be"
+    },
+    {
+      "path": "dist/macro-reading.js",
+      "bytes": 10330,
+      "sha256": "130cee1b1bc3d40c1f9583b714b27943a12f99363805e1cf400e37f24cfa4ab8"
     },
     {
       "path": "dist/performance-timing.d.ts",

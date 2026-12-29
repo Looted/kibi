@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "classBodies",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-class-heads",
+  "note": "It can only reject a reading. Shown by the test \"cannot be told where one closes elsewhere, or not at all\".",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:4a18eabc0284afaed75b47cc06d944f5fe8e86c686ae6410bd0d49de29c33f90",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}

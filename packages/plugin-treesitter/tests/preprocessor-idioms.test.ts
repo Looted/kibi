@@ -20,6 +20,7 @@ const blankHeaderIdioms = (content: string): string =>
 // stryker.treesitter.conf.mjs.
 await import("../dist/declarations-cfamily.js");
 await import("../dist/preprocessor-passes.js");
+await import("../dist/macro-reading.js");
 const extractor = createTreeSitterSymbolExtractor();
 
 async function analyze(

@@ -84,6 +84,7 @@ describe("approved source analyzers", () => {
       "dist/extractor.js",
       "dist/index.js",
       "dist/language-packs.js",
+      "dist/macro-reading.js",
       "dist/performance-timing.js",
       "dist/preprocessor-idioms.js",
       "dist/preprocessor-passes.js",
