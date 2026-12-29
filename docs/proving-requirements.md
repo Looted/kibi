@@ -711,9 +711,13 @@ Details that decide what a reader sees:
   folders under it, and, where the folder's name holds a number, of the
   numbered folders beside it (`0001_init`, `0002_add`): a file it neither runs
   nor names in `exclude`, as down migrations are, refuses the read unless
-  another entry runs it. A folder per migration is written
-  `"prisma/migrations/*/*.sql"`, and an entry at the project root takes in
-  every `.sql` file of the project this way. A pattern of
+  another entry runs it. Kibi cannot tell migrations from other SQL, such as
+  test data, so for files left out in a subfolder or a numbered neighbour the
+  refusal gives both answers, to `exclude` them or to add them to `files` (a
+  neighbouring database gets its own entry): look at the files and choose. A
+  folder per migration is written `"prisma/migrations/*/*.sql"`, and an entry
+  at the project root takes in every folder of the project this way. A pattern
+  of
   the entry that matches no file, and a linked folder or a dangling link that a
   pattern meets, refuse the read; so does a dangling `.sql` link where a
   migration would be left out. A linked folder with no migration behind it is
