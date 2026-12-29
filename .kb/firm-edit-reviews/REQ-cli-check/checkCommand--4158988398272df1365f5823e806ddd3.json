@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Both merged changes only add refusals to the staged mode; kibi check still runs rules, can be limited to staged changes, and exits non-zero with violation logs.",
+  "note": "Adds non-blocking warnings for code links a merge commit drops to the staged mode's output; rules, refusals and exit codes are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:d49c7267dd87b87842235eb5eb3b6f1f8eea48ac0bc2c2bee39b86b8b43b274b",
-  "startLine": 1063,
-  "endLine": 2441,
-  "codeLines": 1283,
-  "recordedAt": "2026-12-29T16:33:01.006Z"
+  "codeHash": "sha256:d5ed613f6e4837e169354810bc7f6bfe083a76698eb0eec4d5eacb6a79fda01c",
+  "startLine": 1066,
+  "endLine": 2452,
+  "codeLines": 1291,
+  "recordedAt": "2026-12-29T19:06:10.933Z"
 }

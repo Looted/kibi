@@ -67,6 +67,10 @@ export type MergeSides = Readonly<{
   headTree: string;
   incoming: ReadonlyArray<
     Readonly<{
+      /** The commit being merged. */
+      commit: string;
+      /** The commit the two histories last shared, absent for unrelated ones. */
+      baseCommit?: string;
       tree: string;
       /** The tree the two histories last shared, absent for unrelated ones. */
       baseTree?: string;
@@ -791,10 +795,15 @@ function mergeSidesOf(
       const tree = treeForCommit(root, parent);
       try {
         const base = gitText(root, ["merge-base", headCommit, parent]);
-        return { tree, baseTree: treeForCommit(root, base) };
+        return {
+          commit: parent,
+          baseCommit: base,
+          tree,
+          baseTree: treeForCommit(root, base),
+        };
       } catch {
         // git merge-base exits 1 for histories that share no commit.
-        return { tree };
+        return { commit: parent, tree };
       }
     }),
   };

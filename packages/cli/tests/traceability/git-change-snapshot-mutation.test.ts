@@ -904,8 +904,13 @@ describe("staged merge commits", () => {
     expect(captureStagedSnapshot(root).mergeSides).toStrictEqual({
       headTree: tree("HEAD"),
       incoming: [
-        { tree: tree(side), baseTree: tree(base) },
-        { tree: tree(alone) },
+        {
+          commit: side,
+          baseCommit: base,
+          tree: tree(side),
+          baseTree: tree(base),
+        },
+        { commit: alone, tree: tree(alone) },
       ],
     });
   });

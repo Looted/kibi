@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only one landing-page sentence was added; publication, rendering and link checking are unchanged.",
+  "note": "Rewords one landing-page sentence about the staged check; publishing, paths, docs sources and the broken-link build failure are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:77d4146265e5181a520fefec95fef6109b37cfb5331ae470453482f0eb49e108",
+  "codeHash": "sha256:f7bd1f70f078c4dfc5aa20ccc7d333fe7de8b578c2f7893f1e4c5e8bb2338304",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-29T05:02:57.058Z"
+  "recordedAt": "2026-12-29T19:06:10.933Z"
 }

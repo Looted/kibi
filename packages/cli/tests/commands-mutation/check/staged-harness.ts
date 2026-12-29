@@ -142,6 +142,7 @@ export function stagedHarness() {
     stagesKnowledge: () => false,
     mergeDroppedSymbolRecords: () => [],
     mergeDroppedCoverageIds: () => [],
+    mergeDroppedLinkWarnings: () => [],
     collectIntroducedConsistencyViolations: async () => [],
     formatConsistencyViolations: (violations: unknown[], label?: string) => [
       `consistency ${label ?? "-"} ${violations.length}`,
@@ -243,6 +244,7 @@ export function stagedHarness() {
     [consistency, "stagesKnowledge"],
     [mergeDropped, "mergeDroppedSymbolRecords"],
     [mergeDropped, "mergeDroppedCoverageIds"],
+    [mergeDropped, "mergeDroppedLinkWarnings"],
     [consistency, "collectIntroducedConsistencyViolations"],
     [consistency, "formatConsistencyViolations"],
     [requirementRules, "stagedRequirementRules"],

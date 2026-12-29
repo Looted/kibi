@@ -77422,3 +77422,37 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-merge-dropped-links-merge-dropped-link-warnings
+    title: mergeDroppedLinkWarnings
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T18:42:25.159Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-merge-dropped-links-render-merge-dropped-link-warnings
+    title: renderMergeDroppedLinkWarnings
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T18:42:36.066Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-merge-dropped-links-merge-dropped-link-warning
+    title: MergeDroppedLinkWarning
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T18:44:16.428Z

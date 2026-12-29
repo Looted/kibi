@@ -127,8 +127,11 @@ import {
 import { IMPACT_REVIEW_PATH } from "../traceability/impact-review.js";
 import { validateStagedMarkdown } from "../traceability/markdown-validate.js";
 import {
+  type MergeDroppedLinkWarning,
   mergeDroppedCoverageIds,
+  mergeDroppedLinkWarnings,
   mergeDroppedSymbolRecords,
+  renderMergeDroppedLinkWarnings,
 } from "../traceability/merge-dropped-links.js";
 import {
   type OwnerFinding,
@@ -1181,7 +1184,7 @@ export async function checkCommand(
         // Set once the staged evidence is built; empty when nothing is inherited.
         const inheritedSymbolGaps: InheritedSymbolGaps[] = [];
         // Non-blocking warnings the gate adds to every result it prints.
-        const commitWarnings: CommitWarning[] = [];
+        const commitWarnings: (CommitWarning | MergeDroppedLinkWarning)[] = [];
         const printNotedResult = (input: NotedResult): void => {
           printStagedResult({
             ...input,
@@ -1399,6 +1402,14 @@ export async function checkCommand(
         const mergeCoverageIds = mergeDroppedCoverageIds(
           mergeDropped,
           snapshotEntities,
+        );
+        const droppedLinkWarnings = mergeDroppedLinkWarnings(
+          mergeDropped,
+          snapshotEntities,
+        );
+        commitWarnings.push(...droppedLinkWarnings);
+        baselineNotes.push(
+          ...renderMergeDroppedLinkWarnings(droppedLinkWarnings),
         );
         // The gate's swipl processes (consistency, evidence floor, symbol
         // rules) are independent, so they start together; each result is

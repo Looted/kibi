@@ -3,7 +3,7 @@ import { SnapshotDanglingRelationshipError } from "../../../src/traceability/sna
 import { type StagedHarness, entry, stagedHarness } from "./staged-harness.js";
 
 const MANIFEST = ".kb/symbols.yaml";
-const SIDES = { headTree: "OURS", incoming: [{ tree: "THEIRS" }] };
+const SIDES = { headTree: "OURS", incoming: [{ commit: "C", tree: "THEIRS" }] };
 const RECORD = { entity: { id: "SYM-lost" }, relationships: [] };
 
 let h: StagedHarness;
@@ -96,6 +96,39 @@ describe("what a merge dropped", () => {
     expect(h.calls.validateStagedSymbolCoverage?.[0]?.[0]).toMatchObject({
       extraSymbolIds: ["SYM-lost"],
     });
+  });
+});
+
+describe("a dropped link's warning", () => {
+  const warning = {
+    id: "merge_dropped_code_link",
+    severity: "warning",
+    blocking: false,
+    symbolId: "SYM-lost",
+    linkType: "covered_by",
+    target: "TEST-a",
+    message: "dropped.",
+    suggestion: "Restore it.",
+  };
+  beforeEach(() => {
+    h.world.snapshot.mergeSides = SIDES;
+    h.world.entities = [{ entity: { id: "E" }, relationships: [] }];
+    h.set("mergeDroppedSymbolRecords", () => [RECORD]);
+    h.set("mergeDroppedLinkWarnings", () => [warning]);
+  });
+
+  test("is printed and does not block", async () => {
+    expect(await h.run({ format: "table" })).toBe(0);
+    expect(h.logs.join("\n")).toContain("Warning: dropped. Restore it.");
+    expect(h.calls.mergeDroppedLinkWarnings?.[0]).toStrictEqual([
+      [RECORD],
+      h.world.entities,
+    ]);
+  });
+
+  test("is listed as an advisory in JSON", async () => {
+    expect(await h.run()).toBe(0);
+    expect(h.output().advisories).toMatchObject([warning]);
   });
 });
 

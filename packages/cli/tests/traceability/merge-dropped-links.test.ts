@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
+import {
+  type FirmEditReceipt,
+  firmEditLegacyReceiptPath,
+  firmEditReceiptPath,
+  firmEditStatementHash,
+  serializeFirmEditReceipt,
+} from "@getkibi/agent-core/firm-edit-review";
 import type { ExtractionResult } from "../../src/extractors/markdown.js";
 import {
   mergeDroppedCoverageIds,
+  mergeDroppedLinkWarnings,
   mergeDroppedSymbolRecords,
+  renderMergeDroppedLinkWarnings,
 } from "../../src/traceability/merge-dropped-links.js";
 
 type Link = [type: string, to: string];
@@ -26,6 +35,7 @@ function dropped(input: {
   incoming: { tip: string; base?: string }[];
   result: Record<string, Link[]>;
   titles?: Record<string, string>;
+  keptTitles?: [string, string][];
 }): [string, Link[]][] {
   const trees = new Map<string, string>([["head", input.head]]);
   input.incoming.forEach((side, index) => {
@@ -64,6 +74,7 @@ function dropped(input: {
     sides: {
       headTree: "head",
       incoming: input.incoming.map((side, index) => ({
+        commit: `tip${index}`,
         tree: `tip${index}`,
         ...(side.base === undefined ? {} : { baseTree: `base${index}` }),
       })),
@@ -71,10 +82,15 @@ function dropped(input: {
     result,
     readGit,
     readBlobs: () => new Map(),
-  }).map((record) => [
-    record.entity.id,
-    record.relationships.map((link) => [link.type, link.to] as Link),
-  ]);
+  })
+    .map((record) => {
+      input.keptTitles?.push([record.entity.id, record.entity.title]);
+      return record;
+    })
+    .map((record) => [
+      record.entity.id,
+      record.relationships.map((link) => [link.type, link.to] as Link),
+    ]);
 }
 
 const IMPLEMENTS: Link = ["implements", "REQ-a"];
@@ -84,15 +100,57 @@ const COVERED: Link = ["covered_by", "TEST-a"];
 describe("code links a merge would lose", () => {
   const both = manifest({ "SYM-a": [IMPLEMENTS, COVERED] });
 
-  test("a link HEAD holds and the result lacks, with all the record's links", () => {
+  test("a link both sides hold and the result lacks, with all the record's links", () => {
     for (const kept of [[COVERED], [IMPLEMENTS]] as Link[][])
       expect(
         dropped({
           head: both,
-          incoming: [{ base: both, tip: manifest({ "SYM-a": kept }) }],
+          incoming: [{ base: both, tip: both }],
           result: { "SYM-a": kept },
         }),
-      ).toStrictEqual([["SYM-a", [COVERED, IMPLEMENTS].sort().reverse()]]);
+      ).toStrictEqual([["SYM-a", [IMPLEMENTS, COVERED]]]);
+  });
+
+  test("a link only HEAD added that the result lacks", () => {
+    const before = manifest({ "SYM-a": [COVERED] });
+    expect(
+      dropped({
+        head: both,
+        incoming: [{ base: before, tip: before }],
+        result: { "SYM-a": [COVERED] },
+      }),
+    ).toStrictEqual([["SYM-a", [IMPLEMENTS, COVERED]]]);
+  });
+
+  test("not a record a merged side renamed, which keeps the new name", () => {
+    const tip = manifest(
+      { "SYM-a": [IMPLEMENTS, COVERED] },
+      { "SYM-a": "renamed" },
+    );
+    const merge = (result: Link[]) => {
+      const keptTitles: [string, string][] = [];
+      const records = dropped({
+        head: both,
+        incoming: [{ base: both, tip }],
+        result: { "SYM-a": result },
+        titles: { "SYM-a": "renamed" },
+        keptTitles,
+      });
+      return { records, keptTitles };
+    };
+    expect(merge([IMPLEMENTS, COVERED]).records).toStrictEqual([]);
+    expect(merge([COVERED]).keptTitles).toStrictEqual([["SYM-a", "renamed"]]);
+  });
+
+  test("a link both sides added is one link", () => {
+    const before = manifest({ "SYM-a": [COVERED] });
+    expect(
+      dropped({
+        head: both,
+        incoming: [{ base: before, tip: both }],
+        result: { "SYM-a": [COVERED] },
+      }),
+    ).toStrictEqual([["SYM-a", [IMPLEMENTS, COVERED]]]);
   });
 
   test("a record the result no longer has, or names after another symbol", () => {
@@ -214,5 +272,211 @@ describe("dropped records whose coverage is judged", () => {
         requirement("REQ-next", {}, [["supersedes", "REQ-firm"]]),
       ]),
     ).toStrictEqual([]);
+  });
+});
+
+describe("the warnings for dropped links", () => {
+  const record = (title: string, links: Link[]) =>
+    ({
+      entity: { id: "SYM-a", type: "symbol", title },
+      relationships: links.map(([type, to]) => ({ type, from: "SYM-a", to })),
+    }) as unknown as ExtractionResult;
+
+  test("one for each link the result lacks, naming symbol, type and target", () => {
+    const warnings = mergeDroppedLinkWarnings(
+      [record("a", [IMPLEMENTS, COVERED])],
+      [record("a", [IMPLEMENTS])],
+    );
+    expect(warnings).toStrictEqual([
+      {
+        id: "merge_dropped_code_link",
+        severity: "warning",
+        blocking: false,
+        symbolId: "SYM-a",
+        linkType: "covered_by",
+        target: "TEST-a",
+        message:
+          "The merge drops the covered_by link from SYM-a (a) to TEST-a.",
+        suggestion:
+          "Restore the link and stage it if the merge resolution lost it.",
+      },
+    ]);
+    expect(renderMergeDroppedLinkWarnings(warnings)).toStrictEqual([
+      "Warning: The merge drops the covered_by link from SYM-a (a) to TEST-a. Restore the link and stage it if the merge resolution lost it.",
+    ]);
+  });
+
+  test("every link of a record the result removed or renamed", () => {
+    for (const result of [[], [record("b", [IMPLEMENTS, COVERED])]])
+      expect(
+        mergeDroppedLinkWarnings(
+          [record("a", [IMPLEMENTS, COVERED])],
+          result,
+        ).map((warning) => warning.linkType),
+      ).toStrictEqual(["implements", "covered_by"]);
+  });
+});
+
+describe("a link a merged side removed", () => {
+  const before = manifest({ "SYM-a": [IMPLEMENTS, COVERED] });
+  const after = manifest({ "SYM-a": [COVERED] });
+  const path = firmEditReceiptPath("REQ-a", "a.ts", "SYM-a") as string;
+  const receipt = (change: Partial<FirmEditReceipt> = {}) =>
+    serializeFirmEditReceipt({
+      version: 1,
+      requirementId: "REQ-a",
+      sourceFile: "a.ts",
+      symbol: "SYM-a",
+      verdict: "keeps",
+      note: "The link moved.",
+      statementHash: firmEditStatementHash("Body."),
+      codeHash: "removed",
+      startLine: 0,
+      endLine: 0,
+      recordedAt: "2026-12-29T00:00:00.000Z",
+      ...change,
+    } as FirmEditReceipt);
+
+  /**
+   * The records reported when the merged side's tip is `tip`, its receipt
+   * files are `files`, and the commit that last wrote one is `written`.
+   */
+  function reported(input: {
+    files?: Record<string, string>;
+    written?: string;
+    baseCommit?: string;
+    tip?: string;
+    requirementGone?: boolean;
+    asked?: string[][];
+    result?: string[];
+    links?: string[];
+  }) {
+    const trees: Record<string, string> = {
+      head: before,
+      base0: before,
+      tip0: input.tip ?? after,
+    };
+    const readGit = (args: readonly string[]) => {
+      if (args[0] === "log") {
+        input.asked?.push([...args]);
+        return Buffer.from(`${input.written ?? "wrote"}\n`);
+      }
+      if (args[0] === "show") {
+        const [revision, file] = (args[1] as string).split(":") as [
+          string,
+          string,
+        ];
+        const held =
+          revision === "tip0"
+            ? input.files?.[file]
+            : file === ".kb/requirements/REQ-a.md"
+              ? document("REQ-a")
+              : undefined;
+        if (held === undefined) throw new Error("missing");
+        return Buffer.from(held);
+      }
+      if (args[0] === "ls-tree") {
+        const tree = args[3] as string;
+        const targets =
+          tree === "wrote" && input.requirementGone ? ["TEST-a"] : TARGETS;
+        return Buffer.from(
+          [`symbols:${tree}\t.kb/symbols.yaml`]
+            .concat(
+              targets.map((id) => `${id}:${tree}\t.kb/requirements/${id}.md`),
+            )
+            .map((entry) => `100644 blob ${entry}\0`)
+            .join(""),
+        );
+      }
+      const [kind, tree] = (args[2] as string).split(":") as [string, string];
+      return Buffer.from(
+        kind === "symbols" ? (trees[tree] ?? before) : document(kind),
+      );
+    };
+    return mergeDroppedSymbolRecords({
+      sides: {
+        headTree: "head",
+        incoming: [
+          {
+            commit: "theirs",
+            ...(input.baseCommit === undefined
+              ? {}
+              : { baseCommit: input.baseCommit }),
+            tree: "tip0",
+            baseTree: "base0",
+          },
+        ],
+      },
+      result: [
+        {
+          entity: { id: "SYM-a", type: "symbol", title: "SYM-a" },
+          relationships: (input.result ?? ["covered_by"]).map((type) => ({
+            type,
+            from: "SYM-a",
+            to: "TEST-a",
+          })),
+        } as unknown as ExtractionResult,
+      ],
+      readGit,
+      readBlobs: () => new Map(),
+    }).map((record) => {
+      input.links?.push(...record.relationships.map((link) => link.type));
+      return record.entity.id;
+    });
+  }
+
+  test("is exempt with a keeps receipt current where it was written", () => {
+    const asked: string[][] = [];
+    expect(
+      reported({ files: { [path]: receipt() }, baseCommit: "shared", asked }),
+    ).toStrictEqual([]);
+    const legacy = firmEditLegacyReceiptPath(
+      "REQ-a",
+      "a.ts",
+      "SYM-a",
+    ) as string;
+    expect(asked).toStrictEqual([
+      ["log", "-1", "--format=%H", "shared..theirs", "--", path, legacy],
+    ]);
+    expect(reported({ files: { [legacy]: receipt() }, asked })).toStrictEqual(
+      [],
+    );
+    expect(asked[1]?.[3]).toBe("theirs");
+  });
+
+  test("is a drop without a receipt that was accepted", () => {
+    const asked: string[][] = [];
+    expect(reported({ asked })).toStrictEqual(["SYM-a"]);
+    expect(asked).toStrictEqual([]);
+    const files = { [path]: receipt() };
+    for (const refused of [
+      { files, written: "" },
+      { files, requirementGone: true },
+      { files: { [path]: receipt({ verdict: "changes" }) } },
+      {
+        files: {
+          [path]: receipt({ statementHash: firmEditStatementHash("Other.") }),
+        },
+      },
+      {
+        files: {
+          [path]: receipt({ codeHash: firmEditStatementHash("code") }),
+        },
+      },
+    ])
+      expect(reported(refused)).toStrictEqual(["SYM-a"]);
+  });
+
+  test("has no receipt when it is a covered_by link", () => {
+    const links: string[] = [];
+    expect(
+      reported({
+        files: { [path]: receipt() },
+        tip: manifest({ "SYM-a": [] }),
+        result: [],
+        links,
+      }),
+    ).toStrictEqual(["SYM-a"]);
+    expect(links).toStrictEqual(["covered_by"]);
   });
 });

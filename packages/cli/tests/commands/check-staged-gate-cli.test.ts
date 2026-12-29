@@ -109,13 +109,73 @@ describe("kibi check --staged as a command", () => {
 
   test("refuses a merge that lost a firm requirement's implements link", () => {
     const root = repo();
-    merged(
-      root,
-      () => commit(root, { ".kb/symbols.yaml": manifest(COVERED) }),
-      { "x.txt": "x\n" },
-    );
+    commit(root, { ".kb/symbols.yaml": manifest(COVERED) });
+    git(root, "checkout -q -b side");
+    commit(root, { "y.txt": "y\n" });
+    git(root, "checkout -q main");
+    commit(root, { ".kb/symbols.yaml": manifest(IMPLEMENTS + COVERED) });
+    git(root, "merge -q --no-ff --no-commit side");
+    git(root, "checkout side -- .kb/symbols.yaml");
     const check = kibi(root, ["check", "--staged"]);
     expect(check.status).toBe(1);
     expect(check.text).toContain("firm_edit_unreviewed");
+    expect(check.text).toContain(
+      "Warning: The merge drops the implements link from SYM-greet (greet) to REQ-greet.",
+    );
   }, 120_000);
+
+  /**
+   * A branch unlinks a firm requirement, reviewing it or not, then restates
+   * the requirement; another branch merges it.
+   */
+  function mergeUnlink(reviewed: boolean) {
+    const root = repo();
+    git(root, "checkout -q -b develop");
+    writeFileSync(path.join(root, ".kb", "symbols.yaml"), manifest(COVERED));
+    git(root, "add -A");
+    if (reviewed) {
+      const unreviewed = kibi(root, ["check", "--staged"]).text;
+      const statementVersion = /\[version ([0-9a-f]+)\]/.exec(unreviewed)?.[1];
+      const input = path.join(root, ".git", "review.json");
+      writeFileSync(
+        input,
+        JSON.stringify({
+          reviews: [
+            {
+              requirementId: "REQ-greet",
+              sourceFile: "src/greet.ts",
+              symbol: "greet",
+              verdict: "keeps",
+              note: "The link moved; the code is unchanged.",
+              statementVersion,
+            },
+          ],
+        }),
+      );
+      expect(kibi(root, ["review-firm-edit", "--input", input]).status).toBe(0);
+      git(root, "add -A");
+      expect(kibi(root, ["check", "--staged"]).status).toBe(0);
+    }
+    git(root, "commit --no-verify -qm unlink");
+    commit(root, {
+      ".kb/requirements/REQ-greet.md":
+        "---\nid: REQ-greet\ntitle: Greeting\nstatus: open\nfirmness: firm\n---\n\nThe greeter returns a friendly greeting.\n",
+    });
+    git(root, "checkout -q -b feature main");
+    commit(root, { "f.txt": "f\n" });
+    git(root, "merge -q --no-ff --no-commit develop");
+    return kibi(root, ["check", "--staged"]);
+  }
+
+  test("passes a merge of a branch that reviewed its own unlink", () => {
+    const check = mergeUnlink(true);
+    expect(check.text).not.toContain("firm_edit_unreviewed");
+    expect(check.status).toBe(0);
+  }, 240_000);
+
+  test("refuses a merge of a branch that unlinked without a review", () => {
+    const check = mergeUnlink(false);
+    expect(check.text).toContain("firm_edit_unreviewed");
+    expect(check.status).toBe(1);
+  }, 240_000);
 });

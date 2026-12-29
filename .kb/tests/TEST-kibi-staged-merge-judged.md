@@ -53,6 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Merges a branch that deleted a linked entity, and one that removed an implements link to a firm requirement, and asserts kibi check --staged refuses each with its finding while a merge that left the links alone passes.
-
-Files: packages/cli/tests/commands/check-staged-gate-cli.test.ts, packages/cli/tests/commands/check-staged-merge.test.ts.
+Merges a branch that deleted a linked entity, and merges whose result drops an implements or covered_by link, and asserts kibi check --staged refuses the dangling link and the lost firm link, refuses a merged branch unlink that has no keeps receipt, passes one whose receipt was current where it was written even after a later restatement, and warns about every other dropped link naming symbol, type and target.\n\nFiles: packages/cli/tests/commands/check-staged-gate-cli.test.ts, packages/cli/tests/commands/check-staged-merge.test.ts.

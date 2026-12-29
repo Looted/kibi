@@ -43,7 +43,7 @@ const full = manifest(record("greet", BOTH), record("other", BOTH));
 function commit(root: string, files: Record<string, string>) {
   put(root, files);
   git(root, "add -A");
-  git(root, "commit --no-verify -qm change");
+  git(root, "commit --no-verify --allow-empty -qm change");
 }
 
 /** A firm requirement, its test, and two functions that implement it. */
@@ -103,30 +103,87 @@ async function stagedCheck(root: string, options: object = {}) {
 
 const BLOCKED = { exitCode: 1 };
 
-describe("a merge that drops a firm requirement's code link", () => {
-  test("is refused when the merged side removed implements and its manifest is taken unchanged", async () => {
+/**
+ * Main adds a link to the manifest, and the merge takes the merged side's
+ * manifest instead, which drops it without writing anything of its own.
+ */
+function lostLink(root: string, before: string, added: string) {
+  commit(root, { ".kb/symbols.yaml": before });
+  sides(
+    root,
+    { ".kb/symbols.yaml": before.replace("status: active", "status: draft") },
+    { ".kb/symbols.yaml": added },
+  );
+  merge(root);
+  git(root, "checkout side -- .kb/symbols.yaml");
+}
+
+const only = (links: string) =>
+  manifest(record("greet", links), record("other", BOTH));
+const EXTRA = "      - type: covered_by\n        target: TEST-extra\n";
+
+describe("a merge that drops a code link", () => {
+  test("is refused when it loses a firm requirement's implements link", async () => {
     const root = repo();
-    sides(root, {
-      ".kb/symbols.yaml": manifest(
-        record("greet", COVERED),
-        record("other", BOTH),
-      ),
-    });
-    merge(root);
+    lostLink(root, only(COVERED), only(BOTH));
     const { result, text } = await stagedCheck(root);
     expect(result).toStrictEqual(BLOCKED);
     expect(text).toContain("firm_edit_unreviewed");
+    expect(text).toContain("greet in src/greet.ts (removed");
+    expect(text).toContain(
+      "Warning: The merge drops the implements link from SYM-greet (greet) to REQ-greet.",
+    );
+  });
+
+  test("is refused when it leaves a firm requirement's symbol uncovered", async () => {
+    const root = repo();
+    lostLink(root, only(IMPLEMENTS), only(BOTH));
+    const { result, text } = await stagedCheck(root);
+    expect(result).toStrictEqual(BLOCKED);
+    expect(text).toContain("[symbol-coverage] SYM-greet");
+  });
+
+  test("warns about a dropped covered_by link and passes", async () => {
+    const root = repo();
+    commit(root, {
+      ".kb/tests/TEST-extra.md":
+        "---\nid: TEST-extra\ntitle: extra\nstatus: active\n---\n\nCalls greet and asserts the second value it returns for the fixture.\n",
+    });
+    lostLink(root, only(BOTH), only(BOTH + EXTRA));
+    const { result, text } = await stagedCheck(root);
+    expect(result).toStrictEqual({ exitCode: 0 });
+    expect(text).toContain(
+      "Warning: The merge drops the covered_by link from SYM-greet (greet) to TEST-extra.",
+    );
+  });
+
+  test("warns about a dropped implements link to a default requirement", async () => {
+    const root = repo();
+    commit(root, {
+      ".kb/requirements/REQ-greet.md":
+        "---\nid: REQ-greet\ntitle: Greeting\nstatus: open\nfirmness: default\n---\n\nThe greeter returns a greeting.\n",
+    });
+    lostLink(root, only(COVERED), only(BOTH));
+    const { result, text } = await stagedCheck(root);
+    expect(result).toStrictEqual({ exitCode: 0 });
+    expect(text).toContain(
+      "Warning: The merge drops the implements link from SYM-greet (greet) to REQ-greet.",
+    );
+    expect(text).not.toContain("firm_edit_unreviewed");
+  });
+
+  test("is refused when the merged side removed implements without a review", async () => {
+    const root = repo();
+    sides(root, { ".kb/symbols.yaml": only(COVERED) });
+    merge(root);
+    const { result, text } = await stagedCheck(root);
+    expect(result).toStrictEqual(BLOCKED);
     expect(text).toContain("greet in src/greet.ts (removed");
   });
 
   test("is refused when the merged side removed covered_by", async () => {
     const root = repo();
-    sides(root, {
-      ".kb/symbols.yaml": manifest(
-        record("greet", IMPLEMENTS),
-        record("other", BOTH),
-      ),
-    });
+    sides(root, { ".kb/symbols.yaml": only(IMPLEMENTS) });
     merge(root);
     const { result, text } = await stagedCheck(root);
     expect(result).toStrictEqual(BLOCKED);
