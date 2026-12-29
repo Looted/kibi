@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
+  DEFAULT_PROLOG_TIMEOUT_MS,
+  PROLOG_TIMEOUT_ENV,
   getBranchOverride,
   getKbPlPathOverride,
+  getPrologTimeoutMs,
   isCliDebugEnabled,
   isCliTraceEnabled,
   isCliTraceOrDebugEnabled,
@@ -76,5 +79,49 @@ describe("branch override edge cases", () => {
   test("an empty KIBI_BRANCH is no override", () => {
     process.env.KIBI_BRANCH = "";
     expect(getBranchOverride()).toBeUndefined();
+  });
+});
+
+describe("getPrologTimeoutMs", () => {
+  test("uses DEFAULT_PROLOG_TIMEOUT_MS and PROLOG_TIMEOUT_ENV", () => {
+    expect(DEFAULT_PROLOG_TIMEOUT_MS).toBe(120_000);
+    expect(PROLOG_TIMEOUT_ENV).toBe("KIBI_PROLOG_TIMEOUT_MS");
+    unsetEnv(PROLOG_TIMEOUT_ENV);
+    expect(getPrologTimeoutMs()).toBe(120_000);
+    expect(getPrologTimeoutMs(undefined, 30_000)).toBe(30_000);
+  });
+
+  test("prefers an explicit timeout over KIBI_PROLOG_TIMEOUT_MS", () => {
+    process.env[PROLOG_TIMEOUT_ENV] = "240000";
+    expect(getPrologTimeoutMs(5_000)).toBe(5_000);
+    expect(getPrologTimeoutMs(0)).toBe(0);
+  });
+
+  test("parses positive integer KIBI_PROLOG_TIMEOUT_MS values with whitespace", () => {
+    process.env[PROLOG_TIMEOUT_ENV] = "  180000  ";
+    expect(getPrologTimeoutMs()).toBe(180_000);
+    process.env[PROLOG_TIMEOUT_ENV] = "1";
+    expect(getPrologTimeoutMs(undefined, 30_000)).toBe(1);
+  });
+
+  test("falls back on empty, non-integer, non-positive, or unsafe values", () => {
+    for (const invalid of [
+      "",
+      "   ",
+      "0",
+      "-100",
+      "12.5",
+      "1.0",
+      "1e3",
+      "120ms",
+      "ms120",
+      "100 200",
+      "+100",
+      "abc",
+      "99999999999999999999",
+    ]) {
+      process.env[PROLOG_TIMEOUT_ENV] = invalid;
+      expect(getPrologTimeoutMs(undefined, 45_000)).toBe(45_000);
+    }
   });
 });

@@ -286,7 +286,11 @@ export type {
   EngineLimitExceeded,
   EngineQueryLimits,
 } from "@getkibi/cli/engine";
-export { PrologProcess, resolveKbPlPath } from "@getkibi/cli/prolog";
+export {
+  PrologProcess,
+  getPrologTimeoutMs,
+  resolveKbPlPath,
+} from "@getkibi/cli/prolog";
 export {
   escapeAtomContent,
   splitTopLevel,

@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/discovery.pl",
   "symbol": "classify_coverage_depth",
   "verdict": "keeps",
-  "note": "Classification rules are unchanged; only the generation in the coverage memo key differs, so a rolled-back result is no longer reused.",
+  "note": "Only added indexed coverage memo storage and coverage_memo_page_json/12 in discovery.pl; classify_coverage_depth logic is untouched.",
   "statementHash": "sha256:e62e5fb6211f9c39ae9d639599762c984cfa50bf0025623955569c6650cd2292",
-  "codeHash": "sha256:9d9632e7d38dbaf264fe5b8bed5076a740536942a186059e07a591e27dd8de98",
+  "codeHash": "sha256:51b7438a9c2cc94c021d29b7e02e709468ea38d24b2beff48379b434c61fa8ee",
   "startLine": 1,
-  "endLine": 1817,
-  "stripFrom": 1817,
-  "recordedAt": "2026-12-26T01:19:57.879Z"
+  "endLine": 1899,
+  "stripFrom": 1899,
+  "recordedAt": "2026-12-28T11:29:40.839Z"
 }

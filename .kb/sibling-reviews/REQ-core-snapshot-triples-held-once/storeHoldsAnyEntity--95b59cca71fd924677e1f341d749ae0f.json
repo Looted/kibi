@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-triples-held-once",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "storeHoldsAnyEntity",
+  "verdict": "not_applicable",
+  "note": "storeHoldsAnyEntity is a read-only entity existence probe and never writes triples to a branch store snapshot.",
+  "statementHash": "sha256:d8d86deb97f04f14c2929aecd78fcd5a6bd63bac10fe3900e680f9050dd9bb40",
+  "codeHash": "sha256:556b3bb58505e0ec754edbcfa590001a11f0a1763e83db5680c5cad980cc261c",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

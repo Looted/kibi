@@ -52,6 +52,7 @@ import type {
   EngineCommandV1,
   EngineRequest,
 } from "./engine-types.js";
+import { getPrologTimeoutMs } from "./env.js";
 import { kibiPackageVersions } from "./package-versions.js";
 import { writePerformanceTraceEvent } from "./performance-trace.js";
 import {
@@ -1328,7 +1329,7 @@ export class EngineClient {
     }
     this.workspaceRoot = canonicalFilesystemPath(options.workspaceRoot);
     this.branch = options.branch;
-    this.timeout = options.timeout ?? 120_000;
+    this.timeout = getPrologTimeoutMs(options.timeout);
     this.allowPublicationLock = options.allowPublicationLock ?? false;
     this.readLimits =
       options.readLimits === undefined
@@ -2428,7 +2429,7 @@ export async function ensureJournaledBranchStoreAsync(
     typeof (globalThis as { Bun?: unknown }).Bun !== "undefined";
   const testOneShot = process.env.NODE_ENV === "test" && underBun;
   const migrator = new PrologProcess({
-    timeout: 120_000,
+    timeout: getPrologTimeoutMs(),
     oneShot: testOneShot,
   });
   try {
@@ -2763,7 +2764,7 @@ export async function runEngineDaemon(requestedOptions: {
   await ensureJournaledBranchStoreAsync(branchPath);
   const readConnections = engineReadConnections();
   const prolog = new PrologProcess({
-    timeout: 120_000,
+    timeout: getPrologTimeoutMs(),
     oneShot: false,
     readConnections,
     // PrologProcess applies its default to a missing bound.

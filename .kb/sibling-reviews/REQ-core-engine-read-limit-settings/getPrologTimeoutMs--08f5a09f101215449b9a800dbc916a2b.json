@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-engine-read-limit-settings",
+  "sourceFile": "packages/cli/src/env.ts",
+  "symbol": "getPrologTimeoutMs",
+  "verdict": "holds",
+  "testId": "TEST-core-engine-read-limits",
+  "note": "getPrologTimeoutMs defaults to 120000ms so ENGINE_READ_TIME_LIMIT_CAP_MS remains 115000ms unless KIBI_PROLOG_TIMEOUT_MS is raised.",
+  "statementHash": "sha256:967778e5aa32482ccbd9ed4ef59a26287b648dea4cf59931df85979ebc15891d",
+  "codeHash": "sha256:68a4f9f93e9e46c02b856d30e5e32c4b48467011b0078c1a0ba7c59c6decbc7a",
+  "recordedAt": "2026-12-28T17:14:11.391Z"
+}

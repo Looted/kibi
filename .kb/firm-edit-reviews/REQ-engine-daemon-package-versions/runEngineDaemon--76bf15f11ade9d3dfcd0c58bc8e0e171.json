@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The rpc case sits in the command dispatch after the package-version check, so clients with other versions are still rejected; handshake and stop are unchanged.",
+  "note": "Only replaced hardcoded 120s PrologProcess timeout with getPrologTimeoutMs(); daemon handshake and version checks are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:c46eedfe2784c063b66b6745d34952dcb02bf624bcdaa7bb2ed1c070a06b9318",
-  "startLine": 2718,
-  "endLine": 3605,
+  "codeHash": "sha256:177eeb976f2deb5282a0c67a895e02505b0e9492ba52727f68fc552d28cefd6c",
+  "startLine": 2738,
+  "endLine": 3625,
   "codeLines": 801,
-  "recordedAt": "2026-12-24T08:57:25.821Z"
+  "recordedAt": "2026-12-28T11:29:40.839Z"
 }

@@ -7,6 +7,7 @@ import {
 
 import { BranchResolutionFailure } from "../cli-errors.js";
 import { EngineClient } from "../engine.js";
+import { getPrologTimeoutMs } from "../env.js";
 import {
   type CapabilityRegistry,
   CapabilityRegistryCache,
@@ -94,7 +95,7 @@ function createDefaultProlog(
   const engine = new EngineClient({
     workspaceRoot: root,
     branch,
-    timeout: 120_000,
+    timeout: getPrologTimeoutMs(),
   });
   // Keep the concrete client so sync and operation runtimes can use its
   // batched queue, storage controls, and cancellation-aware socket lifecycle.

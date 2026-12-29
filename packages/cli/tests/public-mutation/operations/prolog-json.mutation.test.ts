@@ -107,15 +107,183 @@ describe("runOperationJsonQuery transport", () => {
   test("loads the module first on a long-lived engine", async () => {
     const signal = new AbortController().signal;
     const { calls, port: prolog } = port(
-      [{ success: true, bindings: {} }, ok("[1]")],
+      [{ success: true, bindings: {} }, ok("[1]"), ok("[2]")],
       { storageStatus: async () => ({ success: true, bindings: {} }) },
     );
     expect(
       await runOperationJsonQuery<number[]>(prolog, "x.pl", "g", "X", signal),
     ).toStrictEqual([1]);
+    // Second call on the same long-lived engine skips redundant module loading.
+    expect(
+      await runOperationJsonQuery<number[]>(prolog, "x.pl", "g2", "X", signal),
+    ).toStrictEqual([2]);
     expect(calls).toStrictEqual([
       [useCoreModuleGoal("/core/src/x.pl"), signal],
       ["g", signal],
+      ["g2", signal],
+    ]);
+  });
+
+  test("reloads a cached module once after an existence_error on a long-lived engine", async () => {
+    const signal = new AbortController().signal;
+    const { calls, port: prolog } = port(
+      [
+        { success: true, bindings: {} },
+        ok("1"),
+        {
+          success: false,
+          bindings: {},
+          error: "existence_error(procedure, x:g2/1)",
+        },
+        { success: true, bindings: {} },
+        ok("2"),
+        ok("3"),
+      ],
+      { storageStatus: async () => ({ success: true, bindings: {} }) },
+    );
+    expect(
+      await runOperationJsonQuery<number>(prolog, "x.pl", "g1", "X", signal),
+    ).toBe(1);
+    expect(
+      await runOperationJsonQuery<number>(prolog, "x.pl", "g2", "X", signal),
+    ).toBe(2);
+    // After successful reload, the module is cached again for subsequent calls.
+    expect(
+      await runOperationJsonQuery<number>(prolog, "x.pl", "g3", "X", signal),
+    ).toBe(3);
+    expect(calls).toStrictEqual([
+      [useCoreModuleGoal("/core/src/x.pl"), signal],
+      ["g1", signal],
+      ["g2", signal],
+      [useCoreModuleGoal("/core/src/x.pl"), signal],
+      ["g2", signal],
+      ["g3", signal],
+    ]);
+  });
+
+  test("reports reload failure and evicts cached module on existence_error", async () => {
+    const { calls, port: prolog } = port(
+      [
+        { success: true, bindings: {} },
+        ok("1"),
+        {
+          success: false,
+          bindings: {},
+          error: "existence_error(procedure, x:g2/1)",
+        },
+        { success: false, bindings: {}, error: "reload boom" },
+        { success: true, bindings: {} },
+        ok("3"),
+      ],
+      { storageStatus: async () => ({ success: true, bindings: {} }) },
+    );
+    expect(await runOperationJsonQuery<number>(prolog, "x.pl", "g1", "L")).toBe(
+      1,
+    );
+    await expect(
+      runOperationJsonQuery<number>(prolog, "x.pl", "g2", "L"),
+    ).rejects.toThrow(new Error("L module load failed: reload boom"));
+    // Because the failed reload evicted the cache entry, the next call loads again.
+    expect(await runOperationJsonQuery<number>(prolog, "x.pl", "g3", "L")).toBe(
+      3,
+    );
+    expect(calls.map(([goal]) => goal)).toStrictEqual([
+      useCoreModuleGoal("/core/src/x.pl"),
+      "g1",
+      "g2",
+      useCoreModuleGoal("/core/src/x.pl"),
+      useCoreModuleGoal("/core/src/x.pl"),
+      "g3",
+    ]);
+
+    const { port: noMsgPort } = port(
+      [
+        { success: true, bindings: {} },
+        ok("1"),
+        {
+          success: false,
+          bindings: {},
+          error: "existence_error(procedure, x:g2/1)",
+        },
+        { success: false, bindings: {} },
+      ],
+      { storageStatus: async () => ({ success: true, bindings: {} }) },
+    );
+    expect(
+      await runOperationJsonQuery<number>(noMsgPort, "x.pl", "g1", "L"),
+    ).toBe(1);
+    await expect(
+      runOperationJsonQuery<number>(noMsgPort, "x.pl", "g2", "L"),
+    ).rejects.toThrow(new Error("L module load failed: Unknown error"));
+  });
+
+  test("does not reload on non-existence errors or on the first query", async () => {
+    const { calls: firstCalls, port: firstErrPort } = port(
+      [
+        { success: true, bindings: {} },
+        {
+          success: false,
+          bindings: {},
+          error: "existence_error(procedure, x:g1/1)",
+        },
+      ],
+      { storageStatus: async () => ({ success: true, bindings: {} }) },
+    );
+    await expect(
+      runOperationJsonQuery(firstErrPort, "x.pl", "g1", "L"),
+    ).rejects.toThrow("L query failed: existence_error(procedure, x:g1/1)");
+    expect(firstCalls.map(([goal]) => goal)).toStrictEqual([
+      useCoreModuleGoal("/core/src/x.pl"),
+      "g1",
+    ]);
+
+    const { calls: otherCalls, port: otherErrPort } = port(
+      [
+        { success: true, bindings: {} },
+        ok("1"),
+        { success: false, bindings: {}, error: "syntax_error" },
+        { success: false, bindings: {} },
+      ],
+      { storageStatus: async () => ({ success: true, bindings: {} }) },
+    );
+    expect(
+      await runOperationJsonQuery<number>(otherErrPort, "x.pl", "g1", "L"),
+    ).toBe(1);
+    await expect(
+      runOperationJsonQuery(otherErrPort, "x.pl", "g2", "L"),
+    ).rejects.toThrow("L query failed: syntax_error");
+    await expect(
+      runOperationJsonQuery(otherErrPort, "x.pl", "g3", "L"),
+    ).rejects.toThrow("L query failed: Unknown error");
+    expect(otherCalls.map(([goal]) => goal)).toStrictEqual([
+      useCoreModuleGoal("/core/src/x.pl"),
+      "g1",
+      "g2",
+      "g3",
+    ]);
+  });
+
+  test("does not cache module loads on non-long-lived interactive ports", async () => {
+    const { calls, port: prolog } = port(
+      [
+        { success: true, bindings: {} },
+        ok("1"),
+        { success: true, bindings: {} },
+        ok("2"),
+      ],
+      { oneShotMode: false },
+    );
+    expect(await runOperationJsonQuery<number>(prolog, "x.pl", "g1", "X")).toBe(
+      1,
+    );
+    expect(await runOperationJsonQuery<number>(prolog, "x.pl", "g2", "X")).toBe(
+      2,
+    );
+    expect(calls.map(([goal]) => goal)).toStrictEqual([
+      useCoreModuleGoal("/core/src/x.pl"),
+      "g1",
+      useCoreModuleGoal("/core/src/x.pl"),
+      "g2",
     ]);
   });
 

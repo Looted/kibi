@@ -27,6 +27,8 @@
  * never presented as an empty or partial answer.
  */
 
+import { getPrologTimeoutMs } from "./env.js";
+
 /** Envelope error code for a read stopped at its limit. */
 export const QUERY_LIMIT_EXCEEDED_CODE = "QUERY_LIMIT_EXCEEDED";
 
@@ -77,10 +79,14 @@ export function normalizeQueryLimits(
   if (value === null || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
   const requestedTime = boundedInteger(raw.timeMs, Number.MAX_SAFE_INTEGER);
+  const timeLimitCap = Math.max(
+    ENGINE_READ_TIME_LIMIT_CAP_MS,
+    getPrologTimeoutMs() - 5_000,
+  );
   const timeMs =
     requestedTime === undefined
       ? undefined
-      : Math.min(requestedTime, ENGINE_READ_TIME_LIMIT_CAP_MS);
+      : Math.min(requestedTime, timeLimitCap);
   const inferences = boundedInteger(
     raw.inferences,
     ENGINE_READ_INFERENCE_LIMIT_CAP,

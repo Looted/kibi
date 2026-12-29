@@ -36,6 +36,20 @@ export function isCliTraceOrDebugEnabled(): boolean {
   return isCliTraceEnabled() || isCliDebugEnabled();
 }
 
+export const DEFAULT_PROLOG_TIMEOUT_MS = 120_000;
+export const PROLOG_TIMEOUT_ENV = "KIBI_PROLOG_TIMEOUT_MS";
+
+export function getPrologTimeoutMs(
+  explicit?: number,
+  fallback: number = DEFAULT_PROLOG_TIMEOUT_MS,
+): number {
+  if (explicit !== undefined) return explicit;
+  const raw = getEnvValue(PROLOG_TIMEOUT_ENV)?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return fallback;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export function isPrologDebugEnabled(): boolean {
   return Boolean(getEnvValue("KIBI_PROLOG_DEBUG"));
 }

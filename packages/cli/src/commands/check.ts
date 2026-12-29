@@ -29,6 +29,7 @@ import {
   stagedCredentialViolations,
 } from "../credential-values.js";
 import { EngineClient } from "../engine.js";
+import { getPrologTimeoutMs } from "../env.js";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
   type ExtractionResult,
@@ -2193,11 +2194,11 @@ export async function checkCommand(
       engine = new EngineClient({
         workspaceRoot: process.cwd(),
         branch: store.branch,
-        timeout: 120_000,
+        timeout: getPrologTimeoutMs(),
       });
       await engine.start();
     } else {
-      prolog = new PrologProcess({ timeout: 120000 });
+      prolog = new PrologProcess({ timeout: getPrologTimeoutMs() });
       await prolog.start();
 
       const kbPathEscaped = escapeAtom(store.kbPath);

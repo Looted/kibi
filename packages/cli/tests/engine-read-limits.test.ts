@@ -14,6 +14,11 @@ import {
   queryLimitsFromEnv,
 } from "../src/engine-limits.js";
 import { EngineClient } from "../src/engine.js";
+import {
+  DEFAULT_PROLOG_TIMEOUT_MS,
+  PROLOG_TIMEOUT_ENV,
+  getPrologTimeoutMs,
+} from "../src/env.js";
 import { ensureBranchStoreManifest } from "../src/utils/branch-store-locator.js";
 
 // A read that never finishes on its own: it occupies the single engine queue
@@ -55,6 +60,31 @@ describe("engine read limits (configuration)", () => {
     });
     expect(queryLimitExceededOf(new Error("Query failed"))).toBeNull();
     expect(queryLimitExceededOf("QUERY_LIMIT_EXCEEDED")).toBeNull();
+  });
+
+  test("honors KIBI_PROLOG_TIMEOUT_MS and scales the read time-limit cap", () => {
+    const previous = process.env[PROLOG_TIMEOUT_ENV];
+    try {
+      delete process.env[PROLOG_TIMEOUT_ENV];
+      expect(getPrologTimeoutMs()).toBe(DEFAULT_PROLOG_TIMEOUT_MS);
+      expect(getPrologTimeoutMs(5_000)).toBe(5_000);
+      expect(getPrologTimeoutMs(undefined, 30_000)).toBe(30_000);
+
+      process.env[PROLOG_TIMEOUT_ENV] = " 300000 ";
+      expect(getPrologTimeoutMs()).toBe(300_000);
+      expect(getPrologTimeoutMs(15_000)).toBe(15_000);
+      expect(normalizeQueryLimits({ timeMs: 10_000_000 })).toEqual({
+        timeMs: 295_000,
+      });
+
+      for (const bad of ["", "0", "-100", "1.5", "fast"]) {
+        process.env[PROLOG_TIMEOUT_ENV] = bad;
+        expect(getPrologTimeoutMs()).toBe(DEFAULT_PROLOG_TIMEOUT_MS);
+      }
+    } finally {
+      if (previous === undefined) delete process.env[PROLOG_TIMEOUT_ENV];
+      else process.env[PROLOG_TIMEOUT_ENV] = previous;
+    }
   });
 });
 

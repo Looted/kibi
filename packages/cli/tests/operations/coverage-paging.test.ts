@@ -94,4 +94,166 @@ describe("readCoveragePages", () => {
     expect(payload.rows).toHaveLength(total);
     expect(requests).toHaveLength(3);
   });
+
+  test("uses memoPageGoalFor on pages 2..N for long-lived ports and falls back on miss", async () => {
+    const total = COVERAGE_ROW_PAGE_SIZE * 3 + 2;
+    const seen: string[] = [];
+    let memoMissAfter = 1;
+    const port = {
+      oneShotMode: false,
+      storageStatus: async () => ({}),
+      query: async (goal: string) => {
+        if (goal.startsWith("use_module(")) {
+          return { success: true, bindings: {} };
+        }
+        seen.push(goal);
+        const memoMatch = goal.match(/memo\((\d+),(\d+)\)/);
+        if (memoMatch) {
+          if (memoMissAfter <= 0) {
+            return {
+              success: true,
+              bindings: {
+                JsonString: JSON.stringify(JSON.stringify({ memoHit: false })),
+              },
+            };
+          }
+          memoMissAfter--;
+          const limit = Number(memoMatch[1]);
+          const offset = Number(memoMatch[2]);
+          const rows = Array.from(
+            { length: Math.max(0, Math.min(limit, total - offset)) },
+            (_, index) => ({ id: `REQ-${offset + index}` }),
+          );
+          return {
+            success: true,
+            bindings: {
+              JsonString: JSON.stringify(
+                JSON.stringify({
+                  memoHit: true,
+                  summary: { total },
+                  rows,
+                }),
+              ),
+            },
+          };
+        }
+        const fullMatch = goal.match(/cov\((\d+),(\d+)\)/);
+        const limit = Number(fullMatch?.[1]);
+        const offset = Number(fullMatch?.[2]);
+        const rows = Array.from(
+          { length: Math.max(0, Math.min(limit, total - offset)) },
+          (_, index) => ({ id: `REQ-${offset + index}` }),
+        );
+        return {
+          success: true,
+          bindings: {
+            JsonString: JSON.stringify(
+              JSON.stringify({ summary: { total }, rows, meta: { page: 1 } }),
+            ),
+          },
+        };
+      },
+      nextSolution: async () => null,
+      save: async () => ({ success: true, bindings: {} }),
+    } as unknown as PrologPort;
+
+    const payload = await readCoveragePages(
+      port,
+      goalFor,
+      100_000,
+      0,
+      undefined,
+      (limit, offset) => `memo(${limit},${offset})`,
+    );
+    expect(payload.rows).toHaveLength(total);
+    expect(payload.rows.map((r) => r.id)).toEqual(
+      Array.from({ length: total }, (_, index) => `REQ-${index}`),
+    );
+    // Core module is loaded once for the long-lived port (not repeated per page);
+    // page 1 uses full goal, page 2 hits memo, page 3 misses memo and falls
+    // back to full goal, page 4 stays on full goal.
+    expect(seen).toEqual([
+      "kb:kb_use_core_module('discovery.pl')",
+      "cov(10,0)",
+      "memo(10,10)",
+      "memo(10,20)",
+      "cov(10,20)",
+      "cov(10,30)",
+    ]);
+  });
+
+  test("skips memoPageGoalFor on one-shot ports", async () => {
+    const total = COVERAGE_ROW_PAGE_SIZE * 2 + 1;
+    const { port, requests } = fakePort(total);
+    let memoCalls = 0;
+    const payload = await readCoveragePages(
+      port,
+      goalFor,
+      100_000,
+      0,
+      undefined,
+      (limit, offset) => {
+        memoCalls++;
+        return `memo(${limit},${offset})`;
+      },
+    );
+    expect(payload.rows).toHaveLength(total);
+    expect(memoCalls).toBe(0);
+    expect(requests).toHaveLength(3);
+  });
+
+  test("falls back to full goal and disables memo when memoPageGoalFor throws", async () => {
+    const total = COVERAGE_ROW_PAGE_SIZE * 2 + 2;
+    const seen: string[] = [];
+    const port = {
+      oneShotMode: false,
+      storageStatus: async () => ({}),
+      query: async (goal: string) => {
+        if (goal.startsWith("kb:kb_use_core_module(")) {
+          return { success: true, bindings: {} };
+        }
+        seen.push(goal);
+        if (goal.startsWith("memo(")) {
+          return {
+            success: false,
+            bindings: {},
+            error: "memo_unavailable",
+          };
+        }
+        const fullMatch = goal.match(/cov\((\d+),(\d+)\)/);
+        const limit = Number(fullMatch?.[1]);
+        const offset = Number(fullMatch?.[2]);
+        const rows = Array.from(
+          { length: Math.max(0, Math.min(limit, total - offset)) },
+          (_, index) => ({ id: `REQ-${offset + index}` }),
+        );
+        return {
+          success: true,
+          bindings: {
+            JsonString: JSON.stringify(
+              JSON.stringify({ summary: { total }, rows, meta: { page: 1 } }),
+            ),
+          },
+        };
+      },
+      nextSolution: async () => null,
+      save: async () => ({ success: true, bindings: {} }),
+    } as unknown as PrologPort;
+
+    const payload = await readCoveragePages(
+      port,
+      goalFor,
+      100_000,
+      0,
+      undefined,
+      (limit, offset) => `memo(${limit},${offset})`,
+    );
+    expect(payload.rows).toHaveLength(total);
+    expect(seen).toEqual([
+      "cov(10,0)",
+      "memo(10,10)",
+      "cov(10,10)",
+      "cov(10,20)",
+    ]);
+  });
 });

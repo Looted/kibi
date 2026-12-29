@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { isCliTraceOrDebugEnabled } from "../env.js";
+import { getPrologTimeoutMs, isCliTraceOrDebugEnabled } from "../env.js";
 
 import type {
   ExtractedEntity,
@@ -729,7 +729,7 @@ export async function createTempKb(
 
   // A scratch store queried only here: nothing reads it back from disk.
   const prolog = _createProlog({
-    timeout: 120000,
+    timeout: getPrologTimeoutMs(),
     oneShot: false,
     saveAfterWrites: false,
   });

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-durable-transactions",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "checkpointNoopSync",
+  "verdict": "not_applicable",
+  "note": "checkpointNoopSync only triggers a noop sync checkpoint over EngineClient; RDF persistency transactions are managed inside the engine daemon.",
+  "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
+  "codeHash": "sha256:08ec35c3707d85dd9082d8c7179700c9f0f0261f666a386da8e5e931db49ef31",
+  "recordedAt": "2026-12-28T11:34:53.982Z"
+}

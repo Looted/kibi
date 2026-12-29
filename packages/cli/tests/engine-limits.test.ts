@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import {
   BOUNDED_READ_HELPER_DEFINITION,
   ENGINE_READ_INFERENCE_LIMIT_ENV,
@@ -13,13 +13,33 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "../src/engine-limits.js";
+import { PROLOG_TIMEOUT_ENV } from "../src/env.js";
+
+const savedPrologTimeout = process.env[PROLOG_TIMEOUT_ENV];
+afterEach(() => {
+  if (savedPrologTimeout === undefined)
+    Reflect.deleteProperty(process.env, PROLOG_TIMEOUT_ENV);
+  else process.env[PROLOG_TIMEOUT_ENV] = savedPrologTimeout;
+});
 
 describe("normalizeQueryLimits", () => {
   test("keeps positive safe integers and caps the time budget", () => {
+    Reflect.deleteProperty(process.env, PROLOG_TIMEOUT_ENV);
     expect(normalizeQueryLimits({ timeMs: 250, inferences: 1000 })).toEqual({
       timeMs: 250,
       inferences: 1000,
     });
+    expect(normalizeQueryLimits({ timeMs: 10_000_000 })).toEqual({
+      timeMs: ENGINE_READ_TIME_LIMIT_CAP_MS,
+    });
+  });
+
+  test("raises the time cap to KIBI_PROLOG_TIMEOUT_MS minus 5000ms when larger than the default cap", () => {
+    process.env[PROLOG_TIMEOUT_ENV] = "240000";
+    expect(normalizeQueryLimits({ timeMs: 10_000_000 })).toEqual({
+      timeMs: 235_000,
+    });
+    process.env[PROLOG_TIMEOUT_ENV] = "10000";
     expect(normalizeQueryLimits({ timeMs: 10_000_000 })).toEqual({
       timeMs: ENGINE_READ_TIME_LIMIT_CAP_MS,
     });

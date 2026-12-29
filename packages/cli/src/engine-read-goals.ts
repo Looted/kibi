@@ -203,6 +203,7 @@ const REPORT_READ_CALLEES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
       "ask_property_json",
       "ask_schemas_json",
       "coverage_evidence_json",
+      "coverage_memo_page_json",
       "coverage_report_json",
       "evidence_floor_json",
       "find_gaps_json",

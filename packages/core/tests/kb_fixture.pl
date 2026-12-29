@@ -97,6 +97,8 @@ text_memo(Module:Head) :-
                           checks:json_text_memo(_, _),
                           checks:json_text_memo_size(_),
                           discovery:coverage_memo(_, _, _, _),
+                          discovery:coverage_memo_header(_, _, _, _, _),
+                          discovery:coverage_memo_row(_, _, _),
                           status:workspace_root_memo(_, _) ]),
     current_predicate(_, Module:Head),
     predicate_property(Module:Head, dynamic).
