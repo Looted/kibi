@@ -93,6 +93,11 @@ describe("where each grammar's source comes from", () => {
       ["swift", "tree-sitter-swift-0.7.4-valid-code.patch"],
       ["zig", "tree-sitter-zig-1.1.2-valid-code.patch"],
       ["powershell", "tree-sitter-powershell-0.26.6-valid-code.patch"],
+      ["gdscript", "tree-sitter-gdscript-6.1.0-godot4.patch"],
+      ["bash", "tree-sitter-bash-0.25.1-valid-code.patch"],
+      ["ruby", "tree-sitter-ruby-0.23.1-valid-code.patch"],
+      ["php", "tree-sitter-php-0.24.2-valid-code.patch"],
+      ["prolog", "tree-sitter-swi-prolog-0.1.3-valid-code.patch"],
     ] as const) {
       const entry = catalog.languages.find((item) => item.id === id);
       assert.ok(entry?.assetSource?.includes(patch), id);

@@ -1,0 +1,38 @@
+diff --git a/grammar.js b/grammar.js
+index 18db52f..444cf35 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -106,6 +106,12 @@ export default grammar({
+ 
+     prefix_operation: $ => choice(
+       ...PREFIX_LOW.map(op => prefix($, op, $._arg)),
++      // A symbol atom before a variable, as in `~A` after `op(300, fy, ~)`.
++      // Before anything else it is an atom or an operator.
++      prec.right(precOf(200), seq(
++        field('operator', alias($._graphic, $.operator)),
++        field('argument', $.variable),
++      )),
+     ),
+ 
+     // Full 1200 term, only reachable inside brackets.
+@@ -167,7 +173,19 @@ export default grammar({
+       ')',
+     ),
+ 
+-    arguments: $ => seq($._arg, repeat(seq(',', $._arg))),
++    // `foo(a|b)`: as an argument, `A|B` is the term '|'(A, B).
++    arguments: $ => seq($._argument, repeat(seq(',', $._argument))),
++
++    _argument: $ => choice(
++      $._arg,
++      alias($._bar_operation, $.binary_operation),
++    ),
++
++    _bar_operation: $ => prec.right(seq(
++      field('left', $._arg),
++      field('operator', alias('|', $.operator)),
++      field('right', $._argument),
++    )),
+ 
+     list: $ => seq(
+       '[',
