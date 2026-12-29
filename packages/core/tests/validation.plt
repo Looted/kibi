@@ -311,4 +311,31 @@ test(relationship_unbound_endpoint) :-
 test(relationship_unknown_type) :-
     \+ validate_relationship(owns, req, req).
 
+% --- entity_refusal/3 ------------------------------------------------------
+
+refusal(Type, Extra, Rule) :-
+    base(Extra, Props),
+    first_answer_is_last(entity_refusal(Type, Props, Rule)).
+
+test(a_refusal_names_the_first_broken_rule) :-
+    forall(member(Type-Extra-Rule, [
+        req-[colour="blue"]-"property colour is unknown or has a value of the wrong type",
+        fact-[operator=nope]-"operator or value_type is not an allowed value",
+        fact-[polarity=maybe]-"polarity is not an allowed value",
+        fact-[fact_kind=observation, claim_text=""]-"claim_key and claim_text go together and neither is empty; claim_text alone belongs to an observation or meta fact",
+        fact-[fact_kind=subject]-"the fields do not fit fact_kind subject",
+        test-[verification_scope=none]-"verification_scope or verification_perspective is not an allowed value",
+        req-[origin="{}"]-"origin.kind must be human, agent, migration or import"
+    ]), (refusal(Type, Extra, Said), assertion(Said == Rule))).
+
+test(a_missing_property_is_named) :-
+    base([], Props0),
+    selectchk(title=_, Props0, Props),
+    entity_refusal(req, Props, Rule),
+    assertion(Rule == "property title is required").
+
+test(accepted_properties_have_no_refusal) :-
+    base([], Props),
+    \+ entity_refusal(req, Props, _).
+
 :- end_tests(validation).

@@ -11,6 +11,7 @@ import { upsertFailure } from "../src/operations/mutation/contradictions.js";
 import { factKindShapeHints } from "../src/operations/mutation/strict-fact.js";
 import { preflightApplyPlan } from "../src/operations/planning/apply-plan.js";
 import { loadStoredCompilePlan } from "../src/operations/planning/plan-store.js";
+import { redactedInput } from "../src/public/operations/input-recovery.js";
 import { migrationPlanHash } from "../src/public/operations/migration-plan.js";
 import {
   MODEL_ROUTES,
@@ -163,11 +164,11 @@ describe("store refusals", () => {
 
   test("a write the store's rules refuse is a rejection", () => {
     const refused = upsertFailure("S", "raw", record("validation_error"));
-    expect(refused).toBeInstanceOf(KbRejection);
-    expect((refused as KbRejection).code).toBe("VALIDATION_FAILED");
+    expect(refused).toBeInstanceOf(InputError);
+    expect((refused as InputError).code).toBe("VALIDATION_FAILED");
     expect(
       upsertFailure("S", "raw", record("internal_error")),
-    ).not.toBeInstanceOf(KbRejection);
+    ).not.toBeInstanceOf(InputError);
   });
 
   test("fact shapes name the rule", () => {
@@ -232,5 +233,27 @@ describe("fact keys", () => {
         credentialValueFields({ [field]: "auth.password_policy" }),
       ).toEqual([]);
     }
+  });
+});
+
+describe("a retry input", () => {
+  test("names the field in place of a key that is not shaped like one", () => {
+    expect(
+      redactedInput({
+        type: "fact",
+        plannedFacts: [{ properties: { property_key: "a=b" } }],
+        properties: { subject_key: "private words", title: "a b" },
+        subject_key: "billing.invoice",
+        count: 1,
+        none: null,
+      }),
+    ).toStrictEqual({
+      type: "fact",
+      plannedFacts: [{ properties: { property_key: "<property_key>" } }],
+      properties: { subject_key: "<subject_key>", title: "a b" },
+      subject_key: "billing.invoice",
+      count: 1,
+      none: null,
+    });
   });
 });

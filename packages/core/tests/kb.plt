@@ -12915,7 +12915,7 @@ test(an_upsert_its_schema_refuses_says_so, [setup(setup_kb), cleanup(cleanup_kb)
     catch(kb_commit_upsert(req, Props, [], true, _), Error, true),
     assertion(subsumes_term(error(validation_error(_), _), Error)),
     Error = error(validation_error(Message), _),
-    assertion(Message == 'Entity REQ-NO-TITLE does not meet the schema rules for type req'),
+    assertion(Message == 'Entity REQ-NO-TITLE does not meet the schema rules for type req: property title is required'),
     assertion(\+ kb_entity('REQ-NO-TITLE', _, _)).
 
 test(an_update_drops_the_index_rows_of_the_old_version, [setup(setup_kb), cleanup(cleanup_kb)]) :-

@@ -2,6 +2,7 @@
 % Validation rules for entities and relationships in Kibi
 :- module(kibi_validation,
           [ validate_entity/2,        % +Type, +Props
+            entity_refusal/3,         % +Type, +Props, -Rule
             validate_relationship/3,  % +RelType, +FromEntity, +ToEntity
             validate_property_type/3  % +Type, +Prop, +Value
           ]).
@@ -23,6 +24,36 @@ validate_entity(Type, Props) :-
     validate_entity_shape(Type, Props),
     % provenance, when present, names a known origin kind
     valid_origin_in_props(Props).
+
+% entity_refusal(+Type, +Props:list, -Rule:string)
+% The first rule of validate_entity/2 that Props break, in words. It names
+% properties and allowed values, never a value of Props. Fails for properties
+% validate_entity/2 accepts.
+entity_refusal(Type, Props, Rule) :-
+    once(broken_rule(Type, Props, Rule)).
+
+broken_rule(Type, Props, Rule) :-
+    required_property(Type, Property),
+    \+ memberchk(Property=_, Props),
+    format(string(Rule), 'property ~w is required', [Property]).
+broken_rule(Type, Props, Rule) :-
+    member(Key=Value, Props),
+    \+ validate_property_type(Type, Key, Value),
+    format(string(Rule), 'property ~w is unknown or has a value of the wrong type', [Key]).
+broken_rule(fact, Props, "operator or value_type is not an allowed value") :-
+    \+ valid_optional_fact_enums(Props).
+broken_rule(fact, Props, "polarity is not an allowed value") :-
+    \+ valid_polarity_in_props(Props).
+broken_rule(fact, Props, "claim_key and claim_text go together and neither is empty; claim_text alone belongs to an observation or meta fact") :-
+    \+ valid_claim_provenance(Props).
+broken_rule(fact, Props, Rule) :-
+    memberchk(fact_kind=Kind, Props),
+    \+ validate_fact_shape(Kind, Props),
+    format(string(Rule), 'the fields do not fit fact_kind ~w', [Kind]).
+broken_rule(test, Props, "verification_scope or verification_perspective is not an allowed value") :-
+    \+ valid_optional_test_enums(Props).
+broken_rule(_, Props, "origin.kind must be human, agent, migration or import") :-
+    \+ valid_origin_in_props(Props).
 
 % validate_relationship(+RelType, +From, +To)
 % From and To are pairs Type=Id or structures type(Type) - allow Type or Type=Id

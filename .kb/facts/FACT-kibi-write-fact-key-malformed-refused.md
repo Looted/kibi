@@ -7,8 +7,8 @@ property_key: malformed_refused
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-8B79D32DBD2517FF
-claim_text: A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control character or an equals sign
+claim_key: CLAIM-C895EDF0E49659F7
+claim_text: A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control or format character, or an equals sign
 text_ref: REQ-kibi-write-refuse-malformed-fact-key
 origin:
   kind: agent

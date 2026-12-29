@@ -107,7 +107,7 @@
 :- use_module('units.pl', [canonical_quantity/6]).
 :- use_module('symbol_classification.pl', [non_behavioral_role/1, behavioral_kind/1]).
 :- use_module('intervals.pl', [numeric_constraints_satisfiable/2]).
-:- use_module('../schema/validation.pl', [validate_entity/2, validate_relationship/3]).
+:- use_module('../schema/validation.pl', [validate_entity/2, entity_refusal/3, validate_relationship/3]).
 
 % Constants
 kb_uri('urn-kibi:').
@@ -1400,12 +1400,13 @@ kb_stage_upsert_mutation(Type, Id, Props, Relationships, SkipContradiction) :-
     kb_check_upsert_contradiction(Type, Id, SkipContradiction, Baseline).
 
 kb_stage_upsert_mutation_unchecked(Type, Props, Relationships) :-
-    % An entity its schema refuses is reported as that, not as a goal that
-    % found no solution.
+    % An entity its schema refuses is reported as that, with the rule, not as
+    % a goal that found no solution.
     (   validate_entity(Type, Props)
     ->  true
     ;   memberchk(id=Id, Props),
-        format(atom(Msg), 'Entity ~w does not meet the schema rules for type ~w', [Id, Type]),
+        entity_refusal(Type, Props, Rule),
+        format(atom(Msg), 'Entity ~w does not meet the schema rules for type ~w: ~w', [Id, Type, Rule]),
         throw(error(validation_error(Msg), Msg))
     ),
     kb_assert_entity_no_audit(Type, Props),

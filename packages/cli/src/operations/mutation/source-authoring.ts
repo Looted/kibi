@@ -558,15 +558,20 @@ function withoutFlowPair(
   const keyStart = (pair: Pair) => ((pair.key as Scalar).range as Range)[0];
   const next = pairs[at + 1];
   const previous = pairs[at - 1];
-  const start =
-    next === undefined && previous !== undefined
-      ? valueEnd(raw, pairValueRange(previous))
-      : keyStart(pairs[at] as Pair);
-  const end =
-    next !== undefined
-      ? keyStart(next)
-      : valueEnd(raw, pairValueRange(pairs[at] as Pair));
-  return `${raw.slice(0, start)}${raw.slice(end)}`;
+  const start = keyStart(pairs[at] as Pair);
+  if (next !== undefined)
+    return `${raw.slice(0, start)}${raw.slice(keyStart(next))}`;
+  const end = valueEnd(raw, pairValueRange(pairs[at] as Pair));
+  if (previous === undefined) return `${raw.slice(0, start)}${raw.slice(end)}`;
+  // The last entry goes with the comma before it; a comment between the two
+  // entries stays.
+  const from = valueEnd(raw, pairValueRange(previous));
+  const between = raw.slice(from, start);
+  if (!between.includes("#")) return `${raw.slice(0, from)}${raw.slice(end)}`;
+  const comma =
+    from +
+    between.replace(/#.*/g, (note) => " ".repeat(note.length)).indexOf(",");
+  return `${raw.slice(0, comma)}${raw.slice(comma + 1, start)}${raw.slice(end)}`;
 }
 
 /**

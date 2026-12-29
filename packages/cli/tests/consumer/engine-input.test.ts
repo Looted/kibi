@@ -91,6 +91,24 @@ describe("engine input and literals through the CLI", () => {
     );
     expect(spaced.result.error?.message).toContain("'properties.subject_key'");
     expect(spaced.out).not.toContain("private-words");
+    expect(spaced.result.error?.code).toBe("VALIDATION_FAILED");
+    expect(spaced.status).toBe(2);
+    // The schema step refuses these first and offers the call to send again.
+    for (const enumField of [{ operator: "nope" }, { value_type: "bogus" }]) {
+      const retried = call(
+        "upsert",
+        fact("FACT-enum", {
+          fact_kind: "subject",
+          subject_key: "name=private-words",
+          property_key: "private words",
+          ...enumField,
+        }),
+      );
+      expect(retried.status).toBe(2);
+      expect(retried.out).toContain("<subject_key>");
+      expect(retried.out).toContain("<property_key>");
+      expect(retried.out).not.toContain("private");
+    }
     for (const field of ["subject_key", "property_key"]) {
       const secret = call(
         "upsert",
@@ -124,13 +142,18 @@ describe("engine input and literals through the CLI", () => {
       ],
       [
         { fact_kind: "observation", claim_text: "" },
-        "does not meet the schema rules for type fact",
+        "claim_key and claim_text go together",
       ],
     ];
     for (const [properties, said] of shapes) {
       const refused = call("upsert", fact("FACT-shape", properties));
       expect(refused.result.error?.message).toContain(said);
       expect(refused.result.error?.retryable).toBe(false);
+      // Only the store's own refusal reaches the envelope as invalid input.
+      if (properties.fact_kind === "observation") {
+        expect(refused.result.error?.code).toBe("VALIDATION_FAILED");
+        expect(refused.status).toBe(2);
+      }
     }
   }, 240_000);
 

@@ -787,6 +787,13 @@ describe("front matter patches", () => {
     );
     expect(drop(`{${head}, rests_on: [A]}`)).toBe(`---\n{${head}}\n---\n`);
     expect(drop(`{${head}, rests_on: [A], }`)).toBe(`---\n{${head}, }\n---\n`);
+    // A comment before the comma of the last entry stays with its own line.
+    expect(drop(`{${head} # keep, this\n, rests_on: [A]}`)).toBe(
+      `---\n{${head} # keep, this\n }\n---\n`,
+    );
+    expect(drop(`{${head}, # why, so\n rests_on: [A]}`)).toBe(
+      `---\n{${head} # why, so\n }\n---\n`,
+    );
     // A key the mapping does not hold leaves it as it was.
     expect(drop(`{${head}}`)).toBe(`---\n{${head}}\n---\n`);
     // The only key: the keys the write states then fill the empty mapping.

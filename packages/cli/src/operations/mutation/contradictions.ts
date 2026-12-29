@@ -1,4 +1,4 @@
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection } from "../../cli-errors.js";
 import { escapeAtom } from "../../prolog/codec.js";
 import type { PrologErrorRecord } from "../../prolog/error-terms.js";
 import {
@@ -173,7 +173,7 @@ export function upsertFailure(
   // The store refused what was written: a fact shape, a strict-lane pairing
   // or a symbol role its rules do not allow.
   return record?.code === "validation_error"
-    ? new KbRejection("VALIDATION_FAILED", message)
+    ? new InputError("VALIDATION_FAILED", message)
     : new Error(message);
 }
 

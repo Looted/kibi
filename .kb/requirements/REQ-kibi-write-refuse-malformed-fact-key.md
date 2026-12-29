@@ -1,8 +1,8 @@
 ---
-title: A write refuses a fact key that is empty or holds a blank, a control character or an equals sign
+title: A write refuses a fact key that is empty or holds a blank, a control or format character, or an equals sign
 status: open
 priority: must
-semantic_text: A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control character or an equals sign.
+semantic_text: A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control or format character, or an equals sign.
 rationale: A key names what a fact is about. Text or an assignment in that field was accepted and then quoted back in write warnings, a pasted password included.
 origin:
   kind: agent
@@ -14,21 +14,22 @@ tags:
   - security
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: f9f7ec6f9a63c8e360a7a37cc537fa203290ce7e958d1950fa618a1c7a3dd691
+semantic_source_hash: 71f44e199313f33a5452d1d3808b38d790ceb71a7bf3c685ef2c4511e41d67a4
 semantic_inventory:
-  - claim_key: CLAIM-8B79D32DBD2517FF
-    claim_text: A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control character or an equals sign
+  - claim_key: CLAIM-C895EDF0E49659F7
+    claim_text: A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control or format character, or an equals sign
     role: normative
     status: modeled
     span:
       start: 0
-      end: 127
+      end: 138
 logic_claims:
-  - CLAIM-8B79D32DBD2517FF
+  - CLAIM-C895EDF0E49659F7
 id: REQ-kibi-write-refuse-malformed-fact-key
 type: req
+required_evidence: tested
 ---
-A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control character or an equals sign.
+A write must refuse a fact subject_key or property_key that is empty or holds whitespace, a control or format character, or an equals sign.
 
 ## Context
 

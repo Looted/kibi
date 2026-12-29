@@ -1,10 +1,14 @@
 import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection } from "../../cli-errors.js";
 import { unstorableNumber } from "../../prolog/codec.js";
 import { shownValue } from "../../public/operations/input-forms.js";
-import { quotable } from "../../public/operations/secret-echo.js";
+import {
+  KEY_FIELDS,
+  isMalformedKey,
+  quotable,
+} from "../../public/operations/secret-echo.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -314,22 +318,12 @@ const NOTHING_CARRIED: ReadonlySet<string> = new Set();
 /** The longest id whose `<id>.md` file and its temporary siblings fit a file name. */
 export const MAX_ID_BYTES = 200;
 
-/** The fact fields that hold a key, not text. */
-const KEY_FIELDS = ["subject_key", "property_key"] as const;
-
-// A key is one word, however it is dotted or cased: a blank, a control
-// character or a "=value" part makes it text or an assignment.
-const NOT_A_KEY_RE = /^$|[\s\p{Cc}=]/u;
-
 /** The key fields of `properties` whose text is not shaped like a key. */
 export function malformedKeyFields(
   // A link-only upsert sends none.
   properties: Readonly<Record<string, unknown>> = {},
 ): string[] {
-  return KEY_FIELDS.filter((field) => {
-    const value = properties[field];
-    return typeof value === "string" && NOT_A_KEY_RE.test(value);
-  });
+  return KEY_FIELDS.filter((field) => isMalformedKey(properties[field]));
 }
 
 /**
@@ -345,13 +339,9 @@ export function assertKeyShapes(
     (field) => properties[field] !== stored?.[field],
   );
   if (refused.length === 0) return;
-  throw new KbRejection(
+  throw new InputError(
     "VALIDATION_FAILED",
-    `${refused.map((field) => `'properties.${field}'`).join(" and ")} must be a key, such as billing.invoice.retention: not empty, with no spaces, control characters or "=value" part. The value sent is not repeated here.`,
-    refused.map((field) => ({
-      rule: "key_format",
-      field: `properties.${field}`,
-    })),
+    `${refused.map((field) => `'properties.${field}'`).join(" and ")} must be a key, such as billing.invoice.retention: not empty, with no spaces, control or format characters or "=value" part. The value sent is not repeated here.`,
   );
 }
 

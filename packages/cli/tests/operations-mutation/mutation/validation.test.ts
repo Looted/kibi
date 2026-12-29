@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ErrorObject } from "ajv";
-import { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, KbRejection } from "../../../src/cli-errors.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
 import {
   MAX_ID_BYTES,
@@ -721,7 +721,16 @@ describe("a number the store cannot hold", () => {
 
 describe("fact keys", () => {
   test("only a blank, control character, assignment or nothing is no key", () => {
-    for (const key of ["", "a b", "a\nb", "a\u0001b", "a=b", "a\u00a0b"]) {
+    for (const key of [
+      "",
+      "a b",
+      "a\nb",
+      "a\u0001b",
+      "a=b",
+      "a\u00a0b",
+      "a\u200bb",
+      "a\u202eb",
+    ]) {
       expect(malformedKeyFields({ subject_key: key })).toEqual(["subject_key"]);
     }
     expect(
@@ -745,24 +754,20 @@ describe("fact keys", () => {
     } catch (error) {
       thrown = error;
     }
-    const refused = thrown as KbRejection;
-    expect(refused).toBeInstanceOf(KbRejection);
+    const refused = thrown as InputError;
+    expect(refused).toBeInstanceOf(InputError);
     expect(refused.code).toBe("VALIDATION_FAILED");
     expect(refused.message).toStartWith(
       "'properties.subject_key' and 'properties.property_key' must be a key",
     );
     expect(refused.message).not.toContain("private");
-    expect(refused.issues).toEqual([
-      { rule: "key_format", field: "properties.subject_key" },
-      { rule: "key_format", field: "properties.property_key" },
-    ]);
   });
 
   test("a key sent as it is stored is not judged again", () => {
     const stored = { subject_key: "old words" };
     expect(() => assertKeyShapes({ ...stored }, stored)).not.toThrow();
     expect(() => assertKeyShapes({ subject_key: "new words" }, stored)).toThrow(
-      KbRejection,
+      InputError,
     );
     expect(() =>
       assertKeyShapes({ subject_key: "a.b" }, undefined),
