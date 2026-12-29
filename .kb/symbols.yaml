@@ -76810,3 +76810,48 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-workspace-mutation-lock-reclaim-claim-suffix
+    title: RECLAIM_CLAIM_SUFFIX
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:44.032Z
+  - id: SYM-workspace-mutation-lock-stale-reclaim-claim-ms
+    title: STALE_RECLAIM_CLAIM_MS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:50.677Z
+  - id: SYM-workspace-mutation-lock-workspace-mutation-lock-file-system
+    title: WorkspaceMutationLockFileSystem
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:56.424Z
+  - id: SYM-janitor-janitor-options
+    title: JanitorOptions
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:35:01.954Z
+  - id: SYM-workspace-mutation-lock-claim-lock-reclaim
+    title: claimLockReclaim
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:35:14.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim

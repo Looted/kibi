@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/prolog/janitor.ts",
   "symbol": "sweepSourceMutationLock",
   "verdict": "keeps",
-  "note": "Janitor still cleans dead, stale missing-owner and corrupt locks and keeps live and journal-blocked ones; a missing-owner or corrupt lock younger than a minute now counts as possibly live and is kept, which narrows cleanup to stale locks as the statement says.",
+  "note": "Stale or corrupt locks are still cleaned on apply and live or journalled locks kept; only an in-progress claim defers it.",
   "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
-  "codeHash": "sha256:3f075b5f7b1fed96d71a8be46c98a14ba68273b3d18837b2d94db52cde6c382d",
-  "startLine": 373,
-  "endLine": 474,
-  "codeLines": 100,
-  "recordedAt": "2026-12-22T09:10:00.756Z"
+  "codeHash": "sha256:ff6f76f4fa9b1f5eec62b65c85d1ff04179c3f089ffa8733c6032e47b9404314",
+  "startLine": 383,
+  "endLine": 441,
+  "codeLines": 57,
+  "recordedAt": "2026-12-29T13:36:10.860Z"
 }

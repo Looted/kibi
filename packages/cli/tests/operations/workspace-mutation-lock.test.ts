@@ -158,7 +158,7 @@ describe("portable workspace mutation lock", () => {
           rmdirCalls += 1;
         },
       };
-      // A clock that passes the missing-owner grace time without waiting.
+      // A clock that reaches the acquisition deadline without waiting.
       let clock = 0;
       await expect(
         acquireWorkspaceMutationLock(root, {
@@ -295,7 +295,7 @@ describe("portable workspace mutation lock", () => {
     expect(fs.existsSync(lockPath)).toBe(false);
   });
 
-  test("fails closed when owner metadata stays missing past the grace time", async () => {
+  test("fails closed when owner metadata stays missing for the whole acquisition window", async () => {
     const root = workspace();
     const lockPath = path.join(
       root,
@@ -336,7 +336,9 @@ describe("portable workspace mutation lock", () => {
     ).rejects.toMatchObject({
       code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
       retryable: false,
-      message: expect.stringContaining("is missing for 5000 ms"),
+      message: expect.stringContaining(
+        "is missing for the whole acquisition window",
+      ),
     });
     expect(rereads).toBeGreaterThanOrEqual(6);
     expect(unlinkCalls).toBe(0);

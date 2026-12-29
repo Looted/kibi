@@ -5,8 +5,8 @@
   "symbol": "acquireWorkspaceMutationLock",
   "verdict": "holds",
   "testId": "TEST-source-mutation-lock-dead-holder-reclaim",
-  "note": "A dead pid whose owner record still names it is reclaimed when no unfinished journal exists; only a holder that already released is skipped.",
+  "note": "A dead pid whose owner record still names it is reclaimed under the claim when no unfinished journal exists.",
   "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
-  "codeHash": "sha256:e84c120973d4179511f59547df0477fe6e9a82f37f3df3265bbbaae6a5e58012",
-  "recordedAt": "2026-12-29T11:52:55.349Z"
+  "codeHash": "sha256:642b239b3c9b191f5b21ac9526d90a85ad30b2003bc747d0673772dc42ae98e7",
+  "recordedAt": "2026-12-29T13:36:04.492Z"
 }
