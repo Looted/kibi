@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Adds createPendingSymbolDiagnostics to stagedKibiDiagnostics so unresolved planned symbols block commits with a non-zero exit code and descriptive diagnostic, preserving all existing rules.",
+  "note": "Merges the changed-macro-place refusal with the pending planned symbol block; both only add blocking diagnostics with a non-zero exit and keep every existing rule.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:78123a957d472768e9523902912e471a02519e3ac6d85a723ce1c1a07a2d56ba",
-  "startLine": 1037,
-  "endLine": 2354,
-  "codeLines": 1231,
-  "recordedAt": "2026-12-29T10:36:19.757Z"
+  "codeHash": "sha256:17e94969293a49c2f14296088aee8d649ebf6bbd0f16a7a1faa0d9db125ce405",
+  "startLine": 1054,
+  "endLine": 2380,
+  "codeLines": 1238,
+  "recordedAt": "2026-12-29T18:36:03.695Z"
 }

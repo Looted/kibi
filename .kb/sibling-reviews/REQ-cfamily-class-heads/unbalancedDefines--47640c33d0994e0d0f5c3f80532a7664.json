@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "unbalancedDefines",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It only lists the defines that may open or close something. Shown by the test \"finds the defines that leave brackets open\".",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:351e83ceab1c6f9afea5a6d4f8ce08eb5ce7d505cd0e7c311a1e2378b865300d",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

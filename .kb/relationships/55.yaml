@@ -573,3 +573,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-54d8408dfabb
+  - type: covered_by
+    from: SYM-macro-place-causedbymacros
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:42:25.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20f0bc0f130e
+  - type: covered_by
+    from: SYM-macro-place-causedbymacros
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:42:25.673Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10fc838649ae
+  - type: implements
+    from: SYM-macro-place-causedbymacros
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:42:25.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe6af409a917

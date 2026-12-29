@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e3b0dbb5e65c
+  - type: assumes
+    from: SCEN-cfamily-staged-leaves-out-part-keeping-names
+    to: FACT-PROP-cfamily-left-out-keeps-names-c01
+    created_at: 2026-12-29T09:12:06.641Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca8ae7373de1

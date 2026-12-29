@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/cli/src/traceability/unread-macro-places.ts",
+  "symbol": "changedMacroPlaces",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It runs after the existing gate and only adds blocking. Shown by the test \"blocks an edit of the place, outside every declaration\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:3f3b3cb96c542f557217ee45020cc5b7ef2bfe0449f8ad8de90ae5a5855d8267",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

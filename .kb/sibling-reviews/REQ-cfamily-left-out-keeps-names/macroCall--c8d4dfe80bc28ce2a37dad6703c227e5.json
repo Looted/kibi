@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-left-out-keeps-names",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "macroCall",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "A name it takes for a macro call is reported at its place. Shown by the test \"is not listed, and its place is a finding\".",
+  "statementHash": "sha256:9208aee09ae0c2c2d611d5a3903d5c4450dcea03e1f0857521d2dc1d55289f2c",
+  "codeHash": "sha256:72fd2d4e44d994b8777c3eaf65e5eb643900470490438ae2bd792683093f7b10",
+  "recordedAt": "2026-12-29T04:13:40.627Z"
+}

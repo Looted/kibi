@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only release pins change; they match the installed files, and others are refused.",
+  "note": "Regenerated pins verified against the installed analyzer files.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:72878a81bb78826db5726e91041d6e0688b76f0f977c8f558d6656d0ae5a8b6e",
+  "codeHash": "sha256:d0e741ccd6ce731a325006863737027f41507568b4f29ec6e6201dd12e69b6a2",
   "startLine": 3,
   "endLine": 136,
-  "recordedAt": "2026-12-29T10:45:18.153Z"
+  "recordedAt": "2026-12-29T12:56:46.298Z"
 }

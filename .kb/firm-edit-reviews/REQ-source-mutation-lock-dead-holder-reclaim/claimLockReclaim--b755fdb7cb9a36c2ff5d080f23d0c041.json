@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-source-mutation-lock-dead-holder-reclaim",
+  "sourceFile": "packages/cli/src/operations/mutation/workspace-mutation-lock.ts",
+  "symbol": "claimLockReclaim",
+  "verdict": "keeps",
+  "note": "The claim only serialises reclaimers; a dead lock is still reclaimed, and an abandoned claim ages out after 30 seconds.",
+  "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
+  "codeHash": "sha256:59c7cfbad64b00b03ecdea122b59b34d28019e5fd4c40cf5c688e6b4d587ba38",
+  "startLine": 425,
+  "endLine": 452,
+  "codeLines": 27,
+  "recordedAt": "2026-12-29T13:36:10.860Z"
+}
