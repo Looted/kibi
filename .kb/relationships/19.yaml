@@ -461,3 +461,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ade1902b9700
+  - type: constrains
+    from: REQ-kibi-staged-merge-judged
+    to: FACT-subject-staged-dangling-link-report
+    created_at: 2026-12-29T14:00:58.305Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e646a0c4bb64
+  - type: requires_property
+    from: REQ-kibi-staged-merge-judged
+    to: FACT-staged-dangling-link-report-value
+    created_at: 2026-12-29T14:00:58.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d946138f40d
+  - type: constrains
+    from: REQ-kibi-staged-merge-judged
+    to: FACT-subject-staged-merge-dropped-code-link
+    created_at: 2026-12-29T14:00:58.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ddfb51b345e
+  - type: requires_property
+    from: REQ-kibi-staged-merge-judged
+    to: FACT-staged-merge-dropped-code-link-value
+    created_at: 2026-12-29T14:00:58.375Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf0170d0ded4
+  - type: specified_by
+    from: REQ-kibi-staged-merge-judged
+    to: SCEN-NEG-kibi-staged-merge-judged
+    created_at: 2026-12-29T14:03:12.113Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77f8da1a237a
+  - type: verified_by
+    from: REQ-kibi-staged-merge-judged
+    to: TEST-kibi-staged-merge-judged
+    created_at: 2026-12-29T14:03:12.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-477909b986bc

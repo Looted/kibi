@@ -22,7 +22,7 @@ semantic_inventory:
   - claim_key: CLAIM-25390C1013867E2D
     claim_text: kibi check --staged must report a staged link with a missing endpoint as a no-dangling-refs finding
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 99
@@ -31,7 +31,7 @@ semantic_inventory:
   - claim_key: CLAIM-1C20824D0C45AAA3
     claim_text: kibi check --staged must report an implements or covered_by link that a merge commit drops
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 101
       end: 191
@@ -42,6 +42,7 @@ logic_claims:
   - CLAIM-1C20824D0C45AAA3
 id: REQ-kibi-staged-merge-judged
 type: req
+required_evidence: tested
 ---
 kibi check --staged must report a staged link with a missing endpoint as a no-dangling-refs finding. kibi check --staged must report an implements or covered_by link that a merge commit drops.
 

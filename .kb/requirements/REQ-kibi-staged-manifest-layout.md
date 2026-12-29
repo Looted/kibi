@@ -22,7 +22,7 @@ semantic_inventory:
   - claim_key: CLAIM-E7278A73D0BD3318
     claim_text: kibi check --staged must refuse a commit that stages .kb/symbols.yaml out of the canonical layout
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 97
@@ -31,7 +31,7 @@ semantic_inventory:
   - claim_key: CLAIM-9DA899DE48FF20E4
     claim_text: kibi upsert and kibi merge-driver must write a canonical symbols manifest back in the canonical layout
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 99
       end: 201
@@ -42,6 +42,7 @@ logic_claims:
   - CLAIM-9DA899DE48FF20E4
 id: REQ-kibi-staged-manifest-layout
 type: req
+required_evidence: tested
 ---
 kibi check --staged must refuse a commit that stages .kb/symbols.yaml out of the canonical layout. kibi upsert and kibi merge-driver must write a canonical symbols manifest back in the canonical layout.
 
