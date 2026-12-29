@@ -21,15 +21,15 @@ id: TEST-shared-stop-reminder-end-to-end
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-aea477169d6c77eb983c6a26
+    receipt_id: PR-0304d4777b3859e9144bff34
     test_id: TEST-shared-stop-reminder-end-to-end
     scope: end_to_end
     outcome: passed
-    code_snapshot: 77daf5fd55a4c44abb28d6fac4be17c3eaf2c2d83dc01173f5761f37275feed1
+    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T06:50:32.756Z'
-    finished_at: '2026-12-28T07:21:05.038Z'
-    artifact_digest: acb88aa347449e67369dff4d78cb6ea7664e34374cc195ae3c344af3ebb78f37
+    started_at: '2026-12-29T18:41:41.371Z'
+    finished_at: '2026-12-29T19:08:33.845Z'
+    artifact_digest: e6296982e8ac385d6b52f4a87423b39d64ebb783373456ed9113dd6cb1ef5926
     contract_hash: 2096fc8ecad6a8ac3f7d8e7b50e9302adc16b9e43e4084dc9a10a880ba73c518
     binding_hash: 373e4464c395ac6a9efac66d55719882b232c5a58dfc6b32709e5467ff8e692a
     fingerprint: a8be2db6c98dee6320eeba08f771544d7ec1c56e370dfb712e8f69b6bb5e6639

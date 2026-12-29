@@ -14,15 +14,15 @@ id: TEST-e2e-prolog-library-adoption
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-44c42ea6a22a815192c96be3
+    receipt_id: PR-9de2968e3cdcf933b62fa614
     test_id: TEST-e2e-prolog-library-adoption
     scope: end_to_end
     outcome: passed
-    code_snapshot: 935f428ed5dfa5e69972aeebee4746a3a121e7be595e00c35a81348ca2cfed60
+    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-26T04:46:33.182Z'
-    finished_at: '2026-12-26T04:55:33.145Z'
-    artifact_digest: 32ccf1bc0dea95666fe480b77f1462e4b396f3fc97c4c0ad1507e0b50de11145
+    started_at: '2026-12-29T18:41:24.345Z'
+    finished_at: '2026-12-29T19:03:22.235Z'
+    artifact_digest: fd79094cfb26ea3ec38ca232734a657e6fdb92993a566bf8c4db37ae0d09221e
     contract_hash: 1907394f271b961d238412efab3edf446e805cc77227d728ff5b157e40b14edc
     binding_hash: f982a66931a3ffd84eb3fd716efedbdb01cba64064e3537d90af8fddb8ccfe81
     fingerprint: 9142d6dfcc2e65a03d5cee0e697ae9dda0ec9e06ffc7502ead7ca3a2760d1338

@@ -26,15 +26,15 @@ id: TEST-proof-external-vocabulary-alignment-operations
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2589850985a381698eab0905
+    receipt_id: PR-338bfcfc6fe49e48fe6be3a1
     test_id: TEST-proof-external-vocabulary-alignment-operations
     scope: unit
     outcome: passed
-    code_snapshot: 24e867c476f8e5e74424820e14aadb416a530e404c214aa1fc4575126c37a357
+    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T04:47:34.393Z'
-    finished_at: '2026-12-28T05:02:38.191Z'
-    artifact_digest: dcfaed03a296c679bc940fa2d008e6525f2b75c6b58a6adb1712c9f0775f9c30
+    started_at: '2026-12-29T18:41:41.371Z'
+    finished_at: '2026-12-29T19:08:33.845Z'
+    artifact_digest: e6296982e8ac385d6b52f4a87423b39d64ebb783373456ed9113dd6cb1ef5926
     contract_hash: 11a0b992e18cc1662b2350452d97af4754b9865a2c54293c2a5f4e1213eea117
     binding_hash: 16a7f40f808247d0bfb4d593ff9dc6ac267eb86aa4cf7af02cf962ac9b3f01c9
     fingerprint: ca00f5a362d351497ea9fcf8afce0e50b1ec2e6d43f1b8dde14887fbc3239680
