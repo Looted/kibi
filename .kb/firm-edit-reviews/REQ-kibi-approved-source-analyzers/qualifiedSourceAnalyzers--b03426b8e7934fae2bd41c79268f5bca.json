@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "The approved hashes match a fresh export and build, including the new dist/macro-reading.js.",
+  "note": "Only release pins change; they match the installed files, and others are refused.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:5d761f64bb93a48860d9b95044f01486d3aab31414ab051fb4755d22b59f23e8",
+  "codeHash": "sha256:72878a81bb78826db5726e91041d6e0688b76f0f977c8f558d6656d0ae5a8b6e",
   "startLine": 3,
   "endLine": 136,
-  "recordedAt": "2026-12-29T08:57:22.069Z"
+  "recordedAt": "2026-12-29T10:45:18.153Z"
 }

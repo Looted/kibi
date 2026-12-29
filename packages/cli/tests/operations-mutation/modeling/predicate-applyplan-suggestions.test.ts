@@ -52,3 +52,28 @@ describe("buildSuggestion golden scenarios", () => {
     });
   }
 });
+
+describe("buildSuggestion declared constants", () => {
+  test("still counts the constants the schema does declare", () => {
+    // A value that repeats its argument's name binds only as a declared one.
+    const suggestion = buildSuggestion(
+      {
+        id: "FACT-SCHEMA-LEVEL-RULE",
+        predicate_name: "level_rule",
+        title: "Level rule",
+        description: "A subject is reported at a level.",
+        argument_names: ["subject", "level"],
+        argument_types: ["entity", "severity"],
+        argument_constants: { level: ["level"] },
+        keywords: [],
+        examples: [],
+        tags: [],
+      },
+      "An order must warn.",
+      "order",
+      1,
+      { level: "level" },
+    );
+    expect(suggestion.unbound_arguments).not.toContain("level");
+  });
+});

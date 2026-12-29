@@ -206,8 +206,8 @@
     },
     {
       "path": "dist/declarations-elixir.js",
-      "bytes": 14955,
-      "sha256": "d2cb831118243b5af08ab9382fb2be9abb07ec731e9167a5ca8a09ccd4961461"
+      "bytes": 15117,
+      "sha256": "302cd3d58c0c81ed1eeb6e9ccd23cae1b3742a27c4fec31e4e9ca1abecbf7614"
     },
     {
       "path": "dist/declarations.d.ts",
