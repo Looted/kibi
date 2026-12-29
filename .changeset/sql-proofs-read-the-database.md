@@ -16,6 +16,7 @@
 - A changed plugin is refused at the next read, and coverage notices it once something else in the workspace changes. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove refuses a changed plugin, and the coverage notices it with the next change -->
 - A SQL proof is refused while a `.sql` file of the workspace is neither run by an entry nor named in an entry's `exclude`, so queries, seeds and test data have to be named too. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove ages a receipt when a .sql file appears that no entry runs or excludes --> A receipt goes stale when such a file appears. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove ages a receipt when a .sql file appears that no entry runs or excludes -->
 - The refusal lists those files as patterns for `files` or `exclude`. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove does not believe an entry of one folder per migration -->
+- Files run in the order of the entry's `files` patterns, and path order that reads two numbers backwards within one pattern is refused. <!-- test: packages/cli/tests/consumer/sql-source-proofs.test.ts::kibi prove decides the claim on the built database, or says why not -->
 
 **Migration note.** Members are now what the database reports, so update facts written for the old reader and prove again:
 
