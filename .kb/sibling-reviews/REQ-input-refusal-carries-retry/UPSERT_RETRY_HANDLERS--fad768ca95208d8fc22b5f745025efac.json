@@ -5,8 +5,8 @@
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "holds",
   "testId": "TEST-upsert-derives-fact-keys",
-  "note": "Each handler returns the caller's input with Kibi's fix applied, or a placeholder where only the caller knows.",
+  "note": "Each handler still returns the caller's input with Kibi's fix applied or a placeholder; only the typed-value reason says more.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:4cfd1bddd0a929c2e5647def7a00ffbf457afc5fb55e5f9e4191391e202cbf38",
+  "recordedAt": "2026-12-29T15:38:32.261Z"
 }

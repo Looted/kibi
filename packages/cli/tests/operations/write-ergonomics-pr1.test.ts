@@ -2,7 +2,10 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { prepareOperationInput } from "../../src/cli-validate.js";
 import { SYMBOL_BATCH_ISSUE } from "../../src/operations/mutation/batch-upsert.js";
 import { withDerivedFactFields } from "../../src/operations/mutation/derived-fields.js";
-import { symbolChoice } from "../../src/operations/mutation/implemented-by.js";
+import {
+  executeUpsertRequest,
+  symbolChoice,
+} from "../../src/operations/mutation/implemented-by.js";
 import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "../../src/operations/mutation/relationships.js";
 import type { UpsertInput } from "../../src/operations/mutation/types.js";
 import {
@@ -261,6 +264,42 @@ describe("D5: strict typed value contract with exact retries", () => {
         (prepared.retryInput?.properties as Record<string, unknown>)
           .value_string,
       ).toBeUndefined();
+    }
+  });
+
+  test("a kb_upsert refusal keeps the fitting declared value and names the stray one", async () => {
+    const declared = {
+      title: "Retention",
+      status: "active",
+      fact_kind: "property_value",
+      subject_key: "docs.trash",
+      property_key: "retention_days",
+      operator: "eq",
+      value_type: "int",
+      value_int: 5,
+    };
+    // value_string is a second typed field; value is an unknown property.
+    for (const field of ["value_string", "value"]) {
+      const result = await executeUpsertRequest(
+        {
+          type: "fact",
+          id: "FACT-retention",
+          dryRun: true,
+          properties: { ...declared, [field]: "7" },
+        },
+        EMPTY_CTX,
+      );
+      const [action] = (
+        result.structuredContent as unknown as {
+          nextActions: { input: UpsertInput; reason: string }[];
+        }
+      ).nextActions;
+      expect(action?.input.properties).toEqual(declared);
+      expect(action?.reason).toStartWith(LOSSY_RETRY_REASON);
+      expect(action?.reason).toContain(
+        `Not carried: ${field}, because value_int already holds a value of the declared value_type.`,
+      );
+      expect(action?.reason).toContain(`properties.${field} = "7"`);
     }
   });
 

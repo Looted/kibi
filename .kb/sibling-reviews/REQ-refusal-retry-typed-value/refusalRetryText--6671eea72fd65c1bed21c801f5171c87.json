@@ -4,8 +4,8 @@
   "sourceFile": "packages/mcp/src/server/tools.ts",
   "symbol": "refusalRetryText",
   "verdict": "not_applicable",
-  "note": "This only prints whatever retry was built; it derives, moves and adds no value of its own.",
-  "statementHash": "sha256:d56beb5718101491a11152e3639e37c705851b215a47771f233cdda110cb8d29",
+  "note": "This code neither reads nor changes a fact's typed value fields; it handles a different part of a refusal.",
+  "statementHash": "sha256:6316ca91731a128969d050e38ce61656481be8b77a7103e3d158db2a5acaedc9",
   "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "recordedAt": "2026-12-29T15:38:32.261Z"
 }

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "not_applicable",
-  "note": "UPSERT_RETRY_HANDLERS only maps upsert refusal rules to retry builders and does not govern result budgets, search deduplication, summary rows, or input aliases.",
+  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
-  "recordedAt": "2026-12-29T11:50:10.013Z"
+  "codeHash": "sha256:4cfd1bddd0a929c2e5647def7a00ffbf457afc5fb55e5f9e4191391e202cbf38",
+  "recordedAt": "2026-12-29T15:38:32.261Z"
 }

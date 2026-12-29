@@ -18,7 +18,7 @@ import {
   withReasonFieldsMoved,
 } from "./reason-placement.js";
 import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "./relationships.js";
-import { fixTypedValueProperties } from "./strict-fact.js";
+import { fixTypedValueProperties, strayValueFields } from "./strict-fact.js";
 import {
   SUPERSEDE_REASON_ISSUE,
   carriedReason,
@@ -242,6 +242,16 @@ export async function buildSourceMismatchRetry(
   };
 }
 
+/** The reason of a typed-value retry, naming each value field it leaves out. */
+function typedValueReason(
+  properties: Readonly<Record<string, unknown>>,
+): string {
+  const strays = strayValueFields(properties);
+  return strays.length === 0
+    ? RETRY_REASON
+    : `${RETRY_REASON} Not carried: ${strays.join(", ")}, because value_${String(properties.value_type)} already holds a value of the declared value_type.`;
+}
+
 /**
  * Exhaustive registry of `kb_upsert` refusal rules -> retry strategy.
  */
@@ -333,7 +343,7 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
     if (fixed === undefined) return undefined;
     return {
       retry: { ...input, properties: fixed },
-      reason: RETRY_REASON,
+      reason: typedValueReason(input.properties ?? {}),
     };
   },
   claim_key_mismatch: async ({ input }) => {
@@ -384,7 +394,10 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
     const properties = (input.properties ?? {}) as Record<string, unknown>;
     const fixedValue = fixTypedValueProperties(properties);
     if (fixedValue !== undefined)
-      return { retry: { ...input, properties: fixedValue } };
+      return {
+        retry: { ...input, properties: fixedValue },
+        reason: typedValueReason(properties),
+      };
     if (input.type === "symbol") {
       const stripped = Object.fromEntries(
         Object.entries(properties).filter(

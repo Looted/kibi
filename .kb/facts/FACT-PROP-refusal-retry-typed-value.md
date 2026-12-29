@@ -7,8 +7,8 @@ property_key: retry_typed_value
 operator: eq
 value_type: bool
 value_bool: true
-claim_text: The retry input of a refused fact write must move a mistyped value into the field of its declared int, number, bool or set value_type, or without such a declared type set value_type to the kind of the value sent
-claim_key: CLAIM-DBEDE01854EB72E5
+claim_text: The retry input of a refused fact write must keep a value that fits the declared value_type in the field of that type and name every other value field as left out, and otherwise must move a mistyped value into the field of a declared int, number, bool or set value_type or set value_type to the kind of the value sent
+claim_key: CLAIM-031D39A1E85D0564
 origin:
   kind: agent
   recorded_at: '2026-12-29T12:43:35.578Z'

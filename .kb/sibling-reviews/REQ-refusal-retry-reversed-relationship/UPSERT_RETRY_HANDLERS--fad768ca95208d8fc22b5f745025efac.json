@@ -3,10 +3,9 @@
   "requirementId": "REQ-refusal-retry-reversed-relationship",
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "UPSERT_RETRY_HANDLERS",
-  "verdict": "holds",
-  "testId": "TEST-upsert-derives-fact-keys",
-  "note": "The source-mismatch entry hands these refusals to buildSourceMismatchRetry, which writes the links from their owner.",
+  "verdict": "not_applicable",
+  "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
   "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
-  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:4cfd1bddd0a929c2e5647def7a00ffbf457afc5fb55e5f9e4191391e202cbf38",
+  "recordedAt": "2026-12-29T15:38:32.261Z"
 }

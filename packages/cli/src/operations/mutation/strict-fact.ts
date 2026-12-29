@@ -100,15 +100,45 @@ function coerceForDeclaredType(
   return [placeholder("value")];
 }
 
+const VALUE_TYPES = ["string", ...DECLARED_NON_STRING_TYPES] as const;
+
+/**
+ * The value fields sent beside a declared `value_type` whose own field already
+ * holds a value of that type. That value is the one the caller typed, so these
+ * are left out of a retry rather than moved over it.
+ */
+export function strayValueFields(
+  properties: Readonly<Record<string, unknown>>,
+): string[] {
+  const declared = VALUE_TYPES.find(
+    (type) =>
+      type === properties.value_type &&
+      fitsType(type, properties[`value_${type}`]),
+  );
+  if (declared === undefined) return [];
+  return ["value", ...PROPERTY_VALUE_FIELDS].filter(
+    (field) =>
+      field !== `value_${declared}` && Object.hasOwn(properties, field),
+  );
+}
+
 /**
  * Fix a typed-value mismatch in `properties` for a retry payload (D5: never
  * coerce silently on write; preserve an explicit non-string `value_type` by
  * parsing/placeholdering into its typed field, or switch `value_type` + field
- * when a non-string literal was sent in `value_string` or `value`).
+ * when a non-string literal was sent in `value_string` or `value`). A declared
+ * field that already fits is kept, and {@link strayValueFields} are dropped.
  */
 export function fixTypedValueProperties(
   properties: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> | undefined {
+  const strays = strayValueFields(properties);
+  if (strays.length > 0) {
+    return Object.fromEntries(
+      Object.entries(properties).filter(([field]) => !strays.includes(field)),
+    );
+  }
+
   const { value: genericValue, ...rest } = properties;
   const next: Record<string, unknown> = { ...rest };
   let changed = false;

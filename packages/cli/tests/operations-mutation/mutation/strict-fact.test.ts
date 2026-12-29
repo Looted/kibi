@@ -8,6 +8,7 @@ import {
 import {
   factKindShapeHints,
   fixTypedValueProperties,
+  strayValueFields,
   validateFactModelingShape,
   valueFieldHint,
 } from "../../../src/operations/mutation/strict-fact.js";
@@ -657,5 +658,53 @@ describe("fixTypedValueProperties", () => {
       value_type: "text",
       value_string: "<the text value>",
     });
+  });
+});
+
+describe("a declared field that already fits", () => {
+  test.each([
+    ["string", "words", { value_int: 7, value: 8 }],
+    ["int", 5, { value_string: "7", value: "9" }],
+    ["number", 1.5, { value_int: 7 }],
+    ["bool", false, { value_string: "true", value_bool: false }],
+    ["set", ["a"], { value_string: "b", value: ["c"] }],
+  ])("keeps the %s value and drops the stray fields", (type, held, extra) => {
+    const declared = {
+      fact_kind: "property_value",
+      value_type: type,
+      [`value_${type}`]: held,
+    };
+    const sent = { ...extra, ...declared };
+    const strays = Object.keys(extra).filter((key) => key !== `value_${type}`);
+    expect(strayValueFields(sent).sort()).toEqual(strays.sort());
+    expect(fixTypedValueProperties(sent)).toEqual(declared);
+  });
+
+  test("changes nothing when no other value was sent", () => {
+    const sent = { value_type: "int", value_int: 5 };
+    expect(strayValueFields(sent)).toEqual([]);
+    expect(fixTypedValueProperties(sent)).toBeUndefined();
+  });
+
+  test("names no stray without a fitting declared value", () => {
+    // The declared field is missing or mistyped: the stray value still moves.
+    expect(strayValueFields({ value_type: "int", value_string: "7" })).toEqual(
+      [],
+    );
+    expect(
+      fixTypedValueProperties({ value_type: "int", value_string: "7" }),
+    ).toEqual({ value_type: "int", value_int: 7 });
+    expect(
+      fixTypedValueProperties({
+        value_type: "int",
+        value_int: "five",
+        value_string: "7",
+      }),
+    ).toEqual({ value_type: "int", value_int: 7 });
+    // No declared type, or an unknown one, says nothing about which to keep.
+    expect(strayValueFields({ value_int: 5, value_string: "7" })).toEqual([]);
+    expect(
+      strayValueFields({ value_type: "date", value_date: "x", value_int: 5 }),
+    ).toEqual([]);
   });
 });

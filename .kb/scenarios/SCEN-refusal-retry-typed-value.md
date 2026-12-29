@@ -8,4 +8,4 @@ origin:
 id: SCEN-refusal-retry-typed-value
 type: scenario
 ---
-Given a property value fact that declares value_type int and sends value_string "365", when the write is refused, then its retry input holds value_int 365; a value that does not read as the declared type becomes a placeholder, and without a declared non-string type value_type follows the kind of the value sent.
+Given a property value fact that declares value_type int and holds value_int 5 beside value_string "7", when the write is refused, then its retry input keeps value_int 5 and the refusal names value_string as left out; given only value_string "365" under value_type int, the retry holds value_int 365.
