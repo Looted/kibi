@@ -518,3 +518,185 @@ describe("a link a merged side removed", () => {
     expect(links).toStrictEqual(["covered_by"]);
   });
 });
+
+describe("an implements link a merged side removed with no receipt", () => {
+  const held = manifest({
+    "SYM-a": [IMPLEMENTS, COVERED],
+    "SYM-b": [IMPLEMENTS],
+  });
+  const gone = manifest({ "SYM-a": [COVERED], "SYM-b": [IMPLEMENTS] });
+  const requirement = (firmness: string) =>
+    `---\nid: REQ-a\ntitle: REQ-a\nstatus: open\nfirmness: ${firmness}\n---\nBody.\n`;
+  type Revision = {
+    manifest: string;
+    firmness?: string;
+    removedRequirement?: boolean;
+    superseded?: boolean;
+  };
+  const successor =
+    "---\nid: REQ-b\ntitle: REQ-b\nstatus: open\nlinks:\n  - type: supersedes\n    target: REQ-a\n---\nBody.\n";
+
+  /**
+   * The records reported when the merged side's commits are `history`, newest
+   * first, over `revisions`, and the result holds `result` as SYM-a's links.
+   */
+  function reported(input: {
+    history: string;
+    revisions: Record<string, Revision>;
+    result?: Link[];
+    asked?: string[][];
+  }) {
+    const revisions: Record<string, Revision> = {
+      head: { manifest: held },
+      base0: { manifest: held },
+      tip0: { manifest: gone },
+      ...input.revisions,
+    };
+    const readGit = (args: readonly string[]) => {
+      if (args[0] === "log") {
+        input.asked?.push([...args]);
+        return Buffer.from(input.history);
+      }
+      if (args[0] === "show") throw new Error("missing");
+      const spec = args[0] === "ls-tree" ? `:${args[3]}` : (args[2] as string);
+      const [kind, tree] = spec.split(":") as [string, string];
+      const revision = revisions[tree];
+      if (revision === undefined) throw new Error(`no revision ${tree}`);
+      if (args[0] === "ls-tree") {
+        const requirements = revision.removedRequirement ? ["TEST-a"] : TARGETS;
+        return Buffer.from(
+          [`symbols:${tree}\t.kb/symbols.yaml`]
+            .concat(
+              requirements.map(
+                (id) => `${id}:${tree}\t.kb/requirements/${id}.md`,
+              ),
+            )
+            .map((entry) => `100644 blob ${entry}\0`)
+            .join(""),
+        );
+      }
+      if (kind === "symbols") return Buffer.from(revision.manifest);
+      if (kind === "REQ-a")
+        return Buffer.from(requirement(revision.firmness ?? "firm"));
+      return Buffer.from(
+        kind === "REQ-b" && revision.superseded ? successor : document(kind),
+      );
+    };
+    const link = ([type, to]: Link) => ({ type, from: "SYM-a", to });
+    return mergeDroppedSymbolRecords({
+      sides: {
+        headTree: "head",
+        incoming: [
+          {
+            commit: "theirs",
+            baseCommit: "shared",
+            tree: "tip0",
+            baseTree: "base0",
+          },
+        ],
+      },
+      result: [
+        {
+          entity: {
+            id: "REQ-a",
+            type: "req",
+            title: "REQ-a",
+            status: "open",
+            firmness: "firm",
+          },
+          relationships: [],
+        },
+        {
+          entity: { id: "SYM-a", type: "symbol", title: "SYM-a" },
+          relationships: (input.result ?? [COVERED]).map(link),
+        },
+        {
+          entity: { id: "SYM-b", type: "symbol", title: "SYM-b" },
+          relationships: [link(IMPLEMENTS)],
+        },
+      ] as unknown as ExtractionResult[],
+      readGit,
+      readBlobs: () => new Map(),
+    });
+  }
+  const ids = (input: Parameters<typeof reported>[0]) =>
+    reported(input).map((record) => record.entity.id);
+
+  test("is exempt when the commit that removed it held no firm requirement", () => {
+    const asked: string[][] = [];
+    expect(
+      ids({
+        history: "late c1\nc1 base0\n",
+        revisions: {
+          late: { manifest: gone },
+          c1: { manifest: gone, firmness: "default" },
+        },
+        asked,
+      }),
+    ).toStrictEqual([]);
+    expect(asked).toStrictEqual([
+      [
+        "log",
+        "--topo-order",
+        "--format=%H %P",
+        "shared..theirs",
+        "--",
+        ".kb/symbols.yaml",
+        ".kb/symbols.yml",
+        ".kb/relationships",
+      ],
+    ]);
+  });
+
+  test("is exempt when that commit had superseded or removed the requirement", () => {
+    for (const change of [{ superseded: true }, { removedRequirement: true }])
+      expect(
+        ids({
+          history: "c1 base0\n",
+          revisions: { c1: { manifest: gone, ...change } },
+        }),
+      ).toStrictEqual([]);
+  });
+
+  test("is reported when the commit that removed it held a firm requirement", () => {
+    expect(
+      ids({
+        history: "kept c1\nc1 base0\n",
+        revisions: {
+          kept: { manifest: held, firmness: "default" },
+          c1: { manifest: gone },
+        },
+      }),
+    ).toStrictEqual(["SYM-a"]);
+  });
+
+  test("passes over a merge commit one of whose parents had already lost it", () => {
+    expect(
+      ids({
+        history: "join base0 c1\nc1 base0\n",
+        revisions: {
+          join: { manifest: gone, firmness: "default" },
+          c1: { manifest: gone },
+        },
+      }),
+    ).toStrictEqual(["SYM-a"]);
+  });
+
+  test("is reported when no commit of the branch removed it", () => {
+    expect(ids({ history: "", revisions: {} })).toStrictEqual(["SYM-a"]);
+    expect(
+      ids({ history: "late late\n", revisions: { late: { manifest: gone } } }),
+    ).toStrictEqual(["SYM-a"]);
+  });
+
+  test("marks only the links the merged side removed", () => {
+    const records = reported({
+      history: "c1 base0\n",
+      revisions: { c1: { manifest: gone } },
+      result: [],
+    });
+    expect(records.map((record) => record.removedByMergedSide)).toStrictEqual([
+      new Set(["implements\0REQ-a"]),
+    ]);
+  });
+});

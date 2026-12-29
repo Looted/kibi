@@ -171,7 +171,7 @@ function acceptedRemovals(
       ".kb/symbols.yml",
       ".kb/relationships",
     ]).toString("utf8");
-    for (const line of history.match(/^.+$/gm) ?? []) {
+    for (const line of history.split("\n").filter(Boolean)) {
       const [commit, ...parents] = line.split(" ") as [string, ...string[]];
       if (!holds(commit) && parents.every(holds))
         return !isFirmIn(knowledgeOf(commit), link.to);
