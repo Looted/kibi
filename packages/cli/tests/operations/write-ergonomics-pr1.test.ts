@@ -23,6 +23,7 @@ import * as discovery from "../../src/public/operations/discovery-entities.js";
 import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
 import {
   LOSSY_RETRY_REASON,
+  RETRY_REASON,
   placeholder,
 } from "../../src/public/operations/input-recovery.js";
 import { REVIEW_FIRM_EDIT_DESCRIPTION } from "../../src/public/operations/specs/firm-edit-review.js";
@@ -739,5 +740,180 @@ describe("Cat 1, Cat 5a ranking, and Cat 6 wording", () => {
       'send verdict "keeps" with statementVersion "abcdef12"',
     );
     expect(msg).toContain("kb_review_firm_edit");
+  });
+});
+
+describe("retries of refusals at their edges", () => {
+  const ctxFor = (input: UpsertInput, context = EMPTY_CTX) => ({
+    input,
+    context,
+    resolveFileDeclarations: async () => undefined,
+    symbolChoice,
+  });
+  const retryFor = (rule: string, input: UpsertInput, context = EMPTY_CTX) =>
+    buildUpsertRetryForIssues(
+      [{ rule, field: "relationships" }],
+      ctxFor(input, context),
+    );
+  const reversed = RELATIONSHIP_SOURCE_MISMATCH_ISSUE.rule;
+  const withStore = { prolog: {} } as unknown as typeof EMPTY_CTX;
+
+  test("asks for the type of an owner whose id names none, or reads it from the store", async () => {
+    const input = {
+      type: "scenario",
+      id: "SCEN-expiry",
+      relationships: [
+        { type: "relates_to", from: "keys-note", to: "SCEN-expiry" },
+      ],
+    } as unknown as UpsertInput;
+    const unknown = await retryFor(reversed, input);
+    expect(unknown?.input).toEqual({
+      type: "<the source entity type>",
+      id: "keys-note",
+      relationships: input.relationships,
+    });
+    expect(unknown?.reason).not.toStartWith(LOSSY_RETRY_REASON);
+
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+      { id: "keys-note", type: "adr" },
+    ]);
+    try {
+      const stored = await retryFor(reversed, input, withStore);
+      expect(stored?.input).toMatchObject({ type: "adr", id: "keys-note" });
+    } finally {
+      loaded.mockRestore();
+    }
+  });
+
+  test("adds a stored symbol to the implementedBy already sent and keeps the other links", async () => {
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+      {
+        id: "SYM-expiry",
+        type: "symbol",
+        title: "expireKey",
+        sourceFile: "src/keys.ts",
+      },
+    ]);
+    try {
+      const own = {
+        type: "specified_by",
+        from: "REQ-key-expiry",
+        to: "SCEN-expiry",
+      };
+      const sent = { sourceFile: "src/audit.ts", symbol: "audit" };
+      const retry = await retryFor(
+        reversed,
+        {
+          type: "req",
+          id: "REQ-key-expiry",
+          implementedBy: [sent],
+          relationships: [
+            own,
+            { type: "implements", from: "SYM-expiry", to: "REQ-key-expiry" },
+          ],
+        } as unknown as UpsertInput,
+        withStore,
+      );
+      expect(retry?.input).toEqual({
+        type: "req",
+        id: "REQ-key-expiry",
+        implementedBy: [
+          sent,
+          { sourceFile: "src/keys.ts", symbol: "expireKey" },
+        ],
+        relationships: [own],
+      });
+    } finally {
+      loaded.mockRestore();
+    }
+  });
+
+  test("keeps a planned fact's own links and offers nothing for a fact that takes no grounding link", async () => {
+    const own = {
+      type: "relates_to",
+      from: "FACT-expiry",
+      to: "ADR-keys",
+    };
+    const fact = (fact_kind: string, type: string) =>
+      ({
+        type: "fact",
+        id: "FACT-expiry",
+        properties: { title: "Expiry", status: "active", fact_kind },
+        relationships: [
+          own,
+          { type, from: "REQ-key-expiry", to: "FACT-expiry" },
+        ],
+      }) as unknown as UpsertInput;
+    const retry = await retryFor(
+      reversed,
+      fact("property_value", "requires_property"),
+    );
+    expect(retry?.input.plannedFacts).toMatchObject([
+      { id: "FACT-expiry", relationships: [own] },
+    ]);
+    expect(
+      await retryFor(reversed, fact("observation", "constrains")),
+    ).toBeUndefined();
+  });
+
+  test("says nothing of left out fields when a typed value is only rewritten", async () => {
+    const retry = await retryFor("fact_kind_shape", {
+      type: "fact",
+      id: "FACT-expiry",
+      properties: {
+        fact_kind: "property_value",
+        value_type: "int",
+        value_int: "365",
+      },
+    } as unknown as UpsertInput);
+    expect(retry?.input.properties).toMatchObject({ value_int: 365 });
+    expect(retry?.reason).toBe(RETRY_REASON);
+  });
+
+  test("derives no key from a claim or predicate that was not sent whole", async () => {
+    const fact = (properties: Record<string, unknown>) =>
+      ({ type: "fact", id: "FACT-x", properties }) as unknown as UpsertInput;
+    expect(
+      await retryFor("claim_key_mismatch", fact({ claim_text: " " })),
+    ).toBeUndefined();
+    expect(
+      await retryFor(
+        "canonical_key_mismatch",
+        fact({ predicate_name: "allows", predicate_args: ["a", 1] }),
+      ),
+    ).toBeUndefined();
+  });
+
+  test("offers no retry for an unknown property it cannot fix or strip", async () => {
+    for (const type of ["symbol", "fact"])
+      expect(
+        await retryFor("additionalProperties", {
+          type,
+          id: "X-1",
+          properties: { title: "Keys", colour: "red" },
+        } as unknown as UpsertInput),
+      ).toBeUndefined();
+  });
+
+  test("offers a placeholder fact only when no grounding link was sent", async () => {
+    const requirement = (type: string) =>
+      ({
+        type: "req",
+        id: "REQ-key-expiry",
+        relationships: [{ type, from: "REQ-key-expiry", to: "FACT-expiry" }],
+      }) as unknown as UpsertInput;
+    for (const type of [
+      "requires_property",
+      "requires_predicate",
+      "requires_rule",
+    ])
+      expect(
+        await retryFor("grounding_count", requirement(type)),
+      ).toBeUndefined();
+    const ungrounded = await retryFor(
+      "grounding_count",
+      requirement("constrains"),
+    );
+    expect(ungrounded?.input.plannedFacts).toHaveLength(1);
   });
 });
