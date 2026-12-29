@@ -89,6 +89,7 @@ export async function validateSymbolGranularity(
       ? payload
       : withStoredSymbolLocation(payload, await stored());
   if (isAllowedGranularityReason(entity.granularity_reason)) return;
+  if (entity.status === "pending") return;
   if (typeof entity.sourceFile !== "string" || typeof entity.title !== "string")
     return;
   const sourcePath = resolveWorkspaceSourceAbsolute(

@@ -61,7 +61,8 @@ export const recordSpec = {
       code: {
         type: "array",
         minItems: 1,
-        description: "Declarations that implement it, each {file, symbol}.",
+        description:
+          "Declarations that implement it, each {file, symbol, planned?}. Set planned: true when recording before writing the declaration.",
         items: {
           type: "object",
           required: ["file"],
@@ -69,6 +70,11 @@ export const recordSpec = {
           properties: {
             file: { type: "string", minLength: 1 },
             symbol: { type: "string", minLength: 1 },
+            planned: {
+              type: "boolean",
+              description:
+                "Set true when recording a rule before writing the declaration: writes a durable pending symbol link resolved on kibi sync.",
+            },
           },
         },
       },

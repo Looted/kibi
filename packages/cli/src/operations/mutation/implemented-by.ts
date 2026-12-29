@@ -144,9 +144,15 @@ function entries(input: UpsertInput): readonly ImplementedByInput[] {
       refuse(
         `Upsert of ${input.id} rejected: implementedBy[${index}].coveredBy must be an array of test ids.`,
       );
+    const planned = record.planned;
+    if (planned !== undefined && typeof planned !== "boolean")
+      refuse(
+        `Upsert of ${input.id} rejected: implementedBy[${index}].planned must be a boolean.`,
+      );
     return {
       sourceFile: sourceFile.trim(),
       symbol: symbol.trim(),
+      ...(planned === true ? { planned: true } : {}),
       ...(coveredBy !== undefined
         ? {
             coveredBy: [
@@ -227,6 +233,7 @@ type Resolved = Readonly<{
   names: ReadonlySet<string>;
   candidate: GranularSymbolCandidate;
   coveredBy: readonly string[];
+  pending: boolean;
 }>;
 
 /** The declarations of one workspace file, as an implements link may name them. */
@@ -356,6 +363,62 @@ async function resolveEntry(
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<Resolved> {
+  if (entry.planned === true) {
+    const absolute = resolveWorkspaceSourceAbsolute(
+      context.workspaceRoot,
+      entry.sourceFile,
+    );
+    if (absolute === null)
+      refuse(
+        `Upsert of ${requirementId} rejected: implementedBy names ${entry.sourceFile}, which is not a file inside the workspace.`,
+      );
+    const relative = normalizeRepoRelativePath(
+      context.workspaceRoot,
+      entry.sourceFile,
+    ) as string;
+    if (relative === ".kb" || relative.startsWith(".kb/"))
+      refuse(
+        `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which is inside .kb/ rather than a source file.`,
+      );
+    try {
+      const { candidates, linkable } = await readDeclarations(
+        entry.sourceFile,
+        requirementId,
+        context,
+        deps,
+      );
+      const declaration = linkable.byName.get(entry.symbol);
+      if (declaration !== undefined)
+        return {
+          sourceFile: relative,
+          symbol: declaration.name,
+          names: namesOf(declaration, linkable),
+          candidate: declaration,
+          coveredBy: entry.coveredBy ?? [],
+          pending: false,
+        };
+      if (candidates.some((candidate) => candidate.name === entry.symbol))
+        refuse(
+          `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(coarseLinkBehavioralNames(entry.symbol, candidates))}.`,
+        );
+    } catch (error) {
+      // Unreadable (not-yet-created) file is expected when planned: true;
+      // rethrow coarse-link or workspace-boundary refusals.
+      if (
+        error instanceof KbRejection &&
+        !error.message.includes("cannot be read")
+      )
+        throw error;
+    }
+    return {
+      sourceFile: relative,
+      symbol: entry.symbol,
+      names: new Set([entry.symbol]),
+      candidate: { name: entry.symbol, kind: "function" },
+      coveredBy: entry.coveredBy ?? [],
+      pending: true,
+    };
+  }
   const { relative, candidates, linkable, plugin } = await readDeclarations(
     entry.sourceFile,
     requirementId,
@@ -370,6 +433,7 @@ async function resolveEntry(
       names: namesOf(declaration, linkable),
       candidate: declaration,
       coveredBy: entry.coveredBy ?? [],
+      pending: false,
     };
   if (candidates.some((candidate) => candidate.name === entry.symbol))
     refuse(
@@ -430,12 +494,14 @@ async function symbolSteps(
     const existing = matches[0];
     if (existing !== undefined) {
       const id = String(existing.id);
+      const isPending = existing.status === "pending";
       steps.push({
         link: {
           sourceFile: entry.sourceFile,
           symbol: entry.symbol,
           symbolId: id,
           created: false,
+          ...(isPending ? { pending: true as const } : {}),
         },
         input: {
           type: "symbol",
@@ -463,6 +529,7 @@ async function symbolSteps(
         symbol: entry.symbol,
         symbolId: id,
         created: true,
+        ...(entry.pending ? { pending: true as const } : {}),
       },
       input: {
         type: "symbol",
@@ -470,7 +537,7 @@ async function symbolSteps(
         properties: {
           title: entry.symbol,
           sourceFile: entry.sourceFile,
-          status: "active",
+          status: entry.pending ? "pending" : "active",
           ...(role !== "unknown" ? { symbol_role: role } : {}),
         },
         relationships: links.map((link) => ({

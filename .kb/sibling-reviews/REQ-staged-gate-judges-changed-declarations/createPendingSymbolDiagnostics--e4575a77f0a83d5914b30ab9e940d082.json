@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-judges-changed-declarations",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "createPendingSymbolDiagnostics",
+  "verdict": "not_applicable",
+  "note": "createPendingSymbolDiagnostics only emits pending_symbol_unresolved diagnostics for status: pending symbol records and does not govern Git index inventory, consistency checks, or changed-declaration diffing.",
+  "statementHash": "sha256:ff1a625cfb88fdc96ac2b5e716fb3011e0f096c3e3860346eff7d69ffbe33d0e",
+  "codeHash": "sha256:1ce12a7c60b7317bc6a817e8afa42bce5e73df38cf6627ba0c7f0a3c328ca84a",
+  "recordedAt": "2026-12-29T10:40:06.866Z"
+}

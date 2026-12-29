@@ -664,3 +664,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2751cbd2b33f
+  - type: implements
+    from: SYM-staged-diagnostics-create-pending-symbol-diagnostics
+    to: REQ-cli-staged-impact-enforcement
+    created_at: 2026-12-29T10:36:18.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15fc30cc22b2
+  - type: covered_by
+    from: SYM-staged-diagnostics-create-pending-symbol-diagnostics
+    to: TEST-cli-staged-impact-enforcement
+    created_at: 2026-12-29T10:36:18.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0329655a7ad

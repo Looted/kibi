@@ -82,9 +82,9 @@ export const IMPLEMENTED_BY_SCHEMA = {
   type: "array",
   minItems: 1,
   description:
-    "req only: the declarations that implement it, each {sourceFile, symbol} (function, Class.method or exported constant), with optional coveredBy test ids. Kibi creates or reuses each symbol, links it with implements and to each coveredBy test with covered_by; an entry that resolves to no single granular declaration is refused with candidates.",
+    "req only: the declarations that implement it, each {sourceFile, symbol} (function, Class.method or exported constant), with optional coveredBy test ids and planned: true when recording before the declaration exists. Kibi creates or reuses each symbol, links it with implements and to each coveredBy test with covered_by; without planned: true an entry that resolves to no single granular declaration is refused with candidates.",
   [ADVERTISED_DESCRIPTION]:
-    "req only: declarations that implement it, each {sourceFile, symbol, coveredBy?}; linked by implements (and covered_by).",
+    "req only: declarations that implement it, each {sourceFile, symbol, coveredBy?, planned?}; linked by implements (and covered_by).",
   items: {
     type: "object",
     additionalProperties: false,
@@ -95,6 +95,11 @@ export const IMPLEMENTED_BY_SCHEMA = {
       coveredBy: {
         type: "array",
         items: { type: "string", minLength: 1 },
+      },
+      planned: {
+        type: "boolean",
+        description:
+          "Set true when recording a rule before writing the declaration: writes a durable pending symbol link that kibi sync resolves once the code exists and that blocks commits while unresolved.",
       },
     },
   },

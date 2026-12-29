@@ -151,6 +151,7 @@ import {
   type KibiImpactDiagnostic,
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
+  createPendingSymbolDiagnostics,
 } from "../traceability/staged-diagnostics.js";
 import {
   collectIntroducedEntityContextViolations,
@@ -1719,10 +1720,16 @@ export async function checkCommand(
           baselineNotes.push(inheritedSymbolGapsNote(gaps));
           inheritedSymbolGaps.push(gaps);
         }
-        const stagedKibiDiagnostics = collectStagedKibiDiagnostics(
-          stagedKibiEvidence,
-          symbolsManifestPath,
-        );
+        const stagedKibiDiagnostics = [
+          ...collectStagedKibiDiagnostics(
+            stagedKibiEvidence,
+            symbolsManifestPath,
+          ),
+          ...createPendingSymbolDiagnostics(
+            authoredSymbolResults,
+            symbolsManifestPath,
+          ),
+        ];
         const activeStagedSymbolEntityIds = new Set(
           stagedKibiEvidence.mode.kind === "kb_changes"
             ? stagedKibiEvidence.mode.kbArtifacts

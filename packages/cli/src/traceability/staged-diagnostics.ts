@@ -11,6 +11,7 @@ import {
 export type KibiImpactDiagnosticId =
   | "kibi_impact_evidence_missing"
   | "symbols_manifest_stale"
+  | "pending_symbol_unresolved"
   | "symbol_granularity_violation"
   | "symbol_semantic_review_needed"
   | "source_file_unowned"
@@ -286,6 +287,44 @@ export function createAmbiguousManifestEntryDiagnostics(
         candidateIds: [...entry.ids],
         title: entry.title,
         sourceFile: entry.sourceFile,
+      },
+    });
+  }
+  return diagnostics;
+}
+
+/**
+ * Blocking diagnostics for durable planned symbols (`status: "pending"`) that
+ * have not yet been implemented and resolved by `kibi sync`.
+ */
+export function createPendingSymbolDiagnostics(
+  authoredSymbols: readonly {
+    entity: { id: string; title: string; status?: string };
+    sourceFile?: string;
+  }[],
+  symbolsManifestPath: string,
+): KibiImpactDiagnostic[] {
+  const diagnostics: KibiImpactDiagnostic[] = [];
+  for (const record of authoredSymbols) {
+    if (record.entity.status !== "pending") continue;
+    const sourceFile = record.sourceFile ?? "(unknown file)";
+    diagnostics.push({
+      id: "pending_symbol_unresolved",
+      severity: "error",
+      blocking: true,
+      category: "symbol",
+      entityId: record.entity.id,
+      source: symbolsManifestPath,
+      files: record.sourceFile
+        ? [record.sourceFile, symbolsManifestPath]
+        : [symbolsManifestPath],
+      docs: ["docs/symbol-traceability-taxonomy.md"],
+      message: `Planned symbol ${record.entity.id} (${record.entity.title} in ${sourceFile}) is still pending and cannot be committed until its declaration exists and is resolved.`,
+      suggestion: `Implement ${record.entity.title} in ${sourceFile} and run 'kibi sync --refresh-symbol-coordinates' (which promotes ${record.entity.id} to active with exact coordinates), or delete/re-point ${record.entity.id} before committing.`,
+      evidence: {
+        symbolId: record.entity.id,
+        title: record.entity.title,
+        sourceFile,
       },
     });
   }

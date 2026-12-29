@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Merge of develop: the Prolog timeout now comes from getPrologTimeoutMs (default unchanged at 120000 ms) alongside this branch's assumption and non-blocking report groups; check still validates the branch KB, can be restricted to rules or staged changes, and exits non-zero with violation logs on failure.",
+  "note": "Adds createPendingSymbolDiagnostics to stagedKibiDiagnostics so unresolved planned symbols block commits with a non-zero exit code and descriptive diagnostic, preserving all existing rules.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:84253ec765bc897fcb96a43a913d796fbf15856682e14ddc05050195c6cf0906",
-  "startLine": 1036,
-  "endLine": 2347,
-  "codeLines": 1225,
-  "recordedAt": "2026-12-29T02:08:48.235Z"
+  "codeHash": "sha256:78123a957d472768e9523902912e471a02519e3ac6d85a723ce1c1a07a2d56ba",
+  "startLine": 1037,
+  "endLine": 2354,
+  "codeLines": 1231,
+  "recordedAt": "2026-12-29T10:36:19.757Z"
 }

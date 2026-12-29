@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-AUTO-941B0CE68BAF3331",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "createPendingSymbolDiagnostics",
+  "verdict": "not_applicable",
+  "note": "createPendingSymbolDiagnostics only emits pending_symbol_unresolved diagnostics for status: pending symbol records and does not govern Git index inventory, consistency checks, or changed-declaration diffing.",
+  "statementHash": "sha256:91babd85dd93f107c085d81f4c490a41fff6e01cf6ccf2c77fbc7dd8c25efbfb",
+  "codeHash": "sha256:1ce12a7c60b7317bc6a817e8afa42bce5e73df38cf6627ba0c7f0a3c328ca84a",
+  "recordedAt": "2026-12-29T10:40:06.866Z"
+}

@@ -24,7 +24,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { stringifyYaml as dumpYAML, parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import { isSeq, parseDocument } from "yaml";
 import {
   type CoordinateExtractionIdentity,
@@ -47,6 +46,10 @@ import {
 import { resolveSymbolsManifestPaths } from "../../utils/manifest-paths.js";
 import { resolveWorkspaceSourceAbsolute } from "../../utils/repo-relative-path.js";
 import { blockifySymbolManifest } from "../../utils/symbol-manifest-layout.js";
+import {
+  stringifyYaml as dumpYAML,
+  parseYaml as parseYAML,
+} from "../../utils/yaml-frontmatter.js";
 import { SyncError } from "./errors.js";
 
 interface ManifestDeps {
@@ -428,6 +431,23 @@ export async function refreshManifestCoordinates(
     }
   }
 
+  // Promote durable pending symbols (`status: "pending"`) to `"active"` during
+  // explicit manifest/coordinate refresh once the declaration exists and exact
+  // coordinates resolve. Plain incremental `kibi sync` never mutates
+  // `.kb/symbols.yaml` (preserving REQ-symbol-coordinates-derived-locally).
+  if (!incremental) {
+    for (let i = 0; i < enriched.length; i++) {
+      const current = enriched[i];
+      if (
+        current?.status === "pending" &&
+        hasAllGeneratedCoordinates(current) &&
+        typeof current.coordinateRefreshFailure !== "string"
+      ) {
+        enriched[i] = { ...current, status: "active" };
+      }
+    }
+  }
+
   // Coordinates belong exclusively to the generated artifact. Always strip
   // them from the authored manifest so consecutive refreshes are idempotent.
   const strippedEnriched = enriched.map((current) =>
@@ -481,13 +501,21 @@ export async function refreshManifestCoordinates(
       );
 
     // A missing source file is no refresh candidate, but an active symbol
-    // that names one still gets no coordinates, so it is reported.
+    // that names one still gets no coordinates, so it is reported. Durable
+    // pending symbols (`status: "pending"`) are expected to lack coordinates
+    // until their declaration is written (the commit gate enforces resolution).
+    const isPending = String(current.status) === "pending";
     const unreadable =
       !coarseAnchor &&
       !eligible &&
+      !isPending &&
       typeof current.coordinateRefreshFailure === "string" &&
       !INACTIVE_SYMBOL_STATUSES.has(String(current.status));
-    if ((eligible || unreadable) && !hasAllGeneratedCoordinates(current)) {
+    if (
+      !isPending &&
+      (eligible || unreadable) &&
+      !hasAllGeneratedCoordinates(current)
+    ) {
       failures.push({
         id: typeof current.id === "string" ? current.id : `#${i}`,
         reason: coarseAnchorFailureReason(current),

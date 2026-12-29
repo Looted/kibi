@@ -76653,3 +76653,55 @@ symbols:
         target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-record-record-code
+    title: RecordCode
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:06.675Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-record-resolved-record-code
+    title: ResolvedRecordCode
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:10.397Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-types-implemented-by-link
+    title: ImplementedByLink
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:13.649Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-staged-diagnostics-create-pending-symbol-diagnostics
+    title: createPendingSymbolDiagnostics
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:17.167Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-staged-impact-enforcement
+      - type: implements
+        target: REQ-cli-staged-impact-enforcement
