@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "opensClass",
+  "verdict": "not_applicable",
+  "note": "It only tells a class body from an initializer and reports nothing.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:93f066ceda32f07553c314e11594badba040b170f006fa64f122fff083be12bc",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}
