@@ -619,6 +619,8 @@ describe("sent signals", () => {
     });
     expect(search).toMatchObject({
       result_count: "0",
+      returned_count_bucket: null,
+      high_confidence_count_bucket: null,
       abstained: true,
       hints_shown: false,
       search_repeat: false,
