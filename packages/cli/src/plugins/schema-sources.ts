@@ -256,7 +256,7 @@ async function loadSchemaReader(
 
 type SchemaEntry = Readonly<{
   entry: ProjectSchemaConfig;
-  /** The files the entry runs, in path order. */
+  /** The files the entry runs, in the order it runs them. */
   files: readonly string[];
 }>;
 
@@ -325,10 +325,16 @@ function describeFiles(
           unwritable.push(file);
     }
   }
-  const beside = (item: Item) =>
-    item.folder === "."
-      ? item.pattern
-      : JSON.stringify([path.posix.dirname(item.folder), item.leaf]);
+  // Folders share a pattern only as numbered folders of one kind: "mysql" and
+  // "postgres" side by side may be two databases.
+  const beside = (item: Item) => {
+    const name = path.posix.basename(item.folder);
+    return JSON.stringify([
+      path.posix.dirname(item.folder),
+      item.leaf,
+      /^\d/.test(name) ? null : name.replace(/\d+/g, "0"),
+    ]);
+  };
   const described = grouped(items, beside).flatMap((group): Described[] => {
     const [first] = group as [Item];
     const files = group.flatMap((item) => item.files);
@@ -503,6 +509,103 @@ function patternProblem(
 }
 
 /**
+ * Two of `files`, run in this order, whose numbers say the other order: the
+ * first segment in which their paths differ starts with a number in both.
+ */
+function outOfOrder(
+  files: readonly string[],
+): readonly [string, string] | undefined {
+  const latest = new Map<string, { number: bigint; file: string }>();
+  for (const file of files) {
+    const segments = file.split("/");
+    for (const [at, segment] of segments.entries()) {
+      const digits = /^\d+/.exec(segment)?.[0];
+      if (digits === undefined) continue;
+      const under = segments.slice(0, at).join("/");
+      const last = latest.get(under);
+      const number = BigInt(digits);
+      if (last && number < last.number) return [last.file, file];
+      latest.set(under, { number, file });
+    }
+  }
+  return undefined;
+}
+
+/** `file` as a pattern of the numbers as wide as its own. */
+function widthPattern(file: string): string {
+  const segments = file.split("/");
+  const parts = segments.map((segment, at) => {
+    const leaf = at === segments.length - 1;
+    const sql = segment.endsWith(".sql") ? "sql" : "[sS][qQ][lL]";
+    const numbered = /^(\d+)(.*)/.exec(segment);
+    if (numbered === null) return leaf ? `*.${sql}` : escapeGlob(segment);
+    const [, digits, rest] = numbered as unknown as [string, string, string];
+    const number = "[0-9]".repeat(digits.length);
+    if (leaf)
+      return rest === ".sql" ? `${number}.sql` : `${number}[!0-9]*${sql}`;
+    return rest === "" ? number : `${number}[!0-9]*`;
+  });
+  return parts.join("/");
+}
+
+/**
+ * Patterns that together match what `matched` holds, the one with the smallest
+ * number first, so that listed in "files" they run `matched` in number order.
+ * None when the widths of the numbers cannot set that order.
+ */
+function orderPatterns(
+  matched: readonly string[],
+  take: (pattern: string) => readonly string[],
+): string[] | undefined {
+  const found = new Set(
+    [...matched]
+      .sort((left, right) =>
+        left.localeCompare(right, undefined, { numeric: true }),
+      )
+      .map(widthPattern),
+  );
+  // "[0-9][!0-9]*sql" takes in what "[0-9].sql" names.
+  const patterns = [...found].filter(
+    (pattern) => !found.has(`${pattern.slice(0, -4)}[!0-9]*sql`),
+  );
+  const taken = new Set(patterns.flatMap((pattern) => take(pattern)));
+  return isDeepStrictEqual(taken, new Set(matched)) &&
+    outOfOrder([...taken]) === undefined
+    ? patterns
+    : undefined;
+}
+
+/**
+ * The files `entry` runs: in the order of its "files" patterns, each pattern's
+ * matches in path order, a file at its first place. Within one pattern, path
+ * order that reads two numbers backwards is refused: it is rarely meant, and
+ * patterns can say which order is.
+ */
+function runOrder(
+  entry: ProjectSchemaConfig,
+  match: MatchFiles,
+): { files: string[] } | { problem: string } {
+  const placed = new Set<string>();
+  const take = (pattern: string) => match([pattern], entry.exclude);
+  for (const pattern of entry.files) {
+    const matched = take(pattern);
+    const added = matched.filter((file) => !placed.has(file));
+    const clash = outOfOrder(added);
+    if (clash) {
+      const patterns = orderPatterns(matched, take);
+      const way = patterns
+        ? `In "files", replace it with ${JSON.stringify(patterns)}, in that order.`
+        : `Pad the numbers to one width, or name the files in "files" one by one in the order they run.`;
+      return {
+        problem: `pattern ${JSON.stringify(pattern)} in package.json#kibi.schemas runs ${clash[0]} before ${clash[1]}: files run in the order of the "files" patterns and, within one pattern, in path order, which here is not the order of their numbers. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses a path order the tool would not follow: pad them then.`,
+      };
+    }
+    for (const file of added) placed.add(file);
+  }
+  return { files: [...placed] };
+}
+
+/**
  * The one `kibi.schemas` entry that lists every file of `wanted`, or why there
  * is none. A file the entry excludes is left out on purpose. The whole entry is
  * read: a part of the migrations builds another schema than the database has.
@@ -550,7 +653,10 @@ function coveringSchemaEntry(
     return {
       problem: unrun === undefined ? unaccounted : `${unrun}; ${unaccounted}`,
     };
-  if (only) return { entry: only.entry, files: only.files };
+  if (only) {
+    const run = runOrder(only.entry, match);
+    return "problem" in run ? run : { entry: only.entry, files: run.files };
+  }
   return {
     problem: unrun
       ? `${unrun}, and an "exclude" names it: name in the claim's "files" migrations that an entry runs, or take it out of that "exclude"`

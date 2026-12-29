@@ -253,7 +253,7 @@ describe("the listed patterns are followed either way", () => {
     await eitherWay(
       sql("schema.sql"),
       "schema.sql",
-      ["queries/*/*.sql"],
+      ["queries/orders/*.sql", "queries/users/*.sql"],
       ["users.email", "users.id"],
       ["users.email", "users.id"],
     );
@@ -269,6 +269,40 @@ describe("the listed patterns are followed either way", () => {
       ["users.email", "users.id"],
       ["users.id"],
     );
+  }, 120_000);
+
+  test("numbers of two widths run in number order when followed", async () => {
+    write("m/1.sql", INIT);
+    write("m/2.sql", "alter table users alter email set not null;\n");
+    write("m/10.sql", OPTIONAL);
+    installPlugin();
+    entries(sql("m/*.sql"));
+    const reason = await refused("m/1.sql");
+    const patterns = /replace it with (\[.*?\]), in that order/.exec(
+      reason,
+    )?.[1];
+    expect(patterns).toBe('["m/[0-9].sql","m/[0-9][0-9].sql"]');
+    entries(sql(...(JSON.parse(patterns as string) as string[])));
+    expect(await required("m/1.sql")).toEqual(["users.id"]);
+    write("m/11.sql", LATER);
+    expect(await required("m/1.sql")).toEqual(["users.id", "users.name"]);
+  }, 120_000);
+
+  test("path order binds a tool's names whatever the patterns say", async () => {
+    installPlugin();
+    for (const [first, second] of [
+      ["V9__a.sql", "V10__b.sql"],
+      ["9_a.up.sql", "10_b.up.sql"],
+    ] as const) {
+      write(`t/${first}`, INIT);
+      write(`t/${second}`, OPTIONAL);
+      entries(sql(`t/${first}`, `t/${second}`));
+      expect(await refused(`t/${first}`)).toContain("here it runs after it");
+      // The given order is held to the tool's too.
+      entries(sql(`t/${second}`, `t/${first}`));
+      expect(await refused(`t/${first}`)).toContain("here it runs after it");
+      rmSync(path.join(root, "t"), { recursive: true });
+    }
   }, 120_000);
 
   test("two databases each have their own entry", async () => {
