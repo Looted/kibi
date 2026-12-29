@@ -76837,3 +76837,31 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-snippets-fact-claim-sentence
+    title: factClaimSentence
+    sourceFile: packages/agent-core/src/snippets.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T08:19:49.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-edit-snippets
+      - type: covered_by
+        target: TEST-claude-edit-snippet-hook
+      - type: implements
+        target: REQ-agent-core-edit-snippets
+  - id: SYM-code-models-evaluate-rule-model
+    title: evaluateRuleModel
+    sourceFile: packages/cli/src/operations/proof/code-models.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:40:19.936Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-non-numeric-proof-kinds
+      - type: implements
+        target: REQ-kibi-rule-proofs

@@ -26,6 +26,15 @@ import {
   predicateArgumentConformance,
 } from "./predicate-vocabulary.js";
 
+/** The declared constants of `name`, a word of the project's own schema. */
+function constantsOf(
+  schema: { argument_constants?: Readonly<Record<string, readonly string[]>> },
+  name: string,
+): readonly string[] | undefined {
+  const declared = schema.argument_constants ?? {};
+  return Object.hasOwn(declared, name) ? declared[name] : undefined;
+}
+
 export function buildSuggestion(
   schema: PredicateSchemaCandidate,
   text: string,
@@ -133,12 +142,12 @@ export function buildSuggestion(
                 typeof argumentBindings[name] !== "string"
               ),
             index === hintedFirstArgument
-              ? { constants: schema.argument_constants?.[name] }
+              ? { constants: constantsOf(schema, name) }
               : {
                   argumentName: name,
                   argumentNames: schema.argument_names,
                   argumentType: schema.argument_types[index],
-                  constants: schema.argument_constants?.[name],
+                  constants: constantsOf(schema, name),
                   constrainedSubjects,
                 },
           ),
