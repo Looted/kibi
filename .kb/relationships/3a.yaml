@@ -657,3 +657,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef480bf2a18b
+  - type: implements
+    from: SYM-acquireWorkspaceMutationLock
+    to: REQ-source-mutating-kibi-operation-wait-live
+    created_at: 2026-12-29T10:33:57.410Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cb616483d34
+  - type: covered_by
+    from: SYM-acquireWorkspaceMutationLock
+    to: TEST-source-mutation-lock-concurrent-writers-wait
+    created_at: 2026-12-29T10:33:57.447Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51cfbe1d3b64
+  - type: covered_by
+    from: SYM-acquireWorkspaceMutationLock
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-29T10:38:27.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a62cf5266db

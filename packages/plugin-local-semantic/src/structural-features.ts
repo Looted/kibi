@@ -228,7 +228,10 @@ export function extractQuantities(text: string): Quantity[] {
     const rawUnit = match[2] ?? "";
     const val = Number(rawNum);
     if (!Number.isFinite(val)) continue;
-    const cs = CASE_SENSITIVE_DATA_UNITS[rawUnit];
+    // The word after a number is the text's own, "constructor" among them.
+    const cs = Object.hasOwn(CASE_SENSITIVE_DATA_UNITS, rawUnit)
+      ? CASE_SENSITIVE_DATA_UNITS[rawUnit]
+      : undefined;
     if (cs) {
       quantities.push({
         dimension: cs[0],
@@ -238,7 +241,10 @@ export function extractQuantities(text: string): Quantity[] {
       });
       continue;
     }
-    const lower = LOWER_UNITS[rawUnit.toLowerCase()];
+    const word = rawUnit.toLowerCase();
+    const lower = Object.hasOwn(LOWER_UNITS, word)
+      ? LOWER_UNITS[word]
+      : undefined;
     if (lower) {
       quantities.push({
         dimension: lower[0],

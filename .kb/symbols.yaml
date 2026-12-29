@@ -15157,10 +15157,16 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-bootstrap-apply-long-running
-      - type: implements
-        target: REQ-bootstrap-apply-long-running
       - type: covered_by
         target: TEST-core-atomic-upsert-persistence
+      - type: covered_by
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-bootstrap-apply-long-running
+      - type: implements
+        target: REQ-source-mutating-kibi-operation-wait-live
   - id: SYM-withWorkspaceMutationLock
     title: withWorkspaceMutationLock
     sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
@@ -76963,3 +76969,111 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-lock-fixtures-memory-fs
+    title: memoryFs
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/lock-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:39:57.075Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-test-workspace-mutation-lock-concurrent-writers
+    title: Workspace mutation lock live-writer wait test suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/workspace-mutation-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:15:36.481Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-test-cli-concurrent-source-lock
+    title: kb_upsert against a source lock another writer holds test suite
+    status: active
+    sourceFile: packages/cli/tests/commands/concurrent-source-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:15:44.167Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-workspace-mutation-lock-reclaim-claim-suffix
+    title: RECLAIM_CLAIM_SUFFIX
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:44.032Z
+  - id: SYM-workspace-mutation-lock-stale-reclaim-claim-ms
+    title: STALE_RECLAIM_CLAIM_MS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:50.677Z
+  - id: SYM-workspace-mutation-lock-workspace-mutation-lock-file-system
+    title: WorkspaceMutationLockFileSystem
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:56.424Z
+  - id: SYM-janitor-janitor-options
+    title: JanitorOptions
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:35:01.954Z
+  - id: SYM-workspace-mutation-lock-claim-lock-reclaim
+    title: claimLockReclaim
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:35:14.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-snippets-fact-claim-sentence
+    title: factClaimSentence
+    sourceFile: packages/agent-core/src/snippets.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T08:19:49.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-edit-snippets
+      - type: covered_by
+        target: TEST-claude-edit-snippet-hook
+      - type: implements
+        target: REQ-agent-core-edit-snippets
+  - id: SYM-code-models-evaluate-rule-model
+    title: evaluateRuleModel
+    sourceFile: packages/cli/src/operations/proof/code-models.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:40:19.936Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-non-numeric-proof-kinds
+      - type: implements
+        target: REQ-kibi-rule-proofs

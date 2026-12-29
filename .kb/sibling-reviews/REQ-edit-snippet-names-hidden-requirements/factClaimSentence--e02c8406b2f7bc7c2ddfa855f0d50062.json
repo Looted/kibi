@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-edit-snippet-names-hidden-requirements",
+  "sourceFile": "packages/agent-core/src/snippets.ts",
+  "symbol": "factClaimSentence",
+  "verdict": "not_applicable",
+  "note": "It words one fact and never chooses which requirements to name.",
+  "statementHash": "sha256:8cce31bf5e7fee6292da07f36628c20d180bfd8f231a4fcb0ea353355d0c2f2c",
+  "codeHash": "sha256:27fc0299e050462ec36723b6d62669188f7c4320f2f0af847ac8c9d77fec3e52",
+  "recordedAt": "2026-12-29T10:45:09.724Z"
+}

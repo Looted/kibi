@@ -86,8 +86,8 @@
     },
     {
       "path": "dist/structural-features.js",
-      "bytes": 14782,
-      "sha256": "2a0673d44528004399b34dceb49d6f3b51fe39fc84ad43244377cef800bafeaa"
+      "bytes": 15048,
+      "sha256": "615f8bd35efcb73bada9f6ff7ab35fe3acd8c1c0f0855f145eff2acdc8b4f98d"
     },
     {
       "path": "dist/tokenizer.d.ts",
