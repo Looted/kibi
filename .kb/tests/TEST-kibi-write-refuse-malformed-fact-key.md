@@ -17,15 +17,15 @@ id: TEST-kibi-write-refuse-malformed-fact-key
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-111876f4966576a25b646da5
+    receipt_id: PR-4408ef6df15d6fe350f78424
     test_id: TEST-kibi-write-refuse-malformed-fact-key
     scope: end_to_end
     outcome: passed
-    code_snapshot: ba87a4e205cf67786a23209a5bfd1469a631e393ed47693257c64af62436a9db
+    code_snapshot: e442fc4b5189fb05699ba6975fcadc60968dc7b34f0db0b826470b801be564b8
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T04:32:41.545Z'
-    finished_at: '2026-12-29T04:32:44.769Z'
-    artifact_digest: c3bc24cdba2819fbb9a120923f4649ca5440b4388632708c1e8411df98264537
+    started_at: '2026-12-29T05:12:01.158Z'
+    finished_at: '2026-12-29T05:12:05.474Z'
+    artifact_digest: 97339092691cc001b2460117bd2009b47761f51bdd798570d462a79bc79b8850
     contract_hash: 6e3d939645917d0323918a06df0dc3b269e5d4d694d7f0582fc9d8246047263f
     binding_hash: 60af2bdd037677a550a96c730e0258c0e4fa51116c57f0a6961c7631e9141b29
     fingerprint: 5a99bc7bb62c26629d8e09fc56864b5d94c9c04324ab2563c8bee323835b8b68
