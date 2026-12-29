@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "Unchanged body; the file only changed how read memos are keyed, so commits are attached, journaled and acknowledged as before.",
+  "note": "Attach is not edited; the change names the broken rule when a write is refused before any triple.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:92195ba0aa22184b4f2b5154e351cbfb457d1165383f17c79289e85fe34ffb39",
+  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
   "startLine": 1,
-  "endLine": 4225,
-  "stripFrom": 4225,
-  "recordedAt": "2026-12-26T01:19:57.879Z"
+  "endLine": 4234,
+  "stripFrom": 4234,
+  "recordedAt": "2026-12-29T06:01:05.943Z"
 }

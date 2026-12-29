@@ -76720,6 +76720,74 @@ symbols:
         target: TEST-e2e-capability-plugins
       - type: implements
         target: REQ-kibi-builtin-ts-symbols
+  - id: SYM-test-kibi-write-refuse-malformed-fact-key
+    title: call
+    status: active
+    sourceFile: packages/cli/tests/consumer/engine-input.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T02:20:55.215Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-write-refuse-malformed-fact-key
+  - id: SYM-validation-assert-key-shapes
+    title: assertKeyShapes
+    status: active
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T02:21:01.916Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
+  - id: SYM-validation-malformed-key-fields
+    title: malformedKeyFields
+    status: active
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T02:21:08.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
+  - id: SYM-secret-echo-key-fields
+    title: KEY_FIELDS
+    status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:09:51.429Z
+  - id: SYM-secret-echo-is-malformed-key
+    title: isMalformedKey
+    status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:09:56.427Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
+  - id: SYM-secret-echo-without-malformed-keys
+    title: withoutMalformedKeys
+    status: active
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:10:01.152Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
   - id: SYM-cfamily-class-heads-tests
     title: macro-reading
     status: active
