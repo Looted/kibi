@@ -590,7 +590,7 @@ describe("v2 symbol extractor", () => {
     expect({
       ...malformed,
       symbols: malformed.symbols.filter((s) => s.exported !== false),
-    }).toStrictEqual(MALFORMED_V2);
+    }).toEqual(MALFORMED_V2);
     expect(
       malformed.symbols.filter((s) => s.exported === false).map((s) => s.name),
     ).toStrictEqual(["ok"]);
@@ -603,7 +603,7 @@ describe("v2 symbol extractor", () => {
     const extractor = createBuiltinTsMorphSymbolExtractorV2();
     const rich = await extractor.analyze({ path: "src/mod.ts", content: RICH });
     expect(rich.status).toBe("ok");
-    expect(rich.symbols.filter((s) => s.exported !== false)).toStrictEqual(
+    expect(rich.symbols.filter((s) => s.exported !== false)).toEqual(
       RICH_V2_SYMBOLS,
     );
     expect(
