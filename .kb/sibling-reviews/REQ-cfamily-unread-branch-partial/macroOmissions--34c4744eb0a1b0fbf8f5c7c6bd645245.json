@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "macroOmissions",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It only adds findings, one for each place. Shown by the test \"lists each at its own lines, past the cap on findings\".",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:18f5cbf13700f875223c770623bbca97bf922613ef3c8b9c11b0e6e1b45cd5f2",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

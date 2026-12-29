@@ -409,3 +409,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-53f1ace097c3
+  - type: executable_for
+    from: SYM-cfamily-macro-reading-tests
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:42:10.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-563bbfc97a4e

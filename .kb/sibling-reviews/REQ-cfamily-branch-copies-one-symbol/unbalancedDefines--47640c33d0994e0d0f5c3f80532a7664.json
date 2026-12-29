@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "unbalancedDefines",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It only lists the defines that may open or close something. Shown by the test \"finds the defines that leave brackets open\".",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:351e83ceab1c6f9afea5a6d4f8ce08eb5ce7d505cd0e7c311a1e2378b865300d",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}
