@@ -5,8 +5,8 @@
   "symbol": "conditionalOmissions",
   "verdict": "holds",
   "testId": "TEST-cfamily-conditional-passes",
-  "note": "Behaviour unchanged. Shown by the test \"is read both with and without its branch\".",
+  "note": "Behaviour unchanged. Shown by the test \"reads every way the branches that are cut can come out\".",
   "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
-  "codeHash": "sha256:7471b1fabd0a0a1da92f251a35283f21be1b61d57eed35af979383d2d6cf6097",
-  "recordedAt": "2026-12-27T22:09:04.645Z"
+  "codeHash": "sha256:18f5cbf13700f875223c770623bbca97bf922613ef3c8b9c11b0e6e1b45cd5f2",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
 }

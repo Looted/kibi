@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "mayPair",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It can only refuse to leave a part out. Shown by the test \"are alone on their lines, in a part, around declarations\".",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:61f103cf566306897a76af06cf1298691cacf293c8181443228014567428538e",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

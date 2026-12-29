@@ -26,7 +26,14 @@ import {
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
-import { classBodies, isMacro, pastClassHeads } from "./macro-reading.js";
+import {
+  type Contained,
+  classBodies,
+  contain,
+  isMacro,
+  macroCall,
+  pastClassHeads,
+} from "./macro-reading.js";
 import { blankForParsing } from "./preprocessor-idioms.js";
 import {
   type Conditional,
@@ -55,6 +62,8 @@ import {
 const MAX_SYMBOLS = 10_000;
 const QUERY_MATCH_LIMIT = 16_384;
 const MAX_DIAGNOSTICS = 64;
+/** The code of a part or name a macro keeps from being read. */
+const MACRO_UNREAD = "TREESITTER_MACRO_UNREAD";
 const DECORATOR_OMISSION_CODE = "TREESITTER_DECORATOR_EXPANSION_UNAVAILABLE";
 const DECORATOR_OMISSION_REASON = "decorator-may-alter-or-create-declarations";
 
@@ -1851,10 +1860,10 @@ function collectPrologCandidates(
   return [...units, ...predicates];
 }
 
-function errorRanges(root: Node): Node[] {
+function errorRanges(root: Node, most = MAX_DIAGNOSTICS): Node[] {
   const result: Node[] = [];
   const pending = [root];
-  while (pending.length > 0 && result.length < MAX_DIAGNOSTICS) {
+  while (pending.length > 0 && result.length < most) {
     /* node:coverage disable */
     const node = pending.pop();
     if (node === undefined) break;
@@ -2280,6 +2289,7 @@ const PARAMETERS_AND_TYPES = new Set([
   "parameter_declaration",
   "optional_parameter_declaration",
   "type_descriptor",
+  "new_expression",
 ]);
 
 const DECLARATIONS = new Set([
@@ -2617,6 +2627,9 @@ const C_FAMILY: ReadonlySet<TreeSitterLanguage> = new Set([
   "csharp",
 ]);
 
+/** A declarator named by a macro call, and whether it is listed all the same. */
+type MacroCall = { readonly node: Node; readonly listed: boolean };
+
 // A reading is asked for its declarations more than once.
 const collected = new WeakMap<Tree, ReturnType<typeof readCandidates>>();
 
@@ -2626,7 +2639,7 @@ function collectCFamilyCandidates(
   content: string,
   roots: readonly Node[],
   query: Query,
-): { candidates: DefinitionCandidate[]; exceeded: boolean } {
+): ReturnType<typeof readCandidates> {
   const tree = roots[0]?.tree as Tree;
   const found =
     collected.get(tree) ?? readCandidates(language, content, roots, query);
@@ -2639,8 +2652,14 @@ function readCandidates(
   content: string,
   roots: readonly Node[],
   query: Query,
-): { candidates: DefinitionCandidate[]; exceeded: boolean } {
+): {
+  candidates: DefinitionCandidate[];
+  exceeded: boolean;
+  /** The declarators whose name is or may be a macro call. */
+  calls: MacroCall[];
+} {
   const trees: DefinitionCandidate[][] = [];
+  const calls: MacroCall[] = [];
   let exceeded = false;
   // C# has no extern templates.
   const instantiated =
@@ -2658,9 +2677,55 @@ function readCandidates(
       if (candidate !== undefined) added.push(candidate);
     }
     // Queried declarations come first, so they keep their ranges.
-    trees.push(uniqueByNameRange([...queried, ...added]));
+    trees.push(
+      uniqueByNameRange([...queried, ...added]).flatMap((candidate) => {
+        if (language === "csharp") return [candidate];
+        // `MACRO(name)(parameters)`, also after `S::`, is listed as written:
+        // the name the macro makes is nowhere in the source.
+        const { nameNode } = candidate;
+        let named = nameNode;
+        while (named.parent?.type === "qualified_identifier")
+          named = named.parent;
+        const inner = named.parent as Node;
+        const outer = inner.parent as Node;
+        if (
+          inner.type === "function_declarator" &&
+          outer.type === "function_declarator" &&
+          isMacro(nameNode.text)
+        ) {
+          // Spaced and commented as parameter types are, so that reformatting
+          // the arguments renames nothing.
+          const written = (inner.children as Node[])
+            .filter(
+              (node) =>
+                node.startIndex >= named.endIndex && node.type !== "comment",
+            )
+            .map((node) => normalizeTypeText(node))
+            .join("")
+            .replace(/ ?([()]) ?/g, "$1");
+          const name = `${nameNode.text}${written}`;
+          const scope = candidate.baseQualifiedName.slice(
+            0,
+            -candidate.name.length,
+          );
+          return [
+            {
+              ...candidate,
+              name,
+              baseQualifiedName: `${scope}${name}`,
+              qualifiedName: `${scope}${name}`,
+              signature: signatureFor(language, outer) as string,
+            },
+          ];
+        }
+        const call = macroCall(nameNode);
+        if (call === undefined) return [candidate];
+        calls.push({ node: nameNode.parent as Node, listed: call });
+        return call ? [candidate] : [];
+      }),
+    );
   }
-  return { candidates: acrossTrees(language, trees.flat()), exceeded };
+  return { candidates: acrossTrees(language, trees.flat()), exceeded, calls };
 }
 
 // Every locator of every tree, once, spanning what each tree gives it.
@@ -2728,6 +2793,10 @@ interface Reading {
   readonly unreached?: readonly DeadBranch[];
   /** Whether some combination of branches did not read. */
   readonly failed?: boolean;
+  /** The lines of the parts left out because of their macros, from 0. */
+  readonly places?: Contained["places"];
+  /** The trees of the file before those parts were blank. */
+  readonly replaced?: readonly Tree[];
   /** The dead branches that were blanked, their declarations unread. */
   readonly omitted?: readonly DeadBranch[];
   /** The dead branches of the file. */
@@ -2873,6 +2942,68 @@ function withoutDisabledCopies(
   );
 }
 
+const rowIn = (
+  { nameNode }: DefinitionCandidate,
+  places: readonly (readonly [number, number, ...unknown[]])[],
+) => {
+  const { row } = nameNode.startPosition;
+  return places.some(([from, to]) => from <= row && row <= to);
+};
+
+/**
+ * The names the grammar had read without error inside the parts now left out:
+ * they stay listed, at a place that says they are not vouched for.
+ */
+function keptInPlaces(
+  language: TreeSitterLanguage,
+  content: string,
+  query: Query,
+  found: readonly DefinitionCandidate[],
+  { places = [], replaced = [] }: Reading,
+): DefinitionCandidate[] {
+  if (places.length === 0) return [];
+  const taken = new Set(found.map(({ nameNode }) => nameNode.startIndex));
+  return collectCFamilyCandidates(
+    language as "c" | "cpp",
+    content,
+    replaced.map((tree) => tree.rootNode),
+    query,
+  ).candidates.filter(
+    (candidate) =>
+      rowIn(candidate, places) &&
+      !taken.has(candidate.nameNode.startIndex) &&
+      !candidate.definitionNode.hasError,
+  );
+}
+
+/** The parts and names that macros keep from being reported. */
+function macroOmissions(
+  content: string,
+  calls: readonly MacroCall[],
+  { places = [] }: Reading,
+): Omission[] {
+  const at = placesIn(content);
+  return [
+    ...places.map(([from, to, names]) => ({
+      node: at({ directives: [from], ends: [to] }),
+      code: MACRO_UNREAD,
+      message: `Kibi cannot read a macro here (${names.join(", ")}); what this part declares or changes may be missing or listed without what the macro adds.`,
+      reason: "macro-not-read",
+    })),
+    ...calls.map(({ node, listed }) => {
+      const written = (node.firstNamedChild as Node).text;
+      return {
+        node,
+        code: MACRO_UNREAD,
+        message: listed
+          ? `A macro call may stand where a name does here (${written}); the name is listed as written.`
+          : `A macro call stands where a name does here (${written}); the name it makes is not reported.`,
+        reason: "macro-name-not-read",
+      };
+    }),
+  ];
+}
+
 function analyzeInput(
   language: TreeSitterLanguage,
   content: string,
@@ -2885,8 +3016,13 @@ function analyzeInput(
   const omissions: Omission[] = [];
   let exceededQueryLimit = false;
   let candidates: DefinitionCandidate[];
+  let calls: readonly MacroCall[] = [];
   if (C_FAMILY.has(language)) {
-    ({ candidates, exceeded: exceededQueryLimit } = collectCFamilyCandidates(
+    ({
+      candidates,
+      exceeded: exceededQueryLimit,
+      calls,
+    } = collectCFamilyCandidates(
       language as "c" | "cpp" | "csharp",
       content,
       roots,
@@ -2934,6 +3070,9 @@ function analyzeInput(
     }
     cleanCandidates.push(candidate);
   }
+  cleanCandidates.push(
+    ...keptInPlaces(language, content, query, cleanCandidates, reading),
+  );
   candidates = collapseExactCDeclarations(
     language,
     reconcileDeclarations(cleanCandidates),
@@ -3137,6 +3276,20 @@ function analyzeInput(
       reason: "diagnostic-limit-may-hide-analysis-gaps",
     };
   }
+  // A change to a macro's place is judged by the lines of that place alone, so
+  // every place is listed: the cap neither drops nor merges one.
+  for (const omission of macroOmissions(content, calls, reading)) {
+    const range = rangeForNode(omission.node);
+    const key = `${rangeKey(range)}:${omission.message}`;
+    if (seenFindings.has(key)) continue;
+    seenFindings.add(key);
+    diagnostics.push({
+      code: omission.code,
+      message: omission.message,
+      range,
+    });
+    uncoveredRanges.push({ ...range, reason: omission.reason });
+  }
   return {
     ok: true,
     status: diagnostics.length === 0 ? "ok" : "partial",
@@ -3297,6 +3450,24 @@ const drop = (read: FileRead) => {
   for (const tree of read?.trees ?? []) tree.delete();
 };
 
+/** The symbols a reading of the file would report. */
+function listed(
+  language: "c" | "cpp",
+  content: string,
+  query: Query,
+  { trees, reading }: NonNullable<FileRead>,
+) {
+  const result = analyzeInput(
+    language,
+    content,
+    trees.map((tree) => tree.rootNode) as [Node, ...Node[]],
+    query,
+    "",
+    reading,
+  );
+  return result.ok ? result.symbols : [];
+}
+
 const POSITIONAL = /@\d+:\d+$/;
 
 /**
@@ -3346,17 +3517,8 @@ function losesNames(
   past: NonNullable<FileRead>,
   [text, heads]: readonly [string, string],
 ): boolean {
-  const reported = ({ trees, reading }: NonNullable<FileRead>) => {
-    const result = analyzeInput(
-      language,
-      content,
-      trees.map((tree) => tree.rootNode) as [Node, ...Node[]],
-      query,
-      "",
-      reading,
-    );
-    return result.ok ? result.symbols : [];
-  };
+  const reported = (read: NonNullable<FileRead>) =>
+    listed(language, content, query, read);
   const rows = [text.split("\n"), heads.split("\n")] as const;
   // A name that was read past is a macro, and no declaration to keep.
   const readPast = ({
@@ -3471,7 +3633,60 @@ function losesNames(
   );
 }
 
-// C and C++ are read past the macros of class heads.
+/**
+ * Whether every declaration the grammar read outside the places is still read
+ * once they are blank, with the locator it had where it had read it without
+ * error.
+ */
+function keepsOutside(
+  language: "c" | "cpp",
+  content: string,
+  query: Query,
+  [written, contained]: readonly [NonNullable<FileRead>, NonNullable<FileRead>],
+  places: Contained["places"],
+): boolean {
+  const read = ({ trees }: NonNullable<FileRead>) =>
+    collectCFamilyCandidates(
+      language,
+      content,
+      trees.map((tree) => tree.rootNode),
+      query,
+    ).candidates;
+  const at = (candidate: DefinitionCandidate) =>
+    `${candidate.nameNode.startIndex}:${locatorKey(language, candidate)}`;
+  const after = read(contained);
+  const names = new Set(after.map(at));
+  const positions = new Set(after.map(({ nameNode }) => nameNode.startIndex));
+  const kept = read(written).every(
+    (candidate) =>
+      names.has(at(candidate)) ||
+      rowIn(candidate, places) ||
+      // What the grammar misread may be read under another locator.
+      (ancestorsOf(candidate.nameNode).some((node) => node.type === "ERROR") &&
+        positions.has(candidate.nameNode.startIndex)),
+  );
+  if (!kept) return false;
+  // A name that gets a position among what is now read has another locator.
+  const positioned = new Set(
+    listed(language, content, query, contained).map(({ qualifiedName }) =>
+      POSITIONAL.test(qualifiedName as string)
+        ? (qualifiedName as string).replace(POSITIONAL, "")
+        : "",
+    ),
+  );
+  return listed(language, content, query, written).every(
+    ({ qualifiedName, nameRange }) =>
+      !positioned.has(qualifiedName as string) ||
+      places.some(([from, to]) => {
+        const row = (nameRange as SourceAnalysisRangeV2).startLine - 1;
+        return from <= row && row <= to;
+      }),
+  );
+}
+
+// C and C++ are read past the macros of class heads. Where that does not parse,
+// the parts that only macros keep from parsing are left out, if what is left
+// parses and still declares what the grammar had read outside them.
 function readTrees(
   parser: Parser,
   language: TreeSitterLanguage,
@@ -3487,21 +3702,49 @@ function readTrees(
         : content;
   if (language !== "c" && language !== "cpp")
     return readDead(parser, language, text);
-  const heads = pastClassHeads(text);
-  const past = readDead(parser, language, heads);
-  if (past === null || heads === text) return past;
-  // Past the heads no declaration must be lost.
-  const written = readDead(parser, language, text);
-  if (
-    written !== null &&
-    ((readsClean(written) && !readsClean(past)) ||
-      losesNames(language, content, query, written, past, [text, heads]))
-  ) {
-    drop(past);
-    return written;
+  let heads = pastClassHeads(text);
+  let first = readDead(parser, language, heads);
+  if (first !== null && heads !== text) {
+    // Past the heads no declaration must be lost.
+    const written = readDead(parser, language, text);
+    if (
+      written !== null &&
+      ((readsClean(written) && !readsClean(first)) ||
+        losesNames(language, content, query, written, first, [text, heads]))
+    ) {
+      drop(first);
+      [heads, first] = [text, written];
+    } else drop(written);
   }
-  drop(written);
-  return past;
+  if (first === null || readsClean(first) || first.reading.stopped)
+    return first;
+  const errors = first.trees.flatMap((tree) =>
+    errorRanges(tree.rootNode, Number.POSITIVE_INFINITY).map(
+      (node) => [node.startPosition.row, node.endPosition.row] as const,
+    ),
+  );
+  const found = contain(heads, errors, (piece) => {
+    parser.reset();
+    const tree = parser.parse(piece);
+    const clean = tree?.rootNode.hasError === false;
+    tree?.delete();
+    return clean;
+  });
+  if (found === undefined) return first;
+  const read = readDead(parser, language, found.text);
+  if (
+    read === null ||
+    !readsClean(read) ||
+    !keepsOutside(language, content, query, [first, read], found.places)
+  ) {
+    drop(read);
+    return first;
+  }
+  const { places } = found;
+  return {
+    ...read,
+    reading: { ...read.reading, places, replaced: first.trees },
+  };
 }
 
 // Dead branches are read like any other. Where the file does not read with
@@ -3672,7 +3915,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
         },
       };
     } finally {
-      for (const tree of trees) tree.delete();
+      for (const tree of [...trees, ...(reading.replaced ?? [])]) tree.delete();
     }
   } catch (error) {
     if (error instanceof LanguagePackError)

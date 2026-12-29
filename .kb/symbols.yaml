@@ -77077,3 +77077,257 @@ symbols:
         target: TEST-kibi-non-numeric-proof-kinds
       - type: implements
         target: REQ-kibi-rule-proofs
+  - id: SYM-cfamily-macro-reading-tests
+    title: C family macro reading suite
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/macro-reading.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:08.709Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-macro-reading
+  - id: SYM-cfamily-staged-macros-tests
+    title: Staged C family macro place suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-cfamily-macros.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:13.538Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-staged-macros
+  - id: SYM-macro-place-contain
+    title: contain
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:18.649Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-causedbymacros
+    title: causedByMacros
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:23.731Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-split
+    title: split
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:29.024Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-body
+    title: body
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:33.736Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-around
+    title: around
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:39.174Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-mayenclose
+    title: mayEnclose
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:44.497Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-maypair
+    title: mayPair
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:49.744Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-unbalanceddefines
+    title: unbalancedDefines
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:54.785Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-pastarguments
+    title: pastArguments
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:00.074Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-keepsoutside
+    title: keepsOutside
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:04.659Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-macrocall
+    title: macroCall
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:09.181Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-calls
+  - id: SYM-macro-place-macroomissions
+    title: macroOmissions
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:13.302Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-calls
+  - id: SYM-macro-place-changed
+    title: changedMacroPlaces
+    status: active
+    sourceFile: packages/cli/src/traceability/unread-macro-places.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:17.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-describe
+    title: describeMacroPlaces
+    status: active
+    sourceFile: packages/cli/src/traceability/unread-macro-places.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:21.205Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-contained-type
+    title: Contained
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:25.252Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+  - id: SYM-macro-place-changed-type
+    title: ChangedMacroPlace
+    status: active
+    sourceFile: packages/cli/src/traceability/unread-macro-places.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:29.404Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros

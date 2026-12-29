@@ -1,7 +1,10 @@
 /**
  * Macros in C and C++. Kibi does not expand them. It reads past a macro that
- * only annotates a class head. Blanking keeps every newline and column.
+ * only annotates a class head, keeps a macro call from being listed as a name,
+ * and contains a part that only its macros keep from parsing. Blanking keeps
+ * every newline and column.
  */
+import type { Node } from "web-tree-sitter";
 import { keepComments, readSource } from "./preprocessor-idioms.js";
 
 // `GUARDED_BY`, `__inline` and the `PyObject_HEAD` spelling.
@@ -54,6 +57,23 @@ function blanked(
     done = to;
   }
   return keepComments(out + text.slice(done), text, comments);
+}
+
+/** Past the bracketed arguments that follow `from`, or `from` without any. */
+export function pastArguments(code: string, from: number): number {
+  const open = /\s*\(/y;
+  open.lastIndex = from;
+  if (!open.test(code)) return from;
+  const first = open.lastIndex - 1;
+  let level = 0;
+  for (const { 0: mark, index } of code.slice(first).matchAll(/[()]/g)) {
+    if (mark === "(") level += 1;
+    else {
+      level -= 1;
+      if (level === 0) return first + index + 1;
+    }
+  }
+  return from;
 }
 
 // The bracketed arguments of a word in a head, at most four deep.
@@ -254,4 +274,377 @@ export function classBodies(text: string): [number, number][] | undefined {
     bodies.push([from, body.to]);
   }
   return bodies;
+}
+
+/**
+ * Whether this name is a macro call, such as `UPB_PRIVATE(base)` in
+ * `int UPB_PRIVATE(base);`, where the declaration is of what the macro makes.
+ * False where the source cannot declare the name itself, true where it could
+ * be either and is listed. One that opens a body with no type before it, such
+ * as `TEST(Suite, Name) {}`, is how the source names what it defines. The
+ * reader of the file lists `MACRO(name)(parameters)` as written and does not
+ * ask about it.
+ */
+export function macroCall(name: Node): boolean | undefined {
+  const declarator = name.parent as Node;
+  if (declarator.type !== "function_declarator" || !isMacro(name.text))
+    return undefined;
+  let outer = declarator.parent as Node;
+  while (outer.type.endsWith("_declarator")) outer = outer.parent as Node;
+  if (outer.type === "function_definition") return undefined;
+  // With no type before it, only a constructor is a declaration.
+  if (outer.childForFieldName("type") === null)
+    return namesItsClass(name) ? undefined : false;
+  const list = declarator.childForFieldName("parameters") as Node;
+  const parameters = list.namedChildren as Node[];
+  // Only a function is `virtual`, `= 0` or qualified after its parameters.
+  if (
+    declarator.namedChildCount > 2 ||
+    outer.children.some((child) =>
+      ["virtual", "="].includes((child as Node).type),
+    )
+  )
+    return undefined;
+  // Arguments that could be names: with no type before them, not spelled as one.
+  return parameters.length > 0 &&
+    parameters.every(
+      (parameter) =>
+        parameter.childCount === 1 &&
+        (parameter.firstChild as Node).type === "type_identifier" &&
+        /^[a-z]/.test(parameter.text) &&
+        !parameter.text.endsWith("_t"),
+    )
+    ? true
+    : undefined;
+}
+
+function namesItsClass(name: Node): boolean {
+  for (let at = name.parent; at !== null; at = at.parent)
+    if (at.type.endsWith("_specifier")) {
+      // The last name of `A::B` or `B<T*>` is what a constructor is called.
+      let own = at.childForFieldName("name");
+      while (own?.childForFieldName("name"))
+        own = own.childForFieldName("name");
+      return own?.text === name.text;
+    }
+  return false;
+}
+
+// Names that open or close something around what stands between them.
+const PAIRED =
+  /BEGIN|END|OPEN|CLOSE|START|STOP|PUSH|POP|ENTER|LEAVE|NAMESPACE|EXTERN_C|DECLS/i;
+const CONTINUES = /^[{;(=,.+\-*/|&?:<>[]/;
+const BLOCK_HEAD = /\b(?:namespace|class|struct|union|enum|extern)\b/;
+
+/** Each `#define` of the file whose braces or brackets do not balance. */
+export function unbalancedDefines(text: string): Set<string> {
+  const found = new Set<string>();
+  const joined = text.replace(/\\\r?\n/g, " ");
+  for (const [, name, body] of joined.matchAll(
+    /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(.*)/gm,
+  ))
+    if (!balanced(body as string)) found.add(name as string);
+  return found;
+}
+
+/** Whether every bracket of the code closes, and none before it opens. */
+function balanced(code: string): boolean {
+  const open: string[] = [];
+  for (const [mark] of code.matchAll(/[{}()[\]]/g))
+    if (mark === "{" || mark === "(" || mark === "[") open.push(mark);
+    else if (open.pop() !== { "}": "{", ")": "(", "]": "[" }[mark])
+      return false;
+  return open.length === 0;
+}
+
+/**
+ * Whether a macro of the file could open or close something around other
+ * lines: one that stands on lines of its own, where a statement starts, and is
+ * named as one of a pair, or has nothing after it that it could annotate.
+ */
+export function mayEnclose(
+  code: string,
+  defines: ReadonlySet<string>,
+): boolean {
+  const word = /\s*([A-Za-z_]\w*)/y;
+  const starts = [0];
+  // A statement starts after an access label too.
+  for (const { 0: mark, index } of code.matchAll(
+    /[;{}]|\b(?:public|private|protected|signals|slots)\s*:(?!:)/g,
+  ))
+    starts.push(index + mark.length);
+  for (let at of starts)
+    for (;;) {
+      word.lastIndex = at;
+      const name = String(word.exec(code)?.[1]);
+      if (!isMacro(name)) break;
+      const end = pastArguments(code, word.lastIndex);
+      const rest = code.slice(end);
+      const next = rest.trimStart();
+      // What goes on after it is part of one statement with it.
+      if (
+        next !== "" &&
+        (!rest.slice(0, rest.length - next.length).includes("\n") ||
+          CONTINUES.test(next))
+      )
+        break;
+      if (
+        next === "" ||
+        next.startsWith("}") ||
+        PAIRED.test(name) ||
+        defines.has(name)
+      )
+        return true;
+      at = end;
+    }
+  return false;
+}
+
+/** The statements and blocks between two places, at this depth. */
+export function split(
+  code: string,
+  from: number,
+  to: number,
+): [number, number][] {
+  const out: [number, number][] = [];
+  let depth = 0;
+  let round = 0;
+  let start = from;
+  const push = (end: number) => {
+    if (code.slice(start, end).trim()) out.push([start, end]);
+    start = end;
+  };
+  for (let at = from; at < to; at += 1) {
+    const char = code[at];
+    if (char === "(" || char === "[") round += 1;
+    else if (char === ")" || char === "]") round = Math.max(0, round - 1);
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth = Math.max(0, depth - 1);
+      if (depth > 0 || round > 0) continue;
+      const head = code.slice(start, code.indexOf("{", start));
+      const after = code.slice(at + 1, at + 200);
+      // An initializer, a type before its declarator, or a statement going on.
+      if (
+        /=\s*$/.test(head) ||
+        (/\b(?:typedef|class|struct|union|enum)\b/.test(head) &&
+          !/\)[\sa-z]*$/.test(head) &&
+          /^\s*(?:;|=|[\w*&,\s[\]]*;)/.test(after)) ||
+        /^\s*(?:else\b|while\b|catch\b|<<|\.|\)|,|\?|->)/.test(after)
+      )
+        continue;
+      push(at + 1);
+    } else if (char === ";" && depth === 0 && round === 0) push(at + 1);
+  }
+  push(to);
+  return out;
+}
+
+/**
+ * Where each macro of the code starts and its arguments end, or undefined
+ * where one is named as half of a pair.
+ */
+function macrosIn(code: string): Map<number, number> | undefined {
+  const found = new Map<number, number>();
+  let reach = 0;
+  for (const match of code.matchAll(/[A-Za-z_]\w*/g)) {
+    // A macro within another's arguments goes with them.
+    if (match.index < reach || !isMacro(match[0])) continue;
+    if (PAIRED.test(match[0])) return undefined;
+    reach = pastArguments(code, match.index + match[0].length);
+    found.set(match.index, reach);
+  }
+  return found;
+}
+
+/** Whether the macros of a part are what keeps it from parsing. */
+export function causedByMacros(
+  piece: string,
+  code: string,
+  [before, after]: readonly [string, string],
+  parses: (text: string) => boolean,
+): boolean {
+  if (!balanced(code)) return false;
+  const found = macrosIn(code);
+  // The part reads with each macro taken out, or with one word in its place.
+  return (
+    found !== undefined &&
+    found.size > 0 &&
+    [" ", "x", ";"].some((put) => {
+      const chars = piece.split("");
+      for (const [from, to] of found) {
+        for (let at = from; at < to; at += 1)
+          if (chars[at] !== "\n") chars[at] = " ";
+        chars[from] = put;
+      }
+      return parses(before + chars.join("") + after);
+    })
+  );
+}
+
+export interface Contained {
+  /** The file with each part it cannot read blank. */
+  readonly text: string;
+  /** The first and last line of each such part, from 0, and its macros. */
+  readonly places: readonly (readonly [number, number, readonly string[]])[];
+}
+
+// How many bodies inside one another are looked into.
+const MAX_DEPTH = 8;
+
+/**
+ * The file with the parts that only its macros keep from parsing made blank,
+ * or undefined where some part cannot be laid to a macro or a macro could
+ * reach past its part. `errors` are the line ranges the grammar could not read,
+ * and only parts on them are tried.
+ */
+export function contain(
+  text: string,
+  errors: readonly (readonly [number, number])[],
+  parses: (text: string) => boolean,
+): Contained | undefined {
+  const source = readSource(text);
+  const directives = directiveRows(source);
+  const code = skeleton(text);
+  if (mayEnclose(code, unbalancedDefines(text))) return undefined;
+  // The line of every offset.
+  const rows = text
+    .split("\n")
+    .flatMap((line, row) => new Array<number>(line.length + 1).fill(row));
+  const lineOf = (offset: number) => rows[offset] as number;
+  // Directives stay in the file, and out of what is parsed alone.
+  const alone = withoutRows(text, directives);
+  const parts: [number, number][] = [];
+  const visit = (
+    from: number,
+    to: number,
+    wrap: readonly [string, string],
+    depth: number,
+  ): boolean => {
+    for (const [start, end] of split(code, from, to)) {
+      const first = start + code.slice(start, end).search(/\S/);
+      const top = lineOf(first);
+      const bottom = lineOf(end - 1);
+      if (!errors.some(([low, high]) => low <= bottom && top <= high)) continue;
+      if (parses(wrap[0] + alone.slice(start, end) + wrap[1])) continue;
+      const whole = () => {
+        const piece = alone.slice(start, end);
+        if (!causedByMacros(piece, code.slice(start, end), wrap, parses))
+          return false;
+        parts.push([first, end]);
+        return true;
+      };
+      const found = body(code, start, end);
+      const hollow =
+        found &&
+        `${alone.slice(start, found[0])}{}${alone.slice(found[1] + 1, end)}`;
+      if (
+        !hollow ||
+        depth === MAX_DEPTH ||
+        !parses(wrap[0] + hollow + wrap[1])
+      ) {
+        if (!whole()) return false;
+        continue;
+      }
+      const [open, close] = found as [number, number];
+      const before = parts.length;
+      if (!visit(open + 1, close, around(code.slice(start, open)), depth + 1))
+        return false;
+      // Every member reads, so the whole is what does not.
+      if (parts.length === before && !whole()) return false;
+    }
+    return true;
+  };
+  if (!visit(0, text.length, ["", ""], 0) || parts.length === 0)
+    return undefined;
+  if (mayPair(code, parts)) return undefined;
+  // A directive inside a part stays: the conditionals must still pair up.
+  const written = text.split("\n");
+  const out = blanked(text, parts, source)
+    .split("\n")
+    .map((line, at) => (directives.has(at) ? (written[at] as string) : line))
+    .join("\n");
+  return {
+    text: out,
+    places: parts.map(([from, to]) => {
+      const part = code.slice(from, to);
+      // Every part kept passed `causedByMacros`, so it has its macros.
+      const macros = macrosIn(part) as Map<number, number>;
+      const names = [...macros.keys()].map((at) =>
+        String(part.slice(at).split(/\W/, 1)),
+      );
+      return [lineOf(from), lineOf(to - 1), [...new Set(names)]] as const;
+    }),
+  };
+}
+
+// A name alone on its lines, with at most its arguments.
+const ALONE =
+  /^[^\S\n]*([A-Za-z_]\w*)(?:[^\S\n]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?[^\S\n]*$/gm;
+
+/**
+ * Whether two macros of the parts could open and close something around other
+ * lines, whatever their names say: each alone on its line, with declarations
+ * between them. A macro before a body names what it opens and is none.
+ */
+export function mayPair(
+  code: string,
+  parts: readonly (readonly [number, number])[],
+): boolean {
+  const bare: number[] = [];
+  for (const { 0: line, 1: name, index } of code.matchAll(ALONE)) {
+    const end = index + line.length;
+    if (
+      isMacro(name as string) &&
+      parts.some(([from, to]) => from < end && index < to) &&
+      // An entry of a list opens nothing.
+      !/[,=(]/.test(String(code.slice(0, index).trimEnd().at(-1))) &&
+      !/^\s*[{]/.test(code.slice(end))
+    )
+      bare.push(end);
+  }
+  return bare.length > 0 && /[;{}]/.test(code.slice(bare[0], bare.at(-1)));
+}
+
+/** The braces of the body of a statement. */
+export function body(
+  code: string,
+  start: number,
+  end: number,
+): [number, number] | undefined {
+  let open = -1;
+  let level = 0;
+  let round = 0;
+  const marks = code.slice(start, end).matchAll(/[()[\]{}]/g);
+  for (const { 0: mark, index } of marks) {
+    const at = start + index;
+    if (mark === "(" || mark === "[") round += 1;
+    else if (mark === ")" || mark === "]") round -= 1;
+    else if (round === 0 && mark === "{") {
+      if (open < 0) {
+        // The brace of an initializer opens no body.
+        if (/=\s*$/.test(code.slice(start, at))) return undefined;
+        open = at;
+      }
+      level += 1;
+    } else if (round === 0 && open >= 0) {
+      level -= 1;
+      if (level === 0) return [open, at];
+    }
+  }
+  return undefined;
+}
+
+/** What a member of the body after this head stands in, to parse alone. */
+export function around(head: string): [string, string] {
+  const named =
+    /\b(?:class|struct|union)\s+(?:\w+\s+)*?(\w+)\s*(?:final\s*)?(?::[^{]*)?$/.exec(
+      head,
+    );
+  // `enum class` is an enum.
+  if (/\benum\b/.test(head)) return ["enum E_ {", "};"];
+  if (named) return [`struct ${named[1]} {`, "};"];
+  return !BLOCK_HEAD.test(head) && head.includes(")")
+    ? ["void f_(){", "}"]
+    : ["", ""];
 }
