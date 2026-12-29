@@ -86,6 +86,8 @@ function message(error: unknown): string {
 const DEFAULT_IGNORE = ["**/node_modules/**", "**/.git/**", "**/.kb/**"];
 const SQL_FILE = "*.[sS][qQ][lL]";
 const NUMBERED = /\d/;
+/** How many folders one refusal names. */
+const NAMED_FOLDERS = 10;
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 /** The plugin spec this Kibi release qualified. */
@@ -267,10 +269,23 @@ function escapeGlob(value: string): string {
   return value.replace(/[*?[\]{}()@+]/g, "[$&]").replaceAll("!", "@(!)");
 }
 
+/** The .sql files of the folders in `parent`, each with the name of its folder. */
+function inFoldersOf(
+  parent: string,
+  exclude: readonly string[] | undefined,
+  find: MatchFiles,
+): [file: string, folder: string][] {
+  const depth = parent === "." ? 0 : parent.split("/").length;
+  return find(
+    [path.posix.join(escapeGlob(parent), "*", "**", SQL_FILE)],
+    exclude,
+  ).map((file) => [file, file.split("/")[depth] as string]);
+}
+
 /**
  * The .sql files in the numbered folders beside a numbered `folder`, as in
  * `0001_init` beside `0002_add` or `2024` beside `2025`: there the sequence of
- * migrations goes on from folder to folder.
+ * migrations may go on from folder to folder.
  */
 function numberedNeighbours(
   folder: string,
@@ -279,15 +294,42 @@ function numberedNeighbours(
 ): string[] {
   const name = path.posix.basename(folder);
   if (!NUMBERED.test(name)) return [];
-  const parent = path.posix.dirname(folder);
-  const depth = parent === "." ? 0 : parent.split("/").length;
-  return find(
-    [path.posix.join(escapeGlob(parent), "*", "**", SQL_FILE)],
-    exclude,
-  ).filter((file) => {
-    const other = file.split("/")[depth] as string;
-    return other !== name && NUMBERED.test(other);
-  });
+  return inFoldersOf(path.posix.dirname(folder), exclude, find).flatMap(
+    ([file, other]) => (other !== name && NUMBERED.test(other) ? [file] : []),
+  );
+}
+
+function leafPattern(file: string): string {
+  return `*${escapeGlob(path.posix.extname(file))}`;
+}
+
+/** The glob of the files like `file` in its folder. */
+function folderPattern(file: string): string {
+  const dir = path.posix.dirname(file);
+  return dir === "."
+    ? leafPattern(file)
+    : `${escapeGlob(dir)}/${leafPattern(file)}`;
+}
+
+/** The glob of the files like `file` in every numbered folder beside its own. */
+function sequencePattern(file: string, match: MatchFiles): string {
+  const parent = path.posix.dirname(path.posix.dirname(file));
+  // A folder without a number is no part of the sequence, so it is not matched.
+  const others = inFoldersOf(parent, undefined, match).some(
+    ([, folder]) => !NUMBERED.test(folder),
+  );
+  return path.posix.join(
+    escapeGlob(parent),
+    others ? "*[0-9]*" : "*",
+    leafPattern(file),
+  );
+}
+
+/** Whether the numbered folders beside the one of `file` hold .sql files. */
+function inSequence(file: string, match: MatchFiles): boolean {
+  return (
+    numberedNeighbours(path.posix.dirname(file), undefined, match).length > 0
+  );
 }
 
 /** Directory globs covering the whole schema sequence of each file in `wanted`. */
@@ -297,19 +339,17 @@ function suggestedSchemaPatterns(
 ): string[] {
   return [
     ...new Set(
-      wanted.map((file) => {
-        const dir = path.posix.dirname(file);
-        const leaf = `*${escapeGlob(path.posix.extname(file))}`;
-        if (numberedNeighbours(dir, undefined, match).length > 0)
-          return path.posix.join(
-            escapeGlob(path.posix.dirname(dir)),
-            "*",
-            leaf,
-          );
-        return dir === "." ? leaf : `${escapeGlob(dir)}/${leaf}`;
-      }),
+      wanted.map((file) =>
+        inSequence(file, match)
+          ? sequencePattern(file, match)
+          : folderPattern(file),
+      ),
     ),
   ];
+}
+
+function suggestedEntry(files: readonly string[]): string {
+  return `{"files":${JSON.stringify(files)},"dialect":"postgresql"}`;
 }
 
 /** The links among what `patterns` match that lead nowhere. */
@@ -384,10 +424,46 @@ function findBrokenLink(
 }
 
 /**
- * An entry that runs some .sql files and leaves out others of the same database
- * without saying so builds another schema than the database has: those in a
- * folder it runs, in a folder under it, or in the numbered folders beside it.
- * A file some entry runs (`accounted`) is in that entry's database.
+ * What to add to an entry for the files `left` under the subfolders of a folder
+ * it runs: both ways, since only the files tell migrations from other SQL. Each
+ * subfolder is named whole, down to where it holds no file the entry `run`s.
+ */
+function subfolderAnswers(
+  left: readonly string[],
+  run: readonly string[],
+): string {
+  const targets = new Map<string, string[]>();
+  for (const file of left) {
+    const parts = file.split("/");
+    // The file itself holds no run file, so there is always one such path.
+    const target = parts
+      .map((_, index) => parts.slice(0, index + 1).join("/"))
+      .find(
+        (dir) => !run.some((other) => other.startsWith(`${dir}/`)),
+      ) as string;
+    targets.set(target, [...(targets.get(target) ?? []), file]);
+  }
+  const named = [...targets].slice(0, NAMED_FOLDERS).map(([target, held]) => {
+    const glob = escapeGlob(target);
+    if (target === held[0]) return { exclude: glob, files: glob };
+    const leaf = held.every((file) => file.endsWith(".sql"))
+      ? "*.sql"
+      : SQL_FILE;
+    return { exclude: `${glob}/**`, files: `${glob}/**/${leaf}` };
+  });
+  const more =
+    targets.size > NAMED_FOLDERS
+      ? ` (the first ${NAMED_FOLDERS} of ${targets.size}: the next read names more)`
+      : "";
+  return `If they never run, add to "exclude" ${JSON.stringify(named.map((item) => item.exclude))}${more}. If they are migrations of this database, add to "files" ${JSON.stringify(named.map((item) => item.files))}${more}.`;
+}
+
+/**
+ * An entry that runs some .sql files and leaves out others that may be of the
+ * same database without saying so may build another schema than the database
+ * has: those in a folder it runs, in a folder under it, or in the numbered
+ * folders beside it. A file some entry runs (`accounted`) is in that entry's
+ * database.
  */
 function leftOutProblem(
   workspaceRoot: string,
@@ -400,18 +476,54 @@ function leftOutProblem(
     ...match(patterns, exclude),
     ...danglingLinks(workspaceRoot, patterns, exclude),
   ];
-  for (const folder of new Set(files.map((file) => path.posix.dirname(file)))) {
-    const left = [
-      ...find(
+  const unrun = (found: readonly string[]) =>
+    found.filter((file) => !accounted.has(file));
+  const folders = [...new Set(files.map((file) => path.posix.dirname(file)))];
+  const under = folders.map((folder) => ({
+    folder,
+    left: unrun(
+      find(
         [path.posix.join(escapeGlob(folder), "**", SQL_FILE)],
         entry.exclude,
       ),
-      ...numberedNeighbours(folder, entry.exclude, find),
-    ].find((file) => !accounted.has(file));
-    if (left === undefined) continue;
-    const broken = inspectSymlink(workspaceRoot, left);
-    if (broken !== undefined) return broken;
-    return `the entry of package.json#kibi.schemas with files ${JSON.stringify(entry.files)} runs some .sql files of ${folder === "." ? "the project root" : folder} but not ${left}: set its "files" to take in every migration of that database, such as ${JSON.stringify(suggestedSchemaPatterns([...files, left], match))}, name in "exclude" the files that never run, such as down migrations, and give another database its own entry`;
+    ),
+  }));
+  const refused = (folder: string, left: string, then: string) =>
+    inspectSymlink(workspaceRoot, left) ??
+    `the entry of package.json#kibi.schemas with files ${JSON.stringify(entry.files)} runs some .sql files of ${folder === "." ? "the project root" : folder} but not ${left}${then}`;
+  const unsure = "Kibi cannot tell, so look at the files and choose.";
+  // A folder's own files come first: there is one answer for those.
+  for (const { folder, left } of under) {
+    const own = left.find((file) => path.posix.dirname(file) === folder);
+    if (own !== undefined)
+      return refused(
+        folder,
+        own,
+        `: set its "files" to take in every migration of that database, such as ${JSON.stringify(suggestedSchemaPatterns([...files, own], match))}, name in "exclude" the files that never run, such as down migrations, and give another database its own entry`,
+      );
+  }
+  for (const { folder, left } of under) {
+    const [first] = left;
+    if (first !== undefined)
+      return refused(
+        folder,
+        first,
+        `, in a subfolder. ${unsure} ${subfolderAnswers(left, files)}`,
+      );
+  }
+  for (const folder of folders) {
+    const [first] = unrun(numberedNeighbours(folder, entry.exclude, find));
+    if (first !== undefined) {
+      const sequence = sequencePattern(
+        path.posix.join(folder, path.posix.basename(first)),
+        match,
+      );
+      return refused(
+        folder,
+        first,
+        `, in a numbered folder beside it. ${unsure} If they are migrations of this database, add to "files" ${JSON.stringify([sequence])}; if they are another database, give that database its own entry, such as ${suggestedEntry([folderPattern(first)])}. Files that never run are named in "exclude".`,
+      );
+    }
   }
   return undefined;
 }
@@ -477,7 +589,7 @@ function coveringSchemaEntry(
     const problem = incompleteProblem(workspaceRoot, candidate, run, match);
     if (problem !== undefined) return { problem };
   }
-  const whole = `{"files":${JSON.stringify(suggestedSchemaPatterns(wanted, match))},"dialect":"postgresql"}`;
+  const whole = suggestedEntry(suggestedSchemaPatterns(wanted, match));
   const every = `An entry lists every migration of its database, and names in "exclude" the files that never run, such as down migrations ("exclude":["**/*.down.sql"])`;
   const outside = wanted.find(
     (file) => !entries.some(({ files }) => files.includes(file)),
@@ -486,7 +598,11 @@ function coveringSchemaEntry(
     problem:
       outside === undefined
         ? `no single entry of package.json#kibi.schemas runs all these files: narrow the claim's "files" to the migrations of one database; if they are all one database, give one entry all of them, such as ${whole}, in package.json#kibi.schemas. ${every}`
-        : `no entry of package.json#kibi.schemas runs ${outside}: add one that runs all migrations of that schema, such as ${whole}, to package.json#kibi.schemas. ${every}`,
+        : `no entry of package.json#kibi.schemas runs ${outside}: ${
+            wanted.some((file) => inSequence(file, match))
+              ? `add one to package.json#kibi.schemas. Kibi cannot tell whether the numbered folders beside it are the same database, so look at the files and choose: if they are, ${whole}; if each is a database of its own, ${suggestedEntry([...new Set(wanted.map(folderPattern))])}`
+              : `add one that runs all migrations of that schema, such as ${whole}, to package.json#kibi.schemas`
+          }. ${every}`,
   };
 }
 
