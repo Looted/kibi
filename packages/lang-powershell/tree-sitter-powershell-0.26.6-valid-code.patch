@@ -1,6 +1,8 @@
+diff --git a/grammar.js b/grammar.js
+index 1f8b448..ec8d7bf 100644
 --- a/grammar.js
 +++ b/grammar.js
-@@ -10,7 +10,13 @@
+@@ -10,7 +10,13 @@ const PREC = {
  export default grammar({
    name: 'powershell',
  
@@ -15,7 +17,7 @@
  
    extras: ($) => [
      $.comment,
-@@ -29,7 +35,36 @@
+@@ -29,7 +35,36 @@ export default grammar({
    ],
  
    rules: {
@@ -53,7 +55,7 @@
  
      // Comments
      comment: ($) =>
-@@ -103,7 +138,7 @@
+@@ -103,7 +138,7 @@ export default grammar({
          /\"(\s*\#*)*/, // this is a trick to avoid tree-sitter allowing comment between tokens, as string should be tokenize but powershell allow subexpression inside it...
          repeat(
            choice(
@@ -62,7 +64,7 @@
              $.variable,
              $.sub_expression,
              token.immediate(/\$(`.{1}|`\r?\n|[\s\\])/),
-@@ -121,16 +156,17 @@
+@@ -121,16 +156,17 @@ export default grammar({
          /@\" *\r?\n/,
          repeat(
            choice(
@@ -84,7 +86,38 @@
        ),
  
      verbatim_string_characters: ($) =>
-@@ -306,7 +342,13 @@
+@@ -203,12 +239,14 @@ export default grammar({
+         reservedWord('-ceq'),
+         reservedWord('-cge'),
+         reservedWord('-cgt'),
++        reservedWord('-cin'),
+         reservedWord('-cle'),
+         reservedWord('-clike'),
+         reservedWord('-clt'),
+         reservedWord('-cmatch'),
+         reservedWord('-cne'),
+         reservedWord('-cnotcontains'),
++        reservedWord('-cnotin'),
+         reservedWord('-cnotlike'),
+         reservedWord('-cnotmatch'),
+         reservedWord('-contains'),
+@@ -221,6 +259,7 @@ export default grammar({
+         reservedWord('-ieq'),
+         reservedWord('-ige'),
+         reservedWord('-igt'),
++        reservedWord('-iin'),
+         reservedWord('-ile'),
+         reservedWord('-ilike'),
+         reservedWord('-ilt'),
+@@ -228,6 +267,7 @@ export default grammar({
+         reservedWord('-in'),
+         reservedWord('-ine'),
+         reservedWord('-inotcontains'),
++        reservedWord('-inotin'),
+         reservedWord('-inotlike'),
+         reservedWord('-inotmatch'),
+         reservedWord('-ireplace'),
+@@ -306,7 +346,13 @@ export default grammar({
  
      // Commands
      generic_token: ($) =>
@@ -99,7 +132,7 @@
  
      _command_token: ($) => token(/[^\(\)\{\}\s;\&]+/),
  
-@@ -338,6 +380,8 @@
+@@ -338,6 +384,8 @@ export default grammar({
            seq($.param_block, $._statement_terminator, repeat(';')),
            field('script_block_body', optional($.script_block_body)),
          ),
@@ -108,7 +141,7 @@
        ),
  
      param_block: ($) =>
-@@ -369,7 +413,12 @@
+@@ -369,7 +417,12 @@ export default grammar({
  
      named_block_list: ($) => repeat1($.named_block),
  
@@ -122,7 +155,7 @@
  
      block_name: ($) =>
        choice(
-@@ -480,12 +529,20 @@
+@@ -480,12 +533,20 @@ export default grammar({
        seq(
          $.switch_clause_condition,
          $.statement_block,
@@ -145,7 +178,7 @@
  
      foreach_statement: ($) =>
        seq(
-@@ -574,6 +631,9 @@
+@@ -574,6 +635,9 @@ export default grammar({
            reservedWord('function'),
            reservedWord('filter'),
            reservedWord('workflow'),
@@ -155,7 +188,7 @@
          ),
          $.function_name,
          optional($.function_parameter_declaration),
-@@ -598,7 +658,8 @@
+@@ -598,7 +662,8 @@ export default grammar({
  
      label: ($) => token(seq(':', /[a-zA-Z_][a-zA-Z0-9_]*/)),
  
@@ -165,7 +198,7 @@
  
      trap_statement: ($) =>
        seq(reservedWord('trap'), optional($.type_literal), $.statement_block),
-@@ -712,7 +773,7 @@
+@@ -712,7 +777,7 @@ export default grammar({
        seq(
          repeat(
            choice(
@@ -174,7 +207,7 @@
              $.variable,
              /\$`(.{1}|`\r?\n)/,
              /`.{1}|`\r?\n/,
-@@ -726,7 +787,7 @@
+@@ -726,7 +791,7 @@ export default grammar({
  
      _string_literal_immediate: ($) =>
        seq(
@@ -183,7 +216,7 @@
          '\'',
        ),
  
-@@ -754,6 +815,10 @@
+@@ -754,6 +819,10 @@ export default grammar({
            new RegExp(caseInsensitive('for-')),
            new RegExp(caseInsensitive('while-')),
            new RegExp(caseInsensitive('parallel-')),
@@ -194,7 +227,7 @@
          ),
          repeat(
            choice(
-@@ -857,6 +922,8 @@
+@@ -857,6 +926,8 @@ export default grammar({
          '(',
          optional($.class_method_parameter_list),
          ')',
@@ -203,7 +236,7 @@
          '{',
          optional($.script_block),
          '}',
-@@ -864,9 +931,10 @@
+@@ -864,9 +935,10 @@ export default grammar({
  
      class_statement: ($) =>
        seq(
@@ -215,7 +248,7 @@
          '{',
          repeat(
            choice(
-@@ -881,11 +949,21 @@
+@@ -881,11 +953,21 @@ export default grammar({
          '}',
        ),
  
@@ -237,7 +270,7 @@
          '{',
          repeat(seq($.enum_member, $._statement_terminator, repeat(';'))),
          '}',
-@@ -1043,7 +1121,7 @@
+@@ -1043,7 +1125,7 @@ export default grammar({
        seq('@(', field('statements', optional($.statement_list)), ')'),
  
      script_block_expression: ($) =>
@@ -246,7 +279,7 @@
  
      hash_literal_expression: ($) =>
        seq('@{', optional($.hash_literal_body), '}'),
-@@ -1098,6 +1176,12 @@
+@@ -1098,6 +1180,12 @@ export default grammar({
            $.argument_list,
          ),
          seq($._primary_expression, '::', $.member_name, $.argument_list),
@@ -259,7 +292,7 @@
          $.invokation_foreach_expression,
        ),
  
-@@ -1146,6 +1230,9 @@
+@@ -1146,6 +1234,9 @@ export default grammar({
            seq(
              $.bitwise_argument_expression,
              choice(
@@ -269,6 +302,8 @@
                reservedWord('-and'),
                reservedWord('-or'),
                reservedWord('-xor'),
+diff --git a/src/scanner.c b/src/scanner.c
+index b46de2b..a70c021 100644
 --- a/src/scanner.c
 +++ b/src/scanner.c
 @@ -3,10 +3,14 @@
@@ -287,7 +322,7 @@
  };
  
  /* --- API --- */
-@@ -80,6 +84,133 @@
+@@ -80,6 +84,141 @@ static bool scan_bare_dashes(void *payload, TSLexer *lexer, const bool *valid_sy
      }
  }
  
@@ -343,8 +378,16 @@
 +            depth--;
 +        } else if (c == '#' && spaced) {
 +            while (lexer->lookahead != 0 && lexer->lookahead != '\n') lexer->advance(lexer, false);
-+        } else if (c == '<' && lexer->lookahead == '#' && depth <= 0) {
-+            return;
++        } else if (c == '<' && lexer->lookahead == '#') {
++            if (depth <= 0) return;
++            // A block comment inside the braces: its quotes and braces are text.
++            int last = 0;
++            lexer->advance(lexer, false);
++            while (lexer->lookahead != 0 && !(last == '#' && lexer->lookahead == '>')) {
++                last = lexer->lookahead;
++                lexer->advance(lexer, false);
++            }
++            if (lexer->lookahead != 0) lexer->advance(lexer, false);
 +        }
 +        spaced = iswspace(c);
 +        if (!spaced) lexer->mark_end(lexer);
@@ -421,7 +464,7 @@
  /* --- API Implementation --- */
  
  bool tree_sitter_powershell_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols)
-@@ -87,6 +218,12 @@
+@@ -87,6 +226,12 @@ bool tree_sitter_powershell_external_scanner_scan(void *payload, TSLexer *lexer,
      // The statement terminator consumes nothing, so it must be tried last: when
      // both are valid, a `--` has to win over the empty terminator.
      if (scan_bare_dashes(payload, lexer, valid_symbols)) return true;

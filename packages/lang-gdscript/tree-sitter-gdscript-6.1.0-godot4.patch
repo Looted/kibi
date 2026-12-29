@@ -1,6 +1,7 @@
+diff --git a/grammar.js b/grammar.js
 --- a/grammar.js
 +++ b/grammar.js
-@@ -75,7 +75,8 @@
+@@ -75,9 +75,11 @@
      // -                                     Atoms                                 -
      // -----------------------------------------------------------------------------
  
@@ -8,9 +9,13 @@
 +    // Godot 4 identifiers: `_` or XID_Start, then XID_Continue.
 +    _identifier: ($) => /[_\p{XID_Start}][\p{XID_Continue}]*/,
      // any "symbol"
-     identifier: ($) => $._identifier,
+-    identifier: ($) => $._identifier,
++    // `onready` is a keyword only before `var`; alone it is a name.
++    identifier: ($) => choice($._identifier, "onready"),
      // named symbol of a statement
-@@ -212,8 +213,12 @@
+     // such as a function name or class name
+     name: ($) => $._identifier,
+@@ -212,8 +214,12 @@
  
      _simple_statements: ($) =>
        seq(
@@ -25,7 +30,7 @@
        ),
  
      _simple_statement: ($) =>
-@@ -392,14 +397,18 @@
+@@ -392,14 +398,18 @@
          $.match_statement,
        ),
  
@@ -51,7 +56,7 @@
        ),
  
      elif_clause: ($) =>
-@@ -457,8 +466,11 @@
+@@ -457,8 +467,11 @@
  
      _simple_class_members: ($) =>
        seq(
@@ -65,7 +70,7 @@
        ),
  
      _simple_class_member: ($) =>
-@@ -475,10 +487,15 @@
+@@ -475,10 +488,15 @@
  
      // -- Enum
      enum_definition: ($) =>
@@ -85,3 +90,59 @@
        ),
  
      enumerator_list: ($) => seq("{", trailCommaSep1($.enumerator), "}"),
+diff --git a/src/scanner.c b/src/scanner.c
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -153,6 +153,9 @@
+     delimiter_vec *delimiters;
+ } Scanner;
+ 
++// The comment lines read past to find the line after a column-0 comment.
++#define COMMENT_LOOKAHEAD 100
++
+ static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
+ 
+ static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
+@@ -380,17 +383,37 @@
+                         skip(lexer);
+                     }
+                     
+-                    // Skip whitespace and see what's next
++                    // Skip whitespace, blank lines and further comments to see
++                    // what's next. Only so many: every comment of a run looks
++                    // ahead again. Past the limit the next line decides.
+                     uint32_t next_indent = 0;
+-                    while (skip_whitespace(lexer, &next_indent, NULL)) {
+-                        // continue
++                    uint32_t comments = 0;
++                    uint32_t first_indent = 0;
++                    for (;;) {
++                        if (skip_whitespace(lexer, &next_indent, NULL)) {
++                            continue;
++                        }
++                        if (lexer->lookahead != '#') {
++                            break;
++                        }
++                        if (comments == 0) {
++                            first_indent = next_indent;
++                        }
++                        if (++comments > COMMENT_LOOKAHEAD) {
++                            next_indent = first_indent;
++                            break;
++                        }
++                        while (lexer->lookahead && lexer->lookahead != '\n') {
++                            skip(lexer);
++                        }
+                     }
+                     
+                     // Only adjust if the next content is NOT at the top level (indent 0)
+                     // This prevents docstring-style comments from being pulled into functions
+                     if (next_indent > 0) {
+-                        // This is a dedented comment at column 0 inside a function
+-                        indent_length = function_indent_length;
++                        // This is a dedented comment at column 0 inside a function:
++                        // the line after it says which block it stands in
++                        indent_length = next_indent;
+                     }
+                 }
+             }

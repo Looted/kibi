@@ -26,6 +26,7 @@ import {
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
+import { classBodies, isMacro, pastClassHeads } from "./macro-reading.js";
 import { blankForParsing } from "./preprocessor-idioms.js";
 import {
   type Conditional,
@@ -183,6 +184,21 @@ function allDescendants(root: Node): Node[] {
   return result;
 }
 
+// The C family nodes that are looked for. The runtime finds them far faster
+// than a walk over every node of a large file.
+const CLASS_NODES = ["class_specifier", "struct_specifier", "union_specifier"];
+const TAG_NODES = ["struct_specifier", "union_specifier", "enum_specifier"];
+const FINDING_NODES = [
+  "preproc_include",
+  "preproc_def",
+  "preproc_function_def",
+  "preproc_if",
+  "preproc_ifdef",
+  "preproc_else",
+  "preproc_elif",
+  "call_expression",
+];
+
 function rangeForNode(node: Node): SourceAnalysisRangeV2 {
   return {
     startLine: node.startPosition.row + 1,
@@ -236,15 +252,9 @@ function candidateContext(
       : undefined;
   const cppClassNames = new Set<string>();
   if (language === "cpp") {
-    for (const node of descendants) {
-      if (
-        ["class_specifier", "struct_specifier", "union_specifier"].includes(
-          node.type,
-        )
-      ) {
-        const name = node.childForFieldName("name")?.text;
-        if (name !== undefined) cppClassNames.add(name);
-      }
+    for (const node of root.descendantsOfType(CLASS_NODES) as Node[]) {
+      const name = node.childForFieldName("name")?.text;
+      if (name !== undefined) cppClassNames.add(name);
     }
   }
   return {
@@ -762,17 +772,13 @@ function candidateFromMatch(
   const name = isCsharpDestructor ? `~${nameNode.text}` : nameNode.text;
   if (kind === undefined || name.length === 0) return undefined;
 
-  const nestedTag = allDescendants(queryNode).find((node) =>
-    ["struct_specifier", "union_specifier", "enum_specifier"].includes(
-      node.type,
-    ),
-  );
   let typePrefix = "";
   if (["c", "cpp"].includes(language)) {
     if (queryNode.type === "type_definition") {
       typePrefix = "typedef.";
-    } else if (nestedTag !== undefined) {
-      typePrefix = `${nestedTag.type.replace("_specifier", "")}.`;
+    } else {
+      const [tag] = queryNode.descendantsOfType(TAG_NODES) as Node[];
+      if (tag) typePrefix = `${tag.type.replace("_specifier", "")}.`;
     }
   }
   const baseQualifiedName = `${typePrefix}${[...scopes, name].join(".")}`;
@@ -941,6 +947,13 @@ function linesOf(candidate: DefinitionCandidate): SourceAnalysisRangeV2 {
   return candidate.range ?? rangeForNode(candidate.definitionNode);
 }
 
+/** The lines of a declaration, or of each place it is written in. */
+function partsOf(
+  candidate: DefinitionCandidate,
+): NonNullable<DefinitionCandidate["clauses"]> {
+  return candidate.clauses ?? [linesOf(candidate)];
+}
+
 /**
  * A definition with the declarations of it written elsewhere in the file: the
  * one symbol has the lines of each, and none of the lines between them.
@@ -949,11 +962,12 @@ function joined(
   definition: DefinitionCandidate,
   declarations: readonly DefinitionCandidate[],
 ): DefinitionCandidate {
-  const ranges = [definition, ...declarations]
-    .map(linesOf)
-    .sort((a, b) => a.startLine - b.startLine);
+  const all = [definition, ...declarations];
+  const ranges = all.map(linesOf).sort((a, b) => a.startLine - b.startLine);
   const { clauses } = clauseRanges(
-    ranges.map(({ startLine, endLine }) => ({ startLine, endLine })),
+    all
+      .flatMap(partsOf)
+      .map(({ startLine, endLine }) => ({ startLine, endLine })),
   );
   return {
     ...definition,
@@ -1917,7 +1931,10 @@ function dynamicOmissions(
   root: Node,
   path: string,
 ): Omission[] {
-  const nodes = allDescendants(root);
+  const nodes =
+    language === "c" || language === "cpp"
+      ? (root.descendantsOfType(FINDING_NODES) as Node[])
+      : allDescendants(root);
   const omissions: Omission[] = [];
   const add = (
     node: Node,
@@ -2249,6 +2266,169 @@ function isAmongDeclarations(node: Node): boolean {
   return outermostExpression(node).parent?.type === "source_file";
 }
 
+const SPECIFIERS = new Set([
+  "class_specifier",
+  "struct_specifier",
+  "union_specifier",
+  "enum_specifier",
+]);
+
+// What the C grammar takes for the name of `enum class E` in a C++ header.
+const KEYWORD_NAMES = new Set(["class", "struct"]);
+
+const PARAMETERS_AND_TYPES = new Set([
+  "parameter_declaration",
+  "optional_parameter_declaration",
+  "type_descriptor",
+]);
+
+const DECLARATIONS = new Set([
+  "declaration",
+  "field_declaration",
+  "type_definition",
+]);
+
+/**
+ * Whether the tree shows that a type without a body is only used. A class
+ * whose head the grammar cannot read, such as `class Foo FINAL {}`, is read as
+ * a declaration or a function too, so each of these asks for a reading that
+ * no class definition gets.
+ */
+function provenUse(specifier: Node): boolean {
+  const parent = specifier.parent as Node;
+  if (PARAMETERS_AND_TYPES.has(parent.type)) return !parent.hasError;
+  let declarator = parent.childForFieldName("declarator");
+  if (declarator === null || declarator.isMissing) return false;
+  if (DECLARATIONS.has(parent.type)) {
+    // A brace after no `=` may open the body of the class.
+    const rest = parent.text.slice(specifier.endIndex - parent.startIndex);
+    const brace = rest.indexOf("{");
+    return (
+      !parent.hasError && (brace < 0 || /=\s*$/.test(rest.slice(0, brace)))
+    );
+  }
+  if (parent.type !== "function_definition") return false;
+  const between = (parent.children as Node[]).filter(
+    (node) =>
+      node.startIndex >= specifier.endIndex &&
+      node.startIndex <= (declarator as Node).startIndex,
+  );
+  if (between.some((node) => node.hasError || node.isMissing)) return false;
+  while (declarator !== null && declarator.type !== "function_declarator")
+    declarator = declarator.childForFieldName("declarator");
+  if (declarator === null) return false;
+  // `FINAL(x) {` or `X(a, b) {` after a class name reads as a function too, one
+  // named as a macro or with bare words for parameters. A `;` after the braces
+  // ends a class.
+  const parameters = declarator.childForFieldName("parameters") as Node;
+  return (
+    !isMacro((declarator.childForFieldName("declarator") as Node).text) &&
+    (parameters.namedChildren as Node[]).every(
+      (parameter) =>
+        parameter.childForFieldName("declarator") !== null ||
+        parameter.childForFieldName("type")?.type === "primitive_type",
+    ) &&
+    parent.nextSibling?.text !== ";"
+  );
+}
+
+/**
+ * What a class, struct, union or enum candidate is: the definition; a use that
+ * the tree proves, such as `class Foo x;` or `sizeof(enum E)`; or a forward
+ * declaration, which names no declarator. Nothing where it may be either.
+ */
+function typeDeclaration({
+  name,
+  nameNode,
+}: DefinitionCandidate): "definition" | "forward" | "use" | undefined {
+  let specifier = nameNode.parent as Node;
+  while (["qualified_identifier", "template_type"].includes(specifier.type))
+    specifier = specifier.parent as Node;
+  if (!SPECIFIERS.has(specifier.type) || KEYWORD_NAMES.has(name))
+    return undefined;
+  if (specifier.childForFieldName("body") !== null) return "definition";
+  if (provenUse(specifier)) return "use";
+  const declarator = (specifier.parent as Node).childForFieldName("declarator");
+  // `static class M;` is read with a declarator that is missing.
+  return (declarator?.isMissing ?? true) ? "forward" : undefined;
+}
+
+/**
+ * One symbol for a class or enum and its forward declarations, in a scope, and
+ * none for a use of a type the file declares there or around it. A name
+ * declared inside a function or an anonymous namespace is another type than the
+ * one outside it.
+ */
+function collapseForwardDeclarations(
+  candidates: readonly DefinitionCandidate[],
+): DefinitionCandidate[] {
+  const groups = new Map<
+    string,
+    { definitions: DefinitionCandidate[]; forwards: DefinitionCandidate[] }
+  >();
+  // The local scopes each declared name is written in, without its tag.
+  const declared = new Map<string, (number | string)[][]>();
+  const uses: [DefinitionCandidate, (number | string)[]][] = [];
+  const untagged = (locator: string) =>
+    locator.replace(/^(?:struct|union|enum)\./, "");
+  for (const candidate of candidates) {
+    if (!["class", "enum"].includes(candidate.kind)) continue;
+    const written = typeDeclaration(candidate);
+    if (written === undefined) continue;
+    const scope = ancestorsOf(candidate.nameNode)
+      .filter(
+        (node) =>
+          node.type === "compound_statement" ||
+          (node.type === "namespace_definition" &&
+            node.childForFieldName("name") === null),
+      )
+      .map((node) =>
+        node.type === "compound_statement" ? node.startIndex : "anonymous",
+      );
+    if (written === "use") {
+      uses.push([candidate, scope]);
+      continue;
+    }
+    const name = untagged(candidate.baseQualifiedName);
+    declared.set(name, [...(declared.get(name) ?? []), scope]);
+    const key = `${candidate.kind}:${candidate.baseQualifiedName}:${scope.join()}`;
+    const group = groups.get(key) ?? { definitions: [], forwards: [] };
+    group[`${written}s`].push(candidate);
+    groups.set(key, group);
+  }
+  const removed = new Set<DefinitionCandidate>();
+  // A use refers to a declaration of its scope or of one around it.
+  for (const [candidate, scope] of uses) {
+    const parts = untagged(candidate.baseQualifiedName).split(".");
+    const scopes = parts.slice(0, -1);
+    const names = [...parts.keys()].map((depth) =>
+      [...scopes.slice(0, depth), parts.at(-1)].join("."),
+    );
+    if (
+      names.some((name) =>
+        declared
+          .get(name)
+          ?.some((around) => around.every((at) => scope.includes(at))),
+      )
+    )
+      removed.add(candidate);
+  }
+  const whole = new Map<DefinitionCandidate, DefinitionCandidate>();
+  for (const { definitions, forwards } of groups.values()) {
+    if (definitions.length > 1) continue;
+    const [first, ...rest] = [...definitions, ...forwards] as [
+      DefinitionCandidate,
+      ...DefinitionCandidate[],
+    ];
+    if (rest.length === 0) continue;
+    for (const candidate of rest) removed.add(candidate);
+    whole.set(first, joined(first, rest));
+  }
+  return candidates
+    .filter((candidate) => !removed.has(candidate))
+    .map((candidate) => whole.get(candidate) ?? candidate);
+}
+
 function collapseExactCDeclarations(
   language: TreeSitterLanguage,
   candidates: readonly DefinitionCandidate[],
@@ -2437,8 +2617,24 @@ const C_FAMILY: ReadonlySet<TreeSitterLanguage> = new Set([
   "csharp",
 ]);
 
+// A reading is asked for its declarations more than once.
+const collected = new WeakMap<Tree, ReturnType<typeof readCandidates>>();
+
 /** The declarations of C, C++ and C# from every tree the file was read as. */
 function collectCFamilyCandidates(
+  language: "c" | "cpp" | "csharp",
+  content: string,
+  roots: readonly Node[],
+  query: Query,
+): { candidates: DefinitionCandidate[]; exceeded: boolean } {
+  const tree = roots[0]?.tree as Tree;
+  const found =
+    collected.get(tree) ?? readCandidates(language, content, roots, query);
+  collected.set(tree, found);
+  return found;
+}
+
+function readCandidates(
   language: "c" | "cpp" | "csharp",
   content: string,
   roots: readonly Node[],
@@ -2745,6 +2941,8 @@ function analyzeInput(
 
   if (reading.dead !== undefined)
     candidates = withoutDisabledCopies(language, candidates, reading.dead);
+  if (language === "c" || language === "cpp")
+    candidates = collapseForwardDeclarations(candidates);
 
   if (root.hasError) {
     const damaged = errorRanges(root);
@@ -3090,12 +3288,196 @@ function grammarFor(language: TreeSitterLanguage): Promise<LoadedGrammar> {
   return loaded;
 }
 
-// Dead branches are read too; those that are no code are blanked if need be.
+type FileRead = { trees: Tree[]; reading: Reading } | null;
+
+const readsClean = (read: FileRead) =>
+  read?.trees.every((tree) => !tree.rootNode.hasError) === true;
+
+const drop = (read: FileRead) => {
+  for (const tree of read?.trees ?? []) tree.delete();
+};
+
+const POSITIONAL = /@\d+:\d+$/;
+
+/**
+ * Whether every part of the name, `aside` aside, stands in order in `other`,
+ * which has none of `barred` among its other parts.
+ */
+function keepsScopes(
+  name: string,
+  other: string,
+  aside: ReadonlySet<string>,
+  barred: ReadonlySet<string>,
+): boolean {
+  // Without the parameters, and the position of one of several of a name.
+  const scopes = (written: string) =>
+    written.replace(/\(.*|@\d+:\d+$/, "").split(".");
+  const parts = scopes(other);
+  // The scopes `other` has: its last part is the name itself.
+  const gained = new Set(parts.slice(0, -1).keys());
+  let at = 0;
+  const kept = scopes(name).every((part) => {
+    if (aside.has(part)) return true;
+    const found = parts.indexOf(part, at);
+    gained.delete(found);
+    at = found + 1;
+    return at > 0;
+  });
+  return (
+    kept &&
+    ![...gained].some((index) => {
+      const part = parts[index] as string;
+      return barred.has(part) && !aside.has(part);
+    })
+  );
+}
+
+/**
+ * Whether a declaration reported for the file as written is not reported past
+ * the heads, or has lost a namespace or a class there. Where errors remain past
+ * the heads, it must also gain no class, unless it stands in the body of a
+ * class whose head was read past.
+ */
+function losesNames(
+  language: "c" | "cpp",
+  content: string,
+  query: Query,
+  written: NonNullable<FileRead>,
+  past: NonNullable<FileRead>,
+  [text, heads]: readonly [string, string],
+): boolean {
+  const reported = ({ trees, reading }: NonNullable<FileRead>) => {
+    const result = analyzeInput(
+      language,
+      content,
+      trees.map((tree) => tree.rootNode) as [Node, ...Node[]],
+      query,
+      "",
+      reading,
+    );
+    return result.ok ? result.symbols : [];
+  };
+  const rows = [text.split("\n"), heads.split("\n")] as const;
+  // A name that was read past is a macro, and no declaration to keep.
+  const readPast = ({
+    startLine,
+    startColumn,
+    endColumn,
+  }: SourceAnalysisRangeV2) => {
+    const [was, is] = rows.map((lines) =>
+      lines[startLine - 1]?.slice(startColumn, endColumn),
+    );
+    return was !== is;
+  };
+  // Where past the heads nothing is in error, a declaration that is found at
+  // the same place with the same locator is listed, at less cost than a listing.
+  if (readsClean(past)) {
+    const found = ({ trees }: NonNullable<FileRead>) =>
+      collectCFamilyCandidates(
+        language,
+        content,
+        trees.map((tree) => tree.rootNode),
+        query,
+      ).candidates;
+    const at = (candidate: DefinitionCandidate) =>
+      `${candidate.nameNode.startIndex}:${locatorKey(language, candidate)}`;
+    const before = found(written);
+    const now = found(past);
+    const after = new Set(now.map(at));
+    // A locator that more declarations share past the heads may turn a name
+    // positional, which only a listing tells.
+    const shared = (candidates: readonly DefinitionCandidate[]) => {
+      const count = new Map<string, number>();
+      for (const candidate of candidates) {
+        const key = locatorKey(language, candidate);
+        count.set(key, (count.get(key) ?? 0) + 1);
+      }
+      return count;
+    };
+    const was = shared(before);
+    const is = shared(now);
+    if (
+      [...was].every(([key, count]) => (is.get(key) ?? 0) <= count) &&
+      before.every(
+        (candidate) =>
+          readPast(rangeForNode(candidate.nameNode)) ||
+          after.has(at(candidate)),
+      )
+    )
+      return false;
+  }
+  const clean = readsClean(past);
+  const bodies = clean ? [] : classBodies(text);
+  if (bodies === undefined) return true;
+  const lineStarts = [0];
+  for (const { index } of text.matchAll(/\n/g)) lineStarts.push(index + 1);
+  const inBody = ({ startLine, startColumn }: SourceAnalysisRangeV2) => {
+    const offset = (lineStarts[startLine - 1] as number) + startColumn;
+    return bodies.some(([from, to]) => from < offset && offset < to);
+  };
+  const after = reported(past);
+  const classes = new Set(
+    after.filter(({ kind }) => kind === "class").map(({ name }) => name),
+  );
+  const none = new Set<string>();
+  // The reading as written may take a macro that was read past for a scope.
+  const leftOut = new Set(
+    [...text.matchAll(/[A-Za-z_]\w*/g)]
+      .filter(({ index }) => heads[index] !== text[index])
+      .map(([word]) => word),
+  );
+  // Declarations of several branches are one symbol, with a range for each.
+  const covers = (symbol: SourceSymbolAnalysisV2, line: number) =>
+    (symbol.clauses ?? [symbol]).some(
+      ({ startLine, endLine }) => startLine <= line && line <= endLine,
+    );
+  // Nor is a use of a type that is listed past the heads.
+  const used = new Set(
+    collectCFamilyCandidates(
+      language,
+      content,
+      written.trees.map((tree) => tree.rootNode),
+      query,
+    )
+      .candidates.filter((candidate) => typeDeclaration(candidate) === "use")
+      .map((candidate) => rangeKey(rangeForNode(candidate.nameNode))),
+  );
+  const names = new Set(after.map(({ name }) => name));
+  return reported(written).some(
+    ({ name, nameRange, qualifiedName, signature }) =>
+      !readPast(nameRange as SourceAnalysisRangeV2) &&
+      !(
+        names.has(name) &&
+        used.has(rangeKey(nameRange as SourceAnalysisRangeV2))
+      ) &&
+      !after.some(
+        (now) =>
+          now.name === name &&
+          // A constructor is not the class that has its name.
+          now.signature === signature &&
+          covers(now, (nameRange as SourceAnalysisRangeV2).startLine) &&
+          // A position in the locator where there was none is another name.
+          (POSITIONAL.test(qualifiedName as string) ||
+            !POSITIONAL.test(now.qualifiedName as string)) &&
+          keepsScopes(
+            qualifiedName as string,
+            now.qualifiedName as string,
+            leftOut,
+            clean || inBody(nameRange as SourceAnalysisRangeV2)
+              ? none
+              : classes,
+          ),
+      ),
+  );
+}
+
+// C and C++ are read past the macros of class heads.
 function readTrees(
   parser: Parser,
   language: TreeSitterLanguage,
   content: string,
-): { trees: Tree[]; reading: Reading } | null {
+  query: Query,
+): FileRead {
   // The C# grammar needs the newline that ends a last `#endif`.
   const text =
     language === "c" || language === "cpp"
@@ -3103,6 +3485,32 @@ function readTrees(
       : language === "csharp" && !content.endsWith("\n")
         ? `${content}\n`
         : content;
+  if (language !== "c" && language !== "cpp")
+    return readDead(parser, language, text);
+  const heads = pastClassHeads(text);
+  const past = readDead(parser, language, heads);
+  if (past === null || heads === text) return past;
+  // Past the heads no declaration must be lost.
+  const written = readDead(parser, language, text);
+  if (
+    written !== null &&
+    ((readsClean(written) && !readsClean(past)) ||
+      losesNames(language, content, query, written, past, [text, heads]))
+  ) {
+    drop(past);
+    return written;
+  }
+  drop(written);
+  return past;
+}
+
+// Dead branches are read like any other. Where the file does not read with
+// them, those that are no code are blanked, then if need be all of them.
+function readDead(
+  parser: Parser,
+  language: TreeSitterLanguage,
+  text: string,
+): FileRead {
   const csharp = language === "csharp";
   const dead = C_FAMILY.has(language) ? deadBranches(text, csharp) : [];
   if (dead.length === 0) return readText(parser, language, text);
@@ -3142,23 +3550,18 @@ function readTrees(
       }
     );
   };
-  const clean = (read: ReturnType<typeof without>) =>
-    read?.trees.every((tree) => !tree.rootNode.hasError) === true;
-  const drop = (read: ReturnType<typeof without>) => {
-    for (const tree of read?.trees ?? []) tree.delete();
-  };
   let kept = without([]);
-  if (clean(kept)) return kept;
+  if (readsClean(kept)) return kept;
   const prose = dead.filter((item) => !readsAlone(item));
   if (prose.length > 0) {
     drop(kept);
     kept = without(prose);
-    if (clean(kept)) return kept;
+    if (readsClean(kept)) return kept;
   }
   if (prose.length === dead.length) return kept;
   // The file has errors with the branches read. Without them it may have none.
   const bare = without(dead);
-  const [used, unused] = clean(bare) ? [bare, kept] : [kept, bare];
+  const [used, unused] = readsClean(bare) ? [bare, kept] : [kept, bare];
   drop(unused);
   return used;
 }
@@ -3236,7 +3639,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
       ? performance.now() - parserInitializationStartedAt
       : 0;
     const parseStartedAt = timingEnabled ? performance.now() : 0;
-    const read = readTrees(parser, input.language, input.content);
+    const read = readTrees(parser, input.language, input.content, query);
     const parseWallMs = timingEnabled ? performance.now() - parseStartedAt : 0;
     /* node:coverage disable */
     if (read === null) {

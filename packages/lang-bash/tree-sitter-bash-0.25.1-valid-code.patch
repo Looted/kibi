@@ -1,0 +1,157 @@
+diff --git a/grammar.js b/grammar.js
+--- a/grammar.js
++++ b/grammar.js
+@@ -444,6 +444,7 @@
+           choice(
+             $._expression,
+             alias($._test_command_binary_expression, $.binary_expression),
++            alias($._test_command_list_expression, $.binary_expression),
+           ),
+           ']]',
+         ),
+@@ -458,6 +459,15 @@
+       ),
+     ),
+ 
++    // `=` may be followed by another test, as `==` may.
++    _test_command_list_expression: $ => prec.left(PREC.LOGICAL_AND,
++      seq(
++        field('left', alias($._test_command_binary_expression, $.binary_expression)),
++        field('operator', choice('&&', '||')),
++        field('right', $._expression),
++      ),
++    ),
++
+     declaration_command: $ => prec.left(seq(
+       choice('declare', 'typeset', 'export', 'readonly', 'local'),
+       repeat(choice(
+@@ -860,7 +870,7 @@
+     number: $ => choice(
+       /-?(0x)?[0-9]+(#[0-9A-Za-z@_]+)?/,
+       // the base can be an expansion or command substitution
+-      seq(/-?(0x)?[0-9]+#/, choice($.expansion, $.command_substitution)),
++      seq(/-?(0x)?[0-9]+#/, choice($.simple_expansion, $.expansion, $.command_substitution)),
+     ),
+ 
+     simple_expansion: $ => seq(
+@@ -994,6 +1004,7 @@
+       field('operator', ':'),
+       optional(choice(
+         $._simple_variable_name,
++        $.simple_expansion,
+         $.number,
+         $.arithmetic_expansion,
+         $.expansion,
+diff --git a/src/scanner.c b/src/scanner.c
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -346,6 +346,98 @@
+     }
+ }
+ 
++// A regex that starts with a quoted part and goes on after it, as in
++// `[[ $s =~ "$dir"/(.*)$ ]]`, is one regex. Only a shape with no nesting and no
++// further quote is taken, so that reading it needs no shell state; a quoted
++// string alone and every other shape are left to the grammar.
++static bool scan_quoted_prefix_regex(TSLexer *lexer) {
++    // The quoted part: text, escapes, `$name` and `${name}`.
++    advance(lexer);
++    while (lexer->lookahead != '"') {
++        if (lexer->eof(lexer) || lexer->lookahead == '`' || lexer->lookahead == '\n') {
++            return false;
++        }
++        if (lexer->lookahead == '\\') {
++            advance(lexer);
++            advance(lexer);
++        } else if (lexer->lookahead == '$') {
++            advance(lexer);
++            if (lexer->lookahead == '(') {
++                return false;
++            }
++            if (lexer->lookahead == '{') {
++                do {
++                    advance(lexer);
++                } while (iswalnum(lexer->lookahead) || lexer->lookahead == '_');
++                if (lexer->lookahead != '}') {
++                    return false;
++                }
++                advance(lexer);
++            }
++        } else {
++            advance(lexer);
++        }
++    }
++    advance(lexer);
++    // What ends a string, or starts another part of a word, is not a regex.
++    if (lexer->eof(lexer) || iswspace(lexer->lookahead) || lexer->lookahead == ')' || lexer->lookahead == '$') {
++        return false;
++    }
++
++    uint32_t parens = 0;
++    uint32_t brackets = 0;
++    while (!iswspace(lexer->lookahead) || (parens > 0 && brackets == 0 && lexer->lookahead != '\n')) {
++        int32_t c = lexer->lookahead;
++        if (lexer->eof(lexer) || c == '"' || c == '\'' || c == '`' || c == '}' || c == '&' || c == ';' ||
++            c == '<' || c == '>') {
++            return false;
++        }
++        advance(lexer);
++        if (c == '\\') {
++            if (lexer->lookahead == '\n') {
++                return false;
++            }
++            advance(lexer);
++        } else if (c == '$') {
++            if (lexer->lookahead == '(' || lexer->lookahead == '{' || lexer->lookahead == '"' ||
++                lexer->lookahead == '\'') {
++                return false;
++            }
++        } else if (c == '{') {
++            // Only a count, as in `x{2,3}`.
++            while (iswdigit(lexer->lookahead) || lexer->lookahead == ',') {
++                advance(lexer);
++            }
++            if (lexer->lookahead != '}') {
++                return false;
++            }
++            advance(lexer);
++        } else if (c == '(') {
++            parens++;
++        } else if (c == ')') {
++            if (parens == 0) {
++                return false;
++            }
++            parens--;
++        } else if (c == '[') {
++            brackets++;
++        } else if (c == ']') {
++            if (brackets == 0) {
++                return false;
++            }
++            brackets--;
++        } else if (c == '|' && parens == 0 && brackets == 0 && lexer->lookahead == '|') {
++            return false;
++        }
++    }
++    if (parens > 0 || brackets > 0) {
++        return false;
++    }
++    lexer->mark_end(lexer);
++    lexer->result_symbol = REGEX_NO_SPACE;
++    return true;
++}
++
+ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
+     if (valid_symbols[CONCAT] && !in_error_recovery(valid_symbols)) {
+         if (!(lexer->lookahead == 0 || iswspace(lexer->lookahead) || lexer->lookahead == '>' ||
+@@ -692,6 +784,10 @@
+             }
+         }
+ 
++        if (valid_symbols[REGEX_NO_SPACE] && lexer->lookahead == '"') {
++            return scan_quoted_prefix_regex(lexer);
++        }
++
+         if ((lexer->lookahead != '"' && lexer->lookahead != '\'') ||
+             ((lexer->lookahead == '$' || lexer->lookahead == '\'') && valid_symbols[REGEX_NO_SLASH]) ||
+             (lexer->lookahead == '\'' && valid_symbols[REGEX_NO_SPACE])) {

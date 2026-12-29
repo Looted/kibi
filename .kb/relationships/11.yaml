@@ -664,3 +664,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-461f38f674bf
+  - type: covered_by
+    from: SYM-cfamily-class-head-classbodies
+    to: TEST-cfamily-class-heads
+    created_at: 2026-12-27T19:18:16.276Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e49264201769
+  - type: covered_by
+    from: SYM-cfamily-class-head-classbodies
+    to: TEST-cfamily-staged-class-heads
+    created_at: 2026-12-27T19:18:16.311Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73f58cc5135c
+  - type: implements
+    from: SYM-cfamily-class-head-classbodies
+    to: REQ-cfamily-class-heads
+    created_at: 2026-12-27T19:18:16.332Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a461f1b79f1
