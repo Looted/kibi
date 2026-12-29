@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastClassHeads",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-class-heads",
+  "note": "No head that holds a directive is blanked, so branches stay as written. Shown by the test \"is not read past, which would blank one\".",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:c168757aa717c96cbbb82d5065d4010e02312437ad8b769452bc89fb33223d90",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}

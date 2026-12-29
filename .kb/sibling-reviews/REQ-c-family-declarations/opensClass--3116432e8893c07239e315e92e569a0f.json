@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "opensClass",
+  "verdict": "not_applicable",
+  "note": "It only tells a class body from an initializer and reports nothing.",
+  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "codeHash": "sha256:93f066ceda32f07553c314e11594badba040b170f006fa64f122fff083be12bc",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}
