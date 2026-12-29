@@ -44,6 +44,7 @@ import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
 } from "./registry.js";
+import type { ShadowLog } from "./shadow-log.js";
 
 type PropertyAlignmentDiagnostic = SemanticClassifierDiagnostic;
 
@@ -101,7 +102,7 @@ function mergePropertyDecisions(
 export async function composePropertyRanking(
   rawResolution: CapabilityModeResolution<PropertyAlignmentV1>,
   input: RankPropertiesInput,
-  options: Readonly<{ operationName: string }>,
+  options: Readonly<{ operationName: string; shadowLog?: ShadowLog }>,
 ): Promise<ComposedPropertyAlignmentResult> {
   const allowExternal = allowsExternalPropertyAlignment(options.operationName);
   const resolution = filterResolutionForOperation(
@@ -194,6 +195,20 @@ export async function composePropertyRanking(
         stamp: shadow.stamp,
         results: shadowed.results,
       });
+      options.shadowLog?.(
+        shadow.stamp,
+        shadowed.results.map((decision) => ({
+          itemId: decision.claimKey,
+          input: input.clauses.find((c) => c.claimKey === decision.claimKey),
+          builtin:
+            (builtin.ok &&
+              builtin.results.find((d) => d.claimKey === decision.claimKey)
+                ?.choice) ||
+            null,
+          shadow: decision.choice,
+          confidence: decision.confidence,
+        })),
+      );
     }
   }
 

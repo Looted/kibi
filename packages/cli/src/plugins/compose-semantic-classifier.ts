@@ -40,6 +40,7 @@ import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
 } from "./registry.js";
+import type { ShadowLog } from "./shadow-log.js";
 
 export type SemanticClassifierDiagnostic = Readonly<{
   pluginId: string;
@@ -209,7 +210,7 @@ function decisionsInInputOrder(
 export async function composeSemanticClassification(
   rawResolution: CapabilityModeResolution<SemanticClassifierV1>,
   input: SemanticClassifierInput,
-  options: Readonly<{ operationName: string }>,
+  options: Readonly<{ operationName: string; shadowLog?: ShadowLog }>,
 ): Promise<ComposedSemanticClassifierResult> {
   const allowExternal = allowsExternalSemanticClassifier(options.operationName);
   const resolution = filterResolutionForOperation(
@@ -231,6 +232,15 @@ export async function composeSemanticClassification(
     for (const decision of decisions) chosen.set(decision.claimKey, decision);
   };
 
+  // The built-in's own lanes, kept for the shadow log before augment changes
+  // them; empty when a replace provider answered and the built-in never ran.
+  let builtinLanes = new Map<string, string>();
+  const keepBuiltin = (
+    decisions: readonly SemanticClassificationDecision[],
+  ) => {
+    builtinLanes = new Map(decisions.map((d) => [d.claimKey, d.lane]));
+  };
+
   if (allowExternal && resolution.replace) {
     const replaced = await runClassifier(resolution.replace, input, calls);
     if (replaced.ok) {
@@ -247,6 +257,7 @@ export async function composeSemanticClassification(
       );
       if (builtinResult.ok) {
         adopt(builtinResult.result.decisions);
+        keepBuiltin(builtinResult.result.decisions);
         stamps.push(withFallback(resolution.builtin.stamp, true));
       } else {
         diagnostics.push(builtinResult.diagnostic);
@@ -257,6 +268,7 @@ export async function composeSemanticClassification(
     const builtinResult = await runClassifier(resolution.builtin, input, calls);
     if (builtinResult.ok) {
       adopt(builtinResult.result.decisions);
+      keepBuiltin(builtinResult.result.decisions);
       stamps.push(resolution.builtin.stamp);
     } else {
       diagnostics.push(builtinResult.diagnostic);
@@ -304,6 +316,18 @@ export async function composeSemanticClassification(
         stamp: shadow.stamp,
         decisions: shadowResult.result.decisions,
       });
+      options.shadowLog?.(
+        shadow.stamp,
+        shadowResult.result.decisions.map((decision) => ({
+          itemId: decision.claimKey,
+          input: input.propositions.find(
+            (p) => p.claimKey === decision.claimKey,
+          ),
+          builtin: builtinLanes.get(decision.claimKey) ?? null,
+          shadow: decision.lane,
+          confidence: decision.confidence,
+        })),
+      );
     }
   }
 

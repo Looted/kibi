@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   type CompareClaimsInput,
@@ -509,6 +510,52 @@ describe("alignRequirementVocabulary", () => {
       "ext",
       "builtin",
     ]);
+  });
+
+  test("records each shadow answer under its operation when the log is on", async () => {
+    const root = workspace("vocab-shadow-");
+    mkdirSync(path.join(root, ".kb"), { recursive: true });
+    const { capability } = provider("builtin", {
+      choice: "session.timeout",
+      confidence: 0.7,
+    });
+    const shadowed = context(kb().prolog, capability);
+    const registry = await shadowed.ensurePlugins?.();
+    const resolution = await registry?.resolveVocabularyAlignment();
+    const model = provider("model", { choice: "new_subject", confidence: 0.2 });
+    const saved = process.env.KIBI_SHADOW_LOG;
+    process.env.KIBI_SHADOW_LOG = "1";
+    try {
+      await alignRequirementVocabulary(
+        {
+          ...shadowed,
+          workspaceRoot: root,
+          ensurePlugins: async () =>
+            ({
+              resolveVocabularyAlignment: async () => ({
+                ...resolution,
+                shadow: [binding(model.capability, "replace")],
+              }),
+            }) as unknown as CapabilityRegistry,
+        },
+        CLAUSE,
+      );
+    } finally {
+      if (saved === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_SHADOW_LOG");
+      else process.env.KIBI_SHADOW_LOG = saved;
+    }
+    const [first] = readFileSync(
+      path.join(root, ".kb/briefs/shadow/answers.jsonl"),
+      "utf8",
+    )
+      .trim()
+      .split("\n");
+    expect(JSON.parse(first as string)).toMatchObject({
+      operation: "kb_model_requirement",
+      builtin: "session.timeout",
+      shadow: "new_subject",
+    });
   });
 
   test("falls back to the builtin registry without a plugin runtime", async () => {

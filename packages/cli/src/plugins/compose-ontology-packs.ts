@@ -31,6 +31,7 @@ import type {
   CapabilityProviderBinding,
 } from "./registry.js";
 import { PluginResolutionError } from "./resolve-package.js";
+import type { ShadowLog } from "./shadow-log.js";
 
 export type StampedOntologyCandidate = OntologyMatchCandidate &
   Readonly<{
@@ -240,6 +241,23 @@ function runPackMatches(
   return null;
 }
 
+function matchText(candidate: OntologyMatchCandidate): string {
+  return `${candidate.schemaId}:${candidate.polarity}(${candidate.arguments.join(",")})`;
+}
+
+/** The built-in's matches, or null when a replace pack answered instead. */
+function builtinMatches(
+  canonical: readonly StampedOntologyCandidate[],
+  resolution: CapabilityModeResolution<OntologyPackV1>,
+): string[] | null {
+  const own = canonical.filter(
+    (c) => c.packId === resolution.builtin.capability.id,
+  );
+  return resolution.replace && own.length === 0
+    ? null
+    : own.map(matchText).sort();
+}
+
 /**
  * Match ontology candidates across the active catalog.
  *
@@ -254,6 +272,7 @@ function runPackMatches(
 export function composeOntologyMatches(
   resolution: CapabilityModeResolution<OntologyPackV1>,
   context: OntologyMatchContext,
+  shadowLog?: ShadowLog,
 ): Readonly<{
   canonical: readonly StampedOntologyCandidate[];
   shadow: readonly StampedOntologyCandidate[];
@@ -355,7 +374,29 @@ export function composeOntologyMatches(
   for (const shadowBinding of resolution.shadow) {
     const pack = ownedFor(shadowBinding);
     // Shadow must never fail the host operation; skip a pack without schemas.
-    if (pack) run(shadowBinding, pack, shadow, shadowSeen);
+    if (!pack) continue;
+    const own: StampedOntologyCandidate[] = [];
+    const outcome = run(shadowBinding, pack, own, new Set());
+    for (const candidate of own) {
+      const key = candidateKey(candidate);
+      if (shadowSeen.has(key)) continue;
+      shadowSeen.add(key);
+      shadow.push(candidate);
+    }
+    // A failed pack gave no answer; an empty one answered "no match".
+    if (outcome !== "failed") {
+      shadowLog?.(shadowBinding.stamp, [
+        {
+          itemId: context.claimKey,
+          input: context,
+          // canonical holds augment and replace answers too.
+          builtin: builtinMatches(canonical, resolution),
+          shadow: own.map(matchText).sort(),
+          confidence:
+            own.length > 0 ? Math.max(...own.map((c) => c.confidence)) : null,
+        },
+      ]);
+    }
   }
 
   canonical.sort((a, b) => {

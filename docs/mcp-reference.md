@@ -275,8 +275,7 @@ other questions, and Kibi never edits `package.json` itself.
 | Plugin | Offered when |
 | --- | --- |
 | `@getkibi/plugin-ui` | production `*.tsx`, `*.jsx` or `*.component.ts` files exist |
-| `@getkibi/plugin-local-semantic` | at least five Markdown documents exist besides README, changelog, license, community and agent-instruction files, and `@getkibi/plugin-jev` is not activated |
-| `@getkibi/plugin-jev` | the same documents exist and `@getkibi/plugin-local-semantic` is neither activated nor declined. It is an alternative to the local plugin, so enable at most one. It calls the TypeSafe service: where `TYPESAFE_API_KEY` is not set, the agent declines it without asking |
+| `@getkibi/plugin-jev` | at least five Markdown documents exist besides README, changelog, license, community and agent-instruction files, and `@getkibi/plugin-local-semantic` is neither activated nor declined. It calls the TypeSafe service: where `TYPESAFE_API_KEY` is not set, the agent declines it without asking |
 | `@getkibi/plugin-onboarding` | the same documents and at least two code or test files exist |
 | `@getkibi/plugin-treesitter` | sources in a language it reads exist. Bootstrap planning also offers it while it is listed but not active for sources whose proofs need it |
 
@@ -288,6 +287,8 @@ recorded in it would be missed. `kibi doctor`'s "Capability plugins" row says
 when a listed tree-sitter plugin is not active for proofs.
 `@getkibi/plugin-search-hints` is never offered: it ships with Kibi and is on
 unless the project lists it in `kibi.declinedPlugins`.
+`@getkibi/plugin-local-semantic` is not offered while its model runs only in
+shadow mode.
 
 A bootstrapped project plans no bootstrap again, so the same offers also reach
 it elsewhere:

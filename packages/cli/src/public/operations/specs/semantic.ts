@@ -7,6 +7,7 @@ import type {
   SemanticAdvisorReceipt,
 } from "../../../operations/semantic-advisor/types.js";
 import { publicCapabilityStamp } from "../../../plugins/compose-semantic-classifier.js";
+import { createShadowLog } from "../../../plugins/shadow-log.js";
 import { firstSentence } from "../../../utils/first-sentence.js";
 import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
 import type { OperationContext, PrologPort } from "../runtime-types.js";
@@ -94,6 +95,7 @@ export async function executeSemanticAdvisor(
     {
       operationName: "kb_semantic_advisor",
       ensurePlugins: context?.ensurePlugins,
+      shadowLog: createShadowLog(context, "kb_semantic_advisor"),
     } as AnalysisOptions,
   );
   const result = orchestrated.analysis;

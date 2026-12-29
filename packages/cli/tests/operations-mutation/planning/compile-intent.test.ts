@@ -13,6 +13,7 @@ import {
   planWhatIfGoal,
 } from "../../../src/operations/planning/compile-intent.js";
 import { loadStoredCompilePlan } from "../../../src/operations/planning/plan-store.js";
+import * as shadowLog from "../../../src/plugins/shadow-log.js";
 import { removeTempWorkspaces } from "../workspace.js";
 import {
   GROUNDINGS,
@@ -54,6 +55,18 @@ describe("compiled plans", () => {
 });
 
 describe("compile entry points", () => {
+  test("open the shadow log under the operation's name", async () => {
+    const spy = spyOn(shadowLog, "createShadowLog");
+    try {
+      await compileScenario(SCENARIOS["create a strict property"] as never);
+      expect(spy.mock.calls.map((call) => call[1])).toStrictEqual([
+        "kb_compile_intent",
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test("hash source locations in path order", async () => {
     const result = (await compileScenario(
       SCENARIOS[

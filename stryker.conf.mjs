@@ -247,9 +247,11 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/plugins/compose-vocabulary-alignment.ts": [
     "packages/cli/tests/plugins/compose-vocabulary-alignment.test.ts",
+    "packages/cli/tests/plugins/shadow-log.test.ts",
   ],
   "packages/cli/src/plugins/compose-semantic-classifier.ts": [
     "packages/cli/tests/plugins/compose-semantic-classifier.test.ts",
+    "packages/cli/tests/plugins/shadow-log.test.ts",
   ],
   "packages/cli/src/plugins/source-change-analysis.ts": [
     "packages/cli/tests/plugins/source-change-analysis.test.ts",
@@ -680,6 +682,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/plugins/compose-ontology-packs.ts": [
     "packages/cli/tests/plugins/compose-ontology-packs.test.ts",
+    "packages/cli/tests/plugins/shadow-log.test.ts",
   ],
   "packages/cli/src/traceability/staged-file-coverage.ts": [
     "packages/cli/tests/traceability/staged-file-coverage-mutation.test.ts",

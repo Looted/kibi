@@ -79,9 +79,8 @@ async function manifestText(
  * offered when production React or Angular component files exist, unless the
  * project activated or declined it. kibi-plugin-search-hints is never offered:
  * it is bundled and active unless the project declines it.
- * kibi-plugin-local-semantic is offered when at least five Markdown documents
- * besides README, changelog, license, community and agent instruction files
- * exist, and
+ * kibi-plugin-jev is offered when at least five Markdown documents besides
+ * README, changelog, license, community and agent instruction files exist, and
  * kibi-plugin-onboarding when two code or test files exist next to them.
  * kibi-plugin-treesitter is offered for sources in any language it reads until
  * it is listed, and for Go, Java, C#, Rust, PHP, C, Bash and Terraform sources

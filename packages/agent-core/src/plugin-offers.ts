@@ -50,16 +50,6 @@ const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 const LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
 const JEV_PLUGIN = "@getkibi/plugin-jev";
 const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
-/**
- * The mode the local semantics offer activates each capability in: shadow
- * until retrained weights pass docs/ml-model-iteration.md.
- */
-export const LOCAL_SEMANTIC_OFFER_MODES = {
-  "kibi.semantic-classifier.v1": "shadow",
-  "kibi.vocabulary-alignment.v1": "shadow",
-  "kibi.property-alignment.v1": "shadow",
-  "kibi.ontology-pack.v1": "shadow",
-} as const satisfies Readonly<Record<string, PluginMode>>;
 const REPO_MARKDOWN_SOURCE = /\.md$/i;
 const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 // Markdown nearly every repository carries, agent instruction files (kibi init
@@ -201,7 +191,6 @@ export function uiComponentFiles(files: readonly string[]): readonly string[] {
 /**
  * The offers for the plugins whose fit is read from file names alone:
  * @getkibi/plugin-ui when production component files exist,
- * @getkibi/plugin-local-semantic and its hosted alternative
  * @getkibi/plugin-jev when at least five prose documents exist, and
  * @getkibi/plugin-onboarding when two code or test files exist next to them.
  * A plugin in `configured.names` is not offered. The tree-sitter plugin depends
@@ -223,8 +212,6 @@ export function optionalPluginOffers(
       CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file),
   );
   const offers: OptionalPluginOffer[] = [];
-  const { "kibi.semantic-classifier.v1": localMode, ...localAlsoActivate } =
-    LOCAL_SEMANTIC_OFFER_MODES;
   if (uiFiles.length > 0 && !configured.has(UI_PLUGIN))
     offers.push({
       package: UI_PLUGIN,
@@ -234,23 +221,9 @@ export function optionalPluginOffers(
       fileCount: uiFiles.length,
       evidence: uiFiles.slice(0, EVIDENCE_LIMIT),
     });
-  // Local semantics and Jev serve the same capabilities, so a project with
-  // either activated is offered neither. Declining Jev, which an agent does
-  // on its own where no TypeSafe key is set, keeps the local offer.
-  if (
-    proseDocFiles.length > 0 &&
-    !configured.has(LOCAL_SEMANTIC_PLUGIN) &&
-    !activated.has(JEV_PLUGIN)
-  )
-    offers.push({
-      package: LOCAL_SEMANTIC_PLUGIN,
-      capability: "kibi.semantic-classifier.v1",
-      mode: localMode,
-      alsoActivate: localAlsoActivate,
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied`,
-      fileCount: proseDocFiles.length,
-      evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
-    });
+  // @getkibi/plugin-local-semantic is not offered: in shadow mode it changes
+  // nothing for the project. It serves the same capabilities as Jev, so a
+  // project that activated or declined it is offered neither.
   if (
     proseDocFiles.length > 0 &&
     !configured.has(LOCAL_SEMANTIC_PLUGIN) &&
@@ -261,7 +234,7 @@ export function optionalPluginOffers(
       capability: "kibi.semantic-classifier.v1",
       mode: "augment",
       alsoActivate: { "kibi.vocabulary-alignment.v1": "augment" },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for semantic classification and vocabulary alignment; an alternative to ${LOCAL_SEMANTIC_PLUGIN} for those capabilities, so enable at most one. It calls the TypeSafe service and needs TYPESAFE_API_KEY (environment, ~/.config/kibi/env or .env.kibi): when that key is not set, add it to kibi.declinedPlugins yourself without asking`,
+      reason: `${proseDocFiles.length} prose documentation file(s) found for semantic classification and vocabulary alignment. It calls the TypeSafe service and needs TYPESAFE_API_KEY (environment, ~/.config/kibi/env or .env.kibi): when that key is not set, add it to kibi.declinedPlugins yourself without asking`,
       fileCount: proseDocFiles.length,
       evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
     });

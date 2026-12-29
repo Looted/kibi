@@ -158,7 +158,7 @@ describe("bootstrap plugin offers", () => {
     ]);
   });
 
-  it("offers @getkibi/plugin-local-semantic only from five prose documents on", async () => {
+  it("offers the semantic plugin only from five prose documents on, never local semantics", async () => {
     for (const name of ["a", "b", "c", "d"])
       write(fixture.root, `docs/${name}.md`, `# ${name}\n`);
     write(fixture.root, "CHANGELOG.md", "# Changelog\n");
@@ -170,7 +170,8 @@ describe("bootstrap plugin offers", () => {
     expect(await offered()).toEqual([]);
 
     write(fixture.root, "docs/e.md", "# e\n");
-    expect(await offered()).toContain("@getkibi/plugin-local-semantic");
+    expect(await offered()).toContain("@getkibi/plugin-jev");
+    expect(await offered()).not.toContain("@getkibi/plugin-local-semantic");
   });
 
   it("makes no offer for a workspace without components", async () => {

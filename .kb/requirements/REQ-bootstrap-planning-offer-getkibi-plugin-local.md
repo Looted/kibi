@@ -1,6 +1,6 @@
 ---
 title: Bootstrap planning must offer @getkibi/plugin-local-semantic only when the repository holds at…
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent

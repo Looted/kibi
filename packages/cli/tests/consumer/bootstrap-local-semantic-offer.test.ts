@@ -1,5 +1,6 @@
 // executable_for TEST-bootstrap-local-semantic-offer
 import { afterEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -50,41 +51,27 @@ const PROSE = [
 ];
 
 describe("kibi plan-bootstrap and the local semantics offer", () => {
-  test("offers local semantics for five documents besides the boilerplate", () => {
-    expect(
-      offeredFor([...BOILERPLATE, ...PROSE, "docs/webhooks.md"]),
-    ).toContain("@getkibi/plugin-local-semantic");
+  test("never offers local semantics, whatever documents the repository holds", () => {
+    const offered = offeredFor([...BOILERPLATE, ...PROSE, "docs/webhooks.md"]);
+    expect(offered).toContain("@getkibi/plugin-jev");
+    expect(offered).not.toContain("@getkibi/plugin-local-semantic");
   });
 
-  test("offers every local semantics capability in shadow mode", () => {
-    const offer = offersFor([...PROSE, "docs/webhooks.md"]).find(
-      (entry) => entry.package === "@getkibi/plugin-local-semantic",
+  test("the package's activation example runs a hand install in shadow mode", () => {
+    const readme = readFileSync(
+      new URL("../../../plugin-local-semantic/README.md", import.meta.url),
+      "utf8",
     );
-    expect(offer?.capability).toBe("kibi.semantic-classifier.v1");
-    expect(offer?.mode).toBe("shadow");
-    expect(offer?.alsoActivate).toEqual({
-      "kibi.vocabulary-alignment.v1": "shadow",
-      "kibi.property-alignment.v1": "shadow",
-      "kibi.ontology-pack.v1": "shadow",
-    });
-  });
-
-  test("never offers a local semantics capability in an applying mode", () => {
-    const offer = offersFor([...PROSE, "docs/webhooks.md"]).find(
-      (entry) => entry.package === "@getkibi/plugin-local-semantic",
+    const [, block] = /```json\n([\s\S]*?)```/.exec(readme) ?? [];
+    const [activation] = JSON.parse(block ?? "{}").kibi.plugins;
+    expect(Object.values(activation.capabilities)).toEqual(
+      Array.from({ length: 4 }, () => ({ mode: "shadow" })),
     );
-    const modes = [
-      offer?.mode,
-      ...Object.values((offer?.alsoActivate ?? {}) as Json),
-    ];
-    expect(modes).toHaveLength(4);
-    expect(modes).not.toContain("replace");
-    expect(modes).not.toContain("augment");
   });
 
-  test("offers no local semantics for four documents besides the boilerplate", () => {
+  test("offers no semantic plugin for four documents besides the boilerplate", () => {
     expect(offeredFor([...BOILERPLATE, ...PROSE])).not.toContain(
-      "@getkibi/plugin-local-semantic",
+      "@getkibi/plugin-jev",
     );
   });
 });

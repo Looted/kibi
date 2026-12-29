@@ -122,7 +122,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       runGit(tmpRoot, ["add", "."]);
       runGit(tmpRoot, ["commit", "-m", "initial"]);
 
-      // 1. Unconfigured workspace offers both @getkibi/plugin-local-semantic and @getkibi/plugin-onboarding
+      // 1. Unconfigured workspace offers @getkibi/plugin-onboarding, not local semantics
       const offerJson = runKibiJson<{
         status: string;
         data: {
@@ -136,7 +136,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       }>(tmpRoot, "plan-bootstrap", {});
       expect(offerJson.status).toBe("success");
       const offeredPackages = offerJson.data.pluginOffers.map((o) => o.package);
-      expect(offeredPackages).toContain("@getkibi/plugin-local-semantic");
+      expect(offeredPackages).not.toContain("@getkibi/plugin-local-semantic");
       expect(offeredPackages).toContain("@getkibi/plugin-onboarding");
 
       // Initialize a thin KB with one existing requirement (without intentClaims on plan-bootstrap)
@@ -167,7 +167,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       });
 
       // 2. Link local-semantic, onboarding, and a fake networked provider into node_modules,
-      // first with the EXACT modes recommended by pluginOffers.
+      // local semantics as its README activates it, onboarding as offered.
       const scopeDir = path.join(tmpRoot, "node_modules", "@getkibi");
       fs.mkdirSync(scopeDir, { recursive: true });
       fs.symlinkSync(
@@ -220,29 +220,16 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         ].join("\n"),
       );
 
-      const localSemanticOffer = offerJson.data.pluginOffers.find(
-        (o) => o.package === "@getkibi/plugin-local-semantic",
-      );
       const onboardingOffer = offerJson.data.pluginOffers.find(
         (o) => o.package === "@getkibi/plugin-onboarding",
       );
-      expect(localSemanticOffer?.mode).toBe("shadow");
-      expect(localSemanticOffer?.alsoActivate).toEqual({
-        "kibi.vocabulary-alignment.v1": "shadow",
-        "kibi.property-alignment.v1": "shadow",
-        "kibi.ontology-pack.v1": "shadow",
-      });
       expect(onboardingOffer?.mode).toBe("augment");
 
       const localSemanticCaps: Record<string, { mode: string }> = {
-        [localSemanticOffer?.capability ?? "kibi.semantic-classifier.v1"]: {
-          mode: localSemanticOffer?.mode ?? "shadow",
-        },
-        ...Object.fromEntries(
-          Object.entries(localSemanticOffer?.alsoActivate ?? {}).map(
-            ([cap, mode]) => [cap, { mode }],
-          ),
-        ),
+        "kibi.semantic-classifier.v1": { mode: "shadow" },
+        "kibi.vocabulary-alignment.v1": { mode: "shadow" },
+        "kibi.property-alignment.v1": { mode: "shadow" },
+        "kibi.ontology-pack.v1": { mode: "shadow" },
       };
       const onboardingCaps: Record<string, { mode: string }> = {
         [onboardingOffer?.capability ?? "kibi.onboarding-harvester.v1"]: {
@@ -288,9 +275,9 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         );
       activate(localSemanticCaps);
       runGit(tmpRoot, ["add", "."]);
-      runGit(tmpRoot, ["commit", "-m", "configure the offered modes"]);
+      runGit(tmpRoot, ["commit", "-m", "configure the plugins"]);
 
-      // As offered, the model changes nothing in the plan.
+      // In shadow mode the model changes nothing in the plan.
       const shadowJson = runKibiJson<{
         status: string;
         data: {

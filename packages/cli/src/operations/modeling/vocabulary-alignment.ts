@@ -46,6 +46,7 @@ import {
   type CapabilityRegistry,
   createCapabilityRegistry,
 } from "../../plugins/registry.js";
+import { createShadowLog } from "../../plugins/shadow-log.js";
 import { resolveKbPlPath } from "../../prolog.js";
 import { toPrologAtom, useCoreModuleGoal } from "../../prolog/codec.js";
 import type {
@@ -325,6 +326,8 @@ export async function alignRequirementVocabulary(
     clause.proposedSubjectKey,
   );
   const registry = await resolveRegistry(context);
+  const shadowLog = createShadowLog(context, OPERATION_NAME);
+  const logged = shadowLog ? { shadowLog } : {};
   const resolution = await registry.resolveVocabularyAlignment();
 
   const ranking = await composeSubjectRanking(
@@ -339,7 +342,7 @@ export async function alignRequirementVocabulary(
         },
       ],
     },
-    { operationName: OPERATION_NAME },
+    { operationName: OPERATION_NAME, ...logged },
   );
   const decision = ranking.results[0];
   const chosen =
@@ -407,7 +410,7 @@ export async function alignRequirementVocabulary(
               },
             ],
           },
-          { operationName: OPERATION_NAME },
+          { operationName: OPERATION_NAME, ...logged },
         );
         const propDecision = propertyRanking.results[0];
         if (
@@ -443,7 +446,7 @@ export async function alignRequirementVocabulary(
     comparison = await composeClaimComparison(
       resolution,
       { pairs },
-      { operationName: OPERATION_NAME },
+      { operationName: OPERATION_NAME, ...logged },
     );
     const claimsById = new Map(claims.map((claim) => [claim.factId, claim]));
     redundancyCandidates = comparison.results.flatMap((judgment) => {

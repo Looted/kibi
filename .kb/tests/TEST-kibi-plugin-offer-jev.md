@@ -1,5 +1,5 @@
 ---
-title: Jev is offered as the alternative to the local semantics plugin
+title: Jev is offered for prose documents
 status: pending
 verification_scope: end_to_end
 verification_perspective: consumer
@@ -17,17 +17,17 @@ id: TEST-kibi-plugin-offer-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b26559e10e7ae6830c1488e3
+    receipt_id: PR-16b326ebc08b7826ee7675d6
     test_id: TEST-kibi-plugin-offer-jev
     scope: end_to_end
     outcome: passed
-    code_snapshot: 935f428ed5dfa5e69972aeebee4746a3a121e7be595e00c35a81348ca2cfed60
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T03:15:47.667Z'
-    finished_at: '2026-12-26T03:15:52.062Z'
-    artifact_digest: edcf47632731c4038797c49819520f82d891bba1632aae6767ae55301d7a3393
+    code_snapshot: 0c97aec79bd60352014f9247bbfeac082b14e830ccfe73499776a4f913d1934a
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-29T22:43:51.089Z'
+    finished_at: '2026-12-29T22:43:57.200Z'
+    artifact_digest: db8f3abb6310ea215f91987ddf3ff235b4aae3346cb315ff85b6a4a060c9c1b5
     contract_hash: f2e7afb8ea928f89dd53365348d131188eed22ab2cf616c4cae736bc52bd538c
-    binding_hash: c5b996210d6b17d912addb1f3efe7bfcddbdeea9bfd47d4173ebea05fbbc6bf1
+    binding_hash: b858b78665efe433db8e690084eb48e147ee887125879e8543c45148386d6013
     fingerprint: 30a09416ba1737ad656938027e7bc385ced899f4cde68f1b7a2e0d918f25b826
     fingerprint_components:
       contract: f2e7afb8ea928f89dd53365348d131188eed22ab2cf616c4cae736bc52bd538c

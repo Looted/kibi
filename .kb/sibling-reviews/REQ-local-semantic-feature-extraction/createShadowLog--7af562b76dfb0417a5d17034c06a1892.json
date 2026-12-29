@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-local-semantic-feature-extraction",
+  "sourceFile": "packages/cli/src/plugins/shadow-log.ts",
+  "symbol": "createShadowLog",
+  "verdict": "not_applicable",
+  "note": "The host log never tokenizes text or extracts model features.",
+  "statementHash": "sha256:3c12c6dae6afb221988cfcd9592d6eaed978f004ff3eb462604757d21988206c",
+  "codeHash": "sha256:863308d151af0223f9ee25d1ba73a374e4f31d62c88b2601366e12abc675b63c",
+  "recordedAt": "2026-12-29T20:52:49.730Z"
+}

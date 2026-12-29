@@ -55,7 +55,7 @@ describe("@getkibi/plugin-local-semantic", () => {
     expect(out).toContain("Verified integrity manifest");
   });
 
-  it("matches Python KLSM v3 reference outputs to < 1e-5 across all 5 heads", () => {
+  it("matches Python KLSM v7.1 reference outputs to < 1e-5 across all 5 heads", () => {
     const engine = loadKlsmBundle(packageRoot);
     const fixture = JSON.parse(
       readFileSync(

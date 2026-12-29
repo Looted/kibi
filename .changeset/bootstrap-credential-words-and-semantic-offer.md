@@ -18,4 +18,4 @@ Recognizable means a tested set: credential names, also written apart, in other 
 
 **Limit:** a secret written in ordinary words, or with a name or shape Kibi does not know, is not detected.
 
-**A quieter local semantics offer.** Bootstrap offers `@getkibi/plugin-local-semantic` and `@getkibi/plugin-onboarding` only when the repository has at least five Markdown documents besides README, changelog, license, community and agent instruction files. <!-- test: packages/cli/tests/consumer/bootstrap-local-semantic-offer.test.ts::offers no local semantics for four documents besides the boilerplate -->
+**A quieter offer.** Bootstrap offers `@getkibi/plugin-onboarding` only when the repository has at least five Markdown documents besides README, changelog, license, community and agent instruction files. <!-- test: packages/cli/tests/consumer/bootstrap-local-semantic-offer.test.ts::offers no semantic plugin for four documents besides the boilerplate -->

@@ -4,10 +4,10 @@
   "sourceFile": "packages/plugin-local-semantic/src/index.ts",
   "symbol": "createLocalSemanticPlugin",
   "verdict": "keeps",
-  "note": "Removed redundant v1/v2 guards; offline zero-network KLSM v3 behavior and parity preserved.",
+  "note": "Only the model label changed; the new bundle stays offline with verified integrity and passing Python parity.",
   "statementHash": "sha256:28b2d49fc16216b0b273233457a8cfd86a566e9230b79ed5d2f97829b76a5a0c",
-  "codeHash": "sha256:0dd05c8dd78700fac787b2ee5dc034e9714611195b9624cb74d444bbf9ae4982",
+  "codeHash": "sha256:8f1b71ea0f2b4a66e55785a152ed633255cfb9ec0e950e279247b18a384cc6fd",
   "startLine": 50,
   "endLine": 119,
-  "recordedAt": "2026-12-22T02:21:35.528Z"
+  "recordedAt": "2026-12-29T20:52:55.594Z"
 }

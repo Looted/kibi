@@ -48,7 +48,7 @@ const packageJson = createRequire(import.meta.url)("../package.json") as {
 type LoadedEngine = ReturnType<typeof loadKlsmBundle>;
 
 /**
- * Create a lazy-loading offline local-semantic plugin backed by the KLSM v3
+ * Create a lazy-loading offline local-semantic plugin backed by the KLSM v7.1
  * quantized int8 bundle at `bundleDir` (defaults to this package's root).
  */
 export function createLocalSemanticPlugin(
@@ -63,7 +63,7 @@ export function createLocalSemanticPlugin(
 
   const semanticClassifier: SemanticClassifierV1 = {
     id: "kibi-plugin-local-semantic.classifier",
-    model: "klsm-v3-int8",
+    model: "klsm-v7.1-int8",
     classify(input) {
       return ensureEngine().semanticClassifier.classify(input);
     },
@@ -71,7 +71,7 @@ export function createLocalSemanticPlugin(
 
   const vocabularyAlignment: VocabularyAlignmentV1 = {
     id: "kibi-plugin-local-semantic.vocabulary-alignment",
-    model: "klsm-v3-int8",
+    model: "klsm-v7.1-int8",
     rankSubjects(input) {
       return ensureEngine().vocabularyAlignment.rankSubjects(input);
     },
@@ -82,7 +82,7 @@ export function createLocalSemanticPlugin(
 
   const propertyAlignment: PropertyAlignmentV1 = {
     id: "kibi-plugin-local-semantic.property-alignment",
-    model: "klsm-v3-int8",
+    model: "klsm-v7.1-int8",
     rankProperties(input) {
       return (
         ensureEngine().propertyAlignment as PropertyAlignmentV1

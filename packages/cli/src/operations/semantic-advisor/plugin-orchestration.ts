@@ -37,6 +37,7 @@ import {
 import { allowsExternalSemanticClassifier } from "../../plugins/external-allowlist.js";
 import type { ProviderNotConsulted } from "../../plugins/provider-consultation.js";
 import type { CapabilityRegistry } from "../../plugins/registry.js";
+import type { ShadowLog } from "../../plugins/shadow-log.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { analyzeSemanticAdvisorInput } from "./analyze-prose.js";
 import type {
@@ -416,6 +417,7 @@ export async function analyzeSemanticAdvisorInputWithPlugins(
   options: Readonly<{
     ensurePlugins?: () => Promise<CapabilityRegistry>;
     operationName: string;
+    shadowLog?: ShadowLog | undefined;
   }>,
 ): Promise<SemanticPluginOrchestrationResult> {
   const analysis = analyzeSemanticAdvisorInput(input);
@@ -461,7 +463,10 @@ export async function analyzeSemanticAdvisorInputWithPlugins(
     classification = await composeSemanticClassification(
       resolution,
       { propositions: contexts },
-      { operationName: options.operationName },
+      {
+        operationName: options.operationName,
+        ...(options.shadowLog ? { shadowLog: options.shadowLog } : {}),
+      },
     );
     stamps.push(...classification.stamps);
   }
@@ -490,8 +495,15 @@ export async function analyzeSemanticAdvisorInputWithPlugins(
       into.push(candidate);
     }
   };
+  const shadowLogged: [ShadowLog?] = options.shadowLog
+    ? [options.shadowLog]
+    : [];
   for (const matchContext of contexts) {
-    const matched = composeOntologyMatches(packResolution, matchContext);
+    const matched = composeOntologyMatches(
+      packResolution,
+      matchContext,
+      ...shadowLogged,
+    );
     collect(matched.canonical, seen, ontologyMatches);
     collect(matched.shadow, shadowSeen, ontologyShadowMatches);
   }
