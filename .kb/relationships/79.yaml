@@ -475,3 +475,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e542ce0c831
+  - type: constrains
+    from: REQ-kibi-write-refuse-malformed-fact-key
+    to: FACT-SUBJ-kibi-write-fact-key
+    created_at: 2026-12-29T02:20:36.743Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1411f9a4af2
+  - type: requires_property
+    from: REQ-kibi-write-refuse-malformed-fact-key
+    to: FACT-kibi-write-fact-key-malformed-refused
+    created_at: 2026-12-29T02:20:36.783Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b780987be088
+  - type: specified_by
+    from: REQ-kibi-write-refuse-malformed-fact-key
+    to: SCEN-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:20:49.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7b6c5493b8b
+  - type: specified_by
+    from: REQ-kibi-write-refuse-malformed-fact-key
+    to: SCEN-NEG-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T02:20:49.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09d04a12a20b

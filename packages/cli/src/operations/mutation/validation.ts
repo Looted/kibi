@@ -1,10 +1,14 @@
 import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection } from "../../cli-errors.js";
 import { unstorableNumber } from "../../prolog/codec.js";
 import { shownValue } from "../../public/operations/input-forms.js";
-import { quotable } from "../../public/operations/secret-echo.js";
+import {
+  KEY_FIELDS,
+  isMalformedKey,
+  quotable,
+} from "../../public/operations/secret-echo.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -313,6 +317,33 @@ const NOTHING_CARRIED: ReadonlySet<string> = new Set();
 
 /** The longest id whose `<id>.md` file and its temporary siblings fit a file name. */
 export const MAX_ID_BYTES = 200;
+
+/** The key fields of `properties` whose text is not shaped like a key. */
+export function malformedKeyFields(
+  // A link-only upsert sends none.
+  properties: Readonly<Record<string, unknown>> = {},
+): string[] {
+  return KEY_FIELDS.filter((field) => isMalformedKey(properties[field]));
+}
+
+/**
+ * Refuse a malformed key the call sends. One sent as `stored` holds it was
+ * written before keys were checked and is left to the write that changes it.
+ * The message never repeats the value: it may be a secret pasted as a key.
+ */
+export function assertKeyShapes(
+  properties: Readonly<Record<string, unknown>>,
+  stored: Readonly<Record<string, unknown>> | undefined | null,
+): void {
+  const refused = malformedKeyFields(properties).filter(
+    (field) => properties[field] !== stored?.[field],
+  );
+  if (refused.length === 0) return;
+  throw new InputError(
+    "VALIDATION_FAILED",
+    `${refused.map((field) => `'properties.${field}'`).join(" and ")} must be a key, such as billing.invoice.retention: not empty, with no spaces, control or format characters or "=value" part. The value sent is not repeated here.`,
+  );
+}
 
 /**
  * `carried` names the properties the call did not send but took from the

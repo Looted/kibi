@@ -84,7 +84,7 @@ describe("renderSourceDocument for markdown", () => {
     ).toBe("---\nid: TEST-x\ntitle: TEST-x\ntype: test\n---\nBody.\n");
   });
 
-  test("re-serializes a flow-mapping front matter block", () => {
+  test("patches a flow-mapping front matter block in place", () => {
     expect(
       renderSourceDocument(
         upsert({ document: { body: "Body.\n" } }),
@@ -92,7 +92,7 @@ describe("renderSourceDocument for markdown", () => {
         "---\n{id: TEST-x, title: Old}\n---\nOld body.\n",
         "docs/x.md",
       ),
-    ).toBe("---\nid: TEST-x\ntitle: New\ntype: test\n---\nBody.\n");
+    ).toBe("---\n{id: TEST-x, title: New, type: test}\n---\nBody.\n");
   });
 
   test("replaces a key that was written without a value", () => {

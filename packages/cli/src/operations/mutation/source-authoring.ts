@@ -6,6 +6,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
   type Node,
+  type Pair,
   type Range,
   type Scalar,
   type YAMLMap,
@@ -536,12 +537,50 @@ function valueEnd(raw: string, range: Range): number {
   return end;
 }
 
+/** The range of a parsed pair's value; of its key when it has none. */
+function pairValueRange(pair: Pair): Range {
+  return ((pair.value as Node | null) ?? (pair.key as Scalar)).range as Range;
+}
+
+/**
+ * `raw` without the flow mapping entry named `key` and the comma that goes
+ * with it, or undefined when the mapping holds no such key.
+ */
+function withoutFlowPair(
+  raw: string,
+  pairs: readonly Pair[],
+  key: string,
+): string | undefined {
+  const at = pairs.findIndex(
+    (pair) => isScalar(pair.key) && String(pair.key.value) === key,
+  );
+  if (at === -1) return undefined;
+  const keyStart = (pair: Pair) => ((pair.key as Scalar).range as Range)[0];
+  const next = pairs[at + 1];
+  const previous = pairs[at - 1];
+  const start = keyStart(pairs[at] as Pair);
+  if (next !== undefined)
+    return `${raw.slice(0, start)}${raw.slice(keyStart(next))}`;
+  const end = valueEnd(raw, pairValueRange(pairs[at] as Pair));
+  if (previous === undefined) return `${raw.slice(0, start)}${raw.slice(end)}`;
+  // The last entry goes with the comma before it; a comment between the two
+  // entries stays.
+  const from = valueEnd(raw, pairValueRange(previous));
+  const between = raw.slice(from, start);
+  if (!between.includes("#")) return `${raw.slice(0, from)}${raw.slice(end)}`;
+  const comma =
+    from +
+    between.replace(/#.*/g, (note) => " ".repeat(note.length)).indexOf(",");
+  return `${raw.slice(0, comma)}${raw.slice(comma + 1, start)}${raw.slice(end)}`;
+}
+
 /**
  * Apply `updates` to an existing front matter block without re-serializing
  * it: only keys whose value actually changes are rewritten (or appended), so
  * every untouched key keeps its authored bytes (quoting, timestamps, flow
- * lists, indentation, comments). Returns undefined when the block is not a
- * plain block mapping that can be patched in place.
+ * lists, indentation, comments). A mapping written in flow style
+ * (`{a: 1, b: 2}`) is patched inside its braces. Returns undefined when the
+ * block is not a mapping that can be patched in place.
  */
 function patchFrontmatter(
   raw: string,
@@ -553,10 +592,18 @@ function patchFrontmatter(
   if (doc.errors.length > 0) return undefined;
   const contents = doc.contents;
   if (contents === null && raw.trim() !== "") return undefined;
-  if (contents !== null && (!isMap(contents) || contents.flow)) {
-    return undefined;
-  }
+  if (contents !== null && !isMap(contents)) return undefined;
+  const flowMap = contents !== null && contents.flow === true;
   const pairs = isMap(contents) ? contents.items : undefined;
+  // A key of a flow mapping is cut out with the comma that separated it, one
+  // key at a time, so the positions of the others stay those just parsed.
+  if (flowMap) {
+    for (const key of removals) {
+      const shorter = withoutFlowPair(raw, pairs as Pair[], key);
+      if (shorter === undefined) continue;
+      return patchFrontmatter(shorter, loaded, updates, removals);
+    }
+  }
   const current = (doc.toJS() ?? {}) as Record<string, unknown>;
   const edits: Array<{ start: number; end: number; text: string }> = [];
   const appended: string[] = [];
@@ -590,9 +637,11 @@ function patchFrontmatter(
         noRefs: true,
         lineWidth: -1,
         sortKeys: false,
-        ...(flow ? { flowLevel: 1 } : {}),
+        ...(flowMap ? { flowLevel: 0 } : flow ? { flowLevel: 1 } : {}),
       },
     ).replace(/\n$/, "");
+    // Inside a flow mapping the pair stands without braces of its own.
+    if (flowMap) text = text.slice(1, -1);
     for (const [index, { scalar }] of kept.entries()) {
       const [start, end] = scalar.range as Range;
       text = text.replace(
@@ -608,14 +657,15 @@ function patchFrontmatter(
     const keyRange = (pair.key as Scalar).range as Range;
     const start = keyRange[0];
     // An explicit `? key` entry cannot be rewritten as `key: value` in place.
-    if (ownLineStart(raw, start) === undefined) return undefined;
+    if (!flowMap && ownLineStart(raw, start) === undefined) return undefined;
     // A parsed block pair always has a ranged value node: an empty value is
-    // a null scalar.
-    const end = valueEnd(raw, (valueNode as Node).range as Range);
+    // a null scalar. A flow mapping may name a key alone.
+    const end = valueEnd(raw, pairValueRange(pair));
     // `key: # note` has an empty value right before its comment: keep the
     // comment a comment instead of gluing it onto the new value.
     edits.push({ start, end, text: raw[end] === "#" ? `${text} ` : text });
   }
+  // A flow mapping dropped its keys above, so none is found here.
   for (const key of removals) {
     const pair = pairs?.find(
       (candidate) =>
@@ -633,11 +683,25 @@ function patchFrontmatter(
       text: "",
     });
   }
+  if (flowMap && appended.length > 0) {
+    // After the last value, before whatever follows it: a trailing comma, a
+    // comment or the closing brace.
+    const last = (pairs as Pair[]).at(-1);
+    const at =
+      last === undefined
+        ? (contents?.range as Range)[1] - 1
+        : valueEnd(raw, pairValueRange(last));
+    edits.push({
+      start: at,
+      end: at,
+      text: `${last === undefined ? "" : ", "}${appended.join(", ")}`,
+    });
+  }
   let patched = raw;
   for (const edit of edits.sort((left, right) => right.start - left.start)) {
     patched = `${patched.slice(0, edit.start)}${edit.text}${patched.slice(edit.end)}`;
   }
-  if (appended.length > 0) {
+  if (!flowMap && appended.length > 0) {
     const separator = patched === "" || patched.endsWith("\n") ? "" : "\n";
     patched = `${patched}${separator}${appended.join("\n")}`;
   }

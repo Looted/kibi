@@ -12909,6 +12909,15 @@ test(migration_copies_audits_from_the_change_log_only, [setup(cleanup_test_kb), 
 
 :- begin_tests(kb_write_paths).
 
+test(an_upsert_its_schema_refuses_says_so, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    ks_entity_props('REQ-NO-TITLE', "gone", Props0),
+    selectchk(title=_, Props0, Props),
+    catch(kb_commit_upsert(req, Props, [], true, _), Error, true),
+    assertion(subsumes_term(error(validation_error(_), _), Error)),
+    Error = error(validation_error(Message), _),
+    assertion(Message == 'Entity REQ-NO-TITLE does not meet the schema rules for type req: property title is required'),
+    assertion(\+ kb_entity('REQ-NO-TITLE', _, _)).
+
 test(an_update_drops_the_index_rows_of_the_old_version, [setup(setup_kb), cleanup(cleanup_kb)]) :-
     ks_entity_props('REQ-REINDEX', "Zebra crossing", Old0),
     selectchk(source=_, Old0, Old1),

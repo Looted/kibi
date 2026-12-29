@@ -297,6 +297,22 @@ describe("validateUpsertForCommit", () => {
     expect(names().filter((name) => name === "granularity")).toHaveLength(1);
   });
 
+  test("refuses a malformed key unless the planned or stored entity already holds it", async () => {
+    const sent = payload({
+      properties: { title: "A", subject_key: "old words" },
+    });
+    await expect(
+      upsertModule.validateUpsertForCommit(sent, context()),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    const held = { id: "FACT-a", subject_key: "old words" };
+    stored = held;
+    await upsertModule.validateUpsertForCommit(sent, context());
+    stored = undefined;
+    await upsertModule.validateUpsertForCommit(sent, context(), {
+      staged: { entities: new Map([["FACT-a", held]]), relationships: [] },
+    });
+  });
+
   describe("a payload that names its source file", () => {
     const named = (extra: Row = {}) =>
       payload({

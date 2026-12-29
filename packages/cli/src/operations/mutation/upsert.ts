@@ -147,7 +147,9 @@ import {
   readUncompiledAuthoredSource,
 } from "./uncompiled-source.js";
 import {
+  assertKeyShapes,
   isPartialSemanticInventory,
+  malformedKeyFields,
   validateUpsertInput,
 } from "./validation.js";
 import {
@@ -606,6 +608,12 @@ export async function validateUpsertForCommit(
     storedPaths,
   );
   validateRelationshipSources(payload.id, checked.relationships);
+  if (malformedKeyFields(payload.properties).length > 0) {
+    assertKeyShapes(
+      payload.properties,
+      staged?.entities.get(payload.id) ?? (await lookup.entity()),
+    );
+  }
   // A payload that names its source file is judged on the payload and that
   // file alone, before the store is read. The stored symbol can only add a
   // granularity reason, so a refusal stands when the payload sets one itself;
