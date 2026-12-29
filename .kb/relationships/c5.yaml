@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7eda4528fdff
+  - type: assumes
+    from: SCEN-cfamily-staged-blocks-macro-call
+    to: FACT-NEG-cfamily-macro-calls-c01
+    created_at: 2026-12-27T20:44:01.087Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf56150a1a80

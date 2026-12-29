@@ -109,13 +109,13 @@ const text = (value) => (typeof value === "string" ? value : String(value));
 const message = (error) => (error instanceof Error ? error.message : String(error));
 async function main() {
   if (plan.mode === "table") {
-    const values = {};
-    const domains = {};
+    const values = Object.create(null);
+    const domains = Object.create(null);
     for (const [type, ref] of Object.entries(plan.domains)) {
       values[type] = ref.values ?? items(await load(ref), ref.export);
       domains[type] = values[type].map(text);
     }
-    const predicates = {};
+    const predicates = Object.create(null);
     let total = 0;
     for (const [name, ref] of Object.entries(plan.predicates)) {
       const decide = await load(ref);
@@ -420,9 +420,12 @@ export async function evaluateRuleModel(
   contract: ProofContract,
   argTypes: Readonly<Record<string, readonly string[]>>,
 ): Promise<{ ok: true; model: RuleModel } | { ok: false; reason: string }> {
-  const domains: Record<string, Resolved | { values: string[] }> = {};
+  // Keyed by the contract's own type and predicate names: no inherited keys.
+  const domains: Record<string, Resolved | { values: string[] }> =
+    Object.create(null);
   const files: Resolved[] = [];
-  const predicates: Record<string, Resolved & { arg_types: readonly string[] }> = {};
+  const predicates: Record<string, Resolved & { arg_types: readonly string[] }> =
+    Object.create(null);
   for (const [type, reference] of Object.entries(contract.domains ?? {})) {
     if ("source" in reference) {
       // A source domain is the members Kibi reads from the project itself.
@@ -440,7 +443,7 @@ export async function evaluateRuleModel(
   for (const [name, reference] of Object.entries(contract.predicate_source ?? {})) {
     const resolved = await resolveReference(context, reference, `predicate_source.${name}`);
     if (typeof resolved === "string") return { ok: false, reason: resolved };
-    const types = argTypes[name];
+    const types = Object.hasOwn(argTypes, name) ? argTypes[name] : undefined;
     if (types === undefined)
       return { ok: false, reason: `the certificate has no table for the predicate ${name}` };
     predicates[name] = { ...resolved, arg_types: types };
@@ -560,7 +563,7 @@ export async function ruleCertificateProblem(
     sameKeys(domains, contract.domains, "domains") ??
     sameKeys(predicates, contract.predicate_source, "predicates");
   if (keys !== null) return keys;
-  const argTypes: Record<string, string[]> = {};
+  const argTypes: Record<string, string[]> = Object.create(null);
   // Each entry names its symbol (sameKeys), so it is an object.
   for (const [name, entry] of Object.entries(predicates ?? {}))
     argTypes[name] = strings((entry as Record<string, unknown>).arg_types);

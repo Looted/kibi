@@ -294,8 +294,10 @@ export async function ruleCertificate(input: {
   domains: Readonly<Record<string, RuleDomain>>;
   predicates: Readonly<Record<string, RulePredicate>>;
 }): Promise<CodeCertificate> {
-  const values: Record<string, unknown[]> = {};
-  const domains: Record<string, { symbol_id?: string; members: string[] }> = {};
+  // Keyed by the contract's own type and predicate names: no inherited keys.
+  const values: Record<string, unknown[]> = Object.create(null);
+  const domains: Record<string, { symbol_id?: string; members: string[] }> =
+    Object.create(null);
   for (const [type, domain] of Object.entries(input.domains)) {
     values[type] = [...domain.members];
     domains[type] = {
@@ -310,7 +312,7 @@ export async function ruleCertificate(input: {
       arg_types: string[];
       rows: { args: string[]; value?: boolean; error?: string }[];
     }
-  > = {};
+  > = Object.create(null);
   for (const [name, predicate] of Object.entries(input.predicates)) {
     const lists = predicate.argTypes.map((type) => {
       const list = values[type];

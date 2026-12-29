@@ -458,3 +458,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-902db7108cb4
+  - type: executable_for
+    from: SYM-cfamily-staged-macros-tests
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:42:15.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52ec21498df8

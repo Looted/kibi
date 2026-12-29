@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "split",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It only finds where statements end. Shown by the test \"splits statements where they end\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:e91d70a212f88b02f76be90f8fb68b31eab066f80b2357bbf372792373eaa52d",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

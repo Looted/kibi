@@ -74,6 +74,12 @@ export function memoryFs() {
     },
     renameSync: (from, to) => {
       failing("rename", from, `${from} -> ${to}`);
+      const moved = files.get(from);
+      if (moved !== undefined) {
+        files.delete(from);
+        files.set(to, moved);
+        return;
+      }
       if (!dirs.has(from)) throw errno("ENOENT");
       if (dirs.has(to)) throw errno("EEXIST");
       dirs.delete(from);

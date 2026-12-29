@@ -959,6 +959,14 @@ function signalProperties(
     prior_outcome: recall.priorOutcome,
     skill_loaded_before: recall.skillLoadedBefore,
     result_count: countBucket(signals.resultCount, RESULT_COUNT_BUCKETS),
+    returned_count_bucket: countBucket(
+      signals.returnedCount,
+      RESULT_COUNT_BUCKETS,
+    ),
+    high_confidence_count_bucket: countBucket(
+      signals.highConfidenceCount,
+      RESULT_COUNT_BUCKETS,
+    ),
     abstained: signals.abstained ?? null,
     hints_shown: signals.hintsShown ?? null,
     search_repeat: recall.searchRepeat,
