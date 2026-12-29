@@ -17,15 +17,15 @@ id: TEST-kibi-write-refuse-malformed-fact-key
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-81818937cad685482fa496ec
+    receipt_id: PR-111876f4966576a25b646da5
     test_id: TEST-kibi-write-refuse-malformed-fact-key
     scope: end_to_end
-    outcome: failed
-    code_snapshot: a8e8b652bb3b8171584d267ebfed2feba6dd52b31d9ee20e259de0daa23a2536
+    outcome: passed
+    code_snapshot: ba87a4e205cf67786a23209a5bfd1469a631e393ed47693257c64af62436a9db
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T04:32:21.458Z'
-    finished_at: '2026-12-29T04:32:21.502Z'
-    artifact_digest: 4008646f9fef469df9983d27cac7df8488e1ecb0ff8f341a1ac567ccd9ccaa2d
+    started_at: '2026-12-29T04:32:41.545Z'
+    finished_at: '2026-12-29T04:32:44.769Z'
+    artifact_digest: c3bc24cdba2819fbb9a120923f4649ca5440b4388632708c1e8411df98264537
     contract_hash: 6e3d939645917d0323918a06df0dc3b269e5d4d694d7f0582fc9d8246047263f
     binding_hash: 60af2bdd037677a550a96c730e0258c0e4fa51116c57f0a6961c7631e9141b29
     fingerprint: 5a99bc7bb62c26629d8e09fc56864b5d94c9c04324ab2563c8bee323835b8b68
@@ -41,18 +41,14 @@ proof_receipts:
     command_argv:
       - node
       - scripts/run-proof-producer.mjs
-    run_outcome: failed
+    run_outcome: passed
     proof_results:
       - symbol_id: SYM-test-kibi-write-refuse-malformed-fact-key
         target: default
-        outcome: failed
+        outcome: passed
         binding: aggregate_run
         attempts:
           status: unavailable
-    gaps:
-      - symbol_id: SYM-test-kibi-write-refuse-malformed-fact-key
-        target: default
-        reason: "run did not pass (outcome: failed); this obligation's own result outcome is 'failed'"
     kind: e2e
     evidence_level: tested
 ---
