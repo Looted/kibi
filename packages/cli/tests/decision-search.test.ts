@@ -7,10 +7,12 @@ import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
 
 import {
   DECISION_CARD_LIMIT,
+  FUSION_MIN_MEANING_SCORE,
   MEANING_LIST_LIMIT,
   MEANING_LIST_MIN_SCORE,
   MEANING_WEIGHT,
   MIN_MEANING_SCORE,
+  SCORE_DROPOFF_RATIO,
   WEAK_COVERAGE,
   creditedScore,
   searchDecisions,
@@ -148,6 +150,20 @@ describe("decision search", () => {
   test("the meaning list floor sits above the fusion floor", () => {
     expect(MIN_MEANING_SCORE).toBe(0.22);
     expect(MEANING_LIST_MIN_SCORE).toBe(0.27);
+    expect(FUSION_MIN_MEANING_SCORE).toBe(0.42);
+    expect(SCORE_DROPOFF_RATIO).toBe(0.82);
+  });
+
+  test("decouples weak vector hits from RRF when words match while keeping them in meaning hints", async () => {
+    // Question matches REQ-card-line by words; REQ-filler-5 has credited score
+    // 0.35 (above MEANING_LIST_MIN_SCORE=0.27, below FUSION_MIN_MEANING_SCORE=0.42).
+    const found = await searchDecisions(workspace, {
+      query: "how many characters may a decision card line hold",
+      meaning: meaningOf({ "REQ-filler-5": 0.35 }).rank,
+    });
+    expect(found.cards[0]?.id).toBe("REQ-card-line");
+    expect(found.cards.map((c) => c.id)).not.toContain("REQ-filler-5");
+    expect(found.meaning.map((item) => item.id)).toContain("REQ-filler-5");
   });
 
   test("a decision is listed as related by meaning only from a score of 0.27", async () => {

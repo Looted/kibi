@@ -455,6 +455,19 @@ export type RetrievalContext = Readonly<{
   vectorScores?: readonly number[];
   /** Weight of the similarity ranking against the word ranking (default 1). */
   vectorWeight?: number;
+  /**
+   * Minimum similarity needed to enter fused ranking when word matches exist
+   * (or when any card reaches this floor). Keeps low-similarity vector noise
+   * out of RRF without blocking meaning-only fallback when nothing matched by
+   * words.
+   */
+  minVectorScore?: number;
+  /**
+   * Minimum share of the top decision's fused score required to stay in the
+   * returned ranking (always keeping the top decision). Prunes trailing
+   * low-relevance candidates from the pool.
+   */
+  minScoreRatio?: number;
   /** Only decisions of these types are returned (default: both). */
   types?: readonly DecisionCardData["type"][];
 }>;
@@ -651,8 +664,27 @@ export function retrieve(
     lists.push(order(index, questionScores));
   }
   const weights = new Map<readonly number[], number>();
+  let topVectorCards: ReadonlySet<number> | undefined;
   if (context.vectorScores) {
-    const list = order(index, context.vectorScores.entries());
+    const vectorFloor =
+      context.minVectorScore !== undefined &&
+      context.minVectorScore > 0 &&
+      (questionScores.size > 0 ||
+        context.vectorScores.some(
+          (score) => score >= (context.minVectorScore as number),
+        ))
+        ? context.minVectorScore
+        : 0;
+    const gatedVectors =
+      vectorFloor > 0
+        ? context.vectorScores.map((score) =>
+            score >= vectorFloor ? score : 0,
+          )
+        : context.vectorScores;
+    const list = order(index, gatedVectors.entries());
+    if (vectorFloor > 0 && list.length > 0) {
+      topVectorCards = new Set(list.slice(0, 2));
+    }
     weights.set(list, context.vectorWeight ?? 1);
     lists.push(list);
   }
@@ -811,6 +843,19 @@ export function retrieve(
     row?.folded.push(id);
   }
 
+  const topScore = shown[0]?.score ?? 0;
+  const kept =
+    context.minScoreRatio !== undefined &&
+    context.minScoreRatio > 0 &&
+    topScore > 0
+      ? shown.filter(
+          (entry, idx) =>
+            idx === 0 ||
+            entry.score >= topScore * (context.minScoreRatio as number) ||
+            topVectorCards?.has(entry.card) === true,
+        )
+      : shown;
+
   const total = [...questionIdf.values()].reduce((sum, w) => sum + w, 0);
   const coverageOf = (position: number) =>
     total > 0
@@ -821,7 +866,7 @@ export function retrieve(
           .reduce((sum, token) => sum + (questionIdf.get(token) ?? 0), 0) /
         total
       : 0;
-  const cards: DecisionCard[] = shown.slice(0, limit).map((entry) => {
+  const cards: DecisionCard[] = kept.slice(0, limit).map((entry) => {
     const card = index.cards[entry.card] as DecisionCardData;
     return {
       id: card.id,
@@ -852,7 +897,7 @@ export function retrieve(
     .map(([position]) => (index.cards[position] as DecisionCardData).id);
 
   const covered = new Set<string>();
-  for (const entry of shown.slice(0, limit)) {
+  for (const entry of kept.slice(0, limit)) {
     for (const token of questionTokens) {
       const postings = index.postings[token];
       if (postings?.some(([card]) => card === entry.card)) covered.add(token);
@@ -865,7 +910,7 @@ export function retrieve(
 
   return {
     cards,
-    ranking: shown.map(
+    ranking: kept.map(
       (entry) => (index.cards[entry.card] as DecisionCardData).id,
     ),
     otherScopes: { count: other.length, ids: other.slice(0, 3) },

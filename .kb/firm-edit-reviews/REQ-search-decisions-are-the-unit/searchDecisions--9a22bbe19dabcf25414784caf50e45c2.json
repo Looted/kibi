@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Only the related-by-meaning list filter rose to 0.27; ranking of decisions, crediting, row types and exposed scores and weak states are untouched.",
+  "note": "Decoupling FUSION_MIN_MEANING_SCORE (0.42) and SCORE_DROPOFF_RATIO (0.82) keeps decision-unit ranking of req/adr credited with linked facts/symbols, type-filtered other rows, and deterministic scores/evidence/weak states unchanged.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:ccecba9a0ac336157f90bf37b097e75fb200857b8d23e28662e3f20d7a6ea0d2",
-  "startLine": 271,
-  "endLine": 397,
-  "codeLines": 120,
-  "recordedAt": "2026-12-25T09:37:09.612Z"
+  "codeHash": "sha256:f27a91db9247fb48b9637ea62b03725944e5a9a05fd0c77d38cab78d530ae62b",
+  "startLine": 293,
+  "endLine": 426,
+  "codeLines": 127,
+  "recordedAt": "2026-12-29T09:31:52.018Z"
 }

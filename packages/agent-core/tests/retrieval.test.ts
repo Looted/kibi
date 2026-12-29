@@ -684,4 +684,34 @@ describe("decision coverage", () => {
     expect(decisionCoverage(index, "invoice", "REQ-missing")).toBe(0);
     expect(decisionCoverage(index, "the of and", "REQ-a")).toBe(0);
   });
+
+  test("minVectorScore keeps weak vectors out of RRF when words match, and minScoreRatio prunes trailing noise", () => {
+    const idx = buildRetrievalIndex(
+      [
+        req("REQ-exact", "Invoice export writes a CSV file"),
+        req("REQ-weak-vec", "Unrelated billing preference"),
+        req("REQ-distant", "Archived invoice note", { status: "closed" }),
+      ],
+      [],
+    );
+    const result = retrieve(idx, {
+      text: "invoice export csv",
+      vectorScores: [0.6, 0.3, 0.25],
+      vectorWeight: 0.5,
+      minVectorScore: 0.42,
+      minScoreRatio: 0.82,
+    });
+    expect(result.cards.map((card) => card.id)).toEqual(["REQ-exact"]);
+    expect(result.ranking).toEqual(["REQ-exact"]);
+
+    // Meaning-only fallback still works when no word matched and no score clears minVectorScore.
+    const fallback = retrieve(idx, {
+      text: "the of and",
+      vectorScores: [0, 0.25, 0],
+      vectorWeight: 0.5,
+      minVectorScore: 0.42,
+      minScoreRatio: 0.82,
+    });
+    expect(fallback.cards.map((card) => card.id)).toEqual(["REQ-weak-vec"]);
+  });
 });

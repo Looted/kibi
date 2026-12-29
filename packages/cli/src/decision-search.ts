@@ -63,6 +63,19 @@ export const MIN_MEANING_SCORE = 0.22;
  */
 export const MEANING_LIST_MIN_SCORE = 0.27;
 /**
+ * Minimum credited meaning score needed to enter RRF fusion when word matches
+ * exist (or when any decision clears this floor). Keeps low-similarity vector
+ * hits (0.22..0.41) from flooding the fused candidate pool while letting the
+ * advisory meaning list keep its lower MEANING_LIST_MIN_SCORE floor.
+ */
+export const FUSION_MIN_MEANING_SCORE = 0.42;
+/**
+ * Minimum share of the top decision's fused score required to stay in the
+ * ranked candidate pool. Prunes trailing low-relevance siblings without
+ * dropping close governing candidates.
+ */
+export const SCORE_DROPOFF_RATIO = 0.82;
+/**
  * Minimum coverage gap between the top two governing requirements for the
  * top one to be named without treating the list as close candidates.
  */
@@ -312,7 +325,14 @@ export async function searchDecisions(
     // At least one ranked card is read even for an empty page (limit 0), so
     // whether the question matched is judged on the ranking, not the page.
     limit: offset + Math.max(limit, 1),
-    ...(vectorScores ? { vectorScores, vectorWeight: MEANING_WEIGHT } : {}),
+    ...(vectorScores
+      ? {
+          vectorScores,
+          vectorWeight: MEANING_WEIGHT,
+          minVectorScore: FUSION_MIN_MEANING_SCORE,
+        }
+      : {}),
+    minScoreRatio: SCORE_DROPOFF_RATIO,
     ...(input.types ? { types: input.types } : {}),
   });
   const cards = retrieval.cards.slice(offset, offset + limit);

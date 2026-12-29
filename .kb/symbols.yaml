@@ -76653,3 +76653,19 @@ symbols:
         target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-decision-search-fusion-min-meaning-score
+    title: FUSION_MIN_MEANING_SCORE
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:31:38.921Z
+  - id: SYM-decision-search-score-dropoff-ratio
+    title: SCORE_DROPOFF_RATIO
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:31:46.452Z
