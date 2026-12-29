@@ -1070,12 +1070,17 @@ describe("two macros that open and close something", () => {
       [],
       ["#define A_BEGIN namespace lib {", "#define A_END }"],
     ]) {
-      const found = await read(
-        lines(...define, "A_BEGIN", "run(int a);", "A_END"),
-      );
-      assert.deepEqual(found.names, ["run(int)"], define.join());
-      assert.equal(found.refused, true);
-      assert.deepEqual(found.parts, []);
+      for (const [declared, name] of [
+        ["run(int a);", "run(int)"],
+        ["run(a);", "run(a)"],
+      ] as const) {
+        const found = await read(
+          lines(...define, "A_BEGIN", declared, "A_END"),
+        );
+        assert.deepEqual(found.names, [name], define.join());
+        assert.equal(found.refused, true);
+        assert.deepEqual(found.parts, []);
+      }
     }
   });
 
