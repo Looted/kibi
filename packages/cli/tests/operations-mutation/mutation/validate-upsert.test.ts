@@ -608,6 +608,21 @@ describe("a dry run without a store", () => {
     expect(coverageCalls).toStrictEqual([]);
   });
 
+  test("previews and reports a fact key it derives", async () => {
+    const claimed = {
+      ...fact,
+      properties: { ...fact.properties, claim_text: "Keys expire" },
+    };
+    const result = await run(claimed, storelessContext({ fs: {} }));
+    expect(result.structuredContent).toMatchObject({
+      valid: true,
+      derivedFields: [{ field: "claim_key", action: "filled" }],
+    });
+    expect(semanticCalls[0]).toMatchObject({
+      properties: { claim_key: expect.stringMatching(/^CLAIM-/) },
+    });
+  });
+
   test("locates no document without a source-first filesystem", async () => {
     await run(fact, storelessContext());
     await run(fact, storelessContext({ fs: {}, sourceFirst: false }));

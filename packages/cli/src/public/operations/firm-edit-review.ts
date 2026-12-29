@@ -104,7 +104,6 @@ import {
 } from "./changed-check.js";
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
-  LOSSY_RETRY_REASON,
   type RetryAction,
   assertCallHoldsNoSecret,
   placeholder,
@@ -377,7 +376,6 @@ type ReviewFix = Readonly<{
   field: ReviewField | "verdict";
   fix?: string | undefined;
   extra?: Readonly<Record<string, unknown>> | undefined;
-  notReady?: boolean | undefined;
 }>;
 
 const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
@@ -387,13 +385,11 @@ function refuse(
   field?: ReviewField | "verdict",
   fix?: string,
   extra?: Readonly<Record<string, unknown>>,
-  notReady?: boolean,
 ): never {
   const rejection = new KbRejection("VALIDATION_FAILED", message, [
     REVIEW_ISSUE,
   ]);
-  if (field !== undefined)
-    REVIEW_FIXES.set(rejection, { field, fix, extra, notReady });
+  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix, extra });
   throw rejection;
 }
 
@@ -884,7 +880,6 @@ async function planReceipt(
         "verdict",
         placeholder("keeps | changes | contradicted"),
         { statementVersion: version },
-        true,
       );
     if (histories.length > 0)
       refuseUnansweredConflict(
@@ -1533,22 +1528,19 @@ export function reviewsRetry(
   whole: ReviewFirmEditInput = input,
 ): RetryAction | undefined {
   let changed = false;
-  let notReady = false;
   const reviews = input.reviews.map((entry, index) => {
     const result = results[index] as Planned | KbRejection;
     const failing =
       result instanceof KbRejection ? REVIEW_FIXES.get(result) : undefined;
     if (failing !== undefined) {
       changed = true;
-      if (failing.notReady === true) notReady = true;
-      const fallback =
-        failing.field === "verdict"
-          ? placeholder("keeps | changes | contradicted")
-          : placeholder(REVIEW_PLACEHOLDERS[failing.field]);
       return {
         ...entry,
         ...failing.extra,
-        [failing.field]: failing.fix ?? fallback,
+        // A verdict refusal always brings its own fix.
+        [failing.field]:
+          failing.fix ??
+          placeholder(REVIEW_PLACEHOLDERS[failing.field as ReviewField]),
       };
     }
     const version =
@@ -1568,9 +1560,7 @@ export function reviewsRetry(
     ? retryAction(
         "kb_review_firm_edit",
         { ...whole, reviews: all },
-        notReady
-          ? `${LOSSY_RETRY_REASON} ${REVIEWS_RETRY_REASON}`
-          : REVIEWS_RETRY_REASON,
+        REVIEWS_RETRY_REASON,
       )
     : undefined;
 }

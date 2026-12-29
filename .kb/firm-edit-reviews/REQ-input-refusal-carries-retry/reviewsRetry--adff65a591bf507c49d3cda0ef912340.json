@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "reviewsRetry still carries every failing review fix and named placeholders, adding a not-ready neutral verdict and statementVersion retry for holds without an open contradiction.",
+  "note": "The retry is the same: the removed not-ready flag repeated what leftOutOfRetry already marks, and every failing review still gets its placeholder.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:d5f7111791de6c091cc83c5987dbf18b0e4b748f3aeb16806a1da598b5007750",
-  "startLine": 1522,
-  "endLine": 1576,
-  "codeLines": 54,
-  "recordedAt": "2026-12-29T09:22:39.598Z"
+  "codeHash": "sha256:4e913b282197d9e4caf12ace12c9cc68c914c65bff0f69200b96f9172b7d1f7e",
+  "startLine": 1517,
+  "endLine": 1566,
+  "codeLines": 48,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
 }

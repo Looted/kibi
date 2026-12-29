@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "keeps",
-  "note": "Builds an exact typed-value retry preserving declared non-string value_type (parsing or placeholdering into its typed field) while still switching value_string with non-string literals.",
+  "note": "Same outputs as before, with redundant guards removed: a refused fact still carries a retry with the typed value fixed or a placeholder.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:a1bc53350e134e79d994ebae5649be0ec6c935024d1dbbe32a92761d290732c2",
-  "startLine": 87,
-  "endLine": 200,
-  "recordedAt": "2026-12-29T11:24:08.856Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
 }

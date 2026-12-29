@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "The retry has each typed value fixed and a named placeholder for a value only the caller can supply.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:9406e8149e63b5d4fd7d7dd8947dfeab8235ea7a7785500d4ed9ffb9fc540dbb",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
+}

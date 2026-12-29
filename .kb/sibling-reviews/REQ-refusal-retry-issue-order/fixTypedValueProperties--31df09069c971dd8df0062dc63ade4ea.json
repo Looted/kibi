@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-issue-order",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "This code does not choose which issue of a refusal is answered; it only builds or prints one retry.",
+  "statementHash": "sha256:501f741ad4fbe185c0c8772b4b8a58decbaae2c2e927eda42ed4326bf66397af",
+  "codeHash": "sha256:9406e8149e63b5d4fd7d7dd8947dfeab8235ea7a7785500d4ed9ffb9fc540dbb",
+  "recordedAt": "2026-12-29T15:01:43.805Z"
+}

@@ -1,5 +1,5 @@
 ---
-title: kb_upsert derives omitted or mismatched claim_key and canonical_key and reports them in derivedFields
+title: kb_upsert derives an omitted claim_key and canonical_key and reports them in derivedFields
 status: active
 origin:
   kind: agent
@@ -8,4 +8,4 @@ id: SCEN-upsert-derives-fact-keys
 type: scenario
 expects: success
 ---
-Given a grounding fact with claim_text or a predicate fact with predicate_name and predicate_args, when kb_upsert runs with an omitted or stale claim_key or canonical_key, then Kibi derives or replaces the key deterministically and reports it in derivedFields.
+Given a grounding fact with claim_text or a predicate fact with predicate_name and predicate_args, when kb_upsert runs with the key omitted, then Kibi derives the key deterministically and reports it in derivedFields; a sent key that does not match is refused, not replaced.

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-typed-value",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "UPSERT_RETRY_HANDLERS",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "The fact_kind_shape and additionalProperties handlers fix typed values through fixTypedValueProperties, which this rule describes.",
+  "statementHash": "sha256:d56beb5718101491a11152e3639e37c705851b215a47771f233cdda110cb8d29",
+  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
+}

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "not_applicable",
-  "note": "fixTypedValueProperties only constructs typed-value retry properties for fact upserts and does not govern result budgets, search text deduplication, summary rows, or write-input aliases.",
+  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:a1bc53350e134e79d994ebae5649be0ec6c935024d1dbbe32a92761d290732c2",
-  "recordedAt": "2026-12-29T11:25:57.420Z"
+  "codeHash": "sha256:9406e8149e63b5d4fd7d7dd8947dfeab8235ea7a7785500d4ed9ffb9fc540dbb",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
 }

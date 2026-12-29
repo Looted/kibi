@@ -84,6 +84,16 @@ const ID_PREFIX_TYPES: Readonly<Record<string, string>> = {
   "EVT-": "event",
 };
 
+/** The fields of a fact upsert the plannedFacts form carries whole. */
+const AGGREGATE_CARRIED_FIELDS = new Set([
+  "type",
+  "id",
+  "properties",
+  "document",
+  "relationships",
+  "dryRun",
+]);
+
 const GENERATED_COORDINATE_FIELDS = new Set([
   "sourceLine",
   "sourceColumn",
@@ -106,7 +116,7 @@ function inferEntityTypeFromId(id: string): string {
  * - `REQ -> FACT` (`requires_*` / `constrains`) on a `fact` upsert -> `req` upsert with `plannedFacts`
  * - any other reversed edge -> upsert of the owning `from` entity
  */
-async function buildSourceMismatchRetry(
+export async function buildSourceMismatchRetry(
   ctx: UpsertRetryContext,
 ): Promise<UpsertRetryResult | undefined> {
   const { input, context } = ctx;
@@ -154,8 +164,11 @@ async function buildSourceMismatchRetry(
   }
 
   // Case 2: `REQ -> FACT` (`requires_*`/`constrains`) on a `fact` upsert -> `req` upsert with `plannedFacts`
+  // A call holding anything the aggregate has no place for takes case 3, whose
+  // refusal names what its retry leaves out.
   if (
     input.type === "fact" &&
+    Object.keys(input).every((key) => AGGREGATE_CARRIED_FIELDS.has(key)) &&
     mismatched.every(
       (rel) =>
         typeof rel.type === "string" &&
@@ -166,6 +179,7 @@ async function buildSourceMismatchRetry(
     const factKind = (input.properties as Record<string, unknown> | undefined)
       ?.fact_kind;
     const adjustedRelationships: RelationshipInput[] = [];
+    let rewritten: string | undefined;
     for (const rel of mismatched) {
       if (rel.type === "constrains" && factKind !== "subject") {
         const mappedType =
@@ -178,6 +192,7 @@ async function buildSourceMismatchRetry(
                 : undefined;
         if (mappedType === undefined) return undefined;
         adjustedRelationships.push({ ...rel, type: mappedType });
+        rewritten = mappedType;
       } else {
         adjustedRelationships.push(rel);
       }
@@ -199,8 +214,7 @@ async function buildSourceMismatchRetry(
         relationships: adjustedRelationships,
         ...(input.dryRun === true ? { dryRun: true } : {}),
       },
-      reason:
-        "Rewritten into one atomic requirement upsert using plannedFacts so the requirement owns its grounding relationship.",
+      reason: `Rewritten into one atomic requirement upsert using plannedFacts so the requirement owns its grounding relationship.${rewritten === undefined ? "" : ` The constrains link sent is written as ${rewritten}, the grounding link a ${String(factKind)} fact takes.`}`,
     };
   }
 

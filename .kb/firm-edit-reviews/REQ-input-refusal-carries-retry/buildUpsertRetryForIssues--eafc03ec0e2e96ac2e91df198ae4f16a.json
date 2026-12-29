@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "buildUpsertRetryForIssues",
   "verdict": "keeps",
-  "note": "Resolves refusal issues through the exhaustive retry registry with fixes and named placeholders.",
+  "note": "The dispatcher is unchanged: the first refusal rule with a handler still builds the retry the rejection carries.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
-  "startLine": 443,
-  "endLine": 461,
-  "recordedAt": "2026-12-29T09:40:15.491Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
 }

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { prepareOperationInput } from "../../src/cli-validate.js";
 import { SYMBOL_BATCH_ISSUE } from "../../src/operations/mutation/batch-upsert.js";
 import { withDerivedFactFields } from "../../src/operations/mutation/derived-fields.js";
@@ -16,6 +16,7 @@ import {
   semanticClaimKey,
 } from "../../src/operations/semantic-advisor/clauses.js";
 import { assertSemanticInventoryBoundary } from "../../src/operations/semantic-advisor/ingestion-boundary.js";
+import * as discovery from "../../src/public/operations/discovery-entities.js";
 import { nothingToConfirm } from "../../src/public/operations/firm-edit-review.js";
 import {
   LOSSY_RETRY_REASON,
@@ -181,6 +182,52 @@ describe("D4: derived fact keys (claim_key and canonical_key)", () => {
     expect(
       (canonicalRetry?.input as UpsertInput).properties.canonical_key,
     ).toBe("permission_rule(owner,update,api_key,allow)");
+  });
+});
+
+describe("which issue of a refusal the retry answers", () => {
+  test("takes the earliest listed issue that yields a retry", async () => {
+    const clause = "API keys must expire within 365 days.";
+    const ctx = {
+      input: {
+        type: "fact" as const,
+        id: "FACT-both",
+        properties: {
+          title: "Both",
+          status: "active",
+          claim_text: clause,
+          claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
+          predicate_name: "permission_rule",
+          predicate_args: ["owner", "allow"],
+          canonical_key: "wrong(a,b)",
+        },
+      },
+      context: EMPTY_CTX,
+      resolveFileDeclarations: async () => undefined,
+      symbolChoice,
+    };
+    const claim = { rule: "claim_key_mismatch", field: "claim_key" };
+    const canonical = {
+      rule: "canonical_key_mismatch",
+      field: "canonical_key",
+    };
+    // id_format has no retry handler, so the next issue is answered.
+    const claimFirst = await buildUpsertRetryForIssues(
+      [{ rule: "id_format", field: "id" }, claim, canonical],
+      ctx,
+    );
+    expect((claimFirst?.input as UpsertInput).properties).toMatchObject({
+      claim_key: semanticClaimKey(clause),
+      canonical_key: "wrong(a,b)",
+    });
+    const canonicalFirst = await buildUpsertRetryForIssues(
+      [canonical, claim],
+      ctx,
+    );
+    expect((canonicalFirst?.input as UpsertInput).properties).toMatchObject({
+      claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
+      canonical_key: "permission_rule(owner,allow)",
+    });
   });
 });
 
@@ -353,6 +400,107 @@ describe("D3 & structural retry map: owner aggregate retries and symbol batch sp
         },
       ],
     });
+  });
+
+  test("says when it writes a constrains link as the grounding link the fact takes", async () => {
+    const retryFor = (fact_kind: string) =>
+      buildUpsertRetryForIssues([RELATIONSHIP_SOURCE_MISMATCH_ISSUE], {
+        input: {
+          type: "fact",
+          id: "FACT-expiry",
+          properties: { title: "Expiry", status: "active", fact_kind },
+          relationships: [
+            {
+              type: "constrains",
+              from: "REQ-key-expiry",
+              to: "FACT-expiry",
+            },
+          ],
+        } as UpsertInput,
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      });
+    for (const [factKind, type] of [
+      ["property_value", "requires_property"],
+      ["predicate", "requires_predicate"],
+      ["rule", "requires_rule"],
+    ] as const) {
+      const retry = await retryFor(factKind);
+      expect(retry?.input.relationships).toStrictEqual([
+        { type, from: "REQ-key-expiry", to: "FACT-expiry" },
+      ]);
+      expect(retry?.reason).toEndWith(
+        ` The constrains link sent is written as ${type}, the grounding link a ${factKind} fact takes.`,
+      );
+    }
+    const subject = await retryFor("subject");
+    expect(subject?.reason).toEndWith("its grounding relationship.");
+  });
+
+  test("does not use plannedFacts when that form would drop a sent field", async () => {
+    const retry = await buildUpsertRetryForIssues(
+      [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+      {
+        input: {
+          type: "fact",
+          id: "FACT-expiry",
+          properties: { title: "Expiry", status: "active" },
+          relationships: [
+            {
+              type: "requires_property",
+              from: "REQ-key-expiry",
+              to: "FACT-expiry",
+            },
+          ],
+          removeRelationships: [
+            { type: "relates_to", from: "FACT-expiry", to: "FACT-old" },
+          ],
+        } as UpsertInput,
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect(retry?.input.plannedFacts).toBeUndefined();
+    expect(retry?.reason).toStartWith(LOSSY_RETRY_REASON);
+  });
+
+  test("rewrites a stored symbol's implements link on a requirement upsert into implementedBy", async () => {
+    const symbol = {
+      id: "SYM-expiry",
+      type: "symbol",
+      title: "expireKey",
+      sourceFile: "src/keys.ts",
+    };
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([symbol]);
+    try {
+      const input: UpsertInput = {
+        type: "req",
+        id: "REQ-key-expiry",
+        properties: { title: "Keys expire", status: "open" },
+        relationships: [
+          { type: "implements", from: "SYM-expiry", to: "REQ-key-expiry" },
+        ],
+      };
+      const retry = await buildUpsertRetryForIssues(
+        [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+        {
+          input,
+          context: { prolog: {} } as unknown as typeof EMPTY_CTX,
+          resolveFileDeclarations: async () => undefined,
+          symbolChoice,
+        },
+      );
+      expect(retry?.input).toStrictEqual({
+        type: "req",
+        id: "REQ-key-expiry",
+        properties: { title: "Keys expire", status: "open" },
+        implementedBy: [{ sourceFile: "src/keys.ts", symbol: "expireKey" }],
+      });
+    } finally {
+      loaded.mockRestore();
+    }
   });
 
   test("rewrites REQ -> SCEN on a scenario upsert into an owner upsert marked not ready when scenario has properties", async () => {

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-text-host-retry-line",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "not_applicable",
+  "note": "This only picks which issue's handler supplies the retry and passes its result through; it derives, moves and prints nothing.",
+  "statementHash": "sha256:d6ccc0e505c9f0315085eb5f1218ad4d46928d43e0ea521fcf9a135da527ebdd",
+  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
+  "recordedAt": "2026-12-29T15:01:43.805Z"
+}

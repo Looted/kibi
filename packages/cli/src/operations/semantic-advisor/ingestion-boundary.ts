@@ -317,9 +317,11 @@ export function assertSemanticInventoryBoundary(
   if (result.errors.length > 0) {
     const splitGuidance = result.errors.some((error) => {
       const match =
-        /^modeled semantic_inventory entries \((\d+)\) must equal logical grounding relationships \((\d+)\)/.exec(
+        /modeled semantic_inventory entries \((\d+)\) must equal logical grounding relationships \((\d+)\)/.exec(
           error,
         );
+      // The error is raised only when the counts differ, so >= would not.
+      // Stryker disable next-line EqualityOperator
       return match !== null && Number(match[2]) > Number(match[1]);
     })
       ? " To ground multiple facts, split the prose into one atomic clause per fact via properties.semantic_clauses (or kb_model mode analyze with clauses), or remove redundant links via removeRelationships."

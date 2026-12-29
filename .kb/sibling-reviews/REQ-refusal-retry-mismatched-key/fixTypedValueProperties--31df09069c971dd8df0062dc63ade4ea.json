@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-mismatched-key",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
+  "statementHash": "sha256:0f761a3834372048f65c90d750690a45f136be21a6d2398e3bcab7890b685076",
+  "codeHash": "sha256:9406e8149e63b5d4fd7d7dd8947dfeab8235ea7a7785500d4ed9ffb9fc540dbb",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
+}

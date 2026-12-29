@@ -76694,30 +76694,6 @@ symbols:
         target: TEST-upsert-batch-atomic
       - type: implements
         target: REQ-kb-upsert-plannedfacts-write-every-fact
-  - id: SYM-batch-upsert-symbol-batch-issue
-    title: SYMBOL_BATCH_ISSUE
-    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
-    status: active
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T09:22:10.942Z
-    relationships:
-      - type: covered_by
-        target: TEST-input-refusal-carries-retry
-      - type: implements
-        target: REQ-input-refusal-carries-retry
-  - id: SYM-relationships-relationship-source-mismatch-issue
-    title: RELATIONSHIP_SOURCE_MISMATCH_ISSUE
-    sourceFile: packages/cli/src/operations/mutation/relationships.ts
-    status: active
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T09:22:15.041Z
-    relationships:
-      - type: covered_by
-        target: TEST-input-refusal-carries-retry
-      - type: implements
-        target: REQ-input-refusal-carries-retry
   - id: SYM-strict-fact-fix-typed-value-properties
     title: fixTypedValueProperties
     sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
@@ -76729,21 +76705,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-input-refusal-carries-retry
-      - type: implements
-        target: REQ-input-refusal-carries-retry
-  - id: SYM-upsert-retries-build-upsert-retry-for-issues
-    title: buildUpsertRetryForIssues
-    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T09:22:23.575Z
-    relationships:
       - type: covered_by
-        target: TEST-input-refusal-carries-retry
+        target: TEST-upsert-derives-fact-keys
       - type: implements
-        target: REQ-input-refusal-carries-retry
+        target: REQ-refusal-retry-typed-value
   - id: SYM-upsert-retries-upsert-retry-handlers
     title: UPSERT_RETRY_HANDLERS
     sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
@@ -76754,8 +76719,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
       - type: implements
-        target: REQ-input-refusal-carries-retry
+        target: REQ-refusal-retry-mismatched-key
+      - type: implements
+        target: REQ-refusal-retry-ungrounded-claim
   - id: SYM-tools-refusal-retry-text
     title: refusalRetryText
     sourceFile: packages/mcp/src/server/tools.ts
@@ -76767,8 +76736,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
       - type: implements
-        target: REQ-input-refusal-carries-retry
+        target: REQ-mcp-text-host-retry-line
   - id: SYM-test-write-ergonomics-pr1
     title: write-ergonomics-pr1 suite
     status: active
@@ -76963,3 +76934,29 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-upsert-retries-build-source-mismatch-retry
+    title: buildSourceMismatchRetry
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T12:44:27.508Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-reversed-relationship
+  - id: SYM-upsert-retries-build-upsert-retry-for-issues
+    title: buildUpsertRetryForIssues
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T14:59:06.990Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-issue-order

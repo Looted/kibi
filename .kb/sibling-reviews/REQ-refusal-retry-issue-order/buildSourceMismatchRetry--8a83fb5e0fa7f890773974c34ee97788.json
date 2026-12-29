@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-issue-order",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildSourceMismatchRetry",
+  "verdict": "not_applicable",
+  "note": "This code does not choose which issue of a refusal is answered; it only builds or prints one retry.",
+  "statementHash": "sha256:501f741ad4fbe185c0c8772b4b8a58decbaae2c2e927eda42ed4326bf66397af",
+  "codeHash": "sha256:94fda1bd4a4da2867025c8046e91497b8490f05afd6da29584fdf9505e61937d",
+  "recordedAt": "2026-12-29T15:01:43.805Z"
+}

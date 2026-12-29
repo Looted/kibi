@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-text-host-retry-line",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "This builds the retry input; whether a text-only MCP host prints it is decided elsewhere.",
+  "statementHash": "sha256:d6ccc0e505c9f0315085eb5f1218ad4d46928d43e0ea521fcf9a135da527ebdd",
+  "codeHash": "sha256:9406e8149e63b5d4fd7d7dd8947dfeab8235ea7a7785500d4ed9ffb9fc540dbb",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
+}

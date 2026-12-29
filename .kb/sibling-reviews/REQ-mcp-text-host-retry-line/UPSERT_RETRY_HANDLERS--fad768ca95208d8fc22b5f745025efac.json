@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-text-host-retry-line",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "UPSERT_RETRY_HANDLERS",
+  "verdict": "not_applicable",
+  "note": "This builds the retry input; whether a text-only MCP host prints it is decided elsewhere.",
+  "statementHash": "sha256:d6ccc0e505c9f0315085eb5f1218ad4d46928d43e0ea521fcf9a135da527ebdd",
+  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
+}

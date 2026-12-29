@@ -1,5 +1,5 @@
 ---
-title: kb_upsert derives and replaces fact claim_key and predicate canonical_key
+title: kb_upsert derives omitted fact keys, refuses mismatched ones and offers the corrected call
 status: passing
 verification_scope: end_to_end
 origin:
@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Exercises withDerivedFactFields and canonicalPredicateKey in packages/cli/tests/operations/write-ergonomics-pr1.test.ts and packages/cli/tests/consumer/upsert-review-lanes.test.ts, verifying omitted and mismatched claim_key and canonical_key are derived or replaced and reported in derivedFields while observation and meta facts stay keyless.
+packages/cli/tests/operations/write-ergonomics-pr1.test.ts, with packages/mcp/tests/server/refusal-retry-text.test.ts, checks that omitted claim_key and canonical_key are derived and reported in derivedFields, that mismatched sent keys are refused with a retry holding the derived key, that observation and meta facts stay keyless, how the retry rewrites mistyped fact values, reversed relationships and ungrounded modeled claims, and when a text-only MCP host gets the corrected call in the error text.

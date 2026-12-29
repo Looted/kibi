@@ -96,4 +96,46 @@ describe("refusalRetryText", () => {
     );
     expect(line).toBeUndefined();
   });
+
+  test("offers no line for an action that lacks a part of the call", () => {
+    const action = {
+      operation: "kb_upsert",
+      input: { id: "FACT-a" },
+      reason: "r",
+    };
+    for (const nextActions of [
+      undefined,
+      [],
+      [{ ...action, operation: undefined }],
+      [{ ...action, input: undefined }],
+      [{ ...action, reason: undefined }],
+    ]) {
+      expect(
+        refusalRetryText(
+          undefined,
+          nextActions === undefined ? {} : { nextActions },
+          "failed",
+        ),
+      ).toBeUndefined();
+    }
+  });
+
+  test("asks to fill in only a real placeholder", () => {
+    const labelOf = (value: string) =>
+      refusalRetryText(
+        undefined,
+        {
+          nextActions: [
+            { operation: "kb_upsert", input: { value }, reason: "r" },
+          ],
+        },
+        "failed",
+      )?.split(":")[0];
+    for (const value of ["<x>", "<the person's words>", "a <b c> d"])
+      expect(labelOf(value)).toBe(
+        "Corrected input (fill each <placeholder> before sending)",
+      );
+    for (const value of ["<redacted>", "<>", "a > b", "a < b", "x>"])
+      expect(labelOf(value)).toBe("Corrected input");
+  });
 });

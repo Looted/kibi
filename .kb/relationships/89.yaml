@@ -727,13 +727,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-010490d665aa
-  - type: implements
-    from: SYM-upsert-retries-upsert-retry-handlers
-    to: REQ-input-refusal-carries-retry
-    created_at: 2026-12-29T09:22:29.934Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-70617db0caf8
   - type: covered_by
     from: SYM-upsert-retries-upsert-retry-handlers
     to: TEST-input-refusal-carries-retry
@@ -755,3 +748,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-322c9c0b508d
+  - type: implements
+    from: SYM-upsert-retries-upsert-retry-handlers
+    to: REQ-refusal-retry-mismatched-key
+    created_at: 2026-12-29T12:45:28.243Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8dc7bc2b8a55
+  - type: covered_by
+    from: SYM-upsert-retries-upsert-retry-handlers
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T12:45:28.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f43202c34031
+  - type: implements
+    from: SYM-upsert-retries-upsert-retry-handlers
+    to: REQ-refusal-retry-ungrounded-claim
+    created_at: 2026-12-29T12:46:10.942Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c2a58899e36

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-typed-value",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildSourceMismatchRetry",
+  "verdict": "not_applicable",
+  "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
+  "statementHash": "sha256:d56beb5718101491a11152e3639e37c705851b215a47771f233cdda110cb8d29",
+  "codeHash": "sha256:94fda1bd4a4da2867025c8046e91497b8490f05afd6da29584fdf9505e61937d",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
+}

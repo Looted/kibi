@@ -4,9 +4,9 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "holds",
-  "testId": "TEST-input-refusal-carries-retry",
-  "note": "fixTypedValueProperties preserves declared non-string value_type and every other property the caller sent, moving or parsing only the mistyped value into its typed field.",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "Every caller passes the fixed input through leftOutOfRetry, which names each value the fix replaced or moved away from.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:a1bc53350e134e79d994ebae5649be0ec6c935024d1dbbe32a92761d290732c2",
-  "recordedAt": "2026-12-29T11:25:57.420Z"
+  "codeHash": "sha256:9406e8149e63b5d4fd7d7dd8947dfeab8235ea7a7785500d4ed9ffb9fc540dbb",
+  "recordedAt": "2026-12-29T14:51:42.959Z"
 }

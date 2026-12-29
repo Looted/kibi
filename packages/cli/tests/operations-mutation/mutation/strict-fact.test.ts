@@ -7,6 +7,7 @@ import {
 } from "../../../src/logic/ir.js";
 import {
   factKindShapeHints,
+  fixTypedValueProperties,
   validateFactModelingShape,
   valueFieldHint,
 } from "../../../src/operations/mutation/strict-fact.js";
@@ -432,5 +433,229 @@ describe("validateFactModelingShape", () => {
     expect(() =>
       validateFactModelingShape({ ...rule, type: "req", rule_hash: "x" }),
     ).not.toThrow();
+  });
+});
+
+describe("canonical_key of a predicate fact", () => {
+  const predicate = {
+    type: "fact",
+    fact_kind: "predicate",
+    predicate_name: "retains",
+    predicate_args: ["customer", "record"],
+    canonical_key: "retains(customer,record)",
+  };
+
+  test("accepts the key derived from the name and arguments", () => {
+    expect(() => validateFactModelingShape(predicate)).not.toThrow();
+  });
+
+  test("refuses any other key and names the derived one", () => {
+    const error = rejected(() =>
+      validateFactModelingShape({ ...predicate, canonical_key: "retains(x)" }),
+    );
+    expect(error.message).toBe(
+      "Entity validation failed: canonical_key must equal retains(customer,record)",
+    );
+    expect(error.issues).toStrictEqual([
+      { rule: "canonical_key_mismatch", field: "canonical_key" },
+    ]);
+  });
+
+  test("compares keys only for a predicate fact with a text name, key and arguments", () => {
+    for (const other of [
+      { type: "req" },
+      { fact_kind: "observation" },
+      { predicate_name: 5 },
+      { predicate_args: ["customer", 2] },
+      { canonical_key: 7 },
+    ]) {
+      expect(() =>
+        validateFactModelingShape({
+          ...predicate,
+          canonical_key: "retains(x)",
+          ...other,
+        }),
+      ).not.toThrow();
+    }
+  });
+});
+
+describe("fixTypedValueProperties", () => {
+  /** The properties of a retry, or undefined when nothing is to be fixed. */
+  const fixed = fixTypedValueProperties;
+
+  test("moves a generic value into the typed field of its own kind", () => {
+    for (const [value, value_type, value_field] of [
+      [true, "bool", "value_bool"],
+      [7, "int", "value_int"],
+      [1.5, "number", "value_number"],
+      ["held", "string", "value_string"],
+      [["a", "b"], "set", "value_set"],
+    ] as const) {
+      expect(fixed({ title: "t", value })).toStrictEqual({
+        title: "t",
+        value_type,
+        [value_field]: value,
+      });
+    }
+  });
+
+  test("lets a generic value replace a declared string type", () => {
+    expect(fixed({ value_type: "string", value: 7 })).toStrictEqual({
+      value_type: "int",
+      value_int: 7,
+    });
+  });
+
+  test("leaves a value with no typed field where it is", () => {
+    expect(fixed({ value: null })).toBeUndefined();
+    expect(fixed({ value: { nested: true } })).toBeUndefined();
+    expect(fixed({ fact_kind: "property_value", value: null })).toStrictEqual({
+      fact_kind: "property_value",
+      value: null,
+      value_type: "<one of string, int, number, bool, set>",
+      value_string: "<the typed value matching value_type>",
+    });
+  });
+
+  test("parses a generic value into the declared non-string type", () => {
+    for (const [value_type, value, parsed] of [
+      ["int", 5, 5],
+      ["int", " -12 ", -12],
+      ["int", "5abc", "<an integer>"],
+      ["int", "5-3", "<an integer>"],
+      ["int", "1.0", "<an integer>"],
+      ["int", "9007199254740993", "<an integer>"],
+      ["int", 1.5, "<an integer>"],
+      ["int", true, "<an integer>"],
+      ["number", 2.5, 2.5],
+      ["number", " 2.5 ", 2.5],
+      ["number", "  ", "<a number>"],
+      ["number", "abc", "<a number>"],
+      ["number", true, "<a number>"],
+      ["number", Number.POSITIVE_INFINITY, "<a number>"],
+      ["bool", false, false],
+      ["bool", " TRUE ", true],
+      ["bool", "False", false],
+      ["bool", "yes", "<true or false>"],
+      ["bool", 1, "<true or false>"],
+      ["set", ["a"], ["a"]],
+      ["set", " a ", ["a"]],
+      ["set", "  ", ["<value>"]],
+      ["set", 3, ["<value>"]],
+    ] as const) {
+      expect(fixed({ value_type, value })).toStrictEqual({
+        value_type,
+        [`value_${value_type}`]: parsed,
+      });
+    }
+  });
+
+  test("returns nothing for typed fields that already fit", () => {
+    for (const [value_type, value_field, value] of [
+      ["string", "value_string", "held"],
+      ["int", "value_int", 7],
+      ["number", "value_number", 1.5],
+      ["bool", "value_bool", false],
+      ["set", "value_set", ["a"]],
+    ] as const) {
+      expect(
+        fixed({
+          fact_kind: "property_value",
+          value_type,
+          [value_field]: value,
+        }),
+      ).toBeUndefined();
+      // Outside a property value fact the field is checked on its own.
+      expect(fixed({ [value_field]: value })).toBeUndefined();
+    }
+  });
+
+  test("moves a typed field into the declared type's field", () => {
+    expect(
+      fixed({ title: "t", value_type: "int", value_string: "5" }),
+    ).toStrictEqual({ title: "t", value_type: "int", value_int: 5 });
+    expect(fixed({ value_type: "number", value_int: 5 })).toStrictEqual({
+      value_type: "number",
+      value_number: 5,
+    });
+    expect(fixed({ value_type: "int", value_int: "5" })).toStrictEqual({
+      value_type: "int",
+      value_int: 5,
+    });
+    expect(fixed({ value_type: "set", value_set: "a" })).toStrictEqual({
+      value_type: "set",
+      value_set: ["a"],
+    });
+  });
+
+  test("reads the words true and false sent as value_bool", () => {
+    expect(fixed({ value_bool: "true" })).toStrictEqual({
+      value_bool: true,
+      value_type: "bool",
+    });
+    expect(fixed({ value_bool: "false" })).toStrictEqual({
+      value_bool: false,
+      value_type: "bool",
+    });
+    expect(fixed({ value_string: "true" })).toBeUndefined();
+  });
+
+  test("moves a mistyped field to the field of the value's own kind", () => {
+    for (const [field, value, value_type] of [
+      ["value_string", 5, "int"],
+      ["value_int", 1.5, "number"],
+      ["value_number", "5", "string"],
+      ["value_bool", "yes", "string"],
+      ["value_set", true, "bool"],
+      ["value_string", ["a"], "set"],
+    ] as const) {
+      expect(fixed({ title: "t", [field]: value })).toStrictEqual({
+        title: "t",
+        value_type,
+        [`value_${value_type}`]: value,
+      });
+    }
+    expect(fixed({ value_int: null })).toBeUndefined();
+    expect(fixed({ value_int: undefined })).toBeUndefined();
+  });
+
+  test("sets value_type to the one typed field a property value has", () => {
+    const fact = { fact_kind: "property_value", value_string: "held" };
+    expect(fixed(fact)).toStrictEqual({ ...fact, value_type: "string" });
+    expect(fixed({ ...fact, value_type: "text" })).toStrictEqual({
+      ...fact,
+      value_type: "string",
+    });
+    expect(fixed({ value_string: "held" })).toBeUndefined();
+  });
+
+  test("leaves a property value with two typed fields to the caller", () => {
+    expect(
+      fixed({
+        fact_kind: "property_value",
+        value_string: "a",
+        value_int: 1,
+      }),
+    ).toBeUndefined();
+  });
+
+  test("asks for the value a property value lacks", () => {
+    const fact = { fact_kind: "property_value" };
+    expect(fixed(fact)).toStrictEqual({
+      ...fact,
+      value_type: "<one of string, int, number, bool, set>",
+      value_string: "<the typed value matching value_type>",
+    });
+    expect(fixed({ ...fact, value_type: "int" })).toStrictEqual({
+      ...fact,
+      value_type: "int",
+      value_int: "<the int value>",
+    });
+    expect(fixed({ ...fact, value_type: "text" })).toStrictEqual({
+      ...fact,
+      value_type: "text",
+      value_string: "<the text value>",
+    });
   });
 });

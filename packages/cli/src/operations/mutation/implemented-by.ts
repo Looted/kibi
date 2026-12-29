@@ -211,9 +211,9 @@ function similarityScore(requested: string, candidate: string): number {
   if (cand === req) return 100;
   if (cand.startsWith(req) || req.startsWith(cand)) return 80;
   if (cand.includes(req) || req.includes(cand)) return 60;
+  // Neither name starts the other, so they differ before either ends.
   let shared = 0;
-  const max = Math.min(req.length, cand.length);
-  while (shared < max && req[shared] === cand[shared]) shared += 1;
+  while (req[shared] === cand[shared]) shared += 1;
   return shared;
 }
 
@@ -226,7 +226,7 @@ function rankCandidates(
   requested: string | undefined,
   behavioralCount?: number,
 ): readonly string[] {
-  if (!requested || names.length <= 1) return names;
+  if (!requested) return names;
   const sortSlice = (slice: readonly string[]) =>
     [...slice].sort((a, b) => {
       const diff =
@@ -735,17 +735,12 @@ function isAggregatePlannedFactsRetry(
   input: UpsertInput,
   action: RetryAction | undefined,
 ): boolean {
-  if (input.type !== "fact" || action === undefined) return false;
-  const retryInput = action.input as Record<string, unknown>;
+  // Only the source-mismatch retry turns a fact upsert into a requirement
+  // upsert holding plannedFacts, and it does so only when it carries all of it.
   return (
-    retryInput.type === "req" &&
-    Array.isArray(retryInput.plannedFacts) &&
-    retryInput.plannedFacts.some(
-      (pf) =>
-        pf !== null &&
-        typeof pf === "object" &&
-        (pf as Record<string, unknown>).id === input.id,
-    )
+    input.type === "fact" &&
+    action?.input.type === "req" &&
+    action.input.plannedFacts !== undefined
   );
 }
 

@@ -218,7 +218,7 @@ describe("prepareOperationInput with a recovery contract", () => {
     });
   });
 
-  test("the contract may refine the retry, but only one that exists", () => {
+  test("the contract may refine the retry, or offer one of its own", () => {
     const refineRetry = (retry: Record<string, unknown>) => ({
       ...retry,
       refined: true,
@@ -229,10 +229,17 @@ describe("prepareOperationInput with a recovery contract", () => {
       valid: false,
       retryInput: { code: [], why: "<why>", refined: true },
     });
-    const offered = { refined: "from nothing" };
+    // With nothing else to fix, a refinement that changes the input is offered.
+    const wrongType = { why: "w", code: "a.ts" };
     expect(
-      prepareOperationInput({ why: "w", code: "a.ts" }, schema(), {
-        refineRetry: () => offered,
+      prepareOperationInput(wrongType, schema(), { refineRetry }),
+    ).toMatchObject({
+      valid: false,
+      retryInput: { ...wrongType, refined: true },
+    });
+    expect(
+      prepareOperationInput(wrongType, schema(), {
+        refineRetry: (retry) => retry,
       }),
     ).not.toHaveProperty("retryInput");
   });

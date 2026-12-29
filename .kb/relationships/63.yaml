@@ -444,3 +444,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-964b0fbf62d8
+  - type: constrains
+    from: REQ-refusal-retry-reversed-relationship
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-29T12:44:23.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8a4a47e8e5c
+  - type: requires_property
+    from: REQ-refusal-retry-reversed-relationship
+    to: FACT-PROP-refusal-retry-reversed-relationship
+    created_at: 2026-12-29T12:44:23.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad2637f47e6a
+  - type: specified_by
+    from: REQ-refusal-retry-reversed-relationship
+    to: SCEN-refusal-retry-reversed-relationship
+    created_at: 2026-12-29T12:44:23.218Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-125a079386e0
+  - type: verified_by
+    from: REQ-refusal-retry-reversed-relationship
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T12:44:23.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7d714e16f06

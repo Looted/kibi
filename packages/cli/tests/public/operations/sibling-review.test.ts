@@ -987,3 +987,27 @@ describe("readReviewRenames", () => {
     ]);
   });
 });
+
+describe("the retry of a refused sibling review", () => {
+  const retryOf = async (reviews: SiblingReviewEntry[]) => {
+    const root = workspace();
+    known = knowledge();
+    try {
+      await executeReviewFirmEdit({ reviews }, context(root), deps);
+    } catch (error) {
+      return (error as KbRejection).retry;
+    }
+    throw new Error("expected a refusal");
+  };
+
+  test("is carried when one review is refused, and left out when two are", async () => {
+    const stranger = holds({ requirementId: "REQ-firm" });
+    const single = await retryOf([stranger]);
+    expect(single?.input).toMatchObject({
+      reviews: [{ requirementId: "<one of REQ-evidence>" }],
+    });
+    expect(await retryOf([stranger, stranger])).toBeUndefined();
+    // A refusal with no sibling to choose carries no retry either.
+    expect(await retryOf([holds({ note: "  " })])).toBeUndefined();
+  });
+});

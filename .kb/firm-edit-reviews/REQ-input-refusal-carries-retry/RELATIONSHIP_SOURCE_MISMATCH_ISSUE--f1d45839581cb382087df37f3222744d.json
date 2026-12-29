@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/relationships.ts",
   "symbol": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE",
   "verdict": "keeps",
-  "note": "Tags relationship source mismatch refusals so the exhaustive retry map rewrites them into the owner aggregate form.",
+  "note": "The rule id and its refusal are unchanged; only the symbol entry of this constant goes, and the retry registry still builds the retry for it.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:bd3cba6b807e7a8ade90c5efcbc3d8b02a8acc3220b1993b56d00dec91c02d43",
-  "startLine": 113,
-  "endLine": 116,
-  "recordedAt": "2026-12-29T09:40:15.491Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
 }

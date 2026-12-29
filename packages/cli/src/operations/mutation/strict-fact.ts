@@ -48,22 +48,38 @@ function typedFieldForValue(
   return undefined;
 }
 
-const DECLARED_NON_STRING_TYPES = new Set(["int", "number", "bool", "set"]);
+const DECLARED_NON_STRING_TYPES = ["int", "number", "bool", "set"] as const;
 
-function coerceForDeclaredType(declaredType: string, raw: unknown): unknown {
+type DeclaredType = (typeof DECLARED_NON_STRING_TYPES)[number];
+
+/** Whether `raw` is already a value of the typed field `value_<type>`. */
+function fitsType(type: string, raw: unknown): boolean {
+  if (type === "int") return Number.isInteger(raw);
+  if (type === "set") return Array.isArray(raw);
+  if (type === "bool") return typeof raw === "boolean";
+  if (type === "number") return typeof raw === "number";
+  return typeof raw === "string";
+}
+
+function coerceForDeclaredType(
+  declaredType: DeclaredType,
+  raw: unknown,
+): unknown {
   if (declaredType === "int") {
-    if (typeof raw === "number" && Number.isInteger(raw)) return raw;
-    if (typeof raw === "string" && /^-?\d+$/.test(raw.trim())) {
-      const parsed = Number.parseInt(raw.trim(), 10);
-      if (Number.isSafeInteger(parsed)) return parsed;
+    if (Number.isInteger(raw)) return raw;
+    if (typeof raw === "string") {
+      const text = raw.trim();
+      const parsed = Number(text);
+      if (/^-?\d+$/.test(text) && Number.isSafeInteger(parsed)) return parsed;
     }
     return placeholder("an integer");
   }
   if (declaredType === "number") {
-    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
-    if (typeof raw === "string" && raw.trim() !== "") {
-      const parsed = Number(raw.trim());
-      if (Number.isFinite(parsed)) return parsed;
+    if (Number.isFinite(raw)) return raw;
+    if (typeof raw === "string") {
+      const text = raw.trim();
+      const parsed = Number(text);
+      if (text !== "" && Number.isFinite(parsed)) return parsed;
     }
     return placeholder("a number");
   }
@@ -76,12 +92,12 @@ function coerceForDeclaredType(declaredType: string, raw: unknown): unknown {
     }
     return placeholder("true or false");
   }
-  if (declaredType === "set") {
-    if (Array.isArray(raw)) return raw;
-    if (typeof raw === "string" && raw.trim() !== "") return [raw.trim()];
-    return [placeholder("value")];
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    if (text !== "") return [text];
   }
-  return placeholder(`a ${declaredType} value`);
+  return [placeholder("value")];
 }
 
 /**
@@ -97,11 +113,9 @@ export function fixTypedValueProperties(
   const next: Record<string, unknown> = { ...rest };
   let changed = false;
 
-  const declaredType =
-    typeof properties.value_type === "string" &&
-    DECLARED_NON_STRING_TYPES.has(properties.value_type)
-      ? properties.value_type
-      : undefined;
+  const declaredType = DECLARED_NON_STRING_TYPES.find(
+    (type) => type === properties.value_type,
+  );
 
   if (Object.hasOwn(properties, "value")) {
     if (declaredType !== undefined) {
@@ -123,20 +137,12 @@ export function fixTypedValueProperties(
   }
 
   for (const field of PROPERTY_VALUE_FIELDS) {
-    if (!Object.hasOwn(next, field) || next[field] === undefined) continue;
     const raw = next[field];
+    if (raw === undefined) continue;
     const fieldType = field.slice("value_".length);
     if (declaredType !== undefined) {
       const targetField = `value_${declaredType}`;
-      const matchesDeclared =
-        field === targetField &&
-        ((declaredType === "bool" && typeof raw === "boolean") ||
-          (declaredType === "int" &&
-            typeof raw === "number" &&
-            Number.isInteger(raw)) ||
-          (declaredType === "number" && typeof raw === "number") ||
-          (declaredType === "set" && Array.isArray(raw)));
-      if (!matchesDeclared) {
+      if (field !== targetField || !fitsType(declaredType, raw)) {
         Reflect.deleteProperty(next, field);
         next[targetField] = coerceForDeclaredType(declaredType, raw);
         changed = true;
@@ -149,15 +155,7 @@ export function fixTypedValueProperties(
       changed = true;
       continue;
     }
-    const matches =
-      (fieldType === "string" && typeof raw === "string") ||
-      (fieldType === "bool" && typeof raw === "boolean") ||
-      (fieldType === "int" &&
-        typeof raw === "number" &&
-        Number.isInteger(raw)) ||
-      (fieldType === "number" && typeof raw === "number") ||
-      (fieldType === "set" && Array.isArray(raw));
-    if (!matches) {
+    if (!fitsType(fieldType, raw)) {
       const mapped = typedFieldForValue(raw);
       if (mapped !== undefined) {
         Reflect.deleteProperty(next, field);
@@ -335,22 +333,19 @@ export function validateFactModelingShape(
     entity.type === "fact" &&
     entity.fact_kind === "predicate" &&
     typeof entity.predicate_name === "string" &&
-    Array.isArray(entity.predicate_args) &&
-    entity.predicate_args.every(
-      (arg): arg is string => typeof arg === "string",
-    ) &&
     typeof entity.canonical_key === "string"
   ) {
-    const expected = canonicalPredicateKey(
-      entity.predicate_name,
-      entity.predicate_args,
-    );
-    if (entity.canonical_key !== expected) {
-      throw new KbRejection(
-        "ENTITY_VALIDATION_FAILED",
-        `Entity validation failed: canonical_key must equal ${expected}`,
-        [{ rule: "canonical_key_mismatch", field: "canonical_key" }],
-      );
+    // The shape hints above already require a non-empty predicate_args list.
+    const args = entity.predicate_args as readonly unknown[];
+    if (args.every((arg): arg is string => typeof arg === "string")) {
+      const expected = canonicalPredicateKey(entity.predicate_name, args);
+      if (entity.canonical_key !== expected) {
+        throw new KbRejection(
+          "ENTITY_VALIDATION_FAILED",
+          `Entity validation failed: canonical_key must equal ${expected}`,
+          [{ rule: "canonical_key_mismatch", field: "canonical_key" }],
+        );
+      }
     }
   }
   if (entity.type === "fact" && entity.fact_kind === "rule") {
