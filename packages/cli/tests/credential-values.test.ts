@@ -333,7 +333,6 @@ describe("credentialValueFields", () => {
     "links",
     "logic_claims",
     "claim_key",
-    "subject_key",
     "symbol",
     "testId",
     "requirementId",

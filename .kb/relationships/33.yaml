@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d90ffdc64e2
+  - type: assumes
+    from: SCEN-NEG-kibi-write-refuse-malformed-fact-key
+    to: FACT-NEG-kibi-write-fact-key-malformed-accepted
+    created_at: 2026-12-29T06:01:04.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0890ad6d5add
