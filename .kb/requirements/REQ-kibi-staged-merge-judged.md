@@ -13,8 +13,9 @@ semantic_clauses:
 rationale: A merge with a dangling link crashed the staged check, and a merge that dropped a firm requirement's code link passed it.
 origin:
   kind: agent
-  ref: "Defects reproduced on 2026-12-29: kibi check --staged stopped with an operational error on a merge with a missing link endpoint, and passed a merge that dropped a firm requirement's code link. Proposed with the fixes; not yet approved."
+  ref: 'Defects reproduced on 2026-12-29: kibi check --staged stopped with an operational error on a merge with a missing link endpoint, and passed a merge that dropped a firm requirement''s code link. Proposed with the fixes. Approved by the owner on 2026-12-29: "Approve both rules".'
   recorded_at: '2026-12-29T04:59:15.429Z'
+  approved_by: 'Looted (2026-12-29 chat: Approve both rules)'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: fd06dc5fb2d782478acd1f1e1302006f386ef5622347e298d60542d144426efb
@@ -49,3 +50,7 @@ kibi check --staged must report a staged link with a missing endpoint as a no-da
 ## Why
 
 A merge with a dangling link crashed the staged check, and a merge that dropped a firm requirement's code link passed it. Whatever can be enforced at commit is enforced there.
+
+## Source
+
+> Defects reproduced on 2026-12-29: kibi check --staged stopped with an operational error on a merge with a missing link endpoint, and passed a merge that dropped a firm requirement's code link. Proposed with the fixes. Approved by the owner on 2026-12-29: "Approve both rules".
