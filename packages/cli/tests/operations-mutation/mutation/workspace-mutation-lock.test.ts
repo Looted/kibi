@@ -199,15 +199,43 @@ describe("acquireWorkspaceMutationLock", () => {
     );
   });
 
-  test("rereads a missing owner a bounded number of times", async () => {
+  test("fails closed once an owner stays missing for the grace time", async () => {
     const memory = memoryFs();
     held(memory);
-    const { outcome, sleeps } = await acquireWith(memory, { timeoutMs: 1000 });
-    expect(outcome).toStrictEqual({
-      ...recovery("lock owner metadata is missing after 4 reread(s)"),
-      message: `workspace mutation lock at ${TARGET} requires operator recovery: lock owner metadata is missing after 4 reread(s). ${QUIESCE}`,
+    const { outcome, sleeps } = await acquireWith(memory, {
+      timeoutMs: 15_000,
     });
-    expect(sleeps).toStrictEqual([25, 25, 25, 25]);
+    expect(outcome).toStrictEqual(
+      recovery("lock owner metadata is missing for 5000 ms"),
+    );
+    expect(outcome).toHaveProperty(
+      "code",
+      "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+    );
+    // The clock moves 40 ms a sleep.
+    expect(sleeps).toStrictEqual(Array(125).fill(25));
+  });
+
+  test("waits for an owner record that is published late", async () => {
+    const memory = memoryFs();
+    held(memory);
+    const { options, sleeps } = optionsFor(memory, { timeoutMs: 15_000 });
+    const outcome = await failure(() =>
+      acquireWorkspaceMutationLock(ROOT, {
+        ...options,
+        sleep: async (ms) => {
+          await options.sleep?.(ms);
+          // Published three seconds after the lock directory, then released.
+          if (sleeps.length === 75) memory.files.set(OWNER, record(42));
+          if (sleeps.length === 76) {
+            memory.files.delete(OWNER);
+            memory.dirs.delete(TARGET);
+          }
+        },
+      }),
+    );
+    expect(outcome).toBe("ok");
+    expect(sleeps).toHaveLength(76);
   });
 
   test("a missing owner for the whole window needs recovery", async () => {
@@ -389,8 +417,9 @@ describe("reclaiming a dead holder's lock", () => {
     expect(sleeps).toStrictEqual([]);
     const token = JSON.parse(memory.files.get(OWNER) as string).token;
     const tombstone = `${TARGET}.reclaimed-${token}`;
-    expect(memory.calls.slice(2, 9)).toStrictEqual([
+    expect(memory.calls.slice(2, 10)).toStrictEqual([
       `mkdir ${TARGET}`,
+      `read ${OWNER}`,
       `read ${OWNER}`,
       `rename ${TARGET} -> ${tombstone}`,
       `read ${tombstone}/owner.json`,
@@ -425,22 +454,148 @@ describe("reclaiming a dead holder's lock", () => {
     });
   });
 
-  test("puts back a lock whose owner changed while it moved", async () => {
-    for (const change of [
-      (memory: Memory) => memory.files.set(OWNER, record(42, "new")),
-      (memory: Memory) => memory.files.delete(OWNER),
-      (memory: Memory) => memory.files.set(OWNER, "{"),
-    ]) {
+  /** Each way the owner record can stop naming the dead holder. */
+  const ownerChanges = [
+    (memory: Memory) => memory.files.set(OWNER, record(43, "new")),
+    (memory: Memory) => memory.files.delete(OWNER),
+    (memory: Memory) => memory.files.set(OWNER, "{"),
+  ];
+
+  /** The lock writer 43 holds is released two sleeps later. */
+  function releasedAfterTwoSleeps(memory: Memory, extra = {}) {
+    const { options, sleeps } = optionsFor(memory, {
+      timeoutMs: 1000,
+      isProcessAlive: (pid) => pid !== 42,
+      reclaimDeadHolder: () => true,
+      ...extra,
+    });
+    const outcome = failure(() =>
+      acquireWorkspaceMutationLock(ROOT, {
+        ...options,
+        sleep: async (ms) => {
+          await options.sleep?.(ms);
+          if (sleeps.length === 1) memory.files.set(OWNER, record(43, "new"));
+          else {
+            memory.files.delete(OWNER);
+            memory.dirs.delete(TARGET);
+          }
+        },
+      }),
+    );
+    return { outcome, sleeps };
+  }
+
+  test("leaves the next holder's lock when the probed holder had released", async () => {
+    for (const change of ownerChanges) {
+      const memory = memoryFs();
+      held(memory, record(42));
+      const { outcome, sleeps } = releasedAfterTwoSleeps(memory, {
+        isProcessAlive: (pid: number) => {
+          if (pid !== 42) return true;
+          // Holder 42 releases and exits between the read and the probe.
+          change(memory);
+          return false;
+        },
+      });
+      expect(await outcome).toBe("ok");
+      expect(sleeps).toStrictEqual([25, 25]);
+      expect(
+        memory.calls.filter((call) => call.startsWith(`rename ${TARGET} `)),
+      ).toStrictEqual([]);
+    }
+  });
+
+  test("times out on a later writer when the deadline follows a release", async () => {
+    const memory = memoryFs();
+    held(memory, record(42));
+    const { outcome } = await acquireWith(memory, {
+      timeoutMs: 30,
+      reclaimDeadHolder: () => true,
+      isProcessAlive: () => {
+        memory.files.set(OWNER, record(43, "new"));
+        return false;
+      },
+    });
+    expect(outcome).toStrictEqual(timeout("held by a later writer", 30));
+  });
+
+  test("does not refuse a released holder for the next holder's journals", async () => {
+    const memory = memoryFs();
+    held(memory, record(42));
+    const { outcome } = releasedAfterTwoSleeps(memory, {
+      reclaimDeadHolder: () => {
+        // The next holder has the lock and an unfinished journal by now.
+        memory.files.set(OWNER, record(43, "new"));
+        return false;
+      },
+      deadHolderRefusalDetail: () => "unfinished journal",
+    });
+    expect(await outcome).toBe("ok");
+  });
+
+  test("puts back a lock whose owner changed while it moved and retries", async () => {
+    for (const change of ownerChanges) {
       const memory = memoryFs();
       held(memory, record(42));
       memory.fail("rename", TARGET, () => {
         change(memory);
       });
-      const { outcome } = await reclaim(memory);
-      const message = (outcome as { message: string }).message;
-      const tombstone = message.slice(
-        message.indexOf(`${TARGET} and `) + TARGET.length + 5,
-        message.indexOf(" before removing"),
+      let restored: string | undefined;
+      const { options, sleeps } = optionsFor(memory, {
+        timeoutMs: 1000,
+        isProcessAlive: (pid) => pid !== 42,
+        reclaimDeadHolder: () => true,
+      });
+      const handle = await acquireWorkspaceMutationLock(ROOT, {
+        ...options,
+        sleep: async (ms) => {
+          await options.sleep?.(ms);
+          // The displaced lock is back at its path; then it is released.
+          restored = memory.files.get(OWNER);
+          expect(memory.dirs.has(TARGET)).toBe(true);
+          memory.files.delete(OWNER);
+          memory.dirs.delete(TARGET);
+        },
+      });
+      expect(sleeps).toStrictEqual([25]);
+      expect(restored).not.toBe(record(42));
+      expect(handle.reclaimed).toBeUndefined();
+      expect(
+        [...memory.dirs].filter((dir) => dir.includes(".reclaimed-")),
+      ).toStrictEqual([]);
+    }
+  });
+
+  test("fails closed when the moved lock cannot be put back", async () => {
+    for (const obstruct of [
+      // A third writer made the lock directory, still empty.
+      (memory: Memory) => memory.dirs.add(TARGET),
+      // The rename back itself fails.
+      (memory: Memory, tombstone: string) =>
+        memory.fail("rename", tombstone, errno("EIO")),
+    ]) {
+      const memory = memoryFs();
+      held(memory, record(42));
+      const { options } = optionsFor(memory, {
+        isProcessAlive: () => false,
+        reclaimDeadHolder: () => true,
+      });
+      let tombstone = "";
+      const outcome = await failure(() =>
+        acquireWorkspaceMutationLock(ROOT, {
+          ...options,
+          fileSystem: {
+            ...memory.fileSystem,
+            renameSync: (from, to) => {
+              if (from === TARGET) {
+                tombstone = to;
+                memory.files.set(OWNER, record(43, "new"));
+                memory.fileSystem.renameSync(from, to);
+                obstruct(memory, to);
+              } else memory.fileSystem.renameSync(from, to);
+            },
+          },
+        }),
       );
       expect(tombstone).toStartWith(`${TARGET}.reclaimed-${process.pid}-`);
       expect(outcome).toStrictEqual({
@@ -449,37 +604,8 @@ describe("reclaiming a dead holder's lock", () => {
         retryable: false,
         message: `workspace mutation lock at ${TARGET} changed owner while it was reclaimed from dead pid 42. Quiesce all Kibi and source-mutating writers, then verify ${TARGET} and ${tombstone} before removing either`,
       });
-      expect(memory.dirs.has(TARGET)).toBe(true);
-      expect(memory.dirs.has(tombstone)).toBe(false);
+      expect(memory.dirs.has(tombstone)).toBe(true);
     }
-  });
-
-  test("leaves the moved lock when its path was taken again", async () => {
-    const memory = memoryFs();
-    held(memory, record(42));
-    memory.fail("rename", TARGET, () => {
-      memory.files.set(OWNER, record(42, "new"));
-    });
-    const { options } = optionsFor(memory, {
-      isProcessAlive: () => false,
-      reclaimDeadHolder: () => true,
-    });
-    const token = (await failure(() =>
-      acquireWorkspaceMutationLock(ROOT, {
-        ...options,
-        fileSystem: {
-          ...memory.fileSystem,
-          renameSync: (from, to) => {
-            if (from !== TARGET) memory.dirs.add(TARGET);
-            memory.fileSystem.renameSync(from, to);
-          },
-        },
-      }),
-    )) as { code: string };
-    expect(token.code).toBe("SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED");
-    expect(
-      [...memory.dirs].filter((dir) => dir.includes(".reclaimed-")),
-    ).toHaveLength(1);
   });
 
   test("ignores a moved owner file that is already gone", async () => {
@@ -643,8 +769,8 @@ describe("waiting on another live writer", () => {
     const memory = memoryFs();
     held(memory, "");
     expect(
-      (await acquireWith(memory, { timeoutMs: 1000 })).outcome,
-    ).toStrictEqual(recovery("lock owner metadata is empty after 4 reread(s)"));
+      (await acquireWith(memory, { timeoutMs: 15_000 })).outcome,
+    ).toStrictEqual(recovery("lock owner metadata is empty for 5000 ms"));
     expect(memory.files.get(OWNER)).toBe("");
   });
 
