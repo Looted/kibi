@@ -61,7 +61,8 @@ export const recordSpec = {
       code: {
         type: "array",
         minItems: 1,
-        description: "Implementing code, each {file, symbol, planned?: unwritten}.",
+        description:
+          "Implementing code, each {file, symbol, planned?: unwritten}.",
         items: {
           type: "object",
           required: ["file"],

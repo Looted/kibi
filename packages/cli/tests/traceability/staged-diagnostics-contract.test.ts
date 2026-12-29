@@ -7,9 +7,9 @@ import type {
 } from "../../src/traceability/evidence-model.js";
 import {
   type AmbiguousManifestEntry,
+  type KibiImpactDiagnostic,
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
-  type KibiImpactDiagnostic,
   createPendingSymbolDiagnostics,
 } from "../../src/traceability/staged-diagnostics.js";
 
