@@ -17,15 +17,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c035ea2c172e61358ec3a600
+    receipt_id: PR-163feed3e0ab9f761263b7f2
     test_id: TEST-prolog-win32-repack-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: 0064cfe39827977a756076c6845afa5c7e62681b9243c5775ac3794ea6fb8522
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T07:01:25.838Z'
-    finished_at: '2026-12-23T07:01:27.753Z'
-    artifact_digest: 844d3a68bb304e6c8923e24c572c15cc948f3243ede30ec0813fda6885cc62c6
+    code_snapshot: 96c22ea993af97cc072a0efb9aacf75b143422149cc686d8a1fe876dcb4c8356
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-29T04:57:08.853Z'
+    finished_at: '2026-12-29T05:05:07.497Z'
+    artifact_digest: 45d089821a9402b94d4ed077209f00e39c835034e8762fe73ffb4d74930906d3
     contract_hash: a0165df8346c9ea732cbeb5fa2c25d16e1461734ed8b3c64d79e7dc7e53b95d2
     binding_hash: ee1d843e39e71b46f7807fe3d879b1ede549ec86ddfacf0462d96098d1c1c8fd
     fingerprint: 5e7ee3be1c6359e44b88e00e32685f070112981f4cecb32f5920ce70d363148d

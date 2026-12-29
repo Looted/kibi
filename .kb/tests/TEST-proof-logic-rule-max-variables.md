@@ -26,15 +26,15 @@ id: TEST-proof-logic-rule-max-variables
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6e9291c53cfae69b7d1d5fa4
+    receipt_id: PR-f456a291c645d57b167e7693
     test_id: TEST-proof-logic-rule-max-variables
     scope: unit
     outcome: passed
-    code_snapshot: 66f12167aa49685e28b75800b278c4f1718a69d255032d475fffc7b40f2017a1
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-24T02:54:01.512Z'
-    finished_at: '2026-12-24T02:54:01.663Z'
-    artifact_digest: a58cff905a2fc9d3ce8af85d7e193909a9015dae79b4819005e51b39d707da7f
+    code_snapshot: 96c22ea993af97cc072a0efb9aacf75b143422149cc686d8a1fe876dcb4c8356
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-29T04:57:08.853Z'
+    finished_at: '2026-12-29T05:05:07.497Z'
+    artifact_digest: 45d089821a9402b94d4ed077209f00e39c835034e8762fe73ffb4d74930906d3
     contract_hash: 6eaf777d426e4948dbb2970caeefbb4e0672df3d48bb8ee87d1b44abbc61618c
     binding_hash: 565ad6500db08b1b5e71da6df49075eac670071b0d8f31ac0824c571e2e4eca0
     fingerprint: 9160f3a63f887607844c774fe94662f9a6f39da415c7125e2d8a483460bcb16e
