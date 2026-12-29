@@ -454,3 +454,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d44e910b550
+  - type: specified_by
+    from: REQ-kibi-staged-merge-judged
+    to: SCEN-kibi-staged-merge-judged
+    created_at: 2026-12-29T12:02:58.942Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ade1902b9700
