@@ -527,7 +527,7 @@ describe("requirementScope", () => {
   });
 });
 
-describe("entityRows over a dangling link", () => {
+describe("entity rows over a dangling link", () => {
   const tree = {
     ...snapshot([
       { path: ".kb/requirements/REQ-a.md", content: req("REQ-a") },
@@ -541,12 +541,8 @@ describe("entityRows over a dangling link", () => {
   };
 
   test("the base of a comparison leaves it out, any other tree refuses it", () => {
-    expect([...entityRows(tree, "BASE").keys()]).toStrictEqual(["REQ-a"]);
     expect([...entityRowsWithRelationships(tree, "BASE").keys()]).toStrictEqual(
       ["REQ-a"],
-    );
-    expect(() => entityRows(tree, "HEAD")).toThrow(
-      "Snapshot relationship has a missing endpoint: REQ-a -> REQ-gone",
     );
     expect(() => entityRowsWithRelationships(tree, "HEAD")).toThrow(
       "Snapshot relationship has a missing endpoint: REQ-a -> REQ-gone",

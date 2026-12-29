@@ -125,7 +125,7 @@ export function readTreeKnowledge(
 export function entityRows(
   snapshot: GitChangeSnapshot,
   tree: string,
-  knowledge = readTreeKnowledge(snapshot, tree),
+  knowledge = readSnapshotKnowledge(snapshot.readGit, tree, snapshot.readBlobs),
 ): Map<string, EntityRow> {
   const mdFiles = entriesForTree(snapshot, tree).filter(
     (entry) => entry.path.startsWith(".kb/") && entry.path.endsWith(".md"),
