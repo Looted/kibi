@@ -5,8 +5,8 @@
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "holds",
   "testId": "TEST-input-refusal-carries-retry",
-  "note": "UPSERT_RETRY_HANDLERS preserves sent input values in retries or marks lossy retries not ready to send via leftOutOfRetry and LOSSY_RETRY_REASON.",
+  "note": "UPSERT_RETRY_HANDLERS keeps every caller value on key-mismatch retries and marks lossy retries explicitly.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:2136132ad6078705854b20416cea19e11a718db03350bba8a211226d3bd82275",
-  "recordedAt": "2026-12-29T09:52:31.078Z"
+  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
+  "recordedAt": "2026-12-29T11:50:10.013Z"
 }

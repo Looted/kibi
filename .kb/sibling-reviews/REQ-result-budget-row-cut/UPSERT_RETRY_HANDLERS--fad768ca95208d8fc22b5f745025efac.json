@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "not_applicable",
-  "note": "UPSERT_RETRY_HANDLERS only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "note": "UPSERT_RETRY_HANDLERS only maps upsert refusal rules to retry builders and does not govern result budgets, search deduplication, summary rows, or input aliases.",
   "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
-  "codeHash": "sha256:2136132ad6078705854b20416cea19e11a718db03350bba8a211226d3bd82275",
-  "recordedAt": "2026-12-29T09:52:31.078Z"
+  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
+  "recordedAt": "2026-12-29T11:50:10.013Z"
 }

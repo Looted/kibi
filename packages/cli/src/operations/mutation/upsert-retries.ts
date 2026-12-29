@@ -8,6 +8,10 @@ import {
   retryAction,
 } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
+import {
+  canonicalPredicateKey,
+  semanticClaimKey,
+} from "../semantic-advisor/clauses.js";
 import { SYMBOL_BATCH_ISSUE } from "./batch-upsert.js";
 import {
   REASON_PLACEMENT_ISSUE,
@@ -315,6 +319,50 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
     if (fixed === undefined) return undefined;
     return {
       retry: { ...input, properties: fixed },
+      reason: RETRY_REASON,
+    };
+  },
+  claim_key_mismatch: async ({ input }) => {
+    const properties = (input.properties ?? {}) as Record<string, unknown>;
+    if (
+      typeof properties.claim_text !== "string" ||
+      properties.claim_text.trim() === ""
+    )
+      return undefined;
+    return {
+      retry: {
+        ...input,
+        properties: {
+          ...properties,
+          claim_key: semanticClaimKey(properties.claim_text),
+        },
+      },
+      reason: RETRY_REASON,
+    };
+  },
+  canonical_key_mismatch: async ({ input }) => {
+    const properties = (input.properties ?? {}) as Record<string, unknown>;
+    if (
+      typeof properties.predicate_name !== "string" ||
+      properties.predicate_name.trim() === "" ||
+      !Array.isArray(properties.predicate_args) ||
+      properties.predicate_args.length === 0 ||
+      !properties.predicate_args.every(
+        (arg): arg is string => typeof arg === "string",
+      )
+    )
+      return undefined;
+    return {
+      retry: {
+        ...input,
+        properties: {
+          ...properties,
+          canonical_key: canonicalPredicateKey(
+            properties.predicate_name,
+            properties.predicate_args,
+          ),
+        },
+      },
       reason: RETRY_REASON,
     };
   },

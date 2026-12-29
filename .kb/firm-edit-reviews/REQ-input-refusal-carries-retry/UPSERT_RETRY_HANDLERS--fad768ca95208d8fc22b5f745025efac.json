@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "keeps",
-  "note": "Maps every known kb_upsert refusal rule to a retry builder or explicit no-retry reason.",
+  "note": "Adds claim_key_mismatch and canonical_key_mismatch retry handlers returning the caller input with the derived key already filled.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:2136132ad6078705854b20416cea19e11a718db03350bba8a211226d3bd82275",
-  "startLine": 208,
-  "endLine": 441,
-  "codeLines": 233,
-  "recordedAt": "2026-12-29T09:40:15.491Z"
+  "codeHash": "sha256:05261c73f8091e4195c9ec50c6576115e5ea59ab6c583eb9b37d9db8090e3369",
+  "startLine": 231,
+  "endLine": 508,
+  "codeLines": 277,
+  "recordedAt": "2026-12-29T11:50:21.862Z"
 }

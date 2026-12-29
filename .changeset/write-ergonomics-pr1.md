@@ -4,7 +4,7 @@
 "@getkibi/runtime": patch
 ---
 
-<!-- release: fix -->
+<!-- release: behaviour -->
 **Clearer write refusals, automatic omitted fact keys, and MCP retry text.** `kb_upsert` now fills omitted `claim_key` and predicate `canonical_key` automatically, returns non-lossy aggregate-form retries for reversed relationships and type-preserving retries for typed-value mismatches, and surfaces non-lossy retries in MCP error text on text-only hosts; `kb_review_firm_edit` clarifies `holds` vs `keeps`/`changes`/`contradicted` and non-sibling reviews.
 
 - MCP text-only hosts (and code-mode harnesses) now see a compact `Corrected input` line on non-lossy refusals while lossy retries remain omitted from error text. <!-- test: packages/mcp/tests/server/refusal-retry-text.test.ts::embeds a compact retry line on text-only hosts for non-lossy retries -->

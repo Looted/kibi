@@ -132,6 +132,56 @@ describe("D4: derived fact keys (claim_key and canonical_key)", () => {
     expect(mismatched.input.properties?.canonical_key).toBe("wrong(a,b)");
     expect(mismatched.derived).toEqual([]);
   });
+
+  test("claim_key_mismatch and canonical_key_mismatch refusals carry exact derived-key retries", async () => {
+    const clause = "API keys must expire within 365 days.";
+    const claimRetry = await buildUpsertRetryForIssues(
+      [{ rule: "claim_key_mismatch", field: "claim_key" }],
+      {
+        input: {
+          type: "fact",
+          id: "FACT-expiry",
+          properties: {
+            title: "Expiry",
+            status: "active",
+            fact_kind: "property_value",
+            claim_text: clause,
+            claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
+          },
+        },
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect((claimRetry?.input as UpsertInput).properties.claim_key).toBe(
+      semanticClaimKey(clause),
+    );
+
+    const canonicalRetry = await buildUpsertRetryForIssues(
+      [{ rule: "canonical_key_mismatch", field: "canonical_key" }],
+      {
+        input: {
+          type: "fact",
+          id: "FACT-pred",
+          properties: {
+            title: "Pred",
+            status: "active",
+            fact_kind: "predicate",
+            predicate_name: "permission_rule",
+            predicate_args: ["owner", "update", "api_key", "allow"],
+            canonical_key: "wrong(a,b)",
+          },
+        },
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice,
+      },
+    );
+    expect(
+      (canonicalRetry?.input as UpsertInput).properties.canonical_key,
+    ).toBe("permission_rule(owner,update,api_key,allow)");
+  });
 });
 
 describe("D5: strict typed value contract with exact retries", () => {
