@@ -440,3 +440,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e66c8fa94af3
+  - type: verified_by
+    from: REQ-ts-declaration-index-views
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:38:42.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77e8426824ae
+  - type: specified_by
+    from: REQ-ts-declaration-index-views
+    to: SCEN-ts-declaration-index-views-refused
+    created_at: 2026-12-29T16:45:03.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28ceb4e369b3

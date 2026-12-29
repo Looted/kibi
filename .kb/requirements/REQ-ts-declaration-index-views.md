@@ -14,6 +14,8 @@ tags:
   - traceability
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve both rules" for the statement: "The builtin TypeScript declaration index must list unexported top-level declarations, non-private members of unexported classes and uniquely named nested helpers only as internal. A title lookup in the builtin TypeScript declaration index must prefer an exported declaration over an unexported declaration of the same name."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T12:55:28.126Z'
 firmness: default
 semantic_text: The builtin TypeScript declaration index must list unexported top-level declarations, non-private members of unexported classes and uniquely named nested helpers only as internal. A title lookup in the builtin TypeScript declaration index must prefer an exported declaration over an unexported declaration of the same name.
@@ -38,6 +40,7 @@ semantic_inventory:
 rationale: Read from the code of the two-view TypeScript declaration index, which lets links name declarations a file does not export. Reason not stated.
 id: REQ-ts-declaration-index-views
 type: req
+required_evidence: tested
 ---
 The builtin TypeScript declaration index must list unexported top-level declarations, non-private members of unexported classes and uniquely named nested helpers only as internal. A title lookup in the builtin TypeScript declaration index must prefer an exported declaration over an unexported declaration of the same name.
 

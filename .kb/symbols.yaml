@@ -76671,6 +76671,8 @@ symbols:
       recorded_at: 2026-12-29T12:56:35.007Z
     relationships:
       - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
         target: TEST-ts-two-view-symbol-index
       - type: implements
         target: REQ-ts-declaration-index-views
@@ -76684,6 +76686,8 @@ symbols:
       recorded_at: 2026-12-29T10:21:45.451Z
     relationships:
       - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
         target: TEST-ts-two-view-symbol-index
       - type: implements
         target: REQ-ts-declaration-index-views
@@ -76696,6 +76700,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-29T10:21:51.064Z
     relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
       - type: covered_by
         target: TEST-ts-two-view-symbol-index
       - type: implements
@@ -76718,6 +76724,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-29T12:56:41.867Z
     relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
       - type: covered_by
         target: TEST-ts-two-view-symbol-index
       - type: implements
@@ -76914,6 +76922,8 @@ symbols:
       recorded_at: 2026-12-29T11:23:10.403Z
     relationships:
       - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
         target: TEST-ts-two-view-symbol-index
       - type: implements
         target: REQ-granularity-nested-function-not-narrower
@@ -77025,3 +77035,15 @@ symbols:
         target: TEST-kibi-non-numeric-proof-kinds
       - type: implements
         target: REQ-kibi-rule-proofs
+  - id: SYM-ts-declaration-views-consumer-tests
+    title: ts-declaration-views
+    status: active
+    sourceFile: packages/cli/tests/consumer/ts-declaration-views.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:38:30.557Z
+    relationships:
+      - type: executable_for
+        target: TEST-ts-declaration-views-consumer

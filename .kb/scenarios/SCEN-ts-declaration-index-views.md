@@ -7,6 +7,4 @@ origin:
 id: SCEN-ts-declaration-index-views
 type: scenario
 ---
-Given a TypeScript file with exported, unexported, nested and private declarations, when the v1 and v2 extractors analyze it and coordinate enrichment looks titles up, then v1 lists only the exported ones, v2 marks the unexported and uniquely named nested ones as not exported, and neither lists a private class member.
-
-The two-view TypeScript index test exercises it.
+Given a TypeScript file with exported, unexported, nested and private declarations, when links name them, then an unexported declaration, a member of an unexported class and a nested helper can be linked, a private member cannot, and a name shared with an unexported declaration resolves to the exported one.

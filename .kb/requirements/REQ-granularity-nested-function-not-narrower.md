@@ -13,6 +13,8 @@ tags:
   - traceability
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-29, choosing "Approve both rules" for the statement: "The symbol granularity check must not count a nested function or callable variable of a declared symbol as a narrower symbol of it."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T12:56:02.207Z'
 firmness: default
 semantic_text: The symbol granularity check must not count a nested function or callable variable of a declared symbol as a narrower symbol of it.
@@ -29,6 +31,7 @@ semantic_inventory:
 rationale: Read from the code of the two-view TypeScript declaration index, which lets links name declarations a file does not export. Reason not stated.
 id: REQ-granularity-nested-function-not-narrower
 type: req
+required_evidence: tested
 ---
 The symbol granularity check must not count a nested function or callable variable of a declared symbol as a narrower symbol of it.
 

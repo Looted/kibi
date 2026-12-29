@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-879a0c4ea9ce
+  - type: covered_by
+    from: SYM-ts-morph-index-collect-ts-morph-index
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:41:43.247Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c629936ffc3c

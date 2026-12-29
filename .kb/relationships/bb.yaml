@@ -860,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-156fa9fe0e05
+  - type: verified_by
+    from: SCEN-ts-declaration-index-views
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:38:38.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac8e29c4cbcd
