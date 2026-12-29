@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-dependency-pinned-commit",
+  "sourceFile": "packages/cli/src/dependencies/kb-dependencies.ts",
+  "symbol": "readKbDependencyLock",
+  "verdict": "keeps",
+  "note": "The lock is validated as before and holds only its own names, so an unpinned dependency named like an inherited key has no commit.",
+  "statementHash": "sha256:8a170f9ea549d09d30c4a54f108caecef3dbe66dac539f3ef5c0926ea66a170e",
+  "codeHash": "sha256:ab9c70415a53e708de5543b342ed64b578cb2032a405fc5a5acb87636f78bdc1",
+  "startLine": 264,
+  "endLine": 308,
+  "recordedAt": "2026-12-29T10:45:18.153Z"
+}

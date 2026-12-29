@@ -299,7 +299,11 @@ export function plainCommentLanguage(
   const name = filePath.slice(filePath.lastIndexOf("/") + 1);
   const dot = name.lastIndexOf(".");
   if (dot <= 0) return undefined;
-  return STRIP_LANGUAGE_BY_EXTENSION[name.slice(dot + 1).toLowerCase()];
+  const extension = name.slice(dot + 1).toLowerCase();
+  // A file's extension is any word, `constructor` among them.
+  return Object.hasOwn(STRIP_LANGUAGE_BY_EXTENSION, extension)
+    ? STRIP_LANGUAGE_BY_EXTENSION[extension]
+    : undefined;
 }
 
 /**
