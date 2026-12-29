@@ -41,17 +41,45 @@ function symbolRecords(
 }
 
 /**
- * Whether the branch being merged accepted a removal: its tip holds a `keeps`
- * receipt for the implements link that was current in the commit which wrote
- * it, against the requirement as it was worded there. A later restatement on
- * that branch leaves the accepted removal accepted. A covered_by link has no
- * receipt.
+ * A dropped symbol record, with the keys of those of its links that a merged
+ * side removed itself: the merge resolution did not lose them.
  */
-function reviewedRemovals(
+export type MergeDroppedRecord = ExtractionResult &
+  Readonly<{ removedByMergedSide?: ReadonlySet<string> }>;
+
+/**
+ * Whether the branch being merged accepted a removal of an implements link.
+ * Its tip holds a `keeps` receipt that was current in the commit which wrote
+ * it, against the requirement as it was worded there, so a later restatement
+ * on that branch leaves the removal accepted. Or the merge result holds the
+ * target as a firm requirement, but the commit that removed the link did not,
+ * so no review was asked for. A covered_by link has neither.
+ */
+function acceptedRemovals(
+  result: readonly ExtractionResult[],
   readGit: (args: readonly string[]) => Buffer,
   readBlobs: (oids: readonly string[]) => ReadonlyMap<string, Buffer>,
 ) {
   const knowledgeAt = new Map<string, readonly ExtractionResult[]>();
+  const knowledgeOf = (revision: string): readonly ExtractionResult[] => {
+    const knowledge =
+      knowledgeAt.get(revision) ??
+      readBaseSnapshotKnowledge(readGit, revision, readBlobs);
+    knowledgeAt.set(revision, knowledge);
+    return knowledge;
+  };
+  const isFirmIn = (
+    knowledge: readonly ExtractionResult[],
+    id: string,
+  ): boolean => {
+    const requirement = knowledge.find((row) => row.entity.id === id);
+    return (
+      requirement !== undefined &&
+      isCurrentFirmRequirement(requirement.entity, (superseded) =>
+        currentSuccessor(knowledge, superseded),
+      )
+    );
+  };
   // rationale: an empty catch body also returns undefined.
   // Stryker disable BlockStatement
   const show = (revision: string, file: string): string | undefined => {
@@ -62,7 +90,13 @@ function reviewedRemovals(
     }
   };
   // Stryker restore BlockStatement
-  return (
+  // A receipt or a removal older than the histories' last shared commit
+  // belongs to an earlier change, so only the branch's own commits count.
+  const ownCommits = (side: MergeSides["incoming"][number]): string =>
+    side.baseCommit === undefined
+      ? side.commit
+      : `${side.baseCommit}..${side.commit}`;
+  const reviewed = (
     side: MergeSides["incoming"][number],
     record: ExtractionResult,
     link: Relationship,
@@ -85,21 +119,20 @@ function reviewedRemovals(
       !paths.some((file) => show(side.tree, file) !== undefined)
     )
       return false;
-    // A receipt older than the histories' last shared commit reviewed an
-    // earlier removal, so only the branch's own commits are searched.
-    const range =
-      side.baseCommit === undefined
-        ? side.commit
-        : `${side.baseCommit}..${side.commit}`;
-    const written = readGit(["log", "-1", "--format=%H", range, "--", ...paths])
+    const written = readGit([
+      "log",
+      "-1",
+      "--format=%H",
+      ownCommits(side),
+      "--",
+      ...paths,
+    ])
       .toString("utf8")
       .trim();
     if (written === "") return false;
-    const knowledge =
-      knowledgeAt.get(written) ??
-      readBaseSnapshotKnowledge(readGit, written, readBlobs);
-    knowledgeAt.set(written, knowledge);
-    const requirement = knowledge.find((row) => row.entity.id === link.to);
+    const requirement = knowledgeOf(written).find(
+      (row) => row.entity.id === link.to,
+    );
     if (requirement === undefined) return false;
     return (
       reviewState({
@@ -115,6 +148,43 @@ function reviewedRemovals(
       }).state === "kept"
     );
   };
+  // The newest commit of the branch that lacks the link while each of its
+  // parents holds it is the one that removed it.
+  const removedWhileNotFirm = (
+    side: MergeSides["incoming"][number],
+    record: ExtractionResult,
+    link: Relationship,
+  ): boolean => {
+    const holds = (revision: string): boolean =>
+      knowledgeOf(revision).some(
+        (row) =>
+          row.entity.id === record.entity.id &&
+          row.relationships.some((held) => linkKey(held) === linkKey(link)),
+      );
+    const history = readGit([
+      "log",
+      "--topo-order",
+      "--format=%H %P",
+      ownCommits(side),
+      "--",
+      ".kb/symbols.yaml",
+      ".kb/symbols.yml",
+      ".kb/relationships",
+    ]).toString("utf8");
+    for (const line of history.match(/^.+$/gm) ?? []) {
+      const [commit, ...parents] = line.split(" ") as [string, ...string[]];
+      if (!holds(commit) && parents.every(holds))
+        return !isFirmIn(knowledgeOf(commit), link.to);
+    }
+    return false;
+  };
+  return (
+    side: MergeSides["incoming"][number],
+    record: ExtractionResult,
+    link: Relationship,
+  ): boolean =>
+    reviewed(side, record, link) ||
+    (isFirmIn(result, link.to) && removedWhileNotFirm(side, record, link));
 }
 
 /**
@@ -123,9 +193,9 @@ function reviewedRemovals(
  * result no longer has. Every such record carries all those links, as it had
  * them before the merge. A link HEAD itself removed earlier is not lost by
  * the merge: the other side merely still holds the old copy. Neither is a
- * link a merged side removed with a review its own branch accepted; one it
- * removed without a review is. A record a merged side renamed keeps the new
- * name.
+ * link a merged side removed and its own branch accepted. A link a merged
+ * side removed without that is carried for the gates to judge, and marked as
+ * removed by that side. A record a merged side renamed keeps the new name.
  */
 export function mergeDroppedSymbolRecords(input: {
   readonly sides: MergeSides;
@@ -133,14 +203,19 @@ export function mergeDroppedSymbolRecords(input: {
   readonly result: readonly ExtractionResult[];
   readonly readGit: (args: readonly string[]) => Buffer;
   readonly readBlobs: (oids: readonly string[]) => ReadonlyMap<string, Buffer>;
-}): ExtractionResult[] {
+}): MergeDroppedRecord[] {
   const read = (tree: string) =>
     symbolRecords(
       readBaseSnapshotKnowledge(input.readGit, tree, input.readBlobs),
     );
   const before = read(input.sides.headTree);
+  const removed = new Set<string>();
   const reviewed = new Set<string>();
-  const accepted = reviewedRemovals(input.readGit, input.readBlobs);
+  const accepted = acceptedRemovals(
+    input.result,
+    input.readGit,
+    input.readBlobs,
+  );
   const renamed = new Set<string>();
   for (const side of input.sides.incoming) {
     const shared =
@@ -151,9 +226,11 @@ export function mergeDroppedSymbolRecords(input: {
     for (const [id, old] of shared) {
       const now = tip.get(id);
       const held = new Set(now?.relationships.map(linkKey));
-      for (const link of old.relationships)
-        if (!held.has(linkKey(link)) && accepted(side, old, link))
-          reviewed.add(`${id}\0${linkKey(link)}`);
+      for (const link of old.relationships) {
+        if (held.has(linkKey(link))) continue;
+        removed.add(`${id}\0${linkKey(link)}`);
+        if (accepted(side, old, link)) reviewed.add(`${id}\0${linkKey(link)}`);
+      }
       if (now !== undefined && now.entity.title !== old.entity.title)
         renamed.add(`${id}\0${now.entity.title}`);
     }
@@ -192,6 +269,11 @@ export function mergeDroppedSymbolRecords(input: {
             ...record,
             entity: { ...record.entity, title: expected },
             relationships,
+            removedByMergedSide: new Set(
+              relationships
+                .map(linkKey)
+                .filter((key) => removed.has(`${id}\0${key}`)),
+            ),
           },
         ]
       : [];
@@ -211,13 +293,14 @@ export type MergeDroppedLinkWarning = Readonly<{
 }>;
 
 /**
- * One warning for each link of the dropped records that the merge result no
- * longer has. A record the result names after another symbol has lost all of
- * its links. A firm requirement's link also gets the blocking findings of the
- * gate that judges it.
+ * One warning for each link of the dropped records that the merge resolution
+ * itself lost: the result no longer has it, and no merged side removed it. A
+ * record the result names after another symbol has lost all of its links. A
+ * firm requirement's link also gets the blocking findings of the gate that
+ * judges it, whoever removed it.
  */
 function mergeDroppedLinkWarnings(
-  dropped: readonly ExtractionResult[],
+  dropped: readonly MergeDroppedRecord[],
   result: readonly ExtractionResult[],
 ): MergeDroppedLinkWarning[] {
   const after = symbolRecords(result);
@@ -231,7 +314,11 @@ function mergeDroppedLinkWarnings(
       kept?.entity.title === title ? kept.relationships.map(linkKey) : [],
     );
     return record.relationships
-      .filter((link) => !held.has(linkKey(link)))
+      .filter(
+        (link) =>
+          !held.has(linkKey(link)) &&
+          !record.removedByMergedSide?.has(linkKey(link)),
+      )
       .map((link) => ({
         id: "merge_dropped_code_link" as const,
         severity: "warning" as const,
@@ -277,10 +364,10 @@ function mergeDroppedCoverageIds(
 
 /**
  * What the commit gate does with the dropped records: the ids whose coverage
- * it judges, and a warning for every link the merge drops.
+ * it judges, and a warning for every link the merge resolution lost.
  */
 export function judgeMergeDroppedRecords(
-  dropped: readonly ExtractionResult[],
+  dropped: readonly MergeDroppedRecord[],
   result: readonly ExtractionResult[],
 ): { coverageIds: string[]; warnings: MergeDroppedLinkWarning[] } {
   return {

@@ -173,9 +173,82 @@ describe("kibi check --staged as a command", () => {
     expect(check.status).toBe(0);
   }, 240_000);
 
+  /** A branch changes the knowledge; another branch merges it. */
+  function mergeDevelop(changes: Record<string, string>[]) {
+    const root = repo();
+    git(root, "checkout -q -b develop");
+    for (const files of changes) commit(root, files);
+    git(root, "checkout -q -b feature main");
+    commit(root, { "f.txt": "f\n" });
+    git(root, "merge -q --no-ff --no-commit develop");
+    return kibi(root, ["check", "--staged"]);
+  }
+
+  const requirement = (id: string, fields: string, links = "") =>
+    `---\nid: ${id}\ntitle: Greeting\n${fields}\n${links}---\n\nThe greeter returns a greeting.\n`;
+
+  test("says nothing of a link the merged branch retargeted", () => {
+    const check = mergeDevelop([
+      {
+        ".kb/requirements/REQ-greet.md": requirement(
+          "REQ-greet",
+          "status: closed\nfirmness: firm",
+        ),
+        ".kb/requirements/REQ-greet-v2.md": requirement(
+          "REQ-greet-v2",
+          "status: open\nfirmness: firm",
+          "links:\n  - type: supersedes\n    target: REQ-greet\n",
+        ),
+        ".kb/symbols.yaml": manifest(
+          `${IMPLEMENTS.replace("REQ-greet", "REQ-greet-v2")}${COVERED}`,
+        ),
+      },
+    ]);
+    expect(check.text).not.toContain("The merge drops");
+    expect(check.status).toBe(0);
+  }, 240_000);
+
+  test("asks no review of an unlink made while the requirement was not firm", () => {
+    const check = mergeDevelop([
+      {
+        ".kb/requirements/REQ-greet.md": requirement(
+          "REQ-greet",
+          "status: open\nfirmness: default",
+        ),
+      },
+      { ".kb/symbols.yaml": manifest(COVERED) },
+      {
+        ".kb/requirements/REQ-greet.md": requirement(
+          "REQ-greet",
+          "status: open\nfirmness: firm",
+        ),
+      },
+    ]);
+    expect(check.text).not.toContain("firm_edit_unreviewed");
+    expect(check.text).not.toContain("The merge drops");
+    expect(check.status).toBe(0);
+  }, 240_000);
+
+  test("warns of a covered_by link both sides keep and the merge lacks", () => {
+    const root = repo();
+    merged(
+      root,
+      () => {
+        commit(root, { "y.txt": "y\n" });
+      },
+      { "x.txt": "x\n" },
+    );
+    writeFileSync(path.join(root, ".kb", "symbols.yaml"), manifest(IMPLEMENTS));
+    git(root, "add -A");
+    expect(kibi(root, ["check", "--staged"]).text).toContain(
+      "Warning: The merge drops the covered_by link from SYM-greet (greet) to TEST-greet.",
+    );
+  }, 120_000);
+
   test("refuses a merge of a branch that unlinked without a review", () => {
     const check = mergeUnlink(false);
     expect(check.text).toContain("firm_edit_unreviewed");
+    expect(check.text).not.toContain("The merge drops");
     expect(check.status).toBe(1);
   }, 240_000);
 });

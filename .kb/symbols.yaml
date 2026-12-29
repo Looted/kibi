@@ -77464,3 +77464,11 @@ symbols:
         target: TEST-kibi-staged-merge-judged
       - type: implements
         target: REQ-kibi-staged-merge-judged
+  - id: SYM-merge-dropped-links-merge-dropped-record
+    title: MergeDroppedRecord
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T23:16:22.884Z
