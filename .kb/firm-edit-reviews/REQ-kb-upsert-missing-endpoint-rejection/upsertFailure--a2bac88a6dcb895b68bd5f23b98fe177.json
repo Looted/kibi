@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/contradictions.ts",
   "symbol": "upsertFailure",
   "verdict": "keeps",
-  "note": "The missing-endpoint branch is unchanged; only a store validation_error now also becomes a rejection.",
+  "note": "The missing-endpoint branch is unchanged; only a store validation_error is now an input error.",
   "statementHash": "sha256:1df5d4cc8138aba2211e2f2fc8038a8a5726baf99afa9f7b803ce2aac96f8c47",
-  "codeHash": "sha256:46b0043780f705ab14a1baf3aee95724d6eed32e7f8ca0c5f5f150754a897598",
+  "codeHash": "sha256:559fed413ce1bd4c68a0115d8666822fd41a8a98ac6d5a25f35eab5b38b086d9",
   "startLine": 149,
   "endLine": 178,
   "codeLines": 29,
-  "recordedAt": "2026-12-29T03:28:17.532Z"
+  "recordedAt": "2026-12-29T06:01:05.943Z"
 }

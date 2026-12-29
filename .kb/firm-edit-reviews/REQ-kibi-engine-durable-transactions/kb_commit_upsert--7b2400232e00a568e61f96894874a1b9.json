@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "A schema refusal now throws inside the same transaction, so nothing is committed or acknowledged.",
+  "note": "A schema refusal still throws inside the same transaction, so nothing is committed or acknowledged.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:d986dcb113f61cae269ca680d6680752ab3ba01592acc680ec13d8a42e2ed979",
+  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
   "startLine": 1,
-  "endLine": 4233,
-  "stripFrom": 4233,
-  "recordedAt": "2026-12-29T03:28:17.532Z"
+  "endLine": 4234,
+  "stripFrom": 4234,
+  "recordedAt": "2026-12-29T06:01:05.943Z"
 }

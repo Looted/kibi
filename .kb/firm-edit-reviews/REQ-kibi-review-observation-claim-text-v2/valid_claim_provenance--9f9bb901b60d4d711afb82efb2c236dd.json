@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-review-observation-claim-text-v2",
+  "sourceFile": "packages/core/schema/validation.pl",
+  "symbol": "valid_claim_provenance",
+  "verdict": "keeps",
+  "note": "The predicate is not edited; a new explainer only reports when it has failed.",
+  "statementHash": "sha256:6d4c6592db7617d2258e931f3a2a477ac5ca54f8dc88fc83dd110bb02ae4ce2a",
+  "codeHash": "sha256:8e31f2fd7307c168c49a7622f86ad3e01774d025189d81b8385befc05e1beaa7",
+  "startLine": 1,
+  "endLine": 297,
+  "stripFrom": 297,
+  "recordedAt": "2026-12-29T06:01:05.943Z"
+}

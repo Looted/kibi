@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Migration and its verification are not edited; the change is in the upsert staging path only.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:d986dcb113f61cae269ca680d6680752ab3ba01592acc680ec13d8a42e2ed979",
+  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
   "startLine": 1,
-  "endLine": 4233,
-  "stripFrom": 4233,
-  "recordedAt": "2026-12-29T03:28:17.532Z"
+  "endLine": 4234,
+  "stripFrom": 4234,
+  "recordedAt": "2026-12-29T06:01:05.943Z"
 }
