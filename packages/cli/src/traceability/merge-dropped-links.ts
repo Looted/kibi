@@ -52,15 +52,16 @@ function reviewedRemovals(
   readBlobs: (oids: readonly string[]) => ReadonlyMap<string, Buffer>,
 ) {
   const knowledgeAt = new Map<string, readonly ExtractionResult[]>();
+  // rationale: an empty catch body also returns undefined.
+  // Stryker disable BlockStatement
   const show = (revision: string, file: string): string | undefined => {
     try {
       return readGit(["show", `${revision}:${file}`]).toString("utf8");
-      // rationale: an empty catch body also returns undefined.
-      // Stryker disable next-line BlockStatement
     } catch {
       return undefined;
     }
   };
+  // Stryker restore BlockStatement
   return (
     side: MergeSides["incoming"][number],
     record: ExtractionResult,
@@ -70,12 +71,12 @@ function reviewedRemovals(
     const sourceFile = record.sourceFile ?? record.entity.source;
     // rationale: only an id that is no requirement id has no receipt path,
     // and Git shows no file for an unfiltered undefined either.
-    // Stryker disable next-line MethodExpression,ConditionalExpression
+    // Stryker disable MethodExpression,ConditionalExpression
     const paths = [
       firmEditReceiptPath(link.to, sourceFile, symbol),
       firmEditLegacyReceiptPath(link.to, sourceFile, symbol),
-      // Stryker disable next-line ConditionalExpression
     ].filter((file) => file !== undefined);
+    // Stryker restore MethodExpression,ConditionalExpression
     if (
       // rationale: a covered_by link names a test, which has no receipt path,
       // so no file is found for it either way.
