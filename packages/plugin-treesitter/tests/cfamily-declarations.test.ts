@@ -1224,4 +1224,30 @@ describe("a forward declaration and the class it names", () => {
       );
     }
   });
+
+  it("keeps a return type a use before a macro invocation", async () => {
+    for (const invocation of [
+      "EXPORT_SYMBOL(get_state);",
+      'MODULE_LICENSE("GPL");',
+      "REGISTER(make);",
+    ]) {
+      const [status, ...symbols] = await read(
+        "enum state { OFF, ON };",
+        "static enum state get_state(void) { return OFF; }",
+        invocation,
+      );
+      assert.equal(status, "ok", invocation);
+      assert.ok(
+        !symbols.some((symbol) => String(symbol).includes("@")),
+        `${invocation}: ${symbols}`,
+      );
+    }
+  });
+
+  it("takes the type of a `new` for a use", async () => {
+    assert.deepEqual(await read("class Foo {};", "auto p = new class Foo;"), [
+      "ok",
+      "Foo 1-1",
+    ]);
+  });
 });
