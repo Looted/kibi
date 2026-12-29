@@ -28,15 +28,15 @@ id: TEST-proof-ci-integration-system-swipl
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ce1d205b45d8dab8e412f129
+    receipt_id: PR-b34b8e99c7b50ad522c9be99
     test_id: TEST-proof-ci-integration-system-swipl
     scope: unit
     outcome: passed
-    code_snapshot: 24e867c476f8e5e74424820e14aadb416a530e404c214aa1fc4575126c37a357
+    code_snapshot: 57b80fe0b8e3c58ad04b41e8c0c438236eaad9baef427dc72433e28e536f5339
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T04:47:34.393Z'
-    finished_at: '2026-12-28T05:02:38.191Z'
-    artifact_digest: dcfaed03a296c679bc940fa2d008e6525f2b75c6b58a6adb1712c9f0775f9c30
+    started_at: '2026-12-29T17:39:53.557Z'
+    finished_at: '2026-12-29T18:31:42.167Z'
+    artifact_digest: a685246170d2dec75791a870472abe08668aa300937c5c3d8a92b3698d86f7de
     contract_hash: dbae5db5b2b78f4718965150a2b9aa811166046251891e39c014b511c8d36a46
     binding_hash: c71fa707027e6fffc46c76a59641e18013ffa825d2f601074b563d5804f0e08f
     fingerprint: 87546f0cc516a64c3a4ff893cc9b8a02e89b9da166690b54e9c973307cad9434

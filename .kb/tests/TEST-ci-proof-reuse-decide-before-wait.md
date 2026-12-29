@@ -21,15 +21,15 @@ id: TEST-ci-proof-reuse-decide-before-wait
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cbe67a52155711ddf150294a
+    receipt_id: PR-7689bc238c58ba199402f7f3
     test_id: TEST-ci-proof-reuse-decide-before-wait
     scope: end_to_end
     outcome: passed
-    code_snapshot: 96c22ea993af97cc072a0efb9aacf75b143422149cc686d8a1fe876dcb4c8356
+    code_snapshot: 57b80fe0b8e3c58ad04b41e8c0c438236eaad9baef427dc72433e28e536f5339
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T04:57:08.853Z'
-    finished_at: '2026-12-29T05:05:07.497Z'
-    artifact_digest: 45d089821a9402b94d4ed077209f00e39c835034e8762fe73ffb4d74930906d3
+    started_at: '2026-12-29T17:39:25.944Z'
+    finished_at: '2026-12-29T18:19:03.044Z'
+    artifact_digest: 99a2954f08a2815b512c0a86ee7c90e7d5fb28f24377eae09ce6ba5cfd7577c2
     contract_hash: 6af21dade8f52c701715b3c8f2e9a9c0d9273d3ca5c32b4473eaf2a656c46906
     binding_hash: 6655d19069a7f37fe6e5006fe105a91bfae60adf6980ffce06b444ebd57ea804
     fingerprint: 2cf6c0fea9921ab6e9dba71f2faa6bc941d482b0a9bd0bf49724b9af8ed88906

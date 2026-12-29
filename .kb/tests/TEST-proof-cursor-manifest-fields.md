@@ -29,15 +29,15 @@ proof_contract:
     - CLAIM-F7A928E9B3D62DB3
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3cfa515547625e7778be2106
+    receipt_id: PR-c61a9a8e5f9f91166663cded
     test_id: TEST-proof-cursor-manifest-fields
     scope: unit
     outcome: passed
-    code_snapshot: 67bf4b7591644af4d4277b0fd22d94341278b444a0c6f129a6ef77c3b79ab75a
+    code_snapshot: 57b80fe0b8e3c58ad04b41e8c0c438236eaad9baef427dc72433e28e536f5339
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-27T19:33:46.205Z'
-    finished_at: '2026-12-27T19:33:46.325Z'
-    artifact_digest: 094473f96f89ece0ce5d059f575bb099380f558ffa6b484bdcedf9cd61a9d966
+    started_at: '2026-12-29T17:39:53.557Z'
+    finished_at: '2026-12-29T18:31:42.167Z'
+    artifact_digest: a685246170d2dec75791a870472abe08668aa300937c5c3d8a92b3698d86f7de
     contract_hash: 6f991f83b95fa76e8cf0adf1946f4663704829a94b7509e88e90f90ec00f6827
     binding_hash: 8456335b8e3ec875b86b0009efdb47e9e20790e8ca573c0f92f57379f3490597
     fingerprint: c848d0e00d662cc3d6354ef53bc75df53649050d4db5dfca707f9e01ccbc99bd

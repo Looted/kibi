@@ -26,15 +26,15 @@ id: TEST-proof-github-placeholder-owner
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-0836642a90da6ff03e223c2a
+    receipt_id: PR-2cb30618dbb81b534dc33899
     test_id: TEST-proof-github-placeholder-owner
     scope: unit
     outcome: passed
-    code_snapshot: 24e867c476f8e5e74424820e14aadb416a530e404c214aa1fc4575126c37a357
+    code_snapshot: 57b80fe0b8e3c58ad04b41e8c0c438236eaad9baef427dc72433e28e536f5339
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T04:47:34.393Z'
-    finished_at: '2026-12-28T05:02:38.191Z'
-    artifact_digest: dcfaed03a296c679bc940fa2d008e6525f2b75c6b58a6adb1712c9f0775f9c30
+    started_at: '2026-12-29T17:39:25.944Z'
+    finished_at: '2026-12-29T18:19:03.044Z'
+    artifact_digest: 99a2954f08a2815b512c0a86ee7c90e7d5fb28f24377eae09ce6ba5cfd7577c2
     contract_hash: 78a33649190f8305341923cc92bdadbf88b08754e85a342ecd85ba6342e36c66
     binding_hash: cfaf145e9c38f8176c6fcdf7b0fb8a83c87d4b3a9285fadc9ff880261630ce41
     fingerprint: fc521e033e4aa67a80a310b23d35aa57b5e2c0cf7ca7dad1e041bc5d24abf748
