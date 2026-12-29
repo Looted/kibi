@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-010490d665aa
+  - type: verified_by
+    from: SCEN-cfamily-staged-names-annotated-class
+    to: TEST-cfamily-staged-class-heads
+    created_at: 2026-12-27T19:16:34.765Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af886aa991fc
+  - type: assumes
+    from: SCEN-cfamily-staged-names-annotated-class
+    to: FACT-PROP-cfamily-class-heads-c01
+    created_at: 2026-12-29T09:06:33.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-322c9c0b508d

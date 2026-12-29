@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "skeleton",
+  "verdict": "not_applicable",
+  "note": "It only masks comments, literals and directives in a copy of the text.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:4ea03159d208ba9371574d7d5d615602ca7264b2afbd8e5a517c71decebc3cfc",
+  "recordedAt": "2026-12-27T22:09:04.645Z"
+}
