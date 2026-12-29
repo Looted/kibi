@@ -6,9 +6,9 @@ semantic_text: A write must refuse a fact subject_key or property_key that is em
 rationale: A key names what a fact is about. Text or an assignment in that field was accepted and then quoted back in write warnings, a pasted password included.
 origin:
   kind: agent
-  ref: 'Proposed from a defect report on engine input handling: a subject_key holding name=password was accepted and quoted back in warnings. Approved by the owner on 2026-12-29: "Approve the rule".'
-  approved_by: maintainer
+  ref: 'Proposed from a defect report on engine input handling: a subject_key holding name=password was accepted and quoted back in warnings.'
   recorded_at: '2026-12-29T02:20:34.934Z'
+  approved_by: 'Looted (2026-12-29 chat: Approve)'
 tags:
   - kb
   - upsert
@@ -38,4 +38,4 @@ A key names what a fact is about. Text or an assignment in that field was accept
 
 ## Source
 
-> Proposed from a defect report on engine input handling: a subject_key holding name=password was accepted and quoted back in warnings. Approved by the owner on 2026-12-29: "Approve the rule".
+> Proposed from a defect report on engine input handling: a subject_key holding name=password was accepted and quoted back in warnings.
