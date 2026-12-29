@@ -3,6 +3,7 @@ import { validateLogicIr } from "../../logic/ir.js";
 import { placeholder } from "../../public/operations/input-recovery.js";
 import { quotable } from "../../public/operations/secret-echo.js";
 import { predicateVocabularyErrors } from "../modeling/predicate-vocabulary.js";
+import { canonicalPredicateKey } from "../semantic-advisor/clauses.js";
 
 const PROPERTY_VALUE_FIELDS = [
   "value_string",
@@ -47,10 +48,47 @@ function typedFieldForValue(
   return undefined;
 }
 
+const DECLARED_NON_STRING_TYPES = new Set(["int", "number", "bool", "set"]);
+
+function coerceForDeclaredType(declaredType: string, raw: unknown): unknown {
+  if (declaredType === "int") {
+    if (typeof raw === "number" && Number.isInteger(raw)) return raw;
+    if (typeof raw === "string" && /^-?\d+$/.test(raw.trim())) {
+      const parsed = Number.parseInt(raw.trim(), 10);
+      if (Number.isSafeInteger(parsed)) return parsed;
+    }
+    return placeholder("an integer");
+  }
+  if (declaredType === "number") {
+    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+    if (typeof raw === "string" && raw.trim() !== "") {
+      const parsed = Number(raw.trim());
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    return placeholder("a number");
+  }
+  if (declaredType === "bool") {
+    if (typeof raw === "boolean") return raw;
+    if (typeof raw === "string") {
+      const lower = raw.trim().toLowerCase();
+      if (lower === "true") return true;
+      if (lower === "false") return false;
+    }
+    return placeholder("true or false");
+  }
+  if (declaredType === "set") {
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === "string" && raw.trim() !== "") return [raw.trim()];
+    return [placeholder("value")];
+  }
+  return placeholder(`a ${declaredType} value`);
+}
+
 /**
  * Fix a typed-value mismatch in `properties` for a retry payload (D5: never
- * coerce silently on write; build an exact retry switching `value_type` +
- * typed field name or fixing a stringified boolean on `value_bool`).
+ * coerce silently on write; preserve an explicit non-string `value_type` by
+ * parsing/placeholdering into its typed field, or switch `value_type` + field
+ * when a non-string literal was sent in `value_string` or `value`).
  */
 export function fixTypedValueProperties(
   properties: Readonly<Record<string, unknown>>,
@@ -59,35 +97,66 @@ export function fixTypedValueProperties(
   const next: Record<string, unknown> = { ...rest };
   let changed = false;
 
+  const declaredType =
+    typeof properties.value_type === "string" &&
+    DECLARED_NON_STRING_TYPES.has(properties.value_type)
+      ? properties.value_type
+      : undefined;
+
   if (Object.hasOwn(properties, "value")) {
-    const mapped = typedFieldForValue(genericValue);
-    if (mapped !== undefined) {
-      next.value_type = mapped.value_type;
-      next[mapped.field] = mapped.coerced;
+    if (declaredType !== undefined) {
+      next[`value_${declaredType}`] = coerceForDeclaredType(
+        declaredType,
+        genericValue,
+      );
       changed = true;
     } else {
-      next.value = genericValue;
+      const mapped = typedFieldForValue(genericValue);
+      if (mapped !== undefined) {
+        next.value_type = mapped.value_type;
+        next[mapped.field] = mapped.coerced;
+        changed = true;
+      } else {
+        next.value = genericValue;
+      }
     }
   }
 
   for (const field of PROPERTY_VALUE_FIELDS) {
     if (!Object.hasOwn(next, field) || next[field] === undefined) continue;
     const raw = next[field];
+    const fieldType = field.slice("value_".length);
+    if (declaredType !== undefined) {
+      const targetField = `value_${declaredType}`;
+      const matchesDeclared =
+        field === targetField &&
+        ((declaredType === "bool" && typeof raw === "boolean") ||
+          (declaredType === "int" &&
+            typeof raw === "number" &&
+            Number.isInteger(raw)) ||
+          (declaredType === "number" && typeof raw === "number") ||
+          (declaredType === "set" && Array.isArray(raw)));
+      if (!matchesDeclared) {
+        Reflect.deleteProperty(next, field);
+        next[targetField] = coerceForDeclaredType(declaredType, raw);
+        changed = true;
+      }
+      continue;
+    }
     if (field === "value_bool" && (raw === "true" || raw === "false")) {
       next.value_bool = raw === "true";
       next.value_type = "bool";
       changed = true;
       continue;
     }
-    const expectedType = field.slice("value_".length);
     const matches =
-      (expectedType === "string" && typeof raw === "string") ||
-      (expectedType === "bool" && typeof raw === "boolean") ||
-      (expectedType === "int" &&
+      (fieldType === "string" && typeof raw === "string") ||
+      (fieldType === "bool" && typeof raw === "boolean") ||
+      (fieldType === "int" &&
         typeof raw === "number" &&
         Number.isInteger(raw)) ||
-      (expectedType === "number" && typeof raw === "number") ||
-      (expectedType === "set" && Array.isArray(raw));
+      (fieldType === "number" && typeof raw === "number") ||
+      (fieldType === "set" && Array.isArray(raw));
     if (!matches) {
       const mapped = typedFieldForValue(raw);
       if (mapped !== undefined) {
@@ -261,6 +330,28 @@ export function validateFactModelingShape(
       `Entity validation failed: ${vocabularyErrors.join("; ")}`,
       [{ rule: "predicate_vocabulary", field: "predicate_name" }],
     );
+  }
+  if (
+    entity.type === "fact" &&
+    entity.fact_kind === "predicate" &&
+    typeof entity.predicate_name === "string" &&
+    Array.isArray(entity.predicate_args) &&
+    entity.predicate_args.every(
+      (arg): arg is string => typeof arg === "string",
+    ) &&
+    typeof entity.canonical_key === "string"
+  ) {
+    const expected = canonicalPredicateKey(
+      entity.predicate_name,
+      entity.predicate_args,
+    );
+    if (entity.canonical_key !== expected) {
+      throw new KbRejection(
+        "ENTITY_VALIDATION_FAILED",
+        `Entity validation failed: canonical_key must equal ${expected}`,
+        [{ rule: "canonical_key_mismatch", field: "canonical_key" }],
+      );
+    }
   }
   if (entity.type === "fact" && entity.fact_kind === "rule") {
     const validation = validateLogicIr(entity.rule_ir);

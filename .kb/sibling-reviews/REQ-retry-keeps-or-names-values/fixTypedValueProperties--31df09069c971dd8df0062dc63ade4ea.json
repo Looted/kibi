@@ -5,8 +5,8 @@
   "symbol": "fixTypedValueProperties",
   "verdict": "holds",
   "testId": "TEST-input-refusal-carries-retry",
-  "note": "fixTypedValueProperties preserves sent input values in retries or marks lossy retries not ready to send via leftOutOfRetry and LOSSY_RETRY_REASON.",
+  "note": "fixTypedValueProperties preserves declared non-string value_type and every other property the caller sent, moving or parsing only the mistyped value into its typed field.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:574d17a97ec9cd045adad04c4cfbd5547a7c61637e0e4afa462881939876f0f7",
-  "recordedAt": "2026-12-29T09:52:31.078Z"
+  "codeHash": "sha256:a1bc53350e134e79d994ebae5649be0ec6c935024d1dbbe32a92761d290732c2",
+  "recordedAt": "2026-12-29T11:25:57.420Z"
 }

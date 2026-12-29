@@ -159,7 +159,7 @@ describe("kb_upsert review lanes through the real CLI", () => {
     ).entities as Json[];
     expect(storedGrounding?.claim_key).toBe(inventoryEntry?.claim_key);
     expect(storedGrounding?.claim_text).toBe(STATEMENT);
-    // A mismatched claim_key sent alongside valid claim_text is replaced and reported in derivedFields.
+    // A key that does not belong to the text is still refused.
     const mismatched = workspace.json(["upsert"], {
       type: "fact",
       id: "FACT-export-csv-value",
@@ -168,11 +168,10 @@ describe("kb_upsert review lanes through the real CLI", () => {
         claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
       },
     });
-    expect(mismatched.status).toBe("success");
-    expect((mismatched.data as Json).derivedFields).toContainEqual({
-      field: "claim_key",
-      action: "replaced",
-    });
+    expect(mismatched.status).toBe("error");
+    expect(JSON.stringify(mismatched.error)).toContain(
+      "claim_key must equal the stable key derived from claim_text",
+    );
     // The observation stays a keyless review note.
     const [storedObservation] = (
       workspace.json(["query"], { id: "FACT-review-export-csv" }).data as Json

@@ -1,34 +1,35 @@
 ---
-title: kb_upsert derives and replaces fact claim_key and predicate canonical_key
+title: kb_upsert derives omitted fact claim_key and predicate canonical_key
 status: open
 firmness: firm
-semantic_text: kb_upsert must derive and fill or replace a grounding fact claim_key from claim_text and a predicate fact canonical_key from predicate_name and predicate_args, reporting each filled or replaced key in derivedFields.
-rationale: Agents hand-copied stale claim_key hashes or omitted canonical_key on predicate facts, causing avoidable write refusals for keys Kibi computes deterministically from the sent fields.
+semantic_text: kb_upsert must derive and fill an omitted grounding fact claim_key from claim_text and an omitted predicate fact canonical_key from predicate_name and predicate_args, reporting each filled key in derivedFields.
+rationale: Filling omitted claim_key and canonical_key eliminates avoidable write refusals while keeping mismatched sent keys refused so grounding accuracy is preserved.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: b8a53620409d3c4a34611b8d1acebdd394398c24890878f282129ba7efbdb46e
+semantic_source_hash: 3d6e999f0c495fccc794cfeedcb6bcdac45f1e97d32d2cc125e6db6a07439298
 semantic_inventory:
-  - claim_key: CLAIM-CD1862F50F17F569
-    claim_text: kb_upsert must derive and fill or replace a grounding fact claim_key from claim_text and a predicate fact canonical_key from predicate_name and predicate_args, reporting each filled or replaced key in derivedFields
+  - claim_key: CLAIM-44A6EE40DC9A5038
+    claim_text: kb_upsert must derive and fill an omitted grounding fact claim_key from claim_text and an omitted predicate fact canonical_key from predicate_name and predicate_args, reporting each filled key in derivedFields
     role: normative
     status: modeled
     span:
       start: 0
-      end: 214
+      end: 209
     subjects:
       - kibi.fact_key_derivation
 logic_claims:
-  - CLAIM-CD1862F50F17F569
+  - CLAIM-44A6EE40DC9A5038
 origin:
   kind: human
-  approved_by: Looted
-  ref: 'User approved in chat: "Approve all" (following "D4 A" and "Ok, proceed with the plan.")'
-  recorded_at: '2026-12-29T10:00:19.943Z'
+  approved_by: Piotr Franczyk
+  ref: 'Piotr Franczyk (2026-12-29): "Do the first, cleaner solution. Accuracy is our #1 goal" — fill omitted fact keys only, refuse mismatched sent keys.'
+  recorded_at: '2026-12-29T11:24:04.551Z'
 id: REQ-upsert-derives-fact-keys
 type: req
+approval_ref: 'Piotr Franczyk (2026-12-29): "Do the first, cleaner solution. Accuracy is our #1 goal" — fill omitted fact keys only, refuse mismatched sent keys.'
 ---
-kb_upsert must derive and fill or replace a grounding fact claim_key from claim_text and a predicate fact canonical_key from predicate_name and predicate_args, reporting each filled or replaced key in derivedFields.
+kb_upsert must derive and fill an omitted grounding fact claim_key from claim_text and an omitted predicate fact canonical_key from predicate_name and predicate_args, reporting each filled key in derivedFields.
 
-## Context
+## Source
 
-Agents hand-copied stale claim_key hashes or omitted canonical_key on predicate facts, causing avoidable write refusals for keys Kibi computes deterministically from the sent fields.
+> Piotr Franczyk (2026-12-29): "Do the first, cleaner solution. Accuracy is our #1 goal" — fill omitted fact keys only, refuse mismatched sent keys.

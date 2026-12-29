@@ -30,7 +30,7 @@ const EMPTY_CTX = {
 } as never;
 
 describe("D4: derived fact keys (claim_key and canonical_key)", () => {
-  test("fills omitted claim_key and replaces mismatched claim_key on grounding facts", () => {
+  test("fills omitted claim_key and leaves mismatched sent claim_key untouched for refusal", () => {
     const clause = "API keys must expire within 365 days.";
     const expected = semanticClaimKey(clause);
 
@@ -58,10 +58,10 @@ describe("D4: derived fact keys (claim_key and canonical_key)", () => {
         claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
       },
     });
-    expect(mismatched.input.properties?.claim_key).toBe(expected);
-    expect(mismatched.derived).toEqual([
-      { field: "claim_key", action: "replaced" },
-    ]);
+    expect(mismatched.input.properties?.claim_key).toBe(
+      "CLAIM-AAAAAAAAAAAAAAAA",
+    );
+    expect(mismatched.derived).toEqual([]);
 
     const exact = withDerivedFactFields({
       type: "fact",
@@ -94,7 +94,7 @@ describe("D4: derived fact keys (claim_key and canonical_key)", () => {
     }
   });
 
-  test("fills omitted canonical_key and replaces mismatched canonical_key on predicate facts", () => {
+  test("fills omitted canonical_key and leaves mismatched sent canonical_key untouched for refusal", () => {
     const expected = canonicalPredicateKey("permission_rule", [
       "owner",
       "update",
@@ -129,10 +129,8 @@ describe("D4: derived fact keys (claim_key and canonical_key)", () => {
         canonical_key: "wrong(a,b)",
       },
     });
-    expect(mismatched.input.properties?.canonical_key).toBe(expected);
-    expect(mismatched.derived).toEqual([
-      { field: "canonical_key", action: "replaced" },
-    ]);
+    expect(mismatched.input.properties?.canonical_key).toBe("wrong(a,b)");
+    expect(mismatched.derived).toEqual([]);
   });
 });
 
@@ -197,6 +195,50 @@ describe("D5: strict typed value contract with exact retries", () => {
     }
   });
 
+  test("preserves declared value_type when fixing stringified int, wrong field, or unparseable bool", () => {
+    expect(
+      fixTypedValueProperties({
+        fact_kind: "property_value",
+        operator: "lte",
+        value_type: "int",
+        value_int: "365",
+      }),
+    ).toEqual({
+      fact_kind: "property_value",
+      operator: "lte",
+      value_type: "int",
+      value_int: 365,
+    });
+
+    expect(
+      fixTypedValueProperties({
+        fact_kind: "property_value",
+        operator: "lte",
+        value_type: "int",
+        value_string: "365",
+      }),
+    ).toEqual({
+      fact_kind: "property_value",
+      operator: "lte",
+      value_type: "int",
+      value_int: 365,
+    });
+
+    expect(
+      fixTypedValueProperties({
+        fact_kind: "property_value",
+        operator: "eq",
+        value_type: "bool",
+        value_bool: "yes",
+      }),
+    ).toEqual({
+      fact_kind: "property_value",
+      operator: "eq",
+      value_type: "bool",
+      value_bool: placeholder("true or false"),
+    });
+  });
+
   test("fixTypedValueProperties handles generic value and missing typed value", () => {
     expect(
       fixTypedValueProperties({ fact_kind: "property_value", value: true }),
@@ -247,6 +289,7 @@ describe("D3 & structural retry map: owner aggregate retries and symbol batch sp
       },
     );
     expect(retry?.operation).toBe("kb_upsert");
+    expect(retry?.reason).not.toStartWith(LOSSY_RETRY_REASON);
     expect(retry?.input).toMatchObject({
       type: "req",
       id: "REQ-key-expiry",

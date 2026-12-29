@@ -38,9 +38,10 @@ export type DerivedFieldReport = Readonly<{
 const KEYLESS_FACT_KINDS = new Set(["observation", "meta"]);
 
 /**
- * Derive or replace deterministic fact keys (`claim_key` from `claim_text` on
+ * Derive omitted deterministic fact keys (`claim_key` from `claim_text` on
  * grounding facts, `canonical_key` from `predicate_name` + `predicate_args` on
- * predicate facts) and report each filled or replaced field.
+ * predicate facts) and report each filled field. A mismatched sent key is left
+ * untouched so validation refuses it instead of silently detaching grounding.
  */
 export function withDerivedFactFields(input: UpsertInput): {
   input: UpsertInput;
@@ -52,21 +53,17 @@ export function withDerivedFactFields(input: UpsertInput): {
   const derived: DerivedFieldReport[] = [];
 
   if (
+    properties.claim_key === undefined &&
     typeof properties.claim_text === "string" &&
     properties.claim_text.trim() !== "" &&
     !KEYLESS_FACT_KINDS.has(properties.fact_kind as string)
   ) {
-    const expected = semanticClaimKey(properties.claim_text);
-    if (properties.claim_key === undefined) {
-      updates.claim_key = expected;
-      derived.push({ field: "claim_key", action: "filled" });
-    } else if (properties.claim_key !== expected) {
-      updates.claim_key = expected;
-      derived.push({ field: "claim_key", action: "replaced" });
-    }
+    updates.claim_key = semanticClaimKey(properties.claim_text);
+    derived.push({ field: "claim_key", action: "filled" });
   }
 
   if (
+    properties.canonical_key === undefined &&
     properties.fact_kind === "predicate" &&
     typeof properties.predicate_name === "string" &&
     properties.predicate_name.trim() !== "" &&
@@ -76,17 +73,11 @@ export function withDerivedFactFields(input: UpsertInput): {
       (arg): arg is string => typeof arg === "string",
     )
   ) {
-    const expected = canonicalPredicateKey(
+    updates.canonical_key = canonicalPredicateKey(
       properties.predicate_name,
       properties.predicate_args,
     );
-    if (properties.canonical_key === undefined) {
-      updates.canonical_key = expected;
-      derived.push({ field: "canonical_key", action: "filled" });
-    } else if (properties.canonical_key !== expected) {
-      updates.canonical_key = expected;
-      derived.push({ field: "canonical_key", action: "replaced" });
-    }
+    derived.push({ field: "canonical_key", action: "filled" });
   }
 
   if (derived.length === 0) return { input, derived: [] };

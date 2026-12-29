@@ -159,6 +159,25 @@ async function buildSourceMismatchRetry(
         rel.to === input.id,
     )
   ) {
+    const factKind = (input.properties as Record<string, unknown> | undefined)
+      ?.fact_kind;
+    const adjustedRelationships: RelationshipInput[] = [];
+    for (const rel of mismatched) {
+      if (rel.type === "constrains" && factKind !== "subject") {
+        const mappedType =
+          factKind === "property_value"
+            ? "requires_property"
+            : factKind === "predicate"
+              ? "requires_predicate"
+              : factKind === "rule"
+                ? "requires_rule"
+                : undefined;
+        if (mappedType === undefined) return undefined;
+        adjustedRelationships.push({ ...rel, type: mappedType });
+      } else {
+        adjustedRelationships.push(rel);
+      }
+    }
     const plannedFact: Record<string, unknown> = {
       type: "fact",
       id: input.id,
@@ -173,7 +192,7 @@ async function buildSourceMismatchRetry(
         type: "req",
         id: ownerId,
         plannedFacts: [plannedFact],
-        relationships: mismatched as RelationshipInput[],
+        relationships: adjustedRelationships,
         ...(input.dryRun === true ? { dryRun: true } : {}),
       },
       reason:

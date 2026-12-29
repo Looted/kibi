@@ -726,6 +726,29 @@ async function retryForIssues(
   });
 }
 
+/**
+ * True when `action` is a non-lossy `plannedFacts` aggregate rewrite that
+ * carries the entire original fact inside `plannedFacts`, so `leftOutOfRetry`
+ * must not treat the changed top-level `type`/`id` as lost fields.
+ */
+function isAggregatePlannedFactsRetry(
+  input: UpsertInput,
+  action: RetryAction | undefined,
+): boolean {
+  if (input.type !== "fact" || action === undefined) return false;
+  const retryInput = action.input as Record<string, unknown>;
+  return (
+    retryInput.type === "req" &&
+    Array.isArray(retryInput.plannedFacts) &&
+    retryInput.plannedFacts.some(
+      (pf) =>
+        pf !== null &&
+        typeof pf === "object" &&
+        (pf as Record<string, unknown>).id === input.id,
+    )
+  );
+}
+
 /** A refusal with its corrected call, or the refusal as it is. */
 async function withUpsertRetry(
   error: unknown,
@@ -735,11 +758,14 @@ async function withUpsertRetry(
 ): Promise<unknown> {
   if (!(error instanceof KbRejection) || error.retry !== undefined)
     return error;
-  const { retry: action, line } = leftOutOfRetry(
-    input as unknown as Record<string, unknown>,
-    await upsertRetry(error, input, context, deps),
-    error.message,
-  );
+  const candidate = await upsertRetry(error, input, context, deps);
+  const { retry: action, line } = isAggregatePlannedFactsRetry(input, candidate)
+    ? { retry: candidate, line: undefined }
+    : leftOutOfRetry(
+        input as unknown as Record<string, unknown>,
+        candidate,
+        error.message,
+      );
   if (action === undefined) return error;
   return new KbRejection(
     error.code,
@@ -767,11 +793,19 @@ export async function withDryRunRetry(
     | undefined;
   if (payload?.valid !== false || payload.rejection === undefined)
     return result;
-  const { retry: action, line } = leftOutOfRetry(
-    input as unknown as Record<string, unknown>,
-    await retryForIssues(payload.rejection.issues, input, context, deps),
-    textsOf([result.content, result.structuredContent]),
+  const candidate = await retryForIssues(
+    payload.rejection.issues,
+    input,
+    context,
+    deps,
   );
+  const { retry: action, line } = isAggregatePlannedFactsRetry(input, candidate)
+    ? { retry: candidate, line: undefined }
+    : leftOutOfRetry(
+        input as unknown as Record<string, unknown>,
+        candidate,
+        textsOf([result.content, result.structuredContent]),
+      );
   return action === undefined
     ? result
     : {
