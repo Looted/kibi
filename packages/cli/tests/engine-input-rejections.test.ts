@@ -9,6 +9,7 @@ import {
 import { buildLogicApplyPlan } from "../src/operations/modeling/logic-modeling.js";
 import { upsertFailure } from "../src/operations/mutation/contradictions.js";
 import { factKindShapeHints } from "../src/operations/mutation/strict-fact.js";
+import { malformedKeyFields } from "../src/operations/mutation/validation.js";
 import { preflightApplyPlan } from "../src/operations/planning/apply-plan.js";
 import { loadStoredCompilePlan } from "../src/operations/planning/plan-store.js";
 import { redactedInput } from "../src/public/operations/input-recovery.js";
@@ -249,11 +250,25 @@ describe("a retry input", () => {
       }),
     ).toStrictEqual({
       type: "fact",
-      plannedFacts: [{ properties: { property_key: "<property_key>" } }],
-      properties: { subject_key: "<subject_key>", title: "a b" },
+      plannedFacts: [
+        { properties: { property_key: "<fill in property_key>" } },
+      ],
+      properties: { subject_key: "<fill in subject_key>", title: "a b" },
       subject_key: "billing.invoice",
       count: 1,
       none: null,
     });
+  });
+});
+
+describe("an unfilled key placeholder", () => {
+  test("is no key, whichever step put it there", () => {
+    for (const sent of ["private words", "<subject_key>"]) {
+      const retry = redactedInput({ subject_key: sent }) as {
+        subject_key: string;
+      };
+      expect(retry.subject_key).toBe("<fill in subject_key>");
+      expect(malformedKeyFields(retry)).toEqual(["subject_key"]);
+    }
   });
 });

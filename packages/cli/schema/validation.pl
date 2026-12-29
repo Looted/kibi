@@ -32,6 +32,9 @@ validate_entity(Type, Props) :-
 entity_refusal(Type, Props, Rule) :-
     once(broken_rule(Type, Props, Rule)).
 
+broken_rule(Type, _, Rule) :-
+    \+ entity_type(Type),
+    format(string(Rule), 'unknown entity type ~w', [Type]).
 broken_rule(Type, Props, Rule) :-
     required_property(Type, Property),
     \+ memberchk(Property=_, Props),

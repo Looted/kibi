@@ -105,8 +105,8 @@ describe("engine input and literals through the CLI", () => {
         }),
       );
       expect(retried.status).toBe(2);
-      expect(retried.out).toContain("<subject_key>");
-      expect(retried.out).toContain("<property_key>");
+      expect(retried.out).toContain("<fill in subject_key>");
+      expect(retried.out).toContain("<fill in property_key>");
       expect(retried.out).not.toContain("private");
     }
     for (const field of ["subject_key", "property_key"]) {

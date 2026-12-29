@@ -334,6 +334,11 @@ test(a_missing_property_is_named) :-
     entity_refusal(req, Props, Rule),
     assertion(Rule == "property title is required").
 
+test(an_unknown_type_is_named) :-
+    base([], Props),
+    entity_refusal(nonsense, Props, Rule),
+    assertion(Rule == "unknown entity type nonsense").
+
 test(accepted_properties_have_no_refusal) :-
     base([], Props),
     \+ entity_refusal(req, Props, _).

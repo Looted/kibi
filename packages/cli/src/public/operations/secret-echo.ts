@@ -109,7 +109,9 @@ export function isMalformedKey(value: unknown): boolean {
 
 /**
  * `value` with a placeholder naming the field for each key field whose text is
- * not shaped like a key, so no input printed back repeats one.
+ * not shaped like a key, so no input printed back repeats one. The placeholder
+ * holds spaces, so a retry sent without filling it in is refused too; the bare
+ * `<subject_key>` of a schema retry is replaced by it for the same reason.
  */
 export function withoutMalformedKeys(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
@@ -117,8 +119,9 @@ export function withoutMalformedKeys(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,
-      (KEY_FIELDS as readonly string[]).includes(key) && isMalformedKey(item)
-        ? `<${key}>`
+      (KEY_FIELDS as readonly string[]).includes(key) &&
+      (isMalformedKey(item) || item === `<${key}>`)
+        ? `<fill in ${key}>`
         : withoutMalformedKeys(item),
     ]),
   );
