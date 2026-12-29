@@ -76882,19 +76882,6 @@ symbols:
         target: TEST-kibi-staged-merge-judged
       - type: implements
         target: REQ-kibi-staged-merge-judged
-  - id: SYM-impact-knowledge-entityRows
-    title: entityRows
-    status: active
-    sourceFile: packages/cli/src/traceability/impact-knowledge.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T04:59:53.251Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-merge-judged
-      - type: implements
-        target: REQ-kibi-staged-merge-judged
   - id: SYM-impact-knowledge-entityRowsWithRelationships
     title: entityRowsWithRelationships
     status: active
@@ -76916,19 +76903,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-29T05:00:07.686Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-merge-judged
-      - type: implements
-        target: REQ-kibi-staged-merge-judged
-  - id: SYM-mergeDroppedCoverageIds
-    title: mergeDroppedCoverageIds
-    status: active
-    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T05:00:13.799Z
     relationships:
       - type: covered_by
         target: TEST-kibi-staged-merge-judged
@@ -77424,32 +77398,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-staged-macros
-  - id: SYM-merge-dropped-links-merge-dropped-link-warnings
-    title: mergeDroppedLinkWarnings
-    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T18:42:25.159Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-merge-judged
-      - type: implements
-        target: REQ-kibi-staged-merge-judged
-  - id: SYM-merge-dropped-links-render-merge-dropped-link-warnings
-    title: renderMergeDroppedLinkWarnings
-    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-29T18:42:36.066Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-merge-judged
-      - type: implements
-        target: REQ-kibi-staged-merge-judged
   - id: SYM-merge-dropped-links-merge-dropped-link-warning
     title: MergeDroppedLinkWarning
     status: active
@@ -77503,3 +77451,16 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-merge-dropped-links-judge-merge-dropped-records
+    title: judgeMergeDroppedRecords
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:58:13.836Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged

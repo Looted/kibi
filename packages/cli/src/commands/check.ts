@@ -128,10 +128,8 @@ import { IMPACT_REVIEW_PATH } from "../traceability/impact-review.js";
 import { validateStagedMarkdown } from "../traceability/markdown-validate.js";
 import {
   type MergeDroppedLinkWarning,
-  mergeDroppedCoverageIds,
-  mergeDroppedLinkWarnings,
+  judgeMergeDroppedRecords,
   mergeDroppedSymbolRecords,
-  renderMergeDroppedLinkWarnings,
 } from "../traceability/merge-dropped-links.js";
 import {
   type OwnerFinding,
@@ -1399,17 +1397,13 @@ export async function checkCommand(
         }
         const snapshotEntities = readHeadKnowledge();
         const mergeDropped = droppedByMerge(() => snapshotEntities);
-        const mergeCoverageIds = mergeDroppedCoverageIds(
-          mergeDropped,
-          snapshotEntities,
-        );
-        const droppedLinkWarnings = mergeDroppedLinkWarnings(
-          mergeDropped,
-          snapshotEntities,
-        );
+        const { coverageIds: mergeCoverageIds, warnings: droppedLinkWarnings } =
+          judgeMergeDroppedRecords(mergeDropped, snapshotEntities);
         commitWarnings.push(...droppedLinkWarnings);
         baselineNotes.push(
-          ...renderMergeDroppedLinkWarnings(droppedLinkWarnings),
+          ...droppedLinkWarnings.map(
+            (warning) => `Warning: ${warning.message} ${warning.suggestion}`,
+          ),
         );
         // The gate's swipl processes (consistency, evidence floor, symbol
         // rules) are independent, so they start together; each result is

@@ -55,6 +55,8 @@ function reviewedRemovals(
   const show = (revision: string, file: string): string | undefined => {
     try {
       return readGit(["show", `${revision}:${file}`]).toString("utf8");
+      // rationale: an empty catch body also returns undefined.
+      // Stryker disable next-line BlockStatement
     } catch {
       return undefined;
     }
@@ -66,11 +68,18 @@ function reviewedRemovals(
   ): boolean => {
     const symbol = record.entity.title;
     const sourceFile = record.sourceFile ?? record.entity.source;
+    // rationale: only an id that is no requirement id has no receipt path,
+    // and Git shows no file for an unfiltered undefined either.
+    // Stryker disable next-line MethodExpression,ConditionalExpression
     const paths = [
       firmEditReceiptPath(link.to, sourceFile, symbol),
       firmEditLegacyReceiptPath(link.to, sourceFile, symbol),
+      // Stryker disable next-line ConditionalExpression
     ].filter((file) => file !== undefined);
     if (
+      // rationale: a covered_by link names a test, which has no receipt path,
+      // so no file is found for it either way.
+      // Stryker disable next-line ConditionalExpression
       link.type !== "implements" ||
       !paths.some((file) => show(side.tree, file) !== undefined)
     )
@@ -206,7 +215,7 @@ export type MergeDroppedLinkWarning = Readonly<{
  * its links. A firm requirement's link also gets the blocking findings of the
  * gate that judges it.
  */
-export function mergeDroppedLinkWarnings(
+function mergeDroppedLinkWarnings(
   dropped: readonly ExtractionResult[],
   result: readonly ExtractionResult[],
 ): MergeDroppedLinkWarning[] {
@@ -214,7 +223,10 @@ export function mergeDroppedLinkWarnings(
   return dropped.flatMap((record) => {
     const { id, title } = record.entity;
     const kept = after.get(id);
+    // rationale: no link key equals a stand-in entry, so any other fallback
+    // list holds nothing either.
     const held = new Set(
+      // Stryker disable next-line ArrayDeclaration
       kept?.entity.title === title ? kept.relationships.map(linkKey) : [],
     );
     return record.relationships
@@ -233,20 +245,11 @@ export function mergeDroppedLinkWarnings(
   });
 }
 
-/** The text the commit gate prints for the dropped links. */
-export function renderMergeDroppedLinkWarnings(
-  warnings: readonly MergeDroppedLinkWarning[],
-): string[] {
-  return warnings.map(
-    (warning) => `Warning: ${warning.message} ${warning.suggestion}`,
-  );
-}
-
 /**
  * The dropped records that still exist and answered to a firm requirement:
  * their coverage is judged as if the commit had edited their manifest entry.
  */
-export function mergeDroppedCoverageIds(
+function mergeDroppedCoverageIds(
   dropped: readonly ExtractionResult[],
   result: readonly ExtractionResult[],
 ): string[] {
@@ -269,4 +272,18 @@ export function mergeDroppedCoverageIds(
         }),
     )
     .map((record) => record.entity.id);
+}
+
+/**
+ * What the commit gate does with the dropped records: the ids whose coverage
+ * it judges, and a warning for every link the merge drops.
+ */
+export function judgeMergeDroppedRecords(
+  dropped: readonly ExtractionResult[],
+  result: readonly ExtractionResult[],
+): { coverageIds: string[]; warnings: MergeDroppedLinkWarning[] } {
+  return {
+    coverageIds: mergeDroppedCoverageIds(dropped, result),
+    warnings: mergeDroppedLinkWarnings(dropped, result),
+  };
 }

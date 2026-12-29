@@ -8,10 +8,8 @@ import {
 } from "@getkibi/agent-core/firm-edit-review";
 import type { ExtractionResult } from "../../src/extractors/markdown.js";
 import {
-  mergeDroppedCoverageIds,
-  mergeDroppedLinkWarnings,
+  judgeMergeDroppedRecords,
   mergeDroppedSymbolRecords,
-  renderMergeDroppedLinkWarnings,
 } from "../../src/traceability/merge-dropped-links.js";
 
 type Link = [type: string, to: string];
@@ -93,6 +91,11 @@ function dropped(input: {
     ]);
 }
 
+const coverageIds = (...args: Parameters<typeof judgeMergeDroppedRecords>) =>
+  judgeMergeDroppedRecords(...args).coverageIds;
+const linkWarnings = (...args: Parameters<typeof judgeMergeDroppedRecords>) =>
+  judgeMergeDroppedRecords(...args).warnings;
+
 const IMPLEMENTS: Link = ["implements", "REQ-a"];
 const OTHER: Link = ["implements", "REQ-b"];
 const COVERED: Link = ["covered_by", "TEST-a"];
@@ -140,6 +143,16 @@ describe("code links a merge would lose", () => {
     };
     expect(merge([IMPLEMENTS, COVERED]).records).toStrictEqual([]);
     expect(merge([COVERED]).keptTitles).toStrictEqual([["SYM-a", "renamed"]]);
+  });
+
+  test("a rename only HEAD made that the result undid", () => {
+    expect(
+      dropped({
+        head: manifest({ "SYM-a": [IMPLEMENTS] }, { "SYM-a": "renamed" }),
+        incoming: [{ base: both, tip: both }],
+        result: { "SYM-a": [IMPLEMENTS, COVERED] },
+      }).map(([id]) => id),
+    ).toStrictEqual(["SYM-a"]);
   });
 
   test("a link both sides added is one link", () => {
@@ -260,14 +273,12 @@ describe("dropped records whose coverage is judged", () => {
   ];
 
   test("those the result still has that implemented a current firm requirement", () => {
-    expect(mergeDroppedCoverageIds(records, result)).toStrictEqual([
-      "SYM-firm",
-    ]);
+    expect(coverageIds(records, result)).toStrictEqual(["SYM-firm"]);
   });
 
   test("none once another requirement supersedes the firm one", () => {
     expect(
-      mergeDroppedCoverageIds(records, [
+      coverageIds(records, [
         ...result,
         requirement("REQ-next", {}, [["supersedes", "REQ-firm"]]),
       ]),
@@ -283,7 +294,7 @@ describe("the warnings for dropped links", () => {
     }) as unknown as ExtractionResult;
 
   test("one for each link the result lacks, naming symbol, type and target", () => {
-    const warnings = mergeDroppedLinkWarnings(
+    const warnings = linkWarnings(
       [record("a", [IMPLEMENTS, COVERED])],
       [record("a", [IMPLEMENTS])],
     );
@@ -301,18 +312,14 @@ describe("the warnings for dropped links", () => {
           "Restore the link and stage it if the merge resolution lost it.",
       },
     ]);
-    expect(renderMergeDroppedLinkWarnings(warnings)).toStrictEqual([
-      "Warning: The merge drops the covered_by link from SYM-a (a) to TEST-a. Restore the link and stage it if the merge resolution lost it.",
-    ]);
   });
 
   test("every link of a record the result removed or renamed", () => {
     for (const result of [[], [record("b", [IMPLEMENTS, COVERED])]])
       expect(
-        mergeDroppedLinkWarnings(
-          [record("a", [IMPLEMENTS, COVERED])],
-          result,
-        ).map((warning) => warning.linkType),
+        linkWarnings([record("a", [IMPLEMENTS, COVERED])], result).map(
+          (warning) => warning.linkType,
+        ),
       ).toStrictEqual(["implements", "covered_by"]);
   });
 });
@@ -350,10 +357,13 @@ describe("a link a merged side removed", () => {
     asked?: string[][];
     result?: string[];
     links?: string[];
+    head?: string;
+    reads?: string[];
+    shared?: string;
   }) {
     const trees: Record<string, string> = {
-      head: before,
-      base0: before,
+      head: input.head ?? before,
+      base0: input.shared ?? before,
       tip0: input.tip ?? after,
     };
     const readGit = (args: readonly string[]) => {
@@ -377,6 +387,7 @@ describe("a link a merged side removed", () => {
       }
       if (args[0] === "ls-tree") {
         const tree = args[3] as string;
+        input.reads?.push(tree);
         const targets =
           tree === "wrote" && input.requirementGone ? ["TEST-a"] : TARGETS;
         return Buffer.from(
@@ -465,6 +476,33 @@ describe("a link a merged side removed", () => {
       },
     ])
       expect(reported(refused)).toStrictEqual(["SYM-a"]);
+  });
+
+  test("is exempt when the branch removed the record whole", () => {
+    expect(
+      reported({
+        files: { [path]: receipt() },
+        tip: "symbols: []\n",
+        result: [],
+        head: manifest({ "SYM-a": [IMPLEMENTS] }),
+      }),
+    ).toStrictEqual([]);
+  });
+
+  test("reads the knowledge of the commit that wrote two receipts once", () => {
+    const other = firmEditReceiptPath("REQ-b", "a.ts", "SYM-a") as string;
+    const two = manifest({ "SYM-a": [IMPLEMENTS, ["implements", "REQ-b"]] });
+    const reads: string[] = [];
+    reported({
+      files: {
+        [path]: receipt(),
+        [other]: receipt({ requirementId: "REQ-b" }),
+      },
+      head: two,
+      shared: two,
+      reads,
+    });
+    expect(reads.filter((tree) => tree === "wrote")).toHaveLength(1);
   });
 
   test("has no receipt when it is a covered_by link", () => {

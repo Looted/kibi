@@ -80,13 +80,16 @@ describe("what a merge dropped", () => {
     h.world.snapshot.mergeSides = SIDES;
     h.world.entities = [{ entity: { id: "E" }, relationships: [] }];
     h.set("mergeDroppedSymbolRecords", () => [RECORD]);
-    h.set("mergeDroppedCoverageIds", () => ["SYM-lost"]);
+    h.set("judgeMergeDroppedRecords", () => ({
+      coverageIds: ["SYM-lost"],
+      warnings: [],
+    }));
     await h.run();
     // Asked once to decide there is work, and once for what was lost.
     expect(h.calls.mergeDroppedSymbolRecords).toHaveLength(2);
     for (const [asked] of h.calls.mergeDroppedSymbolRecords ?? [])
       expect(asked).toMatchObject({ sides: SIDES, result: h.world.entities });
-    expect(h.calls.mergeDroppedCoverageIds?.[0]).toStrictEqual([
+    expect(h.calls.judgeMergeDroppedRecords?.[0]).toStrictEqual([
       [RECORD],
       h.world.entities,
     ]);
@@ -114,13 +117,16 @@ describe("a dropped link's warning", () => {
     h.world.snapshot.mergeSides = SIDES;
     h.world.entities = [{ entity: { id: "E" }, relationships: [] }];
     h.set("mergeDroppedSymbolRecords", () => [RECORD]);
-    h.set("mergeDroppedLinkWarnings", () => [warning]);
+    h.set("judgeMergeDroppedRecords", () => ({
+      coverageIds: [],
+      warnings: [warning],
+    }));
   });
 
   test("is printed and does not block", async () => {
     expect(await h.run({ format: "table" })).toBe(0);
     expect(h.logs.join("\n")).toContain("Warning: dropped. Restore it.");
-    expect(h.calls.mergeDroppedLinkWarnings?.[0]).toStrictEqual([
+    expect(h.calls.judgeMergeDroppedRecords?.[0]).toStrictEqual([
       [RECORD],
       h.world.entities,
     ]);
