@@ -41,6 +41,20 @@ describe("logicRuleFactId", () => {
 });
 
 describe("buildLogicApplyPlan", () => {
+  test("refuses invalid IR as invalid input", () => {
+    let thrown: unknown;
+    try {
+      buildLogicApplyPlan({
+        text: "x",
+        logic: { version: "bad" } as never,
+        source: "s",
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
   test("rejects invalid IR with its errors", () => {
     expect(() =>
       buildLogicApplyPlan({
