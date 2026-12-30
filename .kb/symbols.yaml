@@ -77385,9 +77385,9 @@ symbols:
       recorded_at: 2026-12-30T05:28:22.756Z
     relationships:
       - type: covered_by
-        target: TEST-conflict-texts-name-behaviour-commit
+        target: TEST-firm-requirement-contradicted
       - type: implements
-        target: REQ-conflict-texts-name-behaviour-commit
+        target: REQ-code-contradiction-store
   - id: SYM-code-drift-contradiction-origin
     title: contradictionOrigin
     sourceFile: packages/agent-core/src/code-drift.ts
@@ -77398,9 +77398,9 @@ symbols:
       recorded_at: 2026-12-30T05:28:25.067Z
     relationships:
       - type: covered_by
-        target: TEST-conflict-texts-name-behaviour-commit
+        target: TEST-contradiction-question-reaches-person
       - type: implements
-        target: REQ-conflict-texts-name-behaviour-commit
+        target: REQ-contradiction-question-reaches-person
   - id: SYM-session-kibi-session-waiting-note
     title: KibiSession.waitingNote
     sourceFile: packages/dsh/src/session.ts
@@ -77411,6 +77411,8 @@ symbols:
       recorded_at: 2026-12-30T05:28:32.772Z
     relationships:
       - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: covered_by
         target: TEST-dsh-plugin
       - type: implements
-        target: REQ-dsh-hooks-advise-only
+        target: REQ-contradiction-question-reaches-person

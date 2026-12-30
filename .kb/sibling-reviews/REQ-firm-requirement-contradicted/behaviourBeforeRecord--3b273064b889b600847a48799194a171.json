@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "behaviourBeforeRecord",
+  "verdict": "not_applicable",
+  "note": "It only names the commit a contradiction reports; it decides nothing that REQ-firm-requirement-contradicted states about reviews, receipts, gates or doubt.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:a40c8afac5e29ae5ae4921a4c926d226c05f100dedaaa004ffecb29384b00dc6",
+  "recordedAt": "2026-12-30T16:18:26.021Z"
+}
