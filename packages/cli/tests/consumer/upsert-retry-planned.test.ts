@@ -163,9 +163,14 @@ describe("retries of refused upserts through the real CLI", () => {
       const retry = retryOf(result);
       // The payload's own typed value is not "fixed" in place of the fact.
       expect(retry.input.properties).toEqual(input.properties);
-      expect(retry.input.plannedFacts).toEqual(input.plannedFacts);
+      // The failing field holds a placeholder, not the value that was sent.
+      const [planned] = retry.input.plannedFacts as Json[];
+      expect(planned?.properties).toEqual({
+        ...(input.plannedFacts[0]?.properties as Json),
+        operator: "<one of eq, neq, lt, lte, gt, gte>",
+      });
       expect(retry.reason).toStartWith("Not ready to send");
-      expect(retry.reason).toContain("plannedFacts[0]");
+      expect(retry.reason).toContain("Not carried: plannedFacts[0].operator.");
     }
   }, 180_000);
 

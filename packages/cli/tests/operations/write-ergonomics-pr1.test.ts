@@ -1146,16 +1146,18 @@ describe("the retry for a refused planned fact", () => {
       other,
       { ...base, value_type: "int", value_int: 3 },
     ]);
-    expect(retry?.reason).toContain("Not carried: value_string.");
+    expect(retry?.reason).toContain(
+      "Not carried: plannedFacts[1].value_string.",
+    );
 
     const wrong = await retryFor(
       [{ rule: "fact_kind_shape", field: "plannedFacts[0].fact_kind" }],
       [{ ...base, value_int: "3" }],
     );
     expect(planned(wrong)).toEqual([
-      { ...base, value_type: "int", value_int: "3" },
+      { ...base, value_type: "int", value_int: "<an integer>" },
     ]);
-    expect(wrong?.reason).toContain("Correct value_int");
+    expect(wrong?.reason).toContain("Not carried: plannedFacts[0].value_int.");
   });
 
   test("is not ready when no key can be derived for the refused fact", async () => {
@@ -1166,7 +1168,71 @@ describe("the retry for a refused planned fact", () => {
       [{ ...base, claim_text: "A limit.", claim_key: "CLAIM-B" }, unkeyed],
     );
     expect(retry?.reason).toStartWith("Not ready to send");
-    expect(planned(retry)[1]).toEqual(unkeyed);
+    expect(planned(retry)[1]).toEqual({ ...base, claim_key: "<claim_key>" });
+  });
+
+  test.each([
+    [
+      "an operator its value_type cannot take",
+      { ...base, operator: "matches", value_type: "int", value_int: 3 },
+      { operator: "<one of eq, neq, lt, lte, gt, gte>" },
+    ],
+    [
+      "missing fields",
+      { fact_kind: "property_value", value_type: "int", value_int: 3 },
+      {
+        subject_key: "<fill in subject_key>",
+        property_key: "<fill in property_key>",
+        operator: expect.stringMatching(/^<one of eq, .*excludes>$/),
+      },
+    ],
+    [
+      "a predicate without arguments",
+      { fact_kind: "predicate", predicate_name: "p" },
+      { predicate_args: "<predicate_args>" },
+    ],
+    [
+      "unequal argument lists",
+      {
+        fact_kind: "rule_schema",
+        rule_name: "r",
+        argument_names: ["a", "b"],
+        argument_types: ["atom"],
+      },
+      { argument_types: "<one type for each of argument_names>" },
+    ],
+  ])("puts a placeholder at %s", async (_case, sent, placed) => {
+    const retry = await retryFor(
+      [{ rule: "fact_kind_shape", field: "plannedFacts[0].fact_kind" }],
+      [sent],
+    );
+    expect(planned(retry)).toEqual([{ ...sent, ...placed }]);
+  });
+
+  test.each([
+    ["enum", "operator", { operator: "near" }, /^<one of eq, /],
+    ["predicate_vocabulary", "predicate_name", { predicate_name: "x" }, /^<p/],
+    ["required", "rule_name", {}, /^<rule_name>$/],
+  ])(
+    "puts a placeholder at the field of %s",
+    async (rule, field, sent, held) => {
+      const retry = await retryFor(
+        [{ rule, field: `plannedFacts[0].${field}` }],
+        [sent],
+      );
+      expect((planned(retry)[0] as Record<string, unknown>)[field]).toMatch(
+        held,
+      );
+    },
+  );
+
+  test("puts a placeholder at a refused id", async () => {
+    const retry = await retryFor(
+      [{ rule: "id_format", field: "plannedFacts[0].id" }],
+      [base],
+    );
+    expect(retry?.input.plannedFacts).toMatchObject([{ id: "<id>" }]);
+    expect(retry?.reason).toContain("Not carried: plannedFacts[0].id.");
   });
 
   test("offers nothing for a place the input does not have", async () => {

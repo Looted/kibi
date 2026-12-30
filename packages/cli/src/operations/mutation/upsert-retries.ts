@@ -9,6 +9,7 @@ import {
   retryAction,
 } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
+import entitySchema from "../../public/schemas/entity.js";
 import {
   canonicalPredicateKey,
   semanticClaimKey,
@@ -22,6 +23,7 @@ import {
 import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "./relationships.js";
 import { storedEntityLookup } from "./stored-entity.js";
 import {
+  factKindShapeHints,
   fixTypedValueProperties,
   strayValueFields,
   typedValueCorrection,
@@ -374,45 +376,136 @@ const DERIVABLE_KEY_RULES = new Set([
 /** The rules whose payload handler rewrites typed value fields. */
 const TYPED_VALUE_RULES = new Set(["fact_kind_shape", "additionalProperties"]);
 
+/** A placeholder for `field`, listing the values the entity schema allows. */
+function fieldPlaceholder(
+  field: string,
+  allowed: readonly string[] | undefined = enumOf(field),
+): string {
+  return placeholder(
+    allowed === undefined ? field : `one of ${allowed.join(", ")}`,
+  );
+}
+
+function enumOf(field: string): readonly string[] | undefined {
+  const declared = entitySchema.properties as Readonly<
+    Record<string, { enum?: readonly string[] }>
+  >;
+  return declared[field]?.enum;
+}
+
+/** Whether the fact's operator takes another value_type than the one it has. */
+function refusesOperator(fact: Readonly<Record<string, unknown>>): boolean {
+  return factKindShapeHints(fact).some((hint) => hint.startsWith("operator "));
+}
+
+/**
+ * The fields the shape check still refuses in `fact`, each with the
+ * placeholder to put there. Read from the check's own hints, so the two agree.
+ */
+function shapeGaps(
+  fact: Readonly<Record<string, unknown>>,
+): [string, string][] {
+  return factKindShapeHints(fact).flatMap((hint): [string, string][] => {
+    const missing = /^fact_kind '\w+' requires (\w+(?:, \w+)*)\.$/.exec(hint);
+    if (missing !== null)
+      return (missing[1] as string)
+        .split(", ")
+        .filter((field) => field !== "canonical_key")
+        .map((field) => [field, fieldPlaceholder(field)]);
+    if (hint.includes("equal lengths"))
+      return [
+        ["argument_types", placeholder("one type for each of argument_names")],
+      ];
+    if (!hint.startsWith("operator ")) return [];
+    const allowed = enumOf("operator")?.filter(
+      (operator) => !refusesOperator({ ...fact, operator }),
+    );
+    return [["operator", fieldPlaceholder("operator", allowed)]];
+  });
+}
+
+function holdsPlaceholder(value: unknown): boolean {
+  const first = Array.isArray(value) ? value[0] : value;
+  return typeof first === "string" && /^<.*>$/.test(first);
+}
+
 /**
  * The retry for a refused planned fact. The payload's handlers fix the
  * payload's own fields, so only a key rule that replaces the key of this fact
  * is ready. Any other refusal keeps what was sent, with the typed value fixes
- * Kibi can make to this fact, and says it is not ready.
+ * Kibi can make to this fact and a placeholder in each field it cannot fix,
+ * and says it is not ready.
  */
 async function plannedFactRetry(
   ctx: UpsertRetryContext,
-  rule: string,
+  issue: RejectionIssue,
   index: number,
 ): Promise<UpsertRetryResult | undefined> {
   const planned = ctx.input.plannedFacts ?? [];
   const fact = planned[index];
   if (fact === undefined) return undefined;
-  const handler = UPSERT_RETRY_HANDLERS[rule];
-  if (DERIVABLE_KEY_RULES.has(rule) && typeof handler === "function") {
+  const handler = UPSERT_RETRY_HANDLERS[issue.rule];
+  if (DERIVABLE_KEY_RULES.has(issue.rule) && typeof handler === "function") {
     const keyed = await handler(ctx);
     const facts = keyed?.retry.plannedFacts as typeof planned | undefined;
     if (facts !== undefined && facts[index] !== fact) return keyed;
   }
-  const properties = (fact.properties ?? {}) as Record<string, unknown>;
-  const typed = TYPED_VALUE_RULES.has(rule);
-  const fixed = typed ? fixTypedValueProperties(properties) : undefined;
-  const strays = typed ? strayValueFields(properties) : [];
+  const sent = (fact.properties ?? {}) as Record<string, unknown>;
+  const typed = TYPED_VALUE_RULES.has(issue.rule);
+  const next: Record<string, unknown> = {
+    ...((typed ? fixTypedValueProperties(sent) : undefined) ?? sent),
+  };
+  let correction = typed ? typedValueCorrection(sent) : undefined;
+  // A lone value of the wrong kind is the caller's to give.
+  const unfit = /^Correct (value_\w+): it must be (.+)\.$/.exec(
+    correction ?? "",
+  );
+  if (unfit !== null) {
+    next[unfit[1] as string] = placeholder(unfit[2] as string);
+    correction = undefined;
+  }
+  let id = fact.id;
+  // The field of the issue, without the place atPlace gave it.
+  const field = issue.field?.split(".")[1];
+  if (issue.rule === "fact_kind_shape") {
+    // A stored fact lends the fields an update leaves out.
+    const stored =
+      ctx.context.prolog === undefined
+        ? undefined
+        : (await loadEntities(ctx.context.prolog, { id, type: "fact" }))[0];
+    for (const [name, value] of shapeGaps({ ...stored, ...next, type: "fact" }))
+      next[name] = value;
+  } else if (field === "id") {
+    id = placeholder("id");
+  } else if (
+    field !== undefined &&
+    (field in sent || issue.rule === "required")
+  )
+    next[field] = fieldPlaceholder(field);
+  const notCarried = [
+    ...(id === fact.id ? [] : ["id"]),
+    ...Object.keys(sent).filter(
+      (name) =>
+        !(name in next) ||
+        (next[name] !== sent[name] && holdsPlaceholder(next[name])),
+    ),
+  ].map((name) => `plannedFacts[${index}].${name}`);
   return {
     retry: {
       ...ctx.input,
-      ...(fixed === undefined
-        ? {}
-        : {
-            plannedFacts: planned.map((other, at) =>
-              at === index ? { ...other, properties: fixed } : other,
-            ),
-          }),
+      plannedFacts: planned.map((other, at) =>
+        at === index ? { ...other, id, properties: next } : other,
+      ),
     },
     reason: [
-      `${NOT_READY_PREFIX} correct the planned fact at plannedFacts[${index}] as the message says, replace each <placeholder> and send it again.`,
-      typed ? typedValueCorrection(properties) : undefined,
-      strays.length > 0 ? `Not carried: ${strays.join(", ")}.` : undefined,
+      notCarried.length > 0
+        ? LOSSY_RETRY_REASON
+        : `${NOT_READY_PREFIX} replace each <placeholder> first.`,
+      `Correct the planned fact at plannedFacts[${index}] as the message says.`,
+      correction,
+      notCarried.length > 0
+        ? `Not carried: ${notCarried.join(", ")}.`
+        : undefined,
     ]
       .filter((part) => part !== undefined)
       .join(" "),
@@ -680,7 +773,7 @@ export async function buildUpsertRetryForIssues(
     const handler = UPSERT_RETRY_HANDLERS[issue.rule];
     const built =
       place !== null
-        ? await plannedFactRetry(ctx, issue.rule, Number(place[1]))
+        ? await plannedFactRetry(ctx, issue, Number(place[1]))
         : typeof handler === "function"
           ? await handler(ctx)
           : undefined;
