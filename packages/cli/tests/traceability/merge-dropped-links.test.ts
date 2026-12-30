@@ -545,9 +545,11 @@ describe("an implements link a merged side removed with no receipt", () => {
     revisions: Record<string, Revision>;
     result?: Link[];
     asked?: string[][];
+    reads?: string[];
+    calls?: number;
   }) {
     const revisions: Record<string, Revision> = {
-      head: { manifest: held },
+      head: { manifest: held, firmness: "default" },
       base0: { manifest: held },
       tip0: { manifest: gone },
       ...input.revisions,
@@ -563,6 +565,7 @@ describe("an implements link a merged side removed with no receipt", () => {
       const revision = revisions[tree];
       if (revision === undefined) throw new Error(`no revision ${tree}`);
       if (args[0] === "ls-tree") {
+        input.reads?.push(tree);
         const requirements = revision.removedRequirement ? ["TEST-a"] : TARGETS;
         return Buffer.from(
           [`symbols:${tree}\t.kb/symbols.yaml`]
@@ -583,7 +586,7 @@ describe("an implements link a merged side removed with no receipt", () => {
       );
     };
     const link = ([type, to]: Link) => ({ type, from: "SYM-a", to });
-    return mergeDroppedSymbolRecords({
+    const merge = {
       sides: {
         headTree: "head",
         incoming: [
@@ -616,8 +619,11 @@ describe("an implements link a merged side removed with no receipt", () => {
         },
       ] as unknown as ExtractionResult[],
       readGit,
-      readBlobs: () => new Map(),
-    });
+      readBlobs: () => new Map<string, Buffer>(),
+    };
+    for (let call = 1; call < (input.calls ?? 1); call += 1)
+      mergeDroppedSymbolRecords(merge);
+    return mergeDroppedSymbolRecords(merge);
   }
   const ids = (input: Parameters<typeof reported>[0]) =>
     reported(input).map((record) => record.entity.id);
@@ -687,6 +693,44 @@ describe("an implements link a merged side removed with no receipt", () => {
     expect(
       ids({ history: "late late\n", revisions: { late: { manifest: gone } } }),
     ).toStrictEqual(["SYM-a"]);
+  });
+
+  test("is reported when HEAD holds the target as a firm requirement", () => {
+    const asked: string[][] = [];
+    expect(
+      ids({
+        history: "c1 shared\n",
+        revisions: {
+          head: { manifest: held },
+          c1: { manifest: gone, firmness: "default" },
+        },
+        asked,
+      }),
+    ).toStrictEqual(["SYM-a"]);
+    expect(asked).toStrictEqual([]);
+  });
+
+  test("reads the merge base from the tree already compiled", () => {
+    const reads: string[] = [];
+    expect(
+      ids({
+        history: "c1 shared\n",
+        revisions: { c1: { manifest: gone, firmness: "default" } },
+        reads,
+      }),
+    ).toStrictEqual([]);
+    expect(reads.toSorted()).toStrictEqual(["base0", "c1", "head", "tip0"]);
+  });
+
+  test("compiles each revision once over the calls on one snapshot", () => {
+    const reads: string[] = [];
+    ids({
+      history: "c1 shared\n",
+      revisions: { c1: { manifest: gone, firmness: "default" } },
+      reads,
+      calls: 2,
+    });
+    expect(reads.toSorted()).toStrictEqual(["base0", "c1", "head", "tip0"]);
   });
 
   test("marks only the links the merged side removed", () => {

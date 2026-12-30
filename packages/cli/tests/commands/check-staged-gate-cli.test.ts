@@ -174,8 +174,12 @@ describe("kibi check --staged as a command", () => {
   }, 240_000);
 
   /** A branch changes the knowledge; another branch merges it. */
-  function mergeDevelop(changes: Record<string, string>[]) {
+  function mergeDevelop(
+    changes: Record<string, string>[],
+    start?: Record<string, string>,
+  ) {
     const root = repo();
+    if (start !== undefined) commit(root, start);
     git(root, "checkout -q -b develop");
     for (const files of changes) commit(root, files);
     git(root, "checkout -q -b feature main");
@@ -186,6 +190,9 @@ describe("kibi check --staged as a command", () => {
 
   const requirement = (id: string, fields: string, links = "") =>
     `---\nid: ${id}\ntitle: Greeting\n${fields}\n${links}---\n\nThe greeter returns a greeting.\n`;
+
+  const greet = (firmness: string) =>
+    requirement("REQ-greet", `status: open\nfirmness: ${firmness}`);
 
   test("says nothing of a link the merged branch retargeted", () => {
     const check = mergeDevelop([
@@ -209,24 +216,29 @@ describe("kibi check --staged as a command", () => {
   }, 240_000);
 
   test("asks no review of an unlink made while the requirement was not firm", () => {
-    const check = mergeDevelop([
-      {
-        ".kb/requirements/REQ-greet.md": requirement(
-          "REQ-greet",
-          "status: open\nfirmness: default",
-        ),
-      },
-      { ".kb/symbols.yaml": manifest(COVERED) },
-      {
-        ".kb/requirements/REQ-greet.md": requirement(
-          "REQ-greet",
-          "status: open\nfirmness: firm",
-        ),
-      },
-    ]);
+    const check = mergeDevelop(
+      [
+        { ".kb/symbols.yaml": manifest(COVERED) },
+        { ".kb/requirements/REQ-greet.md": greet("firm") },
+      ],
+      { ".kb/requirements/REQ-greet.md": greet("default") },
+    );
     expect(check.text).not.toContain("firm_edit_unreviewed");
     expect(check.text).not.toContain("The merge drops");
     expect(check.status).toBe(0);
+  }, 240_000);
+
+  test("refuses a branch's unlink of a requirement HEAD made firm", () => {
+    const root = repo();
+    commit(root, { ".kb/requirements/REQ-greet.md": greet("default") });
+    merged(
+      root,
+      () => commit(root, { ".kb/symbols.yaml": manifest(COVERED) }),
+      { ".kb/requirements/REQ-greet.md": greet("firm") },
+    );
+    const check = kibi(root, ["check", "--staged"]);
+    expect(check.text).toContain("firm_edit_unreviewed");
+    expect(check.status).toBe(1);
   }, 240_000);
 
   test("warns of a covered_by link both sides keep and the merge lacks", () => {

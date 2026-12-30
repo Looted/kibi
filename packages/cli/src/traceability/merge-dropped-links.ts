@@ -18,6 +18,16 @@ const CODE_LINKS = new Set(["implements", "covered_by"]);
 
 type Relationship = ExtractionResult["relationships"][number];
 
+/**
+ * The knowledge compiled for each revision, per snapshot reader: a commit
+ * check asks about one merge more than once, and each compile reads the whole
+ * knowledge base. A revision is an object id, so what it holds never changes.
+ */
+const compiledKnowledge = new WeakMap<
+  (args: readonly string[]) => Buffer,
+  Map<string, readonly ExtractionResult[]>
+>();
+
 const linkKey = (link: Relationship): string => `${link.type}\0${link.to}`;
 
 /**
@@ -52,22 +62,16 @@ export type MergeDroppedRecord = ExtractionResult &
  * Its tip holds a `keeps` receipt that was current in the commit which wrote
  * it, against the requirement as it was worded there, so a later restatement
  * on that branch leaves the removal accepted. Or the merge result holds the
- * target as a firm requirement, but the commit that removed the link did not,
- * so no review was asked for. A covered_by link has neither.
+ * target as a firm requirement while neither HEAD nor the commit that removed
+ * the link did: the merged branch promoted it afterwards, so no review was
+ * asked for. A covered_by link has neither.
  */
 function acceptedRemovals(
   result: readonly ExtractionResult[],
+  headTree: string,
   readGit: (args: readonly string[]) => Buffer,
-  readBlobs: (oids: readonly string[]) => ReadonlyMap<string, Buffer>,
+  knowledgeOf: (revision: string) => readonly ExtractionResult[],
 ) {
-  const knowledgeAt = new Map<string, readonly ExtractionResult[]>();
-  const knowledgeOf = (revision: string): readonly ExtractionResult[] => {
-    const knowledge =
-      knowledgeAt.get(revision) ??
-      readBaseSnapshotKnowledge(readGit, revision, readBlobs);
-    knowledgeAt.set(revision, knowledge);
-    return knowledge;
-  };
   const isFirmIn = (
     knowledge: readonly ExtractionResult[],
     id: string,
@@ -149,14 +153,17 @@ function acceptedRemovals(
     );
   };
   // The newest commit of the branch that lacks the link while each of its
-  // parents holds it is the one that removed it.
+  // parents holds it is the one that removed it. The walk ends at the merge
+  // base, whose knowledge is already compiled from its tree.
   const removedWhileNotFirm = (
     side: MergeSides["incoming"][number],
     record: ExtractionResult,
     link: Relationship,
   ): boolean => {
     const holds = (revision: string): boolean =>
-      knowledgeOf(revision).some(
+      knowledgeOf(
+        revision === side.baseCommit ? (side.baseTree as string) : revision,
+      ).some(
         (row) =>
           row.entity.id === record.entity.id &&
           row.relationships.some((held) => linkKey(held) === linkKey(link)),
@@ -184,7 +191,9 @@ function acceptedRemovals(
     link: Relationship,
   ): boolean =>
     reviewed(side, record, link) ||
-    (isFirmIn(result, link.to) && removedWhileNotFirm(side, record, link));
+    (isFirmIn(result, link.to) &&
+      !isFirmIn(knowledgeOf(headTree), link.to) &&
+      removedWhileNotFirm(side, record, link));
 }
 
 /**
@@ -204,17 +213,26 @@ export function mergeDroppedSymbolRecords(input: {
   readonly readGit: (args: readonly string[]) => Buffer;
   readonly readBlobs: (oids: readonly string[]) => ReadonlyMap<string, Buffer>;
 }): MergeDroppedRecord[] {
-  const read = (tree: string) =>
-    symbolRecords(
-      readBaseSnapshotKnowledge(input.readGit, tree, input.readBlobs),
-    );
+  const cache =
+    compiledKnowledge.get(input.readGit) ??
+    new Map<string, readonly ExtractionResult[]>();
+  compiledKnowledge.set(input.readGit, cache);
+  const knowledgeOf = (revision: string): readonly ExtractionResult[] => {
+    const knowledge =
+      cache.get(revision) ??
+      readBaseSnapshotKnowledge(input.readGit, revision, input.readBlobs);
+    cache.set(revision, knowledge);
+    return knowledge;
+  };
+  const read = (tree: string) => symbolRecords(knowledgeOf(tree));
   const before = read(input.sides.headTree);
   const removed = new Set<string>();
   const reviewed = new Set<string>();
   const accepted = acceptedRemovals(
     input.result,
+    input.sides.headTree,
     input.readGit,
-    input.readBlobs,
+    knowledgeOf,
   );
   const renamed = new Set<string>();
   for (const side of input.sides.incoming) {
