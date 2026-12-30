@@ -21,17 +21,17 @@ id: TEST-check-reports-symbol-debt
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-25003f67e4a48869c2f95365
+    receipt_id: PR-44edda1cd1394ad914268421
     test_id: TEST-check-reports-symbol-debt
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4f21808286ad2d9d54bb056bd4a30d420103a75d7cd6b3d4652524064efed4ea
+    code_snapshot: 24fb4423478c79aceed09ba086ca2910e9f7312f416c9190a92f471f8811963b
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T13:40:16.394Z'
-    finished_at: '2026-12-30T13:40:31.267Z'
-    artifact_digest: 59682ffa0706c637bbd6719e71c2f77657752c4ee7e0698907248c6b19e0b282
+    started_at: '2026-12-30T22:48:21.150Z'
+    finished_at: '2026-12-30T22:48:35.950Z'
+    artifact_digest: 3675896f5a8ef9e4d6ad5edda2c29dfc959598b6d0b97f635d926736b7da168e
     contract_hash: 213ba1df2b7e8e432243f5a60abe2ad0cb478d462447d4f9f499211d4ccb9142
-    binding_hash: 05357086775ee72fd4939e27cba09c8f6927f4082b7f876cdf8f7bae767fae91
+    binding_hash: 866a95a6b7dd5d0ce9e72507dcbaa60559ecd1c2dce0481dd9b991d58e337f88
     fingerprint: cffbffa2c2ab0aa99686b627fb5184e2396dff68bee662c7f2ed7616030521d5
     fingerprint_components:
       contract: 213ba1df2b7e8e432243f5a60abe2ad0cb478d462447d4f9f499211d4ccb9142
