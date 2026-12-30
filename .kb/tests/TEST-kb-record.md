@@ -20,15 +20,15 @@ id: TEST-kb-record
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cabd8539d5bd9c18b231429f
+    receipt_id: PR-ddf68ed4dabd982fe2a92b33
     test_id: TEST-kb-record
     scope: end_to_end
     outcome: passed
-    code_snapshot: fc4cb69a4101f572b605bdcb1351522b1a52e9b2cfbff5fa6620df974f6584fa
+    code_snapshot: 8c1f7a80ea15f4b6aa0cf7b27127ca34e78b627da532fd1f2c5952736045acb4
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T17:34:41.891Z'
-    finished_at: '2026-12-30T18:06:34.685Z'
-    artifact_digest: 1d703c6f8cd08a3165ed09f8fd02c00f37b329f1e3714253e0e364a39324c11f
+    started_at: '2026-12-30T22:06:42.106Z'
+    finished_at: '2026-12-30T22:43:46.709Z'
+    artifact_digest: 4566ada3a5b733c5e2779befbbe86beea6383b41be8bb3325ee34df0ba57dc3a
     contract_hash: 49cc43b4a82e92363709f289ffd169d15dfdb5202391960424bf41b3667cda4d
     binding_hash: 84bc38d1e7de0f179acdc3e2555248f95b6569251fa223edd09b3713b47c55b0
     fingerprint: 175adc2b64368c27e9a9cb43aeaa73208b33a68455480c05d5d42059e117d172

@@ -23,15 +23,15 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b97e9d5a10d2db563ab28adf
+    receipt_id: PR-93bf589cb945ced5f7a46aa5
     test_id: TEST-cli-workspace-snapshot-dirtiness
     scope: unit
     outcome: passed
-    code_snapshot: fc4cb69a4101f572b605bdcb1351522b1a52e9b2cfbff5fa6620df974f6584fa
+    code_snapshot: 8c1f7a80ea15f4b6aa0cf7b27127ca34e78b627da532fd1f2c5952736045acb4
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T17:35:01.592Z'
-    finished_at: '2026-12-30T18:13:51.784Z'
-    artifact_digest: 45083b732642e093a95484dc6b9a066aefa67c066ae0e45e7781df7617de3564
+    started_at: '2026-12-30T22:08:00.753Z'
+    finished_at: '2026-12-30T23:03:26.112Z'
+    artifact_digest: ef24549fe00f1899dc82cf57f6b971af39e990a87b66fec4ef718d0a69d94190
     contract_hash: a2e5b1d24ccce1ddce20486917550e0a94628486308ca7177373cf03cd40fcdf
     binding_hash: e1cbf5e44757ecabdca99f8d4d14bf401322fd8fa90933f79521e562589f9856
     fingerprint: 77f3be4e085990eca1d51015b7b57d7c44de10d8eac6c985aafc24e3ad520a3c
