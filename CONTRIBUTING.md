@@ -172,7 +172,7 @@ bun run tests/benchmarks/mcp-latency.bench.ts
 
 ## Code Style
 
-- Formatting and linting use Biome. The pre-commit hook checks the staged files and CI checks the files a pull request changes, so a file you edit has to pass `bunx biome check` as a whole.
+- Formatting and linting use Biome. The pre-commit hook checks the staged files (on a merge commit, only those that differ from every parent) and CI checks the files a pull request changes, so a file you edit has to pass `bunx biome check` as a whole.
 - Run lint: `bun run check`
 - Run format: `bun run format`
 

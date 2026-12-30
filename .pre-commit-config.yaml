@@ -31,7 +31,7 @@ repos:
         stages: [pre-commit]
       - id: kibi-biome
         name: Kibi Biome Staged Files
-        entry: bunx --no-install biome check --staged --no-errors-on-unmatched
+        entry: bun scripts/check-biome-staged.ts
         language: system
         pass_filenames: false
         always_run: true
