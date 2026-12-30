@@ -18,6 +18,7 @@ import {
   locatorText,
 } from "./declarations-cfamily.js";
 import { collectElixirCandidates } from "./declarations-elixir.js";
+import { objcScopes } from "./declarations-objc.js";
 import {
   type DeclarationLanguage,
   isDeclarationLanguage,
@@ -34,8 +35,10 @@ import {
   macroCall,
   pairedMacros,
   pastClassHeads,
+  skeleton,
 } from "./macro-reading.js";
-import { blankForParsing } from "./preprocessor-idioms.js";
+import { macroBodies, objcClasses, readObjc } from "./objc-reading.js";
+import { blankForParsing, readSource } from "./preprocessor-idioms.js";
 import {
   type Conditional,
   type DeadBranch,
@@ -506,6 +509,11 @@ function scopeSegments(
     const receiverType =
       receiver?.descendantsOfType("type_identifier")[0]?.text;
     if (receiverType !== undefined) scopes.push(receiverType);
+  } else if (language === "objc") {
+    // Only members stand in a class; a C function written there is global.
+    return /^(?:method|property)_/.test(definitionNode.type)
+      ? objcScopes(ancestors)
+      : [];
   } else {
     for (const ancestor of ancestors) {
       if (!CONTAINER_NODE_TYPES[language]?.has(ancestor.type)) continue;
@@ -752,7 +760,7 @@ function candidateFromMatch(
   // A declarator inside a parameter (`template<void f(int)>`, `void g(int
   // h(int))`) declares a parameter, not a function.
   if (
-    ["c", "cpp"].includes(language) &&
+    isC(language) &&
     queryNode.type === "function_declarator" &&
     ancestorsOf(queryNode).some((ancestor) =>
       [
@@ -781,7 +789,7 @@ function candidateFromMatch(
   if (kind === undefined || name.length === 0) return undefined;
 
   let typePrefix = "";
-  if (["c", "cpp"].includes(language)) {
+  if (isC(language)) {
     if (queryNode.type === "type_definition") {
       typePrefix = "typedef.";
     } else {
@@ -864,10 +872,7 @@ function sourceDefinitionNode(
   language: TreeSitterLanguage,
   queryNode: Node,
 ): Node {
-  if (
-    !["c", "cpp"].includes(language) ||
-    queryNode.type !== "function_declarator"
-  ) {
+  if (!isC(language) || queryNode.type !== "function_declarator") {
     return queryNode;
   }
   const ancestors = ancestorsOf(queryNode);
@@ -910,7 +915,8 @@ function cFamilyCandidate(
   if (kind === undefined) return undefined;
   const signature =
     found.signatureNode === undefined
-      ? undefined
+      ? // An Objective-C method and its class twin stay two declarations.
+        found.sign && `${found.sign}${found.name}`
       : signatureFor(language, found.signatureNode, true);
   const locatorName = found.indexer
     ? `${found.locatorName}[${signature?.slice(1, -1)}]`
@@ -937,7 +943,11 @@ function cFamilyCandidate(
     qualifiedName: baseQualifiedName,
     ...(signature === undefined ? {} : { signature }),
     ...(containerName === undefined ? {} : { containerName }),
-    isDefinition: definitionNode.type === "function_definition",
+    isDefinition: [
+      "function_definition",
+      "method_definition",
+      "class_implementation",
+    ].includes(definitionNode.type),
     supplementary: true,
   };
 }
@@ -1939,10 +1949,9 @@ function dynamicOmissions(
   root: Node,
   path: string,
 ): Omission[] {
-  const nodes =
-    language === "c" || language === "cpp"
-      ? (root.descendantsOfType(FINDING_NODES) as Node[])
-      : allDescendants(root);
+  const nodes = isC(language)
+    ? (root.descendantsOfType(FINDING_NODES) as Node[])
+    : allDescendants(root);
   const omissions: Omission[] = [];
   const add = (
     node: Node,
@@ -2003,7 +2012,7 @@ function dynamicOmissions(
         );
       }
     }
-  } else if (["c", "cpp"].includes(language)) {
+  } else if (isC(language)) {
     const preprocessor = nodes.filter((node) =>
       node.type.startsWith("preproc_"),
     );
@@ -2442,7 +2451,7 @@ function collapseExactCDeclarations(
   language: TreeSitterLanguage,
   candidates: readonly DefinitionCandidate[],
 ): DefinitionCandidate[] {
-  if (!["c", "cpp"].includes(language)) return [...candidates];
+  if (!isC(language)) return [...candidates];
   const groups = new Map<string, DefinitionCandidate[]>();
   for (const candidate of candidates) {
     if (
@@ -2479,6 +2488,99 @@ function collapseExactCDeclarations(
  * has together, such as `f` written in both branches of an `#if`: it spans
  * them and has a clause range for each.
  */
+/**
+ * An `@interface` and its `@implementation` are one class, and a property and
+ * the getter written for it are one symbol. A method is told apart by `+` and
+ * `-` only where both have its selector.
+ */
+function finishObjc(
+  candidates: readonly DefinitionCandidate[],
+): DefinitionCandidate[] {
+  const named = new Map<string, DefinitionCandidate[]>();
+  const signs = new Map<string, Set<string>>();
+  const isProperty = (item: DefinitionCandidate) =>
+    item.nativeKind.startsWith("property_");
+  // `(class, getter=isOn)`, as written before the type.
+  const attributes = (item: DefinitionCandidate) =>
+    /^@property\s*\(([^)]*)\)/.exec(item.definitionNode.text)?.[1] ?? "";
+  const written = (item: DefinitionCandidate) =>
+    /\bgetter\s*=\s*(\w+)/.exec(attributes(item))?.[1];
+  // A property is read through a method of its getter's name: of the class
+  // for a class property.
+  const signOf = (item: DefinitionCandidate) => {
+    if (!isProperty(item)) return item.signature?.[0];
+    return /(?:^|,)\s*class\s*(?:,|$)/.test(attributes(item)) ? "+" : "-";
+  };
+  // A property declared again, as in a class extension, keeps the getter it
+  // was first given.
+  const property = (item: DefinitionCandidate) =>
+    `${signOf(item)} ${item.baseQualifiedName}`;
+  const getters = new Map(
+    candidates.flatMap((item) => {
+      const name = isProperty(item) ? written(item) : undefined;
+      return name === undefined ? [] : [[property(item), name] as const];
+    }),
+  );
+  const getter = (item: DefinitionCandidate) =>
+    isProperty(item) ? getters.get(property(item)) : undefined;
+  // The keys of the properties that have a getter of another name.
+  const renamedKeys = new Set<string>();
+  // What names one symbol with another: a class, a property or its getter.
+  const together = (item: DefinitionCandidate) => {
+    const name = item.baseQualifiedName;
+    if (item.nativeKind.startsWith("class_")) return `class ${name}`;
+    const sign = signOf(item);
+    if (sign !== "+" && sign !== "-") return undefined;
+    const renamed = getter(item);
+    if (renamed !== undefined)
+      return `${sign} ${name.slice(0, -item.name.length)}${renamed}`;
+    // A property named as another's getter is a property of its own.
+    const own = isProperty(item) && renamedKeys.has(`${sign} ${name}`);
+    return `${own ? "own " : ""}${sign} ${name}`;
+  };
+  for (const item of candidates)
+    if (getter(item) !== undefined && getter(item) !== item.name)
+      renamedKeys.add(together(item) as string);
+  for (const candidate of candidates) {
+    const key = together(candidate);
+    if (key !== undefined)
+      named.set(key, [...(named.get(key) ?? []), candidate]);
+    const sign = signOf(candidate);
+    if (sign === "+" || sign === "-")
+      signs.set(
+        candidate.baseQualifiedName,
+        (signs.get(candidate.baseQualifiedName) ?? new Set()).add(sign),
+      );
+  }
+  return candidates.flatMap((candidate) => {
+    const { baseQualifiedName: name } = candidate;
+    const written = named.get(together(candidate) as string) ?? [candidate];
+    // A getter with a name of its own stands for its property.
+    const main =
+      written.find((item) => getter(item) !== undefined) ??
+      written.find((item) => item.isDefinition) ??
+      written[0];
+    // Two declarations of one kind and locator are left to the collision.
+    const paired = written.some(
+      (item) =>
+        item.nativeKind.startsWith("class_") ||
+        item.nativeKind.startsWith("property_"),
+    );
+    if (paired && candidate !== main) return [];
+    const whole = paired
+      ? joined(
+          candidate,
+          written.filter((item) => item !== candidate),
+        )
+      : candidate;
+    if (signs.get(name)?.size !== 2 || candidate.signature === undefined)
+      return [whole];
+    const scope = name.slice(0, -candidate.name.length);
+    const told = `${scope}${candidate.signature}`;
+    return [{ ...whole, baseQualifiedName: told, qualifiedName: told }];
+  });
+}
+
 function mergeBranchDeclarations(
   language: TreeSitterLanguage,
   candidates: readonly DefinitionCandidate[],
@@ -2620,7 +2722,12 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
   };
 }
 
+/** Read with C's preprocessor: what holds for C holds for these. */
+const isC = (language: TreeSitterLanguage): language is "c" | "cpp" | "objc" =>
+  language === "c" || language === "cpp" || language === "objc";
+
 const C_FAMILY: ReadonlySet<TreeSitterLanguage> = new Set([
+  "objc",
   "c",
   "cpp",
   "csharp",
@@ -2634,7 +2741,7 @@ const collected = new WeakMap<Tree, ReturnType<typeof readCandidates>>();
 
 /** The declarations of C, C++ and C# from every tree the file was read as. */
 function collectCFamilyCandidates(
-  language: "c" | "cpp" | "csharp",
+  language: "c" | "cpp" | "csharp" | "objc",
   content: string,
   roots: readonly Node[],
   query: Query,
@@ -2647,7 +2754,7 @@ function collectCFamilyCandidates(
 }
 
 function readCandidates(
-  language: "c" | "cpp" | "csharp",
+  language: "c" | "cpp" | "csharp" | "objc",
   content: string,
   roots: readonly Node[],
   query: Query,
@@ -2963,7 +3070,7 @@ function keptInPlaces(
   if (places.length === 0 || replaced.length === 0) return [];
   const taken = new Set(found.map(({ nameNode }) => nameNode.startIndex));
   return collectCFamilyCandidates(
-    language as "c" | "cpp",
+    language as "c" | "cpp" | "objc",
     content,
     replaced.map((tree) => tree.rootNode),
     query,
@@ -2979,7 +3086,7 @@ function keptInPlaces(
 function macroOmissions(
   content: string,
   calls: readonly MacroCall[],
-  { places = [] }: Reading,
+  { places = [] }: Pick<Reading, "places">,
 ): Omission[] {
   const at = placesIn(content);
   return [
@@ -3028,7 +3135,7 @@ function analyzeInput(
       exceeded: exceededQueryLimit,
       calls,
     } = collectCFamilyCandidates(
-      language as "c" | "cpp" | "csharp",
+      language as "c" | "cpp" | "csharp" | "objc",
       content,
       roots,
       query,
@@ -3085,8 +3192,8 @@ function analyzeInput(
 
   if (reading.dead !== undefined)
     candidates = withoutDisabledCopies(language, candidates, reading.dead);
-  if (language === "c" || language === "cpp")
-    candidates = collapseForwardDeclarations(candidates);
+  if (isC(language)) candidates = collapseForwardDeclarations(candidates);
+  if (language === "objc") candidates = finishObjc(candidates);
 
   if (root.hasError) {
     const damaged = errorRanges(root);
@@ -3283,7 +3390,20 @@ function analyzeInput(
   }
   // A change to a macro's place is judged by the lines of that place alone, so
   // every place is listed: the cap neither drops nor merges one.
-  for (const omission of macroOmissions(content, calls, reading)) {
+  // The macros left out beside an Objective-C name are places of their own.
+  const beside =
+    language === "objc"
+      ? readObjc(content).unread.map(
+          ([row, name]) => [row, row, [name]] as const,
+        )
+      : [];
+  const objc = language === "objc" ? roots : [];
+  const places = [
+    ...(reading.places ?? []),
+    ...beside,
+    ...objc.flatMap(macroBodies),
+  ];
+  for (const omission of macroOmissions(content, calls, { places })) {
     const range = rangeForNode(omission.node);
     const key = `${rangeKey(range)}:${omission.message}`;
     if (seenFindings.has(key)) continue;
@@ -3462,7 +3582,7 @@ const drop = (read: FileRead) => {
 
 /** The symbols a reading of the file would report. */
 function listed(
-  language: "c" | "cpp",
+  language: "c" | "cpp" | "objc",
   content: string,
   query: Query,
   { trees, reading }: NonNullable<FileRead>,
@@ -3520,7 +3640,7 @@ function keepsScopes(
  * class whose head was read past.
  */
 function losesNames(
-  language: "c" | "cpp",
+  language: "c" | "cpp" | "objc",
   content: string,
   query: Query,
   written: NonNullable<FileRead>,
@@ -3649,7 +3769,7 @@ function losesNames(
  * error.
  */
 function keepsOutside(
-  language: "c" | "cpp",
+  language: "c" | "cpp" | "objc",
   content: string,
   query: Query,
   [written, contained]: readonly [NonNullable<FileRead>, NonNullable<FileRead>],
@@ -3707,14 +3827,16 @@ function readTrees(
   query: Query,
 ): FileRead {
   // The C# grammar needs the newline that ends a last `#endif`.
-  const text =
-    language === "c" || language === "cpp"
-      ? blankForParsing(content, language, false)
-      : language === "csharp" && !content.endsWith("\n")
-        ? `${content}\n`
-        : content;
-  if (language !== "c" && language !== "cpp")
-    return readDead(parser, language, text);
+  const text = isC(language)
+    ? blankForParsing(
+        language === "objc" ? readObjc(content).text : content,
+        language === "cpp" ? "cpp" : "c",
+        false,
+      )
+    : language === "csharp" && !content.endsWith("\n")
+      ? `${content}\n`
+      : content;
+  if (!isC(language)) return readDead(parser, language, text);
   let heads = pastClassHeads(text);
   let first = readDead(parser, language, heads);
   if (first !== null && heads !== text) {
@@ -3772,7 +3894,7 @@ function readTrees(
  */
 function contained(
   parser: Parser,
-  language: "c" | "cpp",
+  language: "c" | "cpp" | "objc",
   content: string,
   query: Query,
   text: string,
@@ -3786,12 +3908,18 @@ function contained(
   );
   const parses = (piece: string) => {
     parser.reset();
-    const tree = parser.parse(piece);
+    const tree = parser.parse(asParsed(language, piece));
     const clean = tree?.rootNode.hasError === false;
     tree?.delete();
     return clean;
   };
-  const found = contain(text, errors, parses, ends);
+  const found = contain(
+    text,
+    errors,
+    parses,
+    ends,
+    language === "objc" ? objcClasses(skeleton(text)) : undefined,
+  );
   if (found === undefined) return undefined;
   const read = readDead(parser, language, found.text);
   if (
@@ -3807,6 +3935,20 @@ function contained(
     ...read,
     reading: { ...read.reading, places, replaced: base.trees },
   };
+}
+
+// The Objective-C grammar reads no method after the name of `#ifdef`, and does
+// after `#if`: respelled so for the parser, at the columns of the code.
+function asParsed(language: TreeSitterLanguage, text: string): string {
+  if (language !== "objc") return text;
+  const { code } = readSource(text);
+  const lines = text.split("\n").map((line, row) => {
+    const [all, head = "", not] =
+      /^(\s*(?:#|%:)\s*(?:if|elif))(n?)def\b/.exec(code[row] as string) ?? [];
+    if (all === undefined) return line;
+    return `${line.slice(0, head.length)}   ${not && "!"}${line.slice(all.length)}`;
+  });
+  return lines.join("\n");
 }
 
 // Dead branches are read like any other. Where the file does not read with
@@ -3827,7 +3969,8 @@ function readDead(
     ] as const;
   const readsAlone = (item: DeadBranch) => {
     parser.reset();
-    const tree = parser.parse(`${lines.slice(...span(item)).join("\n")}\n`);
+    const piece = `${lines.slice(...span(item)).join("\n")}\n`;
+    const tree = parser.parse(asParsed(language, piece));
     const clean = tree?.rootNode.hasError === false;
     tree?.delete();
     return clean;
@@ -3881,7 +4024,7 @@ function readText(
 ): { trees: Tree[]; reading: Reading } | null {
   const parse = (text: string) => {
     parser.reset();
-    return parser.parse(text);
+    return parser.parse(asParsed(language, text));
   };
   const whole = (text: string) => {
     const tree = parse(text);

@@ -24,7 +24,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { stringifyYaml as dumpYAML, parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import { isSeq, parseDocument } from "yaml";
 import {
   type CoordinateExtractionIdentity,
@@ -47,6 +46,15 @@ import {
 import { resolveSymbolsManifestPaths } from "../../utils/manifest-paths.js";
 import { resolveWorkspaceSourceAbsolute } from "../../utils/repo-relative-path.js";
 import { blockifySymbolManifest } from "../../utils/symbol-manifest-layout.js";
+import {
+  SYMBOLS_MANIFEST_COMMENT_BLOCK,
+  serializeSymbolsManifest,
+  withoutGeneratedFields,
+} from "../../utils/symbols-manifest-canonical.js";
+import {
+  stringifyYaml as dumpYAML,
+  parseYaml as parseYAML,
+} from "../../utils/yaml-frontmatter.js";
 import { SyncError } from "./errors.js";
 
 interface ManifestDeps {
@@ -78,22 +86,6 @@ function resolveDeps(overrides?: Partial<ManifestDeps>): ManifestDeps {
   };
 }
 
-export const SYMBOLS_MANIFEST_COMMENT_BLOCK = `# symbols.yaml
-# AUTHORED fields (edit freely):
-#   id, title, sourceFile, links, status, tags, owner, priority
-# Coordinates are derived from source by every \`kibi sync\` into the
-# gitignored symbol-coordinates.yaml; they are never authored or committed.
-#
-# Coordinate refresh granularity gate:
-#   The AST extractor locates per-declaration spans for code files. When it
-#   cannot find a declaration, a title-match or whole-file coarse span is
-#   published ONLY for symbols that declare a coarse granularity_reason
-#   (${COARSE_GRANULARITY_REASONS.join(", ")}).
-#   A symbol without granularity_reason whose extraction misses gets no
-#   coordinate entry at all and is reported as failed; add symbol_role and
-#   granularity_reason to opt it into the coarse fallback.
-`;
-
 function sameCoordinateSpan(
   stored: SymbolCoordinatesRecord | undefined,
   next: SymbolCoordinatesRecord,
@@ -122,13 +114,6 @@ const INACTIVE_SYMBOL_STATUSES = new Set([
   "retired",
   "superseded",
 ]);
-const GENERATED_MANIFEST_FIELDS = new Set<string>([
-  ...GENERATED_COORD_FIELDS,
-  "coordinatesGeneratedAt",
-  // Transient refresh outcome from the coordinate enricher; never authored.
-  "coordinateRefreshFailure",
-]);
-
 /**
  * Coarse symbol anchors for which AST per-declaration coordinates are not
  * expected.
@@ -139,7 +124,7 @@ const GENERATED_MANIFEST_FIELDS = new Set<string>([
  * entries as unchanged instead of failures, but it persists title-match or
  * whole-file coordinates so proof-bearing executable symbols can resolve.
  */
-export { COARSE_GRANULARITY_REASONS };
+export { COARSE_GRANULARITY_REASONS, SYMBOLS_MANIFEST_COMMENT_BLOCK };
 
 export function isCoarseGranularityAnchor(entry: ManifestSymbolEntry): boolean {
   const reason = entry.granularity_reason;
@@ -430,13 +415,7 @@ export async function refreshManifestCoordinates(
 
   // Coordinates belong exclusively to the generated artifact. Always strip
   // them from the authored manifest so consecutive refreshes are idempotent.
-  const strippedEnriched = enriched.map((current) =>
-    Object.fromEntries(
-      Object.entries(current).filter(
-        ([field]) => !GENERATED_MANIFEST_FIELDS.has(field),
-      ),
-    ),
-  );
+  const strippedEnriched = enriched.map(withoutGeneratedFields);
 
   parsed.symbols = strippedEnriched;
 
@@ -497,12 +476,7 @@ export async function refreshManifestCoordinates(
     unchanged++;
   }
 
-  const dumped = resolved.dumpYAML(parsed, {
-    lineWidth: -1,
-    noRefs: true,
-    sortKeys: false,
-  });
-  const nextContent = `${SYMBOLS_MANIFEST_COMMENT_BLOCK}${dumped}`;
+  const nextContent = serializeSymbolsManifest(parsed, resolved.dumpYAML);
 
   let manifestPublished = false;
   const artifactChanged = artifactPublication !== null;

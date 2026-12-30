@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-objc.ts",
+  "symbol": "objcScopes",
+  "verdict": "not_applicable",
+  "note": "The rule covers C, C++ and C# branches and this function raises no findings.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:3ac742c0a251f94e974f7723bf0beffc6e258d56fd8ba1038cd8889dc8d6187f",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

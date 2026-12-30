@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/traceability/snapshot-knowledge.ts",
+  "symbol": "readWorkspaceKnowledge",
+  "verdict": "keeps",
+  "note": "New code linked to a requirement still gets the same sibling list and refusal; only the base read now skips links whose endpoint it lacks.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:c63084675334ab01c442c8225c0049d7fd6666d56674f3eb9bee6706f9a0ddc6",
+  "startLine": 125,
+  "endLine": 152,
+  "recordedAt": "2026-12-29T05:02:57.058Z"
+}

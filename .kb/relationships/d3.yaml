@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68096ddc32bf
+  - type: assumes
+    from: SCEN-objc-records-naming-declarations-wrongly-rejected
+    to: FACT-NEG-objc-declaration-names-c01
+    created_at: 2026-12-29T22:18:49.966Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30be3ec52b12
+  - type: verified_by
+    from: SCEN-objc-records-naming-declarations-wrongly-rejected
+    to: TEST-objc-declaration-names-installed
+    created_at: 2026-12-29T22:18:50.004Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3e9fd88e381

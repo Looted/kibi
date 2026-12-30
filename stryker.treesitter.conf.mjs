@@ -21,6 +21,8 @@ export const TREESITTER_MUTATION_MODULES = [
   "packages/plugin-treesitter/src/declarations-cfamily.ts",
   "packages/plugin-treesitter/src/preprocessor-passes.ts",
   "packages/plugin-treesitter/src/macro-reading.ts",
+  "packages/plugin-treesitter/src/declarations-objc.ts",
+  "packages/plugin-treesitter/src/objc-reading.ts",
 ];
 
 // preprocessor-idioms comes first: its file imports the idioms module while
@@ -28,13 +30,14 @@ export const TREESITTER_MUTATION_MODULES = [
 // mutants and each one is tried in a fresh run. Left to the first test that
 // analyzes C, the module loads inside that test and a mutant of a constant
 // is switched on after the constant was already built. That file therefore
-// also imports declarations-cfamily, preprocessor-passes and macro-reading, for
-// their constants.
+// also imports declarations-cfamily, preprocessor-passes, macro-reading and the
+// Objective-C modules, for their constants.
 export const TREESITTER_MUTATION_TESTS = [
   "preprocessor-idioms",
   "cfamily-declarations",
   "preprocessor-passes",
   "macro-reading",
+  "objc",
   "references-more-languages",
   "broad-catalog",
   "references",
