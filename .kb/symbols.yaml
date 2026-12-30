@@ -77695,29 +77695,3 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-source-receipt-ignored-files
-  - id: SYM-code-scope-reads-project-source
-    title: readsProjectSource
-    status: active
-    sourceFile: packages/cli/src/operations/proof/code-scope.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-30T10:23:55.710Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-source-receipt-ignored-files
-      - type: implements
-        target: REQ-kibi-source-proof-kinds
-  - id: SYM-requirement-proof-snapshot-vouches
-    title: snapshot_vouches
-    status: active
-    sourceFile: packages/core/src/requirement_proof.pl
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-30T10:24:00.729Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-source-receipt-ignored-files
-      - type: implements
-        target: REQ-kibi-source-proof-kinds

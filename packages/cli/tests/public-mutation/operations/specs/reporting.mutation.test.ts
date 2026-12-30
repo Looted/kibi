@@ -364,7 +364,17 @@ describe("perContractTestBindings", () => {
     const rows: [string, Record<string, unknown>][] = [
       ["T-1", { source: "tests/T-1.md", proof_contract: runnable }],
       ["T-2", { source: "tests/T-2.md", proof_contract: reading }],
-      ["T-3", { source: "tests/T-3.md", proof_contract: reading }],
+      // Code read by symbol alone counts as reading the project too.
+      [
+        "T-3",
+        {
+          source: "tests/T-3.md",
+          proof_contract: {
+            ...runnable,
+            value_source: [{ symbol_id: "SYM-a" }],
+          },
+        },
+      ],
     ];
     const files = {
       "tests/T-1.md": doc,
@@ -406,6 +416,10 @@ describe("perContractTestBindings", () => {
       ["T-1", { source: "tests/T-1.md", proof_contract: contract }],
     ]);
     expect(await perContractTestBindings(strict.ctx)).toBeNull();
+    // Without an engine the caller, not this query, reports what is missing.
+    expect(
+      await perContractTestBindings({ ...strict.ctx, prolog: undefined }),
+    ).toBeNull();
     Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
     const empty = setup([]);
     expect(await perContractTestBindings(empty.ctx)).toBeNull();

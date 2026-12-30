@@ -4,8 +4,8 @@
   "sourceFile": "packages/core/src/requirement_proof.pl",
   "symbol": "receipt_ladder",
   "verdict": "not_applicable",
-  "note": "The change selects receipts by binding hash; ADR proposition ledgers are matched at authoring, not in the receipt ladder",
+  "note": "The change only chooses which proof receipts count as current; it reads no ADR proposition ledger and no ADR statement.",
   "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
-  "codeHash": "sha256:a256059105816bfea2347f2847b8971f27166a18a2ab1b9d21ee0407c9faaa52",
-  "recordedAt": "2026-12-30T15:44:57.883Z"
+  "codeHash": "sha256:d8f3699d82fc74bdc8a9333e89bb2b803a0867dc60670b7fd6833ac19ff1f563",
+  "recordedAt": "2026-12-30T15:57:48.796Z"
 }

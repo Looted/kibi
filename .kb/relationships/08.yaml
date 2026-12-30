@@ -671,17 +671,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-50bb33227e58
-  - type: implements
-    from: SYM-requirement-proof-snapshot-vouches
-    to: REQ-kibi-source-proof-kinds
-    created_at: 2026-12-30T10:24:03.062Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2c9a5902b06e
-  - type: covered_by
-    from: SYM-requirement-proof-snapshot-vouches
-    to: TEST-kibi-source-receipt-ignored-files
-    created_at: 2026-12-30T10:24:03.094Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9e4f23ebf79a

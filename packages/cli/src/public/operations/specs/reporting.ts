@@ -321,9 +321,11 @@ export async function perContractTestBindings(
     "../../proof-fingerprint.js"
   );
   const {
+    contractCodeSymbolIds,
+    contractSources,
     currentReceiptBindingHashes,
     loadCoveredBySymbolsByTest,
-    readsProjectSource,
+    receiptBindingContract,
   } = await import("../../../operations/proof/code-scope.js");
   // Only the contract, scoped code, and authored source feed the binding
   // hash. The paged projection never materializes receipt histories, which
@@ -351,7 +353,14 @@ export async function perContractTestBindings(
   for (const test of tests) {
     const testId = typeof test.id === "string" ? test.id : "";
     if (testId === "") continue;
-    const readsSource = readsProjectSource(test.proof_contract);
+    // The snapshot leaves ignored files out, so only the binding of a test
+    // that reads the project's own files can tell whether what its receipt
+    // read has changed.
+    const contract = receiptBindingContract(test.proof_contract);
+    const readsSource =
+      contract !== null &&
+      (contractSources(contract).length > 0 ||
+        contractCodeSymbolIds(contract).length > 0);
     if (strict && !readsSource) continue;
     // The same computation ingest uses to write binding_hash. Unreadable or
     // non-markdown documents keep strict snapshot semantics for that test;

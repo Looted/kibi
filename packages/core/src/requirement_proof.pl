@@ -2080,18 +2080,22 @@ receipt_for_current_mode(TestId, Context, Receipts, CurrentReceipts) :-
         BindingReceipts \== []
     ->  CurrentReceipts = BindingReceipts
     ;   include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts),
-        include(snapshot_vouches(TestId, Context), SnapshotReceipts, CurrentReceipts)
-    ).
-
-% The snapshot leaves ignored files out, so it cannot vouch for what a test
-% read from the project. For the tests under the reserved key '$source_reads'
-% of TestBindings, a receipt with a binding_hash has to match the current one.
-snapshot_vouches(TestId, Context, Receipt) :-
-    (   get_dict('$source_reads', Context.proofTestBindings, Reads),
-        get_dict(TestId, Reads, Current),
-        inventory_entry_field(Receipt, binding_hash, _)
-    ->  receipt_for_binding(Current, Receipt)
-    ;   true
+        % The snapshot leaves ignored files out, so it cannot vouch for what a
+        % test read from the project. For the tests under the reserved key
+        % '$source_reads' of TestBindings, a receipt with a binding_hash has
+        % to match the current one.
+        (   get_dict('$source_reads', Context.proofTestBindings, Reads),
+            get_dict(TestId, Reads, Read)
+        ->  findall(R,
+                (   member(R, SnapshotReceipts),
+                    (   inventory_entry_field(R, binding_hash, _)
+                    ->  receipt_for_binding(Read, R)
+                    ;   true
+                    )
+                ),
+                CurrentReceipts)
+        ;   CurrentReceipts = SnapshotReceipts
+        )
     ).
 
 % The current binding is one hash, or a list of the hashes a current receipt
