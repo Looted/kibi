@@ -32,10 +32,13 @@ import {
   type Contained,
   classBodies,
   contain,
+  doubtedHeads,
   isMacro,
+  keepsListed,
   macroCall,
   pairedMacros,
   pastClassHeads,
+  pastLoneMacros,
   skeleton,
 } from "./macro-reading.js";
 import { macroBodies, objcClasses, readObjc } from "./objc-reading.js";
@@ -896,6 +899,67 @@ function sourceDefinitionNode(
   /* node:coverage disable */
   return declaration ?? queryNode;
   /* node:coverage enable */
+}
+
+// The words a text needs for specifiers to stand before a conversion function
+// that is defined outside its class.
+const SPECIFIER_WORD =
+  /\b(?:inline|__inline|__inline__|__forceinline|constexpr|consteval|static|extern|explicit)\b/;
+
+/** Where the specifiers before the declaration at an offset start. */
+type SpecifierStarts = ReadonlyMap<
+  number,
+  { readonly startLine: number; readonly startColumn: number }
+>;
+
+let lastConversions:
+  | [string, string, Map<number, number>, SpecifierStarts]
+  | undefined;
+
+/**
+ * The C++ text the grammar is given without the specifiers before its
+ * conversions defined outside their class, and where they stood. Every listing
+ * of a file asks this of the same text.
+ */
+function conversionsIn(content: string) {
+  if (lastConversions?.[0] !== content) {
+    const found = new Map<number, number>();
+    const text =
+      SPECIFIER_WORD.test(content) &&
+      /\boperator\b/.test(content) &&
+      content.includes("::")
+        ? blankForParsing(content, "cpp", false, found)
+        : content;
+    // In one pass: they are found in the order they stand in.
+    const starts = new Map<
+      number,
+      { startLine: number; startColumn: number }
+    >();
+    let [startLine, lineStart, at] = [1, 0, 0];
+    for (const [declaration, from] of found) {
+      for (; at < from; at += 1)
+        if (content[at] === "\n")
+          [startLine, lineStart] = [startLine + 1, at + 1];
+      starts.set(declaration, { startLine, startColumn: from - lineStart });
+    }
+    lastConversions = [content, text, found, starts];
+  }
+  const [, text, specifiers, starts] = lastConversions;
+  return { text, specifiers, starts };
+}
+
+/** A conversion function with the lines of the specifiers before it. */
+function fromSpecifiers(
+  starts: SpecifierStarts,
+  candidate: DefinitionCandidate,
+): DefinitionCandidate {
+  const start = starts.get(candidate.definitionNode.startIndex);
+  return start === undefined
+    ? candidate
+    : {
+        ...candidate,
+        range: { ...rangeForNode(candidate.definitionNode), ...start },
+      };
 }
 
 /** A declaration `declarations-cfamily.ts` reads, placed like a queried one. */
@@ -2806,7 +2870,10 @@ function readCandidates(
       // What a queried declaration reads there stays; nothing is added.
       if (instantiated(found.nameNode.startIndex)) continue;
       const candidate = cFamilyCandidate(language, root, context, found);
-      if (candidate !== undefined) added.push(candidate);
+      if (candidate === undefined) continue;
+      if (isCpp(language) && found.nameStart?.type === "operator") {
+        added.push(fromSpecifiers(conversionsIn(content).starts, candidate));
+      } else added.push(candidate);
     }
     // Queried declarations come first, so they keep their ranges.
     trees.push(
@@ -3149,6 +3216,14 @@ function macroOmissions(
   ];
 }
 
+// A file's readings are each listed, and ask the same of its text.
+let lastDoubted: [string, ReturnType<typeof doubtedHeads>] | undefined;
+const doubtedIn = (content: string) => {
+  if (lastDoubted?.[0] !== content)
+    lastDoubted = [content, doubtedHeads(content)];
+  return lastDoubted[1];
+};
+
 function analyzeInput(
   language: TreeSitterLanguage,
   content: string,
@@ -3436,8 +3511,10 @@ function analyzeInput(
       )
     : [];
   const objc = isObjc(language) ? roots : [];
+  const doubted = isC(language) ? doubtedIn(content) : [];
   const places = [
     ...(reading.places ?? []),
+    ...doubted,
     ...beside,
     ...objc.flatMap(macroBodies),
   ];
@@ -3864,26 +3941,87 @@ function keepsOutside(
   );
 }
 
-// C and C++ are read past the macros of class heads. Where that does not parse,
-// the parts that only macros keep from parsing are left out, if what is left
-// parses and still declares what the grammar had read outside them.
 function readTrees(
   parser: Parser,
   language: TreeSitterLanguage,
   content: string,
   query: Query,
 ): FileRead {
+  const written = isObjc(language) ? readObjc(content).text : content;
   // The C# grammar needs the newline that ends a last `#endif`.
   const text = isC(language)
-    ? blankForParsing(
-        isObjc(language) ? readObjc(content).text : content,
-        isCpp(language) ? "cpp" : "c",
-        false,
-      )
+    ? blankForParsing(written, isCpp(language) ? "cpp" : "c", false)
     : language === "csharp" && !content.endsWith("\n")
       ? `${content}\n`
       : content;
   if (!isC(language)) return readDead(parser, language, text);
+  const conversions = isCpp(language) ? conversionsIn(written) : undefined;
+  let used = text;
+  let read = readPastHeads(parser, language, content, query, text);
+  if (read !== null && conversions?.specifiers.size) {
+    const { text: respelled, specifiers } = conversions;
+    const past = readPastHeads(parser, language, content, query, respelled);
+    const kept = reread(language, content, query, read, past, specifiers);
+    if (kept !== read) [used, read] = [respelled, kept];
+  }
+  if (read === null || (readsClean(read) && !read.reading.places?.length))
+    return read;
+  const lone = pastLoneMacros(used, [
+    ...read.trees.flatMap((tree) =>
+      errorRanges(tree.rootNode, Number.POSITIVE_INFINITY).map(
+        (node) => [node.startPosition.row, node.endPosition.row] as const,
+      ),
+    ),
+    ...(read.reading.places ?? []),
+  ]);
+  if (lone === undefined) return read;
+  const past = readPastHeads(parser, language, content, query, lone.text);
+  const places = [...(past?.reading.places ?? []), ...lone.places];
+  return reread(
+    language,
+    content,
+    query,
+    read,
+    past && { ...past, reading: { ...past.reading, places } },
+  );
+}
+
+/**
+ * `past`, a reading of the file in another spelling, where it lists what `read`
+ * does (`keepsListed`), else `read`. The trees of the other are deleted.
+ */
+function reread(
+  language: CPreprocessed,
+  content: string,
+  query: Query,
+  read: NonNullable<FileRead>,
+  past: FileRead,
+  respelled?: ReadonlyMap<number, number>,
+): NonNullable<FileRead> {
+  if (past === null) return read;
+  const kept = keepsListed(
+    content,
+    listed(language, content, query, read),
+    listed(language, content, query, past),
+    [readsClean(read), readsClean(past)],
+    respelled,
+  );
+  const unused = kept ? read : past;
+  for (const tree of [...unused.trees, ...(unused.reading.replaced ?? [])])
+    tree.delete();
+  return kept ? past : read;
+}
+
+// C and C++ are read past the macros of class heads. Where that does not parse,
+// the parts that only macros keep from parsing are left out, if what is left
+// parses and still declares what the grammar had read outside them.
+function readPastHeads(
+  parser: Parser,
+  language: CPreprocessed,
+  content: string,
+  query: Query,
+  text: string,
+): FileRead {
   let heads = pastClassHeads(text);
   let first = readDead(parser, language, heads);
   if (first !== null && heads !== text) {
