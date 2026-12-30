@@ -7,7 +7,7 @@ origin:
   ref: 'Maintainer decision, 2026-12-30, on the card "Should the confidence label still score clear searches, or should the rule win?": "Reword the rule".'
   approved_by: maintainer
   recorded_at: '2026-12-30T20:45:20.247Z'
-rationale: Scoring costs time on every search, and a first stage that is already clear gains nothing from a second opinion.
+rationale: A first stage that is already clear gains nothing from a second opinion on its order, and reordering it risks moving a right answer; the confidence label may still score it.
 semantic_text: The bundled search reranker must reorder by model score only the leading cards of an unclear first stage.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -34,7 +34,7 @@ The bundled search reranker must reorder by model score only the leading cards o
 
 ## Context
 
-Scoring costs time on every search, and a first stage that is already clear gains nothing from a second opinion.
+A first stage that is already clear gains nothing from a second opinion on its order, and reordering it risks moving a right answer; the confidence label may still score it.
 
 ## Source
 
