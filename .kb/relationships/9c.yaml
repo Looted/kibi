@@ -430,3 +430,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5475a3d1c8c4
+  - type: verified_by
+    from: SCEN-assumption-rollback-own-work
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T07:37:31.804Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7106049d0680

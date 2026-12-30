@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { rollbackRefusal } from "@getkibi/agent-core/assumption-rollback";
 import {
   ASSUME_AND_CARRY_ON,
   ASSUMPTION_VERSION,
@@ -40,6 +41,7 @@ import {
   editTouchesStatement,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
+import { gitText } from "@getkibi/agent-core/default-branch";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
@@ -1004,6 +1006,33 @@ export function assumptionInsteadOfKeeps(
   return `${history.file} got its current behaviour in ${history.commit} "${history.subject}" (${history.date}), before ${requirementId} was recorded (${history.recordedDate}), and this edit changes lines of ${name} that the statement speaks about, so the person has to decide which holds: keeps would settle it for them. Do not wait. Take the side you recommend (keep the code, and be careful to keep it when the change would undo a security or data-safety choice; or make the requested change), record it with verdict "assumption" (side, conflictQuestion for the person naming ${history.commit}, note: your recommendation) for ${name} in ${sourceFile}, finish the rest of the task, and end with the question, the recommendation and how to roll it back. Nothing was recorded.`;
 }
 
+/** The commits an assumption names, refused unless each is the work's own. */
+function ownRollback(
+  workspaceRoot: string,
+  rollback: readonly string[] | undefined,
+  requirementId: string,
+  name: string,
+  behaviourCommit?: string,
+): string[] {
+  const refusal = rollbackRefusal(workspaceRoot, rollback, behaviourCommit);
+  if (refusal !== undefined)
+    refuse(
+      `The assumption about ${name} for ${requirementId}: ${refusal}. Nothing was recorded.`,
+    );
+  return [...(rollback ?? [])];
+}
+
+/** HEAD as the assumption was first recorded; kept when it is recorded again. */
+function recordedHead(
+  workspaceRoot: string,
+  existing: Assumption | undefined,
+): { recordedHead?: string } {
+  const head =
+    existing?.recordedHead ??
+    gitText(workspaceRoot, ["rev-parse", "--verify", "-q", "HEAD"]);
+  return head ? { recordedHead: head } : {};
+}
+
 /**
  * The assumption a review records: the side taken on a conflict between a
  * firm requirement and the code, with the commit behind the code.
@@ -1098,8 +1127,15 @@ async function planAssumption(input: {
       statementHash: firmEditStatementHash(statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: [...(entry.rollback ?? [])],
+      rollback: ownRollback(
+        workspaceRoot,
+        entry.rollback,
+        requirementId,
+        name,
+        origin.commit,
+      ),
       recordedAt: input.recordedAt,
+      ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
       behaviourCommit: origin.commit,
@@ -1162,8 +1198,9 @@ function planRuleChange(input: {
       statementHash: firmEditStatementHash(input.statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: [...(entry.rollback ?? [])],
+      rollback: ownRollback(workspaceRoot, entry.rollback, requirementId, name),
       recordedAt: input.recordedAt,
+      ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
       side: "make_change",

@@ -63,6 +63,7 @@ import { pullRequestBeforeReason } from "../../../vibe/src/guard.js";
 import { runHook as zcodeHook } from "../../../zcode/src/hook-runner.js";
 import { registerFoundationCommands } from "../../src/cli-register-foundation.js";
 import { assumptionGuardCommand } from "../../src/commands/assumption-guard.js";
+import { checkCommand } from "../../src/commands/check.js";
 import { analyzeChangedFileImpact } from "../../src/public/impact/analyzer.js";
 import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
 import {
@@ -97,6 +98,10 @@ function git(...args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], {
     encoding: "utf8",
   }).trim();
+}
+
+function headCommit(): string {
+  return git("rev-parse", "--short", "HEAD");
 }
 
 function commit(message: string): string {
@@ -213,7 +218,7 @@ describe("an assumption, start to finish", () => {
     const recorded = await review({
       conflictQuestion: QUESTION,
       side: "keep_code",
-      rollback: [attachmentCommit],
+      rollback: [headCommit()],
     });
     expect(recorded).toContain("assumptions");
     // The agent's choice leaves the requirement as the person has it.
@@ -491,7 +496,7 @@ describe("what an assumption is recorded against", () => {
     const recorded = await review({
       ...changes,
       conflictQuestion: QUESTION,
-      rollback: [attachmentCommit],
+      rollback: [headCommit()],
     });
     expect(recorded).toContain("assumptions");
     const [first] = openAssumptions(root);
@@ -519,6 +524,33 @@ describe("what an assumption is recorded against", () => {
     expect(found.map((each) => [each.id, each.blocking])).toEqual([
       ["firm_edit_assumed", false],
     ]);
+  }, 120_000);
+
+  test("the gate and the impact check say how to drop the uncommitted work", async () => {
+    write("src/serve.ts", SERVE("attachment; a header"));
+    await review(assumed);
+    git("add", "-A");
+    const restore = "git restore --source=HEAD --staged --worktree";
+    const impact = await analyzeChangedFileImpact({
+      workspaceRoot: root,
+      staged: true,
+      includeImpactDiagnostics: true,
+    });
+    expect(JSON.stringify(impact.impactDiagnostics)).toContain(restore);
+    const cwd = process.cwd();
+    const logs = spyOn(console, "log").mockImplementation(() => {});
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    process.chdir(root);
+    try {
+      const checked = await checkCommand({ staged: true, dryRun: true });
+      expect(
+        JSON.stringify([checked, logs.mock.calls, errors.mock.calls]),
+      ).toContain(restore);
+    } finally {
+      process.chdir(cwd);
+      logs.mockRestore();
+      errors.mockRestore();
+    }
   }, 120_000);
 
   test("a changes review of removed code records no work file", async () => {
@@ -950,12 +982,12 @@ describe("what an assumption is recorded against", () => {
     const { structured } = await answerOf({
       ...assumed,
       note: "  Keep them.  ",
-      rollback: ["abc1234"],
+      rollback: [headCommit()],
     });
     expect(structured.receipts).toEqual([]);
     expect(structured.assumptions[0]).toMatchObject({
       recommendation: "Keep them.",
-      rollback: ["abc1234"],
+      rollback: [headCommit()],
       baseFileHash: assumptionFileHash(SERVE("attachment")),
     });
   }, 120_000);
@@ -975,7 +1007,7 @@ describe("what an assumption is recorded against", () => {
             ...(verdict === "assumption" ? { side: "keep_code" as const } : {}),
             note: "Drop serving.",
             conflictQuestion: QUESTION,
-            rollback: ["abc1234"],
+            rollback: verdict === "changes" ? [headCommit()] : [],
           },
         ],
         dryRun: true,
@@ -991,8 +1023,9 @@ describe("what an assumption is recorded against", () => {
 
   test("a rule change answers with its rollback and only the files there are", async () => {
     unlinkSync(path.join(root, "src/serve.ts"));
+    const work = headCommit();
     const removed = await plannedChange();
-    expect(removed.rollback).toEqual(["abc1234"]);
+    expect(removed.rollback).toEqual([work]);
     expect(removed).not.toHaveProperty("workFileHash");
     git("rm", "-q", "--cached", "src/serve.ts");
     git("commit", "-q", "-m", "chore: stop tracking the server");

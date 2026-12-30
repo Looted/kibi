@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4372174361d6
+  - type: verified_by
+    from: SCEN-unheld-rule-change-is-not-contradiction
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T07:38:15.130Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27c00b23940f

@@ -956,7 +956,6 @@ describe("kibi signoff --assume", () => {
     requirementId: "REQ-refunds-approval",
     side: "make_change",
     proposedStatement: "Refunds above 900 EUR need approval.",
-    rollback: ["abc1234"],
   };
 
   function lowerBoth(): void {
@@ -1102,6 +1101,10 @@ describe("kibi signoff --assume", () => {
     bad(null, "assumptions[1] must be an object");
     bad({ ...entry, kind: "rule_change" }, "kind must be");
     bad({ ...supersede, rollback: [1] }, "rollback must list commits");
+    bad(
+      { ...supersede, rollback: ["revert it by hand"] },
+      '"revert it by hand" is not a commit id',
+    );
     bad({ ...supersede, question: " " }, "question is required");
     bad({ ...supersede, recommendation: 3 }, "recommendation is required");
     bad(

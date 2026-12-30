@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "not_applicable",
-  "note": "assumptionReversed only reads recorded assumptions to detect reversal and never authors or records assumption choices.",
+  "note": "assumptionReversed only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:d2e1968fb5d4d74c3c2ac4b69f3f2cb049d83a88824764b3abc3b036d5913351",
-  "recordedAt": "2026-12-28T08:17:05.450Z"
+  "codeHash": "sha256:b2127a62d6e165e22bbc489cad8439d866915943ff582b60e21a45f0269919ea",
+  "recordedAt": "2026-12-30T07:49:39.366Z"
 }

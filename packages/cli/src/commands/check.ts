@@ -17,6 +17,7 @@
 */
 
 import * as path from "node:path";
+import { withRollback } from "@getkibi/agent-core/assumptions";
 import { stagedGeneratedPaths } from "@getkibi/agent-core/generated-sources";
 import {
   type KibiLevel,
@@ -1955,6 +1956,8 @@ export async function checkCommand(
                 treeCodeContradictions(snapshot.readGit, snapshot.headTree),
               readAssumptions: () =>
                 treeAssumptions(snapshot.readGit, snapshot.headTree),
+              assumptionWithRollback: (record) =>
+                withRollback(process.cwd(), record),
               hasUnstagedChanges: (file) => {
                 try {
                   return (

@@ -608,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36b314015d14
+  - type: specified_by
+    from: REQ-later-root-commit-not-older
+    to: SCEN-later-root-commit-not-older
+    created_at: 2026-12-30T07:37:55.339Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-97806f160adc
+  - type: constrains
+    from: REQ-later-root-commit-not-older
+    to: FACT-SUBJECT-kibi-imported-history
+    created_at: 2026-12-30T07:41:51.790Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b115f9b0b67
+  - type: requires_property
+    from: REQ-later-root-commit-not-older
+    to: FACT-later-root-commit-not-older
+    created_at: 2026-12-30T07:41:51.816Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85524802e2d2

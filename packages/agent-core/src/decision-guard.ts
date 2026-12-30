@@ -221,6 +221,14 @@ const MAX_REVIEW_TARGETS = 4;
 const MAX_REVIEW_STATEMENTS = 4;
 
 /**
+ * For a requirement no commit holds yet: code that does not yet do what it
+ * says is the change to make, not a contradiction of it.
+ */
+export function unheldRuleNote(id: string): string {
+  return ` Where the code does not yet do what ${id} says because writing it is the change the person asked for, that is this change's work, not a contradiction: make the change and record keeps.`;
+}
+
+/**
  * The full current statement of each firm requirement a firm edit touches,
  * with its version (see `firmEditStatementVersion`), and what a `keeps`
  * verdict attests: that the code after the edit does everything the
@@ -281,7 +289,7 @@ export function firmStatementLines(
           ? codeOriginOf(workspaceRoot, sourceFile, spans, statement)
           : undefined;
         if (origin !== undefined)
-          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
+          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.${unheldRuleNote(id)}`;
         if (past !== undefined)
           history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Only the person can say which holds, and the request that prompted this edit does not settle it: it was made without knowing about this conflict. Your question names ${past.commit} and what it does. ${ASSUME_AND_CARRY_ON} A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }

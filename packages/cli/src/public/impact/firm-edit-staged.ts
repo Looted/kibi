@@ -63,6 +63,7 @@ export type StagedFirmEditInput = {
   readonly readContradictions?: FirmEditGateOptions["readContradictions"];
   readonly contradictedCodeNote?: FirmEditGateOptions["contradictedCodeNote"];
   readonly readAssumptions?: FirmEditGateOptions["readAssumptions"];
+  readonly assumptionWithRollback?: FirmEditGateOptions["assumptionWithRollback"];
   readonly hasUnstagedChanges: (file: string) => boolean;
 };
 
@@ -482,6 +483,9 @@ export async function stagedFirmEditGateOptions(
     ...(input.readAssumptions === undefined
       ? {}
       : { readAssumptions: input.readAssumptions }),
+    ...(input.assumptionWithRollback === undefined
+      ? {}
+      : { assumptionWithRollback: input.assumptionWithRollback }),
     hasUnstagedChanges: input.hasUnstagedChanges,
   };
 }

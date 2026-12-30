@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only adds a refusal at a changed macro place; it exits non-zero and names file, lines and macro.",
+  "note": "check runs the same rules and exit codes; staged findings read each assumption's rollback from the workspace.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:3c47fa2db67c6ce1d89b99c65660cc831fe8c2c0a475ab0588697b3dc74e684d",
-  "startLine": 1053,
-  "endLine": 2373,
-  "codeLines": 1232,
-  "recordedAt": "2026-12-29T11:58:40.587Z"
+  "codeHash": "sha256:9a01fe7af198c524b926b60099a423ed0a68f489343f81aa56a1ad057023b54b",
+  "startLine": 1054,
+  "endLine": 2376,
+  "codeLines": 1234,
+  "recordedAt": "2026-12-30T08:44:09.946Z"
 }

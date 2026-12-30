@@ -7239,1366 +7239,35 @@ var require_ignore = __commonJS(function(exports, module) {
 
 // src/hook-runner.ts
 import { createHash as createHash10, randomUUID as randomUUID5 } from "node:crypto";
-import fs22 from "node:fs";
+import fs23 from "node:fs";
 import os2 from "node:os";
-import path28 from "node:path";
+import path29 from "node:path";
 import { pathToFileURL } from "node:url";
 
 // ../agent-core/dist/assumptions.js
 import { execFileSync as execFileSync2 } from "node:child_process";
 import { createHash as createHash3 } from "node:crypto";
-import fs10 from "node:fs";
-import path13 from "node:path";
+import fs11 from "node:fs";
+import path14 from "node:path";
 
-// ../agent-core/dist/bash-command.js
+// ../agent-core/dist/assumption-rollback.js
+import { spawnSync as spawnSync2 } from "node:child_process";
+import fs4 from "node:fs";
+import path4 from "node:path";
+
+// ../agent-core/dist/code-drift.js
 import { spawnSync } from "node:child_process";
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 import path3 from "node:path";
 
-// ../agent-core/dist/path-policy.js
+// ../agent-core/dist/code-contradictions.js
+import fs2 from "node:fs";
 import path2 from "node:path";
-
-// ../agent-core/dist/workspace-optin.js
-import fs from "node:fs";
-import path from "node:path";
-var KIBI_WORKSPACE_ENV_KEYS = [
-  "KIBI_WORKSPACE",
-  "KIBI_PROJECT_ROOT",
-  "KIBI_ROOT"
-];
-function nextAncestorDirectory(current) {
-  const parent = path.dirname(current);
-  return parent === current ? undefined : parent;
-}
-function hasKibiManifest(directory) {
-  return fs.existsSync(path.join(directory, ".kb", "manifest.json"));
-}
-function hasGitBoundary(directory) {
-  return fs.existsSync(path.join(directory, ".git"));
-}
-function resolveKibiWorkspace(startDir, env = process.env) {
-  for (const key of KIBI_WORKSPACE_ENV_KEYS) {
-    const value = env[key]?.trim();
-    if (value) {
-      const root = path.resolve(value);
-      return { root, optedIn: hasKibiManifest(root) };
-    }
-  }
-  const start = path.resolve(startDir?.trim() ? startDir : process.cwd());
-  let current = start;
-  while (current !== undefined) {
-    if (hasKibiManifest(current)) {
-      return { root: current, optedIn: true };
-    }
-    if (hasGitBoundary(current)) {
-      return { root: current, optedIn: false };
-    }
-    current = nextAncestorDirectory(current);
-  }
-  return { root: start, optedIn: false };
-}
-var MAX_LINK_HOPS = 40;
-function linkTargetOf(entry) {
-  try {
-    return fs.readlinkSync(entry);
-  } catch {
-    return;
-  }
-}
-function realPathOf(target, hops = 0) {
-  const resolved = path.resolve(target);
-  try {
-    return fs.realpathSync(resolved);
-  } catch {
-    const parent = path.dirname(resolved);
-    if (parent === resolved)
-      return resolved;
-    const realParent = realPathOf(parent, hops);
-    const entry = path.join(realParent, path.basename(resolved));
-    const link = linkTargetOf(entry);
-    return link === undefined || hops >= MAX_LINK_HOPS ? entry : realPathOf(path.resolve(realParent, link), hops + 1);
-  }
-}
-function hasNestedBoundary(root, filePath, paths = path, isBoundary = (directory) => hasGitBoundary(directory) || hasKibiManifest(directory)) {
-  for (let current = paths.dirname(filePath);paths.relative(root, current) !== ""; current = paths.dirname(current)) {
-    if (isBoundary(current))
-      return true;
-  }
-  return false;
-}
-function ownedRelativePath(workspaceRoot, filePath, cwd = workspaceRoot) {
-  const root = realPathOf(workspaceRoot);
-  const resolved = realPathOf(path.resolve(cwd, filePath));
-  const relative = path.relative(root, resolved);
-  if (relative === "" || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return;
-  }
-  if (hasNestedBoundary(root, resolved))
-    return;
-  return relative.split(path.sep).join("/");
-}
-function isOwnedByWorkspace(workspaceRoot, filePath) {
-  return ownedRelativePath(workspaceRoot, filePath) !== undefined;
-}
-
-// ../agent-core/dist/path-policy.js
-var codeExtensions = new Set([
-  ".c",
-  ".cc",
-  ".cjs",
-  ".cpp",
-  ".cs",
-  ".css",
-  ".dart",
-  ".ex",
-  ".exs",
-  ".gd",
-  ".go",
-  ".h",
-  ".hpp",
-  ".html",
-  ".java",
-  ".js",
-  ".jsx",
-  ".kt",
-  ".kts",
-  ".lua",
-  ".mjs",
-  ".mts",
-  ".cts",
-  ".php",
-  ".pl",
-  ".ps1",
-  ".psm1",
-  ".py",
-  ".rb",
-  ".rs",
-  ".sc",
-  ".scala",
-  ".sh",
-  ".swift",
-  ".ts",
-  ".tsx",
-  ".vue",
-  ".svelte",
-  ".zig"
-]);
-var ignoredSegments = new Set([
-  "node_modules",
-  "dist",
-  "build",
-  "out",
-  "coverage",
-  "vendor",
-  "target",
-  ".git",
-  ".next",
-  ".turbo",
-  ".cache",
-  "__pycache__"
-]);
-var testSegments = new Set([
-  "test",
-  "tests",
-  "__tests__",
-  "spec",
-  "specs",
-  "e2e",
-  "__mocks__",
-  "fixtures"
-]);
-var testSegmentsInsideSource = new Set(["__tests__", "__mocks__"]);
-var jvmTestLanguages = new Set(["java", "kotlin", "scala", "groovy"]);
-function isInTestDirectory(segments) {
-  const sourceRoot = segments.indexOf("src");
-  return segments.some((segment, index) => testSegments.has(segment) && (sourceRoot === -1 || index < sourceRoot || testSegmentsInsideSource.has(segment) || segment === "test" && index === sourceRoot + 1 && jvmTestLanguages.has(segments[index + 1])));
-}
-var testBasename = /(\.|_)(test|spec|e2e)\.[^.]+$|^test_[^/]+\.py$/;
-var documentationExtensions = new Set([".md", ".mdx", ".rst", ".txt"]);
-var documentationSegments = new Set(["docs", "documentation"]);
-var canonicalKbKnowledgeLanes = new Set([
-  "requirements",
-  "scenarios",
-  "tests",
-  "facts",
-  "adr",
-  "flags",
-  "events"
-]);
-var canonicalKbKnowledgeFiles = new Set([
-  "symbols.yaml",
-  "symbol-coordinates.yaml"
-]);
-var explicitPathKeys = new Set([
-  "absolute_path",
-  "file",
-  "file_path",
-  "filepath",
-  "new_path",
-  "old_path",
-  "path",
-  "paths",
-  "relative_path",
-  "target_path"
-]);
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function normalizeWorkspacePath(candidate) {
-  return candidate.trim().replaceAll("\\", "/");
-}
-function pathSegments(candidate) {
-  return normalizeWorkspacePath(candidate).split("/").filter(Boolean);
-}
-var patchFileHeader = /^\*\*\* (?:Update|Add|Delete) File: (.+)/;
-var patchTextKeys = ["command", "patch", "input", "patchText"];
-function extractPatchFilePaths(patch) {
-  const paths = [];
-  for (const line of patch.split(/\r?\n/)) {
-    const match = patchFileHeader.exec(line.trim());
-    const candidate = match?.[1] ? normalizeWorkspacePath(match[1]) : "";
-    if (candidate.length > 0)
-      paths.push(candidate);
-  }
-  return [...new Set(paths)];
-}
-function extractPatchTexts(toolInput) {
-  const fields = isRecord(toolInput) ? toolInput : {};
-  return patchTextKeys.map((key) => fields[key]).filter((value) => typeof value === "string");
-}
-var PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-function parsePatchSections(patch) {
-  const lines = patch.trim().split(/\r?\n/);
-  if (lines[0]?.trim() !== "*** Begin Patch")
-    return;
-  if (lines.at(-1)?.trim() !== "*** End Patch")
-    return;
-  const sections = [];
-  let current;
-  for (const line of lines.slice(1, -1)) {
-    const header = PATCH_SECTION_HEADER.exec(line.trim());
-    if (header?.[1] && header[2]) {
-      current = {
-        kind: header[1],
-        path: normalizeWorkspacePath(header[2]),
-        lines: []
-      };
-      sections.push(current);
-    } else if (current === undefined) {
-      return;
-    } else {
-      current.lines.push(line);
-    }
-  }
-  return sections;
-}
-function canonicalizeWorkspacePath(workspaceRoot, options) {
-  const trimmed = normalizeWorkspacePath(options.rawPath);
-  const base = options.base ?? options.eventCwd ?? workspaceRoot;
-  const absolute = path2.isAbsolute(trimmed) ? path2.resolve(trimmed) : path2.resolve(base, trimmed);
-  const workspaceRelative = path2.relative(workspaceRoot, absolute).replaceAll("\\", "/");
-  if (workspaceRelative.length === 0 || workspaceRelative === ".." || workspaceRelative.startsWith("../") || path2.isAbsolute(workspaceRelative) || !isOwnedByWorkspace(workspaceRoot, absolute)) {
-    return;
-  }
-  return { workspaceRelative, absolute };
-}
-function toWorkspacePath(workspaceRoot, rawPath, eventCwd) {
-  const canonical = canonicalizeWorkspacePath(workspaceRoot, {
-    rawPath,
-    eventCwd
-  });
-  return canonical ? { relative: canonical.workspaceRelative, absolute: canonical.absolute } : undefined;
-}
-function classifyPath(relativePath) {
-  const segments = pathSegments(relativePath);
-  if (segments[0] === ".kb")
-    return "kb";
-  if (segments.some((segment) => ignoredSegments.has(segment)))
-    return "other";
-  if (segments.some((segment) => documentationSegments.has(segment))) {
-    return "other";
-  }
-  const basename = segments.at(-1);
-  if (basename === undefined)
-    return "other";
-  const extension = path2.extname(basename).toLowerCase();
-  if (!codeExtensions.has(extension))
-    return "other";
-  if (testBasename.test(basename) || isInTestDirectory(segments)) {
-    return "test";
-  }
-  return "source";
-}
-
-// ../agent-core/dist/bash-command.js
-var MAX_COMMAND_CHARS = 20000;
-var MAX_CANDIDATES = 200;
-var MTIME_TOLERANCE_MS = 1000;
-var TOKEN_SEPARATOR = /[\s;|&<>()'"`,=[\]{}]/;
-var PATH_LIKE = /^[\w@.~/+-]*[\w-]\.[A-Za-z0-9]{1,8}$|^[\w@.~+-]*\/[\w@.~/+-]*$/;
-var SEARCH_COMMAND = /(^|[\s;|&(])(grep|egrep|rg|ag|ack|find|fd|git\s+(grep|ls-files))(\s|$)/;
-var CD_TARGET = /(?:^|[\s;&|('"])cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g;
-function unquote(value) {
-  return value.replace(/^["']|["']$/g, "");
-}
-function* cdTargets(command, cwd) {
-  let base = cwd;
-  for (const match of command.matchAll(CD_TARGET)) {
-    const target = unquote(match[1]);
-    if (target === "-")
-      continue;
-    base = path3.resolve(base, target);
-    yield base;
-  }
-}
-function commandFilePaths(command, cwd) {
-  const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const bases = [cwd, ...cdTargets(scanned, cwd)];
-  const found = new Set;
-  let candidates = 0;
-  for (const token of scanned.split(TOKEN_SEPARATOR)) {
-    if (!PATH_LIKE.test(token) || token.startsWith("-"))
-      continue;
-    if (++candidates > MAX_CANDIDATES)
-      break;
-    for (const base of bases) {
-      const absolute = path3.resolve(base, token);
-      try {
-        if (fs2.statSync(absolute).isFile()) {
-          found.add(absolute);
-          break;
-        }
-      } catch {}
-    }
-  }
-  return [...found];
-}
-function isSearchCommand(command) {
-  return SEARCH_COMMAND.test(command.slice(0, MAX_COMMAND_CHARS));
-}
-function filesChangedSince(root, sinceMs) {
-  const listed = spawnSync("git", ["ls-files", "--modified", "--others", "--exclude-standard", "-z"], { cwd: root, encoding: "utf8", timeout: 3000 });
-  if (listed.status !== 0)
-    return [];
-  const changed = new Set;
-  for (const relative of listed.stdout.split("\x00")) {
-    if (relative.length === 0)
-      continue;
-    try {
-      const absolute = path3.join(root, relative);
-      const stat = fs2.statSync(absolute);
-      if (stat.isFile() && stat.mtimeMs >= sinceMs - MTIME_TOLERANCE_MS && isOwnedByWorkspace(root, absolute))
-        changed.add(relative);
-    } catch {}
-  }
-  return [...changed];
-}
-var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;\n]|(?<!>)\|/g;
-var REDIRECT_TARGET = /(?:^|[^&<>])(?:&>>?|>>?\|?)\s*(?!&)([^\s;&|<>()]+)/g;
-var IN_PLACE_FLAG = /^(-[A-Za-z]*i\S*|--in-place(=\S*)?)$/;
-var IN_PLACE_EDITORS = new Set(["sed", "gsed", "perl"]);
-var COMMAND_PREFIXES = new Set([
-  "sudo",
-  "env",
-  "command",
-  "exec",
-  "nice",
-  "time",
-  "xargs",
-  "timeout",
-  "(",
-  "{",
-  "then",
-  "do",
-  "else",
-  "!"
-]);
-var SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
-var SCRIPT_FLAG = /^-[A-Za-z]*c[A-Za-z]*$/;
-function shellScript(words) {
-  const [name, ...args] = words;
-  if (!SHELLS.has(path3.basename(String(name))))
-    return;
-  const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
-  return flag === -1 ? undefined : args[flag + 1];
-}
-function maskQuoted(command) {
-  let masked = "";
-  let quote = null;
-  let escaped = false;
-  for (const char of command.split("")) {
-    if (escaped) {
-      escaped = false;
-      masked += "_";
-    } else if (quote === null && (char === "'" || char === '"')) {
-      quote = char;
-      masked += "_";
-    } else if (char === "\\" && quote !== "'") {
-      escaped = true;
-      masked += "_";
-    } else if (quote !== null) {
-      if (char === quote)
-        quote = null;
-      masked += "_";
-    } else
-      masked += char;
-  }
-  return masked;
-}
-function* simpleCommands(command, masked) {
-  let start = 0;
-  let after = "";
-  const cut = (end) => ({
-    text: command.slice(start, end),
-    masked: masked.slice(start, end),
-    start,
-    words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
-      const from = start + word.index;
-      return command.slice(from, from + word[0].length);
-    }),
-    after
-  });
-  for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
-    yield cut(separator.index);
-    start = separator.index + separator[0].length;
-    after = separator[0];
-  }
-  yield cut(masked.length);
-}
-function* simpleCommandWords(command, masked) {
-  for (const simple of simpleCommands(command, masked))
-    yield simple.words;
-}
-function isCommandWord(word) {
-  return !COMMAND_PREFIXES.has(word) && !/^\w+=/.test(word);
-}
-function commandStart(words) {
-  let afterPrefix = false;
-  for (const [index, word] of words.entries()) {
-    if (!isCommandWord(word)) {
-      afterPrefix = afterPrefix || COMMAND_PREFIXES.has(word);
-      continue;
-    }
-    if (afterPrefix && (/^-/.test(word) || /^\d+(?:\.\d+)?[smhd]?$/.test(word)))
-      continue;
-    return index;
-  }
-  return -1;
-}
-function unbracketed(words) {
-  return words.flatMap((word) => {
-    const opened = /^\(+./.test(word) ? word.replace(/^\(+/, "") : word;
-    const closed = /.\)+$/.test(opened) ? opened.replace(/\)+$/, "") : opened;
-    return closed === ")" || closed === "}" ? [] : [closed];
-  });
-}
-function operandsSkipping(args, valueFlags) {
-  const operands = [];
-  let afterDoubleDash = false;
-  for (let index = 0;index < args.length; index++) {
-    const arg = args[index];
-    if (afterDoubleDash) {
-      operands.push(arg);
-      continue;
-    }
-    if (arg === "--") {
-      afterDoubleDash = true;
-      continue;
-    }
-    if (valueFlags.has(arg)) {
-      index++;
-      continue;
-    }
-    if (arg.startsWith("-"))
-      continue;
-    operands.push(arg);
-  }
-  return operands;
-}
-var TRUNCATE_VALUE_FLAGS = new Set(["-s", "--size", "-r", "--reference"]);
-var CP_MV_VALUE_FLAGS = new Set([
-  "-t",
-  "--target-directory",
-  "-S",
-  "--suffix"
-]);
-var GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
-function* writtenNames(command) {
-  const masked = maskQuoted(command);
-  for (const match of masked.matchAll(REDIRECT_TARGET)) {
-    const end = match.index + match[0].length;
-    yield unquote(command.slice(end - match[1].length, end));
-  }
-  for (const words of simpleCommandWords(command, masked)) {
-    const plain = unbracketed(words);
-    const commandWords = plain.slice(commandStart(plain));
-    const script = shellScript(commandWords);
-    if (script !== undefined) {
-      yield* writtenNames(unquote(script));
-      continue;
-    }
-    const [name, ...args] = commandWords;
-    const program = path3.basename(String(name));
-    if (IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE_FLAG.test(arg)) || program === "tee") {
-      yield* args;
-    } else if (program === "rm") {
-      yield* operandsSkipping(args, new Set);
-    } else if (program === "truncate") {
-      yield* operandsSkipping(args, TRUNCATE_VALUE_FLAGS);
-    } else if (program === "mv") {
-      yield* operandsSkipping(args, CP_MV_VALUE_FLAGS);
-    } else if (program === "cp") {
-      let targetDir;
-      const operands = [];
-      let afterDoubleDash = false;
-      for (let i = 0;i < args.length; i++) {
-        const arg = args[i];
-        if (afterDoubleDash) {
-          operands.push(arg);
-          continue;
-        }
-        if (arg === "--") {
-          afterDoubleDash = true;
-          continue;
-        }
-        if (arg === "-t" || arg === "--target-directory") {
-          const next = args[i + 1];
-          if (next !== undefined)
-            targetDir = unquote(next);
-          i += 1;
-          continue;
-        }
-        if (arg.startsWith("--target-directory=")) {
-          targetDir = unquote(arg.slice("--target-directory=".length));
-          continue;
-        }
-        if (arg.startsWith("-t") && arg.length > 2) {
-          targetDir = unquote(arg.slice(2));
-          continue;
-        }
-        if (arg === "-S" || arg === "--suffix") {
-          i += 1;
-          continue;
-        }
-        if (arg.startsWith("-"))
-          continue;
-        operands.push(arg);
-      }
-      if (targetDir !== undefined) {
-        for (const src of operands) {
-          yield path3.join(targetDir, path3.basename(unquote(src)));
-        }
-      } else {
-        const destination = operands.at(-1);
-        if (operands.length >= 2 && destination !== undefined)
-          yield destination;
-      }
-    } else if (program === "dd") {
-      for (const arg of args) {
-        const cleaned = unquote(arg);
-        if (cleaned.startsWith("of=") && cleaned.length > 3)
-          yield cleaned.slice(3);
-      }
-    } else if (program === "git") {
-      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
-      const sub = subIndex >= 0 ? args[subIndex] : undefined;
-      const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
-      if (sub === "rm") {
-        if (!subArgs.includes("--cached"))
-          yield* operandsSkipping(subArgs, new Set);
-      } else if (sub === "restore") {
-        yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
-      } else if (sub === "checkout") {
-        const dashIndex = subArgs.indexOf("--");
-        if (dashIndex >= 0)
-          yield* subArgs.slice(dashIndex + 1);
-      }
-    }
-  }
-}
-function isDirectory(absolute) {
-  try {
-    return fs2.statSync(absolute).isDirectory();
-  } catch {
-    return false;
-  }
-}
-var HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
-function heredocBodies(command, masked) {
-  const bodies = [];
-  for (const match of masked.matchAll(HEREDOC)) {
-    const wordEnd = match.index + match[0].length;
-    const word = command.slice(wordEnd - match[2].length, wordEnd).replace(/["'\\]/g, "");
-    const lineEnd = command.indexOf(`
-`, wordEnd);
-    if (lineEnd === -1 || bodies.some(([, end]) => lineEnd < end))
-      continue;
-    let at = lineEnd + 1;
-    while (at <= command.length) {
-      const next = command.indexOf(`
-`, at);
-      const end = next === -1 ? command.length : next;
-      const line = command.slice(at, end);
-      if ((match[1] === "-" ? line.replace(/^\t+/, "") : line) === word) {
-        bodies.push([lineEnd + 1, at]);
-        break;
-      }
-      at = end + 1;
-    }
-  }
-  return bodies;
-}
-function writeSteps(command, cwd) {
-  const masked = maskQuoted(command);
-  const everywhere = [cwd, ...cdTargets(command, cwd)];
-  const bodies = heredocBodies(command, masked);
-  let dirs = [cwd];
-  const saved = [];
-  const bodySaved = new Map;
-  const steps = [];
-  for (const simple of simpleCommands(command, masked)) {
-    for (const [index, [from, to]] of bodies.entries()) {
-      if (simple.start >= to && bodySaved.has(index)) {
-        dirs = bodySaved.get(index);
-        bodySaved.delete(index);
-      } else if (simple.start >= from && simple.start < to && !bodySaved.has(index))
-        bodySaved.set(index, dirs);
-    }
-    const opened = (simple.masked.match(/\(/g)?.length ?? 0) - (simple.masked.match(/\)/g)?.length ?? 0);
-    for (let open = 0;open < opened; open++)
-      saved.push(dirs);
-    const plain = unbracketed(simple.words);
-    const commandWords = plain.slice(commandStart(plain));
-    const [name, target, ...rest] = commandWords;
-    const script = shellScript(commandWords);
-    const here = script === undefined ? dirs : [
-      ...new Set(dirs.flatMap((dir) => [dir, ...cdTargets(unquote(script), dir)]))
-    ];
-    steps.push({
-      simple,
-      resolveAll: (written) => {
-        const plainName = unquote(written);
-        if (!plainName || plainName.startsWith("-"))
-          return [];
-        return [...new Set(here.map((dir) => path3.resolve(dir, plainName)))];
-      }
-    });
-    if (name === "cd" || name === "pushd" || name === "popd") {
-      const plainTarget = target === undefined ? "" : unquote(target);
-      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [
-        ...new Set(dirs.flatMap((dir) => {
-          const next = path3.resolve(dir, plainTarget);
-          return isDirectory(next) ? [next] : [dir, next];
-        }))
-      ] : everywhere;
-    }
-    for (let close = 0;close < -opened; close++)
-      dirs = saved.pop() ?? dirs;
-  }
-  return steps;
-}
-function inBody(bodies, at) {
-  return bodies.some(([from, to]) => at >= from && at <= to);
-}
-function fedText(command, simple, bodies, previous) {
-  const body = /(?<!<)<<(?!<)/.test(simple.masked) ? bodies.find(([from]) => from > simple.start) : undefined;
-  if (body)
-    return command.slice(...body);
-  return simple.after === "|" ? previous : simple.text;
-}
-function patchedByStep(command, steps) {
-  const bodies = heredocBodies(command, maskQuoted(command));
-  const patched = new Map;
-  let fed = "";
-  for (const step of steps) {
-    const { simple, resolveAll } = step;
-    if (inBody(bodies, simple.start))
-      continue;
-    fed = fedText(command, simple, bodies, fed);
-    const plain = unbracketed(simple.words);
-    const words = plain.slice(commandStart(plain));
-    const script = shellScript(words);
-    if (script !== undefined) {
-      const inner = unquote(script);
-      const [dir] = resolveAll(".");
-      patched.set(step, patchedPaths(inner, writeSteps(inner, dir)));
-    } else if (path3.basename(String(words[0])) === "apply_patch") {
-      const patch = fed === simple.text ? command.slice(simple.start) : fed;
-      patched.set(step, extractPatchFilePaths(patch).flatMap(resolveAll));
-    }
-  }
-  return patched;
-}
-function patchedPaths(command, steps) {
-  return [...patchedByStep(command, steps).values()].flat();
-}
-var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
-function copyOperands(program, args) {
-  if (program !== "cp" && program !== "mv")
-    return;
-  if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
-    return;
-  if (args.some((arg) => arg === "--no-clobber" || /^-[a-zA-Z]*n/.test(arg)))
-    return;
-  const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
-  if (operands.length !== 2)
-    return;
-  return [operands[0], operands[1]];
-}
-function turnsOnErrexit(words) {
-  const plain = unbracketed(words);
-  const start = commandStart(plain);
-  if (start === -1)
-    return false;
-  const [name, ...args] = plain.slice(start).map(unquote);
-  const program = path3.basename(String(name));
-  if (program === "set")
-    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
-  if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
-    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
-  return false;
-}
-function revertedPaths(steps, patched) {
-  const backups = new Map;
-  const changed = new Map;
-  const kept = new Set;
-  let ended = false;
-  const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
-  for (const step of steps) {
-    const { simple, resolveAll } = step;
-    const plain = unbracketed(simple.words);
-    const start = commandStart(plain);
-    const commandWords = start === -1 ? [] : plain.slice(start);
-    const [name, ...args] = commandWords;
-    const program = path3.basename(String(name));
-    const unconditional = (simple.after === "" || simple.after === ";" || simple.after === `
-`) && !plain.slice(0, Math.max(start, 0)).some((word) => CONDITIONAL_OPENERS.has(word));
-    let restored = [];
-    let fromGit = false;
-    const copy = copyOperands(program, args);
-    if (copy !== undefined) {
-      const sources = resolveAll(copy[0]);
-      const held = new Set(sources.flatMap((source) => [...backups.get(source) ?? []]));
-      restored = resolveAll(copy[1]).filter((target) => held.has(target));
-    } else if (program === "git") {
-      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
-      const sub = args[subIndex];
-      const subArgs = args.slice(subIndex + 1);
-      if (sub === "restore" && !subArgs.includes("--staged")) {
-        restored = operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS).flatMap(resolveAll);
-        fromGit = true;
-      } else if (sub === "checkout" && subArgs.includes("--")) {
-        restored = subArgs.slice(subArgs.indexOf("--") + 1).flatMap(resolveAll);
-        fromGit = true;
-      }
-    }
-    if (!unconditional || ended || errexit)
-      restored = [];
-    if (name === "exit" || name === "return")
-      ended = true;
-    if (program === "git" && ["add", "commit", "stash"].includes(args.find((a) => !a.startsWith("-")) ?? "")) {
-      for (const [file, isChanged] of changed)
-        if (isChanged)
-          kept.add(file);
-    }
-    const restoredSet = new Set(restored);
-    let undone = new Set;
-    const script = shellScript(commandWords);
-    if (script !== undefined && !errexit) {
-      const inner = unquote(script);
-      const [dir] = resolveAll(".");
-      const innerSteps = writeSteps(inner, dir);
-      undone = revertedPaths(innerSteps, patchedByStep(inner, innerSteps));
-      for (const file of undone)
-        if (!changed.has(file))
-          changed.set(file, false);
-    }
-    const patchedHere = patched.get(step) ?? [];
-    for (const written of [
-      ...[...writtenNames(simple.text)].flatMap(resolveAll),
-      ...patchedHere
-    ].filter((file) => !undone.has(file))) {
-      backups.delete(written);
-      if (!restoredSet.has(written))
-        changed.set(written, true);
-    }
-    for (const target of restoredSet) {
-      if (kept.has(target))
-        changed.set(target, true);
-      else if (fromGit)
-        changed.set(target, changed.get(target) !== true);
-      else
-        changed.set(target, false);
-    }
-    if (copy !== undefined && restoredSet.size === 0) {
-      const originals = new Set(resolveAll(copy[0]));
-      for (const backup of resolveAll(copy[1]))
-        if (!originals.has(backup))
-          backups.set(backup, originals);
-    }
-  }
-  return new Set([...changed].filter(([, isChanged]) => !isChanged).map(([file]) => file));
-}
-function commandEditPaths(command, cwd) {
-  const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const steps = writeSteps(scanned, cwd);
-  const wanted = new Set;
-  for (const { simple, resolveAll } of steps)
-    for (const target of writtenNames(simple.text))
-      for (const absolute of resolveAll(target))
-        wanted.add(absolute);
-  const patched = patchedByStep(scanned, steps);
-  for (const absolute of [...patched.values()].flat())
-    wanted.add(absolute);
-  for (const absolute of revertedPaths(steps, patched))
-    wanted.delete(absolute);
-  const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
-  for (const absolute of wanted) {
-    if (seen.has(absolute))
-      continue;
-    try {
-      if (fs2.statSync(absolute).isFile())
-        seen.add(absolute);
-    } catch {}
-  }
-  return [...seen];
-}
-var SHELL_TOOL_NAMES = [
-  "Bash",
-  "bash",
-  "Shell",
-  "shell",
-  "local_shell",
-  "exec_command",
-  "run_shell_command"
-];
-var SHELL_TOOLS = new Set(SHELL_TOOL_NAMES);
-function shellToolCommand(toolName, toolInput) {
-  if (toolName === undefined || !SHELL_TOOLS.has(toolName))
-    return;
-  const raw = toolInput !== null && typeof toolInput === "object" ? toolInput.command : undefined;
-  const argv = Array.isArray(raw) ? raw.filter((part) => typeof part === "string") : undefined;
-  const command = argv === undefined ? raw : shellScript(argv) ?? argv.join(" ");
-  return typeof command === "string" ? command : undefined;
-}
-var SEARCH_PROGRAMS = new Set(["grep", "egrep", "fgrep", "rg"]);
-var WHOLE_FILE_PROGRAMS = new Set(["cat", "nl", "bat", "less", "more"]);
-var GREP_VALUE_FLAGS = new Set([
-  "-A",
-  "-B",
-  "-C",
-  "-m",
-  "-g",
-  "-t",
-  "-T",
-  "-f",
-  "--glob",
-  "--type",
-  "--max-count",
-  "--context",
-  "--after-context",
-  "--before-context",
-  "--include",
-  "--exclude",
-  "--exclude-dir"
-]);
-var SED_PRINT = /^(\d+)(?:,(\d+|\$))?p$/;
-var DEFAULT_HEAD_LINES = 10;
-function lineCount(args, index) {
-  const arg = args[index];
-  if (arg === "-n" || arg === "--lines") {
-    const value = args[index + 1];
-    return value !== undefined && /^[+-]?\d+$/.test(value) ? { value, used: 2 } : undefined;
-  }
-  const attached = /^(?:-n|--lines=)([+-]?\d+)$/.exec(arg) ?? /^-(\d+)$/.exec(arg);
-  return attached ? { value: attached[1], used: 1 } : undefined;
-}
-function readText(absolute) {
-  try {
-    return fs2.readFileSync(absolute, "utf8");
-  } catch {
-    return;
-  }
-}
-function fileLineCount(absolute) {
-  const content = readText(absolute) ?? "";
-  const lines = content.split(`
-`).length;
-  return content.endsWith(`
-`) || content === "" ? lines - 1 : lines;
-}
-function readStage(words) {
-  const [name, ...args] = words;
-  const program = path3.basename(String(name));
-  if (program === "sed") {
-    if (args.some((arg) => IN_PLACE_FLAG.test(arg)))
-      return;
-    let quiet = false;
-    const scripts = [];
-    const operands = [];
-    let expectExpr = false;
-    let expectFile = false;
-    let hasScriptFile = false;
-    for (let index = 0;index < args.length; index++) {
-      const arg = args[index];
-      if (expectExpr) {
-        scripts.push(unquote(arg));
-        expectExpr = false;
-        continue;
-      }
-      if (expectFile) {
-        expectFile = false;
-        continue;
-      }
-      if (arg === "--") {
-        operands.push(...args.slice(index + 1));
-        break;
-      }
-      if (arg === "--quiet" || arg === "--silent") {
-        quiet = true;
-        continue;
-      }
-      if (arg === "-e" || arg === "--expression") {
-        expectExpr = true;
-        continue;
-      }
-      if (arg.startsWith("--expression=")) {
-        scripts.push(unquote(arg.slice("--expression=".length)));
-        continue;
-      }
-      if (arg === "-f" || arg === "--file") {
-        expectFile = true;
-        hasScriptFile = true;
-        continue;
-      }
-      if (arg.startsWith("--file=")) {
-        hasScriptFile = true;
-        continue;
-      }
-      if (arg.startsWith("-") && arg.length > 1) {
-        if (!arg.startsWith("--")) {
-          const flags = arg.slice(1);
-          if (flags.includes("n"))
-            quiet = true;
-          const exprPos = flags.indexOf("e");
-          if (exprPos >= 0) {
-            const attached = flags.slice(exprPos + 1);
-            if (attached.length > 0)
-              scripts.push(unquote(attached));
-            else
-              expectExpr = true;
-          }
-          const filePos = flags.indexOf("f");
-          if (filePos >= 0) {
-            hasScriptFile = true;
-            if (filePos === flags.length - 1)
-              expectFile = true;
-          }
-        }
-        continue;
-      }
-      if (scripts.length === 0 && !hasScriptFile)
-        scripts.push(unquote(arg));
-      else
-        operands.push(arg);
-    }
-    if (quiet && scripts.length === 1) {
-      const print = SED_PRINT.exec(scripts[0]);
-      if (print) {
-        const start = Number(print[1]);
-        const endText = print[2] ?? print[1];
-        return {
-          operands,
-          range: (absolute) => ({
-            start,
-            end: endText === "$" ? fileLineCount(absolute) : Number(endText)
-          }),
-          recursive: false,
-          whole: false
-        };
-      }
-    }
-    return operands.length > 0 ? { operands, recursive: false, whole: true } : undefined;
-  }
-  if (program === "head" || program === "tail") {
-    let count = String(DEFAULT_HEAD_LINES);
-    const operands = [];
-    for (let index = 0;index < args.length; index++) {
-      const arg = args[index];
-      if (arg === "-c" || arg === "--bytes" || /^-c.+/.test(arg) || arg.startsWith("--bytes="))
-        return;
-      const found = lineCount(args, index);
-      if (found) {
-        count = found.value;
-        index += found.used - 1;
-      } else if (!arg.startsWith("-"))
-        operands.push(arg);
-    }
-    const lines = Number(count.replace(/^[+-]/, ""));
-    return {
-      operands,
-      range: (absolute) => {
-        if (program === "head") {
-          if (count.startsWith("-")) {
-            const total = fileLineCount(absolute);
-            return { start: 1, end: Math.max(0, total - lines) };
-          }
-          return { start: 1, end: lines };
-        }
-        const total = fileLineCount(absolute);
-        return count.startsWith("+") ? { start: lines, end: total } : { start: Math.max(1, total - lines + 1), end: total };
-      },
-      recursive: false,
-      whole: false
-    };
-  }
-  if (SEARCH_PROGRAMS.has(program))
-    return searchStage(program, args);
-  if (WHOLE_FILE_PROGRAMS.has(program))
-    return {
-      operands: args.filter((arg) => !arg.startsWith("-")),
-      recursive: false,
-      whole: true
-    };
-  return;
-}
-function searchStage(program, args) {
-  let pattern;
-  let ignoreCase = false;
-  let fixed = program === "fgrep";
-  let basic = program === "grep";
-  let word = false;
-  let recursive = program === "rg";
-  let skipSearchView = false;
-  const operands = [];
-  for (let index = 0;index < args.length; index++) {
-    const arg = args[index];
-    if (arg === "--") {
-      for (const rest of args.slice(index + 1)) {
-        if (pattern === undefined)
-          pattern = unquote(rest);
-        else
-          operands.push(rest);
-      }
-      break;
-    }
-    if (arg === "-e" || arg === "--regexp") {
-      pattern = unquote(String(args[++index]));
-      continue;
-    }
-    if (GREP_VALUE_FLAGS.has(arg)) {
-      index++;
-      continue;
-    }
-    if (arg.startsWith("--")) {
-      if (arg === "--ignore-case")
-        ignoreCase = true;
-      else if (arg === "--fixed-strings")
-        fixed = true;
-      else if (arg === "--extended-regexp" || arg === "--perl-regexp")
-        basic = false;
-      else if (arg === "--word-regexp")
-        word = true;
-      else if (arg === "--recursive")
-        recursive = true;
-      else if (arg === "--invert-match" || arg === "--files-without-match" || arg === "--count")
-        skipSearchView = true;
-      continue;
-    }
-    if (arg.startsWith("-") && arg.length > 1) {
-      for (const flag of arg.slice(1)) {
-        if (flag === "i")
-          ignoreCase = true;
-        else if (flag === "F")
-          fixed = true;
-        else if (flag === "E" || flag === "P")
-          basic = false;
-        else if (flag === "w")
-          word = true;
-        else if (flag === "r" || flag === "R")
-          recursive = true;
-        else if (flag === "v" || flag === "L" || flag === "c")
-          skipSearchView = true;
-      }
-      continue;
-    }
-    if (pattern === undefined)
-      pattern = unquote(arg);
-    else
-      operands.push(arg);
-  }
-  if (skipSearchView)
-    return;
-  return {
-    operands,
-    ...pattern === undefined || pattern.length === 0 ? {} : { grep: { pattern, ignoreCase, fixed, basic: basic && !fixed, word } },
-    recursive,
-    whole: pattern === ""
-  };
-}
-function* pipelines(command) {
-  const masked = maskQuoted(command);
-  const separator = /&&|\|\||[;\n]/g;
-  let start = 0;
-  const pieces = [];
-  for (const match of masked.matchAll(separator)) {
-    pieces.push([start, match.index]);
-    start = match.index + match[0].length;
-  }
-  pieces.push([start, masked.length]);
-  for (const [from, to] of pieces) {
-    const stages = [];
-    let stageStart = from;
-    const cut = (end) => {
-      const words = [...masked.slice(stageStart, end).matchAll(/\S+/g)].map((word) => {
-        const at = stageStart + word.index;
-        return command.slice(at, at + word[0].length);
-      });
-      const plain = unbracketed(words);
-      stages.push(plain.slice(Math.max(0, commandStart(plain))));
-    };
-    for (let index = from;index < to; index++) {
-      if (masked[index] === "|") {
-        cut(index);
-        stageStart = index + 1;
-      }
-    }
-    cut(to);
-    yield stages;
-  }
-}
-function commandReadViews(command, cwd) {
-  const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const bases = [cwd, ...cdTargets(scanned, cwd)];
-  const views = new Map;
-  const resolve = (word) => {
-    const name = unquote(word);
-    for (const base of bases) {
-      const absolute = path3.resolve(base, name);
-      try {
-        const stat = fs2.statSync(absolute);
-        if (stat.isFile() || stat.isDirectory())
-          return { absolute, directory: stat.isDirectory() };
-      } catch {}
-    }
-    return;
-  };
-  const add = (view) => {
-    const known = views.get(view.absolute);
-    if (!known || !known.focus && !known.grep)
-      views.set(view.absolute, view);
-  };
-  const visit = (line, depth) => {
-    for (const stages of pipelines(line)) {
-      let source;
-      for (const words of stages) {
-        const script = shellScript(words);
-        if (script !== undefined && depth < 2) {
-          visit(unquote(script), depth + 1);
-          continue;
-        }
-        const stage = readStage(words);
-        if (!stage) {
-          source = undefined;
-          continue;
-        }
-        const operands = stage.operands.map(resolve).filter((target) => target !== undefined);
-        if (stage.grep) {
-          const targets = operands.length === 0 && stage.recursive ? [
-            {
-              absolute: path3.resolve(bases.at(-1)),
-              directory: true
-            }
-          ] : operands;
-          for (const target of targets)
-            if (!target.directory || stage.recursive)
-              add({ ...target, grep: stage.grep });
-          if (operands.length === 0 && source)
-            add({ absolute: source, directory: false, grep: stage.grep });
-          source = undefined;
-          continue;
-        }
-        const files = operands.filter((target) => !target.directory);
-        if (stage.range) {
-          const targets = files.length === 0 && source ? [{ absolute: source, directory: false }] : files;
-          for (const target of targets)
-            add({ ...target, focus: [stage.range(target.absolute)] });
-          source = undefined;
-          continue;
-        }
-        for (const target of files)
-          add(target);
-        source = files.length === 1 ? files[0].absolute : undefined;
-      }
-    }
-  };
-  visit(scanned, 0);
-  return [...views.values()];
-}
-function kibiInitLevelTarget(command) {
-  const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const find = (line, depth) => {
-    for (const stages of pipelines(line)) {
-      for (const words of stages) {
-        const script = shellScript(words);
-        if (script !== undefined && depth < 2) {
-          const nested = find(unquote(script), depth + 1);
-          if (nested !== undefined)
-            return nested;
-          continue;
-        }
-        const cleaned = words.map(unquote);
-        const initIndex = cleaned.findIndex((word, index) => word === "init" && index > 0 && /(?:^|[\\/])kibi(?:\.[cm]?js)?$/.test(cleaned[index - 1]));
-        if (initIndex < 0)
-          continue;
-        for (let index = initIndex + 1;index < cleaned.length; index++) {
-          const arg = cleaned[index];
-          if (arg === "--level") {
-            const value = cleaned[index + 1];
-            if (value !== undefined && value.length > 0)
-              return value;
-          } else if (arg.startsWith("--level=")) {
-            const value = arg.slice("--level=".length);
-            if (value.length > 0)
-              return value;
-          }
-        }
-      }
-    }
-    return;
-  };
-  return find(scanned, 0);
-}
-function checksWorkingTree(command) {
-  const lines = command.replace(/\\\n/g, " ");
-  return !lines.split(/[;&|\n]/).some((part) => {
-    const words = part.split(/\s/);
-    const at = words.indexOf("check");
-    return at >= 0 && words.slice(at + 1).some(judgesElsewhere);
-  });
-}
-function judgesElsewhere(word) {
-  return /^--(?:staged|base)(?:=|$)/.test(word);
-}
-function requestChecksWorkingTree(request) {
-  return request.staged !== true && request.base === undefined;
-}
-function ghArguments(words) {
-  const bare = unbracketed(words);
-  const at = commandStart(bare);
-  if (at === -1 || path3.basename(unquote(bare[at])) !== "gh")
-    return;
-  return bare.slice(at + 1).map(unquote);
-}
-function apiOpensPullRequest(args) {
-  const joined = args.join(" ");
-  if (/\b(createPullRequest|markPullRequestReadyForReview)\b/.test(joined))
-    return true;
-  const collection = args.some((arg) => /(^|\/)repos\/[^/]+\/[^/]+\/pulls\/?$/.test(arg));
-  const one = args.some((arg) => /(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/?$/.test(arg));
-  if (!collection && !one)
-    return false;
-  const method = /(?:-X|--method)[ =]?([A-Za-z]+)/.exec(joined)?.[1];
-  const sendsFields = args.some((arg) => /^(-f|-F|--field|--raw-field|--input)/.test(arg));
-  const readVerb = "GET";
-  const verb = (method ?? (sendsFields ? "POST" : readVerb)).toUpperCase();
-  if (collection)
-    return verb === "POST";
-  return (verb === "PATCH" || verb === "POST") && /\bdraft=false\b/.test(joined);
-}
-function commandOpensPullRequest(command) {
-  for (const words of simpleCommandWords(command, maskQuoted(command))) {
-    const script = shellScript(unbracketed(words).map(unquote));
-    if (script !== undefined && commandOpensPullRequest(script))
-      return true;
-    const args = ghArguments(words);
-    if (args === undefined)
-      continue;
-    const operands = operandsSkipping(args, new Set(["-R", "--repo", "--hostname"]));
-    if (operands[0] === "api") {
-      if (apiOpensPullRequest(args))
-        return true;
-      continue;
-    }
-    if (operands[0] !== "pr")
-      continue;
-    if (operands[1] === "create")
-      return true;
-    if (operands[1] === "ready" && !args.includes("--undo"))
-      return true;
-  }
-  return false;
-}
-
-// ../agent-core/dist/decision-approvals.js
-import { readFileSync, readdirSync } from "node:fs";
-import path4 from "node:path";
-var DECISION_APPROVALS_DIR = ".kb/decision-approvals";
-var DECISION_APPROVAL_VERSION = 1;
-var DECISION_REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
-function approvalMatches(approval, key) {
-  return approval.kind === key.kind && approval.requirementId === key.requirementId && approval.from === key.from && approval.to === key.to;
-}
-function parseDecisionApproval(text) {
-  let value;
-  try {
-    value = JSON.parse(text);
-  } catch {}
-  if (value === null || typeof value !== "object" || Array.isArray(value))
-    return;
-  const fields = value;
-  const text_ = (name) => typeof fields[name] === "string" && fields[name].trim() !== "" ? fields[name] : undefined;
-  const { kind } = fields;
-  const requirementId = text_("requirementId");
-  const from = text_("from");
-  const to = text_("to");
-  const approvedBy = text_("approvedBy");
-  const ref = text_("ref");
-  const recordedAt = text_("recordedAt");
-  if (fields.version !== DECISION_APPROVAL_VERSION || kind !== "level" && kind !== "evidence" || kind === "evidence" && !DECISION_REQUIREMENT_ID.test(String(requirementId)) || from === undefined || to === undefined || approvedBy === undefined || ref === undefined || recordedAt === undefined)
-    return;
-  return {
-    version: DECISION_APPROVAL_VERSION,
-    kind,
-    ...kind === "evidence" ? { requirementId } : {},
-    from,
-    to,
-    approvedBy,
-    ref,
-    recordedAt
-  };
-}
-function readApprovals(names, read) {
-  const approvals = [];
-  for (const name of [...names].sort()) {
-    if (!name.endsWith(".json"))
-      continue;
-    const approval = parseDecisionApproval(read(name));
-    if (approval !== undefined)
-      approvals.push(approval);
-  }
-  return approvals;
-}
-function readWorkspaceApprovals(workspaceRoot) {
-  let names;
-  try {
-    names = readdirSync(path4.join(workspaceRoot, DECISION_APPROVALS_DIR));
-  } catch {
-    return [];
-  }
-  return readApprovals(names, (name) => {
-    let text;
-    try {
-      text = readFileSync(path4.join(workspaceRoot, DECISION_APPROVALS_DIR, name)).toString();
-    } catch {}
-    return text;
-  });
-}
 
 // ../agent-core/dist/firm-edit-review.js
 import { createHash } from "node:crypto";
-import fs3 from "node:fs";
-import path5 from "node:path";
+import fs from "node:fs";
+import path from "node:path";
 
 // ../agent-core/dist/declaration-text.js
 var C_STYLE_LANGUAGES = new Set([
@@ -9085,20 +7754,20 @@ function requirementIdFromDocument(text) {
 function resolveRequirementDocumentPath(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID.test(requirementId))
     return;
-  const reqDir = path5.join(workspaceRoot, ".kb", "requirements");
+  const reqDir = path.join(workspaceRoot, ".kb", "requirements");
   const direct = `${requirementId}.md`;
-  if (readText2(path5.join(reqDir, direct)) !== "")
+  if (readText(path.join(reqDir, direct)) !== "")
     return `.kb/requirements/${direct}`;
   let entries;
   try {
-    entries = fs3.readdirSync(reqDir, { recursive: true });
+    entries = fs.readdirSync(reqDir, { recursive: true });
   } catch {
     return;
   }
   for (const entry of entries) {
     if (!entry.endsWith(".md"))
       continue;
-    const text = readText2(path5.join(reqDir, entry));
+    const text = readText(path.join(reqDir, entry));
     if (requirementIdFromDocument(text) === requirementId)
       return `.kb/requirements/${entry.replace(/\\/g, "/")}`;
   }
@@ -9106,7 +7775,7 @@ function resolveRequirementDocumentPath(workspaceRoot, requirementId) {
 }
 function readRequirementStatement(workspaceRoot, requirementId) {
   const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
-  return rel === undefined ? undefined : requirementStatementFromDocument(readText2(path5.join(workspaceRoot, rel)));
+  return rel === undefined ? undefined : requirementStatementFromDocument(readText(path.join(workspaceRoot, rel)));
 }
 function firmEditReviewed(workspaceRoot, sourceFile, askedAt) {
   let content;
@@ -9114,31 +7783,2248 @@ function firmEditReviewed(workspaceRoot, sourceFile, askedAt) {
     const asked = askedAt(requirementId);
     if (asked === undefined)
       return false;
-    const receipt = readFirmEditReceipt(requirementId, sourceFile, symbol.title, (relativePath) => readText2(path5.join(workspaceRoot, relativePath)));
+    const receipt = readFirmEditReceipt(requirementId, sourceFile, symbol.title, (relativePath) => readText(path.join(workspaceRoot, relativePath)));
     if (receipt?.verdict !== "keeps" || !(Date.parse(receipt.recordedAt) >= asked))
       return false;
     const statement = readRequirementStatement(workspaceRoot, requirementId);
     if (statement === undefined)
       return false;
-    content ??= readText2(path5.join(workspaceRoot, sourceFile));
+    content ??= readText(path.join(workspaceRoot, sourceFile));
     return firmEditReceiptMismatch(receipt, { statement, content }) === undefined;
   };
 }
-function readText2(file) {
+function readText(file) {
   try {
-    return fs3.readFileSync(file, "utf8");
+    return fs.readFileSync(file, "utf8");
   } catch {}
   return "";
 }
 
+// ../agent-core/dist/code-contradictions.js
+var REQUIREMENT_ID2 = /^REQ-[A-Za-z0-9._-]+$/;
+function isText2(value) {
+  return typeof value === "string" && value.length > 0;
+}
+function readText2(file) {
+  try {
+    return fs2.readFileSync(file, "utf8");
+  } catch {
+    return;
+  }
+}
+var CODE_CONTRADICTIONS_DIR = ".kb/code-contradictions";
+var CODE_CONTRADICTION_VERSION = 1;
+function parseCodeContradiction(text) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {}
+  const record = value ?? {};
+  const confirmed = record.confirmed;
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText2(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText2(record.sourceFile) || !isText2(record.symbol) || !isText2(record.note) || !isText2(record.statementHash) || !isText2(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText2(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
+    return;
+  return record;
+}
+function openCodeContradictions(records, requirementId, statement) {
+  const hash = firmEditStatementHash(statement);
+  return records.filter((record) => record.requirementId === requirementId && record.statementHash === hash && record.confirmed === undefined);
+}
+function readCodeContradictions(workspaceRoot, requirementId) {
+  if (!REQUIREMENT_ID2.test(requirementId))
+    return [];
+  const dir = path2.join(workspaceRoot, CODE_CONTRADICTIONS_DIR, requirementId);
+  let names;
+  try {
+    names = fs2.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return names.filter((name) => name.endsWith(".json")).sort().flatMap((name) => {
+    const record = parseCodeContradiction(readText2(path2.join(dir, name)));
+    return record?.requirementId === requirementId ? [record] : [];
+  });
+}
+function openWorkspaceContradictions(workspaceRoot, requirementId) {
+  const records = readCodeContradictions(workspaceRoot, requirementId);
+  if (records.length === 0)
+    return [];
+  const statement = readRequirementStatement(workspaceRoot, requirementId);
+  return statement === undefined ? [] : openCodeContradictions(records, requirementId, statement);
+}
+function workspaceCodeContradictions(workspaceRoot) {
+  let ids;
+  try {
+    ids = fs2.readdirSync(path2.join(workspaceRoot, CODE_CONTRADICTIONS_DIR));
+  } catch {
+    return [];
+  }
+  return ids.sort().flatMap((id) => readCodeContradictions(workspaceRoot, id));
+}
+
+// ../agent-core/dist/declaration-names.js
+var NAME = "[A-Za-z_$][\\w$]*";
+var NAME_CHAR = "\\p{L}\\p{N}_$";
+var PLACEHOLDER = "\x01";
+var MIN_NAME = 3;
+var KEYWORDS = new Set([
+  "if",
+  "for",
+  "while",
+  "switch",
+  "catch",
+  "function",
+  "return",
+  "with",
+  "else",
+  "do",
+  "try",
+  "new",
+  "typeof",
+  "await",
+  "constructor"
+]);
+var PATTERNS = [
+  new RegExp(`^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\*?\\s+(${NAME})`, "gm"),
+  new RegExp(`^[ \\t]*(?:export\\s+)?(?:const|let|var)\\s+(${NAME})`, "gm"),
+  new RegExp(`^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:abstract\\s+)?class\\s+(${NAME})`, "gm"),
+  new RegExp(`^[ \\t]*(?:(?:public|private|protected|static|readonly|override|async|get|set)\\s+)*\\*?(${NAME})\\s*(?:<[^>\\n]*>)?\\([^)\\n]*\\)\\s*(?::\\s*[^{;=\\n]+)?\\{`, "gm"),
+  new RegExp(`^[ \\t]*(${NAME})\\s*:\\s*(?:async\\s*)?(?:function\\b|\\([^)\\n]*\\)\\s*=>|${NAME}\\s*=>)`, "gm")
+];
+var OPENERS = "([{";
+var CLOSERS = ")]}";
+var CONTINUES = "=>(,+&|?:.";
+function blockFrom(text, start) {
+  let depth = 0;
+  let braces = false;
+  let quote = null;
+  for (let index = start;index < text.length; index++) {
+    const char = text[index];
+    if (quote !== null) {
+      if (char === "\\")
+        index++;
+      else if (char === quote)
+        quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`")
+      quote = char;
+    else if (OPENERS.includes(char)) {
+      depth++;
+      if (char === "{")
+        braces = true;
+    } else if (CLOSERS.includes(char)) {
+      depth--;
+      if (depth <= 0 && char === "}" && braces)
+        return text.slice(start, index + 1);
+    } else if (depth === 0 && (char === ";" || char === `
+`)) {
+      const before = text.slice(start, index).trimEnd();
+      const next = text.slice(index + 1).trimStart()[0] ?? "";
+      if (char === ";" || before === "" || !CONTINUES.includes(before[before.length - 1]) && !".?:".includes(next || "x"))
+        return text.slice(start, index);
+    }
+  }
+  return text.slice(start);
+}
+var REAL_PATTERNS = 3;
+function declarations(text) {
+  const found = [];
+  PATTERNS.forEach((pattern, index) => {
+    for (const match of text.matchAll(pattern)) {
+      const name = match[1];
+      if (name.length < MIN_NAME || KEYWORDS.has(name))
+        continue;
+      const start = match.index + match[0].search(/\S/);
+      found.push({
+        name,
+        block: blockFrom(text, start),
+        real: index < REAL_PATTERNS
+      });
+    }
+  });
+  return found;
+}
+function declaredBlocks(text) {
+  const found = new Map;
+  for (const { name, block } of declarations(text))
+    found.set(name, [...found.get(name) ?? [], block]);
+  return found;
+}
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function renameWord(text, from, to) {
+  return text.replace(new RegExp(`(?<![${NAME_CHAR}])${escapeRegExp(from)}(?![${NAME_CHAR}])`, "gu"), () => to);
+}
+function renameWords(text, renames) {
+  if (renames.length === 0)
+    return text;
+  const to = new Map(renames.map((rename) => [rename.from, rename.to]));
+  const names = [...to.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
+  return text.replace(new RegExp(`(?<![${NAME_CHAR}])(?:${names})(?![${NAME_CHAR}])`, "gu"), (name) => to.get(name) ?? name);
+}
+function gather(texts) {
+  const all = new Map;
+  for (const text of texts)
+    for (const { name, block, real } of declarations(text)) {
+      const kinds = all.get(name) ?? { real: [], other: [] };
+      (real ? kinds.real : kinds.other).push(block);
+      all.set(name, kinds);
+    }
+  const blocks = new Map;
+  for (const [name, kinds] of all)
+    blocks.set(name, kinds.real.length > 0 ? kinds.real : kinds.other);
+  return blocks;
+}
+function detectNameRenames(before, after) {
+  const old = gather(before);
+  const fresh = gather(after);
+  const declaredBefore = new Set;
+  for (const text of before)
+    for (const name of declaredBlocks(text).keys())
+      declaredBefore.add(name);
+  const declaredAfter = new Set;
+  for (const text of after)
+    for (const name of declaredBlocks(text).keys())
+      declaredAfter.add(name);
+  let pending = [...old.keys()].filter((name) => !declaredAfter.has(name));
+  const candidates = [...fresh.keys()].filter((name) => !declaredBefore.has(name));
+  const renames = [];
+  const claimed = new Set;
+  for (let progress = true;progress && pending.length > 0; ) {
+    progress = false;
+    const matches = new Map;
+    for (const name of pending) {
+      const expected = old.get(name).map((block) => renameWord(renameWords(block, renames), name, PLACEHOLDER));
+      const key = [...expected].sort().join("\x02");
+      matches.set(name, candidates.filter((candidate) => !claimed.has(candidate) && expected.every((block) => block.includes(PLACEHOLDER)) && fresh.get(candidate).length === expected.length && fresh.get(candidate).map((block) => renameWord(block, candidate, PLACEHOLDER)).sort().join("\x02") === key));
+    }
+    const wanted = new Map;
+    for (const found of matches.values())
+      for (const candidate of found)
+        wanted.set(candidate, (wanted.get(candidate) ?? 0) + 1);
+    const unresolved = [];
+    for (const name of pending) {
+      const found = matches.get(name);
+      const only = found[0];
+      if (found.length === 1 && only !== undefined && wanted.get(only) === 1) {
+        renames.push({ from: name, to: only });
+        claimed.add(only);
+        progress = true;
+      } else
+        unresolved.push(name);
+    }
+    pending = unresolved;
+  }
+  return renames;
+}
+
+// ../agent-core/dist/code-drift.js
+var MAX_CHANGES = 3;
+var GIT_TIMEOUT_MS = 3000;
+var REQUIREMENT_ID3 = /^REQ-[A-Za-z0-9._-]+$/;
+var NO_BEHAVIOUR = /^(chore|style|refactor|ci|build|docs|test)(\([^)]*\))?!?:/i;
+var NOTE_FILE = /(^|\/)(\.changeset\/[^/]+\.md|CHANGELOG(\.[a-z]+)?)$/i;
+function git(workspaceRoot, args) {
+  try {
+    const result = spawnSync("git", args, {
+      cwd: workspaceRoot,
+      encoding: "utf8",
+      timeout: GIT_TIMEOUT_MS,
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 4 * 1024 * 1024
+    });
+    return result.status === 0 ? result.stdout : undefined;
+  } catch {
+    return;
+  }
+}
+function originRef(documentText) {
+  const end = documentText.indexOf(`
+---`, 3);
+  const head = end === -1 ? documentText : documentText.slice(0, end);
+  const flow = /^origin:\s*\{[^}]*\bref:\s*(['"]?)([^,'"}]+)\1/m.exec(head);
+  if (flow)
+    return flow[2]?.trim();
+  const block = /^origin:\s*\n((?:[ \t]+.*\n?)*)/m.exec(head);
+  const ref = block ? /^[ \t]+ref:\s*(['"]?)(.*?)\1\s*$/m.exec(block[1] ?? "") : null;
+  return ref?.[2]?.trim() || undefined;
+}
+function originRecordedAt(documentText) {
+  const head = documentText.split(`
+---`, 1)[0];
+  const written = /^origin:(?:\s*\{[^}]*?|\s*\n(?:[ \t].*\n)*?[ \t]+)\brecorded_at:\s*['"]?([^,'"}\s]+)/m.exec(head)?.[1];
+  return Date.parse(written);
+}
+function isLaterRootCommit(workspaceRoot, commit, documentText) {
+  const shown = git(workspaceRoot, [
+    "show",
+    "-s",
+    "--format=%aI%x1f%P",
+    commit
+  ]);
+  const [authored, parents] = String(shown).trim().split("\x1F");
+  return parents === "" && Date.parse(authored) > originRecordedAt(documentText);
+}
+function resolveAnchor(workspaceRoot, ref) {
+  const candidates = [];
+  for (const [, number] of ref.matchAll(/#(\d+)\b/g)) {
+    const found = git(workspaceRoot, [
+      "log",
+      "-1",
+      "--format=%H",
+      "-E",
+      `--grep=\\(#${number}\\)`,
+      `--grep=^Merge pull request #${number}( |$)`,
+      "HEAD"
+    ])?.trim();
+    if (found)
+      candidates.push({ commit: found, label: `#${number}` });
+  }
+  for (const [sha] of ref.matchAll(/\b[0-9a-f]{7,40}\b/gi)) {
+    const found = git(workspaceRoot, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `${sha}^{commit}`
+    ])?.trim();
+    if (found)
+      candidates.push({ commit: found, label: sha.slice(0, 8) });
+  }
+  if (candidates.length <= 1)
+    return candidates[0];
+  const times = candidates.map((c) => Number(git(workspaceRoot, ["show", "-s", "--format=%ct", c.commit])?.trim() ?? 0));
+  let best = 0;
+  for (let i = 1;i < candidates.length; i++)
+    if ((times[i] ?? 0) > (times[best] ?? 0))
+      best = i;
+  return candidates[best];
+}
+function changesSince(workspaceRoot, anchor, code, statementTerms) {
+  const format = "--format=\x1E%h\x1F%cI\x1F%s";
+  const ranged = code.line !== undefined && code.endLine !== undefined && code.endLine >= code.line ? git(workspaceRoot, [
+    "log",
+    format,
+    `-L${code.line},${code.endLine}:${code.sourceFile}`,
+    `${anchor}..HEAD`
+  ]) : undefined;
+  const out = ranged ?? git(workspaceRoot, [
+    "log",
+    format,
+    "-p",
+    "--unified=0",
+    `${anchor}..HEAD`,
+    "--",
+    code.sourceFile
+  ]);
+  if (out === undefined)
+    return;
+  const changes = [];
+  for (const block of out.split("\x1E").slice(1)) {
+    const [header = "", ...body] = block.split(`
+`);
+    const [commit, date, subject = ""] = header.split("\x1F");
+    if (!commit || !date || NO_BEHAVIOUR.test(subject))
+      continue;
+    const lines = changedCodeLines(body);
+    if (onlyRenamesIdentifiers(workspaceRoot, commit, body))
+      continue;
+    if (!lines.some((line) => termsOf(line).some((term) => statementTerms.has(term))))
+      continue;
+    changes.push({
+      commit,
+      date,
+      subject: subject.trim(),
+      notes: [],
+      lines: lines.slice(0, 4)
+    });
+  }
+  return changes;
+}
+var RENAME_FILES = 20;
+var BATCH_BUFFER = 4 * 1024 * 1024 * RENAME_FILES * 2;
+function blobTexts(workspaceRoot, specs) {
+  if (specs.length === 0)
+    return [];
+  const result = spawnSync("git", ["cat-file", "--batch"], {
+    cwd: workspaceRoot,
+    input: `${specs.join(`
+`)}
+`,
+    timeout: GIT_TIMEOUT_MS,
+    stdio: ["pipe", "pipe", "ignore"],
+    maxBuffer: BATCH_BUFFER
+  });
+  if (result.status !== 0)
+    return;
+  const out = result.stdout;
+  const texts = [];
+  let at = 0;
+  for (let i = 0;i < specs.length; i++) {
+    const eol = out.indexOf(10, at);
+    const [, type, size] = out.toString("latin1", at, eol).split(" ");
+    const length = Number(size);
+    if (eol === -1 || type !== "blob" || !(length <= MAX_BLOB))
+      return;
+    texts.push(out.toString("utf8", eol + 1, eol + 1 + length));
+    at = eol + 1 + length + 1;
+  }
+  return texts;
+}
+var MAX_BLOB = 4 * 1024 * 1024;
+function commitRenames(workspaceRoot, commit) {
+  const key = `${path3.resolve(workspaceRoot)}\x00${commit}`;
+  if (renamesMemo.has(key))
+    return renamesMemo.get(key) ?? undefined;
+  const renames = readCommitRenames(workspaceRoot, commit);
+  renamesMemo.set(key, renames ?? null);
+  return renames;
+}
+function readCommitRenames(workspaceRoot, commit) {
+  const listed = git(workspaceRoot, [
+    "show",
+    "--name-status",
+    "--format=",
+    "-M",
+    commit
+  ]);
+  if (listed === undefined)
+    return;
+  const specs = [];
+  const slots = [];
+  for (const row of listed.split(`
+`).filter((line) => line.trim() !== "").slice(0, RENAME_FILES)) {
+    const [status = "", from = "", to = from] = row.split("\t");
+    const slot = {};
+    if (!status.startsWith("A")) {
+      slot.before = specs.length;
+      specs.push(`${commit}^:${from}`);
+    }
+    if (!status.startsWith("D")) {
+      slot.after = specs.length;
+      specs.push(`${commit}:${to}`);
+    }
+    slots.push(slot);
+  }
+  const texts = blobTexts(workspaceRoot, specs);
+  if (texts === undefined)
+    return;
+  const text = (index) => index === undefined ? "" : texts[index];
+  return detectNameRenames(slots.map((slot) => text(slot.before)), slots.map((slot) => text(slot.after)));
+}
+var renamesMemo = new Map;
+function onlyRenamesIdentifiers(workspaceRoot, commit, patch) {
+  const { added, removed } = patchSides(patch);
+  if (added.length === 0 || removed.length === 0)
+    return false;
+  const renames = commitRenames(workspaceRoot, commit);
+  if (renames === undefined || renames.length === 0)
+    return false;
+  const mapped = removed.map((line) => renameWords(line, renames));
+  return plainCode(mapped) !== plainCode(removed) && plainCode(mapped) === plainCode(added);
+}
+function patchSides(patch) {
+  const side = (mark) => changedCodeLines(patch.filter((line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line)));
+  return { added: side("+"), removed: side("-") };
+}
+function changedCodeLines(patch) {
+  return patch.filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)( |$)/.test(line)).map((line) => line.slice(1).trim()).filter((line) => line.length > 0 && !/^(\/\/|\/\*|\*|#|<!--)/.test(line));
+}
+var STOP_TERMS = new Set("a an and are as at be but by can for from has have if in into is it its may must not of on or so such than that the then this to when where which while will with without should shall also only each every all any none some more most less same other true false null undefined return const let var function export import default_export new class type interface async await from string number boolean object array value values".split(" "));
+function termsOf(text) {
+  const identifiers = text.match(/[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_]/g) ?? [];
+  const words = identifiers.flatMap((identifier) => {
+    const whole = identifier.toLowerCase();
+    const dotted = whole.includes(".") ? whole.split(".") : [];
+    const parts = identifier.split(/_+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/).map((part) => part.toLowerCase());
+    return [whole, ...dotted, ...parts.length > 1 ? parts : []];
+  });
+  const numbers = text.match(/(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+  return [
+    ...words.filter((term) => term.length >= 3 && !STOP_TERMS.has(term)),
+    ...numbers
+  ];
+}
+var memo2 = new Map;
+var anchorMemo = new Map;
+function recordAnchor(workspaceRoot, requirementId, documentText) {
+  const head = git(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "HEAD"
+  ])?.trim();
+  if (!head)
+    return;
+  const key = `${path3.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
+  const cached = anchorMemo.get(key);
+  if (cached !== undefined)
+    return cached ?? undefined;
+  const ref = originRef(documentText);
+  let anchor = ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
+  if (anchor === undefined) {
+    const added = git(workspaceRoot, [
+      "log",
+      "-1",
+      "--diff-filter=A",
+      "--format=%H",
+      "--",
+      resolveRequirementDocumentPath(workspaceRoot, requirementId)
+    ])?.trim();
+    if (added)
+      anchor = { commit: added, label: "added" };
+  }
+  const restated = lastRestated(workspaceRoot, requirementId);
+  if (restated !== undefined && (anchor === undefined || commitTime(workspaceRoot, restated.commit) > commitTime(workspaceRoot, anchor.commit)))
+    anchor = restated;
+  anchorMemo.set(key, anchor ?? null);
+  return anchor;
+}
+var HISTORY_COMMITS = 20;
+function describeLastTouch(history) {
+  return history.lastCommit === undefined ? "" : ` (last touched by ${history.lastCommit} "${history.lastSubject ?? ""}", formatting or another change)`;
+}
+function plainCode(lines) {
+  return lines.join(`
+`).replace(/\s+/g, "").replace(/['"`]/g, '"').replace(/;/g, "").replace(/,+(?=[)\]}]|$)/g, "");
+}
+function isFormattingOnly(patch) {
+  const { added, removed } = patchSides(patch);
+  if (added.length === 0 && removed.length === 0)
+    return true;
+  if (plainCode(added) === plainCode(removed))
+    return true;
+  const sorted = (lines) => lines.map((line) => plainCode([line])).sort();
+  return sorted(added).join(`
+`) === sorted(removed).join(`
+`);
+}
+function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
+  const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
+  const format = "--format=\x1E%h\x1F%cs\x1F%s";
+  const count = `-n${HISTORY_COMMITS}`;
+  const select = (out, span) => {
+    const blocks = (out?.split("\x1E").slice(1) ?? []).map((block) => {
+      const [header = "", ...body] = block.split(`
+`);
+      return { header: header.trim(), body };
+    });
+    const last = blocks[0]?.header;
+    if (!last)
+      return;
+    const behaviour = blocks.filter((block) => !isFormattingOnly(block.body));
+    const cited = behaviour.find((block) => changedCodeLines(block.body).some((line) => termsOf(line).some((term) => statementTerms.has(term)))) ?? behaviour[0];
+    return { cited: cited?.header ?? last, last, span };
+  };
+  if (ranges.length > 0) {
+    const found = select(git(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]), true);
+    if (found)
+      return found;
+  }
+  const found = select(git(workspaceRoot, [
+    "log",
+    count,
+    format,
+    "-p",
+    "--unified=0",
+    "HEAD",
+    "--",
+    sourceFile
+  ]), false);
+  if (found)
+    return found;
+  const last = git(workspaceRoot, [
+    "log",
+    "-1",
+    "--format=%h\x1F%cs\x1F%s",
+    "HEAD",
+    "--",
+    sourceFile
+  ])?.trim();
+  return last ? { cited: last, last, span: false } : undefined;
+}
+function strictlyBefore(workspaceRoot, commit, anchor) {
+  const older = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${commit}..${anchor}`
+  ])?.trim();
+  const newer = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor}..${commit}`
+  ])?.trim();
+  return older !== undefined && older !== "0" && newer === "0";
+}
+function recordedDefaultBranch(workspaceRoot, remote = "origin") {
+  const head = `refs/remotes/${remote}/HEAD`;
+  if (git(workspaceRoot, ["rev-parse", "--verify", "-q", head]) === undefined)
+    return;
+  return git(workspaceRoot, ["symbolic-ref", "-q", head])?.trim();
+}
+function isUnmerged(workspaceRoot, commit) {
+  const branch = recordedDefaultBranch(workspaceRoot);
+  return branch !== undefined && git(workspaceRoot, ["merge-base", "--is-ancestor", commit, branch]) === undefined;
+}
+function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
+  if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
+    return;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+  if (anchor === undefined)
+    return;
+  const [recorded, parents] = git(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])?.trim().split("\x1F") ?? [];
+  if (!recorded || !parents)
+    return;
+  const since = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor.commit}..HEAD`,
+    "--",
+    sourceFile
+  ])?.trim();
+  if (since !== "0")
+    return;
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText)));
+  if (!found)
+    return;
+  const [commit, date, ...subject] = found.cited.split("\x1F");
+  const [lastCommit, , ...lastSubject] = found.last.split("\x1F");
+  if (!commit || !date || !recorded)
+    return;
+  if (!strictlyBefore(workspaceRoot, commit, anchor.commit))
+    return;
+  if (isUnmerged(workspaceRoot, commit))
+    return;
+  if (!anchor.label.startsWith("restated") && isLaterRootCommit(workspaceRoot, commit, documentText))
+    return;
+  return {
+    file: sourceFile,
+    span: found.span,
+    commit,
+    subject: subject.join("\x1F").trim(),
+    date,
+    ...lastCommit && lastCommit !== commit ? { lastCommit, lastSubject: lastSubject.join("\x1F").trim() } : {},
+    recordedDate: recorded
+  };
+}
+function describeCodeOrigin(origin) {
+  return `${origin.commit} "${origin.subject}"`;
+}
+function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)));
+  if (found === undefined)
+    return;
+  const [commit, date, ...subject] = found.cited.split("\x1F");
+  return { commit, date, subject: subject.join("\x1F") };
+}
+function contradictedCodeNote(workspaceRoot, record) {
+  const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
+  return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+}
+function isUncommittedRecord(workspaceRoot, requirementId, documentText) {
+  return REQUIREMENT_ID3.test(requirementId) && recordAnchor(workspaceRoot, requirementId, documentText) === undefined;
+}
+function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
+  if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
+    return;
+  const head = git(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "HEAD"
+  ])?.trim();
+  if (!head)
+    return;
+  const key = `${path3.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
+  const cached = memo2.get(key);
+  if (cached !== undefined)
+    return cached ?? undefined;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+  let result;
+  if (anchor !== undefined) {
+    const seen = new Map;
+    const terms = new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText));
+    for (const code of linkedCode) {
+      for (const change of changesSince(workspaceRoot, anchor.commit, code, terms) ?? [])
+        seen.set(change.commit, change);
+    }
+    const changes = [...seen.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_CHANGES);
+    if (changes.length > 0 && !confirmedSince(workspaceRoot, requirementId, changes[0]?.date)) {
+      for (const change of changes) {
+        change.notes = (git(workspaceRoot, [
+          "show",
+          "--name-only",
+          "--format=",
+          change.commit
+        ]) ?? "").split(`
+`).map((f) => f.trim()).filter((f) => NOTE_FILE.test(f)).slice(0, 2);
+      }
+      result = { anchor: anchor.label, changes };
+    }
+  }
+  memo2.set(key, result ?? null);
+  return result;
+}
+var RESTATED_SCAN = 20;
+function commitTime(workspaceRoot, commit) {
+  return Number(git(workspaceRoot, ["show", "-s", "--format=%ct", commit])?.trim() ?? 0);
+}
+function lastRestated(workspaceRoot, requirementId) {
+  const file = resolveRequirementDocumentPath(workspaceRoot, requirementId);
+  const commits = (git(workspaceRoot, [
+    "log",
+    `-${RESTATED_SCAN}`,
+    "--format=%H",
+    "HEAD",
+    "--",
+    file
+  ]) ?? "").split(`
+`).map((line) => line.trim()).filter(Boolean);
+  const statementAt = (rev) => {
+    const text = git(workspaceRoot, ["show", `${rev}:${file}`]);
+    return text === undefined ? undefined : requirementStatementFromDocument(text);
+  };
+  for (const commit of commits) {
+    const before = statementAt(`${commit}^`);
+    if (before === undefined)
+      return;
+    const after = statementAt(commit);
+    if (after !== undefined && firmEditStatementHash(after) !== firmEditStatementHash(before))
+      return { commit, label: `restated in ${commit.slice(0, 8)}` };
+  }
+  return;
+}
+function confirmedSince(workspaceRoot, requirementId, since) {
+  const statement = readRequirementStatement(workspaceRoot, requirementId);
+  if (statement === undefined)
+    return false;
+  const hash = firmEditStatementHash(statement);
+  const after = Date.parse(since);
+  return readCodeContradictions(workspaceRoot, requirementId).some((record) => record.statementHash === hash && record.confirmed !== undefined && Date.parse(record.confirmed.recordedAt) >= after);
+}
+function describeCodeChange(change) {
+  const newest = change.changes[0];
+  const more = change.changes.length > 1 ? ` and ${change.changes.length - 1} more` : "";
+  const notes = newest.notes.length > 0 ? `; see ${newest.notes.join(", ")}` : "";
+  const since = change.anchor === "added" ? "after it was added" : `after the change it records (${change.anchor})`;
+  const shown = newest.lines.slice(0, 2).map((line) => line.length > 80 ? `${line.slice(0, 80)}…` : line).join(" | ");
+  const lines = shown ? ` (changed: ${shown})` : "";
+  return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
+}
+function readRequirementDocument(workspaceRoot, requirementId) {
+  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
+  try {
+    return fs3.readFileSync(path3.join(workspaceRoot, rel), "utf8");
+  } catch {
+    return;
+  }
+}
+var CODE_FILLER = new Set([
+  "return",
+  "const",
+  "let",
+  "var",
+  "function",
+  "export",
+  "async",
+  "await",
+  "import",
+  "from",
+  "if",
+  "else",
+  "new",
+  "this",
+  "true",
+  "false",
+  "null",
+  "undefined",
+  "class",
+  "type",
+  "interface",
+  "default",
+  "throw",
+  "for",
+  "while",
+  "case",
+  "break"
+]);
+var MAX_SHORT_CHANGE = 70;
+function describeCodeChangeShort(change) {
+  const newest = change.changes[0];
+  const terms = [];
+  for (const line of newest.lines)
+    for (const word of line.match(/[A-Za-z_$][\w$]{2,}/g) ?? [])
+      if (!CODE_FILLER.has(word) && !terms.includes(word))
+        terms.push(word);
+  let text = newest.commit;
+  for (const term of terms.slice(0, 3)) {
+    const next = `${text}${text === newest.commit ? " changed " : ", "}${term}`;
+    if (next.length > MAX_SHORT_CHANGE)
+      break;
+    text = next;
+  }
+  return text;
+}
+
+// ../agent-core/dist/assumption-rollback.js
+var COMMIT_ID = /^[0-9a-f]{7,40}$/i;
+function git2(workspaceRoot, args) {
+  const result = spawnSync2("git", args, {
+    cwd: workspaceRoot,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+    maxBuffer: 4 * 1024 * 1024
+  });
+  return result.status === 0 ? result.stdout : undefined;
+}
+function fullCommit(workspaceRoot, name) {
+  return git2(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `${name}^{commit}`
+  ])?.trim();
+}
+function isAncestor(workspaceRoot, commit, of) {
+  return git2(workspaceRoot, ["merge-base", "--is-ancestor", commit, of]) !== undefined;
+}
+function neverWork(workspaceRoot, entry, behaviourCommit) {
+  if (!COMMIT_ID.test(entry))
+    return "is not a commit id";
+  const full = fullCommit(workspaceRoot, entry);
+  if (full === undefined)
+    return "is not a commit in this repository";
+  return behaviourCommit !== undefined && isAncestor(workspaceRoot, full, behaviourCommit) ? `is ${behaviourCommit}, the commit whose behaviour this record is about, or older: reverting it would undo code that was there before the work` : undefined;
+}
+function commitsSinceRecorded(workspaceRoot, work, recordFile, tip) {
+  const { recordedHead, sourceFile } = work;
+  if (recordedHead === undefined || sourceFile === undefined)
+    return [];
+  if (!isAncestor(workspaceRoot, recordedHead, tip))
+    return [];
+  const branch = recordedDefaultBranch(workspaceRoot);
+  const touching = (to) => String(git2(workspaceRoot, [
+    "log",
+    "--no-merges",
+    "--format=%h%x1f%H%x1f%B%x1e",
+    `${recordedHead}..${to}`,
+    ...branch === undefined ? [] : [`^${branch}`],
+    "--",
+    sourceFile
+  ])).split("\x1E").map((block) => block.trim().split("\x1F")).filter((fields) => fields.length === 3);
+  const committed = git2(workspaceRoot, [
+    "log",
+    "--diff-filter=A",
+    "--format=%H",
+    `${recordedHead}..${tip}`,
+    "--",
+    recordFile
+  ])?.trim().split(`
+`).pop();
+  const upToRecord = committed ? touching(committed) : [];
+  const found = upToRecord.length > 0 ? upToRecord : touching(tip);
+  const all = touching(tip);
+  const reverts = new Set(all.filter(([, , body]) => /This reverts commit [0-9a-f]{40}/.test(body)).map(([, full]) => full));
+  return found.filter(([, full]) => !reverts.has(full)).map(([short]) => short);
+}
+function workCommits(workspaceRoot, work, recordFile, tip = "HEAD") {
+  return {
+    named: work.rollback.filter((entry) => neverWork(workspaceRoot, entry, work.behaviourCommit) === undefined),
+    found: commitsSinceRecorded(workspaceRoot, work, recordFile, tip)
+  };
+}
+function workReverted(workspaceRoot, work, refs) {
+  const commits = work.named.length > 0 ? work.named : work.found;
+  return commits.length > 0 && commits.every((commit) => {
+    const full = fullCommit(workspaceRoot, commit);
+    if (full === undefined)
+      return false;
+    return Boolean(git2(workspaceRoot, [
+      "log",
+      "-1",
+      "--format=%H",
+      `--grep=This reverts commit ${full}`,
+      ...refs
+    ]));
+  });
+}
+function shellWord(file) {
+  return /^[\w./@-]+$/.test(file) ? file : `'${file.replaceAll("'", "'\\''")}'`;
+}
+function undoWork(workspaceRoot, sourceFile, commits) {
+  const ordered = [...commits].sort((left, right) => isAncestor(workspaceRoot, left, right) ? 1 : -1);
+  const revert = ordered.length === 0 ? undefined : `git revert ${ordered.join(" ")}`;
+  const unknown = revert ?? "undo the uncommitted edit";
+  if (sourceFile === undefined)
+    return unknown;
+  const status = git2(workspaceRoot, [
+    "status",
+    "--porcelain",
+    "--",
+    sourceFile
+  ]);
+  if (status === undefined)
+    return unknown;
+  const inHead = git2(workspaceRoot, ["cat-file", "-e", `HEAD:${sourceFile}`]) !== undefined;
+  const uncommitted = status === "" ? undefined : inHead ? `discard the uncommitted changes to ${sourceFile} with git restore --source=HEAD --staged --worktree -- ${shellWord(sourceFile)} (it drops every uncommitted change to that file)` : fs4.existsSync(path4.join(workspaceRoot, sourceFile)) ? `delete ${sourceFile}, which no commit holds yet` : undefined;
+  if (revert !== undefined)
+    return uncommitted === undefined ? revert : `${uncommitted}, then ${revert}`;
+  return uncommitted ?? `nothing to undo: ${sourceFile} has no change`;
+}
+
+// ../agent-core/dist/bash-command.js
+import { spawnSync as spawnSync3 } from "node:child_process";
+import fs6 from "node:fs";
+import path7 from "node:path";
+
+// ../agent-core/dist/path-policy.js
+import path6 from "node:path";
+
+// ../agent-core/dist/workspace-optin.js
+import fs5 from "node:fs";
+import path5 from "node:path";
+var KIBI_WORKSPACE_ENV_KEYS = [
+  "KIBI_WORKSPACE",
+  "KIBI_PROJECT_ROOT",
+  "KIBI_ROOT"
+];
+function nextAncestorDirectory(current) {
+  const parent = path5.dirname(current);
+  return parent === current ? undefined : parent;
+}
+function hasKibiManifest(directory) {
+  return fs5.existsSync(path5.join(directory, ".kb", "manifest.json"));
+}
+function hasGitBoundary(directory) {
+  return fs5.existsSync(path5.join(directory, ".git"));
+}
+function resolveKibiWorkspace(startDir, env = process.env) {
+  for (const key of KIBI_WORKSPACE_ENV_KEYS) {
+    const value = env[key]?.trim();
+    if (value) {
+      const root = path5.resolve(value);
+      return { root, optedIn: hasKibiManifest(root) };
+    }
+  }
+  const start = path5.resolve(startDir?.trim() ? startDir : process.cwd());
+  let current = start;
+  while (current !== undefined) {
+    if (hasKibiManifest(current)) {
+      return { root: current, optedIn: true };
+    }
+    if (hasGitBoundary(current)) {
+      return { root: current, optedIn: false };
+    }
+    current = nextAncestorDirectory(current);
+  }
+  return { root: start, optedIn: false };
+}
+var MAX_LINK_HOPS = 40;
+function linkTargetOf(entry) {
+  try {
+    return fs5.readlinkSync(entry);
+  } catch {
+    return;
+  }
+}
+function realPathOf(target, hops = 0) {
+  const resolved = path5.resolve(target);
+  try {
+    return fs5.realpathSync(resolved);
+  } catch {
+    const parent = path5.dirname(resolved);
+    if (parent === resolved)
+      return resolved;
+    const realParent = realPathOf(parent, hops);
+    const entry = path5.join(realParent, path5.basename(resolved));
+    const link = linkTargetOf(entry);
+    return link === undefined || hops >= MAX_LINK_HOPS ? entry : realPathOf(path5.resolve(realParent, link), hops + 1);
+  }
+}
+function hasNestedBoundary(root, filePath, paths = path5, isBoundary = (directory) => hasGitBoundary(directory) || hasKibiManifest(directory)) {
+  for (let current = paths.dirname(filePath);paths.relative(root, current) !== ""; current = paths.dirname(current)) {
+    if (isBoundary(current))
+      return true;
+  }
+  return false;
+}
+function ownedRelativePath(workspaceRoot, filePath, cwd = workspaceRoot) {
+  const root = realPathOf(workspaceRoot);
+  const resolved = realPathOf(path5.resolve(cwd, filePath));
+  const relative = path5.relative(root, resolved);
+  if (relative === "" || relative === ".." || relative.startsWith(`..${path5.sep}`) || path5.isAbsolute(relative)) {
+    return;
+  }
+  if (hasNestedBoundary(root, resolved))
+    return;
+  return relative.split(path5.sep).join("/");
+}
+function isOwnedByWorkspace(workspaceRoot, filePath) {
+  return ownedRelativePath(workspaceRoot, filePath) !== undefined;
+}
+
+// ../agent-core/dist/path-policy.js
+var codeExtensions = new Set([
+  ".c",
+  ".cc",
+  ".cjs",
+  ".cpp",
+  ".cs",
+  ".css",
+  ".dart",
+  ".ex",
+  ".exs",
+  ".gd",
+  ".go",
+  ".h",
+  ".hpp",
+  ".html",
+  ".java",
+  ".js",
+  ".jsx",
+  ".kt",
+  ".kts",
+  ".lua",
+  ".mjs",
+  ".mts",
+  ".cts",
+  ".php",
+  ".pl",
+  ".ps1",
+  ".psm1",
+  ".py",
+  ".rb",
+  ".rs",
+  ".sc",
+  ".scala",
+  ".sh",
+  ".swift",
+  ".ts",
+  ".tsx",
+  ".vue",
+  ".svelte",
+  ".zig"
+]);
+var ignoredSegments = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  "vendor",
+  "target",
+  ".git",
+  ".next",
+  ".turbo",
+  ".cache",
+  "__pycache__"
+]);
+var testSegments = new Set([
+  "test",
+  "tests",
+  "__tests__",
+  "spec",
+  "specs",
+  "e2e",
+  "__mocks__",
+  "fixtures"
+]);
+var testSegmentsInsideSource = new Set(["__tests__", "__mocks__"]);
+var jvmTestLanguages = new Set(["java", "kotlin", "scala", "groovy"]);
+function isInTestDirectory(segments) {
+  const sourceRoot = segments.indexOf("src");
+  return segments.some((segment, index) => testSegments.has(segment) && (sourceRoot === -1 || index < sourceRoot || testSegmentsInsideSource.has(segment) || segment === "test" && index === sourceRoot + 1 && jvmTestLanguages.has(segments[index + 1])));
+}
+var testBasename = /(\.|_)(test|spec|e2e)\.[^.]+$|^test_[^/]+\.py$/;
+var documentationExtensions = new Set([".md", ".mdx", ".rst", ".txt"]);
+var documentationSegments = new Set(["docs", "documentation"]);
+var canonicalKbKnowledgeLanes = new Set([
+  "requirements",
+  "scenarios",
+  "tests",
+  "facts",
+  "adr",
+  "flags",
+  "events"
+]);
+var canonicalKbKnowledgeFiles = new Set([
+  "symbols.yaml",
+  "symbol-coordinates.yaml"
+]);
+var explicitPathKeys = new Set([
+  "absolute_path",
+  "file",
+  "file_path",
+  "filepath",
+  "new_path",
+  "old_path",
+  "path",
+  "paths",
+  "relative_path",
+  "target_path"
+]);
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function normalizeWorkspacePath(candidate) {
+  return candidate.trim().replaceAll("\\", "/");
+}
+function pathSegments(candidate) {
+  return normalizeWorkspacePath(candidate).split("/").filter(Boolean);
+}
+var patchFileHeader = /^\*\*\* (?:Update|Add|Delete) File: (.+)/;
+var patchTextKeys = ["command", "patch", "input", "patchText"];
+function extractPatchFilePaths(patch) {
+  const paths = [];
+  for (const line of patch.split(/\r?\n/)) {
+    const match = patchFileHeader.exec(line.trim());
+    const candidate = match?.[1] ? normalizeWorkspacePath(match[1]) : "";
+    if (candidate.length > 0)
+      paths.push(candidate);
+  }
+  return [...new Set(paths)];
+}
+function extractPatchTexts(toolInput) {
+  const fields = isRecord(toolInput) ? toolInput : {};
+  return patchTextKeys.map((key) => fields[key]).filter((value) => typeof value === "string");
+}
+var PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
+function parsePatchSections(patch) {
+  const lines = patch.trim().split(/\r?\n/);
+  if (lines[0]?.trim() !== "*** Begin Patch")
+    return;
+  if (lines.at(-1)?.trim() !== "*** End Patch")
+    return;
+  const sections = [];
+  let current;
+  for (const line of lines.slice(1, -1)) {
+    const header = PATCH_SECTION_HEADER.exec(line.trim());
+    if (header?.[1] && header[2]) {
+      current = {
+        kind: header[1],
+        path: normalizeWorkspacePath(header[2]),
+        lines: []
+      };
+      sections.push(current);
+    } else if (current === undefined) {
+      return;
+    } else {
+      current.lines.push(line);
+    }
+  }
+  return sections;
+}
+function canonicalizeWorkspacePath(workspaceRoot, options) {
+  const trimmed = normalizeWorkspacePath(options.rawPath);
+  const base = options.base ?? options.eventCwd ?? workspaceRoot;
+  const absolute = path6.isAbsolute(trimmed) ? path6.resolve(trimmed) : path6.resolve(base, trimmed);
+  const workspaceRelative = path6.relative(workspaceRoot, absolute).replaceAll("\\", "/");
+  if (workspaceRelative.length === 0 || workspaceRelative === ".." || workspaceRelative.startsWith("../") || path6.isAbsolute(workspaceRelative) || !isOwnedByWorkspace(workspaceRoot, absolute)) {
+    return;
+  }
+  return { workspaceRelative, absolute };
+}
+function toWorkspacePath(workspaceRoot, rawPath, eventCwd) {
+  const canonical = canonicalizeWorkspacePath(workspaceRoot, {
+    rawPath,
+    eventCwd
+  });
+  return canonical ? { relative: canonical.workspaceRelative, absolute: canonical.absolute } : undefined;
+}
+function classifyPath(relativePath) {
+  const segments = pathSegments(relativePath);
+  if (segments[0] === ".kb")
+    return "kb";
+  if (segments.some((segment) => ignoredSegments.has(segment)))
+    return "other";
+  if (segments.some((segment) => documentationSegments.has(segment))) {
+    return "other";
+  }
+  const basename = segments.at(-1);
+  if (basename === undefined)
+    return "other";
+  const extension = path6.extname(basename).toLowerCase();
+  if (!codeExtensions.has(extension))
+    return "other";
+  if (testBasename.test(basename) || isInTestDirectory(segments)) {
+    return "test";
+  }
+  return "source";
+}
+
+// ../agent-core/dist/bash-command.js
+var MAX_COMMAND_CHARS = 20000;
+var MAX_CANDIDATES = 200;
+var MTIME_TOLERANCE_MS = 1000;
+var TOKEN_SEPARATOR = /[\s;|&<>()'"`,=[\]{}]/;
+var PATH_LIKE = /^[\w@.~/+-]*[\w-]\.[A-Za-z0-9]{1,8}$|^[\w@.~+-]*\/[\w@.~/+-]*$/;
+var SEARCH_COMMAND = /(^|[\s;|&(])(grep|egrep|rg|ag|ack|find|fd|git\s+(grep|ls-files))(\s|$)/;
+var CD_TARGET = /(?:^|[\s;&|('"])cd\s+("[^"]+"|'[^']+'|[^\s;&|)]+)/g;
+function unquote(value) {
+  return value.replace(/^["']|["']$/g, "");
+}
+function* cdTargets(command, cwd) {
+  let base = cwd;
+  for (const match of command.matchAll(CD_TARGET)) {
+    const target = unquote(match[1]);
+    if (target === "-")
+      continue;
+    base = path7.resolve(base, target);
+    yield base;
+  }
+}
+function commandFilePaths(command, cwd) {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const bases = [cwd, ...cdTargets(scanned, cwd)];
+  const found = new Set;
+  let candidates = 0;
+  for (const token of scanned.split(TOKEN_SEPARATOR)) {
+    if (!PATH_LIKE.test(token) || token.startsWith("-"))
+      continue;
+    if (++candidates > MAX_CANDIDATES)
+      break;
+    for (const base of bases) {
+      const absolute = path7.resolve(base, token);
+      try {
+        if (fs6.statSync(absolute).isFile()) {
+          found.add(absolute);
+          break;
+        }
+      } catch {}
+    }
+  }
+  return [...found];
+}
+function isSearchCommand(command) {
+  return SEARCH_COMMAND.test(command.slice(0, MAX_COMMAND_CHARS));
+}
+function filesChangedSince(root, sinceMs) {
+  const listed = spawnSync3("git", ["ls-files", "--modified", "--others", "--exclude-standard", "-z"], { cwd: root, encoding: "utf8", timeout: 3000 });
+  if (listed.status !== 0)
+    return [];
+  const changed = new Set;
+  for (const relative of listed.stdout.split("\x00")) {
+    if (relative.length === 0)
+      continue;
+    try {
+      const absolute = path7.join(root, relative);
+      const stat = fs6.statSync(absolute);
+      if (stat.isFile() && stat.mtimeMs >= sinceMs - MTIME_TOLERANCE_MS && isOwnedByWorkspace(root, absolute))
+        changed.add(relative);
+    } catch {}
+  }
+  return [...changed];
+}
+var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;\n]|(?<!>)\|/g;
+var REDIRECT_TARGET = /(?:^|[^&<>])(?:&>>?|>>?\|?)\s*(?!&)([^\s;&|<>()]+)/g;
+var IN_PLACE_FLAG = /^(-[A-Za-z]*i\S*|--in-place(=\S*)?)$/;
+var IN_PLACE_EDITORS = new Set(["sed", "gsed", "perl"]);
+var COMMAND_PREFIXES = new Set([
+  "sudo",
+  "env",
+  "command",
+  "exec",
+  "nice",
+  "time",
+  "xargs",
+  "timeout",
+  "(",
+  "{",
+  "then",
+  "do",
+  "else",
+  "!"
+]);
+var SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
+var SCRIPT_FLAG = /^-[A-Za-z]*c[A-Za-z]*$/;
+function shellScript(words) {
+  const [name, ...args] = words;
+  if (!SHELLS.has(path7.basename(String(name))))
+    return;
+  const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
+  return flag === -1 ? undefined : args[flag + 1];
+}
+function maskQuoted(command) {
+  let masked = "";
+  let quote = null;
+  let escaped = false;
+  for (const char of command.split("")) {
+    if (escaped) {
+      escaped = false;
+      masked += "_";
+    } else if (quote === null && (char === "'" || char === '"')) {
+      quote = char;
+      masked += "_";
+    } else if (char === "\\" && quote !== "'") {
+      escaped = true;
+      masked += "_";
+    } else if (quote !== null) {
+      if (char === quote)
+        quote = null;
+      masked += "_";
+    } else
+      masked += char;
+  }
+  return masked;
+}
+function* simpleCommands(command, masked) {
+  let start = 0;
+  let after = "";
+  const cut = (end) => ({
+    text: command.slice(start, end),
+    masked: masked.slice(start, end),
+    start,
+    words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
+      const from = start + word.index;
+      return command.slice(from, from + word[0].length);
+    }),
+    after
+  });
+  for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
+    yield cut(separator.index);
+    start = separator.index + separator[0].length;
+    after = separator[0];
+  }
+  yield cut(masked.length);
+}
+function* simpleCommandWords(command, masked) {
+  for (const simple of simpleCommands(command, masked))
+    yield simple.words;
+}
+function isCommandWord(word) {
+  return !COMMAND_PREFIXES.has(word) && !/^\w+=/.test(word);
+}
+function commandStart(words) {
+  let afterPrefix = false;
+  for (const [index, word] of words.entries()) {
+    if (!isCommandWord(word)) {
+      afterPrefix = afterPrefix || COMMAND_PREFIXES.has(word);
+      continue;
+    }
+    if (afterPrefix && (/^-/.test(word) || /^\d+(?:\.\d+)?[smhd]?$/.test(word)))
+      continue;
+    return index;
+  }
+  return -1;
+}
+function unbracketed(words) {
+  return words.flatMap((word) => {
+    const opened = /^\(+./.test(word) ? word.replace(/^\(+/, "") : word;
+    const closed = /.\)+$/.test(opened) ? opened.replace(/\)+$/, "") : opened;
+    return closed === ")" || closed === "}" ? [] : [closed];
+  });
+}
+function operandsSkipping(args, valueFlags) {
+  const operands = [];
+  let afterDoubleDash = false;
+  for (let index = 0;index < args.length; index++) {
+    const arg = args[index];
+    if (afterDoubleDash) {
+      operands.push(arg);
+      continue;
+    }
+    if (arg === "--") {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (valueFlags.has(arg)) {
+      index++;
+      continue;
+    }
+    if (arg.startsWith("-"))
+      continue;
+    operands.push(arg);
+  }
+  return operands;
+}
+var TRUNCATE_VALUE_FLAGS = new Set(["-s", "--size", "-r", "--reference"]);
+var CP_MV_VALUE_FLAGS = new Set([
+  "-t",
+  "--target-directory",
+  "-S",
+  "--suffix"
+]);
+var GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
+function* writtenNames(command) {
+  const masked = maskQuoted(command);
+  for (const match of masked.matchAll(REDIRECT_TARGET)) {
+    const end = match.index + match[0].length;
+    yield unquote(command.slice(end - match[1].length, end));
+  }
+  for (const words of simpleCommandWords(command, masked)) {
+    const plain = unbracketed(words);
+    const commandWords = plain.slice(commandStart(plain));
+    const script = shellScript(commandWords);
+    if (script !== undefined) {
+      yield* writtenNames(unquote(script));
+      continue;
+    }
+    const [name, ...args] = commandWords;
+    const program = path7.basename(String(name));
+    if (IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE_FLAG.test(arg)) || program === "tee") {
+      yield* args;
+    } else if (program === "rm") {
+      yield* operandsSkipping(args, new Set);
+    } else if (program === "truncate") {
+      yield* operandsSkipping(args, TRUNCATE_VALUE_FLAGS);
+    } else if (program === "mv") {
+      yield* operandsSkipping(args, CP_MV_VALUE_FLAGS);
+    } else if (program === "cp") {
+      let targetDir;
+      const operands = [];
+      let afterDoubleDash = false;
+      for (let i = 0;i < args.length; i++) {
+        const arg = args[i];
+        if (afterDoubleDash) {
+          operands.push(arg);
+          continue;
+        }
+        if (arg === "--") {
+          afterDoubleDash = true;
+          continue;
+        }
+        if (arg === "-t" || arg === "--target-directory") {
+          const next = args[i + 1];
+          if (next !== undefined)
+            targetDir = unquote(next);
+          i += 1;
+          continue;
+        }
+        if (arg.startsWith("--target-directory=")) {
+          targetDir = unquote(arg.slice("--target-directory=".length));
+          continue;
+        }
+        if (arg.startsWith("-t") && arg.length > 2) {
+          targetDir = unquote(arg.slice(2));
+          continue;
+        }
+        if (arg === "-S" || arg === "--suffix") {
+          i += 1;
+          continue;
+        }
+        if (arg.startsWith("-"))
+          continue;
+        operands.push(arg);
+      }
+      if (targetDir !== undefined) {
+        for (const src of operands) {
+          yield path7.join(targetDir, path7.basename(unquote(src)));
+        }
+      } else {
+        const destination = operands.at(-1);
+        if (operands.length >= 2 && destination !== undefined)
+          yield destination;
+      }
+    } else if (program === "dd") {
+      for (const arg of args) {
+        const cleaned = unquote(arg);
+        if (cleaned.startsWith("of=") && cleaned.length > 3)
+          yield cleaned.slice(3);
+      }
+    } else if (program === "git") {
+      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
+      const sub = subIndex >= 0 ? args[subIndex] : undefined;
+      const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
+      if (sub === "rm") {
+        if (!subArgs.includes("--cached"))
+          yield* operandsSkipping(subArgs, new Set);
+      } else if (sub === "restore") {
+        yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
+      } else if (sub === "checkout") {
+        const dashIndex = subArgs.indexOf("--");
+        if (dashIndex >= 0)
+          yield* subArgs.slice(dashIndex + 1);
+      }
+    }
+  }
+}
+function isDirectory(absolute) {
+  try {
+    return fs6.statSync(absolute).isDirectory();
+  } catch {
+    return false;
+  }
+}
+var HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
+function heredocBodies(command, masked) {
+  const bodies = [];
+  for (const match of masked.matchAll(HEREDOC)) {
+    const wordEnd = match.index + match[0].length;
+    const word = command.slice(wordEnd - match[2].length, wordEnd).replace(/["'\\]/g, "");
+    const lineEnd = command.indexOf(`
+`, wordEnd);
+    if (lineEnd === -1 || bodies.some(([, end]) => lineEnd < end))
+      continue;
+    let at = lineEnd + 1;
+    while (at <= command.length) {
+      const next = command.indexOf(`
+`, at);
+      const end = next === -1 ? command.length : next;
+      const line = command.slice(at, end);
+      if ((match[1] === "-" ? line.replace(/^\t+/, "") : line) === word) {
+        bodies.push([lineEnd + 1, at]);
+        break;
+      }
+      at = end + 1;
+    }
+  }
+  return bodies;
+}
+function writeSteps(command, cwd) {
+  const masked = maskQuoted(command);
+  const everywhere = [cwd, ...cdTargets(command, cwd)];
+  const bodies = heredocBodies(command, masked);
+  let dirs = [cwd];
+  const saved = [];
+  const bodySaved = new Map;
+  const steps = [];
+  for (const simple of simpleCommands(command, masked)) {
+    for (const [index, [from, to]] of bodies.entries()) {
+      if (simple.start >= to && bodySaved.has(index)) {
+        dirs = bodySaved.get(index);
+        bodySaved.delete(index);
+      } else if (simple.start >= from && simple.start < to && !bodySaved.has(index))
+        bodySaved.set(index, dirs);
+    }
+    const opened = (simple.masked.match(/\(/g)?.length ?? 0) - (simple.masked.match(/\)/g)?.length ?? 0);
+    for (let open = 0;open < opened; open++)
+      saved.push(dirs);
+    const plain = unbracketed(simple.words);
+    const commandWords = plain.slice(commandStart(plain));
+    const [name, target, ...rest] = commandWords;
+    const script = shellScript(commandWords);
+    const here = script === undefined ? dirs : [
+      ...new Set(dirs.flatMap((dir) => [dir, ...cdTargets(unquote(script), dir)]))
+    ];
+    steps.push({
+      simple,
+      resolveAll: (written) => {
+        const plainName = unquote(written);
+        if (!plainName || plainName.startsWith("-"))
+          return [];
+        return [...new Set(here.map((dir) => path7.resolve(dir, plainName)))];
+      }
+    });
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      const plainTarget = target === undefined ? "" : unquote(target);
+      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [
+        ...new Set(dirs.flatMap((dir) => {
+          const next = path7.resolve(dir, plainTarget);
+          return isDirectory(next) ? [next] : [dir, next];
+        }))
+      ] : everywhere;
+    }
+    for (let close = 0;close < -opened; close++)
+      dirs = saved.pop() ?? dirs;
+  }
+  return steps;
+}
+function inBody(bodies, at) {
+  return bodies.some(([from, to]) => at >= from && at <= to);
+}
+function fedText(command, simple, bodies, previous) {
+  const body = /(?<!<)<<(?!<)/.test(simple.masked) ? bodies.find(([from]) => from > simple.start) : undefined;
+  if (body)
+    return command.slice(...body);
+  return simple.after === "|" ? previous : simple.text;
+}
+function patchedByStep(command, steps) {
+  const bodies = heredocBodies(command, maskQuoted(command));
+  const patched = new Map;
+  let fed = "";
+  for (const step of steps) {
+    const { simple, resolveAll } = step;
+    if (inBody(bodies, simple.start))
+      continue;
+    fed = fedText(command, simple, bodies, fed);
+    const plain = unbracketed(simple.words);
+    const words = plain.slice(commandStart(plain));
+    const script = shellScript(words);
+    if (script !== undefined) {
+      const inner = unquote(script);
+      const [dir] = resolveAll(".");
+      patched.set(step, patchedPaths(inner, writeSteps(inner, dir)));
+    } else if (path7.basename(String(words[0])) === "apply_patch") {
+      const patch = fed === simple.text ? command.slice(simple.start) : fed;
+      patched.set(step, extractPatchFilePaths(patch).flatMap(resolveAll));
+    }
+  }
+  return patched;
+}
+function patchedPaths(command, steps) {
+  return [...patchedByStep(command, steps).values()].flat();
+}
+var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
+function copyOperands(program, args) {
+  if (program !== "cp" && program !== "mv")
+    return;
+  if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
+    return;
+  if (args.some((arg) => arg === "--no-clobber" || /^-[a-zA-Z]*n/.test(arg)))
+    return;
+  const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
+  if (operands.length !== 2)
+    return;
+  return [operands[0], operands[1]];
+}
+function turnsOnErrexit(words) {
+  const plain = unbracketed(words);
+  const start = commandStart(plain);
+  if (start === -1)
+    return false;
+  const [name, ...args] = plain.slice(start).map(unquote);
+  const program = path7.basename(String(name));
+  if (program === "set")
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  return false;
+}
+function revertedPaths(steps, patched) {
+  const backups = new Map;
+  const changed = new Map;
+  const kept = new Set;
+  let ended = false;
+  const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
+  for (const step of steps) {
+    const { simple, resolveAll } = step;
+    const plain = unbracketed(simple.words);
+    const start = commandStart(plain);
+    const commandWords = start === -1 ? [] : plain.slice(start);
+    const [name, ...args] = commandWords;
+    const program = path7.basename(String(name));
+    const unconditional = (simple.after === "" || simple.after === ";" || simple.after === `
+`) && !plain.slice(0, Math.max(start, 0)).some((word) => CONDITIONAL_OPENERS.has(word));
+    let restored = [];
+    let fromGit = false;
+    const copy = copyOperands(program, args);
+    if (copy !== undefined) {
+      const sources = resolveAll(copy[0]);
+      const held = new Set(sources.flatMap((source) => [...backups.get(source) ?? []]));
+      restored = resolveAll(copy[1]).filter((target) => held.has(target));
+    } else if (program === "git") {
+      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
+      const sub = args[subIndex];
+      const subArgs = args.slice(subIndex + 1);
+      if (sub === "restore" && !subArgs.includes("--staged")) {
+        restored = operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS).flatMap(resolveAll);
+        fromGit = true;
+      } else if (sub === "checkout" && subArgs.includes("--")) {
+        restored = subArgs.slice(subArgs.indexOf("--") + 1).flatMap(resolveAll);
+        fromGit = true;
+      }
+    }
+    if (!unconditional || ended || errexit)
+      restored = [];
+    if (name === "exit" || name === "return")
+      ended = true;
+    if (program === "git" && ["add", "commit", "stash"].includes(args.find((a) => !a.startsWith("-")) ?? "")) {
+      for (const [file, isChanged] of changed)
+        if (isChanged)
+          kept.add(file);
+    }
+    const restoredSet = new Set(restored);
+    let undone = new Set;
+    const script = shellScript(commandWords);
+    if (script !== undefined && !errexit) {
+      const inner = unquote(script);
+      const [dir] = resolveAll(".");
+      const innerSteps = writeSteps(inner, dir);
+      undone = revertedPaths(innerSteps, patchedByStep(inner, innerSteps));
+      for (const file of undone)
+        if (!changed.has(file))
+          changed.set(file, false);
+    }
+    const patchedHere = patched.get(step) ?? [];
+    for (const written of [
+      ...[...writtenNames(simple.text)].flatMap(resolveAll),
+      ...patchedHere
+    ].filter((file) => !undone.has(file))) {
+      backups.delete(written);
+      if (!restoredSet.has(written))
+        changed.set(written, true);
+    }
+    for (const target of restoredSet) {
+      if (kept.has(target))
+        changed.set(target, true);
+      else if (fromGit)
+        changed.set(target, changed.get(target) !== true);
+      else
+        changed.set(target, false);
+    }
+    if (copy !== undefined && restoredSet.size === 0) {
+      const originals = new Set(resolveAll(copy[0]));
+      for (const backup of resolveAll(copy[1]))
+        if (!originals.has(backup))
+          backups.set(backup, originals);
+    }
+  }
+  return new Set([...changed].filter(([, isChanged]) => !isChanged).map(([file]) => file));
+}
+function commandEditPaths(command, cwd) {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const steps = writeSteps(scanned, cwd);
+  const wanted = new Set;
+  for (const { simple, resolveAll } of steps)
+    for (const target of writtenNames(simple.text))
+      for (const absolute of resolveAll(target))
+        wanted.add(absolute);
+  const patched = patchedByStep(scanned, steps);
+  for (const absolute of [...patched.values()].flat())
+    wanted.add(absolute);
+  for (const absolute of revertedPaths(steps, patched))
+    wanted.delete(absolute);
+  const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
+  for (const absolute of wanted) {
+    if (seen.has(absolute))
+      continue;
+    try {
+      if (fs6.statSync(absolute).isFile())
+        seen.add(absolute);
+    } catch {}
+  }
+  return [...seen];
+}
+var SHELL_TOOL_NAMES = [
+  "Bash",
+  "bash",
+  "Shell",
+  "shell",
+  "local_shell",
+  "exec_command",
+  "run_shell_command"
+];
+var SHELL_TOOLS = new Set(SHELL_TOOL_NAMES);
+function shellToolCommand(toolName, toolInput) {
+  if (toolName === undefined || !SHELL_TOOLS.has(toolName))
+    return;
+  const raw = toolInput !== null && typeof toolInput === "object" ? toolInput.command : undefined;
+  const argv = Array.isArray(raw) ? raw.filter((part) => typeof part === "string") : undefined;
+  const command = argv === undefined ? raw : shellScript(argv) ?? argv.join(" ");
+  return typeof command === "string" ? command : undefined;
+}
+var SEARCH_PROGRAMS = new Set(["grep", "egrep", "fgrep", "rg"]);
+var WHOLE_FILE_PROGRAMS = new Set(["cat", "nl", "bat", "less", "more"]);
+var GREP_VALUE_FLAGS = new Set([
+  "-A",
+  "-B",
+  "-C",
+  "-m",
+  "-g",
+  "-t",
+  "-T",
+  "-f",
+  "--glob",
+  "--type",
+  "--max-count",
+  "--context",
+  "--after-context",
+  "--before-context",
+  "--include",
+  "--exclude",
+  "--exclude-dir"
+]);
+var SED_PRINT = /^(\d+)(?:,(\d+|\$))?p$/;
+var DEFAULT_HEAD_LINES = 10;
+function lineCount(args, index) {
+  const arg = args[index];
+  if (arg === "-n" || arg === "--lines") {
+    const value = args[index + 1];
+    return value !== undefined && /^[+-]?\d+$/.test(value) ? { value, used: 2 } : undefined;
+  }
+  const attached = /^(?:-n|--lines=)([+-]?\d+)$/.exec(arg) ?? /^-(\d+)$/.exec(arg);
+  return attached ? { value: attached[1], used: 1 } : undefined;
+}
+function readText3(absolute) {
+  try {
+    return fs6.readFileSync(absolute, "utf8");
+  } catch {
+    return;
+  }
+}
+function fileLineCount(absolute) {
+  const content = readText3(absolute) ?? "";
+  const lines = content.split(`
+`).length;
+  return content.endsWith(`
+`) || content === "" ? lines - 1 : lines;
+}
+function readStage(words) {
+  const [name, ...args] = words;
+  const program = path7.basename(String(name));
+  if (program === "sed") {
+    if (args.some((arg) => IN_PLACE_FLAG.test(arg)))
+      return;
+    let quiet = false;
+    const scripts = [];
+    const operands = [];
+    let expectExpr = false;
+    let expectFile = false;
+    let hasScriptFile = false;
+    for (let index = 0;index < args.length; index++) {
+      const arg = args[index];
+      if (expectExpr) {
+        scripts.push(unquote(arg));
+        expectExpr = false;
+        continue;
+      }
+      if (expectFile) {
+        expectFile = false;
+        continue;
+      }
+      if (arg === "--") {
+        operands.push(...args.slice(index + 1));
+        break;
+      }
+      if (arg === "--quiet" || arg === "--silent") {
+        quiet = true;
+        continue;
+      }
+      if (arg === "-e" || arg === "--expression") {
+        expectExpr = true;
+        continue;
+      }
+      if (arg.startsWith("--expression=")) {
+        scripts.push(unquote(arg.slice("--expression=".length)));
+        continue;
+      }
+      if (arg === "-f" || arg === "--file") {
+        expectFile = true;
+        hasScriptFile = true;
+        continue;
+      }
+      if (arg.startsWith("--file=")) {
+        hasScriptFile = true;
+        continue;
+      }
+      if (arg.startsWith("-") && arg.length > 1) {
+        if (!arg.startsWith("--")) {
+          const flags = arg.slice(1);
+          if (flags.includes("n"))
+            quiet = true;
+          const exprPos = flags.indexOf("e");
+          if (exprPos >= 0) {
+            const attached = flags.slice(exprPos + 1);
+            if (attached.length > 0)
+              scripts.push(unquote(attached));
+            else
+              expectExpr = true;
+          }
+          const filePos = flags.indexOf("f");
+          if (filePos >= 0) {
+            hasScriptFile = true;
+            if (filePos === flags.length - 1)
+              expectFile = true;
+          }
+        }
+        continue;
+      }
+      if (scripts.length === 0 && !hasScriptFile)
+        scripts.push(unquote(arg));
+      else
+        operands.push(arg);
+    }
+    if (quiet && scripts.length === 1) {
+      const print = SED_PRINT.exec(scripts[0]);
+      if (print) {
+        const start = Number(print[1]);
+        const endText = print[2] ?? print[1];
+        return {
+          operands,
+          range: (absolute) => ({
+            start,
+            end: endText === "$" ? fileLineCount(absolute) : Number(endText)
+          }),
+          recursive: false,
+          whole: false
+        };
+      }
+    }
+    return operands.length > 0 ? { operands, recursive: false, whole: true } : undefined;
+  }
+  if (program === "head" || program === "tail") {
+    let count = String(DEFAULT_HEAD_LINES);
+    const operands = [];
+    for (let index = 0;index < args.length; index++) {
+      const arg = args[index];
+      if (arg === "-c" || arg === "--bytes" || /^-c.+/.test(arg) || arg.startsWith("--bytes="))
+        return;
+      const found = lineCount(args, index);
+      if (found) {
+        count = found.value;
+        index += found.used - 1;
+      } else if (!arg.startsWith("-"))
+        operands.push(arg);
+    }
+    const lines = Number(count.replace(/^[+-]/, ""));
+    return {
+      operands,
+      range: (absolute) => {
+        if (program === "head") {
+          if (count.startsWith("-")) {
+            const total = fileLineCount(absolute);
+            return { start: 1, end: Math.max(0, total - lines) };
+          }
+          return { start: 1, end: lines };
+        }
+        const total = fileLineCount(absolute);
+        return count.startsWith("+") ? { start: lines, end: total } : { start: Math.max(1, total - lines + 1), end: total };
+      },
+      recursive: false,
+      whole: false
+    };
+  }
+  if (SEARCH_PROGRAMS.has(program))
+    return searchStage(program, args);
+  if (WHOLE_FILE_PROGRAMS.has(program))
+    return {
+      operands: args.filter((arg) => !arg.startsWith("-")),
+      recursive: false,
+      whole: true
+    };
+  return;
+}
+function searchStage(program, args) {
+  let pattern;
+  let ignoreCase = false;
+  let fixed = program === "fgrep";
+  let basic = program === "grep";
+  let word = false;
+  let recursive = program === "rg";
+  let skipSearchView = false;
+  const operands = [];
+  for (let index = 0;index < args.length; index++) {
+    const arg = args[index];
+    if (arg === "--") {
+      for (const rest of args.slice(index + 1)) {
+        if (pattern === undefined)
+          pattern = unquote(rest);
+        else
+          operands.push(rest);
+      }
+      break;
+    }
+    if (arg === "-e" || arg === "--regexp") {
+      pattern = unquote(String(args[++index]));
+      continue;
+    }
+    if (GREP_VALUE_FLAGS.has(arg)) {
+      index++;
+      continue;
+    }
+    if (arg.startsWith("--")) {
+      if (arg === "--ignore-case")
+        ignoreCase = true;
+      else if (arg === "--fixed-strings")
+        fixed = true;
+      else if (arg === "--extended-regexp" || arg === "--perl-regexp")
+        basic = false;
+      else if (arg === "--word-regexp")
+        word = true;
+      else if (arg === "--recursive")
+        recursive = true;
+      else if (arg === "--invert-match" || arg === "--files-without-match" || arg === "--count")
+        skipSearchView = true;
+      continue;
+    }
+    if (arg.startsWith("-") && arg.length > 1) {
+      for (const flag of arg.slice(1)) {
+        if (flag === "i")
+          ignoreCase = true;
+        else if (flag === "F")
+          fixed = true;
+        else if (flag === "E" || flag === "P")
+          basic = false;
+        else if (flag === "w")
+          word = true;
+        else if (flag === "r" || flag === "R")
+          recursive = true;
+        else if (flag === "v" || flag === "L" || flag === "c")
+          skipSearchView = true;
+      }
+      continue;
+    }
+    if (pattern === undefined)
+      pattern = unquote(arg);
+    else
+      operands.push(arg);
+  }
+  if (skipSearchView)
+    return;
+  return {
+    operands,
+    ...pattern === undefined || pattern.length === 0 ? {} : { grep: { pattern, ignoreCase, fixed, basic: basic && !fixed, word } },
+    recursive,
+    whole: pattern === ""
+  };
+}
+function* pipelines(command) {
+  const masked = maskQuoted(command);
+  const separator = /&&|\|\||[;\n]/g;
+  let start = 0;
+  const pieces = [];
+  for (const match of masked.matchAll(separator)) {
+    pieces.push([start, match.index]);
+    start = match.index + match[0].length;
+  }
+  pieces.push([start, masked.length]);
+  for (const [from, to] of pieces) {
+    const stages = [];
+    let stageStart = from;
+    const cut = (end) => {
+      const words = [...masked.slice(stageStart, end).matchAll(/\S+/g)].map((word) => {
+        const at = stageStart + word.index;
+        return command.slice(at, at + word[0].length);
+      });
+      const plain = unbracketed(words);
+      stages.push(plain.slice(Math.max(0, commandStart(plain))));
+    };
+    for (let index = from;index < to; index++) {
+      if (masked[index] === "|") {
+        cut(index);
+        stageStart = index + 1;
+      }
+    }
+    cut(to);
+    yield stages;
+  }
+}
+function commandReadViews(command, cwd) {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const bases = [cwd, ...cdTargets(scanned, cwd)];
+  const views = new Map;
+  const resolve = (word) => {
+    const name = unquote(word);
+    for (const base of bases) {
+      const absolute = path7.resolve(base, name);
+      try {
+        const stat = fs6.statSync(absolute);
+        if (stat.isFile() || stat.isDirectory())
+          return { absolute, directory: stat.isDirectory() };
+      } catch {}
+    }
+    return;
+  };
+  const add = (view) => {
+    const known = views.get(view.absolute);
+    if (!known || !known.focus && !known.grep)
+      views.set(view.absolute, view);
+  };
+  const visit = (line, depth) => {
+    for (const stages of pipelines(line)) {
+      let source;
+      for (const words of stages) {
+        const script = shellScript(words);
+        if (script !== undefined && depth < 2) {
+          visit(unquote(script), depth + 1);
+          continue;
+        }
+        const stage = readStage(words);
+        if (!stage) {
+          source = undefined;
+          continue;
+        }
+        const operands = stage.operands.map(resolve).filter((target) => target !== undefined);
+        if (stage.grep) {
+          const targets = operands.length === 0 && stage.recursive ? [
+            {
+              absolute: path7.resolve(bases.at(-1)),
+              directory: true
+            }
+          ] : operands;
+          for (const target of targets)
+            if (!target.directory || stage.recursive)
+              add({ ...target, grep: stage.grep });
+          if (operands.length === 0 && source)
+            add({ absolute: source, directory: false, grep: stage.grep });
+          source = undefined;
+          continue;
+        }
+        const files = operands.filter((target) => !target.directory);
+        if (stage.range) {
+          const targets = files.length === 0 && source ? [{ absolute: source, directory: false }] : files;
+          for (const target of targets)
+            add({ ...target, focus: [stage.range(target.absolute)] });
+          source = undefined;
+          continue;
+        }
+        for (const target of files)
+          add(target);
+        source = files.length === 1 ? files[0].absolute : undefined;
+      }
+    }
+  };
+  visit(scanned, 0);
+  return [...views.values()];
+}
+function kibiInitLevelTarget(command) {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const find = (line, depth) => {
+    for (const stages of pipelines(line)) {
+      for (const words of stages) {
+        const script = shellScript(words);
+        if (script !== undefined && depth < 2) {
+          const nested = find(unquote(script), depth + 1);
+          if (nested !== undefined)
+            return nested;
+          continue;
+        }
+        const cleaned = words.map(unquote);
+        const initIndex = cleaned.findIndex((word, index) => word === "init" && index > 0 && /(?:^|[\\/])kibi(?:\.[cm]?js)?$/.test(cleaned[index - 1]));
+        if (initIndex < 0)
+          continue;
+        for (let index = initIndex + 1;index < cleaned.length; index++) {
+          const arg = cleaned[index];
+          if (arg === "--level") {
+            const value = cleaned[index + 1];
+            if (value !== undefined && value.length > 0)
+              return value;
+          } else if (arg.startsWith("--level=")) {
+            const value = arg.slice("--level=".length);
+            if (value.length > 0)
+              return value;
+          }
+        }
+      }
+    }
+    return;
+  };
+  return find(scanned, 0);
+}
+function checksWorkingTree(command) {
+  const lines = command.replace(/\\\n/g, " ");
+  return !lines.split(/[;&|\n]/).some((part) => {
+    const words = part.split(/\s/);
+    const at = words.indexOf("check");
+    return at >= 0 && words.slice(at + 1).some(judgesElsewhere);
+  });
+}
+function judgesElsewhere(word) {
+  return /^--(?:staged|base)(?:=|$)/.test(word);
+}
+function requestChecksWorkingTree(request) {
+  return request.staged !== true && request.base === undefined;
+}
+function ghArguments(words) {
+  const bare = unbracketed(words);
+  const at = commandStart(bare);
+  if (at === -1 || path7.basename(unquote(bare[at])) !== "gh")
+    return;
+  return bare.slice(at + 1).map(unquote);
+}
+function apiOpensPullRequest(args) {
+  const joined = args.join(" ");
+  if (/\b(createPullRequest|markPullRequestReadyForReview)\b/.test(joined))
+    return true;
+  const collection = args.some((arg) => /(^|\/)repos\/[^/]+\/[^/]+\/pulls\/?$/.test(arg));
+  const one = args.some((arg) => /(^|\/)repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/?$/.test(arg));
+  if (!collection && !one)
+    return false;
+  const method = /(?:-X|--method)[ =]?([A-Za-z]+)/.exec(joined)?.[1];
+  const sendsFields = args.some((arg) => /^(-f|-F|--field|--raw-field|--input)/.test(arg));
+  const readVerb = "GET";
+  const verb = (method ?? (sendsFields ? "POST" : readVerb)).toUpperCase();
+  if (collection)
+    return verb === "POST";
+  return (verb === "PATCH" || verb === "POST") && /\bdraft=false\b/.test(joined);
+}
+function commandOpensPullRequest(command) {
+  for (const words of simpleCommandWords(command, maskQuoted(command))) {
+    const script = shellScript(unbracketed(words).map(unquote));
+    if (script !== undefined && commandOpensPullRequest(script))
+      return true;
+    const args = ghArguments(words);
+    if (args === undefined)
+      continue;
+    const operands = operandsSkipping(args, new Set(["-R", "--repo", "--hostname"]));
+    if (operands[0] === "api") {
+      if (apiOpensPullRequest(args))
+        return true;
+      continue;
+    }
+    if (operands[0] !== "pr")
+      continue;
+    if (operands[1] === "create")
+      return true;
+    if (operands[1] === "ready" && !args.includes("--undo"))
+      return true;
+  }
+  return false;
+}
+
+// ../agent-core/dist/decision-approvals.js
+import { readFileSync, readdirSync } from "node:fs";
+import path8 from "node:path";
+var DECISION_APPROVALS_DIR = ".kb/decision-approvals";
+var DECISION_APPROVAL_VERSION = 1;
+var DECISION_REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
+function approvalMatches(approval, key) {
+  return approval.kind === key.kind && approval.requirementId === key.requirementId && approval.from === key.from && approval.to === key.to;
+}
+function parseDecisionApproval(text) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {}
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return;
+  const fields = value;
+  const text_ = (name) => typeof fields[name] === "string" && fields[name].trim() !== "" ? fields[name] : undefined;
+  const { kind } = fields;
+  const requirementId = text_("requirementId");
+  const from = text_("from");
+  const to = text_("to");
+  const approvedBy = text_("approvedBy");
+  const ref = text_("ref");
+  const recordedAt = text_("recordedAt");
+  if (fields.version !== DECISION_APPROVAL_VERSION || kind !== "level" && kind !== "evidence" || kind === "evidence" && !DECISION_REQUIREMENT_ID.test(String(requirementId)) || from === undefined || to === undefined || approvedBy === undefined || ref === undefined || recordedAt === undefined)
+    return;
+  return {
+    version: DECISION_APPROVAL_VERSION,
+    kind,
+    ...kind === "evidence" ? { requirementId } : {},
+    from,
+    to,
+    approvedBy,
+    ref,
+    recordedAt
+  };
+}
+function readApprovals(names, read) {
+  const approvals = [];
+  for (const name of [...names].sort()) {
+    if (!name.endsWith(".json"))
+      continue;
+    const approval = parseDecisionApproval(read(name));
+    if (approval !== undefined)
+      approvals.push(approval);
+  }
+  return approvals;
+}
+function readWorkspaceApprovals(workspaceRoot) {
+  let names;
+  try {
+    names = readdirSync(path8.join(workspaceRoot, DECISION_APPROVALS_DIR));
+  } catch {
+    return [];
+  }
+  return readApprovals(names, (name) => {
+    let text;
+    try {
+      text = readFileSync(path8.join(workspaceRoot, DECISION_APPROVALS_DIR, name)).toString();
+    } catch {}
+    return text;
+  });
+}
+
 // ../agent-core/dist/kibi-level.js
 import { existsSync, readFileSync as readFileSync2 } from "node:fs";
-import * as path6 from "node:path";
+import * as path9 from "node:path";
 var DEFAULT_KIBI_LEVEL = "test";
 function isKibiLevel(value) {
   return value === "remember" || value === "test";
 }
-function readText3(file) {
+function readText4(file) {
   try {
     return readFileSync2(file, "utf8");
   } catch {
@@ -9170,16 +10056,16 @@ function kibiLevelInSettings(text, source) {
   return resolved(isRecord2(kibi) ? kibi.level : undefined, source);
 }
 function readKibiLevel(workspaceRoot) {
-  const packagePath = path6.join(workspaceRoot, "package.json");
+  const packagePath = path9.join(workspaceRoot, "package.json");
   if (existsSync(packagePath))
-    return kibiLevelInSettings(readText3(packagePath), "package.json");
-  return kibiLevelInSettings(readText3(path6.join(workspaceRoot, ".kb", "setup.json")), "setup.json");
+    return kibiLevelInSettings(readText4(packagePath), "package.json");
+  return kibiLevelInSettings(readText4(path9.join(workspaceRoot, ".kb", "setup.json")), "setup.json");
 }
 
 // ../agent-core/dist/knowledge-index.js
 import { createHash as createHash2, randomUUID } from "node:crypto";
-import fs6 from "node:fs";
-import path9 from "node:path";
+import fs7 from "node:fs";
+import path10 from "node:path";
 
 // ../agent-core/dist/assumption-text.js
 var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody|no one|at the moment|simplest thing)\b/i;
@@ -9358,761 +10244,6 @@ function stillRestedOnTexts(rows, options = {}) {
 }
 function describeStillRestedOn(rows, options = {}) {
   return stillRestedOnTexts(rows, options).map((text) => ` (${text})`).join("");
-}
-
-// ../agent-core/dist/code-contradictions.js
-import fs4 from "node:fs";
-import path7 from "node:path";
-var REQUIREMENT_ID2 = /^REQ-[A-Za-z0-9._-]+$/;
-function isText2(value) {
-  return typeof value === "string" && value.length > 0;
-}
-function readText4(file) {
-  try {
-    return fs4.readFileSync(file, "utf8");
-  } catch {
-    return;
-  }
-}
-var CODE_CONTRADICTIONS_DIR = ".kb/code-contradictions";
-var CODE_CONTRADICTION_VERSION = 1;
-function parseCodeContradiction(text) {
-  let value;
-  try {
-    value = JSON.parse(text);
-  } catch {}
-  const record = value ?? {};
-  const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText2(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText2(record.sourceFile) || !isText2(record.symbol) || !isText2(record.note) || !isText2(record.statementHash) || !isText2(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText2(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
-    return;
-  return record;
-}
-function openCodeContradictions(records, requirementId, statement) {
-  const hash = firmEditStatementHash(statement);
-  return records.filter((record) => record.requirementId === requirementId && record.statementHash === hash && record.confirmed === undefined);
-}
-function readCodeContradictions(workspaceRoot, requirementId) {
-  if (!REQUIREMENT_ID2.test(requirementId))
-    return [];
-  const dir = path7.join(workspaceRoot, CODE_CONTRADICTIONS_DIR, requirementId);
-  let names;
-  try {
-    names = fs4.readdirSync(dir);
-  } catch {
-    return [];
-  }
-  return names.filter((name) => name.endsWith(".json")).sort().flatMap((name) => {
-    const record = parseCodeContradiction(readText4(path7.join(dir, name)));
-    return record?.requirementId === requirementId ? [record] : [];
-  });
-}
-function openWorkspaceContradictions(workspaceRoot, requirementId) {
-  const records = readCodeContradictions(workspaceRoot, requirementId);
-  if (records.length === 0)
-    return [];
-  const statement = readRequirementStatement(workspaceRoot, requirementId);
-  return statement === undefined ? [] : openCodeContradictions(records, requirementId, statement);
-}
-function workspaceCodeContradictions(workspaceRoot) {
-  let ids;
-  try {
-    ids = fs4.readdirSync(path7.join(workspaceRoot, CODE_CONTRADICTIONS_DIR));
-  } catch {
-    return [];
-  }
-  return ids.sort().flatMap((id) => readCodeContradictions(workspaceRoot, id));
-}
-
-// ../agent-core/dist/code-drift.js
-import { spawnSync as spawnSync2 } from "node:child_process";
-import fs5 from "node:fs";
-import path8 from "node:path";
-
-// ../agent-core/dist/declaration-names.js
-var NAME = "[A-Za-z_$][\\w$]*";
-var NAME_CHAR = "\\p{L}\\p{N}_$";
-var PLACEHOLDER = "\x01";
-var MIN_NAME = 3;
-var KEYWORDS = new Set([
-  "if",
-  "for",
-  "while",
-  "switch",
-  "catch",
-  "function",
-  "return",
-  "with",
-  "else",
-  "do",
-  "try",
-  "new",
-  "typeof",
-  "await",
-  "constructor"
-]);
-var PATTERNS = [
-  new RegExp(`^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\*?\\s+(${NAME})`, "gm"),
-  new RegExp(`^[ \\t]*(?:export\\s+)?(?:const|let|var)\\s+(${NAME})`, "gm"),
-  new RegExp(`^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:abstract\\s+)?class\\s+(${NAME})`, "gm"),
-  new RegExp(`^[ \\t]*(?:(?:public|private|protected|static|readonly|override|async|get|set)\\s+)*\\*?(${NAME})\\s*(?:<[^>\\n]*>)?\\([^)\\n]*\\)\\s*(?::\\s*[^{;=\\n]+)?\\{`, "gm"),
-  new RegExp(`^[ \\t]*(${NAME})\\s*:\\s*(?:async\\s*)?(?:function\\b|\\([^)\\n]*\\)\\s*=>|${NAME}\\s*=>)`, "gm")
-];
-var OPENERS = "([{";
-var CLOSERS = ")]}";
-var CONTINUES = "=>(,+&|?:.";
-function blockFrom(text, start) {
-  let depth = 0;
-  let braces = false;
-  let quote = null;
-  for (let index = start;index < text.length; index++) {
-    const char = text[index];
-    if (quote !== null) {
-      if (char === "\\")
-        index++;
-      else if (char === quote)
-        quote = null;
-      continue;
-    }
-    if (char === '"' || char === "'" || char === "`")
-      quote = char;
-    else if (OPENERS.includes(char)) {
-      depth++;
-      if (char === "{")
-        braces = true;
-    } else if (CLOSERS.includes(char)) {
-      depth--;
-      if (depth <= 0 && char === "}" && braces)
-        return text.slice(start, index + 1);
-    } else if (depth === 0 && (char === ";" || char === `
-`)) {
-      const before = text.slice(start, index).trimEnd();
-      const next = text.slice(index + 1).trimStart()[0] ?? "";
-      if (char === ";" || before === "" || !CONTINUES.includes(before[before.length - 1]) && !".?:".includes(next || "x"))
-        return text.slice(start, index);
-    }
-  }
-  return text.slice(start);
-}
-var REAL_PATTERNS = 3;
-function declarations(text) {
-  const found = [];
-  PATTERNS.forEach((pattern, index) => {
-    for (const match of text.matchAll(pattern)) {
-      const name = match[1];
-      if (name.length < MIN_NAME || KEYWORDS.has(name))
-        continue;
-      const start = match.index + match[0].search(/\S/);
-      found.push({
-        name,
-        block: blockFrom(text, start),
-        real: index < REAL_PATTERNS
-      });
-    }
-  });
-  return found;
-}
-function declaredBlocks(text) {
-  const found = new Map;
-  for (const { name, block } of declarations(text))
-    found.set(name, [...found.get(name) ?? [], block]);
-  return found;
-}
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-function renameWord(text, from, to) {
-  return text.replace(new RegExp(`(?<![${NAME_CHAR}])${escapeRegExp(from)}(?![${NAME_CHAR}])`, "gu"), () => to);
-}
-function renameWords(text, renames) {
-  if (renames.length === 0)
-    return text;
-  const to = new Map(renames.map((rename) => [rename.from, rename.to]));
-  const names = [...to.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
-  return text.replace(new RegExp(`(?<![${NAME_CHAR}])(?:${names})(?![${NAME_CHAR}])`, "gu"), (name) => to.get(name) ?? name);
-}
-function gather(texts) {
-  const all = new Map;
-  for (const text of texts)
-    for (const { name, block, real } of declarations(text)) {
-      const kinds = all.get(name) ?? { real: [], other: [] };
-      (real ? kinds.real : kinds.other).push(block);
-      all.set(name, kinds);
-    }
-  const blocks = new Map;
-  for (const [name, kinds] of all)
-    blocks.set(name, kinds.real.length > 0 ? kinds.real : kinds.other);
-  return blocks;
-}
-function detectNameRenames(before, after) {
-  const old = gather(before);
-  const fresh = gather(after);
-  const declaredBefore = new Set;
-  for (const text of before)
-    for (const name of declaredBlocks(text).keys())
-      declaredBefore.add(name);
-  const declaredAfter = new Set;
-  for (const text of after)
-    for (const name of declaredBlocks(text).keys())
-      declaredAfter.add(name);
-  let pending = [...old.keys()].filter((name) => !declaredAfter.has(name));
-  const candidates = [...fresh.keys()].filter((name) => !declaredBefore.has(name));
-  const renames = [];
-  const claimed = new Set;
-  for (let progress = true;progress && pending.length > 0; ) {
-    progress = false;
-    const matches = new Map;
-    for (const name of pending) {
-      const expected = old.get(name).map((block) => renameWord(renameWords(block, renames), name, PLACEHOLDER));
-      const key = [...expected].sort().join("\x02");
-      matches.set(name, candidates.filter((candidate) => !claimed.has(candidate) && expected.every((block) => block.includes(PLACEHOLDER)) && fresh.get(candidate).length === expected.length && fresh.get(candidate).map((block) => renameWord(block, candidate, PLACEHOLDER)).sort().join("\x02") === key));
-    }
-    const wanted = new Map;
-    for (const found of matches.values())
-      for (const candidate of found)
-        wanted.set(candidate, (wanted.get(candidate) ?? 0) + 1);
-    const unresolved = [];
-    for (const name of pending) {
-      const found = matches.get(name);
-      const only = found[0];
-      if (found.length === 1 && only !== undefined && wanted.get(only) === 1) {
-        renames.push({ from: name, to: only });
-        claimed.add(only);
-        progress = true;
-      } else
-        unresolved.push(name);
-    }
-    pending = unresolved;
-  }
-  return renames;
-}
-
-// ../agent-core/dist/code-drift.js
-var MAX_CHANGES = 3;
-var GIT_TIMEOUT_MS = 3000;
-var REQUIREMENT_ID3 = /^REQ-[A-Za-z0-9._-]+$/;
-var NO_BEHAVIOUR = /^(chore|style|refactor|ci|build|docs|test)(\([^)]*\))?!?:/i;
-var NOTE_FILE = /(^|\/)(\.changeset\/[^/]+\.md|CHANGELOG(\.[a-z]+)?)$/i;
-function git(workspaceRoot, args) {
-  try {
-    const result = spawnSync2("git", args, {
-      cwd: workspaceRoot,
-      encoding: "utf8",
-      timeout: GIT_TIMEOUT_MS,
-      stdio: ["ignore", "pipe", "ignore"],
-      maxBuffer: 4 * 1024 * 1024
-    });
-    return result.status === 0 ? result.stdout : undefined;
-  } catch {
-    return;
-  }
-}
-function originRef(documentText) {
-  const end = documentText.indexOf(`
----`, 3);
-  const head = end === -1 ? documentText : documentText.slice(0, end);
-  const flow = /^origin:\s*\{[^}]*\bref:\s*(['"]?)([^,'"}]+)\1/m.exec(head);
-  if (flow)
-    return flow[2]?.trim();
-  const block = /^origin:\s*\n((?:[ \t]+.*\n?)*)/m.exec(head);
-  const ref = block ? /^[ \t]+ref:\s*(['"]?)(.*?)\1\s*$/m.exec(block[1] ?? "") : null;
-  return ref?.[2]?.trim() || undefined;
-}
-function resolveAnchor(workspaceRoot, ref) {
-  const candidates = [];
-  for (const [, number] of ref.matchAll(/#(\d+)\b/g)) {
-    const found = git(workspaceRoot, [
-      "log",
-      "-1",
-      "--format=%H",
-      "-E",
-      `--grep=\\(#${number}\\)`,
-      `--grep=^Merge pull request #${number}( |$)`,
-      "HEAD"
-    ])?.trim();
-    if (found)
-      candidates.push({ commit: found, label: `#${number}` });
-  }
-  for (const [sha] of ref.matchAll(/\b[0-9a-f]{7,40}\b/gi)) {
-    const found = git(workspaceRoot, [
-      "rev-parse",
-      "--verify",
-      "--quiet",
-      `${sha}^{commit}`
-    ])?.trim();
-    if (found)
-      candidates.push({ commit: found, label: sha.slice(0, 8) });
-  }
-  if (candidates.length <= 1)
-    return candidates[0];
-  const times = candidates.map((c) => Number(git(workspaceRoot, ["show", "-s", "--format=%ct", c.commit])?.trim() ?? 0));
-  let best = 0;
-  for (let i = 1;i < candidates.length; i++)
-    if ((times[i] ?? 0) > (times[best] ?? 0))
-      best = i;
-  return candidates[best];
-}
-function changesSince(workspaceRoot, anchor, code, statementTerms) {
-  const format = "--format=\x1E%h\x1F%cI\x1F%s";
-  const ranged = code.line !== undefined && code.endLine !== undefined && code.endLine >= code.line ? git(workspaceRoot, [
-    "log",
-    format,
-    `-L${code.line},${code.endLine}:${code.sourceFile}`,
-    `${anchor}..HEAD`
-  ]) : undefined;
-  const out = ranged ?? git(workspaceRoot, [
-    "log",
-    format,
-    "-p",
-    "--unified=0",
-    `${anchor}..HEAD`,
-    "--",
-    code.sourceFile
-  ]);
-  if (out === undefined)
-    return;
-  const changes = [];
-  for (const block of out.split("\x1E").slice(1)) {
-    const [header = "", ...body] = block.split(`
-`);
-    const [commit, date, subject = ""] = header.split("\x1F");
-    if (!commit || !date || NO_BEHAVIOUR.test(subject))
-      continue;
-    const lines = changedCodeLines(body);
-    if (onlyRenamesIdentifiers(workspaceRoot, commit, body))
-      continue;
-    if (!lines.some((line) => termsOf(line).some((term) => statementTerms.has(term))))
-      continue;
-    changes.push({
-      commit,
-      date,
-      subject: subject.trim(),
-      notes: [],
-      lines: lines.slice(0, 4)
-    });
-  }
-  return changes;
-}
-var RENAME_FILES = 20;
-var BATCH_BUFFER = 4 * 1024 * 1024 * RENAME_FILES * 2;
-function blobTexts(workspaceRoot, specs) {
-  if (specs.length === 0)
-    return [];
-  const result = spawnSync2("git", ["cat-file", "--batch"], {
-    cwd: workspaceRoot,
-    input: `${specs.join(`
-`)}
-`,
-    timeout: GIT_TIMEOUT_MS,
-    stdio: ["pipe", "pipe", "ignore"],
-    maxBuffer: BATCH_BUFFER
-  });
-  if (result.status !== 0)
-    return;
-  const out = result.stdout;
-  const texts = [];
-  let at = 0;
-  for (let i = 0;i < specs.length; i++) {
-    const eol = out.indexOf(10, at);
-    const [, type, size] = out.toString("latin1", at, eol).split(" ");
-    const length = Number(size);
-    if (eol === -1 || type !== "blob" || !(length <= MAX_BLOB))
-      return;
-    texts.push(out.toString("utf8", eol + 1, eol + 1 + length));
-    at = eol + 1 + length + 1;
-  }
-  return texts;
-}
-var MAX_BLOB = 4 * 1024 * 1024;
-function commitRenames(workspaceRoot, commit) {
-  const key = `${path8.resolve(workspaceRoot)}\x00${commit}`;
-  if (renamesMemo.has(key))
-    return renamesMemo.get(key) ?? undefined;
-  const renames = readCommitRenames(workspaceRoot, commit);
-  renamesMemo.set(key, renames ?? null);
-  return renames;
-}
-function readCommitRenames(workspaceRoot, commit) {
-  const listed = git(workspaceRoot, [
-    "show",
-    "--name-status",
-    "--format=",
-    "-M",
-    commit
-  ]);
-  if (listed === undefined)
-    return;
-  const specs = [];
-  const slots = [];
-  for (const row of listed.split(`
-`).filter((line) => line.trim() !== "").slice(0, RENAME_FILES)) {
-    const [status = "", from = "", to = from] = row.split("\t");
-    const slot = {};
-    if (!status.startsWith("A")) {
-      slot.before = specs.length;
-      specs.push(`${commit}^:${from}`);
-    }
-    if (!status.startsWith("D")) {
-      slot.after = specs.length;
-      specs.push(`${commit}:${to}`);
-    }
-    slots.push(slot);
-  }
-  const texts = blobTexts(workspaceRoot, specs);
-  if (texts === undefined)
-    return;
-  const text = (index) => index === undefined ? "" : texts[index];
-  return detectNameRenames(slots.map((slot) => text(slot.before)), slots.map((slot) => text(slot.after)));
-}
-var renamesMemo = new Map;
-function onlyRenamesIdentifiers(workspaceRoot, commit, patch) {
-  const { added, removed } = patchSides(patch);
-  if (added.length === 0 || removed.length === 0)
-    return false;
-  const renames = commitRenames(workspaceRoot, commit);
-  if (renames === undefined || renames.length === 0)
-    return false;
-  const mapped = removed.map((line) => renameWords(line, renames));
-  return plainCode(mapped) !== plainCode(removed) && plainCode(mapped) === plainCode(added);
-}
-function patchSides(patch) {
-  const side = (mark) => changedCodeLines(patch.filter((line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line)));
-  return { added: side("+"), removed: side("-") };
-}
-function changedCodeLines(patch) {
-  return patch.filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)( |$)/.test(line)).map((line) => line.slice(1).trim()).filter((line) => line.length > 0 && !/^(\/\/|\/\*|\*|#|<!--)/.test(line));
-}
-var STOP_TERMS = new Set("a an and are as at be but by can for from has have if in into is it its may must not of on or so such than that the then this to when where which while will with without should shall also only each every all any none some more most less same other true false null undefined return const let var function export import default_export new class type interface async await from string number boolean object array value values".split(" "));
-function termsOf(text) {
-  const identifiers = text.match(/[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_]/g) ?? [];
-  const words = identifiers.flatMap((identifier) => {
-    const whole = identifier.toLowerCase();
-    const dotted = whole.includes(".") ? whole.split(".") : [];
-    const parts = identifier.split(/_+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/).map((part) => part.toLowerCase());
-    return [whole, ...dotted, ...parts.length > 1 ? parts : []];
-  });
-  const numbers = text.match(/(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
-  return [
-    ...words.filter((term) => term.length >= 3 && !STOP_TERMS.has(term)),
-    ...numbers
-  ];
-}
-var memo2 = new Map;
-var anchorMemo = new Map;
-function recordAnchor(workspaceRoot, requirementId, documentText) {
-  const head = git(workspaceRoot, [
-    "rev-parse",
-    "--verify",
-    "--quiet",
-    "HEAD"
-  ])?.trim();
-  if (!head)
-    return;
-  const key = `${path8.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
-  const cached = anchorMemo.get(key);
-  if (cached !== undefined)
-    return cached ?? undefined;
-  const ref = originRef(documentText);
-  let anchor = ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
-  if (anchor === undefined) {
-    const added = git(workspaceRoot, [
-      "log",
-      "-1",
-      "--diff-filter=A",
-      "--format=%H",
-      "--",
-      resolveRequirementDocumentPath(workspaceRoot, requirementId)
-    ])?.trim();
-    if (added)
-      anchor = { commit: added, label: "added" };
-  }
-  const restated = lastRestated(workspaceRoot, requirementId);
-  if (restated !== undefined && (anchor === undefined || commitTime(workspaceRoot, restated.commit) > commitTime(workspaceRoot, anchor.commit)))
-    anchor = restated;
-  anchorMemo.set(key, anchor ?? null);
-  return anchor;
-}
-var HISTORY_COMMITS = 20;
-function describeLastTouch(history) {
-  return history.lastCommit === undefined ? "" : ` (last touched by ${history.lastCommit} "${history.lastSubject ?? ""}", formatting or another change)`;
-}
-function plainCode(lines) {
-  return lines.join(`
-`).replace(/\s+/g, "").replace(/['"`]/g, '"').replace(/;/g, "").replace(/,+(?=[)\]}]|$)/g, "");
-}
-function isFormattingOnly(patch) {
-  const { added, removed } = patchSides(patch);
-  if (added.length === 0 && removed.length === 0)
-    return true;
-  if (plainCode(added) === plainCode(removed))
-    return true;
-  const sorted = (lines) => lines.map((line) => plainCode([line])).sort();
-  return sorted(added).join(`
-`) === sorted(removed).join(`
-`);
-}
-function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
-  const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
-  const format = "--format=\x1E%h\x1F%cs\x1F%s";
-  const count = `-n${HISTORY_COMMITS}`;
-  const select = (out, span) => {
-    const blocks = (out?.split("\x1E").slice(1) ?? []).map((block) => {
-      const [header = "", ...body] = block.split(`
-`);
-      return { header: header.trim(), body };
-    });
-    const last = blocks[0]?.header;
-    if (!last)
-      return;
-    const behaviour = blocks.filter((block) => !isFormattingOnly(block.body));
-    const cited = behaviour.find((block) => changedCodeLines(block.body).some((line) => termsOf(line).some((term) => statementTerms.has(term)))) ?? behaviour[0];
-    return { cited: cited?.header ?? last, last, span };
-  };
-  if (ranges.length > 0) {
-    const found = select(git(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]), true);
-    if (found)
-      return found;
-  }
-  const found = select(git(workspaceRoot, [
-    "log",
-    count,
-    format,
-    "-p",
-    "--unified=0",
-    "HEAD",
-    "--",
-    sourceFile
-  ]), false);
-  if (found)
-    return found;
-  const last = git(workspaceRoot, [
-    "log",
-    "-1",
-    "--format=%h\x1F%cs\x1F%s",
-    "HEAD",
-    "--",
-    sourceFile
-  ])?.trim();
-  return last ? { cited: last, last, span: false } : undefined;
-}
-function strictlyBefore(workspaceRoot, commit, anchor) {
-  const older = git(workspaceRoot, [
-    "rev-list",
-    "--count",
-    `${commit}..${anchor}`
-  ])?.trim();
-  const newer = git(workspaceRoot, [
-    "rev-list",
-    "--count",
-    `${anchor}..${commit}`
-  ])?.trim();
-  return older !== undefined && older !== "0" && newer === "0";
-}
-function recordedDefaultBranch(workspaceRoot, remote = "origin") {
-  const head = `refs/remotes/${remote}/HEAD`;
-  if (git(workspaceRoot, ["rev-parse", "--verify", "-q", head]) === undefined)
-    return;
-  return git(workspaceRoot, ["symbolic-ref", "-q", head])?.trim();
-}
-function isUnmerged(workspaceRoot, commit) {
-  const branch = recordedDefaultBranch(workspaceRoot);
-  return branch !== undefined && git(workspaceRoot, ["merge-base", "--is-ancestor", commit, branch]) === undefined;
-}
-function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
-  if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
-    return;
-  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
-  if (anchor === undefined)
-    return;
-  const [recorded, parents] = git(workspaceRoot, ["show", "-s", "--format=%cs%x1f%P", anchor.commit])?.trim().split("\x1F") ?? [];
-  if (!recorded || !parents)
-    return;
-  const since = git(workspaceRoot, [
-    "rev-list",
-    "--count",
-    `${anchor.commit}..HEAD`,
-    "--",
-    sourceFile
-  ])?.trim();
-  if (since !== "0")
-    return;
-  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText)));
-  if (!found)
-    return;
-  const [commit, date, ...subject] = found.cited.split("\x1F");
-  const [lastCommit, , ...lastSubject] = found.last.split("\x1F");
-  if (!commit || !date || !recorded)
-    return;
-  if (!strictlyBefore(workspaceRoot, commit, anchor.commit))
-    return;
-  if (isUnmerged(workspaceRoot, commit))
-    return;
-  return {
-    file: sourceFile,
-    span: found.span,
-    commit,
-    subject: subject.join("\x1F").trim(),
-    date,
-    ...lastCommit && lastCommit !== commit ? { lastCommit, lastSubject: lastSubject.join("\x1F").trim() } : {},
-    recordedDate: recorded
-  };
-}
-function describeCodeOrigin(origin) {
-  return `${origin.commit} "${origin.subject}"`;
-}
-function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
-  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)));
-  if (found === undefined)
-    return;
-  const [commit, date, ...subject] = found.cited.split("\x1F");
-  return { commit, date, subject: subject.join("\x1F") };
-}
-function contradictedCodeNote(workspaceRoot, record) {
-  const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
-  return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
-}
-function isUncommittedRecord(workspaceRoot, requirementId, documentText) {
-  return REQUIREMENT_ID3.test(requirementId) && recordAnchor(workspaceRoot, requirementId, documentText) === undefined;
-}
-function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
-  if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
-    return;
-  const head = git(workspaceRoot, [
-    "rev-parse",
-    "--verify",
-    "--quiet",
-    "HEAD"
-  ])?.trim();
-  if (!head)
-    return;
-  const key = `${path8.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
-  const cached = memo2.get(key);
-  if (cached !== undefined)
-    return cached ?? undefined;
-  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
-  let result;
-  if (anchor !== undefined) {
-    const seen = new Map;
-    const terms = new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText));
-    for (const code of linkedCode) {
-      for (const change of changesSince(workspaceRoot, anchor.commit, code, terms) ?? [])
-        seen.set(change.commit, change);
-    }
-    const changes = [...seen.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_CHANGES);
-    if (changes.length > 0 && !confirmedSince(workspaceRoot, requirementId, changes[0]?.date)) {
-      for (const change of changes) {
-        change.notes = (git(workspaceRoot, [
-          "show",
-          "--name-only",
-          "--format=",
-          change.commit
-        ]) ?? "").split(`
-`).map((f) => f.trim()).filter((f) => NOTE_FILE.test(f)).slice(0, 2);
-      }
-      result = { anchor: anchor.label, changes };
-    }
-  }
-  memo2.set(key, result ?? null);
-  return result;
-}
-var RESTATED_SCAN = 20;
-function commitTime(workspaceRoot, commit) {
-  return Number(git(workspaceRoot, ["show", "-s", "--format=%ct", commit])?.trim() ?? 0);
-}
-function lastRestated(workspaceRoot, requirementId) {
-  const file = resolveRequirementDocumentPath(workspaceRoot, requirementId);
-  const commits = (git(workspaceRoot, [
-    "log",
-    `-${RESTATED_SCAN}`,
-    "--format=%H",
-    "HEAD",
-    "--",
-    file
-  ]) ?? "").split(`
-`).map((line) => line.trim()).filter(Boolean);
-  const statementAt = (rev) => {
-    const text = git(workspaceRoot, ["show", `${rev}:${file}`]);
-    return text === undefined ? undefined : requirementStatementFromDocument(text);
-  };
-  for (const commit of commits) {
-    const before = statementAt(`${commit}^`);
-    if (before === undefined)
-      return;
-    const after = statementAt(commit);
-    if (after !== undefined && firmEditStatementHash(after) !== firmEditStatementHash(before))
-      return { commit, label: `restated in ${commit.slice(0, 8)}` };
-  }
-  return;
-}
-function confirmedSince(workspaceRoot, requirementId, since) {
-  const statement = readRequirementStatement(workspaceRoot, requirementId);
-  if (statement === undefined)
-    return false;
-  const hash = firmEditStatementHash(statement);
-  const after = Date.parse(since);
-  return readCodeContradictions(workspaceRoot, requirementId).some((record) => record.statementHash === hash && record.confirmed !== undefined && Date.parse(record.confirmed.recordedAt) >= after);
-}
-function describeCodeChange(change) {
-  const newest = change.changes[0];
-  const more = change.changes.length > 1 ? ` and ${change.changes.length - 1} more` : "";
-  const notes = newest.notes.length > 0 ? `; see ${newest.notes.join(", ")}` : "";
-  const since = change.anchor === "added" ? "after it was added" : `after the change it records (${change.anchor})`;
-  const shown = newest.lines.slice(0, 2).map((line) => line.length > 80 ? `${line.slice(0, 80)}…` : line).join(" | ");
-  const lines = shown ? ` (changed: ${shown})` : "";
-  return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
-}
-function readRequirementDocument(workspaceRoot, requirementId) {
-  const rel = resolveRequirementDocumentPath(workspaceRoot, requirementId);
-  try {
-    return fs5.readFileSync(path8.join(workspaceRoot, rel), "utf8");
-  } catch {
-    return;
-  }
-}
-var CODE_FILLER = new Set([
-  "return",
-  "const",
-  "let",
-  "var",
-  "function",
-  "export",
-  "async",
-  "await",
-  "import",
-  "from",
-  "if",
-  "else",
-  "new",
-  "this",
-  "true",
-  "false",
-  "null",
-  "undefined",
-  "class",
-  "type",
-  "interface",
-  "default",
-  "throw",
-  "for",
-  "while",
-  "case",
-  "break"
-]);
-var MAX_SHORT_CHANGE = 70;
-function describeCodeChangeShort(change) {
-  const newest = change.changes[0];
-  const terms = [];
-  for (const line of newest.lines)
-    for (const word of line.match(/[A-Za-z_$][\w$]{2,}/g) ?? [])
-      if (!CODE_FILLER.has(word) && !terms.includes(word))
-        terms.push(word);
-  let text = newest.commit;
-  for (const term of terms.slice(0, 3)) {
-    const next = `${text}${text === newest.commit ? " changed " : ", "}${term}`;
-    if (next.length > MAX_SHORT_CHANGE)
-      break;
-    text = next;
-  }
-  return text;
 }
 
 // ../agent-core/dist/reason-text.js
@@ -10527,7 +10658,7 @@ function buildKnowledgeIndex(records, coordinates = {}, options = {}, manifest =
 }
 function fileSignature(filePath) {
   try {
-    const stats = fs6.statSync(filePath);
+    const stats = fs7.statSync(filePath);
     return `${stats.size}:${stats.mtimeMs}`;
   } catch {
     return "missing";
@@ -10535,21 +10666,21 @@ function fileSignature(filePath) {
 }
 function readText5(filePath) {
   try {
-    return fs6.readFileSync(filePath, "utf8");
+    return fs7.readFileSync(filePath, "utf8");
   } catch {}
   return;
 }
 function writeCacheAtomically(cachePath, payload) {
   try {
-    fs6.mkdirSync(path9.dirname(cachePath), { recursive: true });
+    fs7.mkdirSync(path10.dirname(cachePath), { recursive: true });
     const temporary = `${cachePath}.${process.pid}.${randomUUID()}.tmp`;
-    fs6.writeFileSync(temporary, payload);
-    fs6.renameSync(temporary, cachePath);
+    fs7.writeFileSync(temporary, payload);
+    fs7.renameSync(temporary, cachePath);
   } catch {}
 }
 function readCachedIndex(cachePath, signature) {
   try {
-    const parsed = JSON.parse(String(fs6.readFileSync(cachePath)));
+    const parsed = JSON.parse(String(fs7.readFileSync(cachePath)));
     if (parsed.signature === signature && parsed.index) {
       const files = parsed.index.files && Object.assign(Object.create(null), parsed.index.files);
       return { ...parsed.index, files };
@@ -10564,13 +10695,13 @@ function scanKnowledgeIndex(symbolsPath, coordinatesPath, options) {
   return buildKnowledgeIndex(records, coordinatesText === undefined ? {} : scanSymbolCoordinates(coordinatesText), options, manifestStateOf(symbolsText, records.length));
 }
 function loadKnowledgeIndex(workspaceRoot, cacheDir, options = {}) {
-  const symbolsPath = path9.join(workspaceRoot, SYMBOLS_MANIFEST);
-  const coordinatesPath = path9.join(workspaceRoot, SYMBOL_COORDINATES);
+  const symbolsPath = path10.join(workspaceRoot, SYMBOLS_MANIFEST);
+  const coordinatesPath = path10.join(workspaceRoot, SYMBOL_COORDINATES);
   if (!cacheDir)
     return scanKnowledgeIndex(symbolsPath, coordinatesPath, options);
   const legacyMode = options.legacyLinksAsImplements === false ? "typed" : "legacy";
   const signature = `${INDEX_FORMAT}|${legacyMode}|${fileSignature(symbolsPath)}|${fileSignature(coordinatesPath)}`;
-  const cachePath = path9.join(cacheDir, options.cacheFileName ?? CACHE_FILE);
+  const cachePath = path10.join(cacheDir, options.cacheFileName ?? CACHE_FILE);
   const cached = readCachedIndex(cachePath, signature);
   if (cached !== undefined)
     return cached;
@@ -10590,11 +10721,11 @@ var ENTITY_LANES = [
 var SAFE_ENTITY_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 var linkedIndexMemo = new Map;
 function workspaceKnowledgeIndex(workspaceRoot) {
-  const manifestPath = path9.join(workspaceRoot, SYMBOLS_MANIFEST);
-  const coordinatesPath = path9.join(workspaceRoot, SYMBOL_COORDINATES);
+  const manifestPath = path10.join(workspaceRoot, SYMBOLS_MANIFEST);
+  const coordinatesPath = path10.join(workspaceRoot, SYMBOL_COORDINATES);
   const stamp = (file) => {
     try {
-      const stat = fs6.statSync(file);
+      const stat = fs7.statSync(file);
       return `${stat.mtimeMs}:${stat.size}`;
     } catch {
       return "none";
@@ -10605,13 +10736,13 @@ function workspaceKnowledgeIndex(workspaceRoot) {
   if (index === undefined) {
     let manifest;
     try {
-      manifest = fs6.readFileSync(manifestPath, "utf8");
+      manifest = fs7.readFileSync(manifestPath, "utf8");
     } catch {
       return;
     }
     let coordinates = {};
     try {
-      coordinates = scanSymbolCoordinates(fs6.readFileSync(coordinatesPath, "utf8"));
+      coordinates = scanSymbolCoordinates(fs7.readFileSync(coordinatesPath, "utf8"));
     } catch {}
     index = buildKnowledgeIndex(scanSymbolsManifest(manifest), coordinates);
     linkedIndexMemo.clear();
@@ -10778,7 +10909,7 @@ var RELATIONSHIPS_DIR = ".kb/relationships";
 var shardCache = new Map;
 function shardPathFor(workspaceRoot, entityId) {
   const shard = createHash2("sha256").update(entityId).digest("hex");
-  return path9.join(workspaceRoot, RELATIONSHIPS_DIR, `${shard.slice(0, 2)}.yaml`);
+  return path10.join(workspaceRoot, RELATIONSHIPS_DIR, `${shard.slice(0, 2)}.yaml`);
 }
 function shardLinksFrom(workspaceRoot, entityId) {
   const shardPath = shardPathFor(workspaceRoot, entityId);
@@ -10826,23 +10957,23 @@ function currentSuccessors(workspaceRoot) {
   const edges = [];
   const list = (dir, suffix) => {
     try {
-      return fs6.readdirSync(path9.join(workspaceRoot, dir), {
+      return fs7.readdirSync(path10.join(workspaceRoot, dir), {
         recursive: true
       }).filter((name) => name.endsWith(suffix)).sort();
     } catch {}
     return [];
   };
   for (const name of list(".kb/requirements", ".md")) {
-    const text = readText5(path9.join(workspaceRoot, ".kb/requirements", name));
+    const text = readText5(path10.join(workspaceRoot, ".kb/requirements", name));
     if (text === undefined || !text.includes("supersedes"))
       continue;
-    const id = requirementIdFromDocument(text) ?? path9.basename(name, ".md");
+    const id = requirementIdFromDocument(text) ?? path10.basename(name, ".md");
     for (const link of readSummaryHead(workspaceRoot, id, false).links ?? [])
       if (link.type === "supersedes")
         edges.push({ from: id, to: link.target });
   }
   for (const name of list(RELATIONSHIPS_DIR, ".yaml")) {
-    const text = readText5(path9.join(workspaceRoot, RELATIONSHIPS_DIR, name));
+    const text = readText5(path10.join(workspaceRoot, RELATIONSHIPS_DIR, name));
     if (text === undefined || !text.includes("supersedes"))
       continue;
     for (const { from, to } of shardSupersedes(text))
@@ -10963,16 +11094,16 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   let head;
   let whole;
   const resolved = requirement ? resolveRequirementDocumentPath(workspaceRoot, entityId) : undefined;
-  const filePath = resolved !== undefined ? path9.join(workspaceRoot, resolved) : path9.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`);
+  const filePath = resolved !== undefined ? path10.join(workspaceRoot, resolved) : path10.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`);
   try {
-    const descriptor = fs6.openSync(filePath, "r");
+    const descriptor = fs7.openSync(filePath, "r");
     try {
       const buffer = Buffer.alloc(requirement ? REQUIREMENT_READ_BYTES : ENTITY_READ_BYTES);
-      const bytes = fs6.readSync(descriptor, buffer, 0, buffer.length, 0);
+      const bytes = fs7.readSync(descriptor, buffer, 0, buffer.length, 0);
       whole = bytes < buffer.length;
       head = buffer.subarray(0, bytes).toString("utf8");
     } finally {
-      fs6.closeSync(descriptor);
+      fs7.closeSync(descriptor);
     }
   } catch {
     return { id: entityId };
@@ -11149,8 +11280,8 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
 }
 
 // ../agent-core/dist/level-guard.js
-import fs7 from "node:fs";
-import path10 from "node:path";
+import fs8 from "node:fs";
+import path11 from "node:path";
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/index.js
 var composer = require_composer();
@@ -11368,9 +11499,9 @@ var EVIDENCE_LEVELS = [
 var MAX_READ_BYTES = 2 * 1024 * 1024;
 function readText6(absolutePath) {
   try {
-    if (fs7.statSync(absolutePath).size > MAX_READ_BYTES)
+    if (fs8.statSync(absolutePath).size > MAX_READ_BYTES)
       return;
-    return fs7.readFileSync(absolutePath, "utf8");
+    return fs8.readFileSync(absolutePath, "utf8");
   } catch {
     return;
   }
@@ -11523,12 +11654,12 @@ function levelInJson(text, settings) {
 }
 function levelChangeOfEdit(workspaceRoot, relativePath, toolInput) {
   const normalized = normalizeWorkspacePath(relativePath);
-  const hasPackage = fs7.existsSync(path10.join(workspaceRoot, "package.json"));
+  const hasPackage = fs8.existsSync(path11.join(workspaceRoot, "package.json"));
   const settings = normalized === "package.json" ? "package" : normalized === ".kb/setup.json" && !hasPackage ? "setup" : undefined;
   if (settings === undefined)
     return;
   const from = readKibiLevel(workspaceRoot).level;
-  const absolutePath = path10.join(workspaceRoot, normalized);
+  const absolutePath = path11.join(workspaceRoot, normalized);
   const after = proposedContent(absolutePath, toolInput);
   let to;
   if (after !== undefined) {
@@ -11611,12 +11742,12 @@ function floorOfDocument(fields) {
 function walkMarkdownFiles(dir, out) {
   let entries;
   try {
-    entries = fs7.readdirSync(dir, { withFileTypes: true });
+    entries = fs8.readdirSync(dir, { withFileTypes: true });
   } catch {
     return;
   }
   for (const entry of entries) {
-    const full = path10.join(dir, entry.name);
+    const full = path11.join(dir, entry.name);
     if (entry.isDirectory())
       walkMarkdownFiles(full, out);
     else if (entry.isFile() && entry.name.endsWith(".md"))
@@ -11624,7 +11755,7 @@ function walkMarkdownFiles(dir, out) {
   }
 }
 function currentRequirement(workspaceRoot, requirementId) {
-  const directPath = path10.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`);
+  const directPath = path11.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`);
   const directText = readText6(directPath);
   if (directText !== undefined) {
     const direct = frontmatter(directText);
@@ -11632,7 +11763,7 @@ function currentRequirement(workspaceRoot, requirementId) {
       return direct;
   }
   const files = [];
-  walkMarkdownFiles(path10.join(workspaceRoot, ".kb", "requirements"), files);
+  walkMarkdownFiles(path11.join(workspaceRoot, ".kb", "requirements"), files);
   for (const file of files) {
     if (file === directPath)
       continue;
@@ -11667,14 +11798,14 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
   const normalized = normalizeWorkspacePath(relativePath);
   if (!REQUIREMENT_PATH.test(normalized))
     return;
-  const absolutePath = path10.join(workspaceRoot, normalized);
+  const absolutePath = path11.join(workspaceRoot, normalized);
   const currentText = readText6(absolutePath);
   if (currentText === undefined)
     return;
   const current = frontmatter(currentText);
   if (current === undefined)
     return;
-  const requirementId = current.id ?? path10.basename(normalized, ".md");
+  const requirementId = current.id ?? path11.basename(normalized, ".md");
   const from = floorOfDocument(current);
   const after = proposedContent(absolutePath, toolInput);
   if (after !== undefined) {
@@ -11849,13 +11980,13 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
 }
 function kbCallWorkspace(workspaceRoot, toolInput) {
   const named = toolInput.workspaceRoot;
-  return typeof named === "string" && named.trim() !== "" ? path10.resolve(workspaceRoot, named.trim()) : workspaceRoot;
+  return typeof named === "string" && named.trim() !== "" ? path11.resolve(workspaceRoot, named.trim()) : workspaceRoot;
 }
 var LEVEL_SHELL_HINT = /\b(?:level|remember|test)\b/i;
 var EVIDENCE_SHELL_HINT = /\b(?:required_evidence|firmness|origin|approved_by|unverified|asserted|tested)\b/i;
 var DESTRUCTIVE_OR_REWRITE_SHELL = /(?:>|>>|\b(?:tee|rm|mv|cp|truncate|dd)\b|\bgit\s+(?:checkout|restore)\b)/;
 function guardedChangeOfShellCommand(workspaceRoot, command, cwd = workspaceRoot) {
-  const hasPackage = fs7.existsSync(path10.join(workspaceRoot, "package.json"));
+  const hasPackage = fs8.existsSync(path11.join(workspaceRoot, "package.json"));
   const levelPath = hasPackage ? "package.json" : ".kb/setup.json";
   const fromLevel = readKibiLevel(workspaceRoot).level;
   const initLevel = kibiInitLevelTarget(command)?.trim().toLowerCase();
@@ -11889,7 +12020,7 @@ function guardedChangeOfShellCommand(workspaceRoot, command, cwd = workspaceRoot
       if (rank(from) > 0) {
         return {
           kind: "evidence",
-          requirementId: current.id ?? path10.basename(relative, ".md"),
+          requirementId: current.id ?? path11.basename(relative, ".md"),
           from,
           to: "unverified"
         };
@@ -11916,8 +12047,8 @@ function guardedChangeNotice(change) {
 }
 
 // ../agent-core/dist/unapproved-requirements.js
-import fs9 from "node:fs";
-import path12 from "node:path";
+import fs10 from "node:fs";
+import path13 from "node:path";
 
 // ../agent-core/dist/approval-clock.js
 var UNAPPROVED_IMPLEMENTED_GRACE_DAYS = 14;
@@ -11979,8 +12110,8 @@ function branchBase(root, head = "HEAD", env = process.env) {
 }
 
 // ../agent-core/dist/kb-schema.js
-import fs8 from "node:fs";
-import path11 from "node:path";
+import fs9 from "node:fs";
+import path12 from "node:path";
 var SUPPORTED_KB_SCHEMA_VERSION = 24;
 var SUPPORTED_KB_MANIFEST_VERSION = 1;
 var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
@@ -11991,7 +12122,7 @@ function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VER
 function readManifest(workspaceRoot) {
   let parsed;
   try {
-    parsed = JSON.parse(fs8.readFileSync(path11.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
+    parsed = JSON.parse(fs9.readFileSync(path12.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
   } catch {
     return null;
   }
@@ -12025,8 +12156,8 @@ function newerKbSchemaRefusal(workspaceRoot, supported = SUPPORTED_KB_SCHEMA_VER
 var NOTICE_MARKER = "kb-schema-newer.noted";
 function markNoticed(stateDir) {
   try {
-    fs8.mkdirSync(stateDir, { recursive: true });
-    fs8.writeFileSync(path11.join(stateDir, NOTICE_MARKER), "");
+    fs9.mkdirSync(stateDir, { recursive: true });
+    fs9.writeFileSync(path12.join(stateDir, NOTICE_MARKER), "");
   } catch {}
 }
 function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_KB_SCHEMA_VERSION) {
@@ -12039,7 +12170,7 @@ function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_
     return { refused: true, notice: refusal.message };
   }
   if (event === "prompt" && stateDir !== undefined) {
-    if (fs8.existsSync(path11.join(stateDir, NOTICE_MARKER))) {
+    if (fs9.existsSync(path12.join(stateDir, NOTICE_MARKER))) {
       return { refused: true, notice: null };
     }
     markNoticed(stateDir);
@@ -12096,7 +12227,7 @@ var lines = (text, sep = `
 function readWorkTree(root, file) {
   let text;
   try {
-    text = fs9.readFileSync(path12.join(root, file)).toString();
+    text = fs10.readFileSync(path13.join(root, file)).toString();
   } catch {}
   return text;
 }
@@ -12141,7 +12272,7 @@ function unapprovedRequirements(workspaceRoot, options = {}) {
   ];
   return changed.filter((file) => file.endsWith(".md")).map((file) => {
     const data = frontMatter(read(file)) ?? {};
-    const id = filled(data.id) ? data.id : path12.basename(file, ".md");
+    const id = filled(data.id) ? data.id : path13.basename(file, ".md");
     return { id, file, data, sources: implementing(id) };
   }).filter(({ id, file, data, sources }) => sources.length > 0 && waitsForApproval(data) && moved(file, data) && pastApprovalGrace(since(data), now) && supersedingRequirement(workspaceRoot, id) === undefined).map(({ id, file, data, sources }) => ({
     requirementId: id,
@@ -12187,7 +12318,7 @@ function assumptionPath(requirementId, kind, sourceFile = "", symbol = "", chang
   }
   const file = sourceFile !== "" && kind !== CODE_CONTRADICTION_KIND ? `${kind}:${sourceFile}` : sourceFile;
   const receipt = firmEditReceiptPath(String(requirementId), file || kind, symbol || kind);
-  return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path13.basename(receipt)}`;
+  return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path14.basename(receipt)}`;
 }
 function assumptionFile(record) {
   return assumptionPath(record.requirementId, record.kind, record.sourceFile, record.symbol, record.change);
@@ -12209,18 +12340,18 @@ function parseAssumption(text) {
   return record;
 }
 function readAssumptions(workspaceRoot) {
-  const root = path13.join(workspaceRoot, ASSUMPTIONS_DIR);
+  const root = path14.join(workspaceRoot, ASSUMPTIONS_DIR);
   const list = (dir) => {
     try {
-      return fs10.readdirSync(dir).sort();
+      return fs11.readdirSync(dir).sort();
     } catch {
       return [];
     }
   };
-  return list(root).flatMap((id) => list(path13.join(root, id)).filter((name) => name.endsWith(".json")).flatMap((name) => {
+  return list(root).flatMap((id) => list(path14.join(root, id)).filter((name) => name.endsWith(".json")).flatMap((name) => {
     let text;
     try {
-      text = fs10.readFileSync(path13.join(root, id, name), "utf8");
+      text = fs11.readFileSync(path14.join(root, id, name), "utf8");
     } catch {}
     const record = parseAssumption(text);
     return record === undefined ? [] : [record];
@@ -12229,7 +12360,7 @@ function readAssumptions(workspaceRoot) {
 function assumptionFileHash(text) {
   return `sha256:${createHash3("sha256").update(text).digest("hex")}`;
 }
-function git2(workspaceRoot, args) {
+function git3(workspaceRoot, args) {
   try {
     return execFileSync2("git", ["-C", workspaceRoot, ...args], {
       encoding: "utf8",
@@ -12241,38 +12372,18 @@ function git2(workspaceRoot, args) {
 function assumptionReversed(workspaceRoot, record) {
   if (record.sourceFile !== undefined && record.baseFileHash !== undefined && record.baseFileHash !== record.workFileHash) {
     try {
-      const text = fs10.readFileSync(path13.join(workspaceRoot, record.sourceFile), "utf8");
+      const text = fs11.readFileSync(path14.join(workspaceRoot, record.sourceFile), "utf8");
       if (assumptionFileHash(text) === record.baseFileHash)
         return true;
     } catch {}
   }
-  if (record.rollback.length === 0)
-    return false;
-  const mergeHead = git2(workspaceRoot, [
+  const mergeHead = git3(workspaceRoot, [
     "rev-parse",
     "--verify",
     "MERGE_HEAD"
   ])?.trim();
   const gitHeads = Object.keys(process.env).map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1]).filter((oid) => oid !== undefined);
-  const refs = ["HEAD", ...mergeHead ? [mergeHead] : [], ...gitHeads];
-  return record.rollback.every((commit) => {
-    const full = git2(workspaceRoot, [
-      "rev-parse",
-      "--verify",
-      "--quiet",
-      `${commit}^{commit}`
-    ])?.trim();
-    if (full === undefined)
-      return false;
-    const reverted = git2(workspaceRoot, [
-      "log",
-      "-1",
-      "--format=%H",
-      `--grep=This reverts commit ${full}`,
-      ...refs
-    ]);
-    return Boolean(reverted?.trim());
-  });
+  return workReverted(workspaceRoot, workCommits(workspaceRoot, record, assumptionFile(record)), ["HEAD", ...mergeHead ? [mergeHead] : [], ...gitHeads]);
 }
 function assumptionUnanswered(record, statement, supersededBy) {
   if (record.kind === LEVEL_KIND || record.kind === EVIDENCE_KIND)
@@ -12317,7 +12428,7 @@ function assumptionWaiting(workspaceRoot, record, approvals = readWorkspaceAppro
 }
 function carryingCommits(workspaceRoot, record) {
   const file = assumptionFile(record);
-  const added = (git2(workspaceRoot, [
+  const added = (git3(workspaceRoot, [
     "log",
     "--diff-filter=A",
     "--format=%h",
@@ -12326,7 +12437,16 @@ function carryingCommits(workspaceRoot, record) {
     file
   ]) ?? "").split(`
 `).filter(Boolean);
-  return [...new Set([...record.rollback, ...added])];
+  const { named, found } = workCommits(workspaceRoot, record, file);
+  return [...new Set([...named, ...found, ...added])];
+}
+function withRollback(workspaceRoot, record) {
+  const rollback = carryingCommits(workspaceRoot, record);
+  return {
+    ...record,
+    rollback,
+    undo: undoWork(workspaceRoot, record.sourceFile, rollback)
+  };
 }
 function derivedAssumptions(workspaceRoot, options = {}) {
   return unapprovedRequirements(workspaceRoot, options).map((item) => ({
@@ -12346,13 +12466,12 @@ function openAssumptions(workspaceRoot) {
     const id = record.requirementId;
     const status = id === undefined ? undefined : readEntitySummary(workspaceRoot, id, { doubt: false }).status;
     return status !== "rejected" && status !== "deprecated" && assumptionWaiting(workspaceRoot, record, approvals) && !assumedMoveUndone(workspaceRoot, record) && !assumptionReversed(workspaceRoot, record);
-  }).map((record) => ({
-    ...record,
-    rollback: carryingCommits(workspaceRoot, record)
-  }));
+  }).map((record) => withRollback(workspaceRoot, record));
   return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 function assumptionRollbackText(record) {
+  if (record.undo !== undefined)
+    return record.undo;
   return record.rollback.length === 0 ? "undo the uncommitted edit" : `git revert ${record.rollback.join(" ")}`;
 }
 function assumptionSubject(record) {
@@ -12372,7 +12491,7 @@ function describeAssumption(record) {
   const behind = record.behaviourCommit === undefined ? "" : ` (code from ${record.behaviourCommit}${record.behaviourSubject === undefined ? "" : ` "${record.behaviourSubject}"`})`;
   return `${assumptionSubject(record)}${where}${behind}. Question: ${record.question} Recommendation: ${record.recommendation} Roll back: ${assumptionRollbackText(record)}.`;
 }
-var ASSUME_AND_CARRY_ON = 'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
+var ASSUME_AND_CARRY_ON = 'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
 var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.`;
 function record(value) {
   return value !== null && typeof value === "object" ? value : undefined;
@@ -12407,41 +12526,41 @@ function pullRequestRefusal(workspaceRoot, toolName, toolInput) {
 
 // ../agent-core/dist/route-trace.js
 import { appendFileSync, readFileSync as readFileSync3, readdirSync as readdirSync2 } from "node:fs";
-import path14 from "node:path";
+import path15 from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 var CURRENT_TEST_FILE = "current-test";
 function recordRoute(route, name, env = process.env, pid = process.pid) {
   const raw = env[ROUTE_TRACE_ENV];
   if (raw === undefined || raw.trim() === "")
     return;
-  const directory = path14.resolve(raw);
+  const directory = path15.resolve(raw);
   try {
     let test = "";
     try {
-      test = readFileSync3(path14.join(directory, CURRENT_TEST_FILE), "utf8");
+      test = readFileSync3(path15.join(directory, CURRENT_TEST_FILE), "utf8");
     } catch {}
     const entry = test === "" ? { route, name, pid } : { route, name, pid, test };
-    appendFileSync(path14.join(directory, `${pid}.jsonl`), `${JSON.stringify(entry)}
+    appendFileSync(path15.join(directory, `${pid}.jsonl`), `${JSON.stringify(entry)}
 `);
   } catch {}
 }
 
 // ../agent-core/dist/checkout-hooks.js
-import { spawnSync as spawnSync3 } from "node:child_process";
-import * as fs11 from "node:fs";
-import * as path16 from "node:path";
+import { spawnSync as spawnSync4 } from "node:child_process";
+import * as fs12 from "node:fs";
+import * as path17 from "node:path";
 
 // ../agent-core/dist/version-control.js
 import { lstatSync } from "node:fs";
-import * as path15 from "node:path";
+import * as path16 from "node:path";
 function ceilingDirectories(env) {
-  return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path15.delimiter).filter((entry) => entry.length > 0).map((entry) => path15.resolve(entry)));
+  return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path16.delimiter).filter((entry) => entry.length > 0).map((entry) => path16.resolve(entry)));
 }
 function findRepositoryMarker(start, env = process.env) {
   const ceilings = ceilingDirectories(env);
-  let current = path15.resolve(start);
+  let current = path16.resolve(start);
   for (;; ) {
-    const entry = path15.join(current, ".git");
+    const entry = path16.join(current, ".git");
     try {
       lstatSync(entry);
       return entry;
@@ -12450,7 +12569,7 @@ function findRepositoryMarker(start, env = process.env) {
       if (code !== "ENOENT" && code !== "ENOTDIR")
         return entry;
     }
-    const parent = path15.dirname(current);
+    const parent = path16.dirname(current);
     if (parent === current || ceilings.has(parent))
       return null;
     current = parent;
@@ -12481,8 +12600,8 @@ var HOOK_MANAGER_FILES = [
   ".husky",
   ".pre-commit-config.yaml"
 ];
-function git3(workspaceRoot, args) {
-  const result = spawnSync3("git", args, {
+function git4(workspaceRoot, args) {
+  const result = spawnSync4("git", args, {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 2000
@@ -12490,25 +12609,25 @@ function git3(workspaceRoot, args) {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 function hasKibiPreCommitGate(workspaceRoot) {
-  const resolved = git3(workspaceRoot, [
+  const resolved = git4(workspaceRoot, [
     "rev-parse",
     "--git-path",
     "hooks/pre-commit"
   ]);
-  const hookPath = resolved !== null ? path16.resolve(workspaceRoot, resolved) : path16.join(workspaceRoot, ".git", "hooks", "pre-commit");
+  const hookPath = resolved !== null ? path17.resolve(workspaceRoot, resolved) : path17.join(workspaceRoot, ".git", "hooks", "pre-commit");
   try {
-    return /kibi[^\n]*\bcheck\b/i.test(String(fs11.readFileSync(hookPath)));
+    return /kibi[^\n]*\bcheck\b/i.test(String(fs12.readFileSync(hookPath)));
   } catch {}
   return false;
 }
 function kibiHooksMissing(workspaceRoot) {
-  if (!fs11.existsSync(path16.join(workspaceRoot, ".kb", "manifest.json")))
+  if (!fs12.existsSync(path17.join(workspaceRoot, ".kb", "manifest.json")))
     return false;
-  if (git3(workspaceRoot, ["rev-parse", "--is-inside-work-tree"]) !== "true")
+  if (git4(workspaceRoot, ["rev-parse", "--is-inside-work-tree"]) !== "true")
     return false;
-  if (git3(workspaceRoot, ["config", "--get", "core.hooksPath"]) !== null)
+  if (git4(workspaceRoot, ["config", "--get", "core.hooksPath"]) !== null)
     return false;
-  if (HOOK_MANAGER_FILES.some((file) => fs11.existsSync(path16.join(workspaceRoot, file))))
+  if (HOOK_MANAGER_FILES.some((file) => fs12.existsSync(path17.join(workspaceRoot, file))))
     return false;
   return !hasKibiPreCommitGate(workspaceRoot);
 }
@@ -12517,7 +12636,7 @@ function missingHooksNote(workspaceRoot) {
   return kibiHooksMissing(workspaceRoot) ? MISSING_HOOKS_NOTE : null;
 }
 function workspaceWithoutGit(workspaceRoot) {
-  const probe = spawnSync3("git", ["rev-parse", "--is-inside-work-tree"], {
+  const probe = spawnSync4("git", ["rev-parse", "--is-inside-work-tree"], {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 2000
@@ -12529,7 +12648,7 @@ function workspaceWithoutGit(workspaceRoot) {
   return probe.error === undefined ? "not_a_repository" : "git_unavailable";
 }
 function checkoutSessionNote(workspaceRoot) {
-  if (!fs11.existsSync(path16.join(workspaceRoot, ".kb", "manifest.json")))
+  if (!fs12.existsSync(path17.join(workspaceRoot, ".kb", "manifest.json")))
     return null;
   const noGit = workspaceWithoutGit(workspaceRoot);
   if (noGit !== null) {
@@ -12541,13 +12660,13 @@ function checkoutSessionNote(workspaceRoot) {
 
 // ../agent-core/dist/decision-guard.js
 import { createHash as createHash5 } from "node:crypto";
-import fs15 from "node:fs";
-import path20 from "node:path";
+import fs16 from "node:fs";
+import path21 from "node:path";
 
 // ../agent-core/dist/requirement-candidates.js
-import fs12 from "node:fs";
-import path17 from "node:path";
-var REQUIREMENTS_DIR2 = path17.join(".kb", "requirements");
+import fs13 from "node:fs";
+import path18 from "node:path";
+var REQUIREMENTS_DIR2 = path18.join(".kb", "requirements");
 var HEAD_BYTES = 4096;
 var MAX_SCANNED = 2000;
 var MAX_REQUIREMENT_CANDIDATES = 3;
@@ -12646,13 +12765,13 @@ function unquote3(value) {
 function readHead(file) {
   let head;
   try {
-    const descriptor = fs12.openSync(file, "r");
+    const descriptor = fs13.openSync(file, "r");
     try {
       const buffer = Buffer.alloc(HEAD_BYTES);
-      const bytes = fs12.readSync(descriptor, buffer, 0, buffer.length, 0);
+      const bytes = fs13.readSync(descriptor, buffer, 0, buffer.length, 0);
       head = buffer.subarray(0, bytes).toString("utf8");
     } finally {
-      fs12.closeSync(descriptor);
+      fs13.closeSync(descriptor);
     }
   } catch {
     return;
@@ -12789,16 +12908,16 @@ function rankRequirementCandidates(relativePath, requirements, limit = MAX_REQUI
 function requirementCandidatesForPath(workspaceRoot, relativePath, limit = MAX_REQUIREMENT_CANDIDATES, requestWords) {
   if (pathTopicWords(relativePath).length === 0 && (requestWords?.length ?? 0) < 2)
     return [];
-  const directory = path17.join(workspaceRoot, REQUIREMENTS_DIR2);
+  const directory = path18.join(workspaceRoot, REQUIREMENTS_DIR2);
   let names;
   try {
-    names = fs12.readdirSync(directory).filter((name) => name.endsWith(".md"));
+    names = fs13.readdirSync(directory).filter((name) => name.endsWith(".md"));
   } catch {
     return [];
   }
   if (names.length > MAX_SCANNED)
     return [];
-  const heads = names.map((name) => readHead(path17.join(directory, name))).filter((head) => head !== undefined);
+  const heads = names.map((name) => readHead(path18.join(directory, name))).filter((head) => head !== undefined);
   const closed = new Set(rankRequirementCandidates(relativePath, heads, heads.length, requestWords).filter(isClosed).map((head) => head.id));
   const replaced = closed.size > 0 ? replacedRequirements(workspaceRoot, heads, closed) : NOTHING_REPLACED;
   return rankRequirementCandidates(relativePath, heads, limit, requestWords, replaced);
@@ -12817,17 +12936,17 @@ function restatedRequirement(workspaceRoot, sentence) {
   if (asked.size < MIN_RESTATED_WORDS)
     return;
   const negated = NEGATION.test(sentence);
-  const directory = path17.join(workspaceRoot, REQUIREMENTS_DIR2);
+  const directory = path18.join(workspaceRoot, REQUIREMENTS_DIR2);
   let names;
   try {
-    names = fs12.readdirSync(directory).filter((name) => name.endsWith(".md"));
+    names = fs13.readdirSync(directory).filter((name) => name.endsWith(".md"));
   } catch {
     return;
   }
   if (names.length > MAX_SCANNED)
     return;
   for (const name of names.sort()) {
-    const head = readHead(path17.join(directory, name));
+    const head = readHead(path18.join(directory, name));
     if (head === undefined || isClosed(head))
       continue;
     if (RETIRED_STATUS2.test(String(head.status)))
@@ -12850,12 +12969,12 @@ function restatedRequirement(workspaceRoot, sentence) {
 
 // ../agent-core/dist/snippets.js
 import { createHash as createHash4 } from "node:crypto";
-import fs14 from "node:fs";
-import path19 from "node:path";
+import fs15 from "node:fs";
+import path20 from "node:path";
 
 // ../agent-core/dist/downstream-consumers.js
-import fs13 from "node:fs";
-import path18 from "node:path";
+import fs14 from "node:fs";
+import path19 from "node:path";
 var MAX_SCAN_FILES = 1500;
 var MAX_SCAN_MS = 120;
 var MAX_HEADER_BYTES = 12 * 1024;
@@ -13019,34 +13138,34 @@ function moduleStem(posixPath) {
   return withoutExt.endsWith("/index") ? withoutExt.slice(0, -"/index".length) : withoutExt;
 }
 function isGenericDirectory(posixDir) {
-  const leaf = path18.posix.basename(posixDir).toLowerCase();
+  const leaf = path19.posix.basename(posixDir).toLowerCase();
   return leaf === "" || GENERIC_DIR.has(leaf);
 }
 function readHeader(absolutePath) {
   let fd;
   try {
-    fd = fs13.openSync(absolutePath, "r");
+    fd = fs14.openSync(absolutePath, "r");
     const buf = Buffer.alloc(MAX_HEADER_BYTES);
-    const bytes = fs13.readSync(fd, buf, 0, MAX_HEADER_BYTES, 0);
+    const bytes = fs14.readSync(fd, buf, 0, MAX_HEADER_BYTES, 0);
     return buf.toString("utf8", 0, bytes);
   } catch {
     return;
   } finally {
     if (fd !== undefined) {
       try {
-        fs13.closeSync(fd);
+        fs14.closeSync(fd);
       } catch {}
     }
   }
 }
 function resolvedRelativeImports(candidatePath, header) {
-  const dir = path18.posix.dirname(candidatePath);
+  const dir = path19.posix.dirname(candidatePath);
   const stems = [];
   for (const match of header.matchAll(IMPORT_SPEC_RE)) {
     const spec = match[1] ?? match[2];
     if (!spec || !spec.startsWith("./") && !spec.startsWith("../"))
       continue;
-    const joined = path18.posix.normalize(path18.posix.join(dir, spec));
+    const joined = path19.posix.normalize(path19.posix.join(dir, spec));
     if (joined.startsWith(".."))
       continue;
     stems.push(moduleStem(joined));
@@ -13073,7 +13192,7 @@ function downstreamFirmRequirements(input) {
   if (TEST_FILE.test(targetPath))
     return [];
   const targetStem = moduleStem(targetPath);
-  const targetDir = path18.posix.dirname(targetPath);
+  const targetDir = path19.posix.dirname(targetPath);
   const allowModuleTier = !isGenericDirectory(targetDir);
   const maxResults = input.maxResults ?? 2;
   if (maxResults <= 0)
@@ -13128,7 +13247,7 @@ function downstreamFirmRequirements(input) {
       localIds.add(id);
   };
   for (const { candidatePath, firm } of gathered)
-    if (path18.posix.dirname(candidatePath) === targetDir)
+    if (path19.posix.dirname(candidatePath) === targetDir)
       addLocal(firm);
   const directFiles = new Set;
   const moduleDirs = new Set;
@@ -13140,14 +13259,14 @@ function downstreamFirmRequirements(input) {
     if (scanned >= MAX_SCAN_FILES || Date.now() > deadline)
       break;
     scanned++;
-    const header = readHeader(path18.join(input.workspaceRoot, candidatePath));
+    const header = readHeader(path19.join(input.workspaceRoot, candidatePath));
     if (!header)
       continue;
     const imports = resolvedRelativeImports(candidatePath, header);
     if (imports.length === 0)
       continue;
     const isDirect = imports.some((stem) => stem === targetStem || stem === targetDir);
-    const importsTargetModule = !isDirect && allowModuleTier && path18.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path18.posix.dirname(stem) === targetDir);
+    const importsTargetModule = !isDirect && allowModuleTier && path19.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path19.posix.dirname(stem) === targetDir);
     if (!isDirect && !importsTargetModule)
       continue;
     if (isDirect)
@@ -13160,7 +13279,7 @@ function downstreamFirmRequirements(input) {
     if (isDirect)
       directFiles.add(candidatePath);
     else
-      moduleDirs.add(path18.posix.dirname(candidatePath));
+      moduleDirs.add(path19.posix.dirname(candidatePath));
     for (const item of shared) {
       hits.push({
         id: item.id,
@@ -13249,9 +13368,9 @@ function symbolNamesInView(symbols, focus) {
 }
 function readFocusLines(absolutePath) {
   try {
-    if (fs14.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
+    if (fs15.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
       return;
-    return fs14.readFileSync(absolutePath, "utf8").split(/\r?\n/);
+    return fs15.readFileSync(absolutePath, "utf8").split(/\r?\n/);
   } catch {
     return;
   }
@@ -13326,9 +13445,9 @@ function patchFocus(absolutePath, toolInput, base) {
   const patches = extractPatchTexts(toolInput);
   if (patches.length === 0)
     return;
-  const target = path19.resolve(absolutePath);
+  const target = path20.resolve(absolutePath);
   const sections = patches.flatMap((patch) => parsePatchSections(patch) ?? []);
-  const own = sections.filter((section) => base === undefined ? target === path19.resolve(section.path) || target.endsWith(`${path19.sep}${path19.normalize(section.path)}`) : path19.resolve(base, section.path) === target);
+  const own = sections.filter((section) => base === undefined ? target === path20.resolve(section.path) || target.endsWith(`${path20.sep}${path20.normalize(section.path)}`) : path20.resolve(base, section.path) === target);
   if (own.length === 0 || own.some((section) => section.kind !== "Update" || section.lines.some((line) => line.startsWith("*** Move to:"))))
     return;
   const lines = readFocusLines(absolutePath);
@@ -13379,9 +13498,9 @@ function editFocus(absolutePath, toolInput, base) {
     return patchFocus(absolutePath, toolInput, base) ?? writeFocus(absolutePath, toolInput);
   let content;
   try {
-    if (fs14.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
+    if (fs15.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
       return;
-    content = fs14.readFileSync(absolutePath, "utf8");
+    content = fs15.readFileSync(absolutePath, "utf8");
   } catch {
     return;
   }
@@ -13746,7 +13865,7 @@ function downstreamEditNote(input) {
     summarize: input.summarize,
     maxResults: MAX_DOWNSTREAM_EDIT_ROWS,
     inView: symbolNamesInView(input.files[input.relativePath] ?? [], input.focus),
-    contextTerms: [path19.posix.basename(input.relativePath)]
+    contextTerms: [path20.posix.basename(input.relativePath)]
   })) {
     if (snippetSlotTaken(input.stateDir, readRowSlot(input.sessionKey, hit.id)))
       continue;
@@ -13868,15 +13987,15 @@ function focusUpdate(relativePath, symbols, focus) {
 function snippetSlotTaken(stateDir, key) {
   if (!stateDir)
     return false;
-  return fs14.existsSync(path19.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32)));
+  return fs15.existsSync(path20.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32)));
 }
 function claimSnippetSlot(stateDir, key) {
   if (!stateDir)
     return true;
-  const marker = path19.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32));
+  const marker = path20.join(stateDir, "shown-snippets", createHash4("sha256").update(key).digest("hex").slice(0, 32));
   try {
-    fs14.mkdirSync(path19.dirname(marker), { recursive: true });
-    fs14.writeFileSync(marker, "", { flag: "wx" });
+    fs15.mkdirSync(path20.dirname(marker), { recursive: true });
+    fs15.writeFileSync(marker, "", { flag: "wx" });
     return true;
   } catch {
     return false;
@@ -13894,9 +14013,9 @@ var CODE_NAME = /^[A-Za-z_$][\w$]*(?:[.#:][A-Za-z_$][\w$]*)*$/;
 var NAME_LOOKAHEAD_LINES = 5;
 function readSmallText(absolutePath) {
   try {
-    if (fs15.statSync(absolutePath).size > MAX_LOCATE_BYTES)
+    if (fs16.statSync(absolutePath).size > MAX_LOCATE_BYTES)
       return;
-    return fs15.readFileSync(absolutePath, "utf8");
+    return fs16.readFileSync(absolutePath, "utf8");
   } catch {
     return;
   }
@@ -13955,6 +14074,9 @@ function firmRequirementsTouched(input) {
 }
 var MAX_REVIEW_TARGETS = 4;
 var MAX_REVIEW_STATEMENTS = 4;
+function unheldRuleNote(id) {
+  return ` Where the code does not yet do what ${id} says because writing it is the change the person asked for, that is this change's work, not a contradiction: make the change and record keeps.`;
+}
 function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets = []) {
   const doubted = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
@@ -13980,7 +14102,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
         const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, spans);
         const origin = isUncommittedRecord(workspaceRoot, id, document) ? codeOriginOf(workspaceRoot, sourceFile, spans, statement) : undefined;
         if (origin !== undefined)
-          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
+          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.${unheldRuleNote(id)}`;
         if (past !== undefined)
           history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Only the person can say which holds, and the request that prompted this edit does not settle it: it was made without knowing about this conflict. Your question names ${past.commit} and what it does. ${ASSUME_AND_CARRY_ON} A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }
@@ -14091,13 +14213,13 @@ function patchSectionRemovesOnlyDeadComments(section) {
   return removed > 0;
 }
 function patchesRemoveOnlyDeadComments(absolutePath, patches, base) {
-  const target = path20.resolve(absolutePath);
+  const target = path21.resolve(absolutePath);
   const relevant = [];
   for (const patch of patches) {
     const sections = parsePatchSections(patch);
     if (sections === undefined)
       return false;
-    relevant.push(...base === undefined ? sections : sections.filter((section) => path20.resolve(base, section.path) === target));
+    relevant.push(...base === undefined ? sections : sections.filter((section) => path21.resolve(base, section.path) === target));
   }
   return relevant.length > 0 && relevant.every(patchSectionRemovesOnlyDeadComments);
 }
@@ -14122,9 +14244,9 @@ function removesOnlyDeadImplementsComments(absolutePath, toolInput, base) {
     if (typeof input.content !== "string")
       return false;
     try {
-      if (fs15.statSync(absolutePath).size > MAX_COMMENT_ONLY_BYTES)
+      if (fs16.statSync(absolutePath).size > MAX_COMMENT_ONLY_BYTES)
         return false;
-      pairs.push([fs15.readFileSync(absolutePath, "utf8"), input.content]);
+      pairs.push([fs16.readFileSync(absolutePath, "utf8"), input.content]);
     } catch {
       return false;
     }
@@ -14291,16 +14413,16 @@ function sessionKey(session) {
 function guardRoot(session) {
   if (!session.stateDir)
     throw new Error;
-  return path20.join(session.stateDir, "decision-guard");
+  return path21.join(session.stateDir, "decision-guard");
 }
 function sessionPath(session, name) {
-  return path20.join(guardRoot(session), sessionKey(session), name);
+  return path21.join(guardRoot(session), sessionKey(session), name);
 }
 function newestOf(files) {
   let newest = Number.NaN;
   for (const file of files) {
     try {
-      const time = fs15.statSync(file).mtimeMs;
+      const time = fs16.statSync(file).mtimeMs;
       if (!(time <= newest))
         newest = time;
     } catch {}
@@ -14309,14 +14431,14 @@ function newestOf(files) {
 }
 function markerFiles(dir) {
   try {
-    return fs15.readdirSync(dir).map((name) => path20.join(dir, name));
+    return fs16.readdirSync(dir).map((name) => path21.join(dir, name));
   } catch {
     return [];
   }
 }
 function removeQuietly(target) {
   try {
-    fs15.rmSync(target, { recursive: true, force: true });
+    fs16.rmSync(target, { recursive: true, force: true });
   } catch {}
 }
 function startDecisionSession(session, cause, options = {}) {
@@ -14331,7 +14453,7 @@ function startDecisionSession(session, cause, options = {}) {
   const own = sessionKey(session);
   let dropped = false;
   if (!session.sessionId?.trim() && cause !== "resume") {
-    const files = [...markerFiles(path20.join(root, own)), ...hostFiles];
+    const files = [...markerFiles(path21.join(root, own)), ...hostFiles];
     dropped = cause === "startup" || newestOf(files) < now - UNATTRIBUTED_IDLE_MS;
     if (dropped) {
       for (const file of files)
@@ -14342,12 +14464,12 @@ function startDecisionSession(session, cause, options = {}) {
     return dropped;
   let keys = [];
   try {
-    keys = fs15.readdirSync(root);
+    keys = fs16.readdirSync(root);
   } catch {}
   for (const key of keys) {
     if (key === own)
       continue;
-    const dir = path20.join(root, key);
+    const dir = path21.join(root, key);
     if (!(newestOf(markerFiles(dir)) >= now - STALE_SESSION_MS)) {
       removeQuietly(dir);
     }
@@ -14355,8 +14477,8 @@ function startDecisionSession(session, cause, options = {}) {
   return dropped;
 }
 function touchMarker(file, flag) {
-  fs15.mkdirSync(path20.dirname(file), { recursive: true });
-  fs15.closeSync(fs15.openSync(file, flag));
+  fs16.mkdirSync(path21.dirname(file), { recursive: true });
+  fs16.closeSync(fs16.openSync(file, flag));
 }
 function markDecisionFlag(session, flag) {
   try {
@@ -14371,7 +14493,7 @@ function claimDecisionFlag(session, flag) {
     return false;
   }
 }
-var SIGNOFF_LATEST_JSON = path20.join(".kb", "briefs", "signoff", "latest.json");
+var SIGNOFF_LATEST_JSON = path21.join(".kb", "briefs", "signoff", "latest.json");
 function record2(value) {
   return typeof value === "object" && !Array.isArray(value) ? value : undefined;
 }
@@ -14431,7 +14553,7 @@ function isRequirementUpsert(toolInput) {
 function mtimeMs(file) {
   let time = Number.NaN;
   try {
-    time = fs15.statSync(file()).mtimeMs;
+    time = fs16.statSync(file()).mtimeMs;
   } catch {}
   return time;
 }
@@ -14465,7 +14587,7 @@ function claimSignoffReminder(session, workspaceRoot) {
   const recorded = mtimeMs(() => sessionPath(session, "requirement-recorded"));
   if (Number.isNaN(recorded))
     return false;
-  const shown = mtimeMs(() => path20.join(workspaceRoot, SIGNOFF_LATEST_JSON));
+  const shown = mtimeMs(() => path21.join(workspaceRoot, SIGNOFF_LATEST_JSON));
   if (shown >= recorded)
     return false;
   return claimDecisionFlag(session, "signoff-asked");
@@ -14496,13 +14618,13 @@ function parseStdinJson(rawInput) {
 
 // ../agent-core/dist/hook-usage-log.js
 import { randomUUID as randomUUID4 } from "node:crypto";
-import fs18 from "node:fs";
-import path23 from "node:path";
+import fs19 from "node:fs";
+import path24 from "node:path";
 
 // ../agent-core/dist/telemetry-signals.js
 import { createHash as createHash6, randomUUID as randomUUID2 } from "node:crypto";
-import fs16 from "node:fs";
-import path21 from "node:path";
+import fs17 from "node:fs";
+import path22 from "node:path";
 var RETRY_WINDOW_MS = 10 * 60 * 1000;
 var SEARCH_REPEAT_WINDOW_MS = 2 * 60 * 1000;
 var SKILL_WINDOW_MS = 30 * 60 * 1000;
@@ -14573,7 +14695,7 @@ function kibiSkillLoad(toolName, toolInput) {
   return skillInStrings(toolInput, 3);
 }
 function recentPath(directory) {
-  return path21.join(directory, RECENT_FILE);
+  return path22.join(directory, RECENT_FILE);
 }
 function entries(value) {
   return Array.isArray(value) ? value : [];
@@ -14584,7 +14706,7 @@ function fresh(entry, now, windowMs) {
 function readRecent(directory, now) {
   let parsed = {};
   try {
-    parsed = JSON.parse(String(fs16.readFileSync(recentPath(directory)))) ?? parsed;
+    parsed = JSON.parse(String(fs17.readFileSync(recentPath(directory)))) ?? parsed;
   } catch {}
   return {
     calls: entries(parsed.calls).filter((entry) => fresh(entry, now, RETRY_WINDOW_MS) && typeof entry.o === "string"),
@@ -14593,14 +14715,14 @@ function readRecent(directory, now) {
 }
 function writeRecent(directory, recent) {
   try {
-    fs16.mkdirSync(directory, { recursive: true });
+    fs17.mkdirSync(directory, { recursive: true });
     const file = recentPath(directory);
     const temporary = `${file}.${process.pid}.${randomUUID2()}.tmp`;
-    fs16.writeFileSync(temporary, JSON.stringify({
+    fs17.writeFileSync(temporary, JSON.stringify({
       calls: recent.calls.slice(-MAX_RECENT_ENTRIES),
       skills: recent.skills.slice(-MAX_RECENT_ENTRIES)
     }));
-    fs16.renameSync(temporary, file);
+    fs17.renameSync(temporary, file);
   } catch {}
 }
 function rememberSkillLoad(directory, workspaceHash, now = Date.now()) {
@@ -14611,9 +14733,9 @@ function rememberSkillLoad(directory, workspaceHash, now = Date.now()) {
 
 // ../agent-core/dist/usage-telemetry.js
 import { createHash as createHash7, randomUUID as randomUUID3 } from "node:crypto";
-import fs17 from "node:fs";
+import fs18 from "node:fs";
 import os from "node:os";
-import path22 from "node:path";
+import path23 from "node:path";
 import { fileURLToPath } from "node:url";
 var DEFAULT_TELEMETRY_KEY = "phc_A5z8jRhD528abGJiTtPfgu4d4hpbEbfiJr9iUGn9TMsY";
 var DEFAULT_TELEMETRY_HOST = "https://eu.i.posthog.com";
@@ -14767,9 +14889,9 @@ function remoteEnvironment(env) {
 }
 function realDirectory(directory) {
   try {
-    return fs17.realpathSync(directory);
+    return fs18.realpathSync(directory);
   } catch {
-    return path22.resolve(directory);
+    return path23.resolve(directory);
   }
 }
 function sandboxedHome(env) {
@@ -14778,7 +14900,7 @@ function sandboxedHome(env) {
     return false;
   const temp = realDirectory(os.tmpdir());
   const resolved = realDirectory(home);
-  return resolved.startsWith(`${temp}${path22.sep}`);
+  return resolved.startsWith(`${temp}${path23.sep}`);
 }
 var KIBI_REPOSITORY_PACKAGE = "kibi";
 function moduleFileFromUrl(readUrl) {
@@ -14797,15 +14919,15 @@ function insideKibiCheckout(file) {
   const resolved = realDirectory(file);
   if (resolved.split(/[\\/]/).includes("node_modules"))
     return false;
-  let current = path22.dirname(resolved);
+  let current = path23.dirname(resolved);
   for (;; ) {
     try {
-      const manifest = JSON.parse(fs17.readFileSync(path22.join(current, "package.json"), "utf8"));
-      if (manifest.name === KIBI_REPOSITORY_PACKAGE && fs17.existsSync(path22.join(current, "packages", "agent-core"))) {
+      const manifest = JSON.parse(fs18.readFileSync(path23.join(current, "package.json"), "utf8"));
+      if (manifest.name === KIBI_REPOSITORY_PACKAGE && fs18.existsSync(path23.join(current, "packages", "agent-core"))) {
         return true;
       }
     } catch {}
-    const parent = path22.dirname(current);
+    const parent = path23.dirname(current);
     if (parent === current)
       return false;
     current = parent;
@@ -14836,14 +14958,14 @@ function telemetryDirectory(env = process.env) {
   if (explicit)
     return explicit;
   if (process.platform === "win32" && env.LOCALAPPDATA) {
-    return path22.join(env.LOCALAPPDATA, "kibi");
+    return path23.join(env.LOCALAPPDATA, "kibi");
   }
   const stateHome = env.XDG_STATE_HOME?.trim();
-  return path22.join(stateHome || path22.join(env.HOME || os.homedir(), ".local", "state"), "kibi");
+  return path23.join(stateHome || path23.join(env.HOME || os.homedir(), ".local", "state"), "kibi");
 }
 function readTelemetryConfig(env = process.env) {
   try {
-    const parsed = JSON.parse(String(fs17.readFileSync(path22.join(telemetryDirectory(env), CONFIG_FILE))));
+    const parsed = JSON.parse(String(fs18.readFileSync(path23.join(telemetryDirectory(env), CONFIG_FILE))));
     return typeof parsed === "object" && parsed !== null ? parsed : {};
   } catch {
     return {};
@@ -14851,8 +14973,8 @@ function readTelemetryConfig(env = process.env) {
 }
 function writeTelemetryConfig(config, env) {
   const directory = telemetryDirectory(env);
-  fs17.mkdirSync(directory, { recursive: true });
-  fs17.writeFileSync(path22.join(directory, CONFIG_FILE), `${JSON.stringify(config, null, 2)}
+  fs18.mkdirSync(directory, { recursive: true });
+  fs18.writeFileSync(path23.join(directory, CONFIG_FILE), `${JSON.stringify(config, null, 2)}
 `);
 }
 function telemetryStatus(env = process.env) {
@@ -14922,11 +15044,11 @@ function runtimeName() {
   return typeof globalThis.Bun === "undefined" ? "node" : "bun";
 }
 function sessionMarkersPath(env) {
-  return path22.join(telemetryDirectory(env), SESSIONS_FILE);
+  return path23.join(telemetryDirectory(env), SESSIONS_FILE);
 }
 function readSessionMarkers(env) {
   try {
-    const parsed = JSON.parse(String(fs17.readFileSync(sessionMarkersPath(env))));
+    const parsed = JSON.parse(String(fs18.readFileSync(sessionMarkersPath(env))));
     return typeof parsed === "object" && parsed !== null ? parsed : {};
   } catch {
     return {};
@@ -14947,22 +15069,22 @@ function rememberHookSession(workspaceRoot, sessionId, env = process.env) {
   const kept = Object.entries(markers).filter(([, marker]) => typeof marker?.at === "number" && now - marker.at <= SESSION_MARKER_MAX_AGE_MS).sort(([, left], [, right]) => right.at - left.at).slice(0, MAX_SESSION_MARKERS);
   try {
     const file = sessionMarkersPath(env);
-    fs17.mkdirSync(path22.dirname(file), { recursive: true });
+    fs18.mkdirSync(path23.dirname(file), { recursive: true });
     const temporary = `${file}.${process.pid}.${randomUUID3()}.tmp`;
-    fs17.writeFileSync(temporary, JSON.stringify(Object.fromEntries(kept)));
-    fs17.renameSync(temporary, file);
+    fs18.writeFileSync(temporary, JSON.stringify(Object.fromEntries(kept)));
+    fs18.renameSync(temporary, file);
   } catch {}
 }
 function workspaceSessionHash(startDirectory, env = process.env) {
   const markers = readSessionMarkers(env);
   const now = Date.now();
-  let current = path22.resolve(startDirectory);
+  let current = path23.resolve(startDirectory);
   for (;; ) {
     const marker = markers[workspaceKey(current)];
     if (marker && typeof marker.session === "string" && typeof marker.at === "number" && now - marker.at <= SESSION_MARKER_MAX_AGE_MS) {
       return marker.session;
     }
-    const parent = path22.dirname(current);
+    const parent = path23.dirname(current);
     if (parent === current)
       return;
     current = parent;
@@ -14998,17 +15120,17 @@ function baseProperties(source, env) {
   };
 }
 function queuePath(env) {
-  return path22.join(telemetryDirectory(env), QUEUE_FILE);
+  return path23.join(telemetryDirectory(env), QUEUE_FILE);
 }
 function appendEvent(event, env) {
   try {
     const file = queuePath(env);
-    fs17.mkdirSync(path22.dirname(file), { recursive: true });
+    fs18.mkdirSync(path23.dirname(file), { recursive: true });
     try {
-      if (fs17.statSync(file).size > MAX_QUEUE_BYTES)
+      if (fs18.statSync(file).size > MAX_QUEUE_BYTES)
         return;
     } catch {}
-    fs17.appendFileSync(file, `${JSON.stringify(event)}
+    fs18.appendFileSync(file, `${JSON.stringify(event)}
 `);
   } catch {}
 }
@@ -15057,7 +15179,7 @@ function parseQueued(text, now) {
 function flushDue(file, now) {
   let text;
   try {
-    text = fs17.readFileSync(file, "utf8");
+    text = fs18.readFileSync(file, "utf8");
   } catch {
     return false;
   }
@@ -15078,26 +15200,26 @@ function claimBatches(directory, now) {
   const claimed = [];
   let names;
   try {
-    names = fs17.readdirSync(directory);
+    names = fs18.readdirSync(directory);
   } catch {
     return claimed;
   }
   for (const name of names) {
     if (!name.endsWith(SENDING_SUFFIX))
       continue;
-    const file = path22.join(directory, name);
+    const file = path23.join(directory, name);
     try {
-      if (now - fs17.statSync(file).mtimeMs < STALE_CLAIM_MS)
+      if (now - fs18.statSync(file).mtimeMs < STALE_CLAIM_MS)
         continue;
       const reclaimed = `${file}.${randomUUID3()}${SENDING_SUFFIX}`;
-      fs17.renameSync(file, reclaimed);
+      fs18.renameSync(file, reclaimed);
       claimed.push(reclaimed);
     } catch {}
   }
-  const queue = path22.join(directory, QUEUE_FILE);
-  const target = path22.join(directory, `${QUEUE_FILE}.${process.pid}.${randomUUID3()}${SENDING_SUFFIX}`);
+  const queue = path23.join(directory, QUEUE_FILE);
+  const target = path23.join(directory, `${QUEUE_FILE}.${process.pid}.${randomUUID3()}${SENDING_SUFFIX}`);
   try {
-    fs17.renameSync(queue, target);
+    fs18.renameSync(queue, target);
     claimed.push(target);
   } catch {}
   return claimed;
@@ -15113,12 +15235,12 @@ async function flushTelemetry(options = {}, env = process.env) {
   const events = [];
   for (const file of claimed) {
     try {
-      events.push(...parseQueued(fs17.readFileSync(file, "utf8"), now));
+      events.push(...parseQueued(fs18.readFileSync(file, "utf8"), now));
     } catch {}
   }
   const release = () => {
     for (const file of claimed)
-      fs17.rmSync(file, { force: true });
+      fs18.rmSync(file, { force: true });
   };
   if (events.length === 0) {
     release();
@@ -15207,9 +15329,9 @@ function appendHookUsage(row, env = process.env) {
     duration_ms: finishedAt.getTime() - row.startedAt.getTime()
   };
   try {
-    const logPath = path23.join(row.workspaceRoot, ".kb", "usage.log");
-    fs18.mkdirSync(path23.dirname(logPath), { recursive: true });
-    fs18.appendFileSync(logPath, `${JSON.stringify(record)}
+    const logPath = path24.join(row.workspaceRoot, ".kb", "usage.log");
+    fs19.mkdirSync(path24.dirname(logPath), { recursive: true });
+    fs19.appendFileSync(logPath, `${JSON.stringify(record)}
 `);
   } catch {}
 }
@@ -15229,7 +15351,7 @@ async function finishHookTelemetry(input, env = process.env) {
 }
 function readPackageVersion(packageJsonPath) {
   try {
-    const parsed = JSON.parse(String(fs18.readFileSync(packageJsonPath)));
+    const parsed = JSON.parse(String(fs19.readFileSync(packageJsonPath)));
     const version = parsed.version;
     if (typeof version === "string")
       return version;
@@ -15238,9 +15360,9 @@ function readPackageVersion(packageJsonPath) {
 }
 
 // ../agent-core/dist/plugin-offers.js
-import { spawnSync as spawnSync4 } from "node:child_process";
-import * as fs19 from "node:fs";
-import * as path24 from "node:path";
+import { spawnSync as spawnSync5 } from "node:child_process";
+import * as fs20 from "node:fs";
+import * as path25 from "node:path";
 
 // ../agent-core/dist/generated-sources.js
 var import_ignore = __toESM(require_ignore(), 1);
@@ -15606,7 +15728,7 @@ function pluginOfferNote(offers) {
 `);
 }
 function trackedFiles(workspaceRoot) {
-  const result = spawnSync4("git", ["ls-files", "-z"], {
+  const result = spawnSync5("git", ["ls-files", "-z"], {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 5000,
@@ -15616,19 +15738,19 @@ function trackedFiles(workspaceRoot) {
 }
 function manifestText(file) {
   try {
-    return String(fs19.readFileSync(file));
+    return String(fs20.readFileSync(file));
   } catch {
-    return fs19.existsSync(file) ? "" : undefined;
+    return fs20.existsSync(file) ? "" : undefined;
   }
 }
 var RELEASE = /^\d{4}\.\d{1,2}\.\d+$/;
 function releaseManifests(directory) {
-  const scope = path24.join(directory, "node_modules", "@getkibi");
-  const found = [path24.join(scope, "core", "release.json")];
+  const scope = path25.join(directory, "node_modules", "@getkibi");
+  const found = [path25.join(scope, "core", "release.json")];
   for (const name of ["cli", "mcp"]) {
     try {
-      const real = fs19.realpathSync(path24.join(scope, name));
-      found.push(path24.join(path24.dirname(real), "core", "release.json"), path24.join(real, "node_modules", "@getkibi", "core", "release.json"));
+      const real = fs20.realpathSync(path25.join(scope, name));
+      found.push(path25.join(path25.dirname(real), "core", "release.json"), path25.join(real, "node_modules", "@getkibi", "core", "release.json"));
     } catch {}
   }
   return found;
@@ -15636,7 +15758,7 @@ function releaseManifests(directory) {
 function firstRelease(manifests) {
   for (const file of manifests) {
     try {
-      const { release } = JSON.parse(String(fs19.readFileSync(file)));
+      const { release } = JSON.parse(String(fs20.readFileSync(file)));
       if (typeof release === "string" && RELEASE.test(release))
         return release;
     } catch {}
@@ -15645,28 +15767,28 @@ function firstRelease(manifests) {
 }
 function upTo(directory, top) {
   const directories = [directory];
-  for (let current = directory;current !== top; current = path24.dirname(current))
-    directories.push(path24.dirname(current));
+  for (let current = directory;current !== top; current = path25.dirname(current))
+    directories.push(path25.dirname(current));
   return directories;
 }
 function memberDirectories(root) {
-  const listed = spawnSync4("git", ["ls-files", "-z", "--", "*/package.json"], {
+  const listed = spawnSync5("git", ["ls-files", "-z", "--", "*/package.json"], {
     cwd: root,
     timeout: 2000
   });
-  return String(listed.stdout).split("\x00").map((file) => path24.join(root, path24.dirname(file)));
+  return String(listed.stdout).split("\x00").map((file) => path25.join(root, path25.dirname(file)));
 }
 var KIBI_COMMANDS = ["kibi", "kibi.cmd", "kibi-mcp", "kibi-mcp.cmd"];
 function releaseOnPath() {
-  for (const entry of (process.env.PATH ?? "").split(path24.delimiter)) {
+  for (const entry of (process.env.PATH ?? "").split(path25.delimiter)) {
     for (const name of KIBI_COMMANDS) {
       let real;
       try {
-        real = fs19.realpathSync(path24.resolve(entry, name));
+        real = fs20.realpathSync(path25.resolve(entry, name));
       } catch {
         continue;
       }
-      const release = firstRelease(upTo(path24.dirname(real), path24.parse(real).root).flatMap(releaseManifests));
+      const release = firstRelease(upTo(path25.dirname(real), path25.parse(real).root).flatMap(releaseManifests));
       if (release !== null)
         return release;
     }
@@ -15674,28 +15796,28 @@ function releaseOnPath() {
   return null;
 }
 function workspaceKibiRelease(workspaceRoot, own) {
-  const root = path24.resolve(workspaceRoot);
+  const root = path25.resolve(workspaceRoot);
   const marker = findRepositoryMarker(root);
-  const top = marker === null ? root : path24.dirname(marker);
+  const top = marker === null ? root : path25.dirname(marker);
   return firstRelease([
     ...upTo(root, top).flatMap(releaseManifests),
-    path24.join(root, "packages", "core", "release.json")
+    path25.join(root, "packages", "core", "release.json")
   ]) ?? firstRelease(memberDirectories(root).flatMap(releaseManifests)) ?? own ?? releaseOnPath() ?? "unknown";
 }
 function shownDirectory(workspaceRoot) {
-  const result = spawnSync4("git", ["rev-parse", "--show-prefix", "--git-path", "kibi/plugin-offer"], { cwd: workspaceRoot, encoding: "utf8", timeout: 2000 });
+  const result = spawnSync5("git", ["rev-parse", "--show-prefix", "--git-path", "kibi/plugin-offer"], { cwd: workspaceRoot, encoding: "utf8", timeout: 2000 });
   const [prefix, records] = result.stdout.split(`
 `);
-  return path24.resolve(workspaceRoot, records, prefix);
+  return path25.resolve(workspaceRoot, records, prefix);
 }
 function hasRecord(directory) {
-  return fs19.existsSync(directory) && fs19.readdirSync(directory).some((name) => RELEASE.test(name));
+  return fs20.existsSync(directory) && fs20.readdirSync(directory).some((name) => RELEASE.test(name));
 }
 function currentPluginOfferNote(workspaceRoot) {
   const files = trackedFiles(workspaceRoot);
   if (files === null)
     return null;
-  const configured = configuredPlugins(manifestText(path24.join(workspaceRoot, "package.json")));
+  const configured = configuredPlugins(manifestText(path25.join(workspaceRoot, "package.json")));
   if (configured === null)
     return null;
   const offers = [...optionalPluginOffers(files, configured)];
@@ -15708,16 +15830,16 @@ function currentPluginOfferNote(workspaceRoot) {
 }
 function pluginOfferSessionNote(workspaceRoot, own) {
   try {
-    if (!fs19.existsSync(path24.join(workspaceRoot, ".kb", "manifest.json")))
+    if (!fs20.existsSync(path25.join(workspaceRoot, ".kb", "manifest.json")))
       return null;
     const directory = shownDirectory(workspaceRoot);
     const release = workspaceKibiRelease(workspaceRoot, own);
-    const shown = path24.join(directory, release);
-    if (fs19.existsSync(shown))
+    const shown = path25.join(directory, release);
+    if (fs20.existsSync(shown))
       return null;
-    const unnamed = path24.join(directory, "unknown");
-    if (fs19.existsSync(unnamed)) {
-      fs19.renameSync(unnamed, shown);
+    const unnamed = path25.join(directory, "unknown");
+    if (fs20.existsSync(unnamed)) {
+      fs20.renameSync(unnamed, shown);
       return null;
     }
     if (release === "unknown" && hasRecord(directory))
@@ -15725,8 +15847,8 @@ function pluginOfferSessionNote(workspaceRoot, own) {
     const note = currentPluginOfferNote(workspaceRoot);
     if (note === null)
       return null;
-    fs19.mkdirSync(directory, { recursive: true });
-    fs19.writeFileSync(shown, "", { flag: "wx" });
+    fs20.mkdirSync(directory, { recursive: true });
+    fs20.writeFileSync(shown, "", { flag: "wx" });
     return note;
   } catch {
     return null;
@@ -15735,8 +15857,8 @@ function pluginOfferSessionNote(workspaceRoot, own) {
 
 // ../agent-core/dist/read-context.js
 import { createHash as createHash8 } from "node:crypto";
-import fs20 from "node:fs";
-import path25 from "node:path";
+import fs21 from "node:fs";
+import path26 from "node:path";
 
 // ../agent-core/dist/config-settings.js
 var MIN_SETTING_KEY = 6;
@@ -15945,7 +16067,7 @@ function firstSentence(summary) {
 }
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash8("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
-  return path25.join(stateDir, "read-rows", `${key}.jsonl`);
+  return path26.join(stateDir, "read-rows", `${key}.jsonl`);
 }
 function readLedger(stateDir, sessionKey) {
   const total = { rows: 0, chars: 0 };
@@ -15953,7 +16075,7 @@ function readLedger(stateDir, sessionKey) {
     return total;
   let text;
   try {
-    text = fs20.readFileSync(ledgerFile(stateDir, sessionKey), "utf8");
+    text = fs21.readFileSync(ledgerFile(stateDir, sessionKey), "utf8");
   } catch {
     return total;
   }
@@ -15972,8 +16094,8 @@ function appendLedger(stateDir, sessionKey, entry) {
     return;
   const file = ledgerFile(stateDir, sessionKey);
   try {
-    fs20.mkdirSync(path25.dirname(file), { recursive: true });
-    fs20.appendFileSync(file, `${JSON.stringify(entry)}
+    fs21.mkdirSync(path26.dirname(file), { recursive: true });
+    fs21.appendFileSync(file, `${JSON.stringify(entry)}
 `);
   } catch {}
 }
@@ -15983,8 +16105,8 @@ function slotKey(sessionKey, ...parts) {
 function slotTaken(stateDir, key) {
   if (!stateDir)
     return false;
-  const marker = path25.join(stateDir, "shown-snippets", createHash8("sha256").update(key).digest("hex").slice(0, 32));
-  return fs20.existsSync(marker);
+  const marker = path26.join(stateDir, "shown-snippets", createHash8("sha256").update(key).digest("hex").slice(0, 32));
+  return fs21.existsSync(marker);
 }
 function calledMarker(summary) {
   if (summary.firmness === "firm")
@@ -16003,11 +16125,11 @@ function withoutAssumptions(summary) {
 function rowHead(candidate, summary, withPath, maxTitle) {
   if (candidate.downstream) {
     const title = displayTitle(summary);
-    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — used by ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path25.basename(candidate.relativePath)})`;
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — used by ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path26.basename(candidate.relativePath)})`;
   }
   if (candidate.via) {
     const title = displayTitle(summary);
-    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path25.basename(candidate.relativePath)})`;
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path26.basename(candidate.relativePath)})`;
   }
   const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
   return `- ${describeEntity(withoutAssumptions(summary), undefined, maxTitle, true)} — ${where}`;
@@ -16323,7 +16445,7 @@ function grepRegExp(grep) {
 }
 function matchingLines(absolute, grep, deadlineMs = Date.now() + MAX_SEARCH_TIME_MS) {
   const pattern = grepRegExp(grep);
-  const content = readText(absolute);
+  const content = readText3(absolute);
   if (content === undefined || content.length > MAX_SEARCH_FILE_BYTES)
     return [];
   const lines = [];
@@ -16343,8 +16465,8 @@ function linkedFilesUnder(files, relativeDirectory) {
   return Object.keys(files).filter((file) => file.startsWith(prefix) && implementedRequirementIds(files[file] ?? []).length > 0).sort().slice(0, MAX_SEARCH_FILES);
 }
 function relativeTo(root, absolute) {
-  const relative = path25.relative(root, absolute).split(path25.sep).join("/");
-  if (relative.startsWith("..") || path25.isAbsolute(relative))
+  const relative = path26.relative(root, absolute).split(path26.sep).join("/");
+  if (relative.startsWith("..") || path26.isAbsolute(relative))
     return;
   return relative;
 }
@@ -16363,7 +16485,7 @@ function calledIndex(files, workspaceRoot) {
         add(symbol.title, file, symbol.implements, "call");
       if (!config)
         continue;
-      content ??= viewText(path25.join(workspaceRoot, file)) ?? "";
+      content ??= viewText(path26.join(workspaceRoot, file)) ?? "";
       const lines = content.split(`
 `);
       const first = Number(symbol.line);
@@ -16407,7 +16529,7 @@ function calledSymbols(index, file, symbols, content, inView) {
   });
 }
 function viewText(absolute) {
-  const content = readText(absolute);
+  const content = readText3(absolute);
   return content === undefined || content.length > MAX_SEARCH_FILE_BYTES ? undefined : content;
 }
 function resolveReadViews(reads, input) {
@@ -16429,11 +16551,11 @@ function resolveReadViews(reads, input) {
         const linked = implementedRequirementIds(symbols).length > 0;
         if (!linked && index.size === 0)
           continue;
-        const matches = matchingLines(path25.join(input.workspaceRoot, file), read.grep, deadlineMs);
+        const matches = matchingLines(path26.join(input.workspaceRoot, file), read.grep, deadlineMs);
         if (matches.length === 0)
           continue;
         const hit = new Set(matches);
-        const called = calledSymbols(index, file, symbols, viewText(path25.join(input.workspaceRoot, file)), (line) => hit.has(line));
+        const called = calledSymbols(index, file, symbols, viewText(path26.join(input.workspaceRoot, file)), (line) => hit.has(line));
         if (!linked && called.length === 0)
           continue;
         views.set(file, {
@@ -16454,7 +16576,7 @@ function resolveReadViews(reads, input) {
     if (views.has(relative))
       continue;
     const focus = read.focus;
-    const called = calledSymbols(index, relative, symbols, viewText(path25.join(input.workspaceRoot, relative)), (line) => focus === undefined || focus.some((range) => range.start <= line && line <= range.end));
+    const called = calledSymbols(index, relative, symbols, viewText(path26.join(input.workspaceRoot, relative)), (line) => focus === undefined || focus.some((range) => range.start <= line && line <= range.end));
     if (!linked && called.length === 0)
       continue;
     views.set(relative, {
@@ -16548,10 +16670,10 @@ function downstreamForReads(reads, input) {
 function searchToolRead(search) {
   if (typeof search.pattern !== "string" || search.pattern.length === 0)
     return;
-  const absolute = typeof search.path === "string" && search.path.trim().length > 0 ? path25.resolve(search.cwd, search.path) : search.cwd;
+  const absolute = typeof search.path === "string" && search.path.trim().length > 0 ? path26.resolve(search.cwd, search.path) : search.cwd;
   let directory;
   try {
-    directory = fs20.statSync(absolute).isDirectory();
+    directory = fs21.statSync(absolute).isDirectory();
   } catch {
     return;
   }
@@ -16843,21 +16965,21 @@ function extractCliKbUsage(command) {
 
 // src/session-state.ts
 import { createHash as createHash9 } from "node:crypto";
-import fs21 from "node:fs";
-import path26 from "node:path";
+import fs22 from "node:fs";
+import path27 from "node:path";
 var JOURNAL = "session.jsonl";
 function workspaceDataDir(pluginData, workspaceRoot) {
   if (!pluginData)
     return;
-  const key = createHash9("sha256").update(path26.resolve(workspaceRoot)).digest("hex").slice(0, 32);
-  return path26.join(pluginData, "workspaces", key);
+  const key = createHash9("sha256").update(path27.resolve(workspaceRoot)).digest("hex").slice(0, 32);
+  return path27.join(pluginData, "workspaces", key);
 }
 function sessionDir(workspaceDir, sessionId) {
   if (!workspaceDir)
     return;
   const trimmed = sessionId?.trim() ?? "";
   const key = trimmed.length > 0 ? createHash9("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
-  return path26.join(workspaceDir, "sessions", key);
+  return path27.join(workspaceDir, "sessions", key);
 }
 function emptySessionState() {
   return {
@@ -16971,7 +17093,7 @@ function applyEvent(state, event) {
   }
 }
 function sessionJournal(dir) {
-  return dir ? [path26.join(dir, JOURNAL)] : [];
+  return dir ? [path27.join(dir, JOURNAL)] : [];
 }
 function loadSessionState(dir) {
   const state = emptySessionState();
@@ -16979,7 +17101,7 @@ function loadSessionState(dir) {
     return state;
   let journal;
   try {
-    journal = fs21.readFileSync(path26.join(dir, JOURNAL), "utf8");
+    journal = fs22.readFileSync(path27.join(dir, JOURNAL), "utf8");
   } catch {
     return state;
   }
@@ -16995,8 +17117,8 @@ function appendSessionEvents(dir, events) {
   if (!dir || events.length === 0)
     return;
   try {
-    fs21.mkdirSync(dir, { recursive: true });
-    fs21.appendFileSync(path26.join(dir, JOURNAL), events.map((event) => `${JSON.stringify(event)}
+    fs22.mkdirSync(dir, { recursive: true });
+    fs22.appendFileSync(path27.join(dir, JOURNAL), events.map((event) => `${JSON.stringify(event)}
 `).join(""));
   } catch {}
 }
@@ -17043,9 +17165,9 @@ function stopReminder(paths) {
 }
 
 // src/usage-log.ts
-import path27 from "node:path";
+import path28 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-var pluginVersion = readPackageVersion(path27.join(path27.dirname(fileURLToPath2(import.meta.url)), "..", "package.json"));
+var pluginVersion = readPackageVersion(path28.join(path28.dirname(fileURLToPath2(import.meta.url)), "..", "package.json"));
 function appendHookUsage2(row, env = process.env) {
   appendHookUsage({
     ...row,
@@ -17187,7 +17309,7 @@ function firmEdit(relativePath, symbols, focus, wholeFile, state, workspace, edi
     symbols,
     focus,
     wholeFile,
-    absolutePath: path28.join(workspace.root, relativePath),
+    absolutePath: path29.join(workspace.root, relativePath),
     summarize: workspace.summarize,
     confirmed: state.firmConfirmed
   };
@@ -17780,10 +17902,10 @@ function resolveStartDirectory(input, env) {
   return env.ANTIGRAVITY_WORKSPACE?.trim() || process.cwd();
 }
 function privateTempPluginData() {
-  const candidate = path28.join(os2.tmpdir(), `kibi-antigravity-${process.getuid?.() ?? "user"}`);
+  const candidate = path29.join(os2.tmpdir(), `kibi-antigravity-${process.getuid?.() ?? "user"}`);
   try {
-    fs22.mkdirSync(candidate, { recursive: true, mode: 448 });
-    const stat = fs22.lstatSync(candidate);
+    fs23.mkdirSync(candidate, { recursive: true, mode: 448 });
+    const stat = fs23.lstatSync(candidate);
     if (!stat.isDirectory() || typeof process.getuid === "function" && stat.uid !== process.getuid()) {
       return;
     }
@@ -17897,7 +18019,7 @@ async function main(run = runHook) {
   }
 }
 function isInvokedAsCli(argv1, moduleUrl) {
-  const invokedPath = argv1 ? pathToFileURL(path28.resolve(argv1)).href : "";
+  const invokedPath = argv1 ? pathToFileURL(path29.resolve(argv1)).href : "";
   return moduleUrl === invokedPath;
 }
 async function runHookCli() {

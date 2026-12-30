@@ -3,10 +3,9 @@
   "requirementId": "REQ-kibi-firm-edit-gate-and-review-share-code-hash",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
-  "verdict": "holds",
-  "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "It still merges value and type pairs as the review does, and is unchanged by this work.",
+  "verdict": "not_applicable",
+  "note": "Only the roll-back wording of a listed assumption changes; this rule's finding, hash and receipts do not.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:3465c943ad4c02d5666f58f53d0cf3bacdc6c2d7f903aa57f255fcdf925fc6e3",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:4f1f126537f66fbb833fb8e570cf261aa302838dc7219ceba0ce47882b50f92d",
+  "recordedAt": "2026-12-30T08:43:44.974Z"
 }

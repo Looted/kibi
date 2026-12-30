@@ -888,3 +888,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5206855aa803
+  - type: implements
+    from: SYM-decision-guard-unheld-rule-note
+    to: REQ-unheld-rule-change-is-not-contradiction
+    created_at: 2026-12-30T10:37:22.177Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b222f30e5a4
+  - type: covered_by
+    from: SYM-decision-guard-unheld-rule-note
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T10:56:00.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bcd36b9f1fd

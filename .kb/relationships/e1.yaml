@@ -657,3 +657,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-948268375fc0
+  - type: specified_by
+    from: REQ-unheld-rule-change-is-not-contradiction
+    to: SCEN-unheld-rule-change-is-not-contradiction
+    created_at: 2026-12-30T07:38:18.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f5307edb942
+  - type: constrains
+    from: REQ-unheld-rule-change-is-not-contradiction
+    to: FACT-SUBJECT-kibi-unheld-rule-note
+    created_at: 2026-12-30T07:42:09.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d018cebc7485
+  - type: requires_property
+    from: REQ-unheld-rule-change-is-not-contradiction
+    to: FACT-unheld-rule-change-is-not-contradiction
+    created_at: 2026-12-30T07:42:09.389Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-938c9e7afead

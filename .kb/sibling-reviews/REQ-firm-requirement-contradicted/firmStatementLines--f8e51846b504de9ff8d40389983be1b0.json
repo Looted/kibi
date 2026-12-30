@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmStatementLines",
+  "verdict": "not_applicable",
+  "note": "The note gains one sentence for an uncommitted requirement; this rule's review inputs, receipts and gate do not change.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:b7476155c359fce1b215260fd2810899d72f29b66d5b20e789f945efd6cf4b1b",
+  "recordedAt": "2026-12-30T10:42:52.017Z"
+}

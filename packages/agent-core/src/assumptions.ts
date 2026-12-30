@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { undoWork, workCommits, workReverted } from "./assumption-rollback.js";
 import { commandOpensPullRequest, shellToolCommand } from "./bash-command.js";
 import {
   type DecisionApproval,
@@ -87,6 +88,10 @@ export type Assumption = {
   recommendation: string;
   /** The commits that carry the work, so it can be rolled back. */
   rollback: string[];
+  /** HEAD when it was first recorded: the work's commits come after it. */
+  recordedHead?: string;
+  /** How to undo the work, as `openAssumptions` reads it; never written. */
+  undo?: string;
   recordedAt: string;
   sourceFile?: string;
   symbol?: string;
@@ -209,7 +214,8 @@ export function parseAssumption(
 
 /** The record as written to its file, with a final newline. */
 export function serializeAssumption(record: Assumption): string {
-  return `${JSON.stringify(record, null, 2)}\n`;
+  const { undo: _read, ...written } = record;
+  return `${JSON.stringify(written, null, 2)}\n`;
 }
 
 /** Every record under `.kb/assumptions/`, sorted by path. */
@@ -292,7 +298,6 @@ export function assumptionReversed(
       // A missing file is not the earlier one.
     }
   }
-  if (record.rollback.length === 0) return false;
   const mergeHead = git(workspaceRoot, [
     "rev-parse",
     "--verify",
@@ -301,29 +306,11 @@ export function assumptionReversed(
   const gitHeads = Object.keys(process.env)
     .map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1])
     .filter((oid): oid is string => oid !== undefined);
-  const refs = ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads];
-  return record.rollback.every((commit) => {
-    const full = git(workspaceRoot, [
-      "rev-parse",
-      "--verify",
-      "--quiet",
-      `${commit}^{commit}`,
-    ])?.trim();
-    // rationale: without a commit the search names no commit and finds none.
-    // Stryker disable next-line ConditionalExpression
-    if (full === undefined) return false;
-    const reverted = git(workspaceRoot, [
-      "log",
-      "-1",
-      "--format=%H",
-      `--grep=This reverts commit ${full}`,
-      ...refs,
-    ]);
-    // rationale: the commit was just read from this repository, so the log
-    // answers with empty text or one hash and a newline.
-    // Stryker disable next-line OptionalChaining,MethodExpression
-    return Boolean(reverted?.trim());
-  });
+  return workReverted(
+    workspaceRoot,
+    workCommits(workspaceRoot, record, assumptionFile(record)),
+    ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads],
+  );
 }
 
 /**
@@ -430,7 +417,7 @@ export function assumptionWaiting(
   );
 }
 
-/** The commits the record names, and the one that added the record. */
+/** The commits that carry the record's work, and the one that added the record. */
 function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
   const file = assumptionFile(record);
   const added = (
@@ -445,7 +432,24 @@ function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
   )
     .split("\n")
     .filter(Boolean);
-  return [...new Set([...record.rollback, ...added])];
+  const { named, found } = workCommits(workspaceRoot, record, file);
+  return [...new Set([...named, ...found, ...added])];
+}
+
+/**
+ * A record with the commits that carry its work and how to undo it, as the
+ * workspace holds them now. A record read from a Git tree names neither.
+ */
+export function withRollback(
+  workspaceRoot: string,
+  record: Assumption,
+): Assumption {
+  const rollback = carryingCommits(workspaceRoot, record);
+  return {
+    ...record,
+    rollback,
+    undo: undoWork(workspaceRoot, record.sourceFile, rollback),
+  };
 }
 
 /** The derived items, in the shape of a record. */
@@ -490,10 +494,7 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
         !assumptionReversed(workspaceRoot, record)
       );
     })
-    .map((record) => ({
-      ...record,
-      rollback: carryingCommits(workspaceRoot, record),
-    }));
+    .map((record) => withRollback(workspaceRoot, record));
   return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 
@@ -531,6 +532,7 @@ export function firmEditAssumed(
 
 /** How to undo the work of an assumption. */
 export function assumptionRollbackText(record: Assumption): string {
+  if (record.undo !== undefined) return record.undo;
   return record.rollback.length === 0
     ? "undo the uncommitted edit"
     : `git revert ${record.rollback.join(" ")}`;
@@ -568,7 +570,7 @@ export function describeAssumption(record: Assumption): string {
  * with the side it recommends and asks at the end.
  */
 export const ASSUME_AND_CARRY_ON =
-  'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
+  'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
 
 /** How the person answers an open assumption. */
 export const ASSUMPTION_ANSWER_STEPS =

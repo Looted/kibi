@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "not_applicable",
-  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide the note a pre-edit hook gives the agent.",
+  "note": "Only the roll-back wording of a listed assumption changes; this rule's finding, hash and receipts do not.",
   "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
-  "codeHash": "sha256:3465c943ad4c02d5666f58f53d0cf3bacdc6c2d7f903aa57f255fcdf925fc6e3",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:4f1f126537f66fbb833fb8e570cf261aa302838dc7219ceba0ce47882b50f92d",
+  "recordedAt": "2026-12-30T08:43:44.974Z"
 }
