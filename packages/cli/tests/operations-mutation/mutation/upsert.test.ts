@@ -1959,6 +1959,19 @@ describe("a batch write", () => {
     });
   });
 
+  test("refuses a planned fact listed twice as a refused shape", async () => {
+    const error = await failure(
+      executeUpsert(
+        fact({ plannedFacts: [factInput("FACT-b"), factInput("FACT-b")] }),
+        context(),
+      ),
+    );
+    expect(error).toMatchObject({ code: "ENTITY_VALIDATION_FAILED" });
+    expect(error.message).toContain(
+      "planned fact FACT-b is invalid: plannedFacts lists it more than once",
+    );
+  });
+
   test("validates the payload with the planned facts staged, and refuses a removal the batch adds", async () => {
     answerWith("[created,created]");
     const planned = [factInput("FACT-b")];
