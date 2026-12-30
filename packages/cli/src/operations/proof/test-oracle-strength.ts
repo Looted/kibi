@@ -121,6 +121,158 @@ const ASSERT_EQUALITIES = new Set([
   "deepStrictEqual",
 ]);
 
+type Declaration =
+  | Readonly<{ kind: "function"; node: TS.FunctionLikeDeclaration }>
+  | Readonly<{ kind: "value"; node: TS.Expression; constant: boolean }>
+  /** A loop binding over an array literal: the expression of each row. */
+  | Readonly<{ kind: "row"; values: readonly TS.Expression[] }>
+  /** A parameter, an import, a class and other names with nothing to read. */
+  | Readonly<{ kind: "opaque" }>;
+
+const OPAQUE: Declaration = { kind: "opaque" };
+
+/** What a name means where it is used, by lexical scope. */
+function lexicalScopes(ts: typeof TS) {
+  const binds = (name: TS.BindingName, wanted: string): boolean =>
+    ts.isIdentifier(name)
+      ? name.text === wanted
+      : name.elements.some(
+          (element) =>
+            ts.isBindingElement(element) && binds(element.name, wanted),
+        );
+
+  const variable = (
+    list: TS.VariableDeclarationList,
+    name: string,
+  ): Declaration | undefined => {
+    for (const declaration of list.declarations) {
+      if (!binds(declaration.name, name)) continue;
+      const value = declaration.initializer;
+      if (!ts.isIdentifier(declaration.name) || !value) return OPAQUE;
+      if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+        return { kind: "function", node: value };
+      }
+      const constant = (list.flags & ts.NodeFlags.Const) !== 0;
+      return { kind: "value", node: value, constant };
+    }
+    return undefined;
+  };
+
+  const inStatements = (
+    statements: readonly TS.Statement[],
+    name: string,
+  ): Declaration | undefined => {
+    for (const statement of statements) {
+      if (ts.isVariableStatement(statement)) {
+        const found = variable(statement.declarationList, name);
+        if (found) return found;
+      } else if (ts.isFunctionDeclaration(statement)) {
+        if (statement.name?.text === name) {
+          return { kind: "function", node: statement };
+        }
+      } else if (ts.isClassDeclaration(statement)) {
+        if (statement.name?.text === name) return OPAQUE;
+      } else if (ts.isImportDeclaration(statement)) {
+        const clause = statement.importClause;
+        const bindings = clause?.namedBindings;
+        const names = !bindings
+          ? []
+          : ts.isNamespaceImport(bindings)
+            ? [bindings.name]
+            : bindings.elements.map((element) => element.name);
+        if ([clause?.name, ...names].some((id) => id?.text === name)) {
+          return OPAQUE;
+        }
+      }
+    }
+    return undefined;
+  };
+
+  // `for (const [a, b] of [["x", "y"]])`: what `b` is in each row.
+  const loopBinding = (
+    loop: TS.ForOfStatement,
+    name: string,
+  ): Declaration | undefined => {
+    const list = loop.initializer;
+    if (!ts.isVariableDeclarationList(list)) return undefined;
+    const bound = list.declarations[0]?.name;
+    if (!bound || !binds(bound, name)) return undefined;
+    let source: TS.Expression = loop.expression;
+    while (ts.isAsExpression(source)) source = source.expression;
+    if (!ts.isArrayLiteralExpression(source)) return OPAQUE;
+    if (ts.isIdentifier(bound)) {
+      return { kind: "row", values: [...source.elements] };
+    }
+    if (!ts.isArrayBindingPattern(bound)) return OPAQUE;
+    const at = bound.elements.findIndex(
+      (element) =>
+        ts.isBindingElement(element) &&
+        ts.isIdentifier(element.name) &&
+        element.name.text === name,
+    );
+    const values = source.elements.flatMap((row) => {
+      const value = ts.isArrayLiteralExpression(row)
+        ? row.elements[at]
+        : undefined;
+      return value ? [value] : [];
+    });
+    return { kind: "row", values };
+  };
+
+  const inScope = (node: TS.Node, name: string): Declaration | undefined => {
+    if (ts.isSourceFile(node) || ts.isBlock(node) || ts.isModuleBlock(node)) {
+      return inStatements(node.statements, name);
+    }
+    if (ts.isCaseBlock(node)) {
+      return inStatements(
+        node.clauses.flatMap((clause) => [...clause.statements]),
+        name,
+      );
+    }
+    if (ts.isForOfStatement(node)) return loopBinding(node, name);
+    if (ts.isForStatement(node) || ts.isForInStatement(node)) {
+      const list = node.initializer;
+      return list && ts.isVariableDeclarationList(list)
+        ? variable(list, name) && OPAQUE
+        : undefined;
+    }
+    if (ts.isCatchClause(node)) {
+      const caught = node.variableDeclaration?.name;
+      return caught && binds(caught, name) ? OPAQUE : undefined;
+    }
+    if (ts.isFunctionLike(node)) {
+      if (node.parameters.some((p) => binds(p.name, name))) return OPAQUE;
+      return ts.isFunctionExpression(node) && node.name?.text === name
+        ? { kind: "function", node }
+        : undefined;
+    }
+    return undefined;
+  };
+
+  const declarationOf = (
+    name: string,
+    from: TS.Node,
+  ): Declaration | undefined => {
+    for (let at: TS.Node | undefined = from; at; at = at.parent) {
+      const found = inScope(at, name);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
+  return {
+    declarationOf,
+    functionOf: (name: string, from: TS.Node) => {
+      const found = declarationOf(name, from);
+      return found?.kind === "function" ? found.node : undefined;
+    },
+    initializerOf: (name: string, from: TS.Node) => {
+      const found = declarationOf(name, from);
+      return found?.kind === "value" ? found.node : undefined;
+    },
+  };
+}
+
 /**
  * Inspect a TypeScript/JavaScript test file, through its syntax tree, for
  * weak-oracle patterns: tests with no assertion, assertions that cannot fail,
@@ -152,26 +304,11 @@ export function analyzeTestOracleStrength(
   const lineOf = (node: TS.Node) =>
     file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
 
-  // Names the file declares: helpers, test aliases and assert imports.
-  const functions = new Map<string, TS.FunctionLikeDeclaration>();
-  const variables = new Map<string, TS.Expression>();
+  // Names the file imports: assert modules and test declarations.
   const assertImports = new Set<string>();
   const testImports = new Set<string>();
   const collect = (node: TS.Node): void => {
-    if (ts.isFunctionDeclaration(node) && node.name) {
-      functions.set(node.name.text, node);
-    } else if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer
-    ) {
-      const value = node.initializer;
-      if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
-        functions.set(node.name.text, value);
-      } else {
-        variables.set(node.name.text, value);
-      }
-    } else if (
+    if (
       ts.isImportDeclaration(node) &&
       ts.isStringLiteral(node.moduleSpecifier) &&
       ASSERT_MODULES.has(node.moduleSpecifier.text)
@@ -196,6 +333,8 @@ export function analyzeTestOracleStrength(
     ts.forEachChild(node, collect);
   };
   collect(file);
+
+  const { declarationOf, functionOf, initializerOf } = lexicalScopes(ts);
 
   // The dotted names of a callee: `test.skipIf(x)` is ["test", "skipIf"] and
   // `expect(a).not.toBe` is ["expect", "not", "toBe"].
@@ -229,8 +368,8 @@ export function analyzeTestOracleStrength(
     if (root === undefined) return false;
     if (!modifiers.every((name) => TEST_MODIFIERS.has(name))) return false;
     if (testImports.has(root)) return true;
-    if (root === "test" || root === "it") return !functions.has(root);
-    const alias = variables.get(root);
+    if (root === "test" || root === "it") return !functionOf(root, node);
+    const alias = initializerOf(root, node);
     return (
       alias !== undefined &&
       !seen.has(root) &&
@@ -240,14 +379,14 @@ export function analyzeTestOracleStrength(
 
   // Whether each local helper asserts. A helper is entered as false before its
   // body is read, which ends recursion between helpers.
-  const helperAsserts = new Map<string, boolean>();
+  const helperAsserts = new Map<TS.Node, boolean>();
 
   // `expect(x);`, `void expect(x)` and `expect(x).toBeTruthy;` call no matcher,
   // so they check nothing. chai asserts by property, after `.to`. A file's own
   // function named `expect` is read as the helper it is.
   const isMatcherlessExpect = (call: TS.CallExpression): boolean => {
     const [root, modifier, ...more] = chain(call.expression);
-    if (root !== "expect" || functions.has("expect") || more.length > 0) {
+    if (root !== "expect" || functionOf(root, call) || more.length > 0) {
       return false;
     }
     if (modifier && modifier !== "soft" && modifier !== "poll") return false;
@@ -276,38 +415,123 @@ export function analyzeTestOracleStrength(
     );
   };
 
-  // Whether the file's own function of this name asserts.
-  const localAsserts = (name: string): boolean => {
-    const helper = functions.get(name);
-    if (helper === undefined) return false;
-    const known = helperAsserts.get(name);
+  // Whether a local helper's body asserts.
+  const helperBodyAsserts = (helper: TS.FunctionLikeDeclaration): boolean => {
+    const known = helperAsserts.get(helper);
     if (known !== undefined) return known;
-    helperAsserts.set(name, false);
+    helperAsserts.set(helper, false);
     const asserts = hasAssertion(helper, false);
-    helperAsserts.set(name, asserts);
+    helperAsserts.set(helper, asserts);
     return asserts;
   };
+
+  // The local functions a called expression can stand for: a helper by name,
+  // or members of an object literal, such as `{ a: first, b: second }[key]`.
+  // A key known only when the test runs can stand for any member.
+  const candidates = (
+    node: TS.Expression,
+    seen: Set<TS.Node>,
+  ): TS.FunctionLikeDeclaration[] => {
+    if (ts.isFunctionExpression(node) || ts.isArrowFunction(node))
+      return [node];
+    if (ts.isIdentifier(node)) {
+      const found = declarationOf(node.text, node);
+      if (found?.kind === "function") return [found.node];
+      if (found?.kind !== "value" || seen.has(found.node)) return [];
+      return candidates(found.node, seen.add(found.node));
+    }
+    return membersOf(node, seen).flatMap((member) => {
+      if (ts.isMethodDeclaration(member)) return [member];
+      if (ts.isShorthandPropertyAssignment(member)) {
+        return candidates(member.name, seen);
+      }
+      return ts.isPropertyAssignment(member)
+        ? candidates(member.initializer, seen)
+        : [];
+    });
+  };
+
+  // The object literal members that `object.name` or `object[key]` can read.
+  const membersOf = (
+    node: TS.Expression,
+    seen: Set<TS.Node>,
+  ): TS.ObjectLiteralElementLike[] => {
+    let key: string | undefined;
+    if (ts.isPropertyAccessExpression(node)) key = node.name.text;
+    else if (ts.isElementAccessExpression(node)) {
+      const argument = node.argumentExpression;
+      if (ts.isStringLiteralLike(argument)) key = argument.text;
+    } else return [];
+    return objectsOf(node.expression, seen).flatMap((object) =>
+      object.properties.filter(
+        (member) =>
+          key === undefined ||
+          (member.name !== undefined && propertyName(member.name) === key),
+      ),
+    );
+  };
+
+  const objectsOf = (
+    node: TS.Expression,
+    seen: Set<TS.Node>,
+  ): TS.ObjectLiteralExpression[] => {
+    if (ts.isObjectLiteralExpression(node)) return [node];
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isNonNullExpression(node)
+    ) {
+      return objectsOf(node.expression, seen);
+    }
+    // `Object.freeze({ ... })`
+    if (ts.isCallExpression(node)) {
+      const [argument] = node.arguments;
+      return chain(node.expression).join(".") === "Object.freeze" && argument
+        ? objectsOf(argument, seen)
+        : [];
+    }
+    if (ts.isIdentifier(node)) {
+      const value = initializerOf(node.text, node);
+      if (!value || seen.has(value)) return [];
+      return objectsOf(value, seen.add(value));
+    }
+    return membersOf(node, seen).flatMap((member) =>
+      ts.isPropertyAssignment(member)
+        ? objectsOf(member.initializer, seen)
+        : [],
+    );
+  };
+
+  const propertyName = (name: TS.PropertyName): string | undefined =>
+    ts.isIdentifier(name) || ts.isStringLiteralLike(name)
+      ? name.text
+      : undefined;
+
+  const callsAsserting = (callee: TS.Expression): boolean =>
+    candidates(callee, new Set()).some(helperBodyAsserts);
 
   const isAssertionCall = (call: TS.CallExpression): boolean => {
     if (isMatcherlessExpect(call)) return false;
     const names = chain(call.expression);
     const root = names[0];
     const last = names.at(-1);
-    if (root === undefined || last === undefined) return false;
-    if (root === "expect" && ASYMMETRIC_MATCHERS.has(last)) return false;
-    if (
-      assertImports.has(root) ||
-      names.includes("assert") ||
-      names.includes("expect") ||
-      ASSERTION_NAME_RE.test(last) ||
-      (options.assertionHelpers ?? []).includes(last)
-    ) {
-      return true;
+    if (root !== undefined && last !== undefined) {
+      if (root === "expect" && ASYMMETRIC_MATCHERS.has(last)) return false;
+      if (
+        assertImports.has(root) ||
+        names.includes("assert") ||
+        names.includes("expect") ||
+        ASSERTION_NAME_RE.test(last) ||
+        (options.assertionHelpers ?? []).includes(last)
+      ) {
+        return true;
+      }
     }
-    if (names.length === 1 && localAsserts(root)) return true;
+    if (callsAsserting(call.expression)) return true;
     // `items.forEach(check)` runs the helper it names.
     return call.arguments.some(
-      (argument) => ts.isIdentifier(argument) && localAsserts(argument.text),
+      (argument) => ts.isIdentifier(argument) && callsAsserting(argument),
     );
   };
 
@@ -334,6 +558,10 @@ export function analyzeTestOracleStrength(
     const every = (child: TS.Node) =>
       assertsOnEveryPath(child, ownsThrows(child, own));
     if (own && ts.isThrowStatement(node)) return true;
+    if (ts.isNewExpression(node) && resolvesOnlyAfterAsserting(node)) {
+      return true;
+    }
+    if (ts.isBlock(node) && coveredByTwoIfs(node, every)) return true;
     if (ts.isCallExpression(node) && isAssertionCall(node)) {
       return true;
     }
@@ -347,6 +575,131 @@ export function analyzeTestOracleStrength(
       return every(node.thenStatement) && every(otherwise);
     }
     return ts.forEachChild(node, (child) => every(child) || undefined) ?? false;
+  };
+
+  // `if (ok) ...; if (!ok) ...`, side by side: one of the two runs. The
+  // condition must be one that reads the same twice.
+  const coveredByTwoIfs = (
+    block: TS.Block,
+    every: (node: TS.Node) => boolean,
+  ): boolean =>
+    block.statements.some((first, index) => {
+      const second = block.statements[index + 1];
+      return (
+        second !== undefined &&
+        ts.isIfStatement(first) &&
+        ts.isIfStatement(second) &&
+        !first.elseStatement &&
+        !second.elseStatement &&
+        opposite(first.expression, second.expression) &&
+        !mayChange(first.expression, first.thenStatement) &&
+        every(first.thenStatement) &&
+        every(second.thenStatement)
+      );
+    });
+
+  const opposite = (a: TS.Expression, b: TS.Expression): boolean => {
+    const text = (node: TS.Expression): string =>
+      ts.isParenthesizedExpression(node)
+        ? text(node.expression)
+        : node.getText(file);
+    const negates = (node: TS.Expression, other: TS.Expression) =>
+      ts.isPrefixUnaryExpression(node) &&
+      node.operator === ts.SyntaxKind.ExclamationToken &&
+      text(node.operand) === text(other);
+    if (negates(a, b) || negates(b, a)) return true;
+    if (!ts.isBinaryExpression(a) || !ts.isBinaryExpression(b)) return false;
+    const inverse: Partial<Record<TS.SyntaxKind, TS.SyntaxKind>> = {
+      [ts.SyntaxKind.EqualsEqualsEqualsToken]:
+        ts.SyntaxKind.ExclamationEqualsEqualsToken,
+      [ts.SyntaxKind.ExclamationEqualsEqualsToken]:
+        ts.SyntaxKind.EqualsEqualsEqualsToken,
+      [ts.SyntaxKind.EqualsEqualsToken]: ts.SyntaxKind.ExclamationEqualsToken,
+      [ts.SyntaxKind.ExclamationEqualsToken]: ts.SyntaxKind.EqualsEqualsToken,
+    };
+    return (
+      inverse[a.operatorToken.kind] === b.operatorToken.kind &&
+      text(a.left) === text(b.left) &&
+      text(a.right) === text(b.right)
+    );
+  };
+
+  // Whether running `body` could give the condition another value: the
+  // condition calls something, or the body assigns a name it reads.
+  const mayChange = (condition: TS.Expression, body: TS.Node): boolean => {
+    const read = new Set<string>();
+    let calls = false;
+    const names = (node: TS.Node): void => {
+      if (ts.isCallExpression(node)) calls = true;
+      if (ts.isIdentifier(node)) read.add(node.text);
+      ts.forEachChild(node, names);
+    };
+    names(condition);
+    const writes = (node: TS.Node): boolean => {
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment &&
+        read.has(node.left.getText(file).split(/[.[]/)[0] ?? "")
+      ) {
+        return true;
+      }
+      return ts.forEachChild(node, (c) => writes(c) || undefined) ?? false;
+    };
+    return calls || writes(body);
+  };
+
+  // A test that returns or awaits `new Promise((resolve, reject) => ...)` can
+  // pass only through `resolve`. When every `resolve` comes after an
+  // assertion, the other outcomes reject or time out, and the test fails.
+  const resolvesOnlyAfterAsserting = (node: TS.NewExpression): boolean => {
+    const { parent } = node;
+    const awaited =
+      ts.isReturnStatement(parent) ||
+      ts.isAwaitExpression(parent) ||
+      (ts.isArrowFunction(parent) && parent.body === node);
+    const executor = node.arguments?.[0];
+    if (
+      !awaited ||
+      node.expression.getText(file) !== "Promise" ||
+      !executor ||
+      !(ts.isArrowFunction(executor) || ts.isFunctionExpression(executor))
+    ) {
+      return false;
+    }
+    const resolve = executor.parameters[0]?.name;
+    if (!resolve || !ts.isIdentifier(resolve)) return false;
+    const uses: TS.Identifier[] = [];
+    const find = (child: TS.Node): void => {
+      if (ts.isIdentifier(child) && child.text === resolve.text) {
+        uses.push(child);
+      }
+      ts.forEachChild(child, find);
+    };
+    find(executor.body);
+    return (
+      uses.length > 0 &&
+      uses.every(
+        (use) =>
+          ts.isCallExpression(use.parent) &&
+          use.parent.expression === use &&
+          assertedBefore(use.parent, executor),
+      )
+    );
+  };
+
+  // Whether an assertion always runs before `node` is reached inside `outer`.
+  const assertedBefore = (node: TS.Node, outer: TS.Node): boolean => {
+    for (let at = node; at !== outer; at = at.parent) {
+      const { parent } = at;
+      if (!ts.isBlock(parent)) continue;
+      const earlier = parent.statements.slice(
+        0,
+        parent.statements.indexOf(at as TS.Statement),
+      );
+      if (earlier.some((s) => assertsOnEveryPath(s, false))) return true;
+    }
+    return false;
   };
 
   const failsOutright = (node: TS.Statement, own: boolean): boolean => {
@@ -532,12 +885,58 @@ export function analyzeTestOracleStrength(
     }
   };
 
+  // What a title says: the text of a literal, of a constant, or of each row a
+  // loop takes it from. A part that cannot be read stays as `${...}`.
+  const titleParts = (node: TS.Expression, seen: Set<TS.Node>): string[] => {
+    if (ts.isStringLiteralLike(node)) return [node.text];
+    if (ts.isTemplateExpression(node)) {
+      return [
+        node.templateSpans.reduce(
+          (text, span) =>
+            `${text}${part(span.expression, seen)}${span.literal.text}`,
+          node.head.text,
+        ),
+      ];
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.PlusToken
+    ) {
+      const sides = [node.left, node.right];
+      return sides.some((side) => titleParts(side, new Set(seen)).length > 0)
+        ? [sides.map((side) => part(side, seen)).join("")]
+        : [];
+    }
+    if (!ts.isIdentifier(node)) return [];
+    const found = declarationOf(node.text, node);
+    if (found?.kind === "value" && found.constant && !seen.has(found.node)) {
+      return titleParts(found.node, seen.add(found.node));
+    }
+    return found?.kind === "row"
+      ? found.values.flatMap((value) => titleParts(value, seen))
+      : [];
+  };
+
+  const part = (node: TS.Expression, seen: Set<TS.Node>): string => {
+    const [text, ...more] = titleParts(node, new Set(seen));
+    return text !== undefined && more.length === 0
+      ? text
+      : `\${${node.getText(file)}}`;
+  };
+
+  const titleOf = (node: TS.Expression): string => {
+    const values = titleParts(node, new Set());
+    return values.length > 0 ? values.join(" | ") : "<dynamic title>";
+  };
+
   // A call with a title and a function, or one named like a test, that may
   // declare a test under a name this analyzer does not know.
   const looksLikeTest = (call: TS.CallExpression): boolean => {
     const names = chain(call.expression);
     const [title, ...rest] = call.arguments;
     if (names.some((name) => NOT_TEST_CALLS.has(name))) return false;
+    // A function the file declares itself declares no test on its own.
+    if (names[0] !== undefined && functionOf(names[0], call)) return false;
     if (!title || rest.length === 0) return false;
     if (!ts.isStringLiteralLike(title) && !ts.isTemplateExpression(title)) {
       return false;
@@ -566,12 +965,10 @@ export function analyzeTestOracleStrength(
         rest.find((arg) => ts.isIdentifier(arg) || ts.isCallExpression(arg));
       if (titleNode && callback && isTestReference(node.expression)) {
         testCount++;
-        const title = ts.isStringLiteralLike(titleNode)
-          ? titleNode.text
-          : titleNode.getText(file);
+        const title = titleOf(titleNode);
         // A callback imported from another file cannot be read here.
         const body = ts.isIdentifier(callback)
-          ? functions.get(callback.text)
+          ? functionOf(callback.text, callback)
           : callback;
         if (body) judge(title, lineOf(node), body);
       }
