@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "buildUpsertRetryForIssues",
   "verdict": "not_applicable",
-  "note": "This only picks which issue's handler supplies the retry and passes its result through; it derives, moves and prints nothing.",
+  "note": "It only routes each issue to a retry builder; the handlers derive, move and keep the values themselves.",
   "statementHash": "sha256:0f761a3834372048f65c90d750690a45f136be21a6d2398e3bcab7890b685076",
-  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
-  "recordedAt": "2026-12-29T15:01:43.805Z"
+  "codeHash": "sha256:20ec8a9040989e46fe258a94b94e9be6198d9536e946d3569733d88a258d79b7",
+  "recordedAt": "2026-12-30T23:42:37.640Z"
 }

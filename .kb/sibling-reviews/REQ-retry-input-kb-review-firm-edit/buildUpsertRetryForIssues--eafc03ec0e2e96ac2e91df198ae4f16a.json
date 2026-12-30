@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "buildUpsertRetryForIssues",
   "verdict": "not_applicable",
-  "note": "It orders and builds kb_upsert retries for validation issues; firm-edit review refusals take another path.",
+  "note": "It builds kb_upsert retries for validation issues; refused kb_review_firm_edit calls build their retry on another path.",
   "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
-  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
-  "recordedAt": "2026-12-30T14:50:58.840Z"
+  "codeHash": "sha256:20ec8a9040989e46fe258a94b94e9be6198d9536e946d3569733d88a258d79b7",
+  "recordedAt": "2026-12-30T23:42:37.640Z"
 }

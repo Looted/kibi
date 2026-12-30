@@ -5,8 +5,8 @@
   "symbol": "buildUpsertRetryForIssues",
   "verdict": "holds",
   "testId": "TEST-upsert-derives-fact-keys",
-  "note": "It returns the retry a handler built from the caller's input with the fix applied or a placeholder, unchanged.",
+  "note": "A planned-fact refusal now carries the caller's input with Kibi's fixes applied and a named placeholder in each failing field it cannot fix.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
-  "recordedAt": "2026-12-29T15:01:43.805Z"
+  "codeHash": "sha256:20ec8a9040989e46fe258a94b94e9be6198d9536e946d3569733d88a258d79b7",
+  "recordedAt": "2026-12-30T23:42:37.640Z"
 }
