@@ -705,13 +705,14 @@ Details that decide what a reader sees:
   }
   ```
 
-  The whole `kibi.schemas` entry that lists the claim's `files` is run, with
-  its `extensions` and without its `exclude`d files; one entry has to list them
-  all. The files run in the order of the patterns in `files`, each pattern's
-  matches in path order, a literal path where it stands. Two files of which a
-  glob matched one must run in natural order (numbers as numbers, `1.0` before
-  `1.0.1`), or be listed one by one. The plugin also holds a migration tool's
-  names to that tool's order.
+  The whole `kibi.schemas` entry that lists the claim's `files` is run, with its
+  `extensions` and without its `exclude`d files; one entry has to list them all.
+  The files run in the order of the patterns in `files`, each pattern's matches
+  in path order, a literal path where it stands. Where two paths first differ in
+  a number, or one name there starts the other (`1.0`, `1.0.1`), the files must
+  run in the names' order (numbers as numbers), unless both are listed by their
+  own paths. Elsewhere the patterns' order, or one glob's path order, stands.
+  The plugin also holds a migration tool's names to that tool's order.
 
   Every `.sql` file of the workspace has to be run by some entry or named in
   some entry's `exclude`, also queries, seeds and test data far from the
@@ -721,21 +722,22 @@ Details that decide what a reader sees:
   `.sql` (any letter case) are seen. While one is neither, every SQL proof is
   refused: Kibi cannot tell migrations from other SQL, and a schema built
   without a migration is another schema. The refusal lists such files as
-  patterns, with how many files each matches and one of them. Look at the
-  files: each pattern goes in `files` of the entry for its database, or in an
-  `exclude` if those files never run, as down migrations (`"**/*.down.sql"`).
-  An entry is one database. A folder per migration is written
-  `"prisma/migrations/*/*.sql"`. A pattern of the entry that matches no file,
-  and a linked folder or a dangling link that a pattern meets, refuse the read;
-  so does a dangling `.sql` link that no `exclude` names. A linked folder with
-  no migration behind it is named in `exclude`. A table outside `public` is
-  named with its schema (`auth.users`, `auth.users.email`), and a name that
-  holds a dot, space, comma, parenthesis, quote or `->` is written in quotes.
-  Without the plugin, or with plugin files this Kibi release did not qualify,
-  the read is refused and nothing is imported. MySQL is refused. So are
-  migrations that do not run, take over 300 seconds or leave no table. A
-  receipt goes stale when a migration or the entry changes. A changed plugin is
-  refused at the next read; coverage notices it once something else changes.
+  patterns, with how many files each matches and one of them. Look at the files:
+  each pattern goes in `files` of the entry for its database, or in an `exclude`
+  if those files never run, as down migrations (`"**/*.down.sql"`). An entry is
+  one database. A folder per migration is written `"prisma/migrations/*/*.sql"`.
+  A pattern of the entry that matches no file, and a linked folder or a dangling
+  link that a pattern meets, refuse the read; so does a dangling `.sql` link
+  that no `exclude` names. A linked folder with no migration behind it is named
+  in `exclude`. A table outside `public` is named with its schema (`auth.users`,
+  `auth.users.email`), and a name that holds a dot, space, comma, parenthesis,
+  quote or `->` is written in quotes. Without the plugin, or with plugin files
+  this Kibi release did not qualify, the read is refused and nothing is
+  imported. MySQL is refused. So are migrations that do not run, take over 300
+  seconds or leave no table. A receipt goes stale when a migration or the entry
+  changes; for a Git-ignored file or a changed plugin, only once something else
+  in the workspace does. The next proof reads either anyway, and refuses a
+  changed plugin.
 
   What the members mean: a column is `nullable` when neither it nor its domain
   is declared `NOT NULL` (a primary key and an identity column are), so a

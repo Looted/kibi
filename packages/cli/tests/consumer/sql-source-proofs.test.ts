@@ -15,8 +15,6 @@ import {
   doc,
 } from "./workspace.js";
 
-/** How `kibi prove` decides a claim on the database the migrations build. */
-
 let workspace: ConsumerWorkspace | undefined;
 
 afterEach(() => {
@@ -137,7 +135,6 @@ links:
   });
 }
 
-/** What `kibi prove` says about the migrations as they are now. */
 function prove(ws: ConsumerWorkspace): string {
   ws.git("add", "-A");
   ws.git("commit", "-q", "--allow-empty", "-m", "state");
@@ -170,7 +167,6 @@ function configure(
   );
 }
 
-/** The tests `kibi prove --stale` would run on the project as it is now. */
 function stale(ws: ConsumerWorkspace): unknown {
   ws.git("add", "-A");
   ws.git("commit", "-q", "--allow-empty", "-m", "state");
@@ -178,7 +174,6 @@ function stale(ws: ConsumerWorkspace): unknown {
   return (ws.json(["prove", "--stale", "--list"]) as { tests: string[] }).tests;
 }
 
-/** How many claims coverage reports as proved. */
 function proved(ws: ConsumerWorkspace): number {
   const report = ws.json(["coverage"], { by: "req" }) as {
     data: { summary: { proofClaims: { proved: number } } };
@@ -186,7 +181,6 @@ function proved(ws: ConsumerWorkspace): number {
   return report.data.summary.proofClaims.proved;
 }
 
-/** The plugin this checkout built, installed by link. */
 function install(ws: ConsumerWorkspace): void {
   const scope = path.join(ws.root, "node_modules", "@getkibi");
   mkdirSync(scope, { recursive: true });
@@ -196,7 +190,6 @@ function install(ws: ConsumerWorkspace): void {
   );
 }
 
-/** A copy of that plugin, so that a test can change its bytes. */
 function installCopy(ws: ConsumerWorkspace): string {
   const built = path.resolve(import.meta.dir, "../../../plugin-sql");
   const modules = path.join(ws.root, "node_modules");
@@ -301,15 +294,21 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("evidence_level: proved");
     expect(stale(ws)).toEqual([]);
 
+    // A Git-ignored one ages nothing until something else changes.
+    ws.write(".git/info/exclude", "build/\n");
+    ws.write("build/out.sql", "SELECT 1;\n");
+    expect(ws.git("check-ignore", "build/out.sql")).toBe("build/out.sql");
+    expect([proved(ws), stale(ws)]).toEqual([1, []]);
+    ws.write("notes.txt", "another change\n");
+    expect(proved(ws)).toBe(0);
+    rmSync(path.join(ws.root, "notes.txt"));
+    expect(prove(ws)).toContain("build/*.sql");
+    rmSync(path.join(ws.root, "build"), { recursive: true });
+    expect(prove(ws)).toContain("evidence_level: proved");
     // Neither another database's migration nor an excluded file is read.
     ws.write("other/001.sql", "CREATE TABLE c (id text);\n");
     ws.write("seeds/a.sql", "-- none\n");
     expect(stale(ws)).toEqual([]);
-    // A Git-ignored one is read all the same.
-    ws.write(".git/info/exclude", "build/\n");
-    ws.write("build/out.sql", "SELECT 1;\n");
-    expect(proved(ws)).toBe(0);
-    rmSync(path.join(ws.root, "build"), { recursive: true });
 
     ws.write("tools/report.sql", "SELECT 1;\n");
     expect(stale(ws)).toEqual(["TEST-tables"]);
