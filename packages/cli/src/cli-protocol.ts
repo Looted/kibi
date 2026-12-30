@@ -296,6 +296,9 @@ export async function executeOperation(
       return { exitCode: 0, stdout: `${JSON.stringify(envelope)}\n` };
     } catch (error) {
       if (error instanceof InputError || error instanceof OperationError) {
+        if (error instanceof InputError && error.issues.length > 0) {
+          noteCliThrownError(error);
+        }
         return errorResult(
           catalogName,
           error,

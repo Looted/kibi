@@ -18,17 +18,17 @@ id: TEST-objc-declaration-names-installed
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5cfd3ffdd643565aae7a788e
+    receipt_id: PR-0fddedad388eea204b60d15f
     test_id: TEST-objc-declaration-names-installed
     scope: end_to_end
     outcome: passed
-    code_snapshot: dc2661619af11fa3347d5d1b3052faf13cb881eda0622e5e7fceb866c450ce9b
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T15:44:30.155Z'
-    finished_at: '2026-12-30T16:33:40.549Z'
-    artifact_digest: 7571d2e3736cd356a475da0d5426cbbd7a0e8dcae57d2099a60bf3e6aa3e7fff
+    code_snapshot: ca1accf5d4b28ac2a0edeb4ac77c7e4c3648019114d23cc393e0415dfd94f42b
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-30T13:28:33.319Z'
+    finished_at: '2026-12-30T13:28:43.024Z'
+    artifact_digest: 4534e31eae30b79709b659903830aa6268064c4e0096a67558627fdec2eb1470
     contract_hash: 3d9b523c0e9ec7fdf70fa056944d8f973781fad2d25703a30dd55d8366403b0b
-    binding_hash: 62b9560ec7cdbed86f5c5580a434e6b96fb5fa21a39953dde6506568bf3e7543
+    binding_hash: 83781a27018b2f37b8d272ead5aa2f10eeedb772be7cd9a6dc5993cf21c88853
     fingerprint: 3e7dc82ce3710cbc005080e1385b2b2a71eb6905621adcfe4d2a6e42c3a0a72b
     fingerprint_components:
       contract: 3d9b523c0e9ec7fdf70fa056944d8f973781fad2d25703a30dd55d8366403b0b

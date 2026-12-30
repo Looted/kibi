@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-release-freeze",
+  "sourceFile": "actions/merge-train/action.yml",
+  "symbol": "Kibi merge train action inputs (actions/merge-train/action.yml)",
+  "verdict": "holds",
+  "testId": "TEST-ci-merge-train",
+  "note": "The freeze settings are wired and read exactly as before; the change only adds the re-prove workflow name, empty by default.",
+  "statementHash": "sha256:f3f7637fec29835f352f3574710f6a8a31efd09d9481d4e176f414b26e01ab19",
+  "codeHash": "sha256:0670a47e366c1a4d964a39654bc4131a9c4500481679966654f8abad5fa08d28",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

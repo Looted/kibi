@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Only the reason text of the offered retry can differ; the refusal is still a VALIDATION_FAILED input error reported with retryable false.",
+  "note": "The merge only adds a telemetry note for input errors that carry issues. The error envelope and its retryable value are unchanged, so every refused input still reports retryable false.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:21e073c9de0aa5937329dbc2cf845642b83b61babd6b7740df2e9ca1192bcfa3",
+  "codeHash": "sha256:50c37f4fe3e93ecfb812caa8074e07d027ce5d30e8bab2b542854b9825f8a8d7",
   "startLine": 200,
-  "endLine": 359,
-  "codeLines": 146,
-  "recordedAt": "2026-12-30T05:43:12.327Z"
+  "endLine": 362,
+  "codeLines": 149,
+  "recordedAt": "2026-12-30T20:03:00.112Z"
 }
