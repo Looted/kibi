@@ -21,6 +21,7 @@ const SOURCES = [
   ["game.ps1", "powershell", "function hop {}", "function addedShell {}"],
   ["game.zig", "zig", "fn hop() void {}", "fn addedZig() void {}"],
   ["game.m", "objc", "void hop(void) {}", "void addedObjc() {}"],
+  ["game.mm", "objcpp", "void hop() {}", "void addedObjcpp() {}"],
 ] as const;
 const FILES = SOURCES.map(([file]) => file).join(" ");
 const pack = (language: string) => `@getkibi/lang-${language}`;

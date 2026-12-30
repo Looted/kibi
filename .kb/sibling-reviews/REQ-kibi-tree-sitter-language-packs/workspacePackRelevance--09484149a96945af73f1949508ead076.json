@@ -5,8 +5,8 @@
   "symbol": "workspacePackRelevance",
   "verdict": "holds",
   "testId": "TEST-kibi-tree-sitter-language-packs",
-  "note": "Objective-C is one more pack entry matched by .m files; packs are still offered and loaded the same way.",
-  "statementHash": "sha256:0dbafbf0a1364b1953a114df9052a8ee12ae572e5a4b7f530ac67ee3d07de613",
+  "note": "Objective-C++ is one more pack entry matched by .mm; generated and knowledge-base files are judged as before.",
+  "statementHash": "sha256:32a561db0e87f22d578bf99834e8d1e48e73e88db2ab9767320ac53967268ca9",
   "codeHash": "sha256:dccb3c498a47c0d9be0f9b17b327f065a5c795d897d32fa45d5980fb8a29bd5a",
-  "recordedAt": "2026-12-29T20:07:11.690Z"
+  "recordedAt": "2026-12-30T04:30:50.068Z"
 }
