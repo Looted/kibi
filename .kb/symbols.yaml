@@ -20265,6 +20265,8 @@ symbols:
       - type: covered_by
         target: TEST-proof-tree-sitter-language-ids
       - type: covered_by
+        target: TEST-proof-tree-sitter-objc-extensions
+      - type: covered_by
         target: TEST-proof-tree-sitter-python-extensions
       - type: covered_by
         target: TEST-proof-tree-sitter-rust-extensions
@@ -77321,7 +77323,7 @@ symbols:
     title: body
     status: active
     sourceFile: packages/plugin-treesitter/src/macro-reading.ts
-    symbol_role: behavioral
+    symbol_role: structural
     origin:
       kind: agent
       recorded_at: 2026-12-27T20:42:33.736Z
@@ -77330,8 +77332,6 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
-      - type: implements
-        target: REQ-cfamily-macro-containment
   - id: SYM-macro-place-around
     title: around
     status: active
@@ -77601,3 +77601,189 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-cfamily-objc-tests
+    title: declared
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/objc.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:39:50.793Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-objc-reading
+  - id: SYM-declarations-objc-objc-declarations
+    title: objcDeclarations
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-objc.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:40:03.141Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: covered_by
+        target: TEST-cfamily-objc-reading
+      - type: covered_by
+        target: TEST-objc-declaration-names-installed
+      - type: implements
+        target: REQ-objc-declaration-names
+  - id: SYM-objc-reading-objc-classes
+    title: objcClasses
+    status: active
+    sourceFile: packages/plugin-treesitter/src/objc-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:40:10.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-objc-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-proof-tree-sitter-objc-extensions
+    title: treeSitterObjcExtensionsCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/tree-sitter-languages.proof.test.ts
+    symbol_role: behavioral
+    tags:
+      - proof
+      - exhaustive
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T06:41:17.993Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-tree-sitter-objc-extensions
+  - id: SYM-objc-reading-read-objc
+    title: readObjc
+    status: active
+    sourceFile: packages/plugin-treesitter/src/objc-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T14:54:30.237Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-objc-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-calls
+  - id: SYM-analysis-worker-finish-objc
+    title: finishObjc
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T15:10:38.255Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-objc-reading
+      - type: covered_by
+        target: TEST-objc-declaration-names-installed
+      - type: implements
+        target: REQ-objc-declaration-names
+  - id: SYM-e2e-objc-declaration-names
+    title: runInstalledObjcDeclarationNames
+    status: active
+    sourceFile: documentation/tests/e2e/packed/objc-declaration-names.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:32:07.157Z
+    relationships:
+      - type: executable_for
+        target: TEST-objc-declaration-names-installed
+  - id: SYM-staged-names-assert-staged-names
+    title: assertStagedNames
+    status: active
+    sourceFile: documentation/tests/e2e/packed/staged-names.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:44:46.902Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-declarations-installed
+      - type: executable_for
+        target: TEST-objc-declaration-names-installed
+  - id: SYM-staged-names-staged-fixture
+    title: StagedFixture
+    status: active
+    sourceFile: documentation/tests/e2e/packed/staged-names.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:44:50.611Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-declarations-installed
+      - type: executable_for
+        target: TEST-objc-declaration-names-installed
+  - id: SYM-declarations-objc-objc-nodes
+    title: OBJC_NODES
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-objc.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:47:38.457Z
+  - id: SYM-macro-reading-exports
+    title: EXPORTS
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:47:41.701Z
+  - id: SYM-objc-reading-objc-text
+    title: ObjcText
+    status: active
+    sourceFile: packages/plugin-treesitter/src/objc-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:47:45.111Z
+  - id: SYM-objc-reading-objc-classes-type
+    title: ObjcClasses
+    status: active
+    sourceFile: packages/plugin-treesitter/src/objc-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:47:48.449Z
+  - id: SYM-declarations-objc-objc-scopes
+    title: objcScopes
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-objc.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:47:51.931Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-objc-reading
+      - type: covered_by
+        target: TEST-objc-declaration-names-installed
+      - type: implements
+        target: REQ-objc-declaration-names
+  - id: SYM-objc-reading-macro-bodies
+    title: macroBodies
+    status: active
+    sourceFile: packages/plugin-treesitter/src/objc-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:53:57.182Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-objc-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-calls

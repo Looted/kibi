@@ -5,8 +5,8 @@
   "symbol": "contained",
   "verdict": "holds",
   "testId": "TEST-cfamily-macro-reading",
-  "note": "Failed containment falls back to the earlier reading whole. Shown by the test \"leave the file refused where a part cannot be left out\".",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "note": "Parse checks see the same Objective-C directive spelling as the real reading, and containment keeps the declarations outside the left-out parts.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
+  "recordedAt": "2026-12-30T00:26:27.091Z"
 }

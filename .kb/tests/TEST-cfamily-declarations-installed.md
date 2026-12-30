@@ -1,5 +1,5 @@
 ---
-title: Installed Kibi names the C, C++ and C# unions, aliases, out-of-line definitions, enums and operators that have no symbol record
+title: Installed Kibi names the C, C++, C# and Objective-C unions, aliases, out-of-line definitions, enums and operators that have no symbol record
 status: passing
 verification_scope: end_to_end
 verification_perspective: consumer
@@ -18,17 +18,17 @@ id: TEST-cfamily-declarations-installed
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-7e67508666a25536dc959c56
+    receipt_id: PR-ecfe1991d49cf2590443e014
     test_id: TEST-cfamily-declarations-installed
     scope: end_to_end
     outcome: passed
-    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T07:34:05.034Z'
-    finished_at: '2026-12-30T07:59:34.327Z'
-    artifact_digest: 0f047cd48409cbe85a88a6baa474b860b04678f546a83c2e5c1e94fcb809492f
+    code_snapshot: cf7cc009807fc7b37f28aaa02701c9b0ac6a4c602ae1baa66a3122384f6f904e
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-30T00:34:18.605Z'
+    finished_at: '2026-12-30T00:34:27.424Z'
+    artifact_digest: 211a09dfd01dd2f8bd95aabfa992051bf82f98e479b3820c0b3da5ac7d13a89a
     contract_hash: 5b9a6d7d038406139c4c06a0b239316c52b001f2c653d38b660acaad28df0d38
-    binding_hash: d9df550bcb202f9142407101e16d3ef9649f44b894489120a469d9a120ea2799
+    binding_hash: 96ca2ee6429780185af54358de4e582190a0a33c877b1cc1741ebff76a32b012
     fingerprint: 6ded644e022212fb942f4c41f25bdc47f090269d9646274550665ace72676d62
     fingerprint_components:
       contract: 5b9a6d7d038406139c4c06a0b239316c52b001f2c653d38b660acaad28df0d38

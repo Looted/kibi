@@ -53,6 +53,7 @@ describe("canonical package catalog", () => {
       "lang-elixir",
       "lang-powershell",
       "lang-zig",
+      "lang-objc",
       "lang-hcl",
       "lang-python",
       "lang-prolog",

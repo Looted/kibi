@@ -566,10 +566,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb333764503d
-  - type: implements
-    from: SYM-macro-place-body
-    to: REQ-cfamily-macro-containment
-    created_at: 2026-12-27T20:42:35.675Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2344869ce562
