@@ -3,10 +3,9 @@
   "requirementId": "REQ-cfamily-branch-copies-one-symbol",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "losesNames",
-  "verdict": "holds",
-  "testId": "TEST-cfamily-class-heads",
-  "note": "Counts two branch declarations as the one listed symbol. Shown by the test \"count declarations of two branches as the one they are listed as\".",
+  "verdict": "not_applicable",
+  "note": "Compares two readings for lost or renamed declarations and does not join copies from branches.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
+  "recordedAt": "2026-12-30T00:26:27.091Z"
 }
