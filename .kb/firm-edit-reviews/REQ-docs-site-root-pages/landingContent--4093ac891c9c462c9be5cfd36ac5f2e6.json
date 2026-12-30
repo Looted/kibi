@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only the language list gains Objective-C; the page is still rendered from repository sources and published as before.",
+  "note": "Both edits only reword landing-page prose (the language list and the staged-check sentence); publishing at the Pages root from master, the report path, rendering from repository sources and the broken-link build failure are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:6b39844b017567b8997e03b58e4ac23fb8de2bb5f4ced1a4367d72839b5af43f",
+  "codeHash": "sha256:4452534a2bec88bca49996a18b009e80e4b686e615c21d8e822e534ae6ed2db6",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-29T20:07:55.061Z"
+  "recordedAt": "2026-12-30T05:54:51.432Z"
 }

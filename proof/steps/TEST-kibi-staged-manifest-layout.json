@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-kibi-staged-manifest-layout",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/commands/symbols-manifest-writers.test.ts",
+      "./packages/cli/tests/commands/check-staged-gate-cli.test.ts",
+      "./packages/cli/tests/utils/symbols-manifest-canonical.test.ts",
+      "./packages/cli/tests/traceability/staged-manifest-layout.test.ts"
+    ]
+  ]
+}

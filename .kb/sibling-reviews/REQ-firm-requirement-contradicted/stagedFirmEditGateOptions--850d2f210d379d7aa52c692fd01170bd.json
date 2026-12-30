@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide recording or reporting a contradicted requirement.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:3465c943ad4c02d5666f58f53d0cf3bacdc6c2d7f903aa57f255fcdf925fc6e3",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
+  "recordedAt": "2026-12-29T05:05:04.113Z"
 }
