@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Both edits only reword landing-page prose (the language list and the staged-check sentence); publishing at the Pages root from master, the report path, rendering from repository sources and the broken-link build failure are untouched.",
+  "note": "Adds a sentence to the landing page; where and how it is published is unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:4452534a2bec88bca49996a18b009e80e4b686e615c21d8e822e534ae6ed2db6",
+  "codeHash": "sha256:33b331ac9adc0ef10ad49df6e91228577de71f5ca72b72226d89b90a5fb388d0",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-30T05:54:51.432Z"
+  "recordedAt": "2026-12-30T10:36:38.674Z"
 }

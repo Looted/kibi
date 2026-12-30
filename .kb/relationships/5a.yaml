@@ -594,3 +594,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aea38cc748fb
+  - type: specified_by
+    from: REQ-search-confidence-advisory
+    to: SCEN-search-confidence-label
+    created_at: 2026-12-30T10:24:39.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5da839029da
+  - type: specified_by
+    from: REQ-search-confidence-advisory
+    to: SCEN-NEG-search-confidence-abstains
+    created_at: 2026-12-30T10:24:39.520Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22714c6507d0
+  - type: verified_by
+    from: REQ-search-confidence-advisory
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:24:39.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91ebcb94eb83

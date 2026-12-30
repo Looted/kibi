@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Only the related-by-meaning list filter rose to 0.27; ranking of decisions, crediting, row types and exposed scores and weak states are untouched.",
+  "note": "Requirements and ADRs are still the ranked decisions with the same credited words; reranking only reorders those cards, deterministically for a given model, and rows, scores and weak states are reported as before.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:ccecba9a0ac336157f90bf37b097e75fb200857b8d23e28662e3f20d7a6ea0d2",
-  "startLine": 271,
-  "endLine": 397,
-  "codeLines": 120,
-  "recordedAt": "2026-12-25T09:37:09.612Z"
+  "codeHash": "sha256:344e8942271731761839da9aa39af64f95ef9ded95090492548ea926b6b3d479",
+  "startLine": 325,
+  "endLine": 511,
+  "codeLines": 174,
+  "recordedAt": "2026-12-30T12:02:38.714Z"
 }

@@ -626,3 +626,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e12694a6492
+  - type: implements
+    from: SYM-doctor-check-search-rerank
+    to: REQ-cli-doctor
+    created_at: 2026-12-30T10:35:09.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-298b2c43297a
+  - type: covered_by
+    from: SYM-doctor-check-search-rerank
+    to: TEST-cli-doctor-workflows
+    created_at: 2026-12-30T10:40:54.444Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b05b465e3027

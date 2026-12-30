@@ -769,3 +769,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06aa279fdd44
+  - type: implements
+    from: SYM-policy-is-clear
+    to: REQ-search-rerank-order-only
+    created_at: 2026-12-30T10:33:35.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2757d159b0a4
+  - type: covered_by
+    from: SYM-policy-is-clear
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:35.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-444d523bc157
+  - type: covered_by
+    from: SYM-policy-is-clear
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:35.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a55329325dc5

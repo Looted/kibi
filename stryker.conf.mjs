@@ -29,6 +29,7 @@ export const MUTATION_PACKAGES = [
   "packages/claude",
   "packages/plugin-ui",
   "packages/plugin-search-hints",
+  "packages/plugin-search-rerank",
   "packages/plugin-builtin",
 ];
 
@@ -228,6 +229,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proof/integrations-config.test.ts",
   ],
   "packages/cli/src/plugins/external-allowlist.ts": [
+    "packages/cli/tests/search-rerank.test.ts",
     "packages/cli/tests/plugins/external-allowlist.test.ts",
   ],
   "packages/cli/src/plugins/approved-source-analyzers.ts": [
@@ -729,6 +731,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/traceability/staged-symbols-manifest-mutation.test.ts",
   ],
   "packages/cli/src/plugins/registry.ts": [
+    "packages/cli/tests/search-rerank.test.ts",
     "packages/cli/tests/plugins/registry-mutation.test.ts",
     "packages/cli/tests/plugins/bundled-search-hints.test.ts",
   ],
@@ -1551,6 +1554,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/operations/schema6-check-actions.mutation.test.ts",
   ],
   "packages/cli/src/public/operations/discovery-executors.ts": [
+    "packages/cli/tests/search-rerank.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-freshness.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-predating.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-query-reasons.mutation.test.ts",
@@ -1559,6 +1563,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/operations/discovery-status.mutation.test.ts",
   ],
   "packages/cli/src/commands/doctor.ts": [
+    "packages/cli/tests/search-rerank.test.ts",
     "packages/cli/tests/doctor-mutation.test.ts",
     "packages/cli/tests/commands-coverage/doctor.test.ts",
     "packages/cli/tests/commands/doctor.test.ts",
@@ -2167,6 +2172,7 @@ export const MUTATION_SHARDS = [
     "packages/claude",
     "packages/plugin-ui",
     "packages/plugin-search-hints",
+    "packages/plugin-search-rerank",
     "packages/cli/src/operations/mutation/saga.ts",
     "packages/cli/src/operations/bootstrap/validation.ts",
   ],

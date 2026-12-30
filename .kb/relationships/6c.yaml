@@ -559,3 +559,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1eb9284b84dc
+  - type: implements
+    from: SYM-runtime-encode-pairs
+    to: REQ-search-rerank-order-only
+    created_at: 2026-12-30T10:33:47.861Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ba6046b24b0
+  - type: covered_by
+    from: SYM-runtime-encode-pairs
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:47.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58983a5ddc2e
+  - type: covered_by
+    from: SYM-runtime-encode-pairs
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:47.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33375fe6de1c

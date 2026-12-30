@@ -811,3 +811,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2860f42baef
+  - type: specified_by
+    from: REQ-search-rerank-model-pin
+    to: SCEN-search-rerank-model-download
+    created_at: 2026-12-30T10:24:35.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0dac41df4a0
+  - type: specified_by
+    from: REQ-search-rerank-model-pin
+    to: SCEN-NEG-search-rerank-bad-digest
+    created_at: 2026-12-30T10:24:35.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3704a6712ab1
+  - type: verified_by
+    from: REQ-search-rerank-model-pin
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:24:35.790Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9116a2e587f6
+  - type: verified_by
+    from: REQ-search-rerank-model-pin
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:24:35.814Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d52771596c5d

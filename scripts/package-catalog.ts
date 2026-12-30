@@ -105,6 +105,15 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "plugin-search-rerank",
+    npmName: "@getkibi/plugin-search-rerank",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: true,
+    optional: false,
+    packAll: true,
+  },
+  {
     dir: "plugin-local-semantic",
     npmName: "@getkibi/plugin-local-semantic",
     publishable: true,

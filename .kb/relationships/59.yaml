@@ -706,3 +706,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9491a2936ae8
+  - type: assumes
+    from: SCEN-search-rerank-model-download
+    to: FACT-search-rerank-model-digest-verified
+    created_at: 2026-12-30T10:27:39.030Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70cc0b55b250
+  - type: verified_by
+    from: SCEN-search-rerank-model-download
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:39:16.161Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9b82001280e
+  - type: verified_by
+    from: SCEN-search-rerank-model-download
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:39:16.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8a7bb832b30

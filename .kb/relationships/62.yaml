@@ -895,3 +895,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bc5b2cc8a018
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-abstains
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:39:21.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86edb685dad2

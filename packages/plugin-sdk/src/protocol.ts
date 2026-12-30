@@ -23,6 +23,8 @@ export const CHECK_POLICY_CAPABILITY_ID = "kibi.check-policy.v1" as const;
 
 export const SEARCH_HINTS_CAPABILITY_ID = "kibi.search-hints.v1" as const;
 
+export const SEARCH_RERANK_CAPABILITY_ID = "kibi.search-rerank.v1" as const;
+
 export const REFERENCE_EXTRACTOR_CAPABILITY_ID =
   "kibi.reference-extractor.v1" as const;
 
@@ -40,6 +42,7 @@ export type CapabilityId =
   | typeof PROPERTY_ALIGNMENT_CAPABILITY_ID
   | typeof CHECK_POLICY_CAPABILITY_ID
   | typeof SEARCH_HINTS_CAPABILITY_ID
+  | typeof SEARCH_RERANK_CAPABILITY_ID
   | typeof REFERENCE_EXTRACTOR_CAPABILITY_ID
   | typeof SCHEMA_OBJECTS_CAPABILITY_ID
   | typeof ONBOARDING_HARVESTER_CAPABILITY_ID;
@@ -73,6 +76,7 @@ import type { PropertyAlignmentV1 } from "./capabilities/property-alignment.js";
 import type { ReferenceExtractorV1 } from "./capabilities/reference-extractor.js";
 import type { SchemaObjectsV1 } from "./capabilities/schema-objects.js";
 import type { SearchHintsV1 } from "./capabilities/search-hints.js";
+import type { SearchRerankV1 } from "./capabilities/search-rerank.js";
 import type { SemanticClassifierV1 } from "./capabilities/semantic-classifier.js";
 import type {
   SymbolExtractorV1,
@@ -93,6 +97,8 @@ export interface KibiPluginCapabilities {
   readonly checkPolicy?: CheckPolicyV1;
   /** Advisory hints for a weak search answer; never changes results. */
   readonly searchHints?: SearchHintsV1;
+  /** Reorders the leading kb_search cards; never adds or drops one. */
+  readonly searchRerank?: SearchRerankV1;
   /** What a source file references, read without running it (source proofs). */
   readonly referenceExtractor?: ReferenceExtractorV1;
   /** The objects a schema's migrations leave behind. */

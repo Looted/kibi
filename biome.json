@@ -35,6 +35,7 @@
         "**/packages/plugin-local-semantic/src/**",
         "**/packages/plugin-onboarding/src/**",
         "**/packages/plugin-search-hints/src/**",
+        "**/packages/plugin-search-rerank/src/**",
         "**/packages/plugin-sql/src/**",
         "**/packages/plugin-treesitter/src/**",
         "**/packages/plugin-ui/src/**",

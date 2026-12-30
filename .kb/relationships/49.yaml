@@ -461,3 +461,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad8de6baf464
+  - type: executable_for
+    from: SYM-test-search-rerank-download
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:24:14.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35786f80d345

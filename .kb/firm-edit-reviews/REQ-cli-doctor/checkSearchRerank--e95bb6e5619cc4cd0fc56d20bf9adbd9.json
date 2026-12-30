@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-doctor",
+  "sourceFile": "packages/cli/src/commands/doctor.ts",
+  "symbol": "checkSearchRerank",
+  "verdict": "keeps",
+  "note": "Adds a diagnostic of the reranker's state; it never fails, so no failed check lacks remediation.",
+  "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
+  "codeHash": "sha256:07d2d1781e06fe1d55cf006144a001cfc8232322c46fc70a4117fc383837e125",
+  "startLine": 788,
+  "endLine": 817,
+  "recordedAt": "2026-12-30T10:36:38.674Z"
+}

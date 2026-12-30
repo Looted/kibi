@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-995e29906fe7
+  - type: implements
+    from: SYM-bands-read-band-params
+    to: REQ-search-confidence-advisory
+    created_at: 2026-12-30T10:34:44.391Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36ea57d5a1bb
+  - type: covered_by
+    from: SYM-bands-read-band-params
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:34:44.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92933e1d36a9

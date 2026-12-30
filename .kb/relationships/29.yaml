@@ -503,3 +503,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c49d80c6878a
+  - type: implements
+    from: SYM-store-download-model
+    to: REQ-search-rerank-model-pin
+    created_at: 2026-12-30T10:34:20.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31920b4ea6c7
+  - type: covered_by
+    from: SYM-store-download-model
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:34:20.378Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c13c86006b72
+  - type: covered_by
+    from: SYM-store-download-model
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:34:20.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62285c3ead43

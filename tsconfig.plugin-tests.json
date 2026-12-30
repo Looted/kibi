@@ -29,6 +29,9 @@
       "path": "./packages/plugin-search-hints"
     },
     {
+      "path": "./packages/plugin-search-rerank"
+    },
+    {
       "path": "./packages/cli"
     },
     {
@@ -42,6 +45,7 @@
     "packages/plugin-jev/tests/**/*.ts",
     "packages/plugin-ui/tests/**/*.ts",
     "packages/plugin-search-hints/tests/**/*.ts",
+    "packages/plugin-search-rerank/tests/**/*.ts",
     "packages/runtime/tests/**/*.ts"
   ]
 }

@@ -65,6 +65,7 @@ import {
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   SCHEMA_OBJECTS_CAPABILITY_ID,
   SEARCH_HINTS_CAPABILITY_ID,
+  SEARCH_RERANK_CAPABILITY_ID,
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
@@ -86,6 +87,10 @@ import {
   validateSearchHints,
   validateSearchHintsResult,
 } from "./validate-search-hints.js";
+import {
+  validateSearchRerank,
+  validateSearchRerankResult,
+} from "./validate-search-rerank.js";
 import { PluginValidationError } from "./validation-error.js";
 
 export {
@@ -97,6 +102,8 @@ export {
   validateSchemaObjects,
   validateSchemaSnapshotResult,
   validateSearchHintsResult,
+  validateSearchRerank,
+  validateSearchRerankResult,
 };
 
 const SOURCE_SYMBOL_KINDS = [
@@ -161,6 +168,7 @@ export function isCapabilityId(value: string): value is CapabilityId {
     value === PROPERTY_ALIGNMENT_CAPABILITY_ID ||
     value === CHECK_POLICY_CAPABILITY_ID ||
     value === SEARCH_HINTS_CAPABILITY_ID ||
+    value === SEARCH_RERANK_CAPABILITY_ID ||
     value === REFERENCE_EXTRACTOR_CAPABILITY_ID ||
     value === SCHEMA_OBJECTS_CAPABILITY_ID ||
     value === ONBOARDING_HARVESTER_CAPABILITY_ID
@@ -357,6 +365,7 @@ const CAPABILITY_VALIDATORS: CapabilityValidatorMap = {
   propertyAlignment: validatePropertyAlignment,
   checkPolicy: validateCheckPolicy,
   searchHints: validateSearchHints,
+  searchRerank: validateSearchRerank,
   referenceExtractor: validateReferenceExtractor,
   schemaObjects: validateSchemaObjects,
   onboardingHarvester: validateOnboardingHarvester,
@@ -541,6 +550,17 @@ export function validateProjectKibiConfig(value: unknown): ProjectKibiConfig {
         throw new PluginValidationError(
           "INVALID_MODE",
           `${capabilityId} supports only modes 'replace' and 'shadow'`,
+        );
+      }
+      // Rerankers own the order or are not used: there is nothing to add to
+      // and no comparison is recorded.
+      if (
+        capabilityId === SEARCH_RERANK_CAPABILITY_ID &&
+        config.mode !== "replace"
+      ) {
+        throw new PluginValidationError(
+          "INVALID_MODE",
+          `${capabilityId} supports only mode 'replace'`,
         );
       }
       Object.assign(capabilities, {

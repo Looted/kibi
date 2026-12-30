@@ -1,0 +1,74 @@
+/**
+ * kibi.search-rerank.v1 — reorders the leading decision cards of kb_search.
+ *
+ * After its word and meaning rankings are fused, the host hands the provider
+ * the best candidates (their texts and ranking signals, never file paths).
+ * The provider returns them in a new order and may label how confident the
+ * answer is. A provider never adds, drops or invents a candidate, and never
+ * enters a check.
+ */
+
+/** Most candidates a host hands a provider in one call. */
+export const SEARCH_RERANK_MAX_CANDIDATES = 30 as const;
+
+export interface SearchRerankCandidate {
+  readonly id: string;
+  /** Title, statement and linked context, already capped by the host. */
+  readonly text: string;
+  /** The first-stage fused score. */
+  readonly score: number;
+  /** Share of the question's weight the candidate's words cover, 0 to 1. */
+  readonly coverage: number;
+  readonly scope: "in" | "unscoped" | "distant" | "other";
+  readonly nearFile: boolean;
+  readonly superseded: boolean;
+}
+
+export interface SearchRerankInput {
+  readonly query: string;
+  /** Best first, as the first stage ranked them. */
+  readonly candidates: readonly SearchRerankCandidate[];
+  /** Changes whenever the searched knowledge base changes. */
+  readonly corpusFingerprint: string;
+  /**
+   * The candidates the same first stage gives another question, for providers
+   * that calibrate themselves against the knowledge base.
+   */
+  candidatesFor(query: string): Promise<readonly SearchRerankCandidate[]>;
+}
+
+/** An advisory label of the answer. It never hides or drops a result. */
+export const SEARCH_CONFIDENCE_BANDS = [
+  "governing",
+  "weak",
+  "no rule found",
+] as const;
+export type SearchConfidence = (typeof SEARCH_CONFIDENCE_BANDS)[number];
+
+export type SearchRerankResult =
+  | {
+      /** `reranked`: the provider's model ordered them; `kept`: left as is. */
+      readonly state: "reranked" | "kept";
+      /** Every supplied candidate id, once each. */
+      readonly order: readonly string[];
+      readonly confidence?: SearchConfidence;
+    }
+  | { readonly state: "unavailable"; readonly reason: string };
+
+export interface SearchRerankStatus {
+  readonly state:
+    | "ready"
+    | "model-missing"
+    | "downloading"
+    | "runtime-unavailable"
+    | "disabled";
+  readonly detail?: string;
+}
+
+export interface SearchRerankV1 {
+  readonly id: string;
+  /** Provider model id copied onto provenance stamps. */
+  readonly model: string;
+  rerank(input: SearchRerankInput): Promise<SearchRerankResult>;
+  status(): Promise<SearchRerankStatus>;
+}

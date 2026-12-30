@@ -706,3 +706,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32f3429cf6cf
+  - type: implements
+    from: SYM-runtime-load-ort
+    to: REQ-search-rerank-order-only
+    created_at: 2026-12-30T10:33:50.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5d0e4e312bde
+  - type: covered_by
+    from: SYM-runtime-load-ort
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:50.784Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b7fef6009a0
+  - type: covered_by
+    from: SYM-runtime-load-ort
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:50.797Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15ba97547f1a

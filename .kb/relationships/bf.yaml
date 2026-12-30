@@ -584,3 +584,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d2c7753aa0a
+  - type: implements
+    from: SYM-worker-score-null-job
+    to: REQ-search-confidence-advisory
+    created_at: 2026-12-30T10:35:01.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b408132232d
+  - type: covered_by
+    from: SYM-worker-score-null-job
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:35:01.753Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78fa0de77ab8
