@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-review",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "MergeTrain.assemble",
+  "verdict": "not_applicable",
+  "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide the review a pull request needs to board.",
+  "statementHash": "sha256:7528cd9a138db39f1d666c4a72eb935b33ddd4eba537cc0a173e0ea26ccc1fcd",
+  "codeHash": "sha256:1cbf5373d69f0853af6965aeaca39747513bc0b82edfe98582fb660eafca687d",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -310,6 +317,18 @@ describe("main", () => {
       );
     });
 
+    test("sets it in the named checkout", async () => {
+      capture();
+      const { calls, exec } = recorder((command) =>
+        command === "gh" ? JSON.stringify({ login: "octo", id: 42 }) : "",
+      );
+      expect(await main(["identity", "pr"], {}, exec)).toBe(0);
+      expect(calls.slice(1).map(([, args]) => args.slice(0, 4))).toStrictEqual([
+        ["-C", "pr", "config", "user.name"],
+        ["-C", "pr", "config", "user.email"],
+      ]);
+    });
+
     test("sets nothing when the response has no login", async () => {
       capture();
       const { calls, exec } = recorder(() => "{}");
@@ -398,6 +417,94 @@ describe("main", () => {
         ),
       ).toBe(1);
       expect(io.err.join("")).toContain("RUNNER_TEMP is not set");
+    });
+  });
+
+  describe("apply", () => {
+    const doc = (receipt: string, title = "T") =>
+      `---\ntitle: ${title}\nproof_receipts:\n  - receipt_id: ${receipt}\n---\n`;
+
+    function tree(files: Record<string, string>): string {
+      const dir = tempDir();
+      for (const [file, content] of Object.entries(files)) {
+        mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+        writeFileSync(path.join(dir, file), content);
+      }
+      return dir;
+    }
+
+    const read = (dir: string, file: string) =>
+      readFileSync(path.join(dir, file), "utf8");
+    const run = (from: string, to: string) =>
+      main(["apply", from, to], {}, recorder(() => "").exec);
+
+    test("copies refreshed receipts over the checkout", async () => {
+      const io = capture();
+      const from = tree({
+        ".kb/tests/TEST-a.md": doc("new-a"),
+        ".kb/tests/TEST-b.md": doc("new-b"),
+      });
+      const to = tree({
+        ".kb/tests/TEST-a.md": doc("old-a"),
+        ".kb/tests/TEST-b.md": doc("old-b"),
+      });
+      expect(await run(from, to)).toBe(0);
+      expect(read(to, ".kb/tests/TEST-a.md")).toBe(doc("new-a"));
+      expect(read(to, ".kb/tests/TEST-b.md")).toBe(doc("new-b"));
+      expect(io.out.join("")).toContain("2 receipt file(s) applied");
+    });
+
+    test("copies nothing when any file is not a receipt refresh of the checkout", async () => {
+      const io = capture();
+      const good = { ".kb/tests/TEST-a.md": doc("new") };
+      const to = tree({
+        ".kb/tests/TEST-a.md": doc("old"),
+        ".kb/tests/TEST-z.md": doc("old"),
+      });
+      const outside = tree({ "victim.md": doc("old") });
+      symlinkSync(
+        path.join(outside, "victim.md"),
+        path.join(to, ".kb", "tests", "TEST-link.md"),
+      );
+      for (const [files, message] of [
+        [{ "scripts/x.ts": "x" }, "scripts/x.ts is not a test's receipt file"],
+        [
+          { ".kb/tests/nested/TEST-a.md": doc("new") },
+          "nested/TEST-a.md is not a test's receipt file",
+        ],
+        [
+          { ".kb/tests/TEST-new.md": doc("new") },
+          "TEST-new.md is not a file of the checkout",
+        ],
+        [
+          { ".kb/tests/TEST-link.md": doc("new") },
+          "TEST-link.md is not a file of the checkout",
+        ],
+        [
+          { ".kb/tests/TEST-z.md": doc("new", "Changed") },
+          "TEST-z.md changes more than its proof receipts",
+        ],
+      ] as const) {
+        expect(await run(tree({ ...good, ...files }), to)).toBe(1);
+        expect(io.err.join("")).toContain(message);
+      }
+      // A link in the downloaded files is not followed either.
+      const linked = tree({});
+      mkdirSync(path.join(linked, ".kb", "tests"), { recursive: true });
+      symlinkSync(
+        path.join(outside, "victim.md"),
+        path.join(linked, ".kb", "tests", "TEST-a.md"),
+      );
+      expect(await run(linked, to)).toBe(1);
+      expect(read(to, ".kb/tests/TEST-a.md")).toBe(doc("old"));
+      expect(read(outside, "victim.md")).toBe(doc("old"));
+    });
+
+    test("needs both directories", async () => {
+      const io = capture();
+      expect(await main(["apply", "x"], {}, recorder(() => "").exec)).toBe(1);
+      expect(await main(["apply"], {}, recorder(() => "").exec)).toBe(1);
+      expect(io.err.join("")).toContain("apply needs <from> and <to>");
     });
   });
 

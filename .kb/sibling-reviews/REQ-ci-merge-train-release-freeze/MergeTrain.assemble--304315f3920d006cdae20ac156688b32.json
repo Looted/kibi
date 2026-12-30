@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-release-freeze",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "MergeTrain.assemble",
+  "verdict": "not_applicable",
+  "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide boarding during a release freeze.",
+  "statementHash": "sha256:f3f7637fec29835f352f3574710f6a8a31efd09d9481d4e176f414b26e01ab19",
+  "codeHash": "sha256:1cbf5373d69f0853af6965aeaca39747513bc0b82edfe98582fb660eafca687d",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

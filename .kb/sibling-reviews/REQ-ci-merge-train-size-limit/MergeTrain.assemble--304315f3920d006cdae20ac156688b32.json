@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-size-limit",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "MergeTrain.assemble",
+  "verdict": "not_applicable",
+  "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide the size limit on a pull request.",
+  "statementHash": "sha256:8c767a0cf158486c532fa8f2ad18e0e287f40287ec6c7040f05ec77449380f04",
+  "codeHash": "sha256:1cbf5373d69f0853af6965aeaca39747513bc0b82edfe98582fb660eafca687d",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

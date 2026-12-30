@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-checks-token",
+  "sourceFile": ".github/workflows/receipt-refresh.yml",
+  "symbol": "Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)",
+  "verdict": "not_applicable",
+  "note": "This workflow mode only re-proves one pull request's receipts and pushes them; it does not decide which token reads check runs.",
+  "statementHash": "sha256:32ca652347fcf2325512458bb249b577abf078c4412ca5594f7faf5980a37ee4",
+  "codeHash": "sha256:f02ce7e58e0e87489737176e7cc8515dab5c9c01e9348abdf273a86ed2e1bb05",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

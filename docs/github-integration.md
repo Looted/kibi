@@ -382,7 +382,9 @@ checks passed on.
   head into a `merge-train/<id>` branch with `kibi merge-driver`. After each
   merge it runs `kibi sync`, refuses a sync that rewrites a tracked file, and
   runs the `check` command. A pull request that conflicts or fails is ejected
-  with a comment before any expensive run. The branch is opened as a pull
+  with a comment before any expensive run (with `reprove-workflow` set, not
+  one that conflicts only in proof receipts, see
+  [below](#conflicts-in-proof-receipts)). The branch is opened as a pull
   request into the default branch, so your usual workflows run on it.
 - **Landing.** The train merges, as a merge commit, only when every check in
   `checks` and `train-checks` passed on the exact head it assembled and the
@@ -395,6 +397,40 @@ checks passed on.
 - **Moves.** A train is closed and assembled again on the new tip when the
   default branch moves, its branch moves, or a member loses its label or its
   passing checks.
+
+### Conflicts in proof receipts
+
+Proving a test rewrites the `proof_receipts:` block of its file under
+`.kb/tests/`. When pull requests share tests, each landing puts the next one in
+conflict in receipts that nobody wrote by hand. Set `reprove-workflow` to the
+file name of a workflow that re-proves them, and the train handles such a
+conflict itself:
+
+- The pull request conflicts with the default branch, only in the receipts of
+  test files: the train merges the default branch into the pull request's
+  branch, keeping the default branch's receipts, runs `kibi sync` and `check`
+  on the merge, pushes it, dispatches the workflow and says so in a comment.
+  The pull request keeps its label and boards again once its checks pass. A
+  merge that fails the check ejects it, and nothing is pushed.
+- It conflicts that way only with an earlier pull request in the train: it is
+  left for the next train, label on.
+- Any other conflict ejects it, as does a test file that both sides changed
+  outside its receipts, or that one side deleted.
+
+The workflow is dispatched on the default branch with two `workflow_dispatch`
+inputs: `pull`, the pull request number, and `head`, the commit of the merge.
+It re-proves the tests without a current receipt on that head (for example
+`kibi prove --all --stale`) and pushes the changed receipt files to the pull
+request's branch. It runs pull request code, so give the proving job no write
+credential and push from a separate job that runs only the default branch's
+code. Kibi's own is the pull request mode of
+`.github/workflows/receipt-refresh.yml`: it hands the receipt files over as an
+artifact, and its publishing job accepts only files that differ from the
+branch's in their receipts. If the re-prove fails, it comments on the pull
+request and removes the `train` label.
+
+The train's `github-token` needs **Contents** and **Actions** write, and pushes
+to pull request branches made with the default `GITHUB_TOKEN` start no checks.
 
 ### Hold a pull request: freeze, review and size
 
@@ -579,6 +615,7 @@ existed runs the proof.
 | `kibi` | `node_modules/.bin/kibi` | Command that runs the default branch's Kibi. `""` skips `kibi sync`. |
 | `check` | `$KIBI check` | Shell command run in the train after each merge. `$KIBI` and `$KIBI_BRANCH` are set; `GH_TOKEN`, `GITHUB_TOKEN` and the Actions runtime tokens are not, since the train holds pull request content. Point a script at the base checkout (`sh ${{ github.workspace }}/scripts/gate.sh`) so the train's copy never runs. `""` runs none. |
 | `prefix` | `merge-train/` | Branch prefix of train branches. |
+| `reprove-workflow` | `""` | File name of the workflow that re-proves a pull request's stale receipts ([Conflicts in proof receipts](#conflicts-in-proof-receipts)). `""` ejects on any conflict. |
 | `github-token` | `github.token` | Token `gh` uses, except to read check runs. |
 | `checks-token` | `github.token` | Token `gh` reads check runs with. Fine-grained personal access tokens cannot read them; the job needs `checks: read`. |
 

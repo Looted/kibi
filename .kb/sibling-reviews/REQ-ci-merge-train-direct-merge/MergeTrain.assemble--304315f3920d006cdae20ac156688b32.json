@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-direct-merge",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "MergeTrain.assemble",
+  "verdict": "not_applicable",
+  "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide when a lone pull request merges directly.",
+  "statementHash": "sha256:d74a6a4d6055b5c8b57d2bea7059bfba9f7e7293dd7561423b6d881e251910e4",
+  "codeHash": "sha256:1cbf5373d69f0853af6965aeaca39747513bc0b82edfe98582fb660eafca687d",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

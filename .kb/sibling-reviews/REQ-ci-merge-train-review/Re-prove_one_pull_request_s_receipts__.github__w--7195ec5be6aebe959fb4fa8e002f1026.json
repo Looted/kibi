@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-review",
+  "sourceFile": ".github/workflows/receipt-refresh.yml",
+  "symbol": "Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)",
+  "verdict": "holds",
+  "testId": "TEST-ci-merge-train-receipt-conflict-refresh",
+  "note": "The re-prove pushes a commit that changes only proof receipts of test files, which applyReceipts enforces, so the review of the branch still covers its head.",
+  "statementHash": "sha256:7528cd9a138db39f1d666c4a72eb935b33ddd4eba537cc0a173e0ea26ccc1fcd",
+  "codeHash": "sha256:f02ce7e58e0e87489737176e7cc8515dab5c9c01e9348abdf273a86ed2e1bb05",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

@@ -566,3 +566,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37c4fe1e21fd
+  - type: implements
+    from: SYM-receipts-resolve-receipt-conflict
+    to: REQ-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:42.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f970f83d22b8
+  - type: covered_by
+    from: SYM-receipts-resolve-receipt-conflict
+    to: TEST-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:42.029Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27fc598271dc
+  - type: implements
+    from: SYM-merge-train-settings-from-env
+    to: REQ-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:59.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48464f785c66
+  - type: covered_by
+    from: SYM-merge-train-settings-from-env
+    to: TEST-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:59.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-201c38804425

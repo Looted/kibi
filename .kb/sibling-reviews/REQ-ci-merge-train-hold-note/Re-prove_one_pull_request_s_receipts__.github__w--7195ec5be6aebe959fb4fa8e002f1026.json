@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-hold-note",
+  "sourceFile": ".github/workflows/receipt-refresh.yml",
+  "symbol": "Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)",
+  "verdict": "not_applicable",
+  "note": "This workflow mode only re-proves one pull request's receipts and pushes them; it does not decide the comment on a pull request a freeze, review or size rule holds.",
+  "statementHash": "sha256:2af6b4c9e8b3f5f8d50959ef04748c143b31d2992f5b0725666ba5ab8c7ab574",
+  "codeHash": "sha256:f02ce7e58e0e87489737176e7cc8515dab5c9c01e9348abdf273a86ed2e1bb05",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}
