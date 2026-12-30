@@ -1839,7 +1839,6 @@ function siblingRefusal(
   whole: ReviewFirmEditInput,
   fixes: ReadonlyMap<SiblingReviewEntry, SiblingFix>,
   said: string,
-  closing?: string,
 ): KbRejection {
   const action = retryAction(
     "kb_review_firm_edit",
@@ -1859,7 +1858,9 @@ function siblingRefusal(
   );
   return new KbRejection(
     "VALIDATION_FAILED",
-    [said, line, closing].filter((part) => part !== undefined).join("\n"),
+    [said, line, "Nothing was recorded."]
+      .filter((part) => part !== undefined)
+      .join("\n"),
     [SIBLING_REVIEW_ISSUE],
     action && {
       ...action,
@@ -1920,7 +1921,6 @@ async function planSiblingReviews(
         ]),
       ),
       said,
-      "Nothing was recorded.",
     );
   }
   const planned = results as PlannedSiblingReview[];

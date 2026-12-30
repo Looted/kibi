@@ -573,6 +573,7 @@ describe("sibling-rule verdicts", () => {
     expect(existsSync(path.join(root, SIBLING_REVIEWS_DIR))).toBe(false);
     const duplicate = await refusal(root, [holds(), notApplicable()]);
     expect(duplicate).toContain("Two sibling-rule verdicts name the same");
+    expect(duplicate).toEndWith("Nothing was recorded.");
   });
 
   test("offers a corrected call for every refused review at once", async () => {
