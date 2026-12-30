@@ -9,6 +9,7 @@ import {
   factKindShapeHints,
   fixTypedValueProperties,
   strayValueFields,
+  typedValueCorrection,
   validateFactModelingShape,
   valueFieldHint,
 } from "../../../src/operations/mutation/strict-fact.js";
@@ -602,20 +603,25 @@ describe("fixTypedValueProperties", () => {
     expect(fixed({ value_string: "true" })).toBeUndefined();
   });
 
-  test("moves a mistyped field to the field of the value's own kind", () => {
-    for (const [field, value, value_type] of [
-      ["value_string", 5, "int"],
-      ["value_int", 1.5, "number"],
-      ["value_number", "5", "string"],
-      ["value_bool", "yes", "string"],
-      ["value_set", true, "bool"],
-      ["value_string", ["a"], "set"],
+  test("keeps a mistyped field and takes the type from its name", () => {
+    for (const [field, value, correction] of [
+      ["value_string", 5, "a string"],
+      ["value_int", 1.5, "an integer"],
+      ["value_number", "5", "a number"],
+      ["value_bool", "yes", "true or false"],
+      ["value_set", true, "a list"],
+      ["value_string", ["a"], "a string"],
     ] as const) {
-      expect(fixed({ title: "t", [field]: value })).toStrictEqual({
-        title: "t",
-        value_type,
-        [`value_${value_type}`]: value,
-      });
+      for (const sent of [{}, { value_type: "integer" }]) {
+        const properties = { title: "t", ...sent, [field]: value };
+        expect(fixed(properties)).toStrictEqual({
+          ...properties,
+          value_type: field.slice("value_".length),
+        });
+        expect(typedValueCorrection(properties)).toBe(
+          `Correct ${field}: it must be ${correction}.`,
+        );
+      }
     }
     expect(fixed({ value_int: null })).toBeUndefined();
     expect(fixed({ value_int: undefined })).toBeUndefined();
@@ -632,13 +638,60 @@ describe("fixTypedValueProperties", () => {
   });
 
   test("leaves a property value with two typed fields to the caller", () => {
+    const two = {
+      fact_kind: "property_value",
+      value_string: "a",
+      value_int: 1,
+    };
+    expect(fixed(two)).toStrictEqual({
+      ...two,
+      value_type: "<one of string, int, for the one value field you keep>",
+    });
+    expect(typedValueCorrection(two)).toBe(
+      "Several value fields were sent (value_string, value_int): keep one and set value_type to its type.",
+    );
+    // A declared type says which one the caller meant.
+    expect(fixed({ ...two, value_type: "date" })).toMatchObject({
+      value_string: "a",
+      value_int: 1,
+    });
+    expect(typedValueCorrection({ ...two, value_type: "int" })).toBeUndefined();
+  });
+
+  test("moves a mistyped field under a declared string type", () => {
+    expect(fixed({ value_type: "string", value_string: 5 })).toStrictEqual({
+      value_type: "int",
+      value_int: 5,
+    });
+    expect(fixed({ value_type: "string", value_int: "5" })).toStrictEqual({
+      value_type: "string",
+      value_string: "5",
+    });
+    expect(fixed({ value_type: "string", value_int: null })).toBeUndefined();
+    // A generic value beside a typed field is the value that is carried.
+    expect(fixed({ value: 7, value_int: "x" })).toStrictEqual({
+      value_type: "int",
+      value_int: 7,
+    });
+    // Two fields that each hold their own type are left as they are.
     expect(
       fixed({
         fact_kind: "property_value",
-        value_string: "a",
+        value_type: "string",
         value_int: 1,
+        value_number: 1.5,
       }),
     ).toBeUndefined();
+  });
+
+  test("has nothing for the caller to correct in values that fit", () => {
+    for (const properties of [
+      {},
+      { value_int: 5 },
+      { value_bool: "false" },
+      { value_type: "int", value_string: "5" },
+    ])
+      expect(typedValueCorrection(properties)).toBeUndefined();
   });
 
   test("asks for the value a property value lacks", () => {

@@ -720,13 +720,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-400aed023827
-  - type: implements
-    from: SYM-strict-fact-stray-value-fields
-    to: REQ-refusal-retry-typed-value
-    created_at: 2026-12-29T15:36:50.223Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f5143bc64468
   - type: covered_by
     from: SYM-strict-fact-stray-value-fields
     to: TEST-upsert-derives-fact-keys
@@ -741,3 +734,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f4c85430300a
+  - type: implements
+    from: SYM-strict-fact-stray-value-fields
+    to: REQ-refusal-retry-typed-value-v2
+    created_at: 2026-12-30T05:48:39.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-08db6c27752a

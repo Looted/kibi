@@ -104,6 +104,7 @@ import {
 } from "./changed-check.js";
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
+  LOSSY_RETRY_REASON,
   type RetryAction,
   assertCallHoldsNoSecret,
   placeholder,
@@ -114,6 +115,7 @@ import { normalizeReviewInput } from "./review-input.js";
 import { quotable } from "./secret-echo.js";
 import {
   type PlannedSiblingReview,
+  SIBLING_FIXES,
   SIBLING_REVIEW_ISSUE,
   type SiblingReviewDeps,
   type SiblingReviewEntry,
@@ -1826,10 +1828,32 @@ async function executeFirmEditReviews(
 }
 
 /**
+ * The whole call again, every review and `dryRun` as sent, with a placeholder
+ * in the refused sibling review that only the caller can correct.
+ */
+function siblingRetry(
+  whole: ReviewFirmEditInput,
+  refused: SiblingReviewEntry,
+  fix: Readonly<Pick<SiblingReviewEntry, "requirementId">>,
+): RetryAction | undefined {
+  return retryAction(
+    "kb_review_firm_edit",
+    {
+      ...whole,
+      reviews: whole.reviews.map((entry) =>
+        entry === refused ? { ...entry, ...fix } : entry,
+      ),
+    },
+    `${LOSSY_RETRY_REASON} Choose one of the listed sibling requirement ids, then send every review again.`,
+  );
+}
+
+/**
  * The sibling-rule verdicts of a call: each planned, and one refusal naming
  * every one that fails so the caller fixes them all at once.
  */
 async function planSiblingReviews(
+  whole: ReviewFirmEditInput,
   entries: readonly SiblingReviewEntry[],
   workspaceRoot: string,
   deps: CallDeps,
@@ -1860,21 +1884,24 @@ async function planSiblingReviews(
     result instanceof KbRejection ? [{ index, rejection: result }] : [],
   );
   if (refused.length > 0) {
+    const said = refused
+      .map(({ index, rejection }) =>
+        refused.length === 1
+          ? rejection.message
+          : `Sibling review ${index + 1}: ${rejection.message}`,
+      )
+      .concat("Nothing was recorded.")
+      .join("\n");
     // Only a single refused review has one corrected call to offer.
-    const [only] = refused.length === 1 ? refused : [];
-    const retry = only?.rejection.retry;
+    const only = refused.length === 1 ? refused[0] : undefined;
+    const fix = only && SIBLING_FIXES.get(only.rejection);
     throw new KbRejection(
       "VALIDATION_FAILED",
-      refused
-        .map(({ index, rejection }) =>
-          refused.length === 1
-            ? rejection.message
-            : `Sibling review ${index + 1}: ${rejection.message}`,
-        )
-        .concat("Nothing was recorded.")
-        .join("\n"),
+      said,
       [SIBLING_REVIEW_ISSUE],
-      retry,
+      only && fix
+        ? siblingRetry(whole, entries[only.index] as SiblingReviewEntry, fix)
+        : undefined,
     );
   }
   const planned = results as PlannedSiblingReview[];
@@ -2001,6 +2028,7 @@ async function recordReviews(
   const workspaceRoot = context.workspaceRoot;
   const dryRun = input.dryRun === true;
   const siblings = await planSiblingReviews(
+    input,
     siblingEntries,
     workspaceRoot,
     deps,

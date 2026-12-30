@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Error codes and retryable values are unchanged; refusals only gain the workspace root that their retry paths are named against.",
+  "note": "Only the reason text of the offered retry can differ; the refusal is still a VALIDATION_FAILED input error reported with retryable false.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:44b6d73b8e4f9f6d3a2ef5e44200c27febc31db39bf5ea6f1cc101395aeaafbc",
+  "codeHash": "sha256:21e073c9de0aa5937329dbc2cf845642b83b61babd6b7740df2e9ca1192bcfa3",
   "startLine": 200,
-  "endLine": 358,
-  "codeLines": 145,
-  "recordedAt": "2026-12-29T19:32:37.452Z"
+  "endLine": 359,
+  "codeLines": 146,
+  "recordedAt": "2026-12-30T05:43:12.327Z"
 }

@@ -4,9 +4,9 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "holds",
-  "testId": "TEST-upsert-derives-fact-keys",
-  "note": "A value field left out is named: the retry reason lists the field and the refusal line gives its value.",
+  "testId": "TEST-input-refusal-carries-retry",
+  "note": "Every sent typed value stays in its field; an invalid value_type that is replaced is listed by the refusal's left-out line.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:0efc549e0c71d816c34b65404c046858c541562792b8fd690de02712ea301911",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "codeHash": "sha256:184f01772b1b295f1da11f296cf06a4c70a21554dabd754b9c36d0a0e4b7d45d",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

@@ -4,9 +4,9 @@
   "sourceFile": "packages/mcp/src/server/tools.ts",
   "symbol": "refusalRetryText",
   "verdict": "holds",
-  "testId": "TEST-upsert-derives-fact-keys",
-  "note": "The line repeats the retry the rejection already carries and marks placeholders to fill; it removes nothing.",
+  "testId": "TEST-input-refusal-carries-retry",
+  "note": "A retry that is not lossy stays in the error text with its corrected call, and its label says what the caller has to correct before sending.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

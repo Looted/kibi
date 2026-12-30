@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "not_applicable",
-  "note": "This does not choose which issue of a refusal is answered; it only builds one retry.",
+  "note": "It does not choose which refusal issue the retry registry answers first; the registry loop is unchanged.",
   "statementHash": "sha256:501f741ad4fbe185c0c8772b4b8a58decbaae2c2e927eda42ed4326bf66397af",
-  "codeHash": "sha256:0efc549e0c71d816c34b65404c046858c541562792b8fd690de02712ea301911",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "codeHash": "sha256:184f01772b1b295f1da11f296cf06a4c70a21554dabd754b9c36d0a0e4b7d45d",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

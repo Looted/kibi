@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "not_applicable",
-  "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
+  "note": "It neither derives nor replaces claim_key or canonical_key, which the key retry handlers still set from the fact itself.",
   "statementHash": "sha256:0f761a3834372048f65c90d750690a45f136be21a6d2398e3bcab7890b685076",
-  "codeHash": "sha256:0efc549e0c71d816c34b65404c046858c541562792b8fd690de02712ea301911",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "codeHash": "sha256:184f01772b1b295f1da11f296cf06a4c70a21554dabd754b9c36d0a0e4b7d45d",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

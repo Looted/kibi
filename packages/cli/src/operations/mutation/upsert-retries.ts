@@ -2,6 +2,7 @@ import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import {
   LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   RETRY_REASON,
   type RetryAction,
   placeholder,
@@ -20,7 +21,11 @@ import {
 } from "./reason-placement.js";
 import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "./relationships.js";
 import { storedEntityLookup } from "./stored-entity.js";
-import { fixTypedValueProperties, strayValueFields } from "./strict-fact.js";
+import {
+  fixTypedValueProperties,
+  strayValueFields,
+  typedValueCorrection,
+} from "./strict-fact.js";
 import {
   SUPERSEDE_REASON_ISSUE,
   carriedReason,
@@ -349,6 +354,8 @@ function withDerivedKeys(
 function typedValueReason(
   properties: Readonly<Record<string, unknown>>,
 ): string {
+  const correction = typedValueCorrection(properties);
+  if (correction !== undefined) return `${NOT_READY_PREFIX} ${correction}`;
   const strays = strayValueFields(properties);
   return strays.length === 0
     ? RETRY_REASON

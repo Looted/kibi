@@ -35,7 +35,7 @@ import {
   siblingReviewPath,
   siblingRulesOf,
 } from "../impact/sibling-rules.js";
-import { placeholder, retryAction } from "./input-recovery.js";
+import { placeholder } from "./input-recovery.js";
 
 /**
  * Sibling-rule verdicts, recorded through `kb_review_firm_edit` (CLI
@@ -239,6 +239,15 @@ const wordCount = (text: string): number =>
   text.trim().split(/\s+/).filter(Boolean).length;
 
 /**
+ * What the retry of a refused sibling review puts in place of what was sent,
+ * where only the caller can choose the value.
+ */
+export const SIBLING_FIXES = new WeakMap<
+  KbRejection,
+  Readonly<Pick<SiblingReviewEntry, "requirementId">>
+>();
+
+/**
  * One sibling-rule verdict, checked and ready to write. It refuses a
  * requirement that is not a sibling rule of the symbol, a symbol the
  * knowledge does not link to a requirement, a `sibling_holds` whose test the
@@ -312,29 +321,16 @@ export async function planSiblingReview(
         ? `no other current requirement shares a subject with ${implemented.join(", ")}. sibling_holds and sibling_not_applicable apply only to sibling-rule findings (requirements sharing a subject fact with what ${name} implements); send no sibling review for ${name} (for a firm-edit review, use keeps, changes, or contradicted).`
         : `the siblings are ${siblingIds.join(", ")}.`
     }`;
-    const retry =
-      siblingIds.length > 0
-        ? retryAction(
-            "kb_review_firm_edit",
-            {
-              reviews: [
-                {
-                  ...entry,
-                  requirementId: placeholder(
-                    `one of ${siblingIds.slice(0, 8).join(", ")}`,
-                  ),
-                },
-              ],
-            },
-            "Choose one of the listed sibling requirement ids.",
-          )
-        : undefined;
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      message,
-      [SIBLING_REVIEW_ISSUE],
-      retry,
-    );
+    const rejection = new KbRejection("VALIDATION_FAILED", message, [
+      SIBLING_REVIEW_ISSUE,
+    ]);
+    if (siblingIds.length > 0)
+      SIBLING_FIXES.set(rejection, {
+        requirementId: placeholder(
+          `one of ${siblingIds.slice(0, 8).join(", ")}`,
+        ),
+      });
+    throw rejection;
   }
   const testId = entry.testId?.trim();
   if (entry.verdict === "sibling_holds") {

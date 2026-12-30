@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
   "symbol": "fixTypedValueProperties",
   "verdict": "not_applicable",
-  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
+  "note": "This code shapes a refused fact write's retry; it prints no search row and lists no next action a second time.",
   "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
-  "codeHash": "sha256:0efc549e0c71d816c34b65404c046858c541562792b8fd690de02712ea301911",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "codeHash": "sha256:184f01772b1b295f1da11f296cf06a4c70a21554dabd754b9c36d0a0e4b7d45d",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

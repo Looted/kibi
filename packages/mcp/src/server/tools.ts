@@ -25,6 +25,7 @@ import {
   type DetachedReadOnlyDiagnostic,
   type InputRecovery,
   LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   type NoGitRepositoryDiagnostic,
   type NoGitStoreAdoptedDiagnostic,
   type OperationRuntime,
@@ -1029,9 +1030,12 @@ export function refusalRetryText(
   const serialized = JSON.stringify(first.input);
   if (baseText.includes(serialized)) return undefined;
   const needsFill = RETRY_PLACEHOLDER_TOKEN.test(serialized);
-  const label = needsFill
-    ? "Corrected input (fill each <placeholder> before sending)"
-    : "Corrected input";
+  // A retry that keeps a value the caller has to correct says which.
+  const label = first.reason.startsWith(NOT_READY_PREFIX)
+    ? `Corrected input (${first.reason})`
+    : needsFill
+      ? "Corrected input (fill each <placeholder> before sending)"
+      : "Corrected input";
   return `${label}: ${first.operation} ${serialized}`;
 }
 
@@ -1088,7 +1092,8 @@ export function canonicalInputError(
           retry: retryAction(
             operation,
             prepared.retryInput,
-            prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+            prepared.retryReason ??
+              (prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON),
           ),
         }),
   });

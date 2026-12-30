@@ -4,8 +4,8 @@
   "sourceFile": "packages/mcp/src/server/tools.ts",
   "symbol": "refusalRetryText",
   "verdict": "not_applicable",
-  "note": "This only prints whatever retry was built; it derives, moves and adds no value of its own.",
+  "note": "It adds no planned fact or grounding link and never changes the status of a modeled claim.",
   "statementHash": "sha256:f69eb0f0698531fa617ac0861be375edfe3e005dc464a5100de87c59e06e1521",
-  "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

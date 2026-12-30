@@ -748,3 +748,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8ddd0c8e04df
+  - type: covered_by
+    from: SYM-strict-fact-typed-value-correction
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-30T05:40:26.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37cff7ef3429
+  - type: covered_by
+    from: SYM-strict-fact-typed-value-correction
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-30T05:40:26.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2b76364dd39
+  - type: implements
+    from: SYM-strict-fact-typed-value-correction
+    to: REQ-refusal-retry-typed-value-v2
+    created_at: 2026-12-30T05:48:41.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-966b5895a0fa

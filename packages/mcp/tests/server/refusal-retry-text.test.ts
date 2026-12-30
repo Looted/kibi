@@ -49,6 +49,26 @@ describe("refusalRetryText", () => {
     );
   });
 
+  test("says what to correct beside a retry that keeps a value as sent", () => {
+    const line = refusalRetryText(
+      undefined,
+      {
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: { type: "fact", id: "FACT-a" },
+            reason:
+              "Not ready to send: Correct value_int: it must be an integer.",
+          },
+        ],
+      },
+      "Tool kb_upsert failed: [VALIDATION_FAILED] value_int",
+    );
+    expect(line).toBe(
+      'Corrected input (Not ready to send: Correct value_int: it must be an integer.): kb_upsert {"type":"fact","id":"FACT-a"}',
+    );
+  });
+
   test("omits lossy retries and avoids duplicating already-printed JSON", () => {
     const lossy = refusalRetryText(
       undefined,

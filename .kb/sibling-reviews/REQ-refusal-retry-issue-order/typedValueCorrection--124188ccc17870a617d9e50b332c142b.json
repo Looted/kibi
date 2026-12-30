@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-issue-order",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "typedValueCorrection",
+  "verdict": "not_applicable",
+  "note": "It does not choose which refusal issue the retry registry answers first; the registry loop is unchanged.",
+  "statementHash": "sha256:501f741ad4fbe185c0c8772b4b8a58decbaae2c2e927eda42ed4326bf66397af",
+  "codeHash": "sha256:d6ee39f73a6197241dda9293d75ce845e3d9a4223be0e27e81098917403ac1ef",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

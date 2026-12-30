@@ -4,9 +4,9 @@
   "sourceFile": "packages/mcp/src/server/tools.ts",
   "symbol": "refusalRetryText",
   "verdict": "holds",
-  "testId": "TEST-upsert-derives-fact-keys",
-  "note": "Prints the input of the envelope's first next action, whose files the envelope has already named relative to the workspace.",
+  "testId": "TEST-input-refusal-carries-retry",
+  "note": "It serializes the offered input unchanged, so files already named relative to the workspace stay relative.",
   "statementHash": "sha256:b59423825a6b4d2aec3abc9715364ec932d7a0816b1260414be922a86963adcb",
-  "codeHash": "sha256:3778aa7bdb39436690954ad8ef0369c6b6d62a674f37353b1f56221871199c1a",
-  "recordedAt": "2026-12-30T01:14:33.118Z"
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
 }

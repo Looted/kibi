@@ -304,6 +304,43 @@ describe("sibling rules of new code through the real CLI", () => {
     );
   }, 180_000);
 
+  test("a refused sibling review in a batch is retried with every review and dryRun", () => {
+    const workspace = baseWorkspace();
+    addBulkRoute(workspace);
+    workspace.git("add", "-A");
+
+    const stranger = {
+      ...notApplicable("Bulk writes never touch firm records at all here."),
+      requirementId: "REQ-bulk-write",
+    };
+    const refused = verdicts(workspace, [holds(), stranger], { dryRun: true });
+    expect(errorMessage(refused)).toContain(
+      "REQ-bulk-write is not a sibling rule of bulkWrite",
+    );
+    const [retry] = refused.nextActions as { input: Json; reason: string }[];
+    expect(retry?.input).toEqual({
+      dryRun: true,
+      reviews: [
+        holds(),
+        {
+          ...stranger,
+          requirementId: "<one of REQ-write-evidence, REQ-write-firmness>",
+        },
+      ],
+    });
+    expect(retry?.reason).toStartWith("Not ready to send");
+
+    // Filled in and sent back, the dry run records nothing.
+    const filled = workspace.json(["review-firm-edit"], {
+      ...retry?.input,
+      reviews: [holds(), { ...stranger, requirementId: "REQ-write-firmness" }],
+    });
+    expect(filled.status).not.toBe("error");
+    expect(existsSync(path.join(workspace.root, ".kb/sibling-reviews"))).toBe(
+      false,
+    );
+  }, 180_000);
+
   test("code added under a retired status is judged, and so is code a later commit revives", () => {
     const workspace = baseWorkspace();
     workspace.git("checkout", "-qb", "topic");

@@ -30,4 +30,4 @@ The retry input of a kb_upsert refused for a modeled claim sent with no groundin
 
 ## Context
 
-Recorded from the grounding_count entry of UPSERT_RETRY_HANDLERS in packages/cli/src/operations/mutation/upsert-retries.ts. The retry is marked not ready, because the caller fills in the fact. Reason not stated.
+Recorded from the grounding_count entry of UPSERT_RETRY_HANDLERS in packages/cli/src/operations/mutation/upsert-retries.ts. The retry is ready to send once the caller has replaced the placeholders of the added fact. Reason not stated.

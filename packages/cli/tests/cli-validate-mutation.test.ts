@@ -391,6 +391,30 @@ describe("a refusal of input with a recovery contract", () => {
     });
   });
 
+  test("gives a retry reason only where a kept value needs correcting", () => {
+    const reasonOf = (input: object, correction: string | undefined) => {
+      const result = prepareOperationInput(input, formSchema(), {
+        refineRetry: (retry) => ({ ...retry, size: 1 }),
+        correction: () => correction,
+      });
+      return result.valid ? undefined : result.retryReason;
+    };
+    expect(reasonOf({ name: "a", extra: "x" }, "Correct size.")).toBe(
+      "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. Correct size.",
+    );
+    expect(reasonOf({ name: "a", size: "one" }, "Correct size.")).toBe(
+      "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. Correct size.",
+    );
+    expect(reasonOf({ size: 1 }, "Correct size.")).toBe(
+      "Not ready to send: Correct size.",
+    );
+    const none = prepareOperationInput({ size: 1 }, formSchema(), {
+      refineRetry: (retry) => ({ ...retry, size: 1 }),
+      correction: () => undefined,
+    });
+    expect(none).not.toHaveProperty("retryReason");
+  });
+
   test("keeps the operation's own correction of the retry", () => {
     const result = prepareOperationInput(
       { name: "a", extra: "x" },

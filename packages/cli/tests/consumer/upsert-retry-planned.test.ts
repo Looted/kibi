@@ -276,4 +276,65 @@ describe("retries of refused upserts through the real CLI", () => {
       );
     }
   }, 180_000);
+
+  test("a typed value without a valid value_type keeps its field and is marked not ready", () => {
+    const workspace = createConsumerWorkspace("kibi-typed-retry-");
+    ws = workspace;
+    const base = {
+      title: "Limit",
+      status: "active",
+      fact_kind: "property_value",
+      subject_key: "api.key",
+      property_key: "max_count",
+      operator: "lte",
+    };
+    const retried = (properties: Json) =>
+      retryOf(
+        workspace.json(["upsert"], {
+          type: "fact",
+          id: "FACT-limit",
+          dryRun: true,
+          properties: { ...base, ...properties },
+        }),
+      );
+    for (const [sent, kept, correction] of [
+      [
+        { value_int: "365" },
+        { value_type: "int", value_int: "365" },
+        "Correct value_int: it must be an integer.",
+      ],
+      [
+        { value_type: "integer", value_int: "365" },
+        { value_type: "int", value_int: "365" },
+        "Correct value_int: it must be an integer.",
+      ],
+      [
+        { value_bool: "yes" },
+        { value_type: "bool", value_bool: "yes" },
+        "Correct value_bool: it must be true or false.",
+      ],
+      [
+        { value_int: "365", value_string: "x" },
+        {
+          value_type: "<one of string, int, for the one value field you keep>",
+          value_int: "365",
+          value_string: "x",
+        },
+        "Several value fields were sent (value_string, value_int)",
+      ],
+    ] as const) {
+      const retry = retried(sent);
+      expect(retry.input.properties).toEqual({ ...base, ...kept });
+      expect(retry.reason).toStartWith("Not ready to send");
+      expect(retry.reason).toContain(correction);
+    }
+    // A fitting value only lacks its type: that retry is ready.
+    const ready = retried({ value_int: 365 });
+    expect(ready.input.properties).toEqual({
+      ...base,
+      value_type: "int",
+      value_int: 365,
+    });
+    expect(ready.reason).not.toContain("Not ready");
+  });
 });

@@ -19,7 +19,10 @@ import {
   ENTITY_TYPES,
 } from "../../public/operations/specs/mutation-schemas.js";
 import entitySchema from "../../public/schemas/entity.js";
-import { fixTypedValueProperties } from "./strict-fact.js";
+import {
+  fixTypedValueProperties,
+  typedValueCorrection,
+} from "./strict-fact.js";
 
 /**
  * The shapes kb_upsert reads as the canonical input it advertises. The `.kb`
@@ -533,6 +536,23 @@ export function withRetryRelationships(
   };
 }
 
+/** What the facts of a refused upsert still hold that the caller corrects. */
+function correction(
+  input: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const lines = [
+    input,
+    ...(Array.isArray(input.plannedFacts) ? input.plannedFacts : []),
+  ]
+    .filter(isRecord)
+    .flatMap((payload) =>
+      entityOf(payload)?.type === "fact" && isRecord(payload.properties)
+        ? (typedValueCorrection(payload.properties) ?? [])
+        : [],
+    );
+  return lines.length === 0 ? undefined : lines.join(" ");
+}
+
 /**
  * A schema refusal's retry input, where the missing from and to of a
  * {type, target} row are filled by {@link retryRow} instead of by the plain
@@ -574,5 +594,6 @@ const UPSERT_PLACEHOLDERS = {
 export const upsertInputRecovery: InputRecovery = {
   normalize: normalizeUpsertInput,
   refineRetry,
+  correction,
   placeholders: UPSERT_PLACEHOLDERS,
 };

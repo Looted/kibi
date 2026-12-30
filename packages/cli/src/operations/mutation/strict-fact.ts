@@ -122,12 +122,57 @@ export function strayValueFields(
   );
 }
 
+/** What a typed value field has to hold, as a reason says it. */
+const FIELD_KINDS: Readonly<
+  Record<(typeof PROPERTY_VALUE_FIELDS)[number], string>
+> = {
+  value_string: "a string",
+  value_int: "an integer",
+  value_number: "a number",
+  value_bool: "true or false",
+  value_set: "a list",
+};
+
+/** The value_* fields sent without a `value_type` that names a type. */
+function untypedValueFields(
+  properties: Readonly<Record<string, unknown>>,
+): (typeof PROPERTY_VALUE_FIELDS)[number][] {
+  return VALUE_TYPES.some((type) => type === properties.value_type)
+    ? []
+    : PROPERTY_VALUE_FIELDS.filter((field) => properties[field] !== undefined);
+}
+
+/** The words true and false in value_bool read as the booleans. */
+function isBooleanWord(field: string, raw: unknown): boolean {
+  return field === "value_bool" && (raw === "true" || raw === "false");
+}
+
+/**
+ * What the caller still has to correct in typed values sent without a valid
+ * `value_type`, which a retry keeps as sent; undefined when nothing.
+ */
+export function typedValueCorrection(
+  properties: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const [field, ...more] = untypedValueFields(properties);
+  if (field === undefined) return undefined;
+  if (more.length > 0)
+    return `Several value fields were sent (${[field, ...more].join(", ")}): keep one and set value_type to its type.`;
+  const raw = properties[field];
+  return fitsType(field.slice("value_".length), raw) ||
+    isBooleanWord(field, raw)
+    ? undefined
+    : `Correct ${field}: it must be ${FIELD_KINDS[field]}.`;
+}
+
 /**
  * Fix a typed-value mismatch in `properties` for a retry payload (D5: never
  * coerce silently on write; preserve an explicit non-string `value_type` by
  * parsing/placeholdering into its typed field, or switch `value_type` + field
  * when a non-string literal was sent in `value_string` or `value`). A declared
  * field that already fits is kept, and {@link strayValueFields} are dropped.
+ * Without a valid `value_type`, the one value_* field sent names the type and
+ * keeps its value, and several leave the choice to the caller.
  */
 export function fixTypedValueProperties(
   properties: Readonly<Record<string, unknown>>,
@@ -137,6 +182,23 @@ export function fixTypedValueProperties(
     return Object.fromEntries(
       Object.entries(properties).filter(([field]) => !strays.includes(field)),
     );
+  }
+
+  const untyped = untypedValueFields(properties);
+  const [only] = untyped;
+  if (only !== undefined && !Object.hasOwn(properties, "value")) {
+    if (untyped.length > 1)
+      return {
+        ...properties,
+        value_type: placeholder(
+          `one of ${untyped.map((field) => field.slice("value_".length)).join(", ")}, for the one value field you keep`,
+        ),
+      };
+    const raw = properties[only];
+    const type = only.slice("value_".length);
+    // A value of another type is the caller's to correct, never to move.
+    if (raw !== null && !fitsType(type, raw) && !isBooleanWord(only, raw))
+      return { ...properties, value_type: type };
   }
 
   const { value: genericValue, ...rest } = properties;
@@ -179,7 +241,7 @@ export function fixTypedValueProperties(
       }
       continue;
     }
-    if (field === "value_bool" && (raw === "true" || raw === "false")) {
+    if (isBooleanWord(field, raw)) {
       next.value_bool = raw === "true";
       next.value_type = "bool";
       changed = true;

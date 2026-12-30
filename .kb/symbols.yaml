@@ -76716,7 +76716,7 @@ symbols:
       - type: covered_by
         target: TEST-upsert-derives-fact-keys
       - type: implements
-        target: REQ-refusal-retry-typed-value
+        target: REQ-refusal-retry-typed-value-v2
   - id: SYM-upsert-retries-build-upsert-retry-for-issues
     title: buildUpsertRetryForIssues
     sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
@@ -76742,7 +76742,7 @@ symbols:
       - type: covered_by
         target: TEST-upsert-derives-fact-keys
       - type: implements
-        target: REQ-refusal-retry-typed-value
+        target: REQ-refusal-retry-typed-value-v2
   - id: SYM-upsert-retries-upsert-retry-handlers
     title: UPSERT_RETRY_HANDLERS
     sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
@@ -77458,3 +77458,34 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-strict-fact-typed-value-correction
+    title: typedValueCorrection
+    sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:40:25.657Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-typed-value-v2
+  - id: SYM-input-recovery-not-ready-prefix
+    title: NOT_READY_PREFIX
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:40:31.495Z
+  - id: SYM-sibling-review-sibling-fixes
+    title: SIBLING_FIXES
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:40:35.328Z

@@ -593,6 +593,33 @@ describe("sibling-rule verdicts", () => {
     ).toBeUndefined();
   });
 
+  test("retries every review of the call and dryRun, changing only the refused one", async () => {
+    const root = workspace();
+    known = knowledge();
+    const stranger = holds({ requirementId: "REQ-firm" });
+    const rejection = await executeReviewFirmEdit(
+      { dryRun: true, reviews: [holds(), stranger] },
+      context(root),
+      deps,
+    ).then(
+      () => undefined,
+      (error: unknown) => error as KbRejection,
+    );
+    expect(rejection?.retry).toEqual({
+      operation: "kb_review_firm_edit",
+      input: {
+        dryRun: true,
+        reviews: [
+          holds(),
+          { ...stranger, requirementId: "<one of REQ-evidence>" },
+        ],
+      },
+      reason:
+        "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. Choose one of the listed sibling requirement ids, then send every review again.",
+    });
+    expect(rejection?.message).toEndWith("Nothing was recorded.");
+  });
+
   test("reads each knowledge source once per call, however many verdicts it records", async () => {
     const root = workspace();
     known = knowledge();
