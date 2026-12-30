@@ -15,6 +15,7 @@ import {
   type CFamilyDeclaration,
   cFamilyDeclarations,
   inExternTemplate,
+  localVariable,
   locatorText,
 } from "./declarations-cfamily.js";
 import { collectElixirCandidates } from "./declarations-elixir.js";
@@ -3155,6 +3156,7 @@ function analyzeInput(
   query: Query,
   path: string,
   reading: Reading,
+  withLocals = false,
 ): AnalysisWorkerSuccess {
   const [root] = roots;
   const omissions: Omission[] = [];
@@ -3219,7 +3221,12 @@ function analyzeInput(
   );
   candidates = collapseExactCDeclarations(
     language,
-    reconcileDeclarations(cleanCandidates),
+    reconcileDeclarations(
+      // What a function body builds with arguments is a variable.
+      cleanCandidates.filter(
+        ({ nameNode }) => withLocals || !localVariable(nameNode, language),
+      ),
+    ),
   );
 
   if (reading.dead !== undefined)
@@ -3434,7 +3441,13 @@ function analyzeInput(
     ...beside,
     ...objc.flatMap(macroBodies),
   ];
-  for (const omission of macroOmissions(content, calls, { places })) {
+  const listedCalls = calls.map((call) => ({
+    ...call,
+    listed:
+      call.listed &&
+      !localVariable(call.node.firstNamedChild as Node, language),
+  }));
+  for (const omission of macroOmissions(content, listedCalls, { places })) {
     const range = rangeForNode(omission.node);
     const key = `${rangeKey(range)}:${omission.message}`;
     if (seenFindings.has(key)) continue;
@@ -3626,6 +3639,8 @@ function listed(
     query,
     "",
     reading,
+    // Readings are compared with all the grammar reads as declarations.
+    true,
   );
   return result.ok ? result.symbols : [];
 }

@@ -5,8 +5,8 @@
   "symbol": "contained",
   "verdict": "holds",
   "testId": "TEST-cfamily-staged-macros",
-  "note": "The places it leaves out stay in the returned reading, from which each is reported as partly analyzed.",
+  "note": "Names taken for macro calls are still reported beside the parts left out.",
   "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:1a25b6c79ac17bcf3d30f5bd5ff8d77c2e9c6d9f87c63c42188111e26e0c3c39",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

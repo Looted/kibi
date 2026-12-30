@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only release approval data changed; listed hashes match the files and qualification passes, and deadlines and budgets are untouched.",
+  "note": "Only the pins of the rebuilt declarations-cfamily.js and integrity.json changed, and every pinned plugin-treesitter file matches its pin.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:7553e5904bf1f1a0552e61af7f4c705438b1cb23d97e374a8a0f6588e1644823",
+  "codeHash": "sha256:ce9687f84b7c576b3319f3ebad350a6847452f843bbdc1d575ed540edede7bf6",
   "startLine": 3,
   "endLine": 144,
-  "recordedAt": "2026-12-30T06:36:51.098Z"
+  "recordedAt": "2026-12-30T09:23:36.874Z"
 }
