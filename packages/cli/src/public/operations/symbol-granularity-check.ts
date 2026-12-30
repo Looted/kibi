@@ -218,7 +218,8 @@ async function analyzeFiles(
       const symbols = await extractSymbolsFromStagedFileAsync(
         wholeFile,
         manifestLookup,
-        { analyzeText: async () => analysis },
+        // A class is coarse through members its file does not export too.
+        { analyzeText: async () => analysis, includeInternal: true },
       );
       analyses.set(file, symbols);
     } catch {

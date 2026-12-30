@@ -956,25 +956,26 @@ export function area(): number { return 1; }
 `;
     const context = contextWith({ "src/c.ts": source });
     const missing = await executeUpsertRequest(
-      req([{ sourceFile: "src/c.ts", symbol: "internal" }]),
+      req([{ sourceFile: "src/c.ts", symbol: "nonexistent" }]),
       context,
       deps(),
     ).catch((caught: Error) => caught);
     expect((missing as Error).message).toContain(
-      "implementedBy symbol internal resolves to no declaration in src/c.ts. Candidates: area, Id, LIMIT, Shape.",
+      "implementedBy symbol nonexistent resolves to no declaration in src/c.ts. Candidates: area, internal, Id, LIMIT, Shape.",
     );
     const using = deps();
     const result = await executeUpsertRequest(
       req([
         { sourceFile: "src/c.ts", symbol: "Shape" },
         { sourceFile: "src/c.ts", symbol: "LIMIT" },
+        { sourceFile: "src/c.ts", symbol: "internal" },
       ]),
       context,
       using,
     );
     expect(
       result.structuredContent?.implementedBy?.map((link) => link.symbolId),
-    ).toEqual(["SYM-c-shape", "SYM-c-limit"]);
+    ).toEqual(["SYM-c-shape", "SYM-c-limit", "SYM-c-internal"]);
   });
 
   test("reports the symbol writes in the counts and the written files", async () => {
