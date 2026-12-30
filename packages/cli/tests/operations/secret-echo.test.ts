@@ -417,6 +417,20 @@ describe("a copy of a secret in another place of a refused call", () => {
     },
   );
 
+  // Values a drawn run once found left readable, kept as fixed cases.
+  test.each([
+    "Zq7Kd11e32100d2e7e2e341de50e6xP",
+    "Zq7Kd717ad0bf9d919d4d997cb9f1xP",
+  ])("is redacted standing alone and inside a word: %s", async (value) => {
+    for (const copy of [value, `old${value}value`]) {
+      expect(await runsIn([value], `DB_PASSWORD=${value}`, copy)).toEqual([]);
+      for (const [operation, input] of Object.values(COPIED))
+        expect(
+          await answer(operation, input(`DB_PASSWORD=${value}`, copy)),
+        ).toContain("<redacted>");
+    }
+  });
+
   // Glued between letters this value stays under the entropy at which a long
   // word reads as a secret by itself, so only its being a copy hides it.
   test.each([
