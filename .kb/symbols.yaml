@@ -77607,6 +77607,19 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-secret-echo-shown-key
+    title: shownKey
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:07:37.439Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
   - id: SYM-cfamily-objc-tests
     title: declared
     status: active
@@ -77816,6 +77829,14 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-30T10:46:53.603Z
+  - id: SYM-credential-values-copies
+    title: Copies
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T13:05:47.946Z
   - id: SYM-receipts-resolve-receipt-conflict
     title: resolveReceiptConflict
     sourceFile: actions/merge-train/receipts.mts
