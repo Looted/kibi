@@ -657,8 +657,8 @@ function atForks<T>(
     else sides.set(way, [file]);
   }
   let found = look(files, ways, sides);
+  // Paths that ended have nothing left to tell them apart.
   for (const [way, side] of sides)
-    // Paths that ended have nothing left to tell them apart.
     found ??= way === "" ? undefined : atForks(side, look, depth + 1);
   return found;
 }
@@ -752,7 +752,9 @@ function swapsUndecided(
       for (const [index, { file }] of here.entries()) {
         const way = ways[index] as string;
         // A name or version that ends here is ordered against every other.
-        if (way === END || way === VERSION) continue;
+        // An empty name (a file called ".sql") is not ordered against a path
+        // that ran out here.
+        if (way === VERSION || (way === END && !ways.includes(""))) continue;
         // Numbers decide among themselves; paths that ended do not.
         // rationale: equivalent for "", no other way is empty.
         // Stryker disable next-line StringLiteral
