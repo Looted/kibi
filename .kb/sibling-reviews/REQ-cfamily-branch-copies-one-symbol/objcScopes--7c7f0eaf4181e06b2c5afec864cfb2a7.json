@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-objc.ts",
+  "symbol": "objcScopes",
+  "verdict": "not_applicable",
+  "note": "The rule covers C, C++ and C# files; this function reads Objective-C nodes only.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:3ac742c0a251f94e974f7723bf0beffc6e258d56fd8ba1038cd8889dc8d6187f",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

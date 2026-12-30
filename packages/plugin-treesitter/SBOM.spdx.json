@@ -406,6 +406,23 @@
       ]
     },
     {
+      "name": "tree-sitter-objc",
+      "SPDXID": "SPDXRef-treesitterobjc-302",
+      "versionInfo": "3.0.2",
+      "downloadLocation": "https://registry.npmjs.org/tree-sitter-objc/-/tree-sitter-objc-3.0.2.tgz",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/tree-sitter-objc@3.0.2"
+        }
+      ]
+    },
+    {
       "name": "@tree-sitter-grammars/tree-sitter-zig",
       "SPDXID": "SPDXRef-treesitterzig-112",
       "versionInfo": "1.1.2",
@@ -523,6 +540,11 @@
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-treesitterpowershell-0266"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterobjc-302"
     },
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",

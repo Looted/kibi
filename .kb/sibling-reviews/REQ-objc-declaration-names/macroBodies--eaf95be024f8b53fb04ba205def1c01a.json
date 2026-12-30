@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-objc-declaration-names",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "macroBodies",
+  "verdict": "not_applicable",
+  "note": "Reports a macro body as partly analyzed and names no class, method or property.",
+  "statementHash": "sha256:0e573b0bf569f36029c0d1397c08205327026cb845fb1b32f5b0412f46e37536",
+  "codeHash": "sha256:1740c6aaf7c2d838c133adfcf6c04bbe401a833d3faec32cbec51a268db1936d",
+  "recordedAt": "2026-12-30T02:24:20.063Z"
+}
