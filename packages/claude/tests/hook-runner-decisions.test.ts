@@ -109,7 +109,9 @@ describe("Claude level and evidence confirmations by tool", () => {
       const write = await pre("Bash", {
         command: `${prefix}rm .kb/requirements/REQ-floor.md`,
       });
-      expect(textOf(write)).toContain("lowers the evidence REQ-floor must reach");
+      expect(textOf(write)).toContain(
+        "lowers the evidence REQ-floor must reach",
+      );
     },
   );
 
