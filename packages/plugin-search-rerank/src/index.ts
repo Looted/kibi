@@ -298,7 +298,12 @@ export function createSearchRerank(
   const release = (directory: string, entry: Loaded) => {
     loaded.delete(directory);
     entry.scorer
-      .then((scorer) => scorer.release?.())
+      .then(
+        // rationale: without the optional call a scorer with nothing to release
+        // rejects, and the catch below swallows that.
+        // Stryker disable next-line OptionalChaining
+        (scorer) => scorer.release?.(),
+      )
       // Nothing to do about a session that will not be freed.
       .catch(() => {});
   };

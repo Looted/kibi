@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-search-rerank/src/index.ts",
   "symbol": "createSearchRerank",
   "verdict": "holds",
-  "testId": "TEST-search-rerank-gating",
-  "note": "Only the leading cards of an unclear first stage are reordered; a question too long for the model reorders nothing.",
+  "testId": "TEST-search-rerank-order",
+  "note": "Only the release callback was reformatted; a clear first stage still keeps its order and only leading cards are scored.",
   "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
-  "codeHash": "sha256:00673482e81b8470dd7b12e041c46b8de09c6a2df0e9383a9d008a11bfeb4867",
-  "recordedAt": "2026-12-30T22:41:36.982Z"
+  "codeHash": "sha256:e64ab3742759e166b8255fc0408b8e3d83d84f319711f3f8aa46ef04460a214b",
+  "recordedAt": "2026-12-30T23:36:12.840Z"
 }

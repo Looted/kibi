@@ -5,8 +5,8 @@
   "symbol": "runWorker",
   "verdict": "holds",
   "testId": "TEST-search-rerank-download",
-  "note": "The worker downloads only through the locked download, which also clears abandoned partial files.",
+  "note": "The download command still goes through downloadModel, which takes the lock; only how leftovers are passed changed.",
   "statementHash": "sha256:c2811cd37f0e03936813d2c9810c3fd7803696e8f885248bf8c456fc2eddb25a",
-  "codeHash": "sha256:0c43d2732d4cd260b950cd248005e37815724101a1e62a5c693eb369759bad81",
-  "recordedAt": "2026-12-30T22:54:02.275Z"
+  "codeHash": "sha256:e129d9b915e413032ebaf2a9dc266794f1c02ba0f93f4d42486fe4463999b488",
+  "recordedAt": "2026-12-30T23:36:12.840Z"
 }

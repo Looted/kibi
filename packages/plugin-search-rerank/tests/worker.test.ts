@@ -123,14 +123,14 @@ describe("the worker", () => {
   });
 
   /** A cache that already holds every model file, with a failure recorded. */
-  const completeCache = () => {
+  const completeCache = (models = directory) => {
     for (const file of MODEL_FILES) {
-      const target = path.join(directory, file.path);
+      const target = path.join(models, file.path);
       mkdirSync(path.dirname(target), { recursive: true });
       writeFileSync(target, "");
       truncateSync(target, file.size);
     }
-    const failure = path.join(directory, "download-failed.json");
+    const failure = path.join(models, "download-failed.json");
     writeFileSync(failure, "{}");
     return failure;
   };
@@ -148,6 +148,20 @@ describe("the worker", () => {
     utimesSync(dead, new Date(1), new Date(1));
     await runWorker(["download", directory, installed()]);
     expect(existsSync(failure)).toBe(false);
+    expect(existsSync(dead)).toBe(false);
+  });
+
+  test("clears what a killed installer left beside the runtime", async () => {
+    // As in the user's cache, the runtimes are not under the model directory.
+    const models = path.join(directory, "models");
+    const runtimes = path.join(directory, "runtimes");
+    completeCache(models);
+    const runtime = path.join(runtimes, "runtime");
+    installFake(runtime);
+    const dead = path.join(runtimes, "runtime.1.part");
+    mkdirSync(dead);
+    utimesSync(dead, new Date(1), new Date(1));
+    await runWorker(["download", models, runtime]);
     expect(existsSync(dead)).toBe(false);
   });
 

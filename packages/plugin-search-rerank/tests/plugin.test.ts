@@ -6,6 +6,7 @@ import {
   expect,
   jest,
   setSystemTime,
+  spyOn,
   test,
 } from "bun:test";
 import {
@@ -176,6 +177,18 @@ describe("where the reranker runs", () => {
       state: "model-missing",
       detail: "offline",
     });
+  });
+
+  test("starts no download soon after one failed", async () => {
+    const directory = modelDirectory({ XDG_CACHE_HOME: cache });
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(
+      path.join(directory, "download-failed.json"),
+      JSON.stringify({ at: Date.now(), reason: "offline" }),
+    );
+    const { plugin, started } = setup({ modelPresent: () => false });
+    await plugin.rerank(input());
+    expect(started).toEqual([]);
   });
 
   test("starts no download in CI", async () => {
@@ -730,5 +743,78 @@ describe("searches that run together or keep failing", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(released).toBe(1);
+  });
+
+  test("start no idle time while another search still scores", async () => {
+    jest.useFakeTimers();
+    let finish = () => {};
+    let calls = 0;
+    let released = 0;
+    const { plugin } = setup({
+      scorer: async () =>
+        Object.assign(
+          async (_: string, documents: readonly string[]) => {
+            calls += 1;
+            if (calls === 1)
+              await new Promise<void>((resolve) => {
+                finish = resolve;
+              });
+            return documents.map(() => 0);
+          },
+          {
+            release: async () => {
+              released += 1;
+            },
+          },
+        ),
+    });
+    const running = plugin.rerank(input());
+    while (calls < 1) await Promise.resolve();
+    await plugin.rerank(input());
+    jest.advanceTimersByTime(IDLE_RELEASE_MS * 2);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(released).toBe(0);
+    finish();
+    await running;
+  });
+
+  test("keep the model loaded after a failed load for its full time", async () => {
+    jest.useFakeTimers();
+    let loads = 0;
+    const { plugin } = setup({
+      scorer: async () => {
+        loads += 1;
+        if (loads === 1) throw new Error("busy disk");
+        return async (_, documents) => documents.map(() => 0);
+      },
+    });
+    await plugin.rerank(input());
+    jest.advanceTimersByTime(IDLE_RELEASE_MS / 2);
+    await plugin.rerank(input());
+    // The failed load's own idle time would end here.
+    jest.advanceTimersByTime(IDLE_RELEASE_MS / 2);
+    await plugin.rerank(input());
+    expect(loads).toBe(2);
+  });
+
+  test("let the process end while a model idles", async () => {
+    const real = globalThis.setTimeout;
+    const idle: ReturnType<typeof setTimeout>[] = [];
+    const spy = spyOn(globalThis, "setTimeout").mockImplementation(((
+      run: () => void,
+      delay?: number,
+    ) => {
+      const timer = real(run, delay);
+      if (delay === IDLE_RELEASE_MS) idle.push(timer);
+      return timer;
+    }) as typeof setTimeout);
+    try {
+      await setup().plugin.rerank(input());
+    } finally {
+      spy.mockRestore();
+    }
+    expect(idle.map((timer) => timer.hasRef())).toEqual([false]);
+    for (const timer of idle) clearTimeout(timer);
   });
 });

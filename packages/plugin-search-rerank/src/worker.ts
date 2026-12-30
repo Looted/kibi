@@ -78,7 +78,7 @@ export async function runWorker(argv: readonly string[]): Promise<void> {
   if (command === "download")
     await downloadModel(target as string, {
       // Where a killed installer leaves its staging directory.
-      leftovers: runtime === undefined ? [] : [path.dirname(runtime)],
+      ...(runtime === undefined ? {} : { leftovers: [path.dirname(runtime)] }),
       prepare: (fetcher, onProgress) =>
         installRuntime(runtime as string, { fetch: fetcher, onProgress }),
     });

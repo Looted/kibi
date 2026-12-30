@@ -172,7 +172,12 @@ function removeStaleParts(directory: string, now = Date.now()): void {
       if (entry.name.endsWith(".part")) {
         if (now - lastWritten(file) >= LOCK_STALE_MS)
           rmSync(file, { recursive: true, force: true });
-      } else if (entry.isDirectory()) removeStaleParts(file, now);
+      } else if (
+        // rationale: a call on a file fails to list it and does nothing.
+        // Stryker disable next-line ConditionalExpression
+        entry.isDirectory()
+      )
+        removeStaleParts(file, now);
     }
   } catch {
     // Nothing there, or it went while it was read; a later download looks again.
@@ -268,8 +273,10 @@ export async function downloadModel(
   try {
     const fetcher = options.fetch ?? fetch;
     const alive = () => refreshLock(lock);
-    for (const folder of [directory, ...(options.leftovers ?? [])])
-      removeStaleParts(folder);
+    // rationale: a made-up directory is missing, and cleaning one does nothing.
+    // Stryker disable next-line ArrayDeclaration
+    const leftovers = options.leftovers ?? [];
+    for (const folder of [directory, ...leftovers]) removeStaleParts(folder);
     await options.prepare?.(fetcher, alive);
     for (const file of options.files ?? MODEL_FILES)
       if (!isModelPresent(directory, [file]))

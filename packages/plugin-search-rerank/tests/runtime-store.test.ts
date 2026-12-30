@@ -457,6 +457,61 @@ describe("installers that run together", () => {
     }
   });
 
+  test("installs with one rename and never moves a finished install", async () => {
+    const moved: [string, string][] = [];
+    const recording = ((from: string, to: string) => {
+      moved.push([from, to]);
+      renameSync(from, to);
+    }) as typeof renameSync;
+    await run(recording);
+    expect(moved).toEqual([[expect.stringMatching(/\.part$/), directory]]);
+
+    rmSync(directory, { recursive: true });
+    moved.length = 0;
+    await run(recording, finish);
+    expect(moved).toEqual([[expect.stringMatching(/\.part$/), directory]]);
+    expect(theirs()).toBe(true);
+  });
+
+  test("moves nothing more once it has put a finished install back", async () => {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, "incomplete"), "");
+    const moved: string[] = [];
+    await run(((from: string, to: string) => {
+      if (to.endsWith(".old.part")) finish();
+      moved.push(to.endsWith(".old.part") ? "aside" : "into place");
+      renameSync(from, to);
+    }) as typeof renameSync);
+    expect(moved).toEqual(["into place", "aside", "into place"]);
+    expect(theirs()).toBe(true);
+  });
+
+  /** Renames for real, except that the first move into place fails. */
+  const failingOnce = (code: string) => {
+    let failed = false;
+    return ((from: string, to: string) => {
+      if (!failed && to === directory) {
+        failed = true;
+        throw taken(code);
+      }
+      renameSync(from, to);
+    }) as typeof renameSync;
+  };
+
+  test("does not take another failure for a win because a tree is there", async () => {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, "incomplete"), "");
+    await expect(run(failingOnce("EIO"))).rejects.toThrow("EIO");
+    expect(left()).toEqual([path.basename(directory)]);
+  });
+
+  test("reports a refused rename when nothing is at the destination", async () => {
+    for (const code of ["ENOTEMPTY", "EEXIST", "EPERM", "EACCES"]) {
+      await expect(run(failingOnce(code))).rejects.toThrow(code);
+      expect(left()).toEqual([]);
+    }
+  });
+
   test("reports any other rename failure", async () => {
     await expect(
       run((() => {
@@ -475,6 +530,16 @@ describe("installers that run together", () => {
 });
 
 describe("an archive entry that names a place outside", () => {
+  test("is refused even when its parent steps stay inside", async () => {
+    const file = path.join(cache, "bad.tgz");
+    const out = path.join(cache, "out");
+    writeFileSync(file, tarball([{ name: "package/dist/../x", body: "x" }]));
+    await expect(extractTarball(file, out, () => true)).rejects.toThrow(
+      "leaves its directory",
+    );
+    expect(existsSync(out)).toBe(false);
+  });
+
   test("is refused, and nothing is written", async () => {
     const file = path.join(cache, "bad.tgz");
     const out = path.join(cache, "out");

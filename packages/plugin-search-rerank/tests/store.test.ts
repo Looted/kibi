@@ -1,6 +1,15 @@
 // executable_for TEST-search-rerank-download
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  spyOn,
+  test,
+} from "bun:test";
 import { createHash } from "node:crypto";
+import * as fs from "node:fs";
 import {
   existsSync,
   mkdirSync,
@@ -284,6 +293,74 @@ describe("the lock under contention", () => {
     expect(existsSync(`${lock}.break`)).toBe(false);
     expect(acquireLock(lock)).toBe(true);
     expect(existsSync(`${lock}.break`)).toBe(false);
+  });
+
+  test("takes a free lock at once, whatever a breaker left", () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    mkdirSync(`${lock}.break`);
+    expect(acquireLock(lock)).toBe(true);
+    expect(existsSync(`${lock}.break`)).toBe(true);
+  });
+
+  test("takes a lock its holder released just before the break", () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    expect(breakStale(lock, Date.now())).toBe(true);
+    expect(readFileSync(lock, "utf8")).toBe(String(process.pid));
+  });
+
+  test("reports a lock it cannot write, and keeps its breaker private", () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    let mode = 0;
+    const write = spyOn(fs, "writeFileSync").mockImplementation(() => {
+      mode = statSync(`${lock}.break`).mode & 0o777;
+      throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+    });
+    try {
+      expect(() => breakStale(lock, Date.now())).toThrow("disk full");
+    } finally {
+      write.mockRestore();
+    }
+    expect(mode).toBe(0o700);
+    expect(existsSync(`${lock}.break`)).toBe(false);
+  });
+
+  test("removes a part that is exactly as old as a lock may live", async () => {
+    const now = 5_000_000_000;
+    const part = path.join(directory, "model.onnx.9.part");
+    writeFileSync(part, "x");
+    utimesSync(
+      part,
+      new Date(now - LOCK_STALE_MS),
+      new Date(now - LOCK_STALE_MS),
+    );
+    setSystemTime(new Date(now));
+    try {
+      await downloadModel(directory, { fetch: serve().fetcher, files: FILES });
+    } finally {
+      setSystemTime();
+    }
+    expect(existsSync(part)).toBe(false);
+  });
+
+  test("goes on when another cleanup removed a part first", async () => {
+    const parts = ["a.part", "b.part"].map((name) =>
+      path.join(directory, name),
+    );
+    for (const part of parts) {
+      writeFileSync(part, "x");
+      age(part);
+    }
+    const remove = fs.rmSync;
+    const raced = spyOn(fs, "rmSync").mockImplementation((target, options) => {
+      if (parts.includes(String(target))) remove(target, { force: true });
+      remove(target, options);
+    });
+    try {
+      await downloadModel(directory, { fetch: serve().fetcher, files: FILES });
+    } finally {
+      raced.mockRestore();
+    }
+    expect(parts.filter((part) => existsSync(part))).toEqual([]);
   });
 
   test("looks at the lock again once it may break it", () => {
