@@ -176,5 +176,82 @@ describe("semantic-advisor --input", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
+
+  test("model-requirement extracts modal-bounded lte limits, numeric units, and exact identifiers", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-typed-"));
+    const run = async (payload: Record<string, unknown>) => {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(inputPath, JSON.stringify(payload));
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, "model-requirement", "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      return JSON.parse(proc.stdout.toString()).data;
+    };
+
+    try {
+      const atMost = await run({
+        text: "A logical rule shall hold at most 64 atoms.",
+        source: "docs/policy.md",
+      });
+      expect(atMost.extractionMode).toBe("heuristic");
+      expect(atMost.writeSet.isStrict).toBe(true);
+      expect(atMost.claim).toMatchObject({
+        subjectKey: "logical.rule",
+        propertyKey: "max_atoms",
+        operator: "lte",
+        value: 64,
+      });
+
+      const withUnit = await run({
+        text: "The scoped output budget shall be 24,000 characters.",
+        source: "docs/policy.md",
+      });
+      expect(withUnit.claim).toMatchObject({
+        propertyKey: "output_budget_chars",
+        operator: "eq",
+        value: 24000,
+        unit: "characters",
+      });
+      expect(withUnit.writeSet.propertyFact.properties.unit).toBe("characters");
+
+      const exactId = await run({
+        text: "The Jev model must default to jev-latest.",
+        source: "docs/policy.md",
+      });
+      expect(exactId.claim).toMatchObject({
+        subjectKey: "jev.model",
+        propertyKey: "default_model",
+        operator: "eq",
+        value: "jev-latest",
+      });
+
+      const reportedCode = await run({
+        text: "A superseded firm decision shall be reported as decision-firm-superseded.",
+        source: "docs/policy.md",
+      });
+      expect(reportedCode.claim).toMatchObject({
+        subjectKey: "superseded.firm.decision",
+        propertyKey: "reported_code",
+        operator: "eq",
+        value: "decision-firm-superseded",
+      });
+
+      const negatedBound = await run({
+        text: "The queue must not hold at most 5 jobs.",
+        source: "docs/policy.md",
+      });
+      expect(negatedBound.claim.operator).not.toBe("lte");
+
+      const midConditional = await run({
+        text: "An edit snippet shall be shown whole when it is at most 1,200 characters.",
+        source: "docs/policy.md",
+      });
+      expect(midConditional.claim.operator).not.toBe("lte");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 20_000);
 });

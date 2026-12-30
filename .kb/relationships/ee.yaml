@@ -895,3 +895,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16c066955489
+  - type: implements
+    from: SYM-semantic-advisor-detectTypedStrictSuggestion
+    to: REQ-kibi-advisor-strict-suggestions
+    created_at: 2026-12-30T10:45:21.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1fe1e3473921
+  - type: covered_by
+    from: SYM-semantic-advisor-detectTypedStrictSuggestion
+    to: TEST-e2e-strict-modeling-surface
+    created_at: 2026-12-30T10:45:21.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-291b38148c64
+  - type: covered_by
+    from: SYM-semantic-advisor-detectTypedStrictSuggestion
+    to: TEST-mcp-semantic-advisor-preflight
+    created_at: 2026-12-30T10:45:21.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be6c59065890

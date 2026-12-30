@@ -5,6 +5,7 @@ import {
   strictSuggestion,
 } from "./shared.js";
 import { detectCountStrictSuggestion } from "./strict-count-rules.js";
+import { detectTypedStrictSuggestion } from "./typed-claim-rules.js";
 import type {
   SemanticModelingSuggestion,
   SemanticStrictPropertyClaim,
@@ -431,7 +432,7 @@ export function detectStrictSuggestion(
     statement,
     /^(?:every|each|all)\s(?<subject>.+?)\sin\s+(?<values>.+?)\s+(?:must|shall|should)\s(?<predicate>.+?)\.?$/i,
   );
-  if (everyMember) {
+  if (everyMember && !/\b(?:must|shall|should)\b/i.test(everyMember.subject)) {
     const values = everyMember.values
       .split(/,|\band\b|\bor\b/i)
       .map((value) => value.trim())
@@ -560,5 +561,11 @@ export function detectStrictSuggestion(
       );
   }
 
-  return detectCountStrictSuggestion(payload, statement);
+  const typed = detectTypedStrictSuggestion(payload, statement, false);
+  if (typed !== null) return typed;
+
+  const count = detectCountStrictSuggestion(payload, statement);
+  if (count !== null) return count;
+
+  return detectTypedStrictSuggestion(payload, statement);
 }

@@ -45,6 +45,7 @@ export interface SemanticClaim {
   value: string | number | boolean | readonly string[];
   confidence: number;
   provenance?: string;
+  unit?: string;
 }
 
 export interface StrictModelInput {
@@ -503,6 +504,7 @@ function buildPropertyFactFields(claim: SemanticClaim): Partial<FactFields> {
   return {
     operator: claim.operator,
     ...buildTypedValueFields(numericClaimValue(claim)),
+    ...(claim.unit ? { unit: claim.unit } : {}),
   };
 }
 

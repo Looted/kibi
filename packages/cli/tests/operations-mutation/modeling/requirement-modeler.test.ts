@@ -261,7 +261,7 @@ describe("extractRequirementClaim from prose", () => {
     });
   });
 
-  test("preserves existing retention and enabled heuristic keys while reusing strict-rules.ts for expiry", () => {
+  test("preserves existing retention and enabled heuristic keys while reusing strict-rules.ts for expiry and typed strict claims including units", () => {
     const retention = extractRequirementClaim({
       text: "Logs must be retained for 30 days.",
       source: "s.md",
@@ -286,6 +286,7 @@ describe("extractRequirementClaim from prose", () => {
       propertyKey: "expiry_minutes",
       operator: "eq",
       value: 30,
+      unit: "minutes",
       confidence: 0.8,
     });
     expect(expiry.extractionMode).toBe("heuristic");
@@ -300,6 +301,7 @@ describe("extractRequirementClaim from prose", () => {
       propertyKey: "expiry_minutes",
       operator: "eq",
       value: 15,
+      unit: "minutes",
       confidence: 0.8,
     });
 
@@ -359,30 +361,88 @@ describe("extractRequirementClaim from prose", () => {
       source: "s.md",
     });
     expect(midDeterminer.claim.subjectKey).toBe("token.of.a.session");
+
+    expect(
+      extractRequirementClaim({
+        text: "The region must be `eu-west-1`.",
+        source: "s.md",
+      }).claim,
+    ).toStrictEqual({
+      source: "s.md",
+      subjectKey: "region",
+      propertyKey: "value",
+      operator: "eq",
+      value: "eu-west-1",
+      confidence: 0.8,
+    });
+
+    expect(
+      extractRequirementClaim({
+        text: "The timeout must be at least 30.",
+        source: "s.md",
+      }).claim,
+    ).toStrictEqual({
+      source: "s.md",
+      subjectKey: "timeout",
+      propertyKey: "value",
+      operator: "gte",
+      value: 30,
+      confidence: 0.8,
+    });
+
+    expect(
+      extractRequirementClaim({
+        text: "The similarity threshold shall be 0.75.",
+        source: "s.md",
+      }).claim,
+    ).toStrictEqual({
+      source: "s.md",
+      subjectKey: "similarity.threshold",
+      propertyKey: "threshold",
+      operator: "eq",
+      value: 0.75,
+      confidence: 0.8,
+    });
+
+    expect(
+      extractRequirementClaim({
+        text: "A logical rule shall hold at most 64 atoms.",
+        source: "s.md",
+      }).claim,
+    ).toStrictEqual({
+      source: "s.md",
+      subjectKey: "logical.rule",
+      propertyKey: "max_atoms",
+      operator: "lte",
+      value: 64,
+      confidence: 0.8,
+    });
+
+    expect(
+      extractRequirementClaim({
+        text: "The Jev timeout must be at least 1 millisecond.",
+        source: "s.md",
+      }).claim,
+    ).toStrictEqual({
+      source: "s.md",
+      subjectKey: "jev.timeout",
+      propertyKey: "timeout_ms",
+      operator: "gte",
+      value: 1,
+      unit: "ms",
+      confidence: 0.8,
+    });
   });
 
-  test("falls back to the heuristics for exact string and non-retention numeric claims", () => {
+  test("excludes unanchored generic count claims from strict promotion", () => {
     const result = extractRequirementClaim({
-      text: "The region must be `eu-west-1`.",
+      text: "The cart total must be at least 2 trailing words",
       source: "s.md",
     });
     expect(result.claim).toStrictEqual({
       source: "s.md",
-      subjectKey: "region",
-      propertyKey: "be `eu-west-1`",
-      operator: "polarity",
-      value: "require",
-      confidence: 0.8,
-    });
-
-    const comparative = extractRequirementClaim({
-      text: "The timeout must be at least 30.",
-      source: "s.md",
-    });
-    expect(comparative.claim).toStrictEqual({
-      source: "s.md",
-      subjectKey: "timeout",
-      propertyKey: "be at least 30",
+      subjectKey: "cart total",
+      propertyKey: "be at least 2 trailing words",
       operator: "polarity",
       value: "require",
       confidence: 0.8,

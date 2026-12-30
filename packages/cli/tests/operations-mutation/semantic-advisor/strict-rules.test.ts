@@ -27,6 +27,18 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
     '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
   ],
   [
+    "The Jev timeout must be at least 1 millisecond.",
+    '0.88 | at least 1 millisecond | {"subject_key":"jev.timeout","property_key":"timeout_ms","operator":"gte","value_type":"int","value_int":1,"unit":"ms"} | Comparative numeric prose with u',
+  ],
+  [
+    "The palette must have exactly 3 colors.",
+    '0.9 | exactly 3 | {"subject_key":"colors","property_key":"count","operator":"eq","value_type":"int","value_int":3} | Bounded cardinality is a strict ',
+  ],
+  [
+    "An edit snippet shall hold at most 1,200 characters.",
+    '0.9 | at most 1,200 characters | {"subject_key":"edit.snippet","property_key":"max_characters","operator":"lte","value_type":"int","value_int":1200,"unit":"characters"} | Modal-bounded cardinality is a t',
+  ],
+  [
     "The session shall expire after 15 minutes of inactivity.",
     '0.88 | expire after 15 minutes | {"subject_key":"the.session","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":15,"unit":"minutes"} | Expiry duration is a scalar stri',
   ],
@@ -2020,6 +2032,10 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   [
     "Each organization must have owner_id field",
     '0.84 | have owner_id | {"subject_key":"organization","property_key":"required_fields","operator":"includes","value_type":"set","value_set":["owner_id"]} | Fields every table or object mus',
+  ],
+  [
+    "Every mail must take colours in palette (a, b) and must underline links.",
+    "null",
   ],
 ];
 

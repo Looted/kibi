@@ -77683,3 +77683,26 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-semantic-advisor-detectTypedStrictSuggestion
+    title: detectTypedStrictSuggestion
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:45:19.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-advisor-strict-suggestions
+  - id: SYM-strict-modeling-semantic-claim
+    title: SemanticClaim
+    status: active
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:46:53.603Z

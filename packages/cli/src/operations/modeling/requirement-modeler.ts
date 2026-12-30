@@ -1,6 +1,7 @@
 import { KbRejection } from "../../cli-errors.js";
 import type { SemanticClaim } from "../../public/check-types.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
+import { detectTypedStrictSuggestion } from "../semantic-advisor/typed-claim-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
 import {
   buildFallbackClaim,
@@ -146,20 +147,28 @@ export function extractRequirementClaim(
 }
 
 /**
- * Extracts the claim value for advisor shapes promoted into requirement
- * modeling (set, regex matches, and expiry duration). Retention and enabled
- * stay on their existing heuristic keys for backward compatibility.
+ * Extracts the claim value for high-precision typed strict advisor shapes
+ * (set, regex matches, exact string/identifier, expiry duration, comparative,
+ * and modal-bounded numeric claims). Retention, enabled/disabled, and
+ * unanchored generic `count` shapes stay excluded so existing heuristic keys
+ * remain backward-compatible and spurious count facts are avoided.
  */
 function strictAdvisorValue(
   strict: SemanticStrictPropertyClaim,
 ): SemanticClaim["value"] | undefined {
+  if (
+    strict.property_key === "count" ||
+    strict.property_key.startsWith("retention_")
+  ) {
+    return undefined;
+  }
   if (strict.value_set !== undefined) return [...strict.value_set];
-  if (strict.operator === "matches") return strict.value_string;
-  if (strict.property_key.startsWith("expiry_")) return strict.value_int;
-  return undefined;
+  if (strict.value_string !== undefined) return strict.value_string;
+  if (strict.value_int !== undefined) return strict.value_int;
+  return strict.value_number;
 }
 
-/** A set, pattern, or expiry claim from the advisor's strict grammar, or null. */
+/** A typed strict claim from the advisor's strict grammar, or null. */
 function strictAdvisorClaim(
   statement: string,
   source: string,
@@ -168,7 +177,9 @@ function strictAdvisorClaim(
 ): ExtractedRequirementClaim | null {
   const normalized = stripListPrefix(statement);
   // Only the claim is read; the payload feeds suggestion metadata alone.
-  const suggestion = detectStrictSuggestion({}, normalized);
+  const suggestion =
+    detectTypedStrictSuggestion({}, normalized) ??
+    detectStrictSuggestion({}, normalized);
   if (suggestion?.kind !== "strict_property") return null;
   const strict: SemanticStrictPropertyClaim = suggestion.claim;
   const value = strictAdvisorValue(strict);
@@ -182,6 +193,7 @@ function strictAdvisorClaim(
       value,
       confidence,
       ...(provenance ? { provenance } : {}),
+      ...(strict.unit ? { unit: strict.unit } : {}),
     },
     extractionMode: "heuristic",
     extractionWarnings: [],
