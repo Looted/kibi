@@ -771,26 +771,58 @@ function lineBefore(
   return line - shift;
 }
 
-/**
- * The lines of `code` as commit `from` has them; undefined when none of them
- * were there yet. The same lines when Git cannot compare the two; unknown
- * lines (0) stay unknown, which reads the whole file.
- */
-function spanAt(
+/** The path `sourceFile` had in commit `from`, where Git sees it renamed. */
+function pathIn(
   workspaceRoot: string,
   from: string,
-  code: ContradictedCode,
-): LineSpan[] | undefined {
-  const { sourceFile, startLine, endLine } = code;
-  const diff = git(workspaceRoot, [
+  sourceFile: string,
+): string {
+  // Each entry is the status, the old path and the new one, NUL separated.
+  const renames = git(workspaceRoot, [
     "diff",
-    "-U0",
-    "--no-renames",
-    "--no-ext-diff",
+    "--name-status",
+    "-z",
+    "-M",
+    "--relative",
+    "--diff-filter=R",
     "--end-of-options",
     from,
     "HEAD",
+  ]);
+  // rationale: without an answer there is no entry to find.
+  // Stryker disable next-line StringLiteral
+  const fields = (renames ?? "").split("\0");
+  // rationale: a step past the last entry finds no path, so the bound is free.
+  // Stryker disable next-line EqualityOperator,ArithmeticOperator
+  for (let at = 0; at + 2 < fields.length; at += 3)
+    if (fields[at + 2] === sourceFile) return fields[at + 1] as string;
+  return sourceFile;
+}
+
+/**
+ * The commit that last gave `code` its behaviour as commit `revision` has it,
+ * under the name and at the lines the code had there; undefined when none of
+ * its lines were there yet or Git cannot say. Unknown lines (0) read the whole
+ * file, and lines Git cannot compare stay as they are.
+ */
+function originAt(
+  workspaceRoot: string,
+  revision: string,
+  code: ContradictedCode,
+  statement: string,
+): CodeOrigin | undefined {
+  const { sourceFile, startLine, endLine } = code;
+  const before = pathIn(workspaceRoot, revision, sourceFile);
+  const diff = git(workspaceRoot, [
+    "diff",
+    "-U0",
+    "-M",
+    "--no-ext-diff",
+    "--end-of-options",
+    revision,
+    "HEAD",
     "--",
+    before,
     sourceFile,
   ]);
   const hunks = [
@@ -805,7 +837,15 @@ function spanAt(
   // rationale: every edge but "start" is the end.
   // Stryker disable next-line StringLiteral
   const end = lineBefore(hunks, endLine, "end");
-  return end < line ? undefined : [{ line, endLine: end }];
+  return end < line
+    ? undefined
+    : codeOriginOf(
+        workspaceRoot,
+        before,
+        [{ line, endLine: end }],
+        statement,
+        revision,
+      );
 }
 
 /**
@@ -825,15 +865,7 @@ function laterSharedOrigin(
   if (branch === undefined) return undefined;
   const shared = git(workspaceRoot, ["merge-base", "HEAD", branch])?.trim();
   if (!shared) return undefined;
-  const spans = spanAt(workspaceRoot, shared, code);
-  if (spans === undefined) return undefined;
-  const origin = codeOriginOf(
-    workspaceRoot,
-    code.sourceFile,
-    spans,
-    statement,
-    shared,
-  );
+  const origin = originAt(workspaceRoot, shared, code, statement);
   if (origin === undefined) return undefined;
   const recorded = git(workspaceRoot, [
     "merge-base",
@@ -849,8 +881,8 @@ function laterSharedOrigin(
  * introduced the code's current behaviour, leaving out this branch's own work.
  * That is a later commit already on origin's default branch, else the last one
  * that changed the code at or before the change the requirement records. Where
- * no record is committed the code's last commit answers. Undefined when the
- * code was not there yet or Git cannot say.
+ * neither has the code, as for code written since, or no record is committed,
+ * the code's last commit answers. Undefined while the code is in no commit.
  */
 export function behaviourBeforeRecord(
   workspaceRoot: string,
@@ -866,31 +898,24 @@ export function behaviourBeforeRecord(
   // Stryker disable next-line StringLiteral
   const statement =
     readRequirementStatement(workspaceRoot, requirementId) ?? "";
-  if (anchor === undefined) {
-    const spans = [{ line: startLine, endLine }];
-    return codeOriginOf(workspaceRoot, sourceFile, spans, statement);
-  }
-  const later = laterSharedOrigin(
-    workspaceRoot,
-    anchor.commit,
-    code,
-    statement,
-  );
-  if (later !== undefined) return later;
-  const spans = spanAt(workspaceRoot, anchor.commit, code);
-  if (spans === undefined) return undefined;
-  return codeOriginOf(
-    workspaceRoot,
-    sourceFile,
-    spans,
-    statement,
-    anchor.commit,
+  const known =
+    anchor &&
+    (laterSharedOrigin(workspaceRoot, anchor.commit, code, statement) ??
+      originAt(workspaceRoot, anchor.commit, code, statement));
+  return (
+    known ??
+    codeOriginOf(
+      workspaceRoot,
+      sourceFile,
+      [{ line: startLine, endLine }],
+      statement,
+    )
   );
 }
 
 /**
  * The commit a recorded contradiction names: the one it carries, else the one
- * before the requirement was recorded.
+ * `behaviourBeforeRecord` reads.
  */
 export function contradictionOrigin(
   workspaceRoot: string,

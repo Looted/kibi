@@ -440,7 +440,7 @@ describe("notes while choices are open", () => {
     requirement(OTHER);
     contradict(ID, "serve");
     const said = (sessionId: string) =>
-      claimStopDecisionNote(session(sessionId), root)?.split("\n");
+      claimWaitingNote(session(sessionId), root)?.split("\n");
     expect(said("one")).toEqual([HEAD, unassumed(ID, "it"), ...lines(ID)]);
     contradict(OTHER, "serve");
     expect(said("two")).toEqual([
@@ -459,16 +459,24 @@ describe("notes while choices are open", () => {
       confirmed: { quote: "Keep.", recordedAt: "2026-01-02" },
     });
     const only = session("only");
-    expect(claimStopDecisionNote(only, root)).toBe(
+    expect(claimWaitingNote(only, root)).toBe(
       [HEAD, ...assumedLines()].join("\n"),
     );
+    expect(claimWaitingNote(only, root)).toBeUndefined();
+    // The signoff view is never asked for while a choice waits.
     expect(claimStopDecisionNote(only, root)).toBeUndefined();
+    // Said again beside whatever else a stop says.
+    expect(claimWaitingNote(only, root, true)).toBe(
+      [HEAD, ...assumedLines()].join("\n"),
+    );
     // Without a state directory nothing can be remembered, so nothing is said.
     expect(
       claimWaitingNote({ ...session("nowhere"), stateDir: "" }, root),
     ).toBeUndefined();
     // The session keeps its other flags apart from that one.
     expect(claimDecisionFlag(only, "requirement-recorded")).toBe(true);
+    // Though the session now has a requirement to show, not while one waits.
+    expect(claimStopDecisionNote(only, root)).toBeUndefined();
   });
 
   test("ask about each contradicted symbol until its own answer", () => {

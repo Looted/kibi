@@ -323,8 +323,6 @@ export class KibiSession {
     }
     if (this.refusal() !== undefined) return undefined;
     const slot = `${this.session.sessionId}\u0000stop-reminder`;
-    // What only the person can decide is said first.
-    const waiting = claimWaitingNote(this.session, this.workspaceRoot);
     const unrecorded = snippetSlotTaken(this.stateDir, slot)
       ? []
       : [
@@ -335,6 +333,12 @@ export class KibiSession {
         ].filter((part): part is string => part !== undefined);
     if (unrecorded.length > 0) claimSnippetSlot(this.stateDir, slot);
     const decisions = claimStopDecisionNote(this.session, this.workspaceRoot);
+    // What only the person can decide is said first.
+    const waiting = claimWaitingNote(
+      this.session,
+      this.workspaceRoot,
+      unrecorded.length > 0,
+    );
     const parts = [
       ...(waiting === undefined ? [] : [waiting]),
       ...unrecorded,

@@ -1233,7 +1233,6 @@ function stop(
     stateDir: workspace.stateDir,
     sessionId: input.conversationId,
   };
-  const waiting = claimWaitingNote(session, workspace.root);
   const capture =
     state.sourceEdited &&
     !state.kbRecorded &&
@@ -1241,10 +1240,9 @@ function stop(
   const signoff = capture
     ? undefined
     : claimStopDecisionNote(session, workspace.root);
-  if (unreminded.length === 0 && !capture && !signoff && !waiting) return {};
 
   const events: SessionEvent[] = [];
-  const parts: string[] = waiting ? [waiting] : [];
+  const parts: string[] = [];
   if (capture) {
     events.push({ kind: "notice", name: "capture-stop" });
     parts.push(captureReminder(state.rulePhrase));
@@ -1254,6 +1252,10 @@ function stop(
     events.push({ kind: "reminded", paths: unreminded });
     parts.push(stopReminder(unreminded));
   }
+  // What only the person can decide is said first.
+  const waiting = claimWaitingNote(session, workspace.root, parts.length > 0);
+  if (waiting !== undefined) parts.unshift(waiting);
+  if (parts.length === 0) return {};
   appendSessionEvents(workspace.stateDir, events);
   trace.action = capture
     ? "stop_capture_reminder"

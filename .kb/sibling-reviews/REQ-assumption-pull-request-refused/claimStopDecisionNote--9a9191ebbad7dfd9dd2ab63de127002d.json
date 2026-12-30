@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "claimStopDecisionNote",
   "verdict": "not_applicable",
-  "note": "REQ-assumption-pull-request-refused governs closing, refusing or recording assumptions; the stop note only chooses what to say.",
+  "note": "REQ-assumption-pull-request-refused governs closing, refusing or recording assumptions; this function now only asks for a signoff view.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:5166cbb14b8801484e84b193d027b46a6498345c515a2cb5ca9e60e442931fe4",
-  "recordedAt": "2026-12-30T05:35:48.534Z"
+  "codeHash": "sha256:58ca29584039eb7ae340fdb80243d8c0e52c1a10489ef71a39a1e4ef7feb1a4e",
+  "recordedAt": "2026-12-30T17:46:42.362Z"
 }

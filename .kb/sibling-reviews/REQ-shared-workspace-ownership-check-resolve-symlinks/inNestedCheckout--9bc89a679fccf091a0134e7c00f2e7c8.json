@@ -4,8 +4,8 @@
   "sourceFile": "packages/cursor/src/hook-runner.ts",
   "symbol": "inNestedCheckout",
   "verdict": "not_applicable",
-  "note": "The change does not edit inNestedCheckout: only the stop reminder and imports elsewhere in the file changed.",
+  "note": "Nested checkout ownership is untouched; only the order of the stop message changed.",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:9b7371a21204764df83ff49ff2bc0a1b09db301152474824ab4be0987495310e",
-  "recordedAt": "2026-12-29T11:29:43.635Z"
+  "codeHash": "sha256:edda46400408404c7a3ffa3276b55b0d11947703e87dec9b92976972dbed705e",
+  "recordedAt": "2026-12-30T19:21:57.590Z"
 }

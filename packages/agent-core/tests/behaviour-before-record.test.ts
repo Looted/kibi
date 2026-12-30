@@ -152,7 +152,7 @@ describe("the commit a contradiction names", () => {
     endLine: 2,
   };
 
-  test("is the one it carries, else found, and none for new code", () => {
+  test("is the one it carries, else found, and the last one for new code", () => {
     const { root, write, commit, of } = history("ascending");
     expect(
       contradictionOrigin(root, { ...code, behaviourCommit: "abc1234" }),
@@ -162,12 +162,16 @@ describe("the commit a contradiction names", () => {
       subject: "line 2",
     });
     write("src/new.ts", ["const later = 1;"]);
-    commit("add a file after the rule");
     const added = { ...code, sourceFile: "src/new.ts", startLine: 1 };
+    // In no commit yet, so there is none to name.
     expect(
       behaviourBeforeRecord(root, { ...added, endLine: 1 }),
     ).toBeUndefined();
     expect(contradictedCodeNote(root, { ...added, endLine: 1 })).toBe("");
+    const wrote = commit("add a file after the rule");
+    expect(behaviourBeforeRecord(root, { ...added, endLine: 1 })).toMatchObject(
+      { commit: wrote },
+    );
   }, 120_000);
 
   test("is called current until a later commit changes those lines", () => {
@@ -289,7 +293,7 @@ describe("the commit a contradiction names", () => {
     expect(behaviourBeforeRecord(root, code)?.commit).toBe(of(2));
     // Code the default branch does not have, with its lines known or not.
     write("src/new.ts", ["const later = 1;"]);
-    commit("add a file after the rule");
+    const wrote = commit("add a file after the rule");
     track(git("rev-parse", "HEAD~1"));
     for (const startLine of [0, 1])
       expect(
@@ -298,8 +302,38 @@ describe("the commit a contradiction names", () => {
           sourceFile: "src/new.ts",
           startLine,
           endLine: startLine,
-        }),
-      ).toBeUndefined();
+        })?.commit,
+      ).toBe(wrote);
+  }, 120_000);
+
+  test("follows code renamed since the record", () => {
+    const { root, write, commit, of } = history("ascending", false);
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
+    // A second file that is renamed too, listed before the one asked about.
+    write("src/other.ts", ["const other = 1;", "const more = 2;"]);
+    commit("add another file");
+    write(`.kb/requirements/${ID}.md`, [
+      "---",
+      `id: ${ID}`,
+      "type: req",
+      "status: open",
+      "semantic_text: A document is served inline.",
+      "---",
+      "",
+      "A document is served inline.",
+    ]);
+    commit("record the rule");
+    git("mv", "src/other.ts", "src/elsewhere.ts");
+    git("mv", FILE, "src/moved.ts");
+    commit("move the files");
+    // The branch then rewrites the line, so only the old name says who had it.
+    write("src/moved.ts", [L1, "const v2 = 201;", L3, L4, L5, L6]);
+    commit("the branch's own edit");
+    expect(
+      behaviourBeforeRecord(root, { ...code, sourceFile: "src/moved.ts" })
+        ?.commit,
+    ).toBe(of(2));
   }, 120_000);
 
   test("counts the branch's commits made before the record", () => {

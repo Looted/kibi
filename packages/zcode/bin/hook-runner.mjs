@@ -9644,17 +9644,37 @@ function lineBefore(hunks, line, edge) {
   }
   return line - shift;
 }
-function spanAt(workspaceRoot, from, code) {
+function pathIn(workspaceRoot, from, sourceFile) {
+  const renames = git(workspaceRoot, [
+    "diff",
+    "--name-status",
+    "-z",
+    "-M",
+    "--relative",
+    "--diff-filter=R",
+    "--end-of-options",
+    from,
+    "HEAD"
+  ]);
+  const fields = (renames ?? "").split("\x00");
+  for (let at = 0;at + 2 < fields.length; at += 3)
+    if (fields[at + 2] === sourceFile)
+      return fields[at + 1];
+  return sourceFile;
+}
+function originAt(workspaceRoot, revision, code, statement) {
   const { sourceFile, startLine, endLine } = code;
+  const before = pathIn(workspaceRoot, revision, sourceFile);
   const diff = git(workspaceRoot, [
     "diff",
     "-U0",
-    "--no-renames",
+    "-M",
     "--no-ext-diff",
     "--end-of-options",
-    from,
+    revision,
     "HEAD",
     "--",
+    before,
     sourceFile
   ]);
   const hunks = [
@@ -9662,7 +9682,7 @@ function spanAt(workspaceRoot, from, code) {
   ].map(([, was, removed = "1", now, added = "1"]) => [Number(was), Number(removed), Number(now), Number(added)]);
   const line = lineBefore(hunks, startLine, "start");
   const end = lineBefore(hunks, endLine, "end");
-  return end < line ? undefined : [{ line, endLine: end }];
+  return end < line ? undefined : codeOriginOf(workspaceRoot, before, [{ line, endLine: end }], statement, revision);
 }
 function laterSharedOrigin(workspaceRoot, anchor, code, statement) {
   const branch = recordedDefaultBranch(workspaceRoot);
@@ -9671,10 +9691,7 @@ function laterSharedOrigin(workspaceRoot, anchor, code, statement) {
   const shared = git(workspaceRoot, ["merge-base", "HEAD", branch])?.trim();
   if (!shared)
     return;
-  const spans = spanAt(workspaceRoot, shared, code);
-  if (spans === undefined)
-    return;
-  const origin = codeOriginOf(workspaceRoot, code.sourceFile, spans, statement, shared);
+  const origin = originAt(workspaceRoot, shared, code, statement);
   if (origin === undefined)
     return;
   const recorded = git(workspaceRoot, [
@@ -9690,17 +9707,8 @@ function behaviourBeforeRecord(workspaceRoot, code) {
   const document = readRequirementDocument(workspaceRoot, requirementId);
   const anchor = document === undefined ? undefined : recordAnchor(workspaceRoot, requirementId, document);
   const statement = readRequirementStatement(workspaceRoot, requirementId) ?? "";
-  if (anchor === undefined) {
-    const spans = [{ line: startLine, endLine }];
-    return codeOriginOf(workspaceRoot, sourceFile, spans, statement);
-  }
-  const later = laterSharedOrigin(workspaceRoot, anchor.commit, code, statement);
-  if (later !== undefined)
-    return later;
-  const spans = spanAt(workspaceRoot, anchor.commit, code);
-  if (spans === undefined)
-    return;
-  return codeOriginOf(workspaceRoot, sourceFile, spans, statement, anchor.commit);
+  const known = anchor && (laterSharedOrigin(workspaceRoot, anchor.commit, code, statement) ?? originAt(workspaceRoot, anchor.commit, code, statement));
+  return known ?? codeOriginOf(workspaceRoot, sourceFile, [{ line: startLine, endLine }], statement);
 }
 function contradictionOrigin(workspaceRoot, record) {
   return record.behaviourCommit === undefined ? behaviourBeforeRecord(workspaceRoot, record) : {
@@ -14307,7 +14315,7 @@ function waitingDigest(assumed, unassumed) {
   ];
   return choices.length === 0 ? "" : createHash5("sha256").update(JSON.stringify(choices)).digest("hex");
 }
-function claimWaitingNote(session, workspaceRoot) {
+function claimWaitingNote(session, workspaceRoot, speaking = false) {
   const assumed = openAssumptions(workspaceRoot);
   const unassumed = waitingContradictions(workspaceRoot, assumed);
   const waiting = waitingDigest(assumed, unassumed);
@@ -14318,12 +14326,15 @@ function claimWaitingNote(session, workspaceRoot) {
   try {
     said = String(fs15.readFileSync(file));
   } catch {}
-  if (waiting === said)
-    return;
-  try {
-    writeMarker(file, waiting);
-  } catch {
-    return;
+  if (waiting === said) {
+    if (!speaking)
+      return;
+  } else {
+    try {
+      writeMarker(file, waiting);
+    } catch {
+      return;
+    }
   }
   return waiting === "" ? undefined : assumptionReminder(workspaceRoot, assumed, unassumed);
 }
@@ -14333,7 +14344,7 @@ function awaitsPerson(workspaceRoot) {
 }
 function claimStopDecisionNote(session, workspaceRoot) {
   if (awaitsPerson(workspaceRoot))
-    return claimWaitingNote(session, workspaceRoot);
+    return;
   return claimSignoffReminder(session, workspaceRoot) ? signoffReminder() : undefined;
 }
 function claimSignoffReminder(session, workspaceRoot) {
@@ -17144,25 +17155,23 @@ async function runHook(rawInput, environment = {}) {
           return defaultResult();
         const state = loadHookState(stateDir);
         const uncheckedSourcePaths = state.dirtyPaths.filter(isSourceImpactRelevantPath2).filter((sourcePath) => !state.impactCheckedPaths.includes(sourcePath));
-        const waiting = claimWaitingNote(session, workspace.root);
         const capture = claimCaptureReminder(session) ? captureReminder(sessionRulePhrase(session)) : undefined;
         const signoff = claimStopDecisionNote(session, workspace.root);
-        if (waiting !== undefined || capture !== undefined || signoff !== undefined || uncheckedSourcePaths.length > 0) {
-          clearDirtyPaths(stateDir);
-          trace.action = capture !== undefined ? "stop_capture_reminder" : signoff !== undefined || waiting !== undefined ? "stop_signoff_reminder" : "stop_reminder";
-          return contextResult(input.event, [
-            waiting,
-            capture,
-            signoff,
-            uncheckedSourcePaths.length > 0 ? impactCheckReminder(uncheckedSourcePaths) : undefined
-          ].filter((part) => part !== undefined).join(`
-`));
-        }
+        const reminders = [
+          capture,
+          signoff,
+          uncheckedSourcePaths.length > 0 ? impactCheckReminder(uncheckedSourcePaths) : undefined
+        ].filter((part) => part !== undefined);
         const freshnessPaths = state.dirtyPaths.filter((dirtyPath) => !isSourceImpactRelevantPath2(dirtyPath));
-        if (freshnessPaths.length > 0) {
+        const fresh = reminders.length === 0 && freshnessPaths.length > 0;
+        if (fresh)
+          reminders.push(freshnessReminder(freshnessPaths));
+        const waiting = claimWaitingNote(session, workspace.root, reminders.length > 0);
+        if (waiting !== undefined || reminders.length > 0) {
           clearDirtyPaths(stateDir);
-          trace.action = "stop_freshness_reminder";
-          return contextResult(input.event, freshnessReminder(freshnessPaths));
+          trace.action = capture !== undefined ? "stop_capture_reminder" : signoff !== undefined || waiting !== undefined ? "stop_signoff_reminder" : fresh ? "stop_freshness_reminder" : "stop_reminder";
+          return contextResult(input.event, [waiting, ...reminders].filter((part) => part !== undefined).join(`
+`));
         }
         if (state.kbCheckRun) {
           clearDirtyPaths(stateDir);

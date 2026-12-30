@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It only names the commit a contradiction reports; it decides nothing that REQ-when-firm-requirement-not-doubt-file states about reviews, receipts, gates or doubt.",
   "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
-  "codeHash": "sha256:f5140f4af578e87b10e9e297a7988da2841cc1583e258f1b00b9397176cddec2",
-  "recordedAt": "2026-12-30T16:52:00.407Z"
+  "codeHash": "sha256:43317a4e896255eca9fdc0f29113cee94edbf8b3c41db26766fd422b555623eb",
+  "recordedAt": "2026-12-30T17:46:42.362Z"
 }

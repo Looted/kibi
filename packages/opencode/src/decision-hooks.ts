@@ -442,11 +442,15 @@ export function createDecisionHooks(
     async sessionIdle(sessionId) {
       if (sessionId === undefined || options.prompt === undefined) return;
       const session = sessionFor(sessionId);
-      // What only the person can decide is said first.
-      const waiting = claimWaitingNote(session, workspaceRoot);
       const reminder = claimCaptureReminder(session)
         ? captureReminder(sessionRulePhrase(session))
         : claimStopDecisionNote(session, workspaceRoot);
+      // What only the person can decide is said first.
+      const waiting = claimWaitingNote(
+        session,
+        workspaceRoot,
+        reminder !== undefined,
+      );
       const text = [waiting, reminder]
         .filter((part) => part !== undefined)
         .join("\n\n");

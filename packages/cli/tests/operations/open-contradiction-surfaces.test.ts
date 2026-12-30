@@ -467,6 +467,208 @@ describe("the first stop after a source edit", () => {
   }, 120_000);
 });
 
+describe("a later reminder while the choice is open", () => {
+  /**
+   * A stop with nothing else to say, then silence, then an edit: the stop that
+   * asks about the edit says the open choice and its question first.
+   */
+  async function leadsAgain(
+    stop: () => unknown,
+    edit: () => unknown,
+    reminder = "kb_record",
+  ): Promise<void> {
+    const said = async () => JSON.stringify((await stop()) ?? "");
+    expect(await said()).toContain(QUESTION);
+    expect(await said()).not.toContain(WAITING);
+    await edit();
+    const next = await said();
+    expect(next).toContain(QUESTION);
+    expect(next).toContain(reminder);
+    expect(next.indexOf(WAITING)).toBeGreaterThanOrEqual(0);
+    expect(next.indexOf(WAITING)).toBeLessThan(next.indexOf(reminder));
+  }
+
+  const written = (host: string) => ({
+    cwd: host,
+    tool_name: "Edit",
+    tool_use_id: "t1",
+    tool_input: {
+      file_path: path.join(host, FILE),
+      old_string: "manual",
+      new_string: "follow",
+    },
+    tool_response: {},
+  });
+
+  test("leads it in Claude Code, Codex and ZCode", async () => {
+    for (const hook of [claudeHook, codexHook, zcodeHook]) {
+      const host = hostWorkspace();
+      const env = { pluginData: temp("kibi-contradiction-data-") };
+      await leadsAgain(
+        () =>
+          hook({ cwd: host, hook_event_name: "Stop", session_id: "s" }, env),
+        () =>
+          hook(
+            {
+              ...written(host),
+              hook_event_name: "PostToolUse",
+              session_id: "s",
+            },
+            env,
+          ),
+      );
+    }
+  }, 120_000);
+
+  test("leads it in Cursor", async () => {
+    const host = hostWorkspace();
+    const env = { pluginData: temp("kibi-contradiction-data-") };
+    const call = { workspace_roots: [host], conversation_id: "u", cwd: host };
+    await leadsAgain(
+      () =>
+        cursorHook(
+          {
+            ...call,
+            hook_event_name: "stop",
+            status: "completed",
+            loop_count: 0,
+          },
+          env,
+        ),
+      () =>
+        cursorHook(
+          {
+            ...call,
+            hook_event_name: "postToolUse",
+            tool_name: "Write",
+            tool_input: { path: path.join(host, FILE) },
+          },
+          env,
+        ),
+    );
+  }, 120_000);
+
+  test("leads it in Antigravity", async () => {
+    const host = hostWorkspace();
+    const env = { pluginData: temp("kibi-contradiction-data-") };
+    const call = { cwd: host, workspacePaths: [host], conversationId: "a" };
+    await leadsAgain(
+      () => antigravityHook({ ...call, hookEventName: "Stop" }, env),
+      () =>
+        antigravityHook(
+          {
+            ...call,
+            hookEventName: "PostToolUse",
+            toolCall: {
+              id: "t",
+              name: "write_to_file",
+              args: { TargetFile: path.join(host, FILE) },
+            },
+          },
+          env,
+        ),
+    );
+  }, 120_000);
+
+  test("leads it in the portable Agent Plugin", async () => {
+    const host = hostWorkspace();
+    const env = { env: { PLUGIN_DATA: temp("kibi-contradiction-data-") } };
+    const call = { cwd: host, session_id: "p" };
+    await leadsAgain(
+      () => agentPluginHook({ ...call, hook_event_name: "Stop" }, env),
+      () =>
+        agentPluginHook(
+          {
+            ...call,
+            hook_event_name: "PostToolUse",
+            tool_use_id: "t",
+            tool_name: "client-native",
+            tool_input: {},
+            tool_result: "native",
+            tool_profile: {
+              name: "file.modify",
+              input: {
+                operations: [{ kind: "edit", path: path.join(host, FILE) }],
+              },
+              result: {},
+            },
+          },
+          env,
+        ),
+    );
+  }, 120_000);
+
+  test("leads it in OpenCode", async () => {
+    const host = hostWorkspace();
+    const prompts: string[] = [];
+    const hooks = createDecisionHooks({
+      workspaceRoot: host,
+      stateRoot: temp("kibi-contradiction-data-"),
+      env: {},
+      prompt: async (_sessionId, text) => {
+        prompts.push(text);
+      },
+    });
+    await leadsAgain(
+      async () => {
+        prompts.length = 0;
+        await hooks.sessionIdle("s");
+        return prompts.join("\n");
+      },
+      () => hooks.afterTool("write", "s", { filePath: path.join(host, FILE) }),
+    );
+  }, 120_000);
+
+  test("leads it in Pi", async () => {
+    const host = hostWorkspace();
+    const pi = createPiHarness({
+      cwd: host,
+      stateRoot: temp("kibi-contradiction-data-"),
+      env: {},
+    });
+    await pi.start();
+    await leadsAgain(
+      async () => {
+        const added = await pi.settle();
+        if (added !== undefined) await pi.settle();
+        return added;
+      },
+      () => pi.tool("edit", { path: FILE }),
+    );
+  }, 120_000);
+
+  test("leads DeepSeek Harness's one reminder", async () => {
+    const host = hostWorkspace();
+    const session = new KibiSession({
+      workspaceRoot: host,
+      sessionId: "d",
+      stateDir: temp("kibi-contradiction-data-"),
+      env: {},
+    });
+    session.afterTool("edit", { file_path: FILE }, { failed: false }, host);
+    const reminder = session.stopReminder() ?? "";
+    expect(reminder).toContain(QUESTION);
+    expect(reminder.indexOf(WAITING)).toBeLessThan(
+      reminder.indexOf("kb_record"),
+    );
+  }, 120_000);
+
+  test("leads it in OpenClaw", async () => {
+    const host = hostWorkspace();
+    const claw = gateway();
+    // Heard with a first edit, the choice is unchanged at the next reminder.
+    claw.call("edit", { path: path.join(host, FILE) });
+    expect(claw.finalize()?.reason).toContain(QUESTION);
+    writeFileSync(path.join(host, "src/other.ts"), "export const a = 1;\n");
+    claw.call("edit", { path: path.join(host, "src/other.ts") });
+    const next = claw.finalize()?.reason ?? "";
+    expect(next).toContain(QUESTION);
+    expect(next.indexOf(WAITING)).toBeLessThan(
+      next.indexOf("without a Kibi impact check"),
+    );
+  }, 120_000);
+});
+
 describe("a record without a question", () => {
   /** A host copy whose record predates the question and the commit fields. */
   function legacyWorkspace(): string {
@@ -647,9 +849,107 @@ describe("the commit behind contradicted code", () => {
     );
   }, 120_000);
 
-  test("is none for code written after the rule", () => {
+  /** A review of code in `host` through the route, which must accept it. */
+  async function reviewed(
+    host: string,
+    sourceFile: string,
+    symbol: string,
+    extra: Record<string, unknown>,
+  ) {
+    const entry = {
+      requirementId: ID,
+      sourceFile,
+      symbol,
+      note: "The code follows redirects.",
+      statementVersion: firmEditStatementVersion(STATEMENT),
+      conflictQuestion: QUESTION,
+      ...extra,
+    } as FirmEditReviewEntry;
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry] },
+      { workspaceRoot: host } as OperationContext,
+      {
+        ...REVIEW_FIRM_EDIT_DEPS,
+        changedGate: async () => ({
+          exitCode: 0,
+          stdout: JSON.stringify({ structuredContent: { messages: [] } }),
+        }),
+      },
+    );
+    return result.structuredContent as {
+      assumptions?: Array<{ behaviourCommit?: string }>;
+    };
+  }
+
+  /** `contradicted`, then the side the agent recommends. */
+  async function assumedAfterContradicted(
+    host: string,
+    sourceFile: string,
+    symbol: string,
+  ) {
+    await reviewed(host, sourceFile, symbol, { verdict: "contradicted" });
+    return (
+      await reviewed(host, sourceFile, symbol, {
+        verdict: "assumption",
+        side: "keep_code",
+      })
+    ).assumptions?.[0]?.behaviourCommit;
+  }
+
+  test("goes on to an assumption after the file was renamed", async () => {
+    const { host, run, save, old } = historyWorkspace(SOURCE("manual"));
+    const moved = "src/hooks/deliver.ts";
+    mkdirSync(path.join(host, path.dirname(moved)), { recursive: true });
+    run("mv", FILE, moved);
+    writeFileSync(
+      path.join(host, ".kb/symbols.yaml"),
+      readFileSync(path.join(host, ".kb/symbols.yaml"), "utf8").replaceAll(
+        FILE,
+        moved,
+      ),
+    );
+    save("move the delivery code");
+    expect(await assumedAfterContradicted(host, moved, "deliver")).toBe(old);
+  }, 120_000);
+
+  test("goes on to an assumption for code written after the rule", async () => {
     const { host, save } = historyWorkspace(SOURCE("manual"));
-    save(
+    const added = "src/resend.ts";
+    writeFileSync(
+      path.join(host, added),
+      'export function resend(url: string) {\n  return fetch(url, { redirect: "follow" });\n}\n',
+    );
+    writeFileSync(
+      path.join(host, ".kb/symbols.yaml"),
+      readFileSync(path.join(host, ".kb/symbols.yaml"), "utf8")
+        .replaceAll(FILE, added)
+        .replaceAll("deliver", "resend"),
+    );
+    const wrote = save("add resend");
+    expect(await assumedAfterContradicted(host, added, "resend")).toBe(wrote);
+  }, 120_000);
+
+  test("is asked for before code in no commit is assumed about", async () => {
+    const { host } = historyWorkspace(SOURCE("manual"));
+    const added = "src/resend.ts";
+    writeFileSync(
+      path.join(host, added),
+      'export function resend(url: string) {\n  return fetch(url, { redirect: "follow" });\n}\n',
+    );
+    writeFileSync(
+      path.join(host, ".kb/symbols.yaml"),
+      readFileSync(path.join(host, ".kb/symbols.yaml"), "utf8")
+        .replaceAll(FILE, added)
+        .replaceAll("deliver", "resend"),
+    );
+    await expect(
+      assumedAfterContradicted(host, added, "resend"),
+    ).rejects.toThrow("is in no commit yet");
+  }, 120_000);
+
+  test("is the code's last one for code written after the rule", () => {
+    const { host, save } = historyWorkspace(SOURCE("manual"));
+    const wrote = save(
       "add resend",
       `${SOURCE("manual")}export function resend(url: string) {\n  return fetch(url, { redirect: "follow" });\n}\n`,
     );
@@ -660,7 +960,7 @@ describe("the commit behind contradicted code", () => {
         startLine: 4,
         endLine: 6,
       }),
-    ).toBe("");
+    ).toBe(` (current behaviour from ${wrote} "add resend")`);
   }, 120_000);
 });
 

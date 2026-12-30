@@ -1107,6 +1107,10 @@ async function planAssumption(input: {
     (contradiction === undefined
       ? undefined
       : contradictionOrigin(workspaceRoot, contradiction));
+  if (origin === undefined && contradiction !== undefined)
+    refuse(
+      `${requirementId} is recorded as contradicted by the code of ${name}, but that code is in no commit yet, so there is none to name. Commit it, then record the assumption.`,
+    );
   if (origin === undefined)
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,

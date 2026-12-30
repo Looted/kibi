@@ -9644,17 +9644,37 @@ function lineBefore(hunks, line, edge) {
   }
   return line - shift;
 }
-function spanAt(workspaceRoot, from, code) {
+function pathIn(workspaceRoot, from, sourceFile) {
+  const renames = git(workspaceRoot, [
+    "diff",
+    "--name-status",
+    "-z",
+    "-M",
+    "--relative",
+    "--diff-filter=R",
+    "--end-of-options",
+    from,
+    "HEAD"
+  ]);
+  const fields = (renames ?? "").split("\x00");
+  for (let at = 0;at + 2 < fields.length; at += 3)
+    if (fields[at + 2] === sourceFile)
+      return fields[at + 1];
+  return sourceFile;
+}
+function originAt(workspaceRoot, revision, code, statement) {
   const { sourceFile, startLine, endLine } = code;
+  const before = pathIn(workspaceRoot, revision, sourceFile);
   const diff = git(workspaceRoot, [
     "diff",
     "-U0",
-    "--no-renames",
+    "-M",
     "--no-ext-diff",
     "--end-of-options",
-    from,
+    revision,
     "HEAD",
     "--",
+    before,
     sourceFile
   ]);
   const hunks = [
@@ -9662,7 +9682,7 @@ function spanAt(workspaceRoot, from, code) {
   ].map(([, was, removed = "1", now, added = "1"]) => [Number(was), Number(removed), Number(now), Number(added)]);
   const line = lineBefore(hunks, startLine, "start");
   const end = lineBefore(hunks, endLine, "end");
-  return end < line ? undefined : [{ line, endLine: end }];
+  return end < line ? undefined : codeOriginOf(workspaceRoot, before, [{ line, endLine: end }], statement, revision);
 }
 function laterSharedOrigin(workspaceRoot, anchor, code, statement) {
   const branch = recordedDefaultBranch(workspaceRoot);
@@ -9671,10 +9691,7 @@ function laterSharedOrigin(workspaceRoot, anchor, code, statement) {
   const shared = git(workspaceRoot, ["merge-base", "HEAD", branch])?.trim();
   if (!shared)
     return;
-  const spans = spanAt(workspaceRoot, shared, code);
-  if (spans === undefined)
-    return;
-  const origin = codeOriginOf(workspaceRoot, code.sourceFile, spans, statement, shared);
+  const origin = originAt(workspaceRoot, shared, code, statement);
   if (origin === undefined)
     return;
   const recorded = git(workspaceRoot, [
@@ -9690,17 +9707,8 @@ function behaviourBeforeRecord(workspaceRoot, code) {
   const document = readRequirementDocument(workspaceRoot, requirementId);
   const anchor = document === undefined ? undefined : recordAnchor(workspaceRoot, requirementId, document);
   const statement = readRequirementStatement(workspaceRoot, requirementId) ?? "";
-  if (anchor === undefined) {
-    const spans = [{ line: startLine, endLine }];
-    return codeOriginOf(workspaceRoot, sourceFile, spans, statement);
-  }
-  const later = laterSharedOrigin(workspaceRoot, anchor.commit, code, statement);
-  if (later !== undefined)
-    return later;
-  const spans = spanAt(workspaceRoot, anchor.commit, code);
-  if (spans === undefined)
-    return;
-  return codeOriginOf(workspaceRoot, sourceFile, spans, statement, anchor.commit);
+  const known = anchor && (laterSharedOrigin(workspaceRoot, anchor.commit, code, statement) ?? originAt(workspaceRoot, anchor.commit, code, statement));
+  return known ?? codeOriginOf(workspaceRoot, sourceFile, [{ line: startLine, endLine }], statement);
 }
 function contradictionOrigin(workspaceRoot, record) {
   return record.behaviourCommit === undefined ? behaviourBeforeRecord(workspaceRoot, record) : {
@@ -14405,7 +14413,7 @@ function waitingDigest(assumed, unassumed) {
   ];
   return choices.length === 0 ? "" : createHash5("sha256").update(JSON.stringify(choices)).digest("hex");
 }
-function claimWaitingNote(session, workspaceRoot) {
+function claimWaitingNote(session, workspaceRoot, speaking = false) {
   const assumed = openAssumptions(workspaceRoot);
   const unassumed = waitingContradictions(workspaceRoot, assumed);
   const waiting = waitingDigest(assumed, unassumed);
@@ -14416,12 +14424,15 @@ function claimWaitingNote(session, workspaceRoot) {
   try {
     said = String(fs15.readFileSync(file));
   } catch {}
-  if (waiting === said)
-    return;
-  try {
-    writeMarker(file, waiting);
-  } catch {
-    return;
+  if (waiting === said) {
+    if (!speaking)
+      return;
+  } else {
+    try {
+      writeMarker(file, waiting);
+    } catch {
+      return;
+    }
   }
   return waiting === "" ? undefined : assumptionReminder(workspaceRoot, assumed, unassumed);
 }
@@ -14431,7 +14442,7 @@ function awaitsPerson(workspaceRoot) {
 }
 function claimStopDecisionNote(session, workspaceRoot) {
   if (awaitsPerson(workspaceRoot))
-    return claimWaitingNote(session, workspaceRoot);
+    return;
   return claimSignoffReminder(session, workspaceRoot) ? signoffReminder() : undefined;
 }
 function claimSignoffReminder(session, workspaceRoot) {
@@ -17256,37 +17267,42 @@ ${context}` : guarded;
         const state = loadHookState(stateDir);
         const uncheckedSourcePaths = state.dirtyPaths.filter(isSourceImpactRelevantPath2).filter((sourcePath) => !state.impactCheckedPaths.includes(sourcePath));
         const session = { stateDir, sessionId: input.sessionId };
-        const waiting = input.stopHookActive ? undefined : claimWaitingNote(session, workspace.root);
-        if (!input.stopHookActive && claimCaptureReminder(session)) {
-          const reason = [
-            ...waiting === undefined ? [] : [waiting],
-            captureReminder(sessionRulePhrase(session)),
-            ...uncheckedSourcePaths.length > 0 ? [impactCheckReminder(uncheckedSourcePaths)] : []
-          ].join(`
-`);
-          clearDirtyPaths(stateDir);
-          trace.action = "stop_capture_reminder";
-          return { continue: true, decision: "block", reason };
-        }
-        const decisionNote = input.stopHookActive ? undefined : waiting ?? claimStopDecisionNote(session, workspace.root);
-        if (decisionNote !== undefined) {
-          trace.action = "stop_signoff_reminder";
-          return {
-            continue: true,
-            decision: "block",
-            reason: decisionNote
-          };
-        }
-        if (uncheckedSourcePaths.length > 0) {
-          clearDirtyPaths(stateDir);
-          trace.action = "stop_reminder";
-          return stopReminder(impactCheckReminder(uncheckedSourcePaths), input.stopHookActive);
-        }
+        const captured = !input.stopHookActive && claimCaptureReminder(session);
+        const signoff = input.stopHookActive || captured ? undefined : claimStopDecisionNote(session, workspace.root);
         const freshnessPaths = state.dirtyPaths.filter((dirtyPath) => !isSourceImpactRelevantPath2(dirtyPath));
-        if (freshnessPaths.length > 0) {
-          clearDirtyPaths(stateDir);
-          trace.action = "stop_freshness_reminder";
-          return stopReminder(freshnessReminder(freshnessPaths), input.stopHookActive);
+        const unchecked = uncheckedSourcePaths.length > 0 ? impactCheckReminder(uncheckedSourcePaths) : undefined;
+        const reminders = [];
+        let action = "stop_signoff_reminder";
+        let consumed = false;
+        if (captured) {
+          reminders.push(captureReminder(sessionRulePhrase(session)));
+          if (unchecked !== undefined)
+            reminders.push(unchecked);
+          action = "stop_capture_reminder";
+          consumed = true;
+        } else if (signoff !== undefined) {
+          reminders.push(signoff);
+        } else if (unchecked !== undefined) {
+          reminders.push(unchecked);
+          action = "stop_reminder";
+          consumed = true;
+        } else if (freshnessPaths.length > 0) {
+          reminders.push(freshnessReminder(freshnessPaths));
+          action = "stop_freshness_reminder";
+          consumed = true;
+        }
+        const waiting = input.stopHookActive && reminders.length === 0 ? undefined : claimWaitingNote(session, workspace.root, reminders.length > 0);
+        if (waiting !== undefined) {
+          reminders.unshift(waiting);
+          if (action !== "stop_capture_reminder")
+            action = "stop_signoff_reminder";
+        }
+        if (reminders.length > 0) {
+          if (consumed)
+            clearDirtyPaths(stateDir);
+          trace.action = action;
+          return stopReminder(reminders.join(`
+`), input.stopHookActive);
         }
         if (state.dirtyPaths.length > 0 || state.kbCheckRun) {
           clearDirtyPaths(stateDir);

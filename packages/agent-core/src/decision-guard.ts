@@ -1463,14 +1463,16 @@ function waitingDigest(
 }
 
 /**
- * The open assumptions and contradictions as a stop says them, when they or
- * their questions changed since the session last heard them; undefined when
- * none is open or nothing changed. A stop puts it before anything else it
- * says.
+ * The open assumptions and contradictions as a stop says them: whenever the
+ * stop says something else, `speaking`, and when it says nothing else only if
+ * they or their questions changed since the session last heard them. Undefined
+ * when none is open or there is no reason to say them. A stop puts it before
+ * anything else it says.
  */
 export function claimWaitingNote(
   session: DecisionSession,
   workspaceRoot: string,
+  speaking = false,
 ): string | undefined {
   const assumed = openAssumptions(workspaceRoot);
   const unassumed = waitingContradictions(workspaceRoot, assumed);
@@ -1484,12 +1486,15 @@ export function claimWaitingNote(
   } catch {
     // Nothing was said yet.
   }
-  if (waiting === said) return undefined;
-  try {
-    // An emptied list is kept too, so a choice that opens again is said again.
-    writeMarker(file, waiting);
-  } catch {
-    return undefined;
+  if (waiting === said) {
+    if (!speaking) return undefined;
+  } else {
+    try {
+      // An emptied list is kept too, so a choice that opens again is said again.
+      writeMarker(file, waiting);
+    } catch {
+      return undefined;
+    }
   }
   return waiting === ""
     ? undefined
@@ -1506,16 +1511,15 @@ export function awaitsPerson(workspaceRoot: string): boolean {
 }
 
 /**
- * What a stop should say about the person's decisions: the open assumptions
- * and conflicts while any are open (see `claimWaitingNote`), else, once per
- * session, the request to show a signoff view. Undefined when there is nothing to say.
+ * The request to show a signoff view, once per session. Undefined while a
+ * choice waits for the person, which `claimWaitingNote` says instead, and when
+ * there is nothing to show.
  */
 export function claimStopDecisionNote(
   session: DecisionSession,
   workspaceRoot: string,
 ): string | undefined {
-  if (awaitsPerson(workspaceRoot))
-    return claimWaitingNote(session, workspaceRoot);
+  if (awaitsPerson(workspaceRoot)) return undefined;
   return claimSignoffReminder(session, workspaceRoot)
     ? signoffReminder()
     : undefined;

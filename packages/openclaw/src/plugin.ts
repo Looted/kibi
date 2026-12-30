@@ -746,13 +746,12 @@ export function remindBeforeFinalize(
   const reminders: string[] = [];
   for (const [root, { engine }] of session.projects) {
     const files = engine.stateStore.getUncheckedEdits();
+    const unchecked = engine.onStop().advisory;
     // What only the person can decide is said first.
     const waiting = kbSchemaHookGate(root, "other").refused
       ? undefined
-      : claimWaitingNote(decisionSession(engine), root);
-    const advisory = [waiting, engine.onStop().advisory]
-      .filter(Boolean)
-      .join("\n");
+      : claimWaitingNote(decisionSession(engine), root, Boolean(unchecked));
+    const advisory = [waiting, unchecked].filter(Boolean).join("\n");
     if (!advisory) continue;
     const text = `In ${root} (pass ${KIBI_WORKSPACE_ARGUMENT}: ${JSON.stringify(root)}): ${advisory}`;
     session.owed.set(root, {
