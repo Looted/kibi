@@ -564,6 +564,11 @@ describe("sibling-rule verdicts", () => {
     ]);
     expect(message).toContain("Sibling review 1: ");
     expect(message).toContain("Sibling review 2: ");
+    // Each refusal starts its own line.
+    const starts = message
+      .split("\n")
+      .flatMap((line) => line.match(/^Sibling review \d+: /) ?? []);
+    expect(starts).toEqual(["Sibling review 1: ", "Sibling review 2: "]);
     expect(message.endsWith("Nothing was recorded.")).toBe(true);
     expect(existsSync(path.join(root, SIBLING_REVIEWS_DIR))).toBe(false);
     const duplicate = await refusal(root, [holds(), notApplicable()]);
