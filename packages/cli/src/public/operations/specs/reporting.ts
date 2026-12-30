@@ -305,7 +305,11 @@ export function currentProofBindingMode(): "per_contract" | "strict_snapshot" {
 export async function perContractTestBindings(
   context: OperationContext,
 ): Promise<string | null> {
-  if (currentProofBindingMode() !== "per_contract") return null;
+  // In strict mode receipts are judged by the snapshot, so only the tests that
+  // read project files need their bindings.
+  const strict = currentProofBindingMode() !== "per_contract";
+  // Without an engine the caller says what it cannot do.
+  if (strict && !context.prolog) return null;
   const { loadEntities } = await import("../discovery-entities.js");
   const { currentFingerprintComponents } = await import(
     "../../../operations/proof/current-fingerprint.js"
@@ -316,8 +320,11 @@ export async function perContractTestBindings(
   const { FINGERPRINT_COMPONENT_NAMES } = await import(
     "../../proof-fingerprint.js"
   );
-  const { currentReceiptBindingHashes, loadCoveredBySymbolsByTest } =
-    await import("../../../operations/proof/code-scope.js");
+  const {
+    currentReceiptBindingHashes,
+    loadCoveredBySymbolsByTest,
+    readsProjectSource,
+  } = await import("../../../operations/proof/code-scope.js");
   // Only the contract, scoped code, and authored source feed the binding
   // hash. The paged projection never materializes receipt histories, which
   // grow without bound and previously overflowed the bounded Prolog output
@@ -338,19 +345,23 @@ export async function perContractTestBindings(
     : new Map<string, readonly string[]>();
   const entries: string[] = [];
   const fingerprintEntries: string[] = [];
+  const sourceReads: string[] = [];
   const integrations = loadProofIntegrations(context.workspaceRoot);
   const fs = context.fs;
   for (const test of tests) {
     const testId = typeof test.id === "string" ? test.id : "";
     if (testId === "") continue;
+    const readsSource = readsProjectSource(test.proof_contract);
+    if (strict && !readsSource) continue;
     // The same computation ingest uses to write binding_hash. Unreadable or
     // non-markdown documents keep strict snapshot semantics for that test;
     // without fs every read fails, so no test is bound.
     // The execution fingerprint a receipt must have been proven under; a test
     // without a resolvable one keeps the receipt's other freshness checks.
-    const components = integrations.available
-      ? currentFingerprintComponents(test, integrations.integrations)
-      : undefined;
+    const components =
+      !strict && integrations.available
+        ? currentFingerprintComponents(test, integrations.integrations)
+        : undefined;
     if (components !== undefined) {
       const parts = FINGERPRINT_COMPONENT_NAMES.map(
         (name) => `${name}: ${toPrologAtom(components[name])}`,
@@ -374,22 +385,28 @@ export async function perContractTestBindings(
         bindings.length === 1
           ? toPrologAtom(bindings[0] as string)
           : `[${bindings.map(toPrologAtom).join(", ")}]`;
-      entries.push(`${toPrologAtom(testId)}: ${value}`);
+      const entry = `${toPrologAtom(testId)}: ${value}`;
+      if (!strict) entries.push(entry);
+      if (readsSource) sourceReads.push(entry);
     }
   }
   if (fingerprintEntries.length > 0)
     entries.push(
       `${toPrologAtom(FINGERPRINT_COMPONENTS_BINDING_KEY)}: _{${fingerprintEntries.join(", ")}}`,
     );
+  if (sourceReads.length > 0)
+    entries.push(`'$source_reads': _{${sourceReads.join(", ")}}`);
   // The members the code holds for each domain a set fact names, read once,
   // so the ladder holds a requirement to every one of them.
   const { domainMembersBinding, DOMAIN_MEMBERS_BINDING_KEY } = await import(
     "../domain-coverage.js"
   );
-  const domains = await domainMembersBinding({
-    ...context,
-    prolog: requireProlog(context),
-  });
+  const domains = strict
+    ? null
+    : await domainMembersBinding({
+        ...context,
+        prolog: requireProlog(context),
+      });
   if (domains !== null)
     entries.push(`${toPrologAtom(DOMAIN_MEMBERS_BINDING_KEY)}: _{${domains}}`);
   if (entries.length === 0) return null;

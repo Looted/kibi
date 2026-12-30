@@ -7,6 +7,7 @@ import {
   contractSources,
   currentReceiptBindingHashes,
   loadCoveredBySymbolsByTest,
+  readsProjectSource,
   receiptBindingContract,
   receiptCodeScopeSymbolIds,
 } from "../../../src/operations/proof/code-scope.js";
@@ -150,6 +151,27 @@ describe("contract sources", () => {
       ) as unknown,
     ).toEqual([own, value, domain]);
     expect(contractSources(contract({}))).toEqual([]);
+  });
+});
+
+describe("tests that read the project", () => {
+  const source = { reader: "json", file: "a.json" };
+
+  test("are those with a source or a symbol whose code is read", () => {
+    for (const read of [
+      { source },
+      { value_source: [{ source }] },
+      { value_source: [{ symbol_id: "SYM-a" }] },
+      { domains: { a: { source } } },
+      { domain_source: { symbol_id: "SYM-a" } },
+    ])
+      expect(readsProjectSource(contract(read))).toBe(true);
+  });
+
+  test("do not include an ordinary test, or one without a contract", () => {
+    expect(readsProjectSource(contract({}))).toBe(false);
+    expect(readsProjectSource(undefined)).toBe(false);
+    expect(readsProjectSource("x")).toBe(false);
   });
 });
 

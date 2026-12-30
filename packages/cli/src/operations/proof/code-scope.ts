@@ -147,6 +147,20 @@ export function contractSources(contract: ProofContract): SourceSpec[] {
   return specs;
 }
 
+/**
+ * Whether a proof under this contract reads the project's own files. The
+ * workspace snapshot leaves ignored files out, so only the binding of such a
+ * test can tell whether what its receipt read has changed.
+ */
+export function readsProjectSource(raw: unknown): boolean {
+  const contract = receiptBindingContract(raw);
+  return (
+    contract !== null &&
+    (contractSources(contract).length > 0 ||
+      contractCodeSymbolIds(contract).length > 0)
+  );
+}
+
 export type ReceiptBindingInput = Readonly<{
   workspaceRoot: string;
   readFile: (absolutePath: string) => Promise<string>;

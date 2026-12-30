@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-env-reader-presence-tests",
+  "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
+  "symbol": "readsProjectSource",
+  "verdict": "not_applicable",
+  "note": "readsProjectSource only classifies a proof contract; it reads no source code and no global object",
+  "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
+  "codeHash": "sha256:971f039d3f37a1b46a822111ee17ec558ebf9a35b14629bda967228b7da139f1",
+  "recordedAt": "2026-12-30T15:44:57.883Z"
+}
