@@ -33,6 +33,8 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-30T12:16:55.085Z'
+  approved_by: maintainer
+  ref: 'Maintainer decision, 2026-12-30, choosing "Approve this rule" for the statement: "kibi migrate must set granularity_reason legacy-link on a traceability-linked symbol that has no granularity_reason and whose link the staged granularity check calls coarse. kibi migrate must not set a granularity_reason on a pending symbol."'
 id: REQ-kibi-migrate-legacy-link-mark
 type: req
 semantic_clauses:
