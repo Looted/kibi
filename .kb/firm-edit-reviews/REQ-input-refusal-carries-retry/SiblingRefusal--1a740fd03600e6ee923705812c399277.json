@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/sibling-review.ts",
   "symbol": "SiblingRefusal",
   "verdict": "keeps",
-  "note": "Every refused sibling review now carries the fix or named placeholder for its failing field, which the refusal builder puts into one retry of the whole call.",
+  "note": "The class is unchanged: a refused sibling-verdict call still carries every failing review and a retry input. Its link moved to the narrower sibling-refusal retry rule.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:6c31a8708f56a029c8276268416637a71b6b91c3b00c4729835430f6dac19a51",
-  "startLine": 187,
-  "endLine": 195,
-  "recordedAt": "2026-12-30T07:09:49.380Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-30T14:08:45.539Z"
 }

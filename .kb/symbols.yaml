@@ -77720,8 +77720,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-input-refusal-carries-retry
+        target: REQ-retry-input-kb-review-firm-edit
   - id: SYM-cfamily-objc-tests
     title: declared
     status: active

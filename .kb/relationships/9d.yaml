@@ -556,13 +556,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ba8ed20debe6
-  - type: implements
-    from: SYM-sibling-review-sibling-refusal
-    to: REQ-input-refusal-carries-retry
-    created_at: 2026-12-30T07:08:21.146Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7f41b4b48f9a
   - type: covered_by
     from: SYM-sibling-review-sibling-refusal
     to: TEST-input-refusal-carries-retry
@@ -570,3 +563,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c6d102e0e5b3
+  - type: implements
+    from: SYM-sibling-review-sibling-refusal
+    to: REQ-retry-input-kb-review-firm-edit
+    created_at: 2026-12-30T13:38:11.848Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17b0c612d8ba
+  - type: covered_by
+    from: SYM-sibling-review-sibling-refusal
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-30T13:38:11.880Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9d4e5236382
