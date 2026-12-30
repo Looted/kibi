@@ -30,6 +30,7 @@ type Symbol = Readonly<{
   qualifiedName?: string;
   directiveText?: string;
   callable?: boolean;
+  exported?: boolean;
 }>;
 
 let sequence = 0;
@@ -104,6 +105,77 @@ describe("createManifestLookupSentinelKey", () => {
     expect(createManifestLookupSentinelKey("src/symbols.yaml")).toBe(
       "__manifest__:src/symbols.yaml",
     );
+  });
+});
+
+describe("internal declarations", () => {
+  const symbols = [
+    sym("shown", 1, 2, { exported: true }),
+    sym("unmarked", 3, 4),
+    sym("linked", 5, 6, { exported: false }),
+    sym("unlinked", 7, 8, { exported: false }),
+  ];
+  const names = (results: ExtractedSymbol[]) => results.map((r) => r.name);
+
+  test("without a manifest lookup only exported declarations are listed", () => {
+    noManifests();
+    expect(names(extract(staged(freshPath()), symbols))).toStrictEqual([
+      "shown",
+      "unmarked",
+    ]);
+  });
+
+  test("an internal declaration is listed when the manifest records it", () => {
+    noManifests();
+    const path = freshPath();
+    const lookup: ManifestLookup = new Map([[`${path}:linked`, { id: "S" }]]);
+    expect(names(extract(staged(path), symbols, lookup))).toStrictEqual([
+      "shown",
+      "unmarked",
+      "linked",
+    ]);
+  });
+
+  test("only an internal declaration is marked as not exported", () => {
+    noManifests();
+    const results = extract(staged(freshPath()), symbols, undefined, {});
+    expect(results.map((r) => r.exported)).toStrictEqual([
+      undefined,
+      undefined,
+    ]);
+    const all = extractSymbolsFromStagedFile(staged(freshPath()), undefined, {
+      analyzeText: () => analysis(symbols),
+      includeInternal: true,
+    });
+    expect(all.map((r) => "exported" in r)).toStrictEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  test("includeInternal lists unrecorded internal declarations too", async () => {
+    noManifests();
+    const all = ["shown", "unmarked", "linked", "unlinked"];
+    const options = {
+      analyzeText: () => analysis(symbols),
+      includeInternal: true,
+    };
+    expect(
+      names(
+        extractSymbolsFromStagedFile(staged(freshPath()), undefined, options),
+      ),
+    ).toStrictEqual(all);
+    expect(
+      names(
+        await extractSymbolsFromStagedFileAsync(
+          staged(freshPath()),
+          undefined,
+          options,
+        ),
+      ),
+    ).toStrictEqual(all);
   });
 });
 
@@ -1050,5 +1122,141 @@ describe("a declaration written apart from its definition", () => {
     expect(held({ apart: true })).toStrictEqual({ spans: [range] });
     expect(held({ clauses })).toStrictEqual({ spans: [range], clauses });
     expect(held({})).toStrictEqual({ spans: [range] });
+  });
+});
+
+describe("changes inside nested declarations", () => {
+  const rule = {
+    id: "S",
+    relationships: [{ type: "implements", to: "REQ-1" }],
+  };
+  /** Each listed declaration's hunks and mark after a change of every line. */
+  const changed = (symbols: Symbol[], linked: string[]) => {
+    noManifests();
+    const path = freshPath();
+    const lookup: ManifestLookup = new Map(
+      linked.map((name) => [`${path}:${name}`, rule]),
+    );
+    return Object.fromEntries(
+      extractSymbolsFromStagedFile(
+        staged(path, {
+          status: "M",
+          hunkRanges: symbols.map((s) => ({
+            start: s.startLine,
+            end: s.startLine,
+          })),
+        }),
+        lookup,
+        { analyzeText: () => analysis(symbols), includeInternal: true },
+      ).map((r) => [
+        r.name,
+        {
+          lines: r.hunkRanges.map((h) => h.start).sort((a, b) => a - b),
+          part: r.partOfEnclosing === true,
+        },
+      ]),
+    );
+  };
+
+  test("a linked holder keeps the changes of its linked and unexported declarations only", () => {
+    expect(
+      changed(
+        [
+          sym("outer", 1, 20),
+          sym("outer.head", 2, 5, { exported: false }),
+          sym("outer.open", 8, 9),
+          sym("outer.tail", 15, 20),
+        ],
+        ["outer", "outer.tail"],
+      ),
+    ).toStrictEqual({
+      outer: { lines: [1, 2, 15], part: false },
+      "outer.head": { lines: [2], part: true },
+      "outer.open": { lines: [8], part: false },
+      "outer.tail": { lines: [15], part: true },
+    });
+  });
+
+  test("an unlinked holder keeps nothing and marks nothing", () => {
+    expect(
+      changed(
+        [sym("outer", 2, 20), sym("outer.head", 5, 6, { exported: false })],
+        [],
+      ),
+    ).toStrictEqual({
+      outer: { lines: [2], part: false },
+      "outer.head": { lines: [5], part: false },
+    });
+  });
+
+  test("a declaration on the holder's first or last line is inside it", () => {
+    const found = changed(
+      [
+        sym("outer", 5, 10),
+        sym("first", 5, 6, { exported: false }),
+        sym("last", 8, 10, { exported: false }),
+      ],
+      ["outer"],
+    );
+    expect(found.first?.part).toBe(true);
+    expect(found.last?.part).toBe(true);
+  });
+
+  test("a declaration that only overlaps the holder is not inside it", () => {
+    const found = changed(
+      [
+        sym("outer", 5, 10),
+        sym("before", 3, 7, { exported: false }),
+        sym("after", 8, 12, { exported: false }),
+      ],
+      ["outer"],
+    );
+    expect(found.before?.part).toBe(false);
+    expect(found.after?.part).toBe(false);
+  });
+
+  test("a declaration inside any one clause of the holder is inside it", () => {
+    const found = changed(
+      [
+        sym("run", 2, 12, {
+          clauses: [
+            { startLine: 2, endLine: 3 },
+            { startLine: 7, endLine: 12 },
+          ],
+        } as Partial<Symbol>),
+        sym("run.step", 8, 9, { exported: false }),
+      ],
+      ["run"],
+    );
+    expect(found["run.step"]?.part).toBe(true);
+  });
+});
+
+describe("declarations of one name among all declarations", () => {
+  const read = (symbols: Symbol[], recorded: boolean) => () => {
+    noManifests();
+    const path = freshPath();
+    const lookup: ManifestLookup = new Map(
+      recorded ? [[`${path}:dup`, { id: "S" }]] : [],
+    );
+    return extractSymbolsFromStagedFile(staged(path), lookup, {
+      analyzeText: () => analysis(symbols, { status: "ok" }),
+      includeInternal: true,
+    });
+  };
+  const hidden = [
+    sym("dup", 1, 2, { exported: false }),
+    sym("dup", 3, 4, { exported: false }),
+  ];
+
+  test("unexported ones no record names need no identity", () => {
+    expect(read(hidden, false)).not.toThrow();
+  });
+
+  test("recorded or exported ones cannot share it", () => {
+    expect(read(hidden, true)).toThrow("Ambiguous declaration locator 'dup'");
+    expect(read([sym("dup", 1, 2), sym("dup", 3, 4)], false)).toThrow(
+      "Ambiguous declaration locator 'dup'",
+    );
   });
 });

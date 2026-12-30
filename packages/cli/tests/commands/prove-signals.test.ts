@@ -58,7 +58,10 @@ describe.skipIf(process.platform === "win32")(
         path.join(root, "run.ts"),
         `import { runChild } from ${JSON.stringify(prove)};\nawait runChild([process.execPath, "producer.mjs"], ${JSON.stringify(root)}, process.env);\n`,
       );
-      const runner = spawn("bun", ["run.ts"], { cwd: root, stdio: "ignore" });
+      const runner = spawn(process.execPath, ["run.ts"], {
+        cwd: root,
+        stdio: "ignore",
+      });
       const pidFile = path.join(root, "worker.pid");
       await waitFor(
         () => existsSync(pidFile) && readFileSync(pidFile, "utf8") !== "",

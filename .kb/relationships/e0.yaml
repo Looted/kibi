@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d3765717029
+  - type: verified_by
+    from: SCEN-granularity-nested-function-not-narrower
+    to: TEST-ts-two-view-symbol-index
+    created_at: 2026-12-29T12:55:46.087Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78a322b6b4bd
+  - type: verified_by
+    from: SCEN-granularity-nested-function-not-narrower
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:38:40.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf3536c58221

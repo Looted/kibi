@@ -891,8 +891,12 @@ impact check covered. It warns, and the one call it blocks opens a pull request 
 
 ```bash
 npm install -g @getkibi/cli @getkibi/mcp
-openclaw plugins install npm:@getkibi/openclaw
+openclaw plugins install --accept-capabilities npm:@getkibi/openclaw
 ```
+
+`--accept-capabilities` accepts the hooks the plugin declares (OpenClaw
+2026.12.24 refuses the install without it), and the warning that the plugin id
+`kibi-openclaw` differs from the npm name is expected.
 
 Register one `kibi` MCP server with `KIBI_MCP_NO_WORKSPACE=1` and
 `KIBI_MCP_ROUTABLE_ROOTS` set to the folder that holds your projects, and set

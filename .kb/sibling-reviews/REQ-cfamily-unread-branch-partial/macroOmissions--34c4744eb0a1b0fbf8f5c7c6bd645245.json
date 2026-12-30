@@ -7,6 +7,6 @@
   "testId": "TEST-cfamily-staged-macros",
   "note": "Macro findings are added beside unread-branch findings and replace none.",
   "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
-  "codeHash": "sha256:e5590d8ca4c9e3cbdc0fb0a879160e5f0e19f1785376dc64d21d1490b9f03b71",
-  "recordedAt": "2026-12-30T07:47:11.890Z"
+  "codeHash": "sha256:c5c572ce082940d775694712e214c84916610c16c7deefe46e285d5da744dc08",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

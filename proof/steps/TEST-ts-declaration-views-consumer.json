@@ -1,0 +1,6 @@
+{
+  "test_id": "TEST-ts-declaration-views-consumer",
+  "steps": [
+    ["bun", "test", "--timeout", "600000", "./packages/cli/tests/consumer/ts-declaration-views.test.ts"]
+  ]
+}
