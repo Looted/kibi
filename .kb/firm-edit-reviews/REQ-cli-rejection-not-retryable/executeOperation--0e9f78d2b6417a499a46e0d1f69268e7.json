@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Error codes and retryable values are unchanged; refusals only gain the workspace root that their retry paths are named against.",
+  "note": "A VALIDATION_FAILED rejection now exits 2 as an InputError, which is never retryable; every other rejection keeps retryable !isKbRejection. Rejections stay retryable false.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:44b6d73b8e4f9f6d3a2ef5e44200c27febc31db39bf5ea6f1cc101395aeaafbc",
+  "codeHash": "sha256:a151c01b90d2d7ab6b2d7721e5c664ea60f1bd9559a0a15094447e93678b7d79",
   "startLine": 200,
-  "endLine": 358,
-  "codeLines": 145,
-  "recordedAt": "2026-12-29T19:32:37.452Z"
+  "endLine": 363,
+  "codeLines": 148,
+  "recordedAt": "2026-12-30T08:20:34.196Z"
 }

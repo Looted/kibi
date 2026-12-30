@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ea340d7f4f16
+  - type: implements
+    from: SYM-credential-values-renamed-entries
+    to: REQ-kibi-s-answer-write-call-usage
+    created_at: 2026-12-30T08:06:59.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98fe969b2de8
+  - type: covered_by
+    from: SYM-credential-values-renamed-entries
+    to: TEST-answers-never-repeat-sent-secrets
+    created_at: 2026-12-30T08:06:59.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-574109f76af2

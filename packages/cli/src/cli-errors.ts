@@ -99,16 +99,17 @@ export const PUBLIC_REJECTION_CODES: readonly KbRejectionCode[] = [
 
 /**
  * The public code of a rejection, itself or as the cause of a wrapper, when it
- * is one of PUBLIC_REJECTION_CODES; undefined for any other failure.
+ * is one of PUBLIC_REJECTION_CODES, and VALIDATION_FAILED when it refuses the
+ * shape of an entity the caller sent; undefined for any other failure.
  */
 export function publicRejectionCode(error: unknown): string | undefined {
   let current = error;
   for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
-    if (
-      current instanceof KbRejection &&
-      PUBLIC_REJECTION_CODES.includes(current.code)
-    )
-      return current.code;
+    if (current instanceof KbRejection) {
+      if (current.code === "ENTITY_VALIDATION_FAILED")
+        return "VALIDATION_FAILED";
+      if (PUBLIC_REJECTION_CODES.includes(current.code)) return current.code;
+    }
     current = current.cause;
   }
   return undefined;
@@ -116,12 +117,14 @@ export function publicRejectionCode(error: unknown): string | undefined {
 
 /**
  * Wrap a failure in a message prefix such as `Upsert execution failed: `,
- * keeping a rejection's code so the refusal is not counted as a fault, and
- * any other failure as the `cause`, so telemetry names the error underneath
+ * keeping an input error and a rejection's code so the refusal is not counted
+ * as a fault, and any other failure as the `cause`, so telemetry names the error underneath
  * instead of the wrapper.
  */
 export function prefixedFailure(prefix: string, error: unknown): Error {
   const message = `${prefix}${error instanceof Error ? error.message : String(error)}`;
+  if (error instanceof InputError)
+    return new InputError(error.code, message, error.retry);
   return error instanceof KbRejection
     ? new KbRejection(error.code, message, error.issues, error.retry)
     : new Error(message, { cause: error });

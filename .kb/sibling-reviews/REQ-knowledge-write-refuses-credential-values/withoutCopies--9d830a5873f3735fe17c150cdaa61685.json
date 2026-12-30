@@ -3,10 +3,9 @@
   "requirementId": "REQ-knowledge-write-refuses-credential-values",
   "sourceFile": "packages/cli/src/public/operations/secret-echo.ts",
   "symbol": "withoutCopies",
-  "verdict": "holds",
-  "testId": "TEST-answers-never-repeat-sent-secrets",
-  "note": "Only removes copies of secret values from what a refused write shows; refusing is unchanged.",
+  "verdict": "not_applicable",
+  "note": "Only redacts text Kibi prints; which writes are refused is unchanged.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:0b2c9f1d23df7380e4b340f431b93372da221a223435af2ac186c183ff58b253",
-  "recordedAt": "2026-12-26T19:04:17.053Z"
+  "codeHash": "sha256:33a86f51a1453a6debce9d76982e8faff950887cf410e9e74b112dadabdb9d9a",
+  "recordedAt": "2026-12-30T08:20:22.797Z"
 }

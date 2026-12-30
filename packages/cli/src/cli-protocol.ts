@@ -329,13 +329,18 @@ export async function executeOperation(
         // A rejection refuses the input or the workspace state: the same call
         // fails the same way until the agent fixes it. Any other failure is
         // unexplained and may pass when repeated.
+        const code = publicRejectionCode(error);
         return errorResult(
           catalogName,
-          new OperationError(
-            publicRejectionCode(error) ?? "OPERATION_FAILED",
-            error.message,
-            !isKbRejection(error),
-          ),
+          // Refused input exits 2, as the input checks made before the
+          // operation runs do.
+          code === "VALIDATION_FAILED"
+            ? new InputError(code, error.message)
+            : new OperationError(
+                code ?? "OPERATION_FAILED",
+                error.message,
+                !isKbRejection(error),
+              ),
           spec,
           true,
           undefined,

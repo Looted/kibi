@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, KbRejection } from "../../../src/cli-errors.js";
 import {
   estimateNormativeSignalConfidence,
   extractRequirementClaim,
@@ -168,6 +168,51 @@ describe("extractRequirementClaim with provided fields", () => {
       confidence: 0.8,
     });
   });
+
+  test.each([
+    ["a second line", { subjectKey: "log\nfiles" }, "'subjectKey'"],
+    ["an assignment", { propertyKey: "days=30" }, "'propertyKey'"],
+    [
+      "both",
+      { subjectKey: "a\u200bb", propertyKey: "kept\tdays" },
+      "'subjectKey' and 'propertyKey'",
+    ],
+  ])("refuses %s as a key without repeating it", (_, keys, named) => {
+    const refused = () => extractRequirementClaim({ ...base, ...keys });
+    expect(refused).toThrow(InputError);
+    expect(refused).toThrow(
+      expect.objectContaining({ code: "VALIDATION_FAILED" }),
+    );
+    expect(refused).toThrow(
+      `${named} must name a key, such as billing.invoice.retention, with no control or format characters and no "=value" part. The value sent is not repeated here.`,
+    );
+  });
+
+  test("takes a spaced key, which normalizing turns into a fact key", () => {
+    expect(
+      extractRequirementClaim({
+        ...base,
+        subjectKey: "Customer Data",
+        propertyKey: "Retention Years",
+      }).claim,
+    ).toMatchObject({
+      subjectKey: "Customer Data",
+      propertyKey: "Retention Years",
+    });
+  });
+
+  test.each(["subjectKey", "propertyKey"])(
+    "refuses a secret value sent as %s",
+    (field) => {
+      const secret = ["Zx9vQ2wE", "77kLm"].join("");
+      expect(() =>
+        extractRequirementClaim({
+          ...base,
+          [field]: `app.DB_PASSWORD=${secret}`,
+        }),
+      ).toThrow("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    },
+  );
 
   test("needs every claim field once any is given", () => {
     const message =

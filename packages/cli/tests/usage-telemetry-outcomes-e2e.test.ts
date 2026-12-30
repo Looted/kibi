@@ -114,7 +114,7 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
           properties: { title: "Secret customer rule", status: "bogus" },
         }),
       );
-      expect(invalid.exitCode).toBe(1);
+      expect(invalid.exitCode).toBe(2);
       // The JSON route prints the error once, in the result on stdout, and
       // points stderr at it.
       expect(invalid.stdout).toContain("Entity validation failed");
@@ -146,7 +146,7 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
           ],
         }),
       );
-      expect(retried.exitCode).toBe(1);
+      expect(retried.exitCode).toBe(2);
       for (const query of ["zebra quantum ledger", "zebra quantum ledger"]) {
         await runKibi(["search", query, "--format", "json"], workspace, env);
       }
@@ -162,9 +162,9 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
         .filter((event) => event.operation === "upsert")
         .map((event) => [event.status, event.error_category, event.exit_code]);
       expect(outcomes).toEqual([
-        ["rejected", "entity_validation_failed", 1],
+        ["rejected", "entity_validation_failed", 2],
         ["rejected", "validation_failed", 2],
-        ["rejected", "entity_validation_failed", 1],
+        ["rejected", "entity_validation_failed", 2],
       ]);
       const upserts = events.filter((event) => event.operation === "upsert");
       expect(upserts[0]).toMatchObject({
@@ -237,7 +237,7 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
           env,
           payload,
         );
-        expect(refused.exitCode).toBe(1);
+        expect(refused.exitCode).toBe(2);
       }
 
       const recentFile = path.join(state, "telemetry-recent.json");

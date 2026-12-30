@@ -584,8 +584,8 @@ export function credentialValuesIn(value: unknown): ReadonlySet<string> {
  * each word that holds a value is replaced, one a name it quotes holds too.
  * The input of a retry, `within`
  * "values", loses each word that holds a value {@link credentialValueFields}
- * finds, and each copy of that value that stands as a word of its own, unless
- * the value is one ordinary word.
+ * finds, and each copy of that value, also inside a longer word, unless the
+ * value is one ordinary word.
  */
 export function redactCredentialValues(
   value: string,
@@ -636,7 +636,7 @@ function spansUnder(key: string, inherited: Spans): Spans {
  * The entries of an object under their new names. A name that holds a value is
  * not repeated, and two such names stay two.
  */
-function renamedEntries(
+export function renamedEntries(
   value: object,
   rename: (key: string) => string,
   map: (key: string, item: unknown) => unknown,
@@ -785,33 +785,53 @@ function collectSecrets(
   }
 }
 
-// What a copy of a value stands behind, and in front of, to be a word of its
-// own: a space or punctuation that ends a value.
-const COPY_BEFORE_RE = /(?:^|[\s"'`([{<>=:,;|/])$/;
-const COPY_AFTER_RE =
-  /^(?:$|[\s"'`)\]}<>,|/&]|[.;:!?]+(?:$|[\s"'`])|\.[A-Za-z]{1,5}(?:$|[\s"'`)\]}>,]))/;
-
-/** Where a copy of a value stands as a word of its own. */
-// One ordinary word, "postgres": as a password it is replaced where it stands
+// One ordinary word, "postgres": as a password it is replaced where it is read
 // as one, and its other copies stay the words they are.
 export const ORDINARY_WORD_RE = /^[A-Za-z][a-z]*$/;
 
+/**
+ * Where `text` holds one of `values`, also inside a longer word: what stands
+ * beside a copy does not make it less of the secret.
+ */
 function copies(text: string, values: ReadonlySet<string>): Span[] {
   return [...values].flatMap((value) => {
     if (ORDINARY_WORD_RE.test(value)) return [];
     const found: Span[] = [];
     let at = text.indexOf(value);
     while (at >= 0) {
-      const end = at + value.length;
-      if (
-        COPY_BEFORE_RE.test(text.slice(0, at)) &&
-        COPY_AFTER_RE.test(text.slice(end))
-      )
-        found.push([at, end]);
+      found.push([at, at + value.length]);
       at = text.indexOf(value, at + 1);
     }
     return found;
   });
+}
+
+/** `text` with every copy of `values` replaced. */
+export function redactCopies(
+  text: string,
+  values: ReadonlySet<string>,
+  mark: string,
+): string {
+  return replaceSpans(text, copies(text, values), mark);
+}
+
+/**
+ * The first `length` characters of a text a message quotes, without the secret
+ * values read in them and the copies of `values`. Both are found before either
+ * is replaced, so neither hides the other, and a copy the cut runs through is
+ * found in the whole text.
+ */
+export function redactQuote(
+  text: string,
+  values: ReadonlySet<string>,
+  length: number,
+  mark: string,
+): string {
+  const head = text.slice(0, length);
+  const copied = copies(text, values)
+    .filter(([start]) => start < length)
+    .map(([start, end]): Span => [start, Math.min(end, length)]);
+  return replaceSpans(head, [...textSpans(head), ...copied], mark);
 }
 
 /**

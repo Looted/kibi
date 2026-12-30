@@ -31,7 +31,10 @@ import {
   ORDINARY_WORD_RE,
   credentialValuesIn,
   holdsCredentialValue,
+  redactCopies,
   redactCredentialValues,
+  redactQuote,
+  renamedEntries,
 } from "../../credential-values.js";
 
 /**
@@ -87,11 +90,9 @@ function rewritten(
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => rewritten(item, names, text, name));
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [
-      name(key),
-      rewritten(item, [...names, key], text, name),
-    ]),
+  // Two names can read the same once rewritten, and both values are kept.
+  return renamedEntries(value, name, (key, item) =>
+    rewritten(item, [...names, key], text, name),
   );
 }
 
@@ -105,6 +106,18 @@ const NOT_A_KEY_RE = /^$|[\s\p{Cc}\p{Cf}=]/u;
 /** Whether `value` is text that is not shaped like a key. */
 export function isMalformedKey(value: unknown): boolean {
   return typeof value === "string" && NOT_A_KEY_RE.test(value);
+}
+
+/**
+ * A stored key as a message may print it: the field's name in place of text
+ * that is not shaped like a key, which may be anything a person pasted there.
+ */
+export function shownKey(
+  value: unknown,
+  field: (typeof KEY_FIELDS)[number],
+): string {
+  if (isMalformedKey(value)) return `<${field}>`;
+  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -158,8 +171,8 @@ export function withoutFieldSecrets(value: unknown, mark: string): unknown {
   );
 }
 
-/** The call being answered, and its copies' remover once one is needed. */
-type Call = { readonly input: unknown; remove?: (text: string) => string };
+/** The call being answered, and its secrets once they are needed. */
+type Call = { readonly input: unknown; secrets?: ReadonlySet<string> };
 
 const calls = new AsyncLocalStorage<Call>();
 
@@ -171,22 +184,19 @@ export function withCallSecrets<T>(input: unknown, run: () => T): T {
   return calls.run({ input }, run);
 }
 
-/** `text` without the copies of the answered call's secrets. */
-function withoutCallCopies(text: string): string {
+/** The answered call's secrets; none outside a call. */
+function callSecrets(): ReadonlySet<string> {
   const call = calls.getStore();
-  if (call === undefined) return text;
-  call.remove ??= copyRemover(call.input);
-  return call.remove(text);
+  if (call === undefined) return new Set();
+  call.secrets ??= sentSecrets(call.input);
+  return call.secrets;
 }
 
-/** The head of `text` with each secret in it, and no other word, redacted. */
+/** The head of `text` with each secret in it, and each copy of one, redacted. */
 function quoted(text: string, names: readonly string[]): string {
-  if (secretAsRead(text, names)) return REDACTED;
-  const read = (part: string) => redactCredentialValues(part, REDACTED, "text");
-  // A long text loses the copies before it is cut, or a cut one would stay.
-  return text.length > JUDGED_CHARS
-    ? read(withoutCallCopies(text).slice(0, JUDGED_CHARS))
-    : withoutCallCopies(read(text));
+  return secretAsRead(text, names)
+    ? REDACTED
+    : redactQuote(text, callSecrets(), JUDGED_CHARS, REDACTED);
 }
 
 /**
@@ -209,8 +219,8 @@ function keyLines(value: string): readonly string[] {
     : [];
 }
 
-/** Every value of `input` that Kibi reads as a secret, the longest first. */
-function sentSecrets(input: unknown): readonly string[] {
+/** Every value of `input` that Kibi reads as a secret. */
+function sentSecrets(input: unknown): ReadonlySet<string> {
   const found = new Set(credentialValuesIn(input));
   rewritten(
     input,
@@ -226,25 +236,11 @@ function sentSecrets(input: unknown): readonly string[] {
     (key) => key,
   );
   // A short value or one ordinary word is a part of what Kibi says itself.
-  return [...found, ...[...found].flatMap(keyLines)]
-    .filter((value) => value.length >= 6 && !ORDINARY_WORD_RE.test(value))
-    .sort((one, other) => other.length - one.length);
-}
-
-/**
- * Replaces each copy of a secret of `input` in a text. A copy is a whole word:
- * no ASCII letter, digit, "_" or "-" stands beside it.
- */
-function copyRemover(input: unknown): (text: string) => string {
-  const words = sentSecrets(input).map((secret) =>
-    secret.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  return new Set(
+    [...found, ...[...found].flatMap(keyLines)].filter(
+      (value) => value.length >= 6 && !ORDINARY_WORD_RE.test(value),
+    ),
   );
-  if (words.length === 0) return (text) => text;
-  const copy = new RegExp(
-    `(?<![A-Za-z0-9_-])(?:${words.join("|")})(?![A-Za-z0-9_-])`,
-    "g",
-  );
-  return (text) => text.replace(copy, REDACTED);
 }
 
 /**
@@ -255,13 +251,10 @@ function copyRemover(input: unknown): (text: string) => string {
 export function withoutCopies(value: string, input?: unknown): string;
 export function withoutCopies(value: unknown, input?: unknown): unknown;
 export function withoutCopies(value: unknown, input?: unknown): unknown {
-  const remove = copyRemover(input);
-  return rewritten(
-    value,
-    [],
-    (item) => withoutCallCopies(remove(item)),
-    (key) => key,
-  );
+  const secrets = new Set([...sentSecrets(input), ...callSecrets()]);
+  const read = (text: string) => redactCopies(text, secrets, REDACTED);
+  // A property's name the call sent can be a copy too.
+  return rewritten(value, [], read, read);
 }
 
 /** `envelope` of a refusal, its message without the answered call's copies. */

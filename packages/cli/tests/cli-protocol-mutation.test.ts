@@ -549,6 +549,11 @@ describe("executeOperation", () => {
         },
       ],
       [
+        new KbRejection("ENTITY_VALIDATION_FAILED", "no title"),
+        2,
+        { code: "VALIDATION_FAILED", message: "no title", retryable: false },
+      ],
+      [
         new Error("Upsert execution failed: refused", {
           cause: new KbRejection("SEMANTIC_CONTRADICTION", "refused"),
         }),
@@ -602,7 +607,7 @@ describe("executeOperation", () => {
     }
     // Only plain Errors (rejections included) are noted: coded errors and
     // non-errors are not.
-    expect(noted).toStrictEqual([cases[2]?.[0], cases[3]?.[0], cases[4]?.[0]]);
+    expect(noted).toStrictEqual([2, 3, 4, 5].map((index) => cases[index]?.[0]));
   });
 
   test("a read stopped at its engine limit reports the limit", async () => {

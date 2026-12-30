@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-knowledge-write-refuses-credential-values",
+  "sourceFile": "packages/cli/src/credential-values.ts",
+  "symbol": "redactQuote",
+  "verdict": "not_applicable",
+  "note": "Only redacts text Kibi prints; which writes are refused is unchanged.",
+  "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
+  "codeHash": "sha256:5066d309397cbe4124865982d7a4aba8631e53e08574911d5676fe95466a87ec",
+  "recordedAt": "2026-12-30T08:20:22.797Z"
+}

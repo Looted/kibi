@@ -417,6 +417,54 @@ describe("a copy of a secret in another place of a refused call", () => {
     },
   );
 
+  // Glued between letters this value stays under the entropy at which a long
+  // word reads as a secret by itself, so only its being a copy hides it.
+  test.each([
+    ["letters", "old", "value"],
+    ["digits", "42", "17"],
+    ["underscores", "old_", "_value"],
+    ["hyphens", "old-", "-value"],
+    ["dots", "old.", ".value"],
+    ["more of itself", "Zq7Kd", "xP"],
+    ["the value again", "Zq7Kd11e32100d2e7e2e341de50e6xP", ""],
+  ])("is redacted when %s are glued to it", async (_, before, behind) => {
+    const value = "Zq7Kd11e32100d2e7e2e341de50e6xP";
+    expect(
+      await runsIn(
+        [value],
+        `DB_PASSWORD=${value}`,
+        `${before}${value}${behind}`,
+      ),
+    ).toEqual([]);
+  });
+
+  test.each([
+    ["a short value", "Zq7Kd1"],
+    ["a value with marks", "Zq7!Kd1#f9$b2"],
+    ["a hex value", "9f86d081884c7d65"],
+  ])("is redacted inside a word for %s", async (_, value) => {
+    const said: string[] = [];
+    for (const [operation, input] of Object.values(COPIED))
+      said.push(
+        await answer(
+          operation,
+          input(`DB_PASSWORD=${value}`, `old${value}value`),
+        ),
+      );
+    expect(said.filter((text) => text.includes(value))).toEqual([]);
+  });
+
+  test("is redacted whole where two secrets overlap in a word", async () => {
+    const [one, two] = ["Rt5vBq8nLw2xZq7Kd1", "Zq7Kd1Hd6mPz4cJk9s"];
+    expect(
+      await runsIn(
+        [one, two],
+        `DB_PASSWORD=${one} API_TOKEN=${two}`,
+        "old:Rt5vBq8nLw2xZq7Kd1Hd6mPz4cJk9svalue",
+      ),
+    ).toEqual([]);
+  });
+
   // Where a message cuts a value, and where Kibi stops reading one.
   test.each([
     170, 180, 190, 196, 200, 280, 290, 300, 15_980, 15_990, 16_000, 17_000,
