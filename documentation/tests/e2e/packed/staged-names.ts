@@ -101,7 +101,7 @@ export async function assertStagedNames(
         updated_at: "2026-09-26T00:00:00Z",
         source: ".kb/requirements/REQ-native-declarations.md",
       },
-      "Every changed C, C++, C# and Objective-C declaration receives authored requirement ownership.\n\n## Context\n\nFixture requirement of this workflow: it makes the staged check judge who owns each declaration that the fixture files add.",
+      "Every changed C, C++, C#, Objective-C and Objective-C++ declaration receives authored requirement ownership.\n\n## Context\n\nFixture requirement of this workflow: it makes the staged check judge who owns each declaration that the fixture files add.",
     );
 
     mkdirSync(join(sandbox.repoDir, "src"), { recursive: true });

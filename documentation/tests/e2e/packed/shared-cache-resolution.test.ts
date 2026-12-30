@@ -170,6 +170,7 @@ if (fixtureChild) {
       "lang-powershell": archive("lang-powershell"),
       "lang-zig": archive("lang-zig"),
       "lang-objc": archive("lang-objc"),
+      "lang-objcpp": archive("lang-objcpp"),
       "lang-hcl": archive("lang-hcl"),
       "lang-python": archive("lang-python"),
       "lang-prolog": archive("lang-prolog"),
