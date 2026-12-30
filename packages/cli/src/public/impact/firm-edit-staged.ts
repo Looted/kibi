@@ -54,6 +54,11 @@ export type StagedFirmEditInput = {
   readonly knowledge: readonly ExtractionResult[];
   /** The authored knowledge before the change. */
   readonly readBaseKnowledge: () => readonly ExtractionResult[];
+  /**
+   * For a merge: the symbol records a merged side held whose requirement
+   * links the merge result lost, with the links they had there.
+   */
+  readonly mergedRecords?: readonly ExtractionResult[];
   /** A file's text in the change; undefined when absent. */
   readonly readChanged: (path: string) => string | undefined;
   /** A file's text before the change; undefined when absent. */
@@ -455,6 +460,7 @@ export async function stagedFirmEditGateOptions(
     ...(manifestChanged || shardChanged
       ? removedSymbolRecords(readBaseRecords(), input.knowledge)
       : []),
+    ...removedSymbolRecords(input.mergedRecords ?? [], input.knowledge),
     ...vanishedResult.vanished,
   ];
   const plainCommentOnly = await plainCommentOnlySymbols(

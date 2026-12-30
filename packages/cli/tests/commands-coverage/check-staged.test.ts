@@ -80,8 +80,8 @@ describe("checkCommand --staged symbol extraction", () => {
     });
     const { result, io } = await staged(root);
     expect(result).toStrictEqual({ exitCode: 1 });
-    expect(io.errorText()).toContain(
-      "Error running staged validation: Snapshot relationship has a missing endpoint: SYM-a -> REQ-MISSING",
+    expect(io.logText()).toContain(
+      "[no-dangling-refs] SYM-a implements REQ-MISSING, but the staged knowledge does not hold both.",
     );
   });
 

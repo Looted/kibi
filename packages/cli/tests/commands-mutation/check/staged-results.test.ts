@@ -330,7 +330,7 @@ describe("snapshot symbols for granularity", () => {
       ":(literal)src/a.ts",
     ]);
     let base: unknown[] = [];
-    h.set("readSnapshotKnowledge", (_git, tree) => {
+    h.set("readBaseSnapshotKnowledge", (_git, tree) => {
       base = [tree];
       return [{ tree }];
     });
@@ -338,7 +338,7 @@ describe("snapshot symbols for granularity", () => {
       { tree: "BASE" },
     ]);
     expect(base).toEqual(["BASE"]);
-    h.set("readSnapshotKnowledge", () => {
+    h.set("readBaseSnapshotKnowledge", () => {
       throw new Error("base does not compile");
     });
     expect((input.readBaseKnowledge as () => unknown)()).toEqual([]);

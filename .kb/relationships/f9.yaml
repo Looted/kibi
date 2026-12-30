@@ -797,3 +797,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1296b0992056
+  - type: implements
+    from: SYM-symbolsManifestDrift
+    to: REQ-kibi-staged-manifest-layout
+    created_at: 2026-12-29T05:00:56.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a6663f3d65c
+  - type: covered_by
+    from: SYM-symbolsManifestDrift
+    to: TEST-kibi-staged-manifest-layout
+    created_at: 2026-12-29T05:00:56.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c4725419a96

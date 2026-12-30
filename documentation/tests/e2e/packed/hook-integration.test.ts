@@ -509,7 +509,7 @@ This fixture scenario links a test that does not exist so the staged check refus
         );
         assert.match(
           blocked.stdout + blocked.stderr,
-          /missing endpoint: SCEN-DANGLING -> TEST-MISSING/,
+          /\[no-dangling-refs\] SCEN-DANGLING verified_by TEST-MISSING/,
         );
 
         const head = await run("git", ["rev-parse", "--verify", "HEAD"], {

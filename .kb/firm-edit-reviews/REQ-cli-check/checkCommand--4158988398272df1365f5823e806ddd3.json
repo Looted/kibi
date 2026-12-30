@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "check still runs the rules and staged mode with the same failure exit and logs; its staged symbol snapshots now also list unexported declarations for the granularity rule",
+  "note": "Adds non-blocking warnings for code links a merge commit drops to the staged mode output, now read from one judgeMergeDroppedRecords call with the same text; rules, refusals and exit codes are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:bcfa641aaf57f309a7fb922dcfeef2907b968e8b06f44ac6b1f690fe08c575e0",
-  "startLine": 1053,
-  "endLine": 2374,
-  "codeLines": 1233,
-  "recordedAt": "2026-12-29T22:51:44.450Z"
+  "codeHash": "sha256:cb732a6dd56c93532465bd682c86d86b7185f8fbe8202443943de96d705f24ea",
+  "startLine": 1064,
+  "endLine": 2446,
+  "codeLines": 1287,
+  "recordedAt": "2026-12-29T20:36:52.637Z"
 }
