@@ -685,3 +685,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-796e4317bbd7
+  - type: implements
+    from: SYM-plugin-sql-prepare
+    to: REQ-kibi-schema-migration-tool-files
+    created_at: 2026-12-30T19:35:59.338Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9dff99bd4edf
+  - type: covered_by
+    from: SYM-plugin-sql-prepare
+    to: TEST-kibi-schema-migration-tool-files
+    created_at: 2026-12-30T19:35:59.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-624df6f8fcad

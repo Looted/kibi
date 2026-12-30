@@ -893,7 +893,7 @@ function runOrder(
     ? `If the numbers are the order, replace the entry's "files" with ${JSON.stringify(patterns)}, in that order. Otherwise ${listed}`
     : `In package.json#kibi.schemas, ${listed}`;
   return {
-    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}, but by their names ${clash[1]} comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow: pad them then.`,
+    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}, but by their names ${clash[1]} comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow.`,
   };
 }
 

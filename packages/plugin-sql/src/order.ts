@@ -99,10 +99,17 @@ export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
         path,
         message: `${kind} rejects two migrations of one version: ${before.name} and ${name}`,
       };
-    if (before && version < before.version)
+    // Within one number, which only sql-migrate takes twice, names decide.
+    // rationale: equivalent for "<=", a path is passed once, so no two names match.
+    if (
+      before &&
+      (version < before.version ||
+        // Stryker disable next-line EqualityOperator
+        (version === before.version && name < before.name))
+    )
       return {
         path,
-        message: `${kind} runs ${name} before ${before.name}, but here it runs after it; pad the numbers to one width`,
+        message: `${kind} runs ${name} before ${before.name}, but here it runs after it; give them in that order`,
       };
     latest.set(set, { version, name });
   }

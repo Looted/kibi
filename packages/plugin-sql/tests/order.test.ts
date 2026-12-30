@@ -32,6 +32,7 @@ describe("the order goose, sql-migrate and golang-migrate run files in", () => {
     ],
     ["sql-migrate", ["m/10_c.sql", "m/2_b.sql"], "sql-migrate runs 2_b.sql"],
     [undefined, ["m/10_c.up.sql", "m/2_b.up.sql"], "golang-migrate runs 2_b"],
+    ["sql-migrate", ["m/1_b.sql", "m/1_a.sql"], "sql-migrate runs 1_a.sql"],
     ["goose", ["m/1_a.sql", "m/01_b.sql"], "goose rejects two migrations"],
     [undefined, ["1_a.up.sql", "1_b.up.sql"], "golang-migrate rejects two"],
     [undefined, ["m/1_a.up.sql", "m/1_a.down.sql"], "kibi.schemas exclude"],

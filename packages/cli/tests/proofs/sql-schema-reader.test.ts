@@ -1490,7 +1490,7 @@ describe("the order the files of an entry run in", () => {
       ["m/[0-9].sql", "m/[0-9][0-9].sql"],
     );
     expect(reason).toBe(
-      `the "files" of an entry in package.json#kibi.schemas run m/10.sql before m/2.sql, but by their names m/2.sql comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. If the numbers are the order, replace the entry's "files" with ["m/[0-9].sql","m/[0-9][0-9].sql"], in that order. Otherwise list the files in "files" one by one in the order they run. Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow: pad them then.`,
+      `the "files" of an entry in package.json#kibi.schemas run m/10.sql before m/2.sql, but by their names m/2.sql comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. If the numbers are the order, replace the entry's "files" with ["m/[0-9].sql","m/[0-9][0-9].sql"], in that order. Otherwise list the files in "files" one by one in the order they run. Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow.`,
     );
     // A later migration lands in its place; a wider number is not run unsaid.
     migrations("m/11.sql");

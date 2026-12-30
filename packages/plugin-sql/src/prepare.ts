@@ -70,8 +70,8 @@ export function prepare(
       return failure("input", "the file is passed twice", path);
     paths.add(path);
   }
-  // The tools that number files are held to path order, however the caller
-  // ordered the input, and the input itself must not run against them either.
+  // Path order binds Flyway's names, however the caller ordered the input, and
+  // the input itself must not run against them either.
   const byPath = <T extends { path: string }>(files: readonly T[]) =>
     [...files].sort((left, right) =>
       // rationale: equivalent, a path passed twice was refused above, so no two compare equal.
@@ -90,7 +90,7 @@ export function prepare(
       return failure("migration", error, file.path);
     }
   }
-  const order = orderConflict(byPath(files)) ?? orderConflict(files);
+  const order = orderConflict(files);
   if (order) return failure("order", order.message, order.path);
   return { files, paths };
 }

@@ -51,9 +51,8 @@ starts the other (the `.sql` ending left out): `2_` before `10_`, `1.0` before
 them otherwise is refused unless `files` names both by their own paths.
 Elsewhere the names say nothing: the order of the patterns states it, and the
 matches of one pattern run in path order. A path passed twice to the plugin is
-refused. Where the files show their tool, a path order the tool would not
-follow is refused whatever the patterns say, as is a given order it would not
-follow:
+refused. Where the files show their tool, an order it would not follow is
+refused (for Flyway, path order as well):
 
 - goose and sql-migrate files, golang-migrate `.up.sql` files and postgrator
   `.do.` files, whose numbers run in another order within one directory, such
