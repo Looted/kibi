@@ -381,6 +381,15 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "lang-objcpp",
+    npmName: "@getkibi/lang-objcpp",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
     dir: "lang-hcl",
     npmName: "@getkibi/lang-hcl",
     legacyNpmName: "kibi-lang-hcl",

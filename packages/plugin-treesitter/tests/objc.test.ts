@@ -391,6 +391,266 @@ describe("the words Kibi takes for a macro beside a name", () => {
   });
 });
 
+describe("Objective-C++ declarations", () => {
+  const read = async (content: string) =>
+    declared(await analyze(content, "Thing.mm"));
+
+  it("reads what C++ declares beside what Objective-C declares", async () => {
+    assert.deepEqual(
+      await read(`namespace app {
+class Shared {
+public:
+  void run(int x);
+  void run(const char *s);
+};
+template <typename T> T clamp(T v) { return v; }
+}
+void app::Shared::run(int x) {}
+@interface Bridge : NSObject {
+  app::Shared _shared;
+}
+@property (getter=isOn) BOOL on;
+- (void)add:(std::vector<int>)items to:(id)target;
+@end
+@implementation Bridge
+- (BOOL)isOn { auto f = [=]() { return [self run:@{@"a": @1}]; }; return YES; }
+- (void)add:(std::vector<int>)items to:(id)target {}
+@end
+extern "C" void helper(void) {}
+`),
+      [
+        "class app.Shared",
+        "method app.Shared.run(const char*)",
+        "function app.clamp(T)",
+        "method app.Shared.run(int)",
+        "property Bridge.on",
+        "class Bridge",
+        "method Bridge.add:to:",
+        "function helper(void)",
+      ],
+    );
+  });
+
+  // Overloads are told apart by their parameters; a selector needs no such
+  // thing, and a class method and an instance method are told by their sign.
+  it("names a method by its selector, not by its sign as if an overload", async () => {
+    assert.deepEqual(
+      await read(
+        "@interface F\n- (void)a:(int)x;\n+ (id)shared;\n- (void)shared;\n@end\n",
+      ),
+      ["class F", "method F.a:", "method F.+shared", "method F.-shared"],
+    );
+  });
+
+  it("keeps two C++ classes of one name apart from an Objective-C class", async () => {
+    assert.deepEqual(
+      await read(
+        "namespace a { struct F { int x; }; }\nnamespace b { class F {}; }\n@interface F\n@end\n@implementation F\n@end\n",
+      ),
+      ["class struct.a.F", "class b.F", "class F"],
+    );
+  });
+
+  it("reports a macro it does not know beside a selector at its line", async () => {
+    const result = await analyze(
+      "class C {};\n@interface F\n- (void)run MY_UNREAD;\n@end\n",
+      "Thing.mm",
+    );
+    assert.deepEqual(declared(result), ["class C", "class F", "method F.run"]);
+    assert.deepEqual(findings(result), ["MACRO_UNREAD@3"]);
+  });
+
+  it("reads the functions of every branch of a conditional", async () => {
+    assert.deepEqual(
+      await read(
+        "#if DEBUG\nstatic void onlyDebug() {}\n#else\nstatic void onlyRelease() {}\n#endif\n",
+      ),
+      ["function onlyDebug()", "function onlyRelease()"],
+    );
+  });
+
+  it("lists operators and destructors, in a class and out of it", async () => {
+    assert.deepEqual(
+      await read(
+        "struct V { ~V(); V operator+(V o); };\nV::~V() {}\nV V::operator+(V o) { return o; }\nbool operator!(V v) { return true; }\n@implementation F\nbool V::operator<(V o) { return true; }\n@end\n",
+      ),
+      [
+        "class struct.V",
+        "method V.~V()",
+        "method V.operator+(V)",
+        "function operator!(V)",
+        "class F",
+        "method V.operator<(V)",
+      ],
+    );
+  });
+
+  it("lists a macro with a body as C++ does", async () => {
+    const source =
+      "TEST(Suite, Name)\n{\n  run(9);\n}\nTEST_F(A, b) {\n}\nMM(a)(b)\n{\n}\n";
+    const result = await analyze(source, "Thing.mm");
+    assert.deepEqual(declared(result), [
+      "function TEST(Suite,Name)",
+      "function TEST_F(A,b)",
+      "function MM(a)(b)",
+    ]);
+    assert.deepEqual(findings(result), []);
+    assert.deepEqual(
+      declared(await analyze(source, "Thing.cpp")),
+      declared(result),
+    );
+  });
+
+  const unreadLines = async (content: string, path: string) =>
+    ((await analyze(content, path)).uncoveredRanges ?? [])
+      .map(({ startLine, endLine }) => [startLine, endLine] as const)
+      .sort(([a], [b]) => a - b);
+
+  it("reports a macro with a body over all of its lines", async () => {
+    const source =
+      "@implementation F\nRCT_EXPORT_METHOD(x)\n{\n  run(9);\n}\n@end\nRCT_EXPORT_METHOD(add:(int)a)\n{\n  run(9);\n}\n";
+    for (const path of ["Thing.m", "Thing.mm"])
+      assert.deepEqual(
+        await unreadLines(source, path),
+        [
+          [2, 5],
+          [7, 10],
+        ],
+        path,
+      );
+  });
+
+  it("reports a macro beside a name over all of its lines", async () => {
+    const source =
+      "@interface F\n- (void)a\n  MY_UNREAD(\n  1,\n  2);\n@property int b\n  OTHER_UNREAD(\n  1);\n@end\n";
+    for (const path of ["Thing.m", "Thing.mm"])
+      assert.deepEqual(
+        await unreadLines(source, path),
+        [
+          [3, 5],
+          [7, 8],
+        ],
+        path,
+      );
+  });
+
+  // As `.cpp` does: only a name spelled as a macro stands for a macro call.
+  it("lists a name not spelled as a macro beside an unknown macro", async () => {
+    const result = await analyze(
+      "struct T { static DWORD WINAPI Main(LPVOID p) { return 0; } };\nstruct S { void LOCKS_EXCLUDED(mu) m() {} };\nEXPORT(int) g() { return 0; }\n",
+      "Thing.mm",
+    );
+    assert.deepEqual(declared(result), [
+      "class struct.T",
+      "class struct.S",
+      "method T.Main(LPVOID)",
+      "method S.m()",
+      "function g()",
+    ]);
+    assert.deepEqual(findings(result), [
+      "MACRO_UNREAD@1",
+      "MACRO_UNREAD@2",
+      "MACRO_UNREAD@3",
+    ]);
+  });
+
+  // A conversion operator has no type before its name and is no macro call.
+  it("lists a conversion operator without a finding", async () => {
+    const result = await analyze(
+      "struct V { operator bool() { return true; } };\n",
+      "Thing.mm",
+    );
+    assert.deepEqual(declared(result), [
+      "class struct.V",
+      "method V.operator bool()",
+    ]);
+    assert.deepEqual(findings(result), []);
+  });
+
+  it("reads `#ifdef` before the first member of a class", async () => {
+    const result = await analyze(
+      "@interface F\n/*\n*/ #ifdef W\n- (void)draw;\n#endif\n@end\n",
+      "Thing.mm",
+    );
+    assert.deepEqual(declared(result), ["class F", "method F.draw"]);
+    assert.deepEqual(findings(result), ["PREPROCESSOR_CONDITION_UNRESOLVED@3"]);
+  });
+
+  it("keeps a class whole around C++ definitions inside it", async () => {
+    assert.deepEqual(
+      await read(
+        '@implementation F\nK::K() {}\nK::~K() {}\nclass Inner;\nenum class E { A };\ntemplate <class T> void f(T t) {}\nusing X = int;\nextern "C" void c() {}\nnamespace n { void g() {} }\n- (void)a {}\n@end\n',
+      ),
+      [
+        "class F",
+        "function K.K()",
+        "function K.~K()",
+        "class Inner",
+        "enum enum.E",
+        "function f(T)",
+        "type typedef.X",
+        "function c()",
+        "function n.g()",
+        "method F.a",
+      ],
+    );
+  });
+
+  // Only a definition with a body and no type can be a macro call.
+  it("lists a name spelled as a macro that opens no untyped body", async () => {
+    const result = await analyze(
+      "enum MY_KIND { kA };\nstruct MY_THING {};\ntemplate <class T> concept MY_SMALL = true;\nint RUN_ME(int x) { return x; }\nstruct BIG_S { BIG_S() {} };\n",
+      "Thing.mm",
+    );
+    assert.deepEqual(declared(result), [
+      "enum enum.MY_KIND",
+      "class struct.MY_THING",
+      "type MY_SMALL",
+      "function RUN_ME(int)",
+      "class struct.BIG_S",
+      "method BIG_S.BIG_S()",
+    ]);
+    assert.deepEqual(findings(result), []);
+  });
+
+  // An operator written without its parentheses has neither a type nor a
+  // function declarator.
+  it("reports an operator it cannot read, which has no type", async () => {
+    const result = await analyze("operator T* {}\n", "Thing.mm");
+    assert.deepEqual(declared(result), []);
+    assert.deepEqual(findings(result), ["MACRO_UNREAD@1"]);
+    assert.match(result.diagnostics[0]?.message ?? "", /macro here \(\);/);
+  });
+
+  it("reads what C++ declares only at file scope, inside one too", async () => {
+    const result = await analyze(
+      '@implementation F\nS::operator bool() const { return true; }\nS::operator int() {}\nstatic_assert(sizeof(int) == 4, "x");\nnamespace fs = std::filesystem;\nextern template class Box<int>;\ntemplate class Box<long>;\nextern template void f<int>(int);\ntemplate void f<long>(long);\nasm("nop");\n- (void)a {}\n@end\n',
+      "Thing.mm",
+    );
+    assert.deepEqual(declared(result), [
+      "class F",
+      "function S.operator bool() const",
+      "function S.operator int()",
+      "method F.a",
+    ]);
+    assert.deepEqual(findings(result), []);
+  });
+
+  it("reads a header said to be Objective-C++ with both", async () => {
+    const result = await extractor.analyze({
+      path: "Mixed.h",
+      language: "objective-c++",
+      content:
+        "#include <string>\nnamespace n { struct S {}; }\n@interface F\n@property n::S value;\n@end\n",
+    });
+    assert.deepEqual(declared(result), [
+      "class struct.n.S",
+      "class F",
+      "property F.value",
+    ]);
+  });
+});
+
 describe("the Apple macros Kibi knows", () => {
   it("blanks annotations with their arguments and keeps every place", () => {
     const text =
@@ -565,7 +825,8 @@ describe("a member or a macro the grammar takes for code", () => {
     `@protocol P\n${open}\n- (void)m;\n#else\n- n;\n#endif\n@end\n`;
 
   it("reads the methods of a condition, and a macro body that reads as code", async () => {
-    for (const open of ["#ifndef X", "#if 1\n#elifdef Y", "/*\n*/#ifdef X"]) {
+    const opens = ["#ifndef X", "#if 1\n#elifdef Y", "/*\n*/#ifdef X"];
+    for (const open of [...opens, "\\\n#ifdef X"]) {
       const names = declared(await analyze(protocol(open))).slice(1);
       assert.deepEqual(names, ["method protocol.P.m", "method protocol.P.n"]);
     }

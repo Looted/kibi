@@ -70,6 +70,12 @@ const fixtures = [
       "@interface Widget : NSObject\n#ifdef W\n- (void)draw;\n#endif\n@end\n",
     names: ["Widget", "Widget.draw"],
   },
+  {
+    path: "src/bridge.mm",
+    source:
+      "namespace app { struct State {}; }\n@implementation Bridge\n- (void)run {}\n@end\n",
+    names: ["struct.app.State", "Bridge", "Bridge.run"],
+  },
 ] as const;
 
 // executable_for TEST-cfamily-declarations-installed
@@ -92,7 +98,7 @@ if (RUN_NODE_TEST_SUITE) {
     );
 
     it(
-      "names the C, C++, C# and Objective-C declarations that have no symbol record",
+      "names the C, C++, C#, Objective-C and Objective-C++ declarations that have no symbol record",
       { timeout: 600_000 },
       async () => runInstalledCFamilyDeclarations(tarballs),
     );
