@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-proof-reuse-train-merge",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "applyReceipts",
+  "verdict": "not_applicable",
+  "note": "This only copies refreshed receipt files over a checkout; it does not decide proof reuse on the develop push after a train merge.",
+  "statementHash": "sha256:d75ebe2dd46d106355510da91407997405307a4e9340e4dff424844ff7eb0ce6",
+  "codeHash": "sha256:9ff8e60f4586bccc5a12fee7cdd1510edfec79755b87f0d4b4c2e2f604e9a2b9",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}
