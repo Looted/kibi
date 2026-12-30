@@ -1,4 +1,4 @@
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection, prefixedFailure } from "../../cli-errors.js";
 import type {
   OperationContext,
   PrologPort,
@@ -68,7 +68,7 @@ export async function stagePlannedFacts(
   if (planned === undefined) return null;
   if (!Array.isArray(planned))
     throw new KbRejection(
-      "VALIDATION_FAILED",
+      "ENTITY_VALIDATION_FAILED",
       "plannedFacts must be an array of fact upsert payloads",
     );
   const entities = new Map<string, Readonly<Record<string, unknown>>>();
@@ -82,17 +82,17 @@ export async function stagePlannedFacts(
     const id = typeof fact?.id === "string" ? fact.id : `#${index + 1}`;
     if (fact?.type !== "fact")
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: plannedFacts stages fact entities only (got type '${String(fact?.type)}')`,
       );
     if (fact.id === input.id)
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: it has the same id as the payload`,
       );
     if (entities.has(fact.id))
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: plannedFacts lists it more than once`,
       );
     try {
@@ -108,9 +108,17 @@ export async function stagePlannedFacts(
         input: factInput,
       });
     } catch (error) {
+      const prefix = `planned fact ${id} is invalid: `;
+      // A refused key or shape keeps its class, as the payload's own would.
+      if (
+        error instanceof InputError ||
+        (error instanceof KbRejection &&
+          error.code === "ENTITY_VALIDATION_FAILED")
+      )
+        throw prefixedFailure(prefix, error);
       throw new KbRejection(
         "VALIDATION_FAILED",
-        `planned fact ${id} is invalid: ${error instanceof Error ? error.message : String(error)}`,
+        `${prefix}${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
