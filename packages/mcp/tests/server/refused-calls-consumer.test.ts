@@ -148,6 +148,16 @@ async function mcp(name: string, args: Json) {
   };
 }
 
+function cliRun(route: string, input: Json) {
+  return spawnSync("node", [KIBI_CLI, route, "--input", "-"], {
+    cwd: root,
+    env: sandboxEnv(),
+    encoding: "utf8",
+    input: `${JSON.stringify(input)}\n`,
+    timeout: 180_000,
+  });
+}
+
 function cli(route: string, input: Json): Json {
   const spawned = spawnSync("node", [KIBI_CLI, route, "--input", "-"], {
     cwd: root,
@@ -763,6 +773,22 @@ describe("an unknown field named after a secret", () => {
       sent({ document: { body: "x", [`old${SECRET}value`]: "y" } }),
     ],
     [
+      "kb_upsert",
+      "upsert",
+      "a glued copy beside a retry that repeats one",
+      {
+        type: "fact",
+        id: "FACT-secret-case",
+        why: `DB_PASSWORD=${SECRET}`,
+        properties: {
+          title: `old${SECRET}value`,
+          status: "active",
+          subjectKey: "a.b",
+        },
+        [`old${SECRET}value`]: SECRET,
+      },
+    ],
+    [
       "kb_record",
       "record",
       "a glued copy",
@@ -775,9 +801,11 @@ describe("an unknown field named after a secret", () => {
   ])(
     "%s (%s route) redacts %s in the refusal, as over MCP",
     async (tool, route, _, input) => {
-      const overCli = cli(route, input);
+      const spawned = cliRun(route, input);
+      const overCli = JSON.parse(spawned.stdout) as Json;
       const overMcp = await mcp(tool, input);
-      expect(JSON.stringify(overCli)).not.toContain(SECRET);
+      // Everything printed: the message, the retry and the error line.
+      expect(spawned.stdout + spawned.stderr).not.toContain(SECRET);
       expect(overMcp.text + JSON.stringify(overMcp.envelope)).not.toContain(
         SECRET,
       );
