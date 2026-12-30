@@ -646,7 +646,7 @@ function harmlessKbNames(
   steps: readonly WriteStep[],
   patched: readonly string[],
   wanted: Iterable<string>,
-  alreadyRan = false,
+  alreadyRan?: boolean,
 ): Set<string> {
   const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
   const writing = new Set([...namesOf(steps, "remove"), ...patched]);

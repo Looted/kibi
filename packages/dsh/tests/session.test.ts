@@ -137,6 +137,17 @@ describe("KibiSession", () => {
     expect(session.stopReminder()).toBeUndefined();
   });
 
+  test("notes a shell write before it runs", () => {
+    const root = createKibiWorkspace();
+    const note = open(root).beforeTool(
+      "bash",
+      { command: "echo x > src/checkout.ts" },
+      root,
+    );
+    expect(note).toContain("REQ-checkout-rounding");
+    expect(note).toContain("kb_review_firm_edit");
+  });
+
   test("notes a prompt that states a rule, and no other", () => {
     const session = open(createKibiWorkspace());
     expect(session.promptNote("Please fix the typo")).toBeUndefined();

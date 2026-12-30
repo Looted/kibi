@@ -7978,7 +7978,7 @@ function namesOf(steps, without) {
 function removesNothing(absolute) {
   return !/[*?[]/.test(absolute) && !fs2.existsSync(absolute);
 }
-function harmlessKbNames(steps, patched, wanted, alreadyRan = false) {
+function harmlessKbNames(steps, patched, wanted, alreadyRan) {
   const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
   const writing = new Set([...namesOf(steps, "remove"), ...patched]);
   const harmless = new Set;
