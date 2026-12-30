@@ -80,14 +80,45 @@ describe("extractRequirementClaim refusals are typed rejections", () => {
     );
   });
 
-  test("a partial claim is a validation rejection", () => {
+  test("a partial claim is a validation rejection with a ready retry omitting claim fields", () => {
     const error = refusal(() =>
-      extractRequirementClaim({ ...base, subjectKey: undefined }),
+      extractRequirementClaim({
+        ...base,
+        subjectKey: "api_key.expiration",
+        propertyKey: undefined,
+        operator: undefined,
+        value: undefined,
+      }),
     );
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.issues).toEqual([
       { rule: "incomplete_claim", field: "subjectKey" },
     ]);
+    expect(error.message).toBe(
+      'Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied (omit partial claim fields to extract automatically from text, or pass subjectHint to mode: "analyze" / "predicates")',
+    );
+    expect(error.retry).toStrictEqual({
+      operation: "kb_model",
+      input: {
+        mode: "requirement",
+        text: "x",
+        source: "s",
+      },
+      reason:
+        "Partial extracted claim fields were omitted so kb_model (mode: requirement) can extract the claim automatically from text.",
+    });
+    const defaultedSourceError = refusal(() =>
+      extractRequirementClaim({
+        text: "x",
+        source: "mcp://kibi/model-requirement",
+        subjectKey: "api_key.expiration",
+      }),
+    );
+    expect(defaultedSourceError.retry?.input).toStrictEqual({
+      mode: "requirement",
+      text: "x",
+    });
+    expect("source" in (defaultedSourceError.retry?.input ?? {})).toBe(false);
   });
 
   test("an operator that does not fit its value is a validation rejection", () => {
@@ -216,7 +247,7 @@ describe("extractRequirementClaim with provided fields", () => {
 
   test("needs every claim field once any is given", () => {
     const message =
-      /^Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied$/;
+      /^Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied \(omit partial claim fields to extract automatically from text, or pass subjectHint to mode: "analyze" \/ "predicates"\)$/;
     for (const partial of [
       { subjectKey: undefined },
       { subjectKey: "  " },

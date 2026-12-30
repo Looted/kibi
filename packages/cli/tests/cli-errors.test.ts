@@ -24,6 +24,11 @@ describe("InputError and OperationError", () => {
     expect(error.detail).toBe("no such flag");
     expect(error.exitCode).toBe(2);
     expect(error.retryable).toBe(false);
+    expect(error.issues).toStrictEqual([]);
+    const issues = [{ rule: "required", field: "text" }];
+    expect(
+      new InputError("VALIDATION_FAILED", "missing", undefined, issues).issues,
+    ).toBe(issues);
   });
 
   test("OperationError is an exit-1 error, not retryable unless told so", () => {
@@ -316,12 +321,17 @@ describe("prefixedFailure", () => {
     const retry = { operation: "kb_upsert", input: {}, reason: "r" };
     const failure = prefixedFailure(
       "Upsert failed: ",
-      new InputError("VALIDATION_FAILED", "bad key", retry as never),
+      new InputError("VALIDATION_FAILED", "bad key", retry as never, [
+        { rule: "required", field: "key" },
+      ]),
     );
     expect(failure).toBeInstanceOf(InputError);
     expect(failure.message).toBe("Upsert failed: bad key");
     expect((failure as InputError).code).toBe("VALIDATION_FAILED");
     expect((failure as InputError).retry).toBe(retry as never);
+    expect((failure as InputError).issues).toStrictEqual([
+      { rule: "required", field: "key" },
+    ]);
   });
 });
 

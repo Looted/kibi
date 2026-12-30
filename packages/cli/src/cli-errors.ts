@@ -10,6 +10,11 @@ export class InputError extends Error {
     readonly detail: string,
     /** The call to send again once the caller has filled its placeholders. */
     readonly retry?: RetryAction,
+    /**
+     * Why, as fixed rule ids and Kibi schema field paths (never values), for
+     * the anonymous telemetry that shows where agents struggle.
+     */
+    readonly issues: readonly RejectionIssue[] = [],
   ) {
     super(detail);
     this.name = "InputError";
@@ -124,7 +129,7 @@ export function publicRejectionCode(error: unknown): string | undefined {
 export function prefixedFailure(prefix: string, error: unknown): Error {
   const message = `${prefix}${error instanceof Error ? error.message : String(error)}`;
   if (error instanceof InputError)
-    return new InputError(error.code, message, error.retry);
+    return new InputError(error.code, message, error.retry, error.issues);
   return error instanceof KbRejection
     ? new KbRejection(error.code, message, error.issues, error.retry)
     : new Error(message, { cause: error });

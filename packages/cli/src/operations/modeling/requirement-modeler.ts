@@ -1,6 +1,7 @@
 import { InputError, KbRejection } from "../../cli-errors.js";
 import { assertNoCredentialValue } from "../../credential-values.js";
 import type { SemanticClaim } from "../../public/check-types.js";
+import { retryAction } from "../../public/operations/input-recovery.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
 import {
@@ -101,10 +102,25 @@ export function extractRequirementClaim(
       args.operator === undefined ||
       args.value === undefined
     ) {
+      const {
+        subjectKey: _subjectKey,
+        propertyKey: _propertyKey,
+        operator: _operator,
+        value: _value,
+        ...withoutPartialClaim
+      } = args;
+      if (withoutPartialClaim.source === "mcp://kibi/model-requirement") {
+        Reflect.deleteProperty(withoutPartialClaim, "source");
+      }
       throw new KbRejection(
         "VALIDATION_FAILED",
-        "Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied",
+        'Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied (omit partial claim fields to extract automatically from text, or pass subjectHint to mode: "analyze" / "predicates")',
         [{ rule: "incomplete_claim", field: "subjectKey" }],
+        retryAction(
+          "kb_model",
+          { mode: "requirement", ...withoutPartialClaim },
+          "Partial extracted claim fields were omitted so kb_model (mode: requirement) can extract the claim automatically from text.",
+        ),
       );
     }
     // The keys become a fact's subject_key and property_key, so they are
