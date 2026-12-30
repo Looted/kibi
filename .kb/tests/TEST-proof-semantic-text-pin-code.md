@@ -26,15 +26,15 @@ id: TEST-proof-semantic-text-pin-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-16342c65787cd74c83ff0aaa
+    receipt_id: PR-37440ffcaf6e6b2c470f0b8a
     test_id: TEST-proof-semantic-text-pin-code
     scope: unit
     outcome: passed
-    code_snapshot: e73062dfb2ef9aec096c213440636ab1e1a68a76c623a8c3d2c20b0b11de5ad6
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T04:46:19.693Z'
-    finished_at: '2026-12-25T05:08:04.930Z'
-    artifact_digest: 8a67ca748043080bb394bb45e5c50507b64798f75e91cc5eadb3a8c43a09b4b3
+    started_at: '2026-12-30T07:34:16.761Z'
+    finished_at: '2026-12-30T08:01:23.715Z'
+    artifact_digest: ab85054c1f7b3f549d8d61e065e711a1ae5bc6826e8cde1f6acdc9c00f499ce3
     contract_hash: 19d25d0d7baf49ec5f827973824a07bdce96a9a61a60089e9e514018ba617674
     binding_hash: cde66ed801dea79f8b3f53eca30b620dd269c35beb1928442a296ecf08783ff5
     fingerprint: c704c736e09153384caa667e042bf59769977e155fb79d64d428f71203f4cdf1

@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
+import { executeOperation } from "../../src/cli-protocol.js";
 import { prepareOperationInput } from "../../src/cli-validate.js";
 import { advertisedInputSchema } from "../../src/public/operations/advertised-schema.js";
 import {
   INPUT_ALIASES,
   withInputAliases,
 } from "../../src/public/operations/input-aliases.js";
+import { modelSpec } from "../../src/public/operations/specs/composite.js";
 import { searchSpec } from "../../src/public/operations/specs/discovery.js";
 
 const schema = {
@@ -103,5 +105,65 @@ describe("kb_search query aliases", () => {
     };
     expect(advertised.properties.query).not.toHaveProperty(INPUT_ALIASES);
     expect(JSON.stringify(advertised)).not.toContain(`"question"`);
+  });
+});
+
+describe("kb_model text aliases", () => {
+  const contract = modelSpec.businessInputSchema;
+
+  test("a statement is validated and run on the CLI route as text", async () => {
+    expect(
+      prepareOperationInput(
+        { mode: "predicates", statement: "Passwords must be 12+ characters." },
+        contract,
+      ),
+    ).toEqual({
+      valid: true,
+      businessInput: {
+        mode: "predicates",
+        text: "Passwords must be 12+ characters.",
+      },
+    });
+    const answer = await executeOperation(
+      "kb_model",
+      {
+        mode: "requirement",
+        statement: "Customer data must be retained for 7 years.",
+      },
+      {
+        workspaceRoot: "/nonexistent-kibi-workspace",
+        signal: new AbortController().signal,
+        clock: () => new Date(0),
+      } as never,
+    );
+    expect(answer.exitCode).toBe(0);
+    const parsed = JSON.parse(answer.stdout as string);
+    expect(parsed.status).toBe("success");
+    expect(parsed.data.statement).toBe(
+      "Customer data must be retained for 7 years.",
+    );
+  });
+
+  test("a statement beside text is refused as an unknown field", () => {
+    const result = prepareOperationInput(
+      {
+        mode: "predicates",
+        text: "Passwords must be 12+ characters.",
+        statement: "Other",
+      },
+      contract,
+    );
+    expect(result.valid).toBe(false);
+    expect(result.valid ? [] : result.errors).toContain(
+      "/ must NOT have additional properties: statement",
+    );
+  });
+
+  test("the advertised schema names only text", () => {
+    const advertised = advertisedInputSchema(contract) as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+    expect(advertised.properties.text).not.toHaveProperty(INPUT_ALIASES);
+    expect(JSON.stringify(advertised)).not.toContain(`"statement"`);
   });
 });

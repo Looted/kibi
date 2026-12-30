@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-index.ts",
+  "symbol": "sourceRangeAtOffsets",
+  "verdict": "keeps",
+  "note": "Computes 0-based UTF-16 source spans from the syntax-only ts-morph SourceFile.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:ef6402403a81c3ba4ebb389c687336088e53d73cf00fe6a7c802669b2419995f",
+  "startLine": 79,
+  "endLine": 92,
+  "recordedAt": "2026-12-29T10:21:59.932Z"
+}

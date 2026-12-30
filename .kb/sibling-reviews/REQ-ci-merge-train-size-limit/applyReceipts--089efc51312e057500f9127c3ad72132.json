@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-size-limit",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "applyReceipts",
+  "verdict": "not_applicable",
+  "note": "This only copies refreshed receipt files over a checkout; it does not decide the size limit on a pull request.",
+  "statementHash": "sha256:8c767a0cf158486c532fa8f2ad18e0e287f40287ec6c7040f05ec77449380f04",
+  "codeHash": "sha256:9ff8e60f4586bccc5a12fee7cdd1510edfec79755b87f0d4b4c2e2f604e9a2b9",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

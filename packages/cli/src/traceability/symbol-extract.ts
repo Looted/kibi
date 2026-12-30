@@ -52,6 +52,14 @@ export interface ExtractedSymbol {
   relationships?: TraceabilityRelationship[];
   /** A variable whose value is a function: it needs a link like one. */
   callable?: true;
+  /** `false` for a declaration its file does not export. */
+  exported?: false;
+  /**
+   * A change inside it is also a change inside a declaration around it that
+   * implements a requirement: it is linked to a requirement itself, or its
+   * file does not export it, so it is listed only because a record names it.
+   */
+  partOfEnclosing?: true;
   /** The lines of each clause, when the declaration is made of several. */
   clauses?: readonly LineRange[];
   /** The parts of a declaration written in two places of the file. */
@@ -280,6 +288,13 @@ export type ExtractSymbolsOptions = Readonly<{
     filePath: string,
     content: string,
   ) => SourceAnalysisResult | null | Promise<SourceAnalysisResult | null>;
+  /**
+   * Include internal (`exported: false`) declarations even when they have no
+   * `.kb/symbols.yaml` entry (used for rename pairing). Default: `false`, so
+   * unlinked internal helpers never steal line ownership or trigger coverage
+   * obligations.
+   */
+  includeInternal?: boolean;
 }>;
 
 function analyzeWithBuiltinFallback(
@@ -329,7 +344,12 @@ export function extractSymbolsFromStagedFile(
     }
   }
 
-  return symbolsFromAnalysis(stagedFile, cached.result, manifestLookup);
+  return symbolsFromAnalysis(
+    stagedFile,
+    cached.result,
+    manifestLookup,
+    options?.includeInternal,
+  );
 }
 
 /**
@@ -364,13 +384,23 @@ export async function extractSymbolsFromStagedFileAsync(
   // declarations the parser placed, so those are validated; a changed line
   // that no placed declaration contains is reviewed at file level instead.
   if (analysis && partialAnalysisSymbolsUsable(analysis))
-    return symbolsFromAnalysis(stagedFile, analysis, manifestLookup);
+    return symbolsFromAnalysis(
+      stagedFile,
+      analysis,
+      manifestLookup,
+      options.includeInternal,
+    );
   if (analysis?.status === "failed" || analysis?.status === "partial") {
     throw new Error(
       `Source analysis ${analysis.status} for ${stagedFile.path}; complete symbol validation is unavailable`,
     );
   }
-  return symbolsFromAnalysis(stagedFile, analysis, manifestLookup);
+  return symbolsFromAnalysis(
+    stagedFile,
+    analysis,
+    manifestLookup,
+    options.includeInternal,
+  );
 }
 
 type HunkLineRange = LineRange;
@@ -415,15 +445,59 @@ export function isValueAndTypePair(kinds: readonly string[]): boolean {
   );
 }
 
+function isSymbolInManifest(
+  symbol: SdkSourceAnalysisResult["symbols"][number] & {
+    qualifiedName?: string;
+  },
+  symbols: SdkSourceAnalysisResult["symbols"],
+  filePath: string,
+  manifestLookup?: ManifestLookup,
+): boolean {
+  if (!manifestLookup) return false;
+  const locator = sourceSymbolLocator(
+    symbol,
+    symbols,
+    filePath,
+    manifestLookup,
+  );
+  return manifestLookup.has(`${filePath}:${locator}`);
+}
+
 function symbolsFromAnalysis(
   stagedFile: StagedFile,
   analysis: SourceAnalysisResult | null,
   manifestLookup?: ManifestLookup,
+  includeInternal = false,
 ): ExtractedSymbol[] {
   if (!analysis) return [];
+  const activeSymbols = includeInternal
+    ? analysis.symbols
+    : analysis.symbols.filter(
+        (symbol) =>
+          (symbol as { exported?: boolean }).exported !== false ||
+          isSymbolInManifest(
+            symbol,
+            analysis.symbols,
+            stagedFile.path,
+            manifestLookup,
+          ),
+      );
   if (analysis.status !== undefined) {
     const kindsByLocator = new Map<string, string[]>();
-    for (const symbol of analysis.symbols) {
+    for (const symbol of activeSymbols) {
+      // A declaration the file does not export and no record names has no
+      // authored identity to assign, however many share its name.
+      if (
+        includeInternal &&
+        (symbol as { exported?: boolean }).exported === false &&
+        !isSymbolInManifest(
+          symbol,
+          analysis.symbols,
+          stagedFile.path,
+          manifestLookup,
+        )
+      )
+        continue;
       const locator =
         (symbol as { qualifiedName?: string }).qualifiedName ?? symbol.name;
       const kinds = kindsByLocator.get(locator) ?? [];
@@ -441,14 +515,17 @@ function symbolsFromAnalysis(
 
   const results: ExtractedSymbol[] = [];
 
-  const ownership = lineOwnership(analysis.symbols.map(declarationLines));
-  for (const [index, symbol] of analysis.symbols.entries()) {
-    results.push(
-      buildSymbolResult(
+  const ownership = lineOwnership(activeSymbols.map(declarationLines));
+  for (const [index, symbol] of activeSymbols.entries()) {
+    results.push({
+      ...((symbol as { exported?: boolean }).exported === false
+        ? { exported: false as const }
+        : {}),
+      ...buildSymbolResult(
         stagedFile,
         sourceSymbolLocator(
           symbol,
-          analysis.symbols,
+          activeSymbols,
           stagedFile.path,
           manifestLookup,
         ),
@@ -460,8 +537,10 @@ function symbolsFromAnalysis(
         declarationLines(symbol),
         () => ownership.linesOf(index),
       ),
-    );
+    });
   }
+
+  addNestedHunks(results, activeSymbols.map(declarationLines));
 
   // Filter to only include symbols that intersect with at least one hunk
   // (unless it's a new file or rename, in which case we include all)
@@ -476,6 +555,36 @@ function symbolsFromAnalysis(
 }
 
 export { isPrivateClassMember };
+
+/**
+ * A line belongs to the innermost declaration around it, but a change inside a
+ * linked or unexported declaration nested in one that implements a requirement
+ * is a change inside that one too: the outer one keeps those hunks as well, and
+ * the nested one is marked as part of it.
+ */
+function addNestedHunks(
+  results: ExtractedSymbol[],
+  holders: readonly LineHolder[],
+): void {
+  const owned = results.map((result) => result.hunkRanges);
+  for (const [index, result] of results.entries()) {
+    if (result.reqLinks.length === 0) continue;
+    const holder = holders[index] as LineHolder;
+    const hunks = new Set(result.hunkRanges);
+    for (const [at, nested] of results.entries()) {
+      if (at === index) continue;
+      if (nested.reqLinks.length === 0 && nested.exported !== false) continue;
+      const { startLine, endLine } = nested.location;
+      const inside = (holder.clauses ?? holder.spans).some(
+        (held) => held.startLine <= startLine && endLine <= held.endLine,
+      );
+      if (!inside) continue;
+      nested.partOfEnclosing = true;
+      for (const hunk of owned[at] as HunkRange[]) hunks.add(hunk);
+    }
+    result.hunkRanges = [...hunks];
+  }
+}
 
 /** The lines an analyzed declaration covers, for `lineOwnership`. */
 export function declarationLines(symbol: LineRange): LineHolder {

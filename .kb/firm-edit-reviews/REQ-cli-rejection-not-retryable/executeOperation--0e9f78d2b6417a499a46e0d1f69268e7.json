@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Error codes and retryable values are unchanged; refusals only gain the workspace root that their retry paths are named against.",
+  "note": "Only notes an InputError that carries telemetry issues before building the same error result; error codes and retryable values are unchanged.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:44b6d73b8e4f9f6d3a2ef5e44200c27febc31db39bf5ea6f1cc101395aeaafbc",
+  "codeHash": "sha256:b7d41a8cfbf1e353c84e908e51eb5e1bba38e064e132f8a7f4a290b74aef02cd",
   "startLine": 200,
-  "endLine": 358,
-  "codeLines": 145,
-  "recordedAt": "2026-12-29T19:32:37.452Z"
+  "endLine": 361,
+  "codeLines": 148,
+  "recordedAt": "2026-12-30T06:57:55.750Z"
 }

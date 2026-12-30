@@ -45582,6 +45582,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-ci-merge-train
+      - type: executable_for
+        target: TEST-ci-merge-train-receipt-conflict-refresh
   - id: SYM-ci-proof-reuse-train-assess
     title: assessTrainProofReuse
     status: active
@@ -46108,6 +46110,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-merge-train-kb-merge-actions-run
   - id: SYM-merge-train-process-runner
@@ -76482,6 +76488,75 @@ symbols:
         target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-ts-morph-index-source-range-at-offsets
+    title: sourceRangeAtOffsets
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T12:56:35.007Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
+  - id: SYM-ts-morph-index-collect-ts-morph-index
+    title: collectTsMorphIndex
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:21:45.451Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
+  - id: SYM-ts-morph-index-find-indexed-declaration
+    title: findIndexedDeclaration
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:21:51.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
+  - id: SYM-symbol-extract-extract-symbols-options
+    title: ExtractSymbolsOptions
+    status: active
+    sourceFile: packages/cli/src/traceability/symbol-extract.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:22:42.745Z
+    relationships: []
+  - id: SYM-ts-morph-granularity-granularity-symbol-candidate
+    title: GranularitySymbolCandidate
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-granularity.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T12:56:41.867Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
   - id: SYM-test-kibi-write-refuse-malformed-fact-key
     title: call
     status: active
@@ -76664,6 +76739,21 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-symbol-granularity-narrower-symbols
+    title: narrowerSymbols
+    status: active
+    sourceFile: packages/cli/src/public/symbol-granularity.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:23:10.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-granularity-nested-function-not-narrower
   - id: SYM-git-change-snapshot-merge-sides
     title: MergeSides
     status: active
@@ -76963,6 +77053,26 @@ symbols:
         target: TEST-kibi-non-numeric-proof-kinds
       - type: implements
         target: REQ-kibi-rule-proofs
+  - id: SYM-ts-declaration-views-consumer-tests
+    title: ts-declaration-views
+    status: active
+    sourceFile: packages/cli/tests/consumer/ts-declaration-views.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:38:30.557Z
+    relationships:
+      - type: executable_for
+        target: TEST-ts-declaration-views-consumer
+  - id: SYM-symbol-granularity-built-in-source
+    title: BUILT_IN_SOURCE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/symbol-granularity.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T17:19:02.557Z
   - id: SYM-cfamily-macro-reading-tests
     title: C family macro reading suite
     status: active
@@ -77508,3 +77618,158 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-30T10:39:32.369Z
+  - id: SYM-receipts-resolve-receipt-conflict
+    title: resolveReceiptConflict
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:38.652Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipts-without-receipts
+    title: withoutReceipts
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:43.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipts-with-receipts-of
+    title: withReceiptsOf
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:47.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-apply-receipts
+    title: applyReceipts
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:49:00.254Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-pull-request-workflow
+    title: Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)
+    status: active
+    sourceFile: .github/workflows/receipt-refresh.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:50:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-ineligibility
+    title: ineligibility
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T17:24:49.715Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-declarations-cfamily-local-variable
+    title: localVariable
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T02:28:17.809Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: covered_by
+        target: TEST-cfamily-local-variables-installed
+      - type: implements
+        target: REQ-cfamily-local-variables
+  - id: SYM-e2e-cfamily-local-variables
+    title: runInstalledCfamilyLocalVariables
+    status: active
+    sourceFile: documentation/tests/e2e/packed/cfamily-local-variables.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:49:55.902Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-local-variables-installed
+  - id: SYM-macro-reading-doubted-heads
+    title: doubtedHeads
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:33.855Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-macro-reading-past-lone-macros
+    title: pastLoneMacros
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:41.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-reading-keeps-listed
+    title: keepsListed
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:56:55.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names

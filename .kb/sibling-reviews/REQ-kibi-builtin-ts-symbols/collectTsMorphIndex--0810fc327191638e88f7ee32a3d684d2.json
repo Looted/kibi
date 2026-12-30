@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-index.ts",
+  "symbol": "collectTsMorphIndex",
+  "verdict": "holds",
+  "testId": "TEST-ts-two-view-symbol-index",
+  "note": "Uses ts-morph, names class members Class.member and skips private members.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:649604022cc221788bb8cf6aa5886d1d7f5495768adb199a49b0ea4a11db35d3",
+  "recordedAt": "2026-12-29T15:58:47.027Z"
+}

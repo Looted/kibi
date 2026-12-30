@@ -128,7 +128,7 @@ export function siblingReviewListing(
       extractSymbolsFromStagedFileAsync(
         { path: file, status: "A", content, hunkRanges: [] },
         undefined,
-        {},
+        { includeInternal: true },
       ),
     ...(snapshot.mergeInherited === undefined
       ? {}
