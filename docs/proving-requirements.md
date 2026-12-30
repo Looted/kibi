@@ -708,19 +708,19 @@ Details that decide what a reader sees:
   The whole `kibi.schemas` entry that lists the claim's `files` is run, with
   its `extensions` and without its `exclude`d files; one entry has to list them
   all. The files run in the order of the patterns in `files`, each pattern's
-  matches in path order. Where paths first differ in a number, an order that
-  runs the larger first (`10` before `2`, `v10/` before `v2/`) is refused. The
-  plugin also holds a migration tool's names to that tool's order.
+  matches in path order, a literal path where it stands. Two files of which a
+  glob matched one must run in natural order (numbers as numbers, `1.0` before
+  `1.0.1`), or be listed one by one. The plugin also holds a migration tool's
+  names to that tool's order.
 
   Every `.sql` file of the workspace has to be run by some entry or named in
   some entry's `exclude`, also queries, seeds and test data far from the
   migrations; `node_modules`, `.git` and `.kb` do not count, but Git-ignored
-  files do: exclude a build folder that holds `.sql` files. A new Git-ignored
-  `.sql` file leaves receipts current but refuses the next proof. An `exclude`
-  in one entry accounts for files anywhere, so keep it narrow. Only files
-  ending in `.sql` (any letter case) are seen. While one is neither, every SQL
-  proof is refused: Kibi cannot tell migrations from other SQL, and a schema
-  built without a migration is another schema. The refusal lists such files as
+  files do: exclude a build folder that holds `.sql` files. An `exclude` in one
+  entry accounts for files anywhere, so keep it narrow. Only files ending in
+  `.sql` (any letter case) are seen. While one is neither, every SQL proof is
+  refused: Kibi cannot tell migrations from other SQL, and a schema built
+  without a migration is another schema. The refusal lists such files as
   patterns, with how many files each matches and one of them. Look at the
   files: each pattern goes in `files` of the entry for its database, or in an
   `exclude` if those files never run, as down migrations (`"**/*.down.sql"`).

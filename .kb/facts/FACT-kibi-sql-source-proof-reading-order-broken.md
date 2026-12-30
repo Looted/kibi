@@ -1,12 +1,12 @@
 ---
-title: One proof reading numbered files backwards
+title: One proof run in an order nothing settles
 status: active
 fact_kind: property_value
 subject_key: kibi.source_proof.sql
-property_key: proofs_reading_numbered_files_backwards
+property_key: proofs_run_in_an_unsettled_order
 origin:
   kind: agent
-  recorded_at: '2026-12-29T21:13:46.864Z'
+  recorded_at: '2026-12-30T06:53:56.306Z'
 operator: eq
 value_type: int
 value_int: 1

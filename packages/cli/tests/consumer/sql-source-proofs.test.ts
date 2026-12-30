@@ -4,6 +4,7 @@ import {
   cpSync,
   mkdirSync,
   realpathSync,
+  rmSync,
   symlinkSync,
 } from "node:fs";
 import path from "node:path";
@@ -14,11 +15,7 @@ import {
   doc,
 } from "./workspace.js";
 
-/**
- * Consumer view of a SQL source proof: `kibi prove` decides a required_fields
- * claim on the database the SQL plugin builds from the project's migrations,
- * says why when it cannot, and ages the receipt when what it read changes.
- */
+/** How `kibi prove` decides a claim on the database the migrations build. */
 
 let workspace: ConsumerWorkspace | undefined;
 
@@ -308,6 +305,11 @@ describe("SQL source proofs through the kibi CLI", () => {
     ws.write("other/001.sql", "CREATE TABLE c (id text);\n");
     ws.write("seeds/a.sql", "-- none\n");
     expect(stale(ws)).toEqual([]);
+    // A Git-ignored one is read all the same.
+    ws.write(".git/info/exclude", "build/\n");
+    ws.write("build/out.sql", "SELECT 1;\n");
+    expect(proved(ws)).toBe(0);
+    rmSync(path.join(ws.root, "build"), { recursive: true });
 
     ws.write("tools/report.sql", "SELECT 1;\n");
     expect(stale(ws)).toEqual(["TEST-tables"]);
@@ -353,13 +355,11 @@ describe("SQL source proofs through the kibi CLI", () => {
     ws.write("notes.txt", "not read by the proof\n");
     expect(stale(ws)).toEqual([]);
 
-    // A migration of the entry that the claim does not name.
     ws.write("db/002.sql", `${second}-- edited\n`);
     expect(stale(ws)).toEqual(["TEST-tables"]);
     prove(ws);
     expect(stale(ws)).toEqual([]);
 
-    // The entry itself, with the same migrations as before.
     configure(ws, "postgresql", ["db/*.sql"], {
       exclude: ["**/*.down.sql"],
     });
