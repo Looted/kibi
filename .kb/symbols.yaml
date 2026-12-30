@@ -41566,7 +41566,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-upsert-implemented-by
       - type: implements
-        target: REQ-kb-upsert-implemented-by
+        target: REQ-kb-upsert-implemented-by-v2
       - type: implements
         target: REQ-kb-upsert-implemented-by-covered-by
   - id: SYM-const-default-proof-steps-dir
@@ -54328,7 +54328,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-upsert-implemented-by
       - type: implements
-        target: REQ-kb-upsert-implemented-by
+        target: REQ-kb-upsert-implemented-by-v2
   - id: SYM-mutation-implemented-by-plugin-declarations
     title: pluginDeclarations
     sourceFile: packages/cli/src/operations/mutation/declarations.ts
@@ -54341,7 +54341,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-upsert-implemented-by
       - type: implements
-        target: REQ-kb-upsert-implemented-by
+        target: REQ-kb-upsert-implemented-by-v2
   - id: SYM-test-stopgap-reason-drop-warns
     title: A rewritten reason that drops a stopgap sentence is warned suite
     status: active

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-capture-next-actions",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "holds",
+  "testId": "TEST-kb-upsert-implemented-by",
+  "note": "Merges the write's and the capture follow-up's steps into nextActions with their inputs. Judged by reading the code; the cited test covers this function, not this rule.",
+  "statementHash": "sha256:bc9d9c7a6018f3cbdaeff712e4fe6513798ada9550529a8bbf96b09f7a8cb0cc",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

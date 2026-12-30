@@ -31,7 +31,9 @@ logic_claims:
   - CLAIM-769B55369A3FD5FC
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-29T21:12:17.442Z'
+  ref: 'Maintainer decision, 2026-12-30, choosing "Approve both" for the statement: "kb_upsert must record an implementedBy entry marked planned as a pending symbol only when its source file, inside the workspace and outside .kb/, does not exist yet and a symbol extractor reads that file type, or exists and its extractor reads it and finds no declaration of that name; kibi sync --refresh-symbol-coordinates must make a pending symbol active only when it gets coordinates and the extractor resolves its name to a declaration that an implements link may name, so a name that several declarations share, or that only the file text holds, stays pending."'
 id: REQ-kibi-planned-symbol-link
 type: req
 ---

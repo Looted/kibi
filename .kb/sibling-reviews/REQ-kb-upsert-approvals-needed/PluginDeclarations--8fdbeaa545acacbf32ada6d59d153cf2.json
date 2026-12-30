@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-approvals-needed",
+  "sourceFile": "packages/cli/src/operations/mutation/declarations.ts",
+  "symbol": "PluginDeclarations",
+  "verdict": "not_applicable",
+  "note": "This type only describes the declarations a symbol-extractor plugin returns for a source file; it writes nothing, so REQ-kb-upsert-approvals-needed does not govern it.",
+  "statementHash": "sha256:a0d41f545bc9569eaca2272f0b2e5be185c197d84cc2f6fc82e2d2aaf824d842",
+  "codeHash": "sha256:afcf1c79b8f3c0e78b4446b13d15402828bdc93b340e35a4d22cd98c6257d04f",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

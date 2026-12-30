@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-keeps-omitted-proof-receipts",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "not_applicable",
+  "note": "Stored test receipts are merged by the upsert itself; this function writes no test properties.",
+  "statementHash": "sha256:e993718aefc94e898d1ea413a5349509a760df3f07d707ff66aa79440911d9d7",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}
