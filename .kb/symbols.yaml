@@ -45737,6 +45737,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-ci-merge-train
+      - type: executable_for
+        target: TEST-ci-merge-train-receipt-conflict-refresh
   - id: SYM-ci-proof-reuse-train-assess
     title: assessTrainProofReuse
     status: active
@@ -46263,6 +46265,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-merge-train-kb-merge-actions-run
   - id: SYM-merge-train-process-runner
@@ -77810,6 +77816,88 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-30T10:46:53.603Z
+  - id: SYM-receipts-resolve-receipt-conflict
+    title: resolveReceiptConflict
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:38.652Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipts-without-receipts
+    title: withoutReceipts
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:43.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipts-with-receipts-of
+    title: withReceiptsOf
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:47.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-apply-receipts
+    title: applyReceipts
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:49:00.254Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-pull-request-workflow
+    title: Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)
+    status: active
+    sourceFile: .github/workflows/receipt-refresh.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:50:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-ineligibility
+    title: ineligibility
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T17:24:49.715Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
   - id: SYM-declarations-cfamily-local-variable
     title: localVariable
     status: active
@@ -77838,3 +77926,48 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cfamily-local-variables-installed
+  - id: SYM-macro-reading-doubted-heads
+    title: doubtedHeads
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:33.855Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-macro-reading-past-lone-macros
+    title: pastLoneMacros
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:41.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-reading-keeps-listed
+    title: keepsListed
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:56:55.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names

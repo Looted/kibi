@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-develop-push-reuse-passing-pull-request",
+  "sourceFile": ".github/workflows/receipt-refresh.yml",
+  "symbol": "Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)",
+  "verdict": "not_applicable",
+  "note": "This workflow mode only re-proves one pull request's receipts and pushes them; it does not decide CI run reuse on the develop push.",
+  "statementHash": "sha256:3fad1e0ee7e27ef80b664c807123b4a8093d56c2624a8c54f9114b2748041550",
+  "codeHash": "sha256:2652e5826754e456c5acda9952b16bcf4fb5ea96fcd8547d613122da5d70a616",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}
