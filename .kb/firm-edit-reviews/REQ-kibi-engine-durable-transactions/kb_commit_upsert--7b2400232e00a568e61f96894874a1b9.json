@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "A schema refusal still throws inside the same transaction, so nothing is committed or acknowledged.",
+  "note": "Commit code is not edited; the change is confined to the attach-time duplicate repair helpers.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
+  "codeHash": "sha256:b4aa3811a778f365be4970d5cb31fa8b0954d9528d4152ef7d4f151ebce34921",
   "startLine": 1,
-  "endLine": 4234,
-  "stripFrom": 4234,
-  "recordedAt": "2026-12-29T06:01:05.943Z"
+  "endLine": 4314,
+  "stripFrom": 4314,
+  "recordedAt": "2026-12-30T07:16:28.573Z"
 }

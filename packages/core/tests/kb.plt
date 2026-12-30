@@ -709,6 +709,78 @@ test(attach_repairs_duplicates_after_duplicate_administration,
     atom_concat(Dir, '/.kibi-store-repair.json', RepairFile),
     assertion(exists_file(RepairFile)).
 
+% Comparing every triple costs more than loading them, so a snapshot found
+% clean is recorded and left alone until it is rewritten.
+test(attach_checks_each_snapshot_once, [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='once-req',
+        title="Checked once",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_storage_compact,
+    kb:kb_graph(Graph),
+    aggregate_all(count, rdf(_, _, _, Graph), Distinct),
+    kb_detach,
+    atom_concat(Dir, '/.kibi-snapshot-checked', Checked),
+    kb_attach(Dir),
+    kb_detach,
+    assertion(exists_file(Checked)),
+    store_snapshot_file(Dir, Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_save_db(Snapshot, Graph),
+    rdf_unload_graph(Graph),
+    % Recording the doubled files as checked shows that no comparison runs.
+    kb:record_checked_snapshot(Dir),
+    kb_attach(Dir),
+    aggregate_all(count, rdf(_, _, _, Graph), Skipped),
+    kb_detach,
+    assertion(Skipped =:= 2 * Distinct),
+    % A record of other files is no record of these.
+    setup_call_cleanup(open(Checked, write, Stream),
+                       write(Stream, 'another snapshot'),
+                       close(Stream)),
+    kb_attach(Dir),
+    aggregate_all(count, rdf(_, _, _, Graph), Repaired),
+    kb_detach,
+    assertion(Repaired =:= Distinct).
+
+% An attach cut off between removing the copies and writing the snapshot
+% leaves the change in the journal only; the next attach writes the snapshot
+% and the report.
+test(attach_finishes_an_interrupted_repair, [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='cut-off-req',
+        title="Repair cut off",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_detach,
+    kb:write_pending_store_repair(Dir, 14, 7, 7),
+    kb_attach(Dir),
+    kb_detach,
+    atom_concat(Dir, '/.kibi-store-repair.pending.json', Pending),
+    assertion(\+ exists_file(Pending)),
+    atom_concat(Dir, '/.kibi-store-repair.json', RepairFile),
+    read_file_to_string(RepairFile, RepairText, []),
+    atom_json_dict(RepairText, Repair, []),
+    assertion(Repair.loadedTriples =:= 14),
+    assertion(Repair.duplicatedTriples =:= 7),
+    assertion(Repair.removedCopies =:= 7),
+    store_snapshot_file(Dir, Snapshot),
+    assertion(exists_file(Snapshot)).
+
 % A store that holds every triple once is attached without a repair record.
 test(attach_leaves_clean_snapshot_unrecorded, [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
     test_kb_dir(Dir),
