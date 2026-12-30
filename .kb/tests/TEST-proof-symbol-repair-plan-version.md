@@ -26,15 +26,15 @@ id: TEST-proof-symbol-repair-plan-version
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-dd96e9d36b09b6f528012255
+    receipt_id: PR-e9bd8ed587aefc60d028c6a5
     test_id: TEST-proof-symbol-repair-plan-version
     scope: unit
     outcome: passed
-    code_snapshot: 24e867c476f8e5e74424820e14aadb416a530e404c214aa1fc4575126c37a357
+    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T04:47:34.393Z'
-    finished_at: '2026-12-28T05:02:38.191Z'
-    artifact_digest: dcfaed03a296c679bc940fa2d008e6525f2b75c6b58a6adb1712c9f0775f9c30
+    started_at: '2026-12-30T02:37:50.490Z'
+    finished_at: '2026-12-30T03:04:44.379Z'
+    artifact_digest: cd74d225c0654d16e67b51e4739c2f141d56324c806c6c00ae4f4e8f49741a21
     contract_hash: 7360ef11be87b0bfe9df8ffb8428d80b0f6b50ce466941a2262c0217fed86a7f
     binding_hash: 7283357589609ab837eca3b392905771533cb58acabd06ba4f5ad6119ba913cc
     fingerprint: 796d29fe1e5f0ad50312339c3a465e9cd00bef455ed4707feb89d6a9355d1cda

@@ -26,15 +26,15 @@ id: TEST-proof-ontology-pack-capability-id
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8dd126ea02f03c4b9ef79fb5
+    receipt_id: PR-12c4843463a423c3141b57c7
     test_id: TEST-proof-ontology-pack-capability-id
     scope: unit
     outcome: passed
-    code_snapshot: 790d90efbe17fd5ffab43eba682465390cb043e1e0603f2864628c675b47e24c
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-26T21:12:06.805Z'
-    finished_at: '2026-12-26T21:34:32.581Z'
-    artifact_digest: ae7fb7672e958d69e7677c63ca0df2fe2314fe486a37b3e78cc90bf69632e9bf
+    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T02:37:50.490Z'
+    finished_at: '2026-12-30T03:04:44.379Z'
+    artifact_digest: cd74d225c0654d16e67b51e4739c2f141d56324c806c6c00ae4f4e8f49741a21
     contract_hash: c8faa19c95435f8ba1e1afabca73edb303bb151e8ec456617bc6736252d4770c
     binding_hash: 7e2ee96708e62b4d4ca4774b88cb0a1b7ca73b90b64ba07293b039934dabbe6d
     fingerprint: b9e55b52780772c14dc9aece217df9e1b741186d4e73bf219bba307013cb25f8

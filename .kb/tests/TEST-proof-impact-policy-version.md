@@ -26,15 +26,15 @@ id: TEST-proof-impact-policy-version
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-82504bbdc179f4655de89e43
+    receipt_id: PR-06093976f0382044d55eda0c
     test_id: TEST-proof-impact-policy-version
     scope: unit
     outcome: passed
-    code_snapshot: 24e867c476f8e5e74424820e14aadb416a530e404c214aa1fc4575126c37a357
+    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T04:47:34.393Z'
-    finished_at: '2026-12-28T05:02:38.191Z'
-    artifact_digest: dcfaed03a296c679bc940fa2d008e6525f2b75c6b58a6adb1712c9f0775f9c30
+    started_at: '2026-12-30T02:37:53.355Z'
+    finished_at: '2026-12-30T02:59:23.819Z'
+    artifact_digest: fb77e7e1099f1b30e34a9b4567163ae3e8c11e56f15f08e7849ea3c5f90eb310
     contract_hash: a8fddb363e068127caa1323026cdffcf1f76ba07bfbf643ca009938413479d90
     binding_hash: 23072fcc9e8d548faf154516369cba3304cde2c37405575a9cd85be626a4be24
     fingerprint: e0c75110d2349c250e4e1f587ed8f5ab509bdc7db35b5c556cb72d9462ee17b2
