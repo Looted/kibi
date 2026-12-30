@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "keepsListed",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It refuses a second reading that drops a name from a line it ended on, or misses a conversion.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:99202cb8fc08c77d6cba7a9f52affc08817ce6fcc6042cebaaa4c277c06b965a",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

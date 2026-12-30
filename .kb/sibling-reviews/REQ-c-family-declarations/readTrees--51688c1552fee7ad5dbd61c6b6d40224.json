@@ -5,8 +5,8 @@
   "symbol": "readTrees",
   "verdict": "holds",
   "testId": "TEST-cfamily-staged-branches",
-  "note": "Every branch reading is still parsed and handed on for collection.",
+  "note": "A second reading replaces the first only when every listed name stays, so no branch declaration is dropped.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:bd1cd08ca4e8c0b81c3e943fd61e0a353a7cacb7367c6e2b5d1eb9d6ea987ab6",
-  "recordedAt": "2026-12-30T14:02:17.532Z"
+  "codeHash": "sha256:7fd2584c391123b026e6203818e26c74228265ca28813bf8f6de57c706984bbb",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }
