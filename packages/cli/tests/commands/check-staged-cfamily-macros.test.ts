@@ -57,7 +57,7 @@ function pluginProject(root: string): void {
     "dir",
   );
   fs.mkdirSync(path.join(root, "node_modules/@getkibi"), { recursive: true });
-  for (const pack of ["lang-cpp", "lang-objc"])
+  for (const pack of ["lang-cpp", "lang-objc", "lang-objcpp"])
     fs.symlinkSync(
       path.join(packages, pack),
       path.join(root, "node_modules/@getkibi", pack),
@@ -180,7 +180,10 @@ describe("kibi check --staged around a macro Kibi cannot read", () => {
       "  run(name);",
       "}",
       "- (void)first { run(1); }",
-      "RCT_EXPORT_METHOD(go) { run(9); }",
+      "RCT_EXPORT_METHOD(go)",
+      "{",
+      "  run(9);",
+      "}",
       "@end",
       "",
     ].join("\n");
@@ -222,7 +225,27 @@ describe("kibi check --staged around a macro Kibi cannot read", () => {
     );
     expect(inside.output).toContain("Module.m lines 2-5: ");
     const bare = staged(source.replace("run(9)", "run(8)"));
-    expect(bare.output).toContain("Module.m line 7: ");
+    expect(bare.output).toContain("Module.m lines 7-10: ");
+  }, 120_000);
+
+  test("judges an Objective-C++ macro body as a listed function", () => {
+    const source = "@class Module;\nTEST(Suite, Name)\n{\n  run(9);\n}\n";
+    fs.writeFileSync(path.join(root, "Module.mm"), source);
+    git("add -A");
+    git('commit -m "module"');
+    fs.writeFileSync(
+      path.join(root, "Module.mm"),
+      source.replace("run(9)", "run(8)"),
+    );
+    git("add Module.mm");
+    const run = spawnSync("bun", [kibiBin, "check", "--staged"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const output = `${run.stdout}${run.stderr}`;
+    expect(run.status, output).toBe(1);
+    expect(output).toContain("TEST(Suite,Name)");
+    expect(output).not.toContain("cannot read because of a macro");
   }, 120_000);
 
   test("judges an edit elsewhere in the file as in any file", () => {

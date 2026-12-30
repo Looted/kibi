@@ -92,6 +92,7 @@ const LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   ".tf": "terraform",
   ".zig": "zig",
   ".m": "objc",
+  ".mm": "objcpp",
 };
 
 const EXTENSIONS: Readonly<Record<string, ExtensionSignal>> = {
@@ -104,7 +105,7 @@ const EXTENSIONS: Readonly<Record<string, ExtensionSignal>> = {
   ".h": {
     kind: "ambiguous",
     language: "c-or-cpp",
-    candidates: ["c", "cpp", "objc"],
+    candidates: ["c", "cpp", "objc", "objcpp"],
   },
   ".html": {
     kind: "file-level",
@@ -453,7 +454,7 @@ const NOT_CODE =
 /**
  * Resolves a `.h` header without a shebang: C++ when its code uses a
  * construct only C++ has, Objective-C when it declares a class or protocol,
- * otherwise C (a C header also parses as C++, but the reverse does not hold,
+ * Objective-C++ when it does both, otherwise C (a C header also parses as C++, but the reverse does not hold,
  * so C is the reading that stays exact).
  */
 function headerByContent(content: string): string {
@@ -462,11 +463,10 @@ function headerByContent(content: string): string {
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/\/\/[^\n]*/g, "")
     .replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
-  if (CPP_ONLY.test(code)) return "cpp";
-  return OBJC_ONLY.test(prefix.replace(NOT_CODE, " ")) &&
-    !/\b__OBJC__\b/.test(code)
-    ? "objc"
-    : "c";
+  const objc =
+    OBJC_ONLY.test(prefix.replace(NOT_CODE, " ")) && !/\b__OBJC__\b/.test(code);
+  if (CPP_ONLY.test(code)) return objc ? "objcpp" : "cpp";
+  return objc ? "objc" : "c";
 }
 
 function classificationForLanguage(

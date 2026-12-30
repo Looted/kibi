@@ -1,7 +1,9 @@
 // executable_for TEST-kibi-tree-sitter-language-packs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 interface Entry {
   readonly id: string;
@@ -109,5 +111,42 @@ describe("where each grammar's source comes from", () => {
       };
       assert.ok(manifest.files.includes(patch), id);
     }
+  });
+
+  // A build input that git ignores is missing from a fresh checkout.
+  it("tracks every input the Objective-C++ grammar is built from", () => {
+    const pack = fileURLToPath(
+      new URL("../../packages/lang-objcpp/", import.meta.url),
+    );
+    const run = (command: string, ...args: string[]) =>
+      execFileSync(command, args, { cwd: pack, encoding: "utf8" });
+    const tracked = run("git", "ls-files", "-s").split("\n");
+    const paths = tracked.map((line) => line.split("\t")[1]);
+    const inputs = readdirSync(`${pack}grammar`, { recursive: true })
+      .map((name) => `grammar/${String(name).replaceAll("\\", "/")}`)
+      .filter((path) => path !== "grammar/samples");
+    for (const path of inputs) assert.ok(paths.includes(path), path);
+    assert.ok(inputs.includes("grammar/package-lock.json"));
+    assert.ok(
+      tracked.some((line) =>
+        /^100644 .*\ttree-sitter-objcpp\.wasm$/.test(line),
+      ),
+    );
+    // Published: the grammar source and its pinned versions, and no script.
+    const [{ files }] = JSON.parse(
+      run("npm", "pack", "--dry-run", "--json", "--ignore-scripts"),
+    ) as [{ files: { path: string }[] }];
+    assert.deepEqual(
+      files
+        .map((file) => file.path)
+        .filter((path) => path.startsWith("grammar/"))
+        .sort(),
+      [
+        "grammar/extra.json",
+        "grammar/grammar.js",
+        "grammar/package-lock.json",
+        "grammar/package.json",
+      ],
+    );
   });
 });

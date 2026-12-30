@@ -16,9 +16,10 @@ const fixtures = [
   {
     path: "src/sample.cpp",
     // A member declared and defined is one declaration, a specialization is
-    // named with its arguments, and an extern template declares nothing.
+    // named with its arguments, an extern template declares nothing, and a
+    // local built with arguments is a variable.
     source:
-      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() {}\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\ntemplate <class T> concept Small = sizeof(T) < 8;\nFlag::operator int() const { return 0; }\nextern template void* make<long>(void*);\n",
+      "using Items = int;\nstruct Outer::Inner { int size; };\nvoid Outer::Store::open() { Lock guard(mutex_); }\nstruct Box { void shut(); };\nvoid Box::shut() {}\ntemplate <> struct Slot<int> {};\ntemplate <class T> concept Small = sizeof(T) < 8;\nFlag::operator int() const { return 0; }\nextern template void* make<long>(void*);\n",
     names: [
       "typedef.Items",
       "struct.Outer.Inner",
@@ -70,6 +71,12 @@ const fixtures = [
       "@interface Widget : NSObject\n#ifdef W\n- (void)draw;\n#endif\n@end\n",
     names: ["Widget", "Widget.draw"],
   },
+  {
+    path: "src/bridge.mm",
+    source:
+      "namespace app { struct State {}; }\n@implementation Bridge\n- (void)run { Lock guard(mutex_); }\n@end\n",
+    names: ["struct.app.State", "Bridge", "Bridge.run"],
+  },
 ] as const;
 
 // executable_for TEST-cfamily-declarations-installed
@@ -92,7 +99,7 @@ if (RUN_NODE_TEST_SUITE) {
     );
 
     it(
-      "names the C, C++, C# and Objective-C declarations that have no symbol record",
+      "names the C, C++, C#, Objective-C and Objective-C++ declarations that have no symbol record",
       { timeout: 600_000 },
       async () => runInstalledCFamilyDeclarations(tarballs),
     );

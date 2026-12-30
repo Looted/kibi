@@ -217,8 +217,9 @@ function besideProperty(code: string, from: number): Word[] {
 export interface ObjcText {
   /** The file as it is parsed. */
   readonly text: string;
-  /** The row, from 0, and the name of each macro left out that Kibi does not know. */
-  readonly unread: readonly (readonly [number, string])[];
+  /** Each macro left out that Kibi does not know: its first row, from 0, its
+   * name and its last row. */
+  readonly unread: readonly (readonly [number, string, number])[];
 }
 
 /**
@@ -262,9 +263,10 @@ export function readObjc(text: string): ObjcText {
       besideProperty(code, index + head.length),
     ),
   ];
+  const rowOf = (at: number) => code.slice(0, at).split("\n").length - 1;
   const unread = found.map(({ text: name, start, end }) => {
     blank(start, end);
-    return [code.slice(0, start).split("\n").length - 1, name] as const;
+    return [rowOf(start), name, rowOf(end)] as const;
   });
   return { text: out.join(""), unread };
 }
@@ -305,16 +307,18 @@ export function objcClasses(code: string): ObjcClasses {
 
 /** `MACRO(name) {}` is read as a definition that declares no function. */
 export function macroBodies(root: Node): [number, number, string[]][] {
-  // The grammar requires both fields of a function definition.
-  const field = (node: Node, name: string) =>
-    node.childForFieldName(name) as Node;
+  // A conversion operator of Objective-C++ declares its function with an
+  // `abstract_function_declarator`, and has no type.
   return (root.descendantsOfType("function_definition") as Node[])
     .filter(
-      (node) => !field(node, "declarator").toString().includes("(function_"),
+      (node) =>
+        !(node.childForFieldName("declarator") as Node)
+          .toString()
+          .includes("function_declarator"),
     )
     .map((node) => [
       node.startPosition.row,
       node.endPosition.row,
-      [field(node, "type").text],
+      [node.childForFieldName("type")?.text ?? ""],
     ]);
 }

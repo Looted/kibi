@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "keepsOutside",
   "verdict": "holds",
-  "testId": "TEST-cfamily-macro-reading",
-  "note": "Still refuses a contained reading that loses or renames a declaration read outside the left-out places.",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It refuses an omission that loses a soundly read declaration outside the parts left out.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:b49b47fe66e01419cc9ce72c99ce6ecf8a3febcc9f6b4a6b2a989613aee6eb51",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

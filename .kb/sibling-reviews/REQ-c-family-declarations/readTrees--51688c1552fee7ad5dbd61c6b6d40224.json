@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "readTrees",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Every branch is still read; Objective-C text goes through the same passes and C, C++ and C# output is unchanged.",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "Every branch reading is still parsed and handed on for collection.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:bd1cd08ca4e8c0b81c3e943fd61e0a353a7cacb7367c6e2b5d1eb9d6ea987ab6",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

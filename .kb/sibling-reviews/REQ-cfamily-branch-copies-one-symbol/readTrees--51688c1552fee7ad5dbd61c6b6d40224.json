@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "readTrees",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "The branch readings that copy merging consumes are unchanged for C, C++ and C# files.",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "All trees go on to the same merge, so copies are still found.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:bd1cd08ca4e8c0b81c3e943fd61e0a353a7cacb7367c6e2b5d1eb9d6ea987ab6",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

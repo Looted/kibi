@@ -420,3 +420,23 @@ describe("collectSymbolGranularityViolations", () => {
     });
   });
 });
+
+test("a link on an unexported class is judged by its methods", async () => {
+  const root = workspace({
+    "src/hidden.ts":
+      "class Hidden {\n  go() {}\n}\nexport function open() {}\n",
+  });
+  const violations = await collectSymbolGranularityViolations(
+    prolog(
+      [{ id: "SYM-hidden", title: "Hidden", sourceFile: "src/hidden.ts" }],
+      [["SYM-hidden", "REQ-billing", "implements"]],
+    ),
+    root,
+    RULES,
+  );
+  expect(
+    violations.map(
+      (v) => (v.evidence as { granularSymbols: string[] }).granularSymbols,
+    ),
+  ).toEqual([["Hidden.go"]]);
+});
