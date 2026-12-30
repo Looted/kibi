@@ -271,14 +271,9 @@ export function beta(): number {
 }
 `;
     ws = workspaceWith("kibi-whole-exports-", "src/limit.ts", source);
-    const linked = link(
-      ws,
-      "SYM-limit",
-      "limit",
-      "src/limit.ts",
-      "REQ-inner",
-      { granularity_reason: "module-level-behavior" },
-    );
+    const linked = link(ws, "SYM-limit", "limit", "src/limit.ts", "REQ-inner", {
+      granularity_reason: "module-level-behavior",
+    });
     expect(linked.status, JSON.stringify(linked.error)).toBe("success");
     ws.write(
       ".kb/symbols.yaml",
@@ -294,5 +289,43 @@ export function beta(): number {
     expect(staged.status, output).not.toBe(0);
     expect(output).toContain("symbol_granularity_violation");
     expect(output).toContain("alpha, beta");
+  }, 300_000);
+
+  test("judges the staged content of a whole-file link, not the working tree", () => {
+    const source = `export function alpha(): number {
+  return 1;
+}
+`;
+    const added = (name: string) =>
+      `${source}export function ${name}(): number {\n  return 2;\n}\n`;
+    ws = workspaceWith("kibi-whole-staged-", "src/limit.ts", added("beta"));
+    const linked = link(ws, "SYM-limit", "limit", "src/limit.ts", "REQ-inner", {
+      granularity_reason: "module-level-behavior",
+    });
+    expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+    commit(ws);
+    const staged = () => {
+      const run = (ws as ConsumerWorkspace).kibi(["check", "--staged"]);
+      const output = run.stdout + run.stderr;
+      expect(run.status, output).not.toBe(0);
+      return output;
+    };
+
+    // Only the manifest is staged, so the check reads the source from the index.
+    ws.write(
+      ".kb/symbols.yaml",
+      ws.read(".kb/symbols.yaml").replace(/^ *granularity_reason:.*\n/m, ""),
+    );
+    ws.git("add", "-A");
+    ws.write("src/limit.ts", added("unstaged"));
+    const fromIndex = staged();
+    expect(fromIndex).toContain("alpha, beta");
+    expect(fromIndex).not.toContain("unstaged");
+
+    // The source is staged too, and the working tree moves on again.
+    ws.write("src/limit.ts", added("gamma"));
+    ws.git("add", "-A");
+    ws.write("src/limit.ts", "export const NOTHING = 0;\n");
+    expect(staged()).toContain("alpha, gamma");
   }, 300_000);
 });
