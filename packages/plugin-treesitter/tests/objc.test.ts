@@ -636,6 +636,38 @@ extern "C" void helper(void) {}
     assert.deepEqual(findings(result), []);
   });
 
+  it("lists no local of a block outside a method", async () => {
+    const names = await read("static id x = ^{ Lock m(mu); };\n");
+    assert.ok(!names.join().includes("m(mu)"));
+  });
+
+  it("lists no local of a method or a block", async () => {
+    assert.deepEqual(
+      await read(
+        "@implementation F\n- (void)a { std::lock_guard<std::mutex> l(mutex_); run(^{ Lock m(mu); }); }\n@end\n",
+      ),
+      ["class F", "method F.a"],
+    );
+  });
+
+  it("lists no local of a macro with a body", async () => {
+    assert.deepEqual(await read("TEST(Suite, Name) {\n  Lock lock(mu);\n}\n"), [
+      "function TEST(Suite,Name)",
+    ]);
+  });
+
+  it("lists every declaration in a method or a block of a .m file", async () => {
+    assert.deepEqual(
+      declared(
+        await analyze(
+          "@implementation F\n- (void)a {\n  Lock held(mutex);\n  run(^{\n    int m(other_t);\n  });\n}\n@end\n",
+          "F.m",
+        ),
+      ),
+      ["class F", "method F.a", "function held", "function m"],
+    );
+  });
+
   it("reads a header said to be Objective-C++ with both", async () => {
     const result = await extractor.analyze({
       path: "Mixed.h",

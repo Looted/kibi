@@ -664,3 +664,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68704d68fc26
+  - type: covered_by
+    from: SYM-declarations-cfamily-local-variable
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-30T02:28:18.801Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4488a5f75940
+  - type: covered_by
+    from: SYM-declarations-cfamily-local-variable
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-30T02:28:18.818Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42fffcb8fa60
+  - type: implements
+    from: SYM-declarations-cfamily-local-variable
+    to: REQ-cfamily-local-variables
+    created_at: 2026-12-30T05:50:04.967Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74a12811e80a
+  - type: covered_by
+    from: SYM-declarations-cfamily-local-variable
+    to: TEST-cfamily-local-variables-installed
+    created_at: 2026-12-30T05:50:05.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ab52734c8a6

@@ -3,9 +3,10 @@
   "requirementId": "REQ-cfamily-branch-copies-one-symbol",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "conditionalOmissions",
-  "verdict": "not_applicable",
-  "note": "Only builds conditional compilation findings and never joins or separates branch declarations.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "Branch copies are merged elsewhere; this function only produces findings.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:ec6228d2716966ae1763cc1949fd3d51ff4f54efb86bc73cceb11832d7fe61e7",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }
