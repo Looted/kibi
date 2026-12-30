@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide which pull requests may board.",
   "statementHash": "sha256:fd44ce9f28d7a5df654bfc84986352dbc1c36fc2c72b4494b3ef4f2bbbe722da",
-  "codeHash": "sha256:1cbf5373d69f0853af6965aeaca39747513bc0b82edfe98582fb660eafca687d",
-  "recordedAt": "2026-12-30T14:53:08.287Z"
+  "codeHash": "sha256:888fe79efbd1e1858ab1e871e179ea5c5ae1a0013fc522e5c6784cc8fa0c2bf9",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
 }

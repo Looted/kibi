@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This workflow mode only re-proves one pull request's receipts and pushes them; it does not decide the size limit on a pull request.",
   "statementHash": "sha256:8c767a0cf158486c532fa8f2ad18e0e287f40287ec6c7040f05ec77449380f04",
-  "codeHash": "sha256:f02ce7e58e0e87489737176e7cc8515dab5c9c01e9348abdf273a86ed2e1bb05",
-  "recordedAt": "2026-12-30T14:53:08.287Z"
+  "codeHash": "sha256:2652e5826754e456c5acda9952b16bcf4fb5ea96fcd8547d613122da5d70a616",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
 }

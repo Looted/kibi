@@ -408,6 +408,10 @@ export const VERIFY_UNSET_ENV: readonly string[] = [
   "ACTIONS_ID_TOKEN_REQUEST_URL",
 ];
 
+/** `git push` refused because the branch is no longer where the lease expects it. */
+const LEASE_REJECTED =
+  /\((?:stale info|non-fast-forward|fetch first)\)|is at [0-9a-f]+ but expected/;
+
 export type Runner = Readonly<{
   /**
    * Runs gh with the arguments; stdin is `input` when given. Throws on failure.
@@ -969,10 +973,13 @@ export class MergeTrain {
           const receiptsOnly =
             this.receiptResolutions(tree, unmerged, "theirs") !== null;
           this.git(["merge", "--abort"], tree);
+          // Anything else than receipts ejects, whatever the pull request
+          // looks like against the base alone.
           if (
             this.settings.reproveWorkflow !== "" &&
             unmerged.length > 0 &&
-            this.refreshReceipts(head, baseSha, receiptsOnly)
+            receiptsOnly &&
+            this.refreshReceipts(head, baseSha)
           )
             continue;
           this.eject(
@@ -1102,17 +1109,14 @@ export class MergeTrain {
   }
 
   /**
-   * A pull request that conflicted while assembling. When the conflict is only
-   * in proof receipts, merge the base into its branch keeping the base's
-   * receipts and have the stale tests re-proved, or, when only an earlier pull
-   * request in the train conflicts with it, leave it for the next train.
-   * False when the conflict is anything else, which the caller ejects for.
+   * A pull request whose conflict in the train is only in proof receipts. When
+   * it conflicts with the base too, merge the base into its branch keeping the
+   * base's receipts and have the stale tests re-proved; when only an earlier
+   * pull request in the train conflicts with it, leave it for the next train.
+   * False when its conflict with the base holds anything but receipts, which
+   * the caller ejects for.
    */
-  private refreshReceipts(
-    pull: ApiPull,
-    baseSha: string,
-    receiptsOnlyInTrain: boolean,
-  ): boolean {
+  private refreshReceipts(pull: ApiPull, baseSha: string): boolean {
     const { repo, base, remote, kibi, check, reproveWorkflow } = this.settings;
     const { number } = pull;
     const branch = pull.head.ref;
@@ -1129,7 +1133,6 @@ export class MergeTrain {
     try {
       const message = `Merge branch '${base}' into ${branch}`;
       if (this.merge(baseSha, message, tree).status === 0) {
-        if (!receiptsOnlyInTrain) return false;
         this.note(
           `#${number}: left for the next train: its proof receipts conflict with an earlier pull request in this train`,
         );
@@ -1171,9 +1174,20 @@ export class MergeTrain {
         tree,
       );
       if (pushed.status !== 0) {
-        this.note(
-          `#${number}: not updated, pushing ${base} into ${branch} failed: ${pushed.stderr.trim()}`,
-        );
+        const error = pushed.stderr
+          .replace(/\/\/[^/\s@]+@/g, "//")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (LEASE_REJECTED.test(error))
+          this.note(
+            `#${number}: not updated, ${branch} moved while ${base} was being merged into it`,
+          );
+        // Anything else would fail the same way on every run.
+        else
+          this.eject(
+            number,
+            `pushing the merge of ${base} into ${branch} failed (${error.slice(0, 400)})`,
+          );
         return true;
       }
       let proving = "the stale tests are being re-proved";

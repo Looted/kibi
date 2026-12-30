@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide proof reuse on the develop push after a train merge.",
   "statementHash": "sha256:d75ebe2dd46d106355510da91407997405307a4e9340e4dff424844ff7eb0ce6",
-  "codeHash": "sha256:1cbf5373d69f0853af6965aeaca39747513bc0b82edfe98582fb660eafca687d",
-  "recordedAt": "2026-12-30T14:53:08.287Z"
+  "codeHash": "sha256:888fe79efbd1e1858ab1e871e179ea5c5ae1a0013fc522e5c6784cc8fa0c2bf9",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
 }

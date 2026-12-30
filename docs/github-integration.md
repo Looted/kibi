@@ -414,16 +414,23 @@ conflict itself:
   merge that fails the check ejects it, and nothing is pushed.
 - It conflicts that way only with an earlier pull request in the train: it is
   left for the next train, label on.
-- Any other conflict ejects it, as does a test file that both sides changed
-  outside its receipts, or that one side deleted.
+- Any other conflict ejects it, with an earlier pull request in the train too,
+  as does a test file that both sides changed outside its receipts, or that one
+  side deleted.
+
+If the branch moved while the merge was made, the train leaves it for the next
+run. If the push is refused for any other reason, the train ejects the pull
+request and names the error.
 
 The workflow is dispatched on the default branch with two `workflow_dispatch`
 inputs: `pull`, the pull request number, and `head`, the commit of the merge.
 It re-proves the tests without a current receipt on that head (for example
 `kibi prove --all --stale`) and pushes the changed receipt files to the pull
 request's branch. It runs pull request code, so give the proving job no write
-credential and push from a separate job that runs only the default branch's
-code. Kibi's own is the pull request mode of
+credential, save no Actions cache from it, run no local action from the pull
+request's tree, and push from a separate job that runs only the default
+branch's code. Check there too that the pull request is open, from the same
+repository, labelled `train` and still at `head`. Kibi's own is the pull request mode of
 `.github/workflows/receipt-refresh.yml`: it hands the receipt files over as an
 artifact, and its publishing job accepts only files that differ from the
 branch's in their receipts. If the re-prove fails, it comments on the pull

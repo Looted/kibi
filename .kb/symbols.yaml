@@ -77862,3 +77862,16 @@ symbols:
         target: TEST-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-ineligibility
+    title: ineligibility
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T17:24:49.715Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh

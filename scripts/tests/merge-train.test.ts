@@ -2394,6 +2394,43 @@ describe("proof receipt conflicts", () => {
     expect(readMeta(w.trainPull().body)?.prs).toEqual([1]);
   });
 
+  test("another conflict with an earlier pull request ejects although the base clashes only in receipts", () => {
+    const w = new World();
+    w.commit("develop", { [TEST_FILE]: testDoc(["r0"]) });
+    w.open(1, { "README.md": "one\n" });
+    const second = w.open(2, {
+      "README.md": "two\n",
+      [TEST_FILE]: testDoc(["pr"]),
+    });
+    w.commit("develop", { [TEST_FILE]: testDoc(["dev"]) });
+    w.step(on);
+    ejected(w, second, "it conflicts with develop or an earlier pull request");
+  });
+
+  test("a push refused for any other reason ejects and names the error", () => {
+    const { w, pr } = conflicted({ [TEST_FILE]: testDoc(["pr"]) });
+    const runner = w.runner();
+    new MergeTrain(w.settings(on), {
+      ...runner,
+      exec(command, args, options) {
+        if (args.includes("push") && args.join(" ").includes("feature/1"))
+          return {
+            status: 1,
+            stdout: "",
+            stderr:
+              "To https://bot:s3cret@example.com/o/r\n ! [remote rejected] x -> feature/1 (protected branch hook declined)\n",
+          };
+        return runner.exec(command, args, options);
+      },
+    }).step();
+    ejected(
+      w,
+      pr,
+      "pushing the merge of develop into feature/1 failed (To https://example.com/o/r ! [remote rejected] x -> feature/1 (protected branch hook declined))",
+    );
+    expect(w.comments[0]?.[1]).not.toContain("s3cret");
+  });
+
   test("without a re-prove workflow a receipt conflict ejects as before", () => {
     const { w, pr } = conflicted({ [TEST_FILE]: testDoc(["pr"]) });
     w.step();
@@ -2427,7 +2464,7 @@ describe("proof receipt conflicts", () => {
     expect(w.comments).toEqual([]);
     expect(w.dispatches).toEqual([]);
     expect(train.summary.join("\n")).toContain(
-      "#1: not updated, pushing develop into feature/1 failed",
+      "#1: not updated, feature/1 moved while develop was being merged into it",
     );
   });
 

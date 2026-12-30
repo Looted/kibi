@@ -56,9 +56,70 @@ describe("the receipt refresh workflow for one pull request", () => {
     expect(text).toContain(
       "group: kibi-receipt-refresh-${{ inputs.pull || 'develop' }}",
     );
-    expect(text).toContain(
-      "exists: ${{ inputs.pull && 'false' || steps.pending.outputs.exists }}",
+  });
+
+  test("goes on only for an open, labelled pull request at that head, asked with a read token", () => {
+    const preflight = workflow.jobs.preflight as Job & {
+      outputs: Record<string, string>;
+    };
+    expect(preflight.permissions).toStrictEqual({
+      contents: "read",
+      "pull-requests": "read",
+    });
+    const check = named(
+      preflight,
+      "Check that the pull request may be re-proved",
     );
+    expect(check.if).toBe("${{ inputs.pull }}");
+    expect(check.run).toBe("bun scripts/receipt-refresh.ts eligible");
+    expect(check.env).toStrictEqual({
+      GH_TOKEN: "${{ github.token }}",
+      GH_REPO: "${{ github.repository }}",
+      PULL: "${{ inputs.pull }}",
+      HEAD_SHA: "${{ inputs.head }}",
+    });
+    expect(preflight.outputs.proceed).toBe(
+      "${{ inputs.pull && steps.eligible.outputs.eligible == 'true' || !inputs.pull && steps.pending.outputs.exists == 'false' }}",
+    );
+    // Everything else hangs off that answer.
+    expect(workflow.jobs["swipl-bundle"]?.if).toBe(
+      "${{ needs.preflight.outputs.proceed == 'true' }}",
+    );
+    expect(refresh.needs).toContain("swipl-bundle");
+    expect(
+      (workflow.jobs["swipl-bundle"] as { with?: unknown }).with,
+    ).toStrictEqual({ "save-cache": "${{ inputs.pull == '' }}" });
+  });
+
+  test("runs develop's copy of the local action and saves no cache for a pull request", () => {
+    expect(step("Checkout develop's actions").with).toMatchObject({
+      ref: "develop",
+      path: ".develop-actions",
+      "sparse-checkout": ".github/actions",
+      "persist-credentials": false,
+    });
+    expect(step("Keep develop's actions out of the snapshot").run).toBe(
+      "echo '/.develop-actions/' >> .git/info/exclude",
+    );
+    // A step with a local action from the proven tree never runs for a pull request.
+    for (const candidate of steps)
+      if (candidate.uses?.startsWith("./.github/"))
+        expect(candidate.if).toBe("${{ !inputs.pull }}");
+    expect(step("Install SWI-Prolog with develop's action").uses).toBe(
+      "./.develop-actions/.github/actions/use-bundled-swipl",
+    );
+    for (const job of Object.values(workflow.jobs))
+      for (const candidate of job.steps ?? []) {
+        expect(candidate.uses ?? "").not.toStartWith("actions/cache");
+        if (candidate.uses?.startsWith("oven-sh/setup-bun@"))
+          expect(["${{ inputs.pull != '' }}", true]).toContain(
+            candidate.with?.["no-cache"] as string | boolean,
+          );
+        if (candidate.uses?.startsWith("actions/setup-node@"))
+          expect(candidate.with?.["package-manager-cache"]).toBe(
+            "${{ inputs.pull == '' }}",
+          );
+      }
   });
 
   test("proves the pull request's head without a write credential", () => {
@@ -148,7 +209,7 @@ describe("the receipt refresh workflow", () => {
   test("ends before proving when a refresh pull request is open", () => {
     expect(workflow.jobs["swipl-bundle"]?.needs).toStrictEqual(["preflight"]);
     expect(workflow.jobs["swipl-bundle"]?.if).toContain(
-      "needs.preflight.outputs.exists == 'false'",
+      "needs.preflight.outputs.proceed == 'true'",
     );
     expect(refresh.needs).toContain("swipl-bundle");
   });
@@ -183,7 +244,9 @@ describe("the receipt refresh workflow", () => {
       .split("\n")
       .filter((line) => !line.trim().startsWith("#"))
       .join("\n");
-    expect(code).not.toMatch(/GITHUB_TOKEN|github\.token/);
+    // The one default token is the preflight's, which only reads.
+    expect(code.match(/github\.token/g)).toHaveLength(1);
+    expect(code).not.toMatch(/GITHUB_TOKEN/);
     expect(publish.env?.BRANCH).toBe("receipt-refresh/${{ github.run_id }}");
     expect(publish.run).toContain("--add-label train");
     expect(publish.run).toContain("bun scripts/receipt-refresh.ts identity");

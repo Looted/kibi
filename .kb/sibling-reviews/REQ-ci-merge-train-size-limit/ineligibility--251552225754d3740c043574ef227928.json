@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-size-limit",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "not_applicable",
+  "note": "This only decides whether a pull request may be re-proved; it does not decide the size limit on a pull request.",
+  "statementHash": "sha256:8c767a0cf158486c532fa8f2ad18e0e287f40287ec6c7040f05ec77449380f04",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

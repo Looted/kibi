@@ -20,6 +20,10 @@
  *     receipt-refresh/ branch into the base branch already exists, else
  *     `exists=false`. Fails when GH_TOKEN is empty, so a missing secret is
  *     named instead of surfacing as a push or pull request error later.
+ *   bun scripts/receipt-refresh.ts eligible
+ *     Reads PULL and HEAD_SHA. Writes `eligible=true` to GITHUB_OUTPUT only
+ *     when that pull request is open, comes from this repository, carries the
+ *     `train` label and is still at that head, else `eligible=false`.
  *   bun scripts/receipt-refresh.ts identity [directory]
  *     Sets git's user.name and user.email, in that checkout or the current
  *     one, to the owner of GH_TOKEN, read with `gh api user` (the login stands
@@ -193,6 +197,30 @@ export function applyReceipts(from: string, to: string): string[] {
   return files;
 }
 
+/** The label that boards a pull request on the merge train. */
+const TRAIN_LABEL = "train";
+
+/**
+ * Why a pull request (the `gh api repos/.../pulls/<n>` shape) may not have its
+ * receipts re-proved at `head`, or null when it may.
+ */
+export function ineligibility(
+  pull: unknown,
+  repo: string,
+  head: string,
+): string | null {
+  const fields = isRecord(pull) ? pull : {};
+  const from = isRecord(fields.head) ? fields.head : {};
+  const fromRepo = isRecord(from.repo) ? from.repo.full_name : undefined;
+  if (fields.state !== "open") return "it is not open";
+  if (fromRepo !== repo) return "it comes from another repository";
+  const labels = Array.isArray(fields.labels) ? fields.labels : [];
+  if (!labels.some((label) => isRecord(label) && label.name === TRAIN_LABEL))
+    return `it does not carry the ${TRAIN_LABEL} label`;
+  if (from.sha !== head) return "its head is not the one to re-prove";
+  return null;
+}
+
 type Run = (command: string, args: readonly string[]) => Promise<string>;
 
 async function run(command: string, args: readonly string[]): Promise<string> {
@@ -242,6 +270,29 @@ export async function main(
           : `no open ${BRANCH_PREFIX} pull request into ${base}\n`,
       );
       setOutput(env, "exists", String(exists));
+      return 0;
+    }
+    if (command === "eligible") {
+      const repo = required(env, "GH_REPO");
+      const pull = env.PULL ?? "";
+      const head = env.HEAD_SHA ?? "";
+      let why: string | null = "`pull` is not a pull request number";
+      if (/^[1-9]\d*$/.test(pull))
+        why = /^[0-9a-f]{40}$/.test(head)
+          ? ineligibility(
+              JSON.parse(
+                await exec("gh", ["api", `repos/${repo}/pulls/${pull}`]),
+              ),
+              repo,
+              head,
+            )
+          : "`head` is not a full commit sha";
+      process.stdout.write(
+        why === null
+          ? `re-proving pull request ${pull} at ${head}\n`
+          : `nothing to do: ${why}\n`,
+      );
+      setOutput(env, "eligible", String(why === null));
       return 0;
     }
     if (command === "identity") {
@@ -303,7 +354,7 @@ export async function main(
     return 1;
   }
   process.stderr.write(
-    "usage: receipt-refresh.ts pending | identity [directory] | collect | apply <from> <to>\n",
+    "usage: receipt-refresh.ts pending | eligible | identity [directory] | collect | apply <from> <to>\n",
   );
   return 2;
 }

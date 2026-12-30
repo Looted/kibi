@@ -14,6 +14,7 @@ import {
   classifyChanges,
   commitIdentity,
   hasOpenRefreshPullRequest,
+  ineligibility,
   main,
   parsePorcelainPaths,
   pullRequestBody,
@@ -417,6 +418,66 @@ describe("main", () => {
         ),
       ).toBe(1);
       expect(io.err.join("")).toContain("RUNNER_TEMP is not set");
+    });
+  });
+
+  describe("eligible", () => {
+    const sha = "a".repeat(40);
+    const pr = (extra: Record<string, unknown> = {}) => ({
+      state: "open",
+      head: { sha, repo: { full_name: "o/r" } },
+      labels: [{ name: "train" }],
+      ...extra,
+    });
+
+    test("only an open, labelled pull request of this repository at that head", () => {
+      expect(ineligibility(pr(), "o/r", sha)).toBeNull();
+      for (const [pull, why] of [
+        [pr({ state: "closed" }), "it is not open"],
+        [null, "it is not open"],
+        [
+          pr({ head: { sha, repo: { full_name: "x/r" } } }),
+          "it comes from another repository",
+        ],
+        [pr({ head: { sha, repo: null } }), "it comes from another repository"],
+        [pr({ head: null }), "it comes from another repository"],
+        [
+          pr({ labels: [{ name: "other" }] }),
+          "it does not carry the train label",
+        ],
+        [pr({ labels: undefined }), "it does not carry the train label"],
+        [
+          pr({ head: { sha: "b".repeat(40), repo: { full_name: "o/r" } } }),
+          "its head is not the one to re-prove",
+        ],
+      ] as const)
+        expect(ineligibility(pull, "o/r", sha)).toBe(why);
+    });
+
+    test("writes the verdict, asking GitHub only for well-formed inputs", async () => {
+      const io = capture();
+      const { env: e, output } = env({ PULL: "7", HEAD_SHA: sha });
+      const { calls, exec } = recorder(() => JSON.stringify(pr()));
+      expect(await main(["eligible"], e, exec)).toBe(0);
+      expect(calls).toStrictEqual([["gh", ["api", "repos/o/r/pulls/7"]]]);
+      expect(readFileSync(output, "utf8")).toBe("eligible=true\n");
+      for (const [PULL, HEAD_SHA] of [
+        ["7/../8", sha],
+        ["", sha],
+        [undefined, sha],
+        ["7", "main"],
+        ["7", sha.slice(1)],
+        ["7", undefined],
+      ]) {
+        const bad = env();
+        bad.env.PULL = PULL;
+        bad.env.HEAD_SHA = HEAD_SHA;
+        const none = recorder(() => "");
+        expect(await main(["eligible"], bad.env, none.exec)).toBe(0);
+        expect(none.calls).toStrictEqual([]);
+        expect(readFileSync(bad.output, "utf8")).toBe("eligible=false\n");
+      }
+      expect(io.out.join("")).toContain("nothing to do: `head` is not");
     });
   });
 

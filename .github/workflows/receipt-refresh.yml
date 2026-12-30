@@ -21,9 +21,12 @@ name: Kibi receipt refresh
 #
 # The merge train also dispatches this workflow for one pull request (inputs
 # `pull` and `head`), after it merged develop into the branch keeping develop's
-# receipts. The same job then runs `kibi prove --all --stale` on that head. It
-# runs pull request code, so it holds no write credential and only hands the
-# receipt files on as an artifact. A second job, which runs develop's code
+# receipts. The run goes on only when that pull request is open, from this
+# repository, labelled `train` and still at `head`; otherwise it ends green and
+# does nothing. The same job then runs `kibi prove --all --stale` on that head.
+# It runs pull request code, so it holds no write credential, uses develop's
+# copy of the local action, saves no Actions cache and only hands the receipt
+# files on as an artifact. A second job, which runs develop's code
 # only, checks them and pushes them to the pull request's branch. If anything
 # fails, the pull request gets a comment and loses its `train` label.
 
@@ -58,13 +61,17 @@ jobs:
   # An open refresh pull request already carries fresh receipts for the next
   # two days; another run would only stack a second one on it. This job ends
   # the run before the SWI-Prolog bundle and the proof run.
+  # For a pull request the run goes on only when it may be re-proved; an open
+  # refresh pull request never stops it, since it opens none.
   preflight:
-    name: Is a receipt refresh already open?
+    name: Is there anything to prove?
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
-      # A pull request's re-prove opens nothing, so no open one stops it.
-      exists: ${{ inputs.pull && 'false' || steps.pending.outputs.exists }}
+      proceed: ${{ inputs.pull && steps.eligible.outputs.eligible == 'true' || !inputs.pull && steps.pending.outputs.exists == 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +84,17 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.5.0"
+          no-cache: ${{ inputs.pull != '' }}
+
+      - name: Check that the pull request may be re-proved
+        id: eligible
+        if: ${{ inputs.pull }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PULL: ${{ inputs.pull }}
+          HEAD_SHA: ${{ inputs.head }}
+        run: bun scripts/receipt-refresh.ts eligible
 
       - name: Look for an open receipt-refresh pull request
         id: pending
@@ -90,8 +108,10 @@ jobs:
   swipl-bundle:
     name: Bundled SWI-Prolog
     needs: [preflight]
-    if: ${{ needs.preflight.outputs.exists == 'false' }}
+    if: ${{ needs.preflight.outputs.proceed == 'true' }}
     uses: ./.github/workflows/swipl-ci-bundle.yml
+    with:
+      save-cache: ${{ inputs.pull == '' }}
 
   refresh:
     name: ${{ inputs.pull && 'Re-prove the stale receipts of a pull request' || 'Re-prove the receipts that expire within two days' }}
@@ -129,15 +149,18 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      # A cache saved after pull request code ran would be restored on develop.
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.5.0"
+          no-cache: ${{ inputs.pull != '' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26.7.0"
+          package-manager-cache: ${{ inputs.pull == '' }}
 
       - name: Install dependencies for canonical snapshot
         run: bun install --frozen-lockfile
@@ -148,7 +171,30 @@ jobs:
       # The pipeline-built bundle (kibi-swipl-linux-x64-gnu's archive), so the
       # proof runs on the same Prolog bytes that ship.
       - name: Install SWI-Prolog
+        if: ${{ !inputs.pull }}
         uses: ./.github/actions/use-bundled-swipl
+        with:
+          verify-resolver: 'true'
+
+      # The pull request's own copy of the action is not run.
+      - name: Checkout develop's actions
+        if: ${{ inputs.pull }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          path: .develop-actions
+          sparse-checkout: .github/actions
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The side checkout is not part of the tree being proven.
+      - name: Keep develop's actions out of the snapshot
+        if: ${{ inputs.pull }}
+        run: echo '/.develop-actions/' >> .git/info/exclude
+
+      - name: Install SWI-Prolog with develop's action
+        if: ${{ inputs.pull }}
+        uses: ./.develop-actions/.github/actions/use-bundled-swipl
         with:
           verify-resolver: 'true'
 
@@ -292,6 +338,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.5.0"
+          no-cache: true
 
       - name: Read the pull request
         id: pr
