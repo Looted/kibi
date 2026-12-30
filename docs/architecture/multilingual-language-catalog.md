@@ -29,6 +29,7 @@ the analyzed program, a compiler, or Terraform.
 | Elixir | Modules, protocols, implementations, structs, one `name/arity` symbol per function, macro, guard or delegate, and types and callbacks | A name, protocol or target built with `unquote` or an attribute, code evaluated into a module, and `__using__` or `@before_compile` macros that quote definitions, are reported as partial; quoted code is not read |
 | PowerShell | Functions, filters, classes, class methods and properties, enums, and `global:` or `script:` functions a function body defines | Other nested functions are not symbols; `Invoke-Expression` of declaring text and writes, copies and renames on the `function:` drive are reported as partial; script block contents are local |
 | Zig | Functions, methods of containers bound to a constant or returned by a type function, constants that declare a type, tests | Other constants, fields and function-local declarations are not symbols |
+| Objective-C | Classes, categories, protocols, methods by their whole selector, properties, C functions, structs, enums including `NS_ENUM` and `NS_OPTIONS`, typedefs | `@class` and `@protocol X;` are uses; other macros are not expanded; Objective-C++ (`.mm`) is not read |
 | SWI-Prolog | One symbol per predicate (`name/arity`, `name//arity` for DCG rules) spanning its PlDoc block through its last clause; plunit units and tests in `.plt` files and `begin_tests`/`end_tests` blocks | Module qualification follows the file's `:- module` directive; directives, `term_expansion` output and clauses built at run time are not symbols |
 | Terraform, HCL | Static labeled root blocks; Terraform local attributes | Structural records do not imply executable functions; unsupported or dynamic labels and nested blocks remain uncovered |
 | SQL, HTML, CSS, JSON, YAML | File-level documents | No symbol extraction or executable-proof substitution |
@@ -49,7 +50,10 @@ Bounded `env -S` parsing recognizes environment assignments, `-i`, and `-u`
 with its operand; unknown options do not authorize interpreter execution or
 silently select a parser.
 
-`.h` alone is ambiguous between C and C++. `.pl` alone is ambiguous between
+`.h` alone is ambiguous between C, C++ and Objective-C. The host reads at most
+the first 64 KiB: a construct only C++ has selects C++, otherwise an
+`@interface`, `@implementation` or `@protocol` selects Objective-C unless the
+header tests `__OBJC__`, and otherwise it is C. `.pl` alone is ambiguous between
 Perl and Prolog: without a hint or shebang, the host reads at most the first
 64 KiB and selects a language only when the leading lines match Prolog syntax
 and not Perl syntax, or the reverse. Perl stays file-level; `.plt` is always

@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
   "symbol": "mayEnclose",
   "verdict": "holds",
-  "testId": "TEST-cfamily-macro-reading",
-  "note": "It can only refuse to leave a part out. Shown by the test \"leaves a file refused where a macro could reach past its part\".",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It only limits or bounds what may be left out and drops no declaration of a branch.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
   "codeHash": "sha256:d8ad47a297a2066b502e67667a91e55d49322df21570c1b67c3988a15af709d5",
-  "recordedAt": "2026-12-29T03:35:10.425Z"
+  "recordedAt": "2026-12-29T20:07:11.690Z"
 }

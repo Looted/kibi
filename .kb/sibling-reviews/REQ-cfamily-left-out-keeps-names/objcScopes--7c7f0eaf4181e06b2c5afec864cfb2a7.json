@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-left-out-keeps-names",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-objc.ts",
+  "symbol": "objcScopes",
+  "verdict": "not_applicable",
+  "note": "It reads names from parsed nodes and leaves out no part of a file.",
+  "statementHash": "sha256:9208aee09ae0c2c2d611d5a3903d5c4450dcea03e1f0857521d2dc1d55289f2c",
+  "codeHash": "sha256:3ac742c0a251f94e974f7723bf0beffc6e258d56fd8ba1038cd8889dc8d6187f",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

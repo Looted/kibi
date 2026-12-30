@@ -30,15 +30,15 @@ id: TEST-kibi-upsert-review-lanes
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1e4f8e79e24ee1e7eab9ed92
+    receipt_id: PR-5c996ec2e1276630fd52a83c
     test_id: TEST-kibi-upsert-review-lanes
     scope: end_to_end
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:50.092Z'
-    finished_at: '2026-12-29T19:15:46.741Z'
-    artifact_digest: 085fc58c180a23b21d83e7fd4c9fdcca5594041cc3478e176901286107ce7535
+    code_snapshot: 21988bc83943001fdd8df5cdbeda28846c244a955c110b303bea54df88324eb4
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-29T13:05:59.386Z'
+    finished_at: '2026-12-29T13:06:30.145Z'
+    artifact_digest: 1de38b2f775b3e9048721ed57b3d8c33c0bb9eeb0cbed3a557d5c1e278c9ea2a
     contract_hash: cab93ebf47a70cfe27e6cb2f009b349cdb16d9b1b6cbba896142c60ffb6649dd
     binding_hash: cbe68d937115785901beb34a9f6ec56ebde2a2eeda97ee6f7d392fc7366ebb34
     fingerprint: 44de6a154006148b15086f80de6d0833f2e55be829e3ac44b5c95b9028863e06

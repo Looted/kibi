@@ -1,18 +1,10 @@
 import { spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { captureStagedSnapshot } from "../traceability/git-change-snapshot.js";
 import { KB_PATHS } from "../utils/kb-paths.js";
+import { symbolsManifestDrift } from "../utils/symbols-manifest-canonical.js";
 import { loadYamlMemo as parseYAML } from "../utils/yaml-memo.js";
 import { refuseWithoutGit } from "../vcs/git-boundary.js";
-import { refreshManifestCoordinates } from "./sync/manifest.js";
 
 const MAX_GIT_OUTPUT = 256 * 1024 * 1024;
 
@@ -126,7 +118,6 @@ export async function checkGeneratedManifests(
   const note = (message: string) => {
     if (!options.quiet) console.log(message);
   };
-  let snapshotDir: string | undefined;
   try {
     const snapshot = captureStagedSnapshot(process.cwd());
     const tree = snapshot.headTree;
@@ -184,20 +175,7 @@ export async function checkGeneratedManifests(
         return { exitCode: 0 };
       }
     }
-    snapshotDir = mkdtempSync(path.join(tmpdir(), "kibi-generated-check-"));
-    const manifestPath = path.join(snapshotDir, KB_PATHS.symbolsManifest);
-    mkdirSync(path.dirname(manifestPath));
-    writeFileSync(manifestPath, symbols);
-
-    // Normalize the staged manifest the way `kibi sync
-    // --refresh-symbol-coordinates` writes it. Coordinates are not compared:
-    // they are derived locally and never committed, so no extraction runs.
-    await refreshManifestCoordinates(manifestPath, snapshotDir, {
-      quiet: true,
-      enrichSymbolCoordinates: async (entries) => entries,
-    });
-
-    const drift = !readFileSync(manifestPath).equals(symbols);
+    const drift = symbolsManifestDrift(symbols);
     // An index mutation invalidates every comparison, even if the manifests
     // themselves were untouched. Git will commit the later index state.
     assertUnchanged();
@@ -217,7 +195,5 @@ export async function checkGeneratedManifests(
       `kibi: generated manifest check failed: ${error instanceof Error ? error.message : String(error)}`,
     );
     return { exitCode: 1 };
-  } finally {
-    if (snapshotDir) rmSync(snapshotDir, { recursive: true });
   }
 }

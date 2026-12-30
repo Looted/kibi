@@ -4,6 +4,7 @@ import {
   canonical,
   mergeKbManifests,
 } from "../../src/commands/merge-driver.js";
+import { SYMBOLS_MANIFEST_COMMENT_BLOCK } from "../../src/utils/symbols-manifest-canonical.js";
 
 const merged = (content: string): KbManifestMergeResult => ({
   status: "merged",
@@ -159,13 +160,38 @@ describe("records", () => {
         "version: 1\n",
         "version: 1\nsymbols:\n  - id: X\n",
       ),
-    ).toStrictEqual(merged("version: 1\nsymbols:\n  - id: X\n"));
+    ).toStrictEqual(
+      merged(
+        `${SYMBOLS_MANIFEST_COMMENT_BLOCK}version: 1\nsymbols:\n  - id: X\n`,
+      ),
+    );
   });
 
-  test("keeps the style of our list", () => {
+  test("keeps the style of a list of ours that had drifted", () => {
     expect(
-      mergeKbManifests(symbols(), symbols(), symbols({ id: "X" })),
-    ).toStrictEqual(merged(`symbols: [ { id: "X" } ]\n`));
+      mergeKbManifests(
+        symbols({ id: "A" }),
+        symbols({ id: "A" }),
+        symbols({ id: "A" }, { id: "X" }),
+      ),
+    ).toStrictEqual(merged(symbols({ id: "A" }, { id: "X" })));
+  });
+
+  test("writes a merge into an empty or canonical list in canonical form", () => {
+    const head = `${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: A\n    title: a\n`;
+    const quoted =
+      'symbols:\n  - id: A\n    title: a\n  - id: X\n    title: "x: y"\n';
+    const expected = merged(`${head}  - id: X\n    title: 'x: y'\n`);
+    expect(mergeKbManifests(head, head, quoted)).toStrictEqual(expected);
+    expect(mergeKbManifests(symbols(), symbols(), quoted)).toStrictEqual(
+      expected,
+    );
+  });
+
+  test("returns ours byte for byte when theirs changed nothing", () => {
+    const ours = "symbols:\n  - id: A\n    title:   spaced\n";
+    const base = "symbols: []\n";
+    expect(mergeKbManifests(base, ours, base)).toStrictEqual(merged(ours));
   });
 
   test("honours their deletion of a record we left alone", () => {
@@ -335,5 +361,31 @@ describe("record nodes", () => {
     expect(
       mergeKbManifests(base, base, "symbols:\n  - id: A\n    v: 3 # theirs\n"),
     ).toStrictEqual(merged("symbols:\n  - id: A\n    v: 3 # theirs\n"));
+  });
+});
+
+describe("what a merge keeps of the current file", () => {
+  const list = (...lines: string[]) => `${["symbols:", ...lines].join("\n")}\n`;
+
+  test("a record only ours changed keeps its own comments", () => {
+    const result = mergeKbManifests(
+      list("  - id: a", "    title: before"),
+      list("  - id: a", "    title: after # kept"),
+      list("  - id: a", "    title: before", "  - id: b"),
+    );
+    expect(result).toEqual(
+      merged(list("  - id: a", "    title: after # kept", "  - id: b")),
+    );
+  });
+
+  test("a note above the first record stays", () => {
+    const result = mergeKbManifests(
+      list("  - id: a"),
+      list("  # hand note", "  - id: a"),
+      list("  - id: a", "  - id: b"),
+    );
+    expect(result).toEqual(
+      merged(list("  # hand note", "  - id: a", "  - id: b")),
+    );
   });
 });

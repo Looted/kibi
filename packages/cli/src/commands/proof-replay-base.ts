@@ -37,7 +37,10 @@ import {
   captureDiffSnapshot,
   captureStagedSnapshot,
 } from "../traceability/git-change-snapshot.js";
-import { readSnapshotKnowledge } from "../traceability/snapshot-knowledge.js";
+import {
+  readBaseSnapshotKnowledge,
+  readSnapshotKnowledge,
+} from "../traceability/snapshot-knowledge.js";
 import { refuseWithoutGit } from "../vcs/git-boundary.js";
 
 /** Longest a single replayed test may run before it is reported not runnable. */
@@ -95,7 +98,7 @@ function baseKnowledge(
 ): Pick<Parameters<typeof planReplayBase>[0], "baseKnowledge"> {
   try {
     return {
-      baseKnowledge: readSnapshotKnowledge(
+      baseKnowledge: readBaseSnapshotKnowledge(
         snapshot.readGit,
         snapshot.baseTree,
         snapshot.readBlobs,

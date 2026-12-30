@@ -888,3 +888,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5206855aa803
+  - type: implements
+    from: SYM-manifestLayoutViolations
+    to: REQ-kibi-staged-manifest-layout
+    created_at: 2026-12-29T05:00:43.135Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c499b5365607
+  - type: covered_by
+    from: SYM-manifestLayoutViolations
+    to: TEST-kibi-staged-manifest-layout
+    created_at: 2026-12-29T05:00:43.196Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd49ce5583f4

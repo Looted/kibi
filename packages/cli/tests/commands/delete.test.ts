@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { SYMBOLS_MANIFEST_COMMENT_BLOCK } from "../../src/utils/symbols-manifest-canonical.js";
 
 import { createParityWorkspace } from "../parity/helpers.js";
 import { runCliJsonRoute } from "../parity/runner.js";
@@ -367,7 +368,7 @@ describe("delete JSON command", () => {
       expect(dataOf(applied).deleted).toBe(2);
 
       const remaining = await readFile(symbolsPath, "utf8");
-      expect(remaining).toBe("symbols: []\n");
+      expect(remaining).toBe(`${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols: []\n`);
     } finally {
       await workspace.cleanup();
     }

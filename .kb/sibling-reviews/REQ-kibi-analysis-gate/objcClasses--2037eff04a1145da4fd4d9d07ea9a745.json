@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "objcClasses",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It only lets one member be set apart as a local place; real syntax errors stay analysis gaps that block.",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:de3af34289ccf7e07f739d594b5b8dc98ebf08574859467efa796ece270c7e9a",
+  "recordedAt": "2026-12-29T20:12:02.876Z"
+}

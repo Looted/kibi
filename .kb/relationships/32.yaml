@@ -693,6 +693,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-aa316de9913e
   - type: implements
+    from: SYM-withoutGeneratedFields
+    to: REQ-kibi-staged-manifest-layout
+    created_at: 2026-12-29T05:01:08.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-95fd8655810c
+  - type: covered_by
+    from: SYM-withoutGeneratedFields
+    to: TEST-kibi-staged-manifest-layout
+    created_at: 2026-12-29T05:01:08.881Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0bea6eb0b3a
+  - type: implements
     from: SYM-code-models-evaluate-rule-model
     to: REQ-kibi-rule-proofs
     created_at: 2026-12-29T09:40:20.947Z

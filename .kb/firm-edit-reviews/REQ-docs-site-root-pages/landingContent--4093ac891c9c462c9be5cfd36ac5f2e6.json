@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Where and how the site is published and built is unchanged; only landing-page wording from both sides was combined.",
+  "note": "Both edits only reword landing-page prose (the language list and the staged-check sentence); publishing at the Pages root from master, the report path, rendering from repository sources and the broken-link build failure are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:4c231dc9353af24317893fdbaa40bd0457c7bb6386be3cfb6801103de35a79fe",
+  "codeHash": "sha256:4452534a2bec88bca49996a18b009e80e4b686e615c21d8e822e534ae6ed2db6",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-27T08:40:43.111Z"
+  "recordedAt": "2026-12-30T05:54:51.432Z"
 }

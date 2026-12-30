@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "checkCommand still runs the same rules and staged mode, exits non-zero on failure and logs violations; it now also passes the staged file reading to the pending symbol diagnostic.",
+  "note": "Adds non-blocking warnings for code links a merge commit drops to the staged mode output, now read from one judgeMergeDroppedRecords call with the same text; rules, refusals and exit codes are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:b423a55e1e1468ec42b82d6b2faeeaefaa962182596c13eac76f43499213bb97",
-  "startLine": 1055,
-  "endLine": 2386,
-  "codeLines": 1243,
-  "recordedAt": "2026-12-30T07:08:58.220Z"
+  "codeHash": "sha256:cb732a6dd56c93532465bd682c86d86b7185f8fbe8202443943de96d705f24ea",
+  "startLine": 1064,
+  "endLine": 2446,
+  "codeLines": 1287,
+  "recordedAt": "2026-12-29T20:36:52.637Z"
 }

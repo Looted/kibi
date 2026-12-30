@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/traceability/git-change-snapshot.ts",
   "symbol": "captureStagedSnapshot",
   "verdict": "keeps",
-  "note": "Exposes mergeParentTrees from mergeResolutionBase using only Git object trees while keeping the single immutable index tree capture unchanged.",
+  "note": "The staged change is still one tree from the index; the merge sides and the dangling-link report read only Git commits, trees and blobs.",
   "statementHash": "sha256:1dd9315945f6416b4333b520da1dbe3970cf2ac501f7dc3c538b97ffad5cb6a9",
-  "codeHash": "sha256:e105eea83eded2086ae72d792d897d7caa8b01e4c8813e28346fae9c9783e83a",
-  "startLine": 975,
-  "endLine": 1022,
-  "recordedAt": "2026-12-22T21:05:28.844Z"
+  "codeHash": "sha256:4ed330f70d5bfdc41f7ea238f685602501e144edb0e97832a905ec61f295aab8",
+  "startLine": 1035,
+  "endLine": 1081,
+  "recordedAt": "2026-12-29T10:19:29.718Z"
 }
