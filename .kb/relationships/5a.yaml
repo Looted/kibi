@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aea38cc748fb
+  - type: implements
+    from: SYM-symbol-legacy-links-plan-symbol-legacy-links
+    to: REQ-cli-schema-migration
+    created_at: 2026-12-30T10:33:09.561Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4824d5c2b9f
+  - type: covered_by
+    from: SYM-symbol-legacy-links-plan-symbol-legacy-links
+    to: TEST-cli-migrate
+    created_at: 2026-12-30T10:33:09.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ee9a5a20fff

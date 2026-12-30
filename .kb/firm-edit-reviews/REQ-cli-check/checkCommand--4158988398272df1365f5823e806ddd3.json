@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Merged: develop's merge-dropped link warnings and manifest layout and dangling link refusals sit beside the pending symbol diagnostics; rules, staged mode, logs and non-zero exit on failure remain.",
+  "note": "The staged check still validates staged symbols and fails with descriptive output; a pending symbol is left out of symbol-coverage only, and pending_symbol_unresolved still blocks it.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:9f6342399caa3baf4e3016935739f8a26e0bce3d1dceeb26bacdd2d4658469f2",
-  "startLine": 1066,
-  "endLine": 2459,
-  "codeLines": 1298,
-  "recordedAt": "2026-12-30T09:15:49.505Z"
+  "codeHash": "sha256:c29606130cfd5b970cd344ef3f09527f4ae11ab8c662be30ba85ee9731c600a6",
+  "startLine": 1082,
+  "endLine": 2478,
+  "codeLines": 1301,
+  "recordedAt": "2026-12-30T10:33:23.573Z"
 }

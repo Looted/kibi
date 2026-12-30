@@ -77883,3 +77883,16 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-symbol-legacy-links-plan-symbol-legacy-links
+    title: planSymbolLegacyLinks
+    sourceFile: packages/cli/src/operations/migration/symbol-legacy-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:05.991Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-migrate
+      - type: implements
+        target: REQ-cli-schema-migration

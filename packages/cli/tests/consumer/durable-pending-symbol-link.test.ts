@@ -117,4 +117,57 @@ describe("a planned link written before its code", () => {
     expect(ws.read(".kb/symbols.yaml")).not.toContain("status: pending");
     expect(stagedCheck().output).not.toContain("pending_symbol_unresolved");
   }, 300_000);
+
+  test("keeps a planned link out of the legacy-link pass and the granularity gate", () => {
+    const manifest = () => ws.read(".kb/symbols.yaml");
+    const entry = () =>
+      manifest()
+        .split(/^\s*- id: /m)
+        .find((block) => block.includes("title: notYet")) ?? "";
+    ws.write("src/mail.ts", "export function acceptMail() {}\n");
+    ws.git("add", "-A");
+    const written = ws.json(["upsert"], {
+      ...requirement(true),
+      id: "REQ-not-yet",
+      implementedBy: [
+        { sourceFile: "src/mail.ts", symbol: "notYet", planned: true },
+      ],
+    }) as Result;
+    expect(written.status, JSON.stringify(written.error)).toBe("success");
+
+    const planned = stagedCheck();
+    expect(planned.status).toBe(1);
+    // Every finding that names the pending symbol is the pending one.
+    expect(
+      planned.output
+        .split("\n")
+        .filter((line) => /^\[.*SYM-mail-not-yet/.test(line)),
+    ).toEqual([
+      expect.stringMatching(/^\[ERROR pending_symbol_unresolved\]/),
+    ]);
+    const full = ws.kibi(["check", "--rules", "symbol-granularity"]);
+    expect(`${full.stdout}${full.stderr}`).not.toContain("notYet");
+    ws.git("commit", "-q", "--no-verify", "-m", "planned");
+
+    ws.text(["migrate", "--yes"]);
+    expect(entry()).toContain("status: pending");
+    expect(entry()).not.toContain("granularity_reason");
+
+    ws.write(
+      "src/mail.ts",
+      "export function acceptMail() {}\nexport function notYet() {\n  return 1;\n}\n",
+    );
+    ws.git("add", "-A");
+    ws.text(["sync", "--refresh-symbol-coordinates"]);
+    expect(entry()).toContain("status: active");
+
+    ws.write(
+      "src/mail.ts",
+      "export function acceptMail() {}\nexport function renamed() {\n  return 1;\n}\n",
+    );
+    const renamed = stagedCheck();
+    expect(renamed.status).toBe(1);
+    expect(renamed.output).toContain("symbol_granularity_violation");
+    expect(renamed.output).toContain("names 'notYet'");
+  }, 300_000);
 });

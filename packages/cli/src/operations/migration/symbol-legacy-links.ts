@@ -43,7 +43,8 @@ import { writeFileAtomically } from "./kb-sources.js";
  * narrower than the manifest symbol, so `kibi check --staged` would block the
  * first commit that touches it. The pass is idempotent and independent of
  * the schema version: it marks whatever the current rule calls coarse and
- * has no reason yet, and a second run finds nothing.
+ * has no reason yet, leaving planned (`status: pending`) symbols alone, and a
+ * second run finds nothing.
  */
 
 /** Automatic migration action code of the legacy-link pass. */
@@ -220,6 +221,9 @@ export function planSymbolLegacyLinks(
     )
       continue;
     if (record.granularity_reason !== undefined) continue;
+    // A planned link is not an inherited coarse one: a reason written now
+    // would outlive its promotion and excuse a later coarse link.
+    if (record.status === "pending") continue;
     if (!hasTraceabilityRelationship(record)) continue;
     let source = sources.get(record.sourceFile);
     if (source === undefined) {

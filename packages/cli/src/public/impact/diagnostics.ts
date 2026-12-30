@@ -162,6 +162,9 @@ export function createSymbolGranularityDiagnostics(
     if (!result.sourceFile) continue;
     if (!hasTraceabilityRelationship(result)) continue;
     if (hasValidGranularityReason(result)) continue;
+    // A planned link names code not written yet: the staged check blocks it as
+    // pending_symbol_unresolved, and no coarse reason may be offered for it.
+    if (result.entity.status === "pending") continue;
 
     const { candidateSymbols, sourceSymbols } = getGranularSymbolsForSourceFile(
       result.sourceFile,

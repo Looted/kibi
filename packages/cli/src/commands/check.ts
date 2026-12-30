@@ -790,6 +790,22 @@ export function inheritedSymbolGapsNote(gaps: InheritedSymbolGaps): string {
   return `Symbol records: ${gaps.path} has ${parts.join(" and ")}. They are not judged by this commit and no action is required. Run kibi check for the list.`;
 }
 
+/**
+ * The violations of symbols that are not pending. A pending symbol is planned
+ * code, which the staged check already blocks as pending_symbol_unresolved.
+ */
+function withoutPendingSymbols<V extends { entityId: string }>(
+  violations: readonly V[],
+  records: readonly ExtractionResult[],
+): V[] {
+  const pending = new Set(
+    records
+      .filter((record) => record.entity.status === "pending")
+      .map((record) => record.entity.id),
+  );
+  return violations.filter((violation) => !pending.has(violation.entityId));
+}
+
 export function hasYamlFrontmatter(content: string): boolean {
   const trimmed = content.trimStart();
   return trimmed.startsWith("---") && trimmed.includes("\n---");
@@ -2135,10 +2151,13 @@ export async function checkCommand(
           // non-knowledge string gives the same answer.
           // Stryker disable next-line StringLiteral
           if (layerRunsAtLevel("verification", level))
-            coverageViolations = await validateStagedSymbolCoverage({
-              prolog: tempCtx.prolog,
-              extraSymbolIds: coverageIds,
-            });
+            coverageViolations = withoutPendingSymbols(
+              await validateStagedSymbolCoverage({
+                prolog: tempCtx.prolog,
+                extraSymbolIds: coverageIds,
+              }),
+              authoredSymbolResults,
+            );
           await cleanupTempKb(tempCtx.tempDir);
         }
 
