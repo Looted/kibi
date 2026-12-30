@@ -4,6 +4,7 @@ import {
   BRANCH_STORE_STALE,
   staleStoreWarningNote,
 } from "../../utils/content-freshness.js";
+import { withWorkspaceRelativePaths } from "../../workspace-path.js";
 import type { KibiResult, OperationEffect, OperationName } from "./types.js";
 
 export {
@@ -302,6 +303,23 @@ function refusalDetail(row: Record<string, unknown>): string {
     : "";
 }
 
+/** A next action with the files of its input named as the workspace does. */
+function offeredAction<A>(action: A, workspaceRoot: string | undefined): A {
+  if (workspaceRoot === undefined || !record(action)) return action;
+  const input = withWorkspaceRelativePaths(workspaceRoot, action.input);
+  return input === action.input ? action : { ...action, input };
+}
+
+/** A payload that names its own next steps, with their files named likewise. */
+function withOfferedPaths<T>(data: T, workspaceRoot: string | undefined): T {
+  if (!record(data) || !Array.isArray(data.nextActions)) return data;
+  const given: readonly unknown[] = data.nextActions;
+  const offered = given.map((action) => offeredAction(action, workspaceRoot));
+  return offered.every((action, index) => action === given[index])
+    ? data
+    : { ...data, nextActions: offered };
+}
+
 /** `list` with `more` after it; `list` itself when there is nothing more. */
 /** Each next action once: one equal to an earlier action is left out. */
 export function distinctActions<T>(actions: readonly T[]): T[] {
@@ -349,6 +367,11 @@ export function toKibiResult<T>(
     readonly appendDiagnostics?: KibiResult["diagnostics"];
     /** Next actions added after the operation's own (paging on). */
     readonly appendNextActions?: KibiResult["nextActions"];
+    /**
+     * The workspace the call ran in: the next actions name its files relative
+     * to it, however the caller spelled them.
+     */
+    readonly workspaceRoot?: string | undefined;
   } = {},
 ): KibiResult<T> {
   const row = record(data) ? data : undefined;
@@ -398,7 +421,10 @@ export function toKibiResult<T>(
       ? { ...options, attempted: false }
       : options,
   );
-  const envelopeData = withoutLiftedNextActions(spec, data);
+  const envelopeData = withOfferedPaths(
+    withoutLiftedNextActions(spec, data),
+    options.workspaceRoot,
+  );
   const envelopeEffects = [
     ...spec.effects.map((effect) => effectStatus(effect, row, outcome)),
     ...extraFailedEffects(spec.effects, row),
@@ -411,13 +437,15 @@ export function toKibiResult<T>(
     ],
     options.appendDiagnostics,
   );
-  const envelopeActions = distinctActions([
-    ...(options.nextActions ??
-      (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
-        ? []
-        : nextActions(row?.nextActions))),
-    ...(options.appendNextActions ?? []),
-  ]);
+  const envelopeActions = distinctActions(
+    [
+      ...(options.nextActions ??
+        (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
+          ? []
+          : nextActions(row?.nextActions))),
+      ...(options.appendNextActions ?? []),
+    ].map((action) => offeredAction(action, options.workspaceRoot)),
+  );
   const head = {
     kibiProtocol: KIBI_PROTOCOL_VERSION,
     operation: spec.name as OperationName,
