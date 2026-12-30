@@ -26,15 +26,15 @@ id: TEST-proof-branch-store-not-compiled-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d53d5c05bd5b87db465625c3
+    receipt_id: PR-0e3d3d6e509c26a9e04cd6f0
     test_id: TEST-proof-branch-store-not-compiled-code
     scope: unit
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
+    code_snapshot: 90b93a2eaab00709d1cfd74e18b9569acae3f882bdaf72337239dbe0011e624c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:41.371Z'
-    finished_at: '2026-12-29T19:08:33.845Z'
-    artifact_digest: e6296982e8ac385d6b52f4a87423b39d64ebb783373456ed9113dd6cb1ef5926
+    started_at: '2026-12-30T11:06:22.365Z'
+    finished_at: '2026-12-30T11:47:45.668Z'
+    artifact_digest: f3f2244c9096ffb039544b79f91bbe0401ee986a40972e48d605cf457e26eabb
     contract_hash: 52424034408fdf53afa51010ff0f53fe1ca49e0b8932c8a75b7f0310d8ed0271
     binding_hash: 0ee94e564ddecffe0adf8386d77ca408061d9526d583d3ebe05898a4aed82fe9
     fingerprint: a091d23a8e705936c3d12bf28bbe135cc830a3e6ea4073826934e9bc6bdedab8

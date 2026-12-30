@@ -26,15 +26,15 @@ id: TEST-proof-decision-firmness-rules
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6380928d8887b888f1ca68db
+    receipt_id: PR-af86bc2e9a6fe40214b218ba
     test_id: TEST-proof-decision-firmness-rules
     scope: unit
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
+    code_snapshot: 90b93a2eaab00709d1cfd74e18b9569acae3f882bdaf72337239dbe0011e624c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:41.371Z'
-    finished_at: '2026-12-29T19:08:33.845Z'
-    artifact_digest: e6296982e8ac385d6b52f4a87423b39d64ebb783373456ed9113dd6cb1ef5926
+    started_at: '2026-12-30T11:06:22.365Z'
+    finished_at: '2026-12-30T11:47:45.668Z'
+    artifact_digest: f3f2244c9096ffb039544b79f91bbe0401ee986a40972e48d605cf457e26eabb
     contract_hash: a6aa64d165e04cdf45a4f4b9c1cc959eb28b5c0802cafa2f634037960d6833bd
     binding_hash: b14410c0119a692ed2decd858d63b8098d414f3e00f958bc46233ff58c5d6e2d
     fingerprint: ad844c0befd6cb2ab5074426d7a29c36b71f63e5bf91c6ca554b432fad45e754

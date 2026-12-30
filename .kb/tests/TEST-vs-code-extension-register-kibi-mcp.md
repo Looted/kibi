@@ -20,15 +20,15 @@ id: TEST-vs-code-extension-register-kibi-mcp
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-095228c7c64034f06c24237b
+    receipt_id: PR-ac8b01cb9068c3885646a8ec
     test_id: TEST-vs-code-extension-register-kibi-mcp
     scope: end_to_end
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
+    code_snapshot: 90b93a2eaab00709d1cfd74e18b9569acae3f882bdaf72337239dbe0011e624c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:50.092Z'
-    finished_at: '2026-12-29T19:15:46.741Z'
-    artifact_digest: 085fc58c180a23b21d83e7fd4c9fdcca5594041cc3478e176901286107ce7535
+    started_at: '2026-12-30T11:06:22.365Z'
+    finished_at: '2026-12-30T11:47:45.668Z'
+    artifact_digest: f3f2244c9096ffb039544b79f91bbe0401ee986a40972e48d605cf457e26eabb
     contract_hash: c6d0f66a1a24ef4404cab433fedffdf0eb458c8e340f9c94c1ec2e8064820665
     binding_hash: 66d9dedb5be9295b3ebdd659651d8e20629fee599af0609f6a19a9d056ca4f87
     fingerprint: 29f56434fc1e64bc42ccc66d76909a7030415a4492e5391edf991cc5c1109a64

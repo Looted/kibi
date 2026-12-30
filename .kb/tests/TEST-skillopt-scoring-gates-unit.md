@@ -21,15 +21,15 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-eb6a9543076220d4b4ce8ba1
+    receipt_id: PR-3b7b9c0ee9a32e2312fb4ecb
     test_id: TEST-skillopt-scoring-gates-unit
     scope: unit
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
+    code_snapshot: 90b93a2eaab00709d1cfd74e18b9569acae3f882bdaf72337239dbe0011e624c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:24.345Z'
-    finished_at: '2026-12-29T19:03:22.235Z'
-    artifact_digest: fd79094cfb26ea3ec38ca232734a657e6fdb92993a566bf8c4db37ae0d09221e
+    started_at: '2026-12-30T11:03:44.509Z'
+    finished_at: '2026-12-30T11:45:02.224Z'
+    artifact_digest: 011cccd2d3a12a80321499e0e3649f8942e538dc0d0f0cd5cfef71dc55d62aa7
     contract_hash: d2b7b50e29b7b7c885efb534b4e522f5e296617cda497de79d9cf7b232652857
     binding_hash: cb5283fbb4307b5845343045a5c6c7a97da403fc5ffbbd056b931ad07754999c
     fingerprint: 68a026e727dd6be85f1045f9b35a0071c2eb2258f5cee4764453f0f0e0a18a06

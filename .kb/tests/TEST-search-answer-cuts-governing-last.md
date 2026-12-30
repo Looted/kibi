@@ -21,15 +21,15 @@ id: TEST-search-answer-cuts-governing-last
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-184b8ecd506008fb92fb0210
+    receipt_id: PR-98ffd9d2fbd5f6275424a8bd
     test_id: TEST-search-answer-cuts-governing-last
     scope: end_to_end
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
+    code_snapshot: 90b93a2eaab00709d1cfd74e18b9569acae3f882bdaf72337239dbe0011e624c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:41.371Z'
-    finished_at: '2026-12-29T19:08:33.845Z'
-    artifact_digest: e6296982e8ac385d6b52f4a87423b39d64ebb783373456ed9113dd6cb1ef5926
+    started_at: '2026-12-30T11:03:14.918Z'
+    finished_at: '2026-12-30T11:44:53.907Z'
+    artifact_digest: 839f16cc917db79d90d6c6e67bb6d94d0ff81d620dfaa6c286de71e8370d2ad4
     contract_hash: a83fcb0ac103697fb1b21cdd3a11155d037520c0529a2d0b63c790c60c09c54c
     binding_hash: 3ba9b3909d9fb121c2e22e86ea0b912c0379f38f1eda298ceacdaf25d0bc59fa
     fingerprint: 34568034cf3efc95b3b2a57eb66aaf618ae1e51c25c6ff51e723916853a67dc2

@@ -26,15 +26,15 @@ id: TEST-proof-skill-file-name
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ac55a1c5287df712976aad8a
+    receipt_id: PR-d1fb23a4faf29d550a83ab16
     test_id: TEST-proof-skill-file-name
     scope: unit
     outcome: passed
-    code_snapshot: e5ac908dd572427141d932aba8ecc96f01ed5ca5863978db35e2b47e32f356d0
+    code_snapshot: 90b93a2eaab00709d1cfd74e18b9569acae3f882bdaf72337239dbe0011e624c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T18:41:24.345Z'
-    finished_at: '2026-12-29T19:03:22.235Z'
-    artifact_digest: fd79094cfb26ea3ec38ca232734a657e6fdb92993a566bf8c4db37ae0d09221e
+    started_at: '2026-12-30T11:03:14.918Z'
+    finished_at: '2026-12-30T11:44:53.907Z'
+    artifact_digest: 839f16cc917db79d90d6c6e67bb6d94d0ff81d620dfaa6c286de71e8370d2ad4
     contract_hash: 6a1cd96597fc84a6070668f1c28a482ce6ddf37bc5a5f492160c08845db5122d
     binding_hash: a483a95cd3c34ee0a2bbf31fe754b147619eb13232d61066a9b954bf38248d9f
     fingerprint: f869515bc5686753a44963afb9d21fb38f6b87358ee7548951ffdd86c040659f
