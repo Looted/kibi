@@ -751,6 +751,48 @@ test(attach_checks_each_snapshot_once, [setup(cleanup_test_kb), cleanup(cleanup_
     kb_detach,
     assertion(Repaired =:= Distinct).
 
+% Skipping the comparison for a checked snapshot is safe because replaying the
+% journal cannot double a triple: rdf_persistency replays with rdf_assert/4,
+% which adds no second copy of a triple its graph holds.
+test(journal_replay_cannot_double_a_checked_snapshot,
+     [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='replay-req',
+        title="Replayed",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_storage_compact,
+    kb:kb_graph(Graph),
+    findall(S-P-O, rdf_db:rdf(S, P, O, Graph), Triples),
+    kb_detach,
+    kb_attach(Dir),
+    kb_detach,
+    store_snapshot_file(Dir, Snapshot),
+    file_name_extension(Base, trp, Snapshot),
+    file_name_extension(Base, jrn, Journal),
+    setup_call_cleanup(
+        open(Journal, append, Stream, [encoding(utf8)]),
+        ( format(Stream, "start([time(1.0)]).~n", []),
+          forall(( between(1, 2, _), member(S-P-O, Triples) ),
+                 format(Stream, "~q.~n", [assert(S, P, O)])),
+          % One new triple, to show that this journal is replayed.
+          format(Stream, "~q.~n",
+                 [assert('urn:probe', 'urn:probe', literal(probe))]) ),
+        close(Stream)),
+    kb_attach(Dir),
+    findall(S-P-O, rdf_db:rdf(S, P, O, Graph), Replayed),
+    kb_detach,
+    length(Triples, Held),
+    length(Replayed, ReplayedCount),
+    assertion(Held > 0),
+    assertion(ReplayedCount =:= Held + 1).
+
 % An attach cut off between removing the copies and writing the snapshot
 % leaves the change in the journal only; the next attach writes the snapshot
 % and the report.
