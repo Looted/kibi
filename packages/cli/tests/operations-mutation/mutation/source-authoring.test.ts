@@ -32,6 +32,7 @@ import type {
   FilesystemPort,
   OperationContext,
 } from "../../../src/public/operations/runtime-types.js";
+import { SYMBOLS_MANIFEST_COMMENT_BLOCK } from "../../../src/utils/symbols-manifest-canonical.js";
 
 const roots: string[] = [];
 const restores: Array<() => void> = [];
@@ -552,7 +553,7 @@ describe("new Markdown documents", () => {
         undefined,
         "a.yml",
       ),
-    ).toBe("symbols:\n  - id: SYM-1\n");
+    ).toBe(`${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: SYM-1\n`);
   });
 });
 
@@ -963,11 +964,34 @@ describe("symbol manifests", () => {
         ],
       ),
     ).toBe(
-      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: implements\n        target: REQ-1\n      - type: implements\n        note: 'n'\n        target: REQ-2\n",
+      `${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: implements\n        target: REQ-1\n      - type: implements\n        note: 'n'\n        target: REQ-2\n`,
     );
     expect(manifest(symbol(), undefined)).toBe(
-      "symbols:\n  - id: SYM-1\n    title: x\n",
+      `${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: SYM-1\n    title: x\n`,
     );
+  });
+
+  test("keep a canonical manifest canonical through a write and a delete", () => {
+    const canonical = (body: string) =>
+      `${SYMBOLS_MANIFEST_COMMENT_BLOCK}${body}`;
+    const two = canonical(
+      "symbols:\n  - id: SYM-0\n    title: a\n  - id: SYM-1\n    title: x\n",
+    );
+    const written = manifest(symbol({ title: "x: y" }), two);
+    expect(written).toBe(two.replace("title: x\n", "title: 'x: y'\n"));
+    expect(
+      renderSourceDeletion("symbols.yaml", "SYM-1", "symbol", two).body,
+    ).toBe(canonical("symbols:\n  - id: SYM-0\n    title: a\n"));
+    const linked = canonical(
+      "symbols:\n  - id: SYM-1\n    title: 'a: b'\n    links:\n      - REQ-1\n      - REQ-2\n",
+    );
+    expect(
+      renderYamlRelationshipDeletion("symbols.yaml", linked, {
+        type: "implements",
+        from: "SYM-1",
+        to: "REQ-2",
+      }).body,
+    ).toBe(linked.replace("      - REQ-2\n", ""));
   });
 
   test("append a new symbol in block style after other entries", () => {

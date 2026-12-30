@@ -846,3 +846,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ec684c9276d
+  - type: specified_by
+    from: REQ-kibi-staged-manifest-layout
+    to: SCEN-kibi-staged-manifest-layout
+    created_at: 2026-12-29T12:02:52.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63342485d506
+  - type: constrains
+    from: REQ-kibi-staged-manifest-layout
+    to: FACT-subject-staged-symbols-manifest-layout
+    created_at: 2026-12-29T14:01:14.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecae615b897e
+  - type: requires_property
+    from: REQ-kibi-staged-manifest-layout
+    to: FACT-staged-symbols-manifest-layout-value
+    created_at: 2026-12-29T14:01:14.402Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e9f0fbc62e69
+  - type: constrains
+    from: REQ-kibi-staged-manifest-layout
+    to: FACT-subject-written-symbols-manifest-layout
+    created_at: 2026-12-29T14:01:14.442Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcd9d1e06200
+  - type: requires_property
+    from: REQ-kibi-staged-manifest-layout
+    to: FACT-written-symbols-manifest-layout-value
+    created_at: 2026-12-29T14:01:14.468Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5ac6cf9fad3
+  - type: specified_by
+    from: REQ-kibi-staged-manifest-layout
+    to: SCEN-NEG-kibi-staged-manifest-layout
+    created_at: 2026-12-29T14:03:32.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-664f8daaf28c
+  - type: verified_by
+    from: REQ-kibi-staged-manifest-layout
+    to: TEST-kibi-staged-manifest-layout
+    created_at: 2026-12-29T14:03:32.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16c066955489
