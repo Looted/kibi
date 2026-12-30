@@ -150,6 +150,10 @@ function sourceSymbols(
     // Stryker restore StringLiteral,ArrayDeclaration
     return extractSymbolsFromStagedFile(staged, undefined, { analyzeText });
   } catch {
+    // rationale: the list only goes to coarseLinkBehavioralNames, which keeps
+    // behavioral candidates; a placeholder string has no kind or role, so it is
+    // dropped and the answer is the same as for an empty list.
+    // Stryker disable next-line ArrayDeclaration
     return [];
   }
 }
