@@ -77894,5 +77894,9 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cli-migrate
+      - type: covered_by
+        target: TEST-cli-migration-first-commit
+      - type: covered_by
+        target: TEST-kibi-staged-check-blocks-pending-symbol
       - type: implements
-        target: REQ-cli-schema-migration
+        target: REQ-kibi-migrate-legacy-link-mark
