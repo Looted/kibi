@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-traceability-manifest-only-links",
+  "sourceFile": "packages/cli/src/traceability/symbol-extract.ts",
+  "symbol": "extractSymbolsFromStagedFile",
+  "verdict": "keeps",
+  "note": "Still reads requirement links exclusively from manifestLookup and never from source comments; only forwards optional includeInternal to symbolsFromAnalysis.",
+  "statementHash": "sha256:bab80a5c36d31dbf16462ff278cc4b6e579cf8b50051d019e676d73b8dc19232",
+  "codeHash": "sha256:9dc3a60150e8d32a881d9fdf36c8938dfe276e656447111b424eeee8c8fc59f8",
+  "startLine": 301,
+  "endLine": 345,
+  "codeLines": 43,
+  "recordedAt": "2026-12-29T10:24:48.890Z"
+}

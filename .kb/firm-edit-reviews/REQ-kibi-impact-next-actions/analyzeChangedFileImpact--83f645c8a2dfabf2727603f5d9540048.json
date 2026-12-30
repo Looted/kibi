@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Linked entities and suggestions are listed as before; the base knowledge read skips links whose endpoint the base lacks.",
+  "note": "changed symbols and their linked entities are listed with suggestions as before; the whole-file symbol list used for granularity now includes unexported declarations, and the base knowledge read skips links whose endpoint the base lacks",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:82d0977211842cb56c358f06991de9cbad34ad5dbe414d98fc9e7a397dbd05dc",
+  "codeHash": "sha256:0a2c797f4a3bc15e7071e686de0ad79870c16edd37974b0f06224a135b81527c",
   "startLine": 66,
-  "endLine": 461,
-  "codeLines": 366,
-  "recordedAt": "2026-12-29T05:02:57.058Z"
+  "endLine": 462,
+  "codeLines": 367,
+  "recordedAt": "2026-12-30T06:51:17.701Z"
 }

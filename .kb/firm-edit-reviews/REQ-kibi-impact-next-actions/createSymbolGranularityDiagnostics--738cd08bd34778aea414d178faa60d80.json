@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-impact-next-actions",
+  "sourceFile": "packages/cli/src/public/impact/diagnostics.ts",
+  "symbol": "createSymbolGranularityDiagnostics",
+  "verdict": "keeps",
+  "note": "the diagnostic keeps its suggestion; it now judges a link on an unexported declaration against the whole file",
+  "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
+  "codeHash": "sha256:c442f0f403fcee1b132d4639c9890e12b2f40fe89c3931419e795d99428cb6f5",
+  "startLine": 159,
+  "endLine": 228,
+  "codeLines": 67,
+  "recordedAt": "2026-12-29T22:51:44.450Z"
+}

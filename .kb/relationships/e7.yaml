@@ -741,6 +741,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e0dcfa65b382
+  - type: implements
+    from: SYM-ts-morph-granularity-granularity-symbol-candidate
+    to: REQ-ts-declaration-index-views
+    created_at: 2026-12-29T12:56:44.558Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-182209101a6f
+  - type: covered_by
+    from: SYM-ts-morph-granularity-granularity-symbol-candidate
+    to: TEST-ts-two-view-symbol-index
+    created_at: 2026-12-29T12:56:44.598Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36ed1501a0fb
+  - type: covered_by
+    from: SYM-ts-morph-granularity-granularity-symbol-candidate
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:41:54.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2dbdf2d1f54e
   - type: validates
     from: TEST-proof-tree-sitter-objc-extensions
     to: SCEN-tree-sitter-language-authoring-scaffold

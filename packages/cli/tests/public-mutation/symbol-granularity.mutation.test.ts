@@ -139,6 +139,24 @@ describe("symbol name helpers", () => {
     ).toStrictEqual([{ name: "Upload.run" }]);
   });
 
+  test("narrowerSymbols drops nested functions and variables of a declared symbol", () => {
+    const candidates = [
+      { name: "outer.helper", kind: "function" },
+      { name: "outer.callback", kind: "variable" },
+      { name: "outer.run", kind: "method" },
+      { name: "outer.size", kind: "property" },
+    ];
+    expect(
+      narrowerSymbols("outer", candidates, [{ name: "outer" }]),
+    ).toStrictEqual([
+      { name: "outer.run", kind: "method" },
+      { name: "outer.size", kind: "property" },
+    ]);
+    expect(
+      narrowerSymbols("outer", candidates, [{ name: "other" }]),
+    ).toStrictEqual(candidates);
+  });
+
   test("narrowerSymbols keeps every other symbol when undeclared", () => {
     const candidates = [
       { name: "Upload" },
