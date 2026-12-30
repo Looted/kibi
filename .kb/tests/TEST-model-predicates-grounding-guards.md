@@ -23,15 +23,15 @@ id: TEST-model-predicates-grounding-guards
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-921643fb2f04c7d3e04dc25f
+    receipt_id: PR-e7353a1ba9865a1781c5a667
     test_id: TEST-model-predicates-grounding-guards
     scope: end_to_end
     outcome: passed
-    code_snapshot: dc2661619af11fa3347d5d1b3052faf13cb881eda0622e5e7fceb866c450ce9b
+    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T15:38:25.697Z'
-    finished_at: '2026-12-30T16:21:47.490Z'
-    artifact_digest: 8e6542cdc92dc19321a47b827a444402d703a9e6e20d8925d064eb4839a46cd1
+    started_at: '2026-12-30T20:27:18.619Z'
+    finished_at: '2026-12-30T21:07:09.168Z'
+    artifact_digest: d250ceda40ff15b42ded8fe3b42473be02745bb781c5a57651c3412b5b5497ee
     contract_hash: 1724d97ee24667a3103da9ec1518845ccdbf5ec0d234a0336d8a1c7e1c27b106
     binding_hash: 27dee6e2da9fc4c280e737d995d8779127073c9dd5b649c65872dc69933377d6
     fingerprint: c97ba7e3efa1c7f5f685699f3821c9b5356bd4b61dbe29d7306fdc16e38f8baa

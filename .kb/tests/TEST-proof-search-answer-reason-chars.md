@@ -27,15 +27,15 @@ id: TEST-proof-search-answer-reason-chars
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1bc14af399c3145999fc07ad
+    receipt_id: PR-a706a0445717203ba241c17e
     test_id: TEST-proof-search-answer-reason-chars
     scope: unit
     outcome: passed
-    code_snapshot: dc2661619af11fa3347d5d1b3052faf13cb881eda0622e5e7fceb866c450ce9b
+    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T15:38:25.697Z'
-    finished_at: '2026-12-30T16:21:47.490Z'
-    artifact_digest: 8e6542cdc92dc19321a47b827a444402d703a9e6e20d8925d064eb4839a46cd1
+    started_at: '2026-12-30T20:27:18.619Z'
+    finished_at: '2026-12-30T21:07:09.168Z'
+    artifact_digest: d250ceda40ff15b42ded8fe3b42473be02745bb781c5a57651c3412b5b5497ee
     contract_hash: fdc11edf8d532bf8dfb7c3a9a06bd2cf93dfeb973d41e1640054263d545bd4d2
     binding_hash: fdb16be9db071af52a3a0914d726414cd13894af4b58f987dd5a6da75db0815d
     fingerprint: 7ecb4ba39e42daf37f42709d742d45c78998f95c85fd7bd0cb025c1da571033a

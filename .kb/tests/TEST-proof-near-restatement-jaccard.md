@@ -26,15 +26,15 @@ proof_contract:
     - CLAIM-D75EA03CE26FF1F2
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-712441839f77de02121eae34
+    receipt_id: PR-bf95fce5632f900d1b5cd8e1
     test_id: TEST-proof-near-restatement-jaccard
     scope: unit
     outcome: passed
-    code_snapshot: dc2661619af11fa3347d5d1b3052faf13cb881eda0622e5e7fceb866c450ce9b
+    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T15:33:40.195Z'
-    finished_at: '2026-12-30T16:26:23.321Z'
-    artifact_digest: 82b676f7c9d0a16968f4bc2a1330ff585998ecaf0fa15e6993e522220f512e13
+    started_at: '2026-12-30T20:25:40.832Z'
+    finished_at: '2026-12-30T21:18:49.284Z'
+    artifact_digest: fd81ae2a2b1fce79629f4da219453d0e7bc593c2c32a73f0219aaef26b9bb650
     contract_hash: a8473998337d7eec0bbe304f2d018110881b28ae7f98f2a07c6b350db75edb5a
     binding_hash: 1591559b98f8aaee894787d5633fadc1f4e40348af727a5dade86facec6dd8a1
     fingerprint: cb4f8e55db1a52837b8fe4ae6684e5e91bc1fb1731cf47d20ad1d439c9fa7132
