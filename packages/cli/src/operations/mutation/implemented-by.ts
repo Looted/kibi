@@ -757,12 +757,9 @@ function withImplementedByNamed(
 ): KbRejection {
   const retry = error.retry as RetryAction;
   const sent = (input as { implementedBy?: unknown }).implementedBy;
-  if (
-    retry.operation !== "kb_supersede" ||
-    !Array.isArray(sent) ||
-    sent.length === 0
-  )
-    return error;
+  // An empty implementedBy is refused before the write, so any array here
+  // names code.
+  if (retry.operation !== "kb_supersede" || !Array.isArray(sent)) return error;
   const note = `It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.`;
   return new KbRejection(error.code, `${error.message} ${note}`, error.issues, {
     ...retry,
