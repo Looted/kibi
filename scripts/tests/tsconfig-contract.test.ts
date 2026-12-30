@@ -434,7 +434,7 @@ describe("repository tsconfig strictness and project-references contract", () =>
       overrides: Array<{
         include: string[];
         linter: {
-          rules: { complexity?: { useLiteralKeys?: string } };
+          rules: Record<string, Record<string, string> | undefined>;
         };
       }>;
     }>(path.join(ROOT, "biome.json"));
