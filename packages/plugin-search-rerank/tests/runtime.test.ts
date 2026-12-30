@@ -3,19 +3,25 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { MAX_QUERY_TOKENS } from "../src/config.js";
 import { runtimeDirectory } from "../src/runtime-store.js";
 import {
   type Encoder,
   type OrtModule,
+  QueryTooLongError,
   createScorer,
   encodePairs,
   loadOrt,
 } from "../src/runtime.js";
 import { installFake } from "./fake-runtime.js";
+import { isolateHome } from "./isolate-home.js";
+
+isolateHome();
 
 const tokenizer: Encoder = {
-  encode: (query, { text_pair }) => {
-    const ids = [1, query.length, 2, text_pair.length, 2];
+  encode: (query, options) => {
+    const ids = [1, query.length, 2];
+    if (options) ids.push(options.text_pair.length, 2);
     return { ids, attention_mask: ids.map(() => 1) };
   },
 };
@@ -56,9 +62,9 @@ function fakeOrt(stride: number) {
 describe("scoring", () => {
   test("cuts long pairs at the end and pads short ones with 0", () => {
     const long: Encoder = {
-      encode: (_, { text_pair }) => {
+      encode: (_, options) => {
         const ids = Array.from(
-          { length: Number(text_pair) },
+          { length: Number(options?.text_pair) },
           (_, at) => at + 1,
         );
         return {
@@ -111,6 +117,56 @@ describe("scoring", () => {
         "attention_mask",
       ]);
     }
+  });
+
+  test("refuses a question that leaves the candidates too little room", async () => {
+    // One token per character, and three around the question.
+    const words: Encoder = {
+      encode: (query, options) => {
+        const ids = Array.from(
+          { length: query.length + 2 + (options ? 2 : 0) },
+          () => 1,
+        );
+        return { ids, attention_mask: ids };
+      },
+    };
+    const { ort, calls } = fakeOrt(1);
+    const score = await createScorer("/model", {
+      ort: async () => ort,
+      tokenizer: async () => words,
+    });
+    const limit = MAX_QUERY_TOKENS - 2;
+    expect(await score("q".repeat(limit), ["a"])).toEqual([0]);
+    const refused = score("q".repeat(limit + 1), ["a"]);
+    await expect(refused).rejects.toThrow(QueryTooLongError);
+    await expect(refused).rejects.toThrow("query_too_long");
+    expect(await score("q".repeat(200), [])).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("releases its session", async () => {
+    let released = 0;
+    const ort = {
+      InferenceSession: {
+        create: async () => ({
+          release: async () => {
+            released += 1;
+          },
+        }),
+      },
+    } as unknown as OrtModule;
+    const score = await createScorer("/model", {
+      ort: async () => ort,
+      tokenizer: async () => tokenizer,
+    });
+    await score.release?.();
+    expect(released).toBe(1);
+    // A runtime without release is left to the collector.
+    const without = await createScorer("/model", {
+      ort: async () => fakeOrt(1).ort,
+      tokenizer: async () => tokenizer,
+    });
+    await expect(without.release?.()).resolves.toBeUndefined();
   });
 
   test("reads the tokenizer from the model directory", async () => {

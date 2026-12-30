@@ -11,6 +11,9 @@
 /** Most candidates a host hands a provider in one call. */
 export const SEARCH_RERANK_MAX_CANDIDATES = 30 as const;
 
+/** Leading candidates a provider may reorder when it declares no limit. */
+export const SEARCH_RERANK_DEFAULT_LIMIT = 10 as const;
+
 export interface SearchRerankCandidate {
   readonly id: string;
   /** Title, statement and linked context, already capped by the host. */
@@ -47,7 +50,10 @@ export type SearchConfidence = (typeof SEARCH_CONFIDENCE_BANDS)[number];
 
 export type SearchRerankResult =
   | {
-      /** `reranked`: the provider's model ordered them; `kept`: left as is. */
+      /**
+       * `reranked`: the provider's model ordered them; `kept`: left as is, and
+       * the host ignores `order`.
+       */
       readonly state: "reranked" | "kept";
       /** Every supplied candidate id, once each. */
       readonly order: readonly string[];
@@ -70,6 +76,12 @@ export interface SearchRerankV1 {
   readonly id: string;
   /** Provider model id copied onto provenance stamps. */
   readonly model: string;
+  /**
+   * How many leading candidates the provider may reorder, up to
+   * SEARCH_RERANK_MAX_CANDIDATES; SEARCH_RERANK_DEFAULT_LIMIT without it. An
+   * order that moves a candidate past the limit is refused.
+   */
+  readonly limit?: number;
   rerank(input: SearchRerankInput): Promise<SearchRerankResult>;
   status(): Promise<SearchRerankStatus>;
 }

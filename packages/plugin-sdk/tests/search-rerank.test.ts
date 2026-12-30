@@ -89,10 +89,10 @@ describe("kibi.search-rerank.v1 protocol", () => {
       null,
       { state: "unavailable" },
       { state: "other", order: ids },
-      { state: "kept" },
-      { state: "kept", order: ["a"] },
-      { state: "kept", order: ["a", "a"] },
-      { state: "kept", order: ["a", "c"] },
+      { state: "reranked" },
+      { state: "reranked", order: ["a"] },
+      { state: "reranked", order: ["a", "a"] },
+      { state: "reranked", order: ["a", "c"] },
       { state: "kept", order: ids, confidence: "certain" },
     ])
       expectCode(
@@ -139,7 +139,7 @@ describe("kibi.search-rerank.v1 refusals", () => {
     expect(why({ state: "x" })).toBe(
       "searchRerank result has an unknown state",
     );
-    expect(why({ state: "kept", order: [] })).toBe(
+    expect(why({ state: "reranked", order: [] })).toBe(
       "searchRerank order must name every candidate exactly once",
     );
     expect(why({ state: "kept", order: ["a"], confidence: "x" })).toBe(
@@ -154,5 +154,49 @@ describe("kibi.search-rerank.v1 refusals", () => {
     expect(messageOf(() => activate("shadow"))).toBe(
       `${SEARCH_RERANK_CAPABILITY_ID} supports only mode 'replace'`,
     );
+  });
+});
+
+describe("kibi.search-rerank.v1 reach", () => {
+  const ids = Array.from({ length: 13 }, (_, at) => `c${at}`);
+  const swapped = (a: number, b: number) => {
+    const order = [...ids];
+    [order[a], order[b]] = [ids[b] as string, ids[a] as string];
+    return order;
+  };
+  const reranked = (order: string[], limit?: number) =>
+    validateSearchRerankResult({ state: "reranked", order }, ids, limit);
+
+  test("a kept answer has the order that was sent, whatever it names", () => {
+    for (const order of [[...ids].reverse(), ["nobody"], undefined])
+      expect(
+        validateSearchRerankResult(
+          { state: "kept", order, confidence: "weak" },
+          ids,
+        ),
+      ).toEqual({ state: "kept", order: ids, confidence: "weak" });
+  });
+
+  test("only the leading ten move unless the provider declares more", () => {
+    expect(reranked(swapped(0, 9))).toMatchObject({ order: swapped(0, 9) });
+    for (const order of [swapped(9, 10), swapped(11, 12)])
+      expect(() => reranked(order)).toThrow(
+        "leave every candidate after the first 10 in place",
+      );
+    expect(reranked(swapped(11, 12), 13)).toMatchObject({
+      order: swapped(11, 12),
+    });
+    expect(() => reranked(swapped(0, 2), 2)).toThrow("after the first 2");
+  });
+
+  test("a declared limit is a whole number of candidates a host can send", () => {
+    expect(validateSearchRerank({ ...reranker, limit: 30 }).limit).toBe(30);
+    expect(validateSearchRerank({ ...reranker, limit: 1 }).limit).toBe(1);
+    expect("limit" in validateSearchRerank(reranker)).toBe(false);
+    for (const limit of [0, 31, 1.5, "10", null])
+      expectCode(
+        () => validateSearchRerank({ ...reranker, limit }),
+        "INVALID_CAPABILITY",
+      );
   });
 });

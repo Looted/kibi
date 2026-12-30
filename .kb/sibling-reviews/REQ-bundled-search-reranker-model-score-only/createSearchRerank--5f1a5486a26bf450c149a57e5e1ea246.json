@@ -5,8 +5,8 @@
   "symbol": "createSearchRerank",
   "verdict": "holds",
   "testId": "TEST-search-rerank-gating",
-  "note": "It reorders only when the first stage is unclear, by model score of the leading cards; a clear first stage is only labelled and keeps its order.",
+  "note": "Only the leading cards of an unclear first stage are reordered; a question too long for the model reorders nothing.",
   "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
-  "codeHash": "sha256:0a78906fc25e2bdb6609e106759d4740bbc45645310a698902b51446bff6cf40",
-  "recordedAt": "2026-12-30T20:45:37.440Z"
+  "codeHash": "sha256:00673482e81b8470dd7b12e041c46b8de09c6a2df0e9383a9d008a11bfeb4867",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
 }

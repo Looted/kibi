@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { bandScores } from "./policy.js";
 import { installRuntime } from "./runtime-store.js";
 import { type Scorer, createScorer } from "./runtime.js";
-import { downloadModel } from "./store.js";
+import { downloadModel, refreshLock } from "./store.js";
 
 /** What a null probe scoring job reads. */
 export type NullJob = Readonly<{
@@ -37,6 +37,12 @@ export type NullJob = Readonly<{
   lock: string;
   probes: readonly Readonly<{ query: string; documents: string[] }>[];
 }>;
+
+function writeResult(output: string, result: object): void {
+  const temporary = `${output}.${process.pid}.tmp`;
+  writeFileSync(temporary, JSON.stringify(result), { mode: 0o600 });
+  renameSync(temporary, output);
+}
 
 /** Score each probe and keep its best score. */
 export async function scoreNullJob(
@@ -49,12 +55,16 @@ export async function scoreNullJob(
     const values: number[] = [];
     for (const probe of job.probes) {
       if (probe.documents.length === 0) continue;
+      refreshLock(job.lock);
       const logits = await bandScores(score, probe.query, probe.documents);
       values.push(Math.max(...logits));
     }
-    const temporary = `${job.output}.${process.pid}.tmp`;
-    writeFileSync(temporary, JSON.stringify({ values }), { mode: 0o600 });
-    renameSync(temporary, job.output);
+    // No values is an answer too: this knowledge base gives no label.
+    writeResult(job.output, { values });
+  } catch (error) {
+    // Recorded so that searches do not start the same job again at once.
+    writeResult(job.output, { failedAt: Date.now(), reason: String(error) });
+    throw error;
   } finally {
     // rationale: the job file was just read, so force changes nothing.
     // Stryker disable next-line BooleanLiteral,ObjectLiteral
@@ -67,8 +77,10 @@ export async function runWorker(argv: readonly string[]): Promise<void> {
   const [command, target, runtime] = argv;
   if (command === "download")
     await downloadModel(target as string, {
-      prepare: (fetcher) =>
-        installRuntime(runtime as string, { fetch: fetcher }),
+      // Where a killed installer leaves its staging directory.
+      leftovers: runtime === undefined ? [] : [path.dirname(runtime)],
+      prepare: (fetcher, onProgress) =>
+        installRuntime(runtime as string, { fetch: fetcher, onProgress }),
     });
   else if (command === "nulls") await scoreNullJob(target as string);
 }

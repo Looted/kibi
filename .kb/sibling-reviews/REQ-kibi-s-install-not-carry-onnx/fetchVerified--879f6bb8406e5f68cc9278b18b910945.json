@@ -5,8 +5,8 @@
   "symbol": "fetchVerified",
   "verdict": "holds",
   "testId": "TEST-search-rerank-runtime",
-  "note": "It is a step of the first-use download into the user's cache and adds no package dependency.",
+  "note": "The runtime still arrives by this first-use fetch and nothing is added to the install.",
   "statementHash": "sha256:fed7ee9f64fa772fc83c556f896b4f21e7be60d9ca9d9c8c46a47b0a512c598a",
-  "codeHash": "sha256:1725c353f377046789ca40b4e6d9256c9a8b23e10696247142b27d539dea1e23",
-  "recordedAt": "2026-12-30T18:40:15.376Z"
+  "codeHash": "sha256:da720645370ca498fc6ed11ee9db0d63e865c01661d75aa5084c9ba76a8c196c",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
 }

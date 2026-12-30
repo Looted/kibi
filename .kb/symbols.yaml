@@ -79130,3 +79130,81 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-config-max-query-tokens
+    title: MAX_QUERY_TOKENS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:13.998Z
+  - id: SYM-config-idle-release-ms
+    title: IDLE_RELEASE_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:18.529Z
+  - id: SYM-config-download-spawn-grace-ms
+    title: DOWNLOAD_SPAWN_GRACE_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:23.278Z
+  - id: SYM-search-rerank-search-rerank-default-limit
+    title: SEARCH_RERANK_DEFAULT_LIMIT
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:28.339Z
+  - id: SYM-runtime-query-too-long-error
+    title: QueryTooLongError
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:33.086Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-store-break-stale
+    title: breakStale
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:37.852Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-store-refresh-lock
+    title: refreshLock
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:42.702Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-isolate-home-isolate-home
+    title: isolateHome
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/isolate-home.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:52.217Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-gating

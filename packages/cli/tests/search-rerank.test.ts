@@ -209,6 +209,48 @@ describe("search rerank composition", () => {
   });
 });
 
+describe("search rerank reach", () => {
+  const many: SearchRerankInput = {
+    ...request,
+    candidates: Array.from({ length: 12 }, (_, at) => ({
+      ...(request.candidates[0] as SearchRerankInput["candidates"][number]),
+      id: `REQ-${at}`,
+    })),
+  };
+  const sent = many.candidates.map((candidate) => candidate.id);
+
+  test("an order that moves a card past the limit is refused with a diagnostic", async () => {
+    const all = provider((input) => ({
+      state: "reranked",
+      order: reversed(input),
+    }));
+    const refused = await composeSearchRerank(
+      resolution(all),
+      many,
+      "kb_search",
+    );
+    expect(refused.result).toBeUndefined();
+    expect(refused.diagnostics[0]?.code).toBe("INVALID_CAPABILITY_RESULT");
+    const declared = await composeSearchRerank(
+      resolution({ ...all, limit: 12 }),
+      many,
+      "kb_search",
+    );
+    expect(declared.result?.order).toEqual([...sent].reverse());
+  });
+
+  test("a kept answer's order is ignored", async () => {
+    const composed = await composeSearchRerank(
+      resolution(
+        provider((input) => ({ state: "kept", order: reversed(input) })),
+      ),
+      many,
+      "kb_search",
+    );
+    expect(composed.result?.order).toEqual(sent);
+  });
+});
+
 describe("decision reranker report", () => {
   const meaning = async () => undefined;
 

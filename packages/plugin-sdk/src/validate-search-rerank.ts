@@ -1,5 +1,7 @@
 import {
   SEARCH_CONFIDENCE_BANDS,
+  SEARCH_RERANK_DEFAULT_LIMIT,
+  SEARCH_RERANK_MAX_CANDIDATES,
   type SearchConfidence,
   type SearchRerankResult,
   type SearchRerankV1,
@@ -34,7 +36,21 @@ export function validateSearchRerank(value: unknown): SearchRerankV1 {
       "INVALID_CAPABILITY",
       "searchRerank must expose rerank() and status()",
     );
+  const limit = value.limit;
+  if (
+    limit !== undefined &&
+    !(
+      Number.isInteger(limit) &&
+      (limit as number) >= 1 &&
+      (limit as number) <= SEARCH_RERANK_MAX_CANDIDATES
+    )
+  )
+    throw new PluginValidationError(
+      "INVALID_CAPABILITY",
+      `searchRerank.limit must be a whole number from 1 to ${SEARCH_RERANK_MAX_CANDIDATES}`,
+    );
   return {
+    ...(limit === undefined ? {} : { limit: limit as number }),
     id: requireString(value.id, "searchRerank.id"),
     model: requireString(value.model, "searchRerank.model"),
     rerank: (value.rerank as SearchRerankV1["rerank"]).bind(value),
@@ -42,13 +58,37 @@ export function validateSearchRerank(value: unknown): SearchRerankV1 {
   };
 }
 
+/** Every candidate once, and none past the provider's limit moved. */
+function requireOrder(
+  order: unknown,
+  candidateIds: readonly string[],
+  limit: number,
+): string[] {
+  const allowed = new Set(candidateIds);
+  if (
+    !Array.isArray(order) ||
+    order.length !== candidateIds.length ||
+    new Set(order).size !== order.length ||
+    !order.every((id) => allowed.has(id as string))
+  )
+    failResult("searchRerank order must name every candidate exactly once");
+  if (candidateIds.some((id, at) => at >= limit && order[at] !== id))
+    failResult(
+      `searchRerank order must leave every candidate after the first ${limit} in place`,
+    );
+  return order as string[];
+}
+
 /**
  * Validate a rerank result against the candidates that were sent: an ordering
- * must name each of them exactly once, so a provider cannot add or drop one.
+ * must name each of them exactly once, so a provider cannot add or drop one,
+ * and may reorder only the first `limit`. A `kept` result has the order that
+ * was sent, whatever it names.
  */
 export function validateSearchRerankResult(
   value: unknown,
   candidateIds: readonly string[],
+  limit: number = SEARCH_RERANK_DEFAULT_LIMIT,
 ): SearchRerankResult {
   if (!isRecord(value)) failResult("searchRerank result must be an object");
   if (value.state === "unavailable") {
@@ -58,15 +98,10 @@ export function validateSearchRerankResult(
   }
   if (value.state !== "reranked" && value.state !== "kept")
     failResult("searchRerank result has an unknown state");
-  const order = value.order;
-  const allowed = new Set(candidateIds);
-  if (
-    !Array.isArray(order) ||
-    order.length !== candidateIds.length ||
-    new Set(order).size !== order.length ||
-    !order.every((id) => allowed.has(id as string))
-  )
-    failResult("searchRerank order must name every candidate exactly once");
+  const order =
+    value.state === "kept"
+      ? [...candidateIds]
+      : requireOrder(value.order, candidateIds, limit);
   const confidence = value.confidence;
   if (
     confidence !== undefined &&
@@ -75,7 +110,7 @@ export function validateSearchRerankResult(
     failResult("searchRerank confidence is not a known band");
   return {
     state: value.state,
-    order: order as string[],
+    order,
     ...(confidence === undefined
       ? {}
       : { confidence: confidence as SearchConfidence }),

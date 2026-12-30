@@ -5,8 +5,8 @@
   "symbol": "downloadModel",
   "verdict": "holds",
   "testId": "TEST-search-rerank-download",
-  "note": "It takes the download lock before fetching, so no second download runs, and records a failure that keeps searches from retrying for six hours.",
+  "note": "A download starts only with the lock, which it now keeps fresh, and a failure is still recorded for six hours.",
   "statementHash": "sha256:c2811cd37f0e03936813d2c9810c3fd7803696e8f885248bf8c456fc2eddb25a",
-  "codeHash": "sha256:4df6f1743c6f3f69eb7525ea81fcf255c2fa54fb40e001fac6e8dc31b6d52d5f",
-  "recordedAt": "2026-12-30T20:10:34.270Z"
+  "codeHash": "sha256:be2e2c12482b8b8105557d8505960aa51c3f44c1835fd47787051b57dcee5a5e",
+  "recordedAt": "2026-12-30T22:54:02.275Z"
 }

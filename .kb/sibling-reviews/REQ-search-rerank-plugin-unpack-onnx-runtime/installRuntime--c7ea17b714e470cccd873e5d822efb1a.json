@@ -5,8 +5,8 @@
   "symbol": "installRuntime",
   "verdict": "holds",
   "testId": "TEST-search-rerank-runtime",
-  "note": "Every tarball is verified against its pinned sha512 before the first one is unpacked.",
+  "note": "Every tarball is still verified against its pinned sha512 before any is unpacked.",
   "statementHash": "sha256:4b768c2f154088861ba9047785858c90fa2ffec2a40f42a5c18322ab612d126d",
-  "codeHash": "sha256:499071ff428b2aae103ae7892b3280641f18dc781d42993c729a51dfa6cb5d3b",
-  "recordedAt": "2026-12-30T18:40:15.376Z"
+  "codeHash": "sha256:65cdefeb8255274f931d25c856fa63fe980f5509c38da68caf9d594ca3f61423",
+  "recordedAt": "2026-12-30T22:54:02.275Z"
 }

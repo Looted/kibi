@@ -25,19 +25,29 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { MAX_LENGTH, MODEL_FILES } from "./config.js";
+import { MAX_LENGTH, MAX_QUERY_TOKENS, MODEL_FILES } from "./config.js";
 import { runtimeDirectory, runtimeEntry } from "./runtime-store.js";
 
 /** Scores each document against the query; one logit per document. */
-export type Scorer = (
+export type Scorer = ((
   query: string,
   documents: readonly string[],
-) => Promise<number[]>;
+) => Promise<number[]>) & {
+  /** Frees the loaded model; the scorer is not used afterwards. */
+  release?: () => Promise<void>;
+};
+
+/** The question is too long for any candidate to be scored against it. */
+export class QueryTooLongError extends Error {
+  constructor() {
+    super("query_too_long");
+  }
+}
 
 export type Encoder = Readonly<{
   encode(
     text: string,
-    options: { text_pair: string },
+    options?: { text_pair: string },
   ): { ids: number[]; attention_mask: number[]; token_type_ids?: number[] };
 }>;
 
@@ -54,6 +64,7 @@ export type OrtModule = Readonly<{
       run(
         feeds: Record<string, unknown>,
       ): Promise<Record<string, { data: unknown; dims: readonly number[] }>>;
+      release?(): Promise<void>;
     }>;
   };
 }>;
@@ -131,8 +142,10 @@ export async function createScorer(
       graphOptimizationLevel: "all",
     },
   );
-  return async (query, documents) => {
+  const score: Scorer = async (query, documents) => {
     if (documents.length === 0) return [];
+    if (tokenizer.encode(query).ids.length > MAX_QUERY_TOKENS)
+      throw new QueryTooLongError();
     const { length, inputs } = encodePairs(tokenizer, query, documents);
     const feeds: Record<string, unknown> = {};
     for (const name of session.inputNames) {
@@ -148,4 +161,6 @@ export async function createScorer(
     const stride = logits.dims.length >= 2 ? (logits.dims[1] as number) : 1;
     return documents.map((_, row) => logits.data[row * stride] as number);
   };
+  score.release = async () => session.release?.();
+  return score;
 }

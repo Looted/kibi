@@ -2,6 +2,8 @@
 
 This package provides the `kibi.search-rerank.v1` capability. After `kb_search` has fused its word and meaning rankings, a cross-encoder reads the question next to each of the ten leading decision cards and reorders them. A first stage that is already clear is left as it is. The reranker only reorders cards; it never adds or removes one and never takes part in `kb_check` or proofs.
 
+A question of more than 96 of the model's tokens leaves too little room for a card's text, so such a search is neither reordered nor labelled. A loaded model that scores nothing for ten minutes is released and loaded again on the next search that needs it.
+
 It ships with Kibi and is on by default. It acts only where all of these hold, and otherwise the search answers as it did without it:
 
 - the meaning ranking of a search hints provider was fused in (a search with `hints: false`, or a project that declined the hints plugin, ranks by words alone);

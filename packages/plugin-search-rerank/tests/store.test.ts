@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -20,12 +21,17 @@ import {
   FAILURE_RETRY_MS,
   LOCK_STALE_MS,
   acquireLock,
+  breakStale,
   downloadModel,
   isLocked,
   isModelPresent,
   modelDirectory,
   recentFailure,
+  refreshLock,
 } from "../src/store.js";
+import { isolateHome } from "./isolate-home.js";
+
+isolateHome();
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 const file = (name: string, body: string): ModelFile => ({
@@ -148,6 +154,8 @@ describe("the model cache", () => {
     const blocker = path.join(directory, "file");
     writeFileSync(blocker, "");
     expect(acquireLock(path.join(blocker, "x.lock"))).toBe(false);
+    // Nor under a name the file system refuses.
+    expect(acquireLock(path.join(directory, "x".repeat(300)))).toBe(false);
   });
 });
 
@@ -228,5 +236,145 @@ describe("the model cache's limits", () => {
     ).toBe(false);
     expect(cancelled).toBe(true);
     expect(isModelPresent(directory, FILES)).toBe(false);
+  });
+});
+
+describe("the lock under contention", () => {
+  const stale = () => new Date(Date.now() - LOCK_STALE_MS - 1000);
+  const age = (file: string) => utimesSync(file, stale(), stale());
+  const race = async (lock: string) => {
+    const at = String(Date.now() + 1000);
+    const racers = Array.from({ length: 12 }, () =>
+      Bun.spawn(
+        [
+          process.execPath,
+          path.join(import.meta.dir, "lock-racer.ts"),
+          lock,
+          at,
+        ],
+        { stdout: "pipe" },
+      ),
+    );
+    const said = await Promise.all(
+      racers.map((racer) => new Response(racer.stdout).text()),
+    );
+    return said.filter((word) => word === "held").length;
+  };
+
+  test("has one holder when many processes find it stale or free", async () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    for (let round = 0; round < 6; round += 1) {
+      writeFileSync(lock, "1");
+      age(lock);
+      expect(await race(lock)).toBe(1);
+    }
+    rmSync(lock);
+    expect(await race(lock)).toBe(1);
+  }, 120_000);
+
+  test("waits for a breaker at work and clears one that died", () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    writeFileSync(lock, "1");
+    age(lock);
+    mkdirSync(`${lock}.break`);
+    expect(acquireLock(lock)).toBe(false);
+    expect(existsSync(`${lock}.break`)).toBe(true);
+    age(`${lock}.break`);
+    expect(acquireLock(lock)).toBe(false);
+    expect(existsSync(`${lock}.break`)).toBe(false);
+    expect(acquireLock(lock)).toBe(true);
+    expect(existsSync(`${lock}.break`)).toBe(false);
+  });
+
+  test("looks at the lock again once it may break it", () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    writeFileSync(lock, "1");
+    // Another process replaced the stale lock just before this one broke it.
+    expect(breakStale(lock, Date.now())).toBe(false);
+    expect(readFileSync(lock, "utf8")).toBe("1");
+    expect(existsSync(`${lock}.break`)).toBe(false);
+  });
+
+  test("is kept fresh by a download that is still receiving", async () => {
+    const lock = path.join(directory, DOWNLOAD_LOCK);
+    const seen: boolean[] = [];
+    const chunks = ["wei", "ghts"];
+    const body = new ReadableStream(
+      {
+        pull(controller) {
+          seen.push(isLocked(lock));
+          const next = chunks.shift();
+          age(lock);
+          if (next === undefined) controller.close();
+          else controller.enqueue(new TextEncoder().encode(next));
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const { fetcher } = serve({ "onnx/model.onnx": new Response(body) });
+    expect(
+      await downloadModel(directory, {
+        fetch: fetcher,
+        files: FILES,
+        prepare: async (_, alive) => {
+          age(lock);
+          alive();
+          seen.push(isLocked(lock));
+        },
+      }),
+    ).toBe(true);
+    expect(seen.length).toBeGreaterThanOrEqual(3);
+    expect(seen).not.toContain(false);
+    refreshLock(lock);
+    expect(existsSync(lock)).toBe(false);
+  });
+
+  test("leaves no part file when a body breaks off", async () => {
+    let sent = false;
+    const body = new ReadableStream({
+      pull(controller) {
+        if (sent) controller.error(new Error("connection reset"));
+        else controller.enqueue(new TextEncoder().encode("wei"));
+        sent = true;
+      },
+    });
+    const { fetcher } = serve({ "onnx/model.onnx": new Response(body) });
+    expect(
+      await downloadModel(directory, { fetch: fetcher, files: FILES }),
+    ).toBe(false);
+    expect(recentFailure(directory)).toContain("connection reset");
+    expect(readdirSync(path.join(directory, "onnx"))).toEqual([]);
+  });
+
+  test("removes the parts a killed download left, and no live one", async () => {
+    const onnx = path.join(directory, "onnx");
+    const tree = path.join(directory, "runtime.9.part");
+    const busy = path.join(directory, "runtime.8.part");
+    for (const folder of [onnx, tree, busy]) mkdirSync(folder);
+    const old = path.join(onnx, "model.onnx.9.part");
+    const live = path.join(onnx, "model.onnx.8.part");
+    for (const file of [old, live, path.join(tree, "a"), path.join(busy, "a")])
+      writeFileSync(file, "x");
+    for (const file of [old, path.join(tree, "a"), tree, busy]) age(file);
+    const { fetcher } = serve();
+    const elsewhere = path.join(
+      directory,
+      "..",
+      `${path.basename(directory)}-rt`,
+    );
+    mkdirSync(path.join(elsewhere, "r.1.part"), { recursive: true });
+    age(path.join(elsewhere, "r.1.part"));
+    await downloadModel(directory, {
+      fetch: fetcher,
+      files: FILES,
+      leftovers: [elsewhere, path.join(directory, "none")],
+    });
+    expect(readdirSync(elsewhere)).toEqual([]);
+    rmSync(elsewhere, { recursive: true });
+    expect(existsSync(old)).toBe(false);
+    expect(existsSync(live)).toBe(true);
+    expect(existsSync(tree)).toBe(false);
+    // Something in it was written not long ago.
+    expect(existsSync(busy)).toBe(true);
   });
 });

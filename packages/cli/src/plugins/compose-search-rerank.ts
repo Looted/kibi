@@ -77,6 +77,7 @@ export async function composeSearchRerank(
         }),
       ]),
       input.candidates.map((candidate) => candidate.id),
+      binding.capability.limit,
     );
     if (result.state === "unavailable") return { diagnostics: [] };
     return { result, stamp: binding.stamp, diagnostics: [] };

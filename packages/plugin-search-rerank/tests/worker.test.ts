@@ -7,6 +7,7 @@ import {
   rmSync,
   statSync,
   truncateSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -16,6 +17,9 @@ import { MODEL_FILES } from "../src/config.js";
 import { DOWNLOAD_LOCK } from "../src/store.js";
 import { runWorker, scoreNullJob } from "../src/worker.js";
 import { installFake } from "./fake-runtime.js";
+import { isolateHome } from "./isolate-home.js";
+
+isolateHome();
 
 let directory: string;
 beforeEach(() => {
@@ -73,6 +77,33 @@ describe("the worker", () => {
       }),
     ).rejects.toThrow("no runtime");
     expect(existsSync(lock)).toBe(false);
+    const record = JSON.parse(
+      readFileSync(path.join(directory, "n.json"), "utf8"),
+    );
+    expect(record.reason).toBe("Error: no runtime");
+    expect(record.failedAt).toBeGreaterThan(Date.now() - 60_000);
+  });
+
+  test("records that no probe found a candidate", async () => {
+    const { jobFile } = job();
+    const empty = JSON.parse(readFileSync(jobFile, "utf8"));
+    empty.probes = [{ query: "none", documents: [] }];
+    writeFileSync(jobFile, JSON.stringify(empty));
+    await scoreNullJob(jobFile, async () => async () => [1]);
+    expect(
+      JSON.parse(readFileSync(path.join(directory, "n.json"), "utf8")),
+    ).toEqual({ values: [] });
+  });
+
+  test("keeps the job's lock fresh while it scores", async () => {
+    const { jobFile, lock } = job();
+    utimesSync(lock, new Date(1000), new Date(1000));
+    let age = Number.POSITIVE_INFINITY;
+    await scoreNullJob(jobFile, async () => async (_, documents) => {
+      age = Date.now() - statSync(lock).mtimeMs;
+      return documents.map(() => 1);
+    });
+    expect(age).toBeLessThan(60_000);
   });
 
   test("runs the named command and ignores another", async () => {
@@ -112,8 +143,12 @@ describe("the worker", () => {
 
   test("runs the download command", async () => {
     const failure = completeCache();
+    const dead = path.join(directory, "runtime.1.part");
+    mkdirSync(dead);
+    utimesSync(dead, new Date(1), new Date(1));
     await runWorker(["download", directory, installed()]);
     expect(existsSync(failure)).toBe(false);
+    expect(existsSync(dead)).toBe(false);
   });
 
   test("fetches the runtime into the directory it is given", async () => {

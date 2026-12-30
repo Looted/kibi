@@ -57,6 +57,8 @@ import {
 } from "./bands.js";
 import {
   BAND_CANDIDATES,
+  DOWNLOAD_SPAWN_GRACE_MS,
+  IDLE_RELEASE_MS,
   MODEL_LABEL,
   MODEL_REVISION,
   RERANK_TOP_K,
@@ -70,12 +72,14 @@ import {
 } from "./runtime-store.js";
 import {
   type OrtModule,
+  QueryTooLongError,
   type Scorer,
   createScorer,
   loadOrt,
 } from "./runtime.js";
 import {
   DOWNLOAD_LOCK,
+  FAILURE_RETRY_MS,
   acquireLock,
   isLocked,
   isModelPresent,
@@ -220,25 +224,43 @@ function digest(value: unknown): string {
     .slice(0, 24);
 }
 
-function readNullStats(file: string): NullStats | undefined {
+/**
+ * The recorded outcome of a knowledge base's null job: its statistics, `null`
+ * for no label (no probe found a candidate, or the job failed too recently to
+ * run again), or undefined when a job has to run.
+ */
+function readNullStats(file: string): NullStats | null | undefined {
   try {
-    const { values } = JSON.parse(readFileSync(file).toString()) as {
+    const result = JSON.parse(readFileSync(file).toString()) as {
       values: number[];
+      failedAt?: number;
     };
-    return nullStats(values);
+    if (result.failedAt !== undefined)
+      return Date.now() - result.failedAt < FAILURE_RETRY_MS ? null : undefined;
+    return nullStats(result.values) ?? null;
   } catch {
     // No result yet, or a damaged one.
   }
   return undefined;
 }
 
+/** Keep the newest results; other jobs' locks and working files stay. */
 function prune(directory: string): void {
   const files = readdirSync(directory)
+    .filter((name) => name.endsWith(".json"))
     .map((name) => path.join(directory, name))
     .map((file) => ({ file, at: statSync(file).mtimeMs }))
     .sort((a, b) => b.at - a.at);
   for (const { file } of files.slice(KEPT_NULL_FILES)) unlinkSync(file);
 }
+
+/** A model loaded in this process. */
+type Loaded = {
+  scorer: Promise<Scorer>;
+  /** Scoring calls under way. */
+  busy: number;
+  idle?: ReturnType<typeof setTimeout>;
+};
 
 export function createSearchRerank(
   options: SearchRerankOptions = {},
@@ -257,27 +279,59 @@ export function createSearchRerank(
     options.bands === undefined
       ? readBandParams(BAND_PARAMS_FILE)
       : (options.bands ?? undefined);
-  // One session per model directory and process; a load failure is kept.
-  const scorers = new Map<string, Promise<Scorer>>();
-  const scorerFor = (directory: string) => {
-    let scorer = scorers.get(directory);
-    if (scorer === undefined) {
-      scorer = options.scorer
-        ? options.scorer(directory)
-        : createScorer(directory, {
-            ort: async () => load(runtime) as OrtModule,
-          });
-      scorers.set(directory, scorer);
-    }
-    return scorer;
+  // One session per model directory and process, released when it idles.
+  const loaded = new Map<string, Loaded>();
+  const modelFor = (directory: string): Loaded => {
+    const known = loaded.get(directory);
+    if (known !== undefined) return known;
+    const scorer = options.scorer
+      ? options.scorer(directory)
+      : createScorer(directory, {
+          ort: async () => load(runtime) as OrtModule,
+        });
+    const entry: Loaded = { scorer, busy: 0 };
+    loaded.set(directory, entry);
+    // A failed load is not kept, so that a later search tries again.
+    scorer.catch(() => loaded.delete(directory));
+    return entry;
   };
+  const release = (directory: string, entry: Loaded) => {
+    loaded.delete(directory);
+    entry.scorer
+      .then((scorer) => scorer.release?.())
+      // Nothing to do about a session that will not be freed.
+      .catch(() => {});
+  };
+  const scoreWith = async (
+    directory: string,
+    query: string,
+    documents: readonly string[],
+  ): Promise<number[]> => {
+    const entry = modelFor(directory);
+    clearTimeout(entry.idle);
+    entry.busy += 1;
+    try {
+      return await (await entry.scorer)(query, documents);
+    } finally {
+      entry.busy -= 1;
+      if (entry.busy === 0 && loaded.get(directory) === entry) {
+        entry.idle = setTimeout(
+          () => release(directory, entry),
+          IDLE_RELEASE_MS,
+        );
+        entry.idle.unref();
+      }
+    }
+  };
+  /** When this process last started a download. */
+  let downloadStartedAt = Number.NEGATIVE_INFINITY;
 
   /** The null statistics of this knowledge base, or a job that computes them. */
   const statsFor = async (
     directory: string,
     params: BandParams,
     input: SearchRerankInput,
-  ): Promise<NullStats | undefined> => {
+  ): Promise<NullStats | null | undefined> => {
     const nulls = path.join(directory, "nulls");
     const output = path.join(
       nulls,
@@ -330,12 +384,17 @@ export function createSearchRerank(
       const directory = modelDirectory(env);
       const hasRuntime = installed(runtime);
       if (!hasRuntime || !present(directory)) {
+        // The worker takes its lock some time after it starts; until then
+        // only this process knows that one is on its way.
         if (
           mayDownload(env) &&
+          Date.now() - downloadStartedAt >= DOWNLOAD_SPAWN_GRACE_MS &&
           recentFailure(directory) === undefined &&
           !isLocked(path.join(directory, DOWNLOAD_LOCK))
-        )
+        ) {
+          downloadStartedAt = Date.now();
           start(["download", directory, runtime]);
+        }
         const missing = hasRuntime ? "model" : "ONNX runtime";
         return {
           state: "unavailable",
@@ -347,7 +406,7 @@ export function createSearchRerank(
       const stats =
         bands === undefined
           ? undefined
-          : await statsFor(directory, bands, input);
+          : ((await statsFor(directory, bands, input)) ?? undefined);
       const order = candidates.map((candidate) => candidate.id);
       if (clear && stats === undefined) return { state: "kept", order };
       let logits: number[] = [];
@@ -356,14 +415,18 @@ export function createSearchRerank(
       let labelled: number[] = [];
       try {
         const documents = candidates.map((c: SearchRerankCandidate) => c.text);
-        const score: Scorer = async (query, texts) =>
-          (await scorerFor(directory))(query, texts);
+        const score: Scorer = (query, texts) =>
+          scoreWith(directory, query, texts);
         if (documents.length > 0)
           logits = await score(input.query, documents.slice(0, RERANK_TOP_K));
         if (stats !== undefined)
           labelled = await bandScores(score, input.query, documents, logits);
       } catch (error) {
-        return { state: "unavailable", reason: String(error) };
+        return {
+          state: "unavailable",
+          reason:
+            error instanceof QueryTooLongError ? error.message : String(error),
+        };
       }
       return {
         state: clear ? "kept" : "reranked",

@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   truncateSync,
@@ -33,6 +35,9 @@ import {
 } from "../src/runtime-store.js";
 import { loadOrt } from "../src/runtime.js";
 import { installFake } from "./fake-runtime.js";
+import { isolateHome } from "./isolate-home.js";
+
+isolateHome();
 
 type Entry = Readonly<{ name: string; body?: string | Buffer; type?: string }>;
 
@@ -366,5 +371,126 @@ describe("installing the runtime", () => {
     await expect(
       extractTarball(path.join(cache, "none"), out, () => true),
     ).rejects.toThrow("ENOENT");
+  });
+});
+
+describe("installers that run together", () => {
+  const taken = (code: string) =>
+    Object.assign(new Error(code), { code }) as NodeJS.ErrnoException;
+  /** A finished install of another process, told apart by a file of its own. */
+  const finish = () => {
+    installFake(directory, PLATFORM);
+    writeFileSync(path.join(directory, "theirs"), "");
+  };
+  const run = (
+    rename: typeof renameSync,
+    onProgress?: () => void,
+    fetcher = serve().fetcher,
+  ) =>
+    installRuntime(directory, {
+      fetch: fetcher,
+      packages: PACKAGES,
+      platform: PLATFORM,
+      rename,
+      ...(onProgress ? { onProgress } : {}),
+    });
+  const theirs = () => existsSync(path.join(directory, "theirs"));
+
+  test("keeps the install that finished first", async () => {
+    const { fetcher } = serve();
+    let progress = 0;
+    await run(
+      renameSync,
+      () => {
+        progress += 1;
+        finish();
+      },
+      fetcher,
+    );
+    expect(progress).toBeGreaterThan(1);
+    expect(theirs()).toBe(true);
+    expect(left()).toEqual([path.basename(directory)]);
+  });
+
+  test("both succeed when started at once", async () => {
+    await Promise.all([install(serve().fetcher), install(serve().fetcher)]);
+    expect(isRuntimePresent(directory, PLATFORM)).toBe(true);
+    expect(left()).toEqual([path.basename(directory)]);
+  });
+
+  test("puts back an install that finished as it was moved aside", async () => {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, "incomplete"), "");
+    await run(((from: string, to: string) => {
+      if (to.endsWith(".old.part")) finish();
+      renameSync(from, to);
+    }) as typeof renameSync);
+    expect(theirs()).toBe(true);
+    expect(left()).toEqual([path.basename(directory)]);
+  });
+
+  test("goes on when another installer moved the broken tree first", async () => {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, "incomplete"), "");
+    await run(((from: string, to: string) => {
+      if (to.endsWith(".old.part")) {
+        rmSync(from, { recursive: true });
+        throw taken("ENOENT");
+      }
+      renameSync(from, to);
+    }) as typeof renameSync);
+    expect(isRuntimePresent(directory, PLATFORM)).toBe(true);
+    expect(left()).toEqual([path.basename(directory)]);
+  });
+
+  test("takes a destination that is there for another's win", async () => {
+    for (const code of ["EEXIST", "EPERM", "EACCES"]) {
+      finish();
+      rmSync(runtimeEntry(directory));
+      await run(((from: string, to: string) => {
+        if (to !== directory) return renameSync(from, to);
+        finish();
+        throw taken(code);
+      }) as typeof renameSync);
+      expect(theirs()).toBe(true);
+      rmSync(directory, { recursive: true });
+    }
+  });
+
+  test("reports any other rename failure", async () => {
+    await expect(
+      run((() => {
+        throw taken("EPERM");
+      }) as typeof renameSync),
+    ).rejects.toThrow("EPERM");
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, "incomplete"), "");
+    await expect(
+      run(((_: string, to: string) => {
+        throw taken(to === directory ? "ENOTEMPTY" : "EIO");
+      }) as typeof renameSync),
+    ).rejects.toThrow("EIO");
+    expect(left()).toEqual([path.basename(directory)]);
+  });
+});
+
+describe("an archive entry that names a place outside", () => {
+  test("is refused, and nothing is written", async () => {
+    const file = path.join(cache, "bad.tgz");
+    const out = path.join(cache, "out");
+    for (const name of [
+      "package/../escaped",
+      "package/dist/..",
+      "package/dist\\..\\..\\escaped.js",
+      "package//etc/escaped",
+      "package/",
+    ]) {
+      writeFileSync(file, tarball([{ name, body: "x" }]));
+      await expect(extractTarball(file, out, () => true)).rejects.toThrow(
+        "leaves its directory",
+      );
+    }
+    expect(existsSync(path.join(cache, "escaped"))).toBe(false);
+    expect(existsSync(out)).toBe(false);
   });
 });

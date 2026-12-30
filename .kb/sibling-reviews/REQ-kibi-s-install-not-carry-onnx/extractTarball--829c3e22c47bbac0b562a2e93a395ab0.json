@@ -5,8 +5,8 @@
   "symbol": "extractTarball",
   "verdict": "holds",
   "testId": "TEST-search-rerank-runtime",
-  "note": "It is a step of the first-use download into the user's cache and adds no package dependency.",
+  "note": "The runtime is still unpacked from a first-use download; only entries leaving the directory are now refused.",
   "statementHash": "sha256:fed7ee9f64fa772fc83c556f896b4f21e7be60d9ca9d9c8c46a47b0a512c598a",
-  "codeHash": "sha256:5f830e64e8ef4567de267803e0158e5699401532925af20c9addfea8808ad715",
-  "recordedAt": "2026-12-30T18:40:15.376Z"
+  "codeHash": "sha256:81283a87040a4db51ab88a298cab00d339bc4f91ceab7d670530c76539a23d7f",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
 }

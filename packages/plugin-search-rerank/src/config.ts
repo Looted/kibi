@@ -130,6 +130,15 @@ export function runtimeTarballUrl(name: string): string {
 
 /** Most tokens of one question and candidate pair. */
 export const MAX_LENGTH = 160;
+/**
+ * A question of more tokens than this leaves a candidate too little of
+ * MAX_LENGTH for its scores to mean anything, so it is not reranked.
+ */
+export const MAX_QUERY_TOKENS = 96;
+/** A loaded model that has scored nothing for this long is released. */
+export const IDLE_RELEASE_MS = 10 * 60 * 1000;
+/** A started download is not started again by this process for this long. */
+export const DOWNLOAD_SPAWN_GRACE_MS = 60 * 1000;
 /** Leading first-stage candidates the model scores. */
 export const RERANK_TOP_K = 10;
 

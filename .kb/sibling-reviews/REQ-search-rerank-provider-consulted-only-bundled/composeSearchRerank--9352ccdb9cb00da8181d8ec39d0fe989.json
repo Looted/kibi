@@ -5,8 +5,8 @@
   "symbol": "composeSearchRerank",
   "verdict": "holds",
   "testId": "TEST-search-rerank-order",
-  "note": "It asks only the replace provider the registry resolved, and no provider for an operation other than kb_search.",
+  "note": "Only the resolved replace provider is asked; the change passes its declared limit to result validation.",
   "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
-  "codeHash": "sha256:d40974548d165f4e5ca924d4074b81e0ec2dea37539a44afaa23bb363771da4d",
-  "recordedAt": "2026-12-30T20:10:34.270Z"
+  "codeHash": "sha256:781a9c639b4a91619c06a9828eef77983428f912d4173af2411e1ba24800b4f6",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
 }

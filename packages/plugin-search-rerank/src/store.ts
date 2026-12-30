@@ -28,9 +28,12 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
+  rmdirSync,
   statSync,
+  utimesSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
@@ -84,18 +87,59 @@ export function isModelPresent(
   });
 }
 
+/** Write the lock only when there is none. */
+function claim(file: string): boolean {
+  try {
+    writeFileSync(file, String(process.pid), { flag: "wx", mode: 0o600 });
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+}
+
+/**
+ * Replace a lock whose holder died. Removing and writing it again is two steps,
+ * so only the process that made the `.break` directory, which is atomic, takes
+ * them, and it looks at the lock again once it has it.
+ */
+export function breakStale(file: string, now: number): boolean {
+  const breaker = `${file}.break`;
+  try {
+    mkdirSync(breaker, { mode: 0o700 });
+  } catch {
+    // Another process is breaking the lock, or died doing so: clear what it
+    // left, and take the lock on a later try.
+    if (!isLocked(breaker, now)) rmdirSync(breaker);
+    return false;
+  }
+  try {
+    if (isLocked(file, now)) return false;
+    rmSync(file, { force: true });
+    return claim(file);
+  } finally {
+    rmdirSync(breaker);
+  }
+}
+
 /** Take a lock file; false when a live holder has it. */
 export function acquireLock(file: string, now = Date.now()): boolean {
   try {
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    if (isLocked(file, now)) return false;
-    rmSync(file, { force: true });
-    // rationale: "wx" only matters when another process takes the lock between the two calls.
-    // Stryker disable next-line StringLiteral
-    writeFileSync(file, String(process.pid), { flag: "wx", mode: 0o600 });
-    return true;
+    if (claim(file)) return true;
+    return !isLocked(file, now) && breakStale(file, now);
   } catch {
     return false;
+  }
+}
+
+/** Say that the lock's holder is alive, so a slow job is never taken for dead. */
+export function refreshLock(file: string): void {
+  try {
+    const now = new Date();
+    utimesSync(file, now, now);
+  } catch {
+    // The lock is gone; there is nothing to keep fresh.
   }
 }
 
@@ -104,6 +148,34 @@ export function isLocked(file: string, now = Date.now()): boolean {
     return now - statSync(file).mtimeMs < LOCK_STALE_MS;
   } catch {
     return false;
+  }
+}
+
+/** When anything at or under `file` was last written. */
+function lastWritten(file: string): number {
+  const stats = statSync(file);
+  if (!stats.isDirectory()) return stats.mtimeMs;
+  return Math.max(
+    stats.mtimeMs,
+    ...readdirSync(file).map((name) => lastWritten(path.join(file, name))),
+  );
+}
+
+/**
+ * Remove the `.part` files and directories under `directory` that a killed
+ * process left: those nothing has written to for as long as a lock lives.
+ */
+function removeStaleParts(directory: string, now = Date.now()): void {
+  try {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.name.endsWith(".part")) {
+        if (now - lastWritten(file) >= LOCK_STALE_MS)
+          rmSync(file, { recursive: true, force: true });
+      } else if (entry.isDirectory()) removeStaleParts(file, now);
+    }
+  } catch {
+    // Nothing there, or it went while it was read; a later download looks again.
   }
 }
 
@@ -138,6 +210,7 @@ export async function fetchVerified(
   target: string,
   pinned: Pinned,
   fetcher: typeof fetch,
+  onProgress: () => void = () => {},
 ): Promise<void> {
   const partial = `${target}.${process.pid}.part`;
   mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
@@ -146,31 +219,33 @@ export async function fetchVerified(
     throw new Error(`${pinned.name}: HTTP ${response.status}`);
   const hash = createHash(pinned.algorithm);
   let size = 0;
-  // rationale: a descriptor left open cannot be seen from a test on every
-  // platform; the digest and size tests cover what the block writes.
-  // Stryker disable BlockStatement,CallExpression
-  const handle = openSync(partial, "w", 0o600);
   try {
-    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
-      size += chunk.length;
-      // Stop a body that runs past the pinned size before it fills the disk.
-      if (size > pinned.size) break;
-      hash.update(chunk);
-      writeSync(handle, chunk);
+    // rationale: a descriptor left open cannot be seen from a test on every
+    // platform; the digest and size tests cover what the block writes.
+    // Stryker disable BlockStatement,CallExpression
+    const handle = openSync(partial, "w", 0o600);
+    try {
+      for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+        size += chunk.length;
+        // Stop a body that runs past the pinned size before it fills the disk.
+        if (size > pinned.size) break;
+        hash.update(chunk);
+        writeSync(handle, chunk);
+        onProgress();
+      }
+    } finally {
+      closeSync(handle);
     }
+    // Stryker restore BlockStatement,CallExpression
+    if (size !== pinned.size || hash.digest(pinned.encoding) !== pinned.digest)
+      throw new Error(
+        `${pinned.name}: the download does not match the pinned digest`,
+      );
+    renameSync(partial, target);
   } finally {
-    closeSync(handle);
-  }
-  // Stryker restore BlockStatement,CallExpression
-  if (size !== pinned.size || hash.digest(pinned.encoding) !== pinned.digest) {
-    // rationale: the partial file was just written, so force changes nothing.
-    // Stryker disable next-line BooleanLiteral,ObjectLiteral
+    // Gone already after the rename; anything else leaves nothing behind.
     rmSync(partial, { force: true });
-    throw new Error(
-      `${pinned.name}: the download does not match the pinned digest`,
-    );
   }
-  renameSync(partial, target);
 }
 
 /**
@@ -183,14 +258,19 @@ export async function downloadModel(
   options: Readonly<{
     fetch?: typeof fetch;
     files?: readonly ModelFile[];
-    prepare?: (fetcher: typeof fetch) => Promise<void>;
+    /** Other directories whose abandoned `.part` entries are removed too. */
+    leftovers?: readonly string[];
+    prepare?: (fetcher: typeof fetch, onProgress: () => void) => Promise<void>;
   }> = {},
 ): Promise<boolean> {
   const lock = path.join(directory, DOWNLOAD_LOCK);
   if (!acquireLock(lock)) return false;
   try {
     const fetcher = options.fetch ?? fetch;
-    await options.prepare?.(fetcher);
+    const alive = () => refreshLock(lock);
+    for (const folder of [directory, ...(options.leftovers ?? [])])
+      removeStaleParts(folder);
+    await options.prepare?.(fetcher, alive);
     for (const file of options.files ?? MODEL_FILES)
       if (!isModelPresent(directory, [file]))
         await fetchVerified(
@@ -204,6 +284,7 @@ export async function downloadModel(
             digest: file.sha256,
           },
           fetcher,
+          alive,
         );
     rmSync(path.join(directory, FAILURE_FILE), { force: true });
     return true;

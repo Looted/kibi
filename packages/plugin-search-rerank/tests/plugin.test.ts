@@ -1,5 +1,13 @@
 // executable_for TEST-search-rerank-gating
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  setSystemTime,
+  test,
+} from "bun:test";
 import {
   existsSync,
   mkdirSync,
@@ -26,6 +34,10 @@ import {
   BAND_FEATURES,
   BAND_PARAMS_FILE,
   type BandParams,
+  DOWNLOAD_SPAWN_GRACE_MS,
+  FAILURE_RETRY_MS,
+  IDLE_RELEASE_MS,
+  QueryTooLongError,
   type SearchRerankOptions,
   createSearchRerank,
   kibiPlugin,
@@ -38,6 +50,9 @@ import {
 import { DOWNLOAD_LOCK } from "../src/store.js";
 import { scoreNullJob } from "../src/worker.js";
 import { installFake } from "./fake-runtime.js";
+import { isolateHome } from "./isolate-home.js";
+
+isolateHome();
 
 const candidate = (id: string, score = 0.03): SearchRerankCandidate => ({
   id,
@@ -198,7 +213,8 @@ describe("where the reranker runs", () => {
         state: "unavailable",
         reason: "Error: no binding",
       });
-    expect(loads).toBe(1);
+    // A failed load is not kept: each later search tries again.
+    expect(loads).toBe(2);
     expect(await plugin.status()).toEqual({
       state: "runtime-unavailable",
       detail: "Error: no binding",
@@ -455,10 +471,18 @@ describe("the plugin's details", () => {
       scorer: async () => async (_, documents) => documents.map(() => 0),
     });
     await plugin.rerank(input());
-    // The worker finds no model, gives up and clears the job and its lock.
-    for (let at = 0; at < 200 && readdirSync(nullsOf()).length > 0; at += 1)
+    // The worker finds no model, records that and clears the job and its lock.
+    const done = () => {
+      const names = readdirSync(nullsOf());
+      return names.length === 1 && names[0]?.endsWith(".json") === true;
+    };
+    for (let at = 0; at < 200 && !done(); at += 1)
       await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(readdirSync(nullsOf())).toEqual([]);
+    const [name] = readdirSync(nullsOf()) as [string];
+    expect(done()).toBe(true);
+    expect(
+      JSON.parse(readFileSync(path.join(nullsOf(), name), "utf8")).reason,
+    ).toContain("Cannot find module");
   }, 20000);
 
   test("writes a private job of the first fifteen candidates", async () => {
@@ -486,9 +510,23 @@ describe("the plugin's details", () => {
         .filter((name) => name.startsWith("old-"))
         .sort(),
     ).toEqual(
-      // The new job's lock is the twentieth file kept.
-      Array.from({ length: 19 }, (_, at) => `old-${at + 6}.json`).sort(),
+      Array.from({ length: 20 }, (_, at) => `old-${at + 5}.json`).sort(),
     );
+  });
+
+  test("prunes no other job's lock, job or working file", async () => {
+    mkdirSync(nullsOf(), { recursive: true });
+    const others = ["x.json.lock", "x.json.job", "x.json.7.tmp"];
+    for (const name of others) {
+      writeFileSync(path.join(nullsOf(), name), "");
+      utimesSync(path.join(nullsOf(), name), new Date(1), new Date(1));
+    }
+    for (let at = 0; at < 25; at += 1)
+      writeFileSync(path.join(nullsOf(), `new-${at}.json`), "{}");
+    await setup({ bands: PARAMS }).plugin.rerank(input());
+    const names = readdirSync(nullsOf());
+    for (const name of others) expect(names).toContain(name);
+    expect(names.filter((name) => name.startsWith("new-"))).toHaveLength(20);
   });
 
   test("scores only the leading ten without a label", async () => {
@@ -513,5 +551,180 @@ describe("the plugin's details", () => {
       confidence: "governing",
     });
     expect(scored).toEqual([]);
+  });
+});
+
+describe("searches that run together or keep failing", () => {
+  const nullsOf = () =>
+    path.join(modelDirectory({ XDG_CACHE_HOME: cache }), "nulls");
+  afterEach(() => {
+    jest.useRealTimers();
+    setSystemTime();
+  });
+
+  test("start one download however many searches need it", async () => {
+    setSystemTime(new Date(1_000_000));
+    const { plugin, started } = setup({ modelPresent: () => false });
+    await Promise.all([1, 2, 3].map(() => plugin.rerank(input())));
+    expect(started).toHaveLength(1);
+    // A worker that never took its lock is started again after a while.
+    setSystemTime(new Date(999_999 + DOWNLOAD_SPAWN_GRACE_MS));
+    await plugin.rerank(input());
+    expect(started).toHaveLength(1);
+    setSystemTime(new Date(1_000_000 + DOWNLOAD_SPAWN_GRACE_MS));
+    await plugin.rerank(input());
+    expect(started).toHaveLength(2);
+  });
+
+  test("leave a question that is too long as it was, unlabelled", async () => {
+    let asked = 0;
+    const { plugin, started } = setup({
+      bands: PARAMS,
+      scorer: async () => async () => {
+        asked += 1;
+        throw new QueryTooLongError();
+      },
+    });
+    await plugin.rerank(input());
+    const jobFile = (started[0] as string[])[1] as string;
+    await scoreNullJob(jobFile, async () => async () => [-3]);
+    for (const search of [input(), clear])
+      expect(await plugin.rerank(search)).toEqual({
+        state: "unavailable",
+        reason: "query_too_long",
+      });
+    expect(asked).toBe(3);
+  });
+
+  test("do not score the probes again when they find no candidate", async () => {
+    const { plugin, started } = setup({ bands: PARAMS });
+    let probed = 0;
+    const empty = input({
+      candidatesFor: async () => {
+        probed += 1;
+        return [];
+      },
+    });
+    await plugin.rerank(empty);
+    await scoreNullJob(
+      (started[0] as string[])[1] as string,
+      async () => async () => [1],
+    );
+    for (let at = 0; at < 2; at += 1)
+      expect(await plugin.rerank(empty)).toEqual({
+        state: "reranked",
+        order: ["b", "a"],
+      });
+    expect(started).toHaveLength(1);
+    expect(probed).toBe(1);
+  });
+
+  test("do not start a failed null job again before its retry time", async () => {
+    setSystemTime(new Date(1_000_000));
+    const { plugin, started } = setup({ bands: PARAMS });
+    await plugin.rerank(input());
+    await expect(
+      scoreNullJob((started[0] as string[])[1] as string, async () => {
+        throw new Error("broken scorer");
+      }),
+    ).rejects.toThrow("broken scorer");
+    setSystemTime(new Date(999_999 + FAILURE_RETRY_MS));
+    expect(await plugin.rerank(input())).toEqual({
+      state: "reranked",
+      order: ["b", "a"],
+    });
+    expect(started).toHaveLength(1);
+    setSystemTime(new Date(1_000_000 + FAILURE_RETRY_MS));
+    await plugin.rerank(input());
+    expect(started).toHaveLength(2);
+    expect(readdirSync(nullsOf()).some((name) => name.endsWith(".lock"))).toBe(
+      true,
+    );
+  });
+
+  test("load the model again after a failed load", async () => {
+    let loads = 0;
+    const { plugin } = setup({
+      scorer: async () => {
+        loads += 1;
+        if (loads === 1) throw new Error("busy disk");
+        return async (_, documents) => documents.map(() => 0);
+      },
+    });
+    expect((await plugin.rerank(input())).state).toBe("unavailable");
+    expect((await plugin.rerank(input())).state).toBe("reranked");
+    expect((await plugin.rerank(input())).state).toBe("reranked");
+    expect(loads).toBe(2);
+  });
+
+  test("release a model that has idled and load it on the next use", async () => {
+    jest.useFakeTimers();
+    let loads = 0;
+    let released = 0;
+    const { plugin } = setup({
+      scorer: async () => {
+        loads += 1;
+        return Object.assign(
+          async (_: string, documents: readonly string[]) =>
+            documents.map(() => 0),
+          {
+            release: async () => {
+              released += 1;
+            },
+          },
+        );
+      },
+    });
+    await plugin.rerank(input());
+    jest.advanceTimersByTime(IDLE_RELEASE_MS - 1);
+    // Scoring starts the idle time over.
+    await plugin.rerank(input());
+    jest.advanceTimersByTime(IDLE_RELEASE_MS - 1);
+    await Promise.resolve();
+    expect([loads, released]).toEqual([1, 0]);
+    jest.advanceTimersByTime(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(released).toBe(1);
+    await plugin.rerank(input());
+    expect(loads).toBe(2);
+  });
+
+  test("keep a model while it scores, and survive one that cannot be freed", async () => {
+    jest.useFakeTimers();
+    let finish = () => {};
+    let calls = 0;
+    let released = 0;
+    const { plugin } = setup({
+      scorer: async () =>
+        Object.assign(
+          async (_: string, documents: readonly string[]) => {
+            calls += 1;
+            if (calls === 2)
+              await new Promise<void>((resolve) => {
+                finish = resolve;
+              });
+            return documents.map(() => 0);
+          },
+          {
+            release: async () => {
+              released += 1;
+              throw new Error("already gone");
+            },
+          },
+        ),
+    });
+    await plugin.rerank(input());
+    const running = plugin.rerank(input());
+    while (calls < 2) await Promise.resolve();
+    jest.advanceTimersByTime(IDLE_RELEASE_MS * 2);
+    await Promise.resolve();
+    expect(released).toBe(0);
+    finish();
+    await running;
+    jest.advanceTimersByTime(IDLE_RELEASE_MS);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(released).toBe(1);
   });
 });

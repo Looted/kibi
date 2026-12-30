@@ -3,9 +3,10 @@
   "requirementId": "REQ-search-confidence-advisory",
   "sourceFile": "packages/plugin-search-rerank/src/worker.ts",
   "symbol": "scoreNullJob",
-  "verdict": "not_applicable",
-  "note": "It computes a number or a label and handles no result that could be hidden or dropped.",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "It only records null scores or a failure; without them the answer has no label and keeps every card.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:ef8bcd34c487799cefe03cc74658ae8278273785af67db96b8e11c6235b874f4",
-  "recordedAt": "2026-12-30T18:40:15.376Z"
+  "codeHash": "sha256:3a915fa76f95999604f1c3621447d819cc68093706070d0d385b2886220adb13",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
 }

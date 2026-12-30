@@ -22,9 +22,11 @@
  * the packages is run, and the finished tree is renamed into place.
  */
 
+import { randomUUID } from "node:crypto";
 import {
   closeSync,
   createReadStream,
+  existsSync,
   mkdirSync,
   openSync,
   renameSync,
@@ -96,6 +98,22 @@ export function isRuntimePresent(
   return false;
 }
 
+/**
+ * Where an entry of a package tarball goes under `target`, without the leading
+ * `package/`; an entry that could name a place outside it is refused.
+ */
+function entryFile(target: string, name: string): string {
+  const root = path.resolve(target);
+  const file = path.resolve(root, name.slice(name.indexOf("/") + 1));
+  if (
+    name.includes("\\") ||
+    name.split("/").includes("..") ||
+    !file.startsWith(`${root}${path.sep}`)
+  )
+    throw new Error(`the archive entry ${name} leaves its directory`);
+  return file;
+}
+
 /** Write the wanted regular files of a gzipped tar under `target`. */
 export async function extractTarball(
   tarball: string,
@@ -135,7 +153,7 @@ export async function extractTarball(
     const size = Number.parseInt(text(124, 136), 8);
     const type = text(156, 157);
     if ((type === "0" || type === "") && wanted(name)) {
-      const file = path.join(target, name.slice(name.indexOf("/") + 1));
+      const file = entryFile(target, name);
       mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
       // rationale: a descriptor left open cannot be seen from a test on every
       // platform; the install tests cover what the block writes.
@@ -152,6 +170,51 @@ export async function extractTarball(
   }
 }
 
+/** A rename that fails because something is at the destination. */
+function isTaken(error: unknown, destination: string): boolean {
+  const { code } = error as NodeJS.ErrnoException;
+  // Windows answers EPERM or EACCES for a directory that is there.
+  return (
+    ["ENOTEMPTY", "EEXIST", "EPERM", "EACCES"].includes(code as string) &&
+    existsSync(destination)
+  );
+}
+
+/**
+ * Move a verified install into place. Another installer may finish at any
+ * moment, and a finished install is never removed: an incomplete tree is first
+ * moved aside, which only one process can do, and looked at again there.
+ */
+function publish(
+  staging: string,
+  directory: string,
+  platform: string,
+  rename: typeof renameSync,
+): void {
+  const move = (from: string, to: string): boolean => {
+    try {
+      rename(from, to);
+      return true;
+    } catch (error) {
+      if (isTaken(error, to)) return false;
+      throw error;
+    }
+  };
+  if (move(staging, directory) || isRuntimePresent(directory, platform)) return;
+  const aside = `${directory}.${process.pid}-${randomUUID()}.old.part`;
+  try {
+    rename(directory, aside);
+  } catch (error) {
+    // Another installer moved it first.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  // It was finished between the look and the move: put it back.
+  if (isRuntimePresent(aside, platform) && move(aside, directory)) return;
+  rmSync(aside, { recursive: true, force: true });
+  // Taken again: someone else won.
+  move(staging, directory);
+}
+
 /** Fetch, verify and unpack the runtime unless it is already there. */
 export async function installRuntime(
   directory: string,
@@ -159,6 +222,9 @@ export async function installRuntime(
     fetch: typeof fetch;
     packages?: readonly RuntimePackage[];
     platform?: string;
+    /** Called as the download and unpacking go on. */
+    onProgress?: () => void;
+    rename?: typeof renameSync;
   }>,
 ): Promise<void> {
   const platform = options.platform ?? HOST_PLATFORM;
@@ -166,7 +232,8 @@ export async function installRuntime(
   if (unsupported !== undefined) throw new Error(unsupported);
   if (isRuntimePresent(directory, platform)) return;
   const packages = options.packages ?? RUNTIME_PACKAGES;
-  const staging = `${directory}.${process.pid}.part`;
+  // Its own name, so that two installs never write into one directory.
+  const staging = `${directory}.${process.pid}-${randomUUID()}.part`;
   const tarball = (name: string) => path.join(staging, `${name}.tgz`);
   try {
     for (const entry of packages)
@@ -181,6 +248,7 @@ export async function installRuntime(
           digest: entry.integrity.slice("sha512-".length),
         },
         options.fetch,
+        options.onProgress,
       );
     for (const entry of packages) {
       await extractTarball(
@@ -189,12 +257,11 @@ export async function installRuntime(
         (name) => entry.wanted(name, platform),
       );
       rmSync(tarball(entry.name));
+      options.onProgress?.();
     }
     if (!isRuntimePresent(staging, platform))
       throw new Error(`the runtime archives lack the files of ${platform}`);
-    // What is there now is incomplete, or it would have been kept.
-    rmSync(directory, { recursive: true, force: true });
-    renameSync(staging, directory);
+    publish(staging, directory, platform, options.rename ?? renameSync);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
