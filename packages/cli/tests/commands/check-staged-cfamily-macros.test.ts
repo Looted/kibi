@@ -57,11 +57,12 @@ function pluginProject(root: string): void {
     "dir",
   );
   fs.mkdirSync(path.join(root, "node_modules/@getkibi"), { recursive: true });
-  fs.symlinkSync(
-    path.join(packages, "lang-cpp"),
-    path.join(root, "node_modules/@getkibi/lang-cpp"),
-    "dir",
-  );
+  for (const pack of ["lang-cpp", "lang-objc", "lang-objcpp"])
+    fs.symlinkSync(
+      path.join(packages, pack),
+      path.join(root, "node_modules/@getkibi", pack),
+      "dir",
+    );
   fs.writeFileSync(
     path.join(root, "package.json"),
     JSON.stringify({
@@ -170,6 +171,82 @@ describe("kibi check --staged around a macro Kibi cannot read", () => {
     expect(blocked(run.output)).toEqual(lines);
     return run.output;
   };
+
+  test("blocks an Objective-C change only at the place of the macro", () => {
+    const source = [
+      "@implementation Module",
+      "RCT_EXPORT_METHOD(add:(NSString *)name)",
+      "{",
+      "  run(name);",
+      "}",
+      "- (void)first { run(1); }",
+      "RCT_EXPORT_METHOD(go)",
+      "{",
+      "  run(9);",
+      "}",
+      "@end",
+      "",
+    ].join("\n");
+    fs.writeFileSync(path.join(root, "Module.m"), source);
+    fs.appendFileSync(
+      path.join(root, ".kb/symbols.yaml"),
+      ["Module.first"]
+        .flatMap((title, index) => [
+          `  - id: SYM-o${index}`,
+          `    title: "${title}"`,
+          "    sourceFile: Module.m",
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-m",
+          "      - type: covered_by",
+          "        target: TEST-m",
+          "",
+        ])
+        .join("\n"),
+    );
+    git("add -A");
+    git('commit -m "module"');
+    const staged = (content: string) => {
+      fs.writeFileSync(path.join(root, "Module.m"), content);
+      git("add Module.m");
+      const run = spawnSync("bun", [kibiBin, "check", "--staged"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      return { status: run.status, output: `${run.stdout}${run.stderr}` };
+    };
+    const beside = staged(source.replace("run(1)", "run(2)"));
+    expect(beside.output).not.toContain("cannot read because of a macro");
+    expect(beside.status, beside.output).toBe(0);
+    const inside = staged(source.replace("run(name)", "stop(name)"));
+    expect(inside.status, inside.output).toBe(1);
+    expect(inside.output).toContain(
+      "Kibi cannot read a macro here (RCT_EXPORT_METHOD)",
+    );
+    expect(inside.output).toContain("Module.m lines 2-5: ");
+    const bare = staged(source.replace("run(9)", "run(8)"));
+    expect(bare.output).toContain("Module.m lines 7-10: ");
+  }, 120_000);
+
+  test("judges an Objective-C++ macro body as a listed function", () => {
+    const source = "@class Module;\nTEST(Suite, Name)\n{\n  run(9);\n}\n";
+    fs.writeFileSync(path.join(root, "Module.mm"), source);
+    git("add -A");
+    git('commit -m "module"');
+    fs.writeFileSync(
+      path.join(root, "Module.mm"),
+      source.replace("run(9)", "run(8)"),
+    );
+    git("add Module.mm");
+    const run = spawnSync("bun", [kibiBin, "check", "--staged"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const output = `${run.stdout}${run.stderr}`;
+    expect(run.status, output).toBe(1);
+    expect(output).toContain("TEST(Suite,Name)");
+    expect(output).not.toContain("cannot read because of a macro");
+  }, 120_000);
 
   test("judges an edit elsewhere in the file as in any file", () => {
     passes(SOURCE.replace("return 1", "return 2"));

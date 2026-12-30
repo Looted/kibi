@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/generated-sources.ts",
   "symbol": "kbReferencedFiles",
   "verdict": "not_applicable",
-  "note": "It only reports which generated paths the KB text mentions; it loads, refuses, blocks and suggests no grammar pack, and never analyzes KB files as source.",
-  "statementHash": "sha256:f89316b44f90b1b4b3d97c56158e8760f66f0fa09d0d4b57853134eb723c2a4b",
+  "note": "Only reads which candidate files the knowledge base names, and neither loads nor offers a pack.",
+  "statementHash": "sha256:32a561db0e87f22d578bf99834e8d1e48e73e88db2ab9767320ac53967268ca9",
   "codeHash": "sha256:0845f7c55df64f0d06e8fe4fc0013661fab228d87ee4a406bc3267a31a4196b4",
-  "recordedAt": "2026-12-26T03:08:27.343Z"
+  "recordedAt": "2026-12-30T04:30:50.068Z"
 }

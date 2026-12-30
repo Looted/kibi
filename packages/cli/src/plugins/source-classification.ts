@@ -91,6 +91,8 @@ const LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   ".tsx": "typescript",
   ".tf": "terraform",
   ".zig": "zig",
+  ".m": "objc",
+  ".mm": "objcpp",
 };
 
 const EXTENSIONS: Readonly<Record<string, ExtensionSignal>> = {
@@ -100,7 +102,11 @@ const EXTENSIONS: Readonly<Record<string, ExtensionSignal>> = {
       { kind: "language", language },
     ]),
   ),
-  ".h": { kind: "ambiguous", language: "c-or-cpp", candidates: ["c", "cpp"] },
+  ".h": {
+    kind: "ambiguous",
+    language: "c-or-cpp",
+    candidates: ["c", "cpp", "objc", "objcpp"],
+  },
   ".html": {
     kind: "file-level",
     language: "html",
@@ -434,18 +440,33 @@ function perlOrPrologByContent(content: string): string | undefined {
 const CPP_ONLY =
   /^\s*(?:class|namespace|template\s*<|using\s+namespace)\b|^\s*(?:public|private|protected)\s*:|\b(?:virtual|constexpr|nullptr|static_cast|dynamic_cast|reinterpret_cast|noexcept)\b|\boperator\s*[^\w\s]|\bstd::|[A-Za-z_]\w*::[A-Za-z_~]/m;
 
+// A class or protocol of Objective-C, not the `@class` or `@protocol` that only
+// names one, in a header that C does not read as well (`__OBJC__`).
+const OBJC_ONLY =
+  /^\s*@(?:interface|implementation|protocol(?![^\n<]*[;,]))\b/m;
+
+// What holds text that is no code: a comment, also one the sniffed prefix
+// cuts off, a raw string, a string, a character, and a directive with the lines
+// it goes on to.
+const NOT_CODE =
+  /\/\/(?:\\\r?\n|[^\n])*|\/\*(?:[^*]|\*(?!\/))*(?:\*\/)?|\b\d(?:'?\w)*|R"([^\s()\\]{0,16})\((?:(?!\)\1")[\s\S])*(?:\)\1")?|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^[^\S\n]*#(?:\\\r?\n|"(?:\\.|[^"\\\n])*"|\/\*(?:[^*]|\*(?!\/))*(?:\*\/)?|[^\n])*/gm;
+
 /**
  * Resolves a `.h` header without a shebang: C++ when its code uses a
- * construct only C++ has, otherwise C (a C header also parses as C++, but
- * the reverse does not hold, so C is the reading that stays exact).
+ * construct only C++ has, Objective-C when it declares a class or protocol,
+ * Objective-C++ when it does both, otherwise C (a C header also parses as C++, but the reverse does not hold,
+ * so C is the reading that stays exact).
  */
-function cOrCppByContent(content: string): string {
-  const code = content
-    .slice(0, MAX_CONTENT_SNIFF_LENGTH)
+function headerByContent(content: string): string {
+  const prefix = content.slice(0, MAX_CONTENT_SNIFF_LENGTH);
+  const code = prefix
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/\/\/[^\n]*/g, "")
     .replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
-  return CPP_ONLY.test(code) ? "cpp" : "c";
+  const objc =
+    OBJC_ONLY.test(prefix.replace(NOT_CODE, " ")) && !/\b__OBJC__\b/.test(code);
+  if (CPP_ONLY.test(code)) return objc ? "objcpp" : "cpp";
+  return objc ? "objc" : "c";
 }
 
 function classificationForLanguage(
@@ -539,7 +560,7 @@ export function classifySource(
         : // The two ambiguous extensions: .pl and .h.
           extension.language === "perl-or-prolog"
           ? perlOrPrologByContent(content)
-          : cOrCppByContent(content);
+          : headerByContent(content);
     if (contentLanguage !== undefined)
       return classificationForLanguage(contentLanguage, "content");
     if (shebang === undefined) {

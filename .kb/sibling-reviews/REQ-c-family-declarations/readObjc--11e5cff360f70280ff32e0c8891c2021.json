@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "readObjc",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-objc-reading",
+  "note": "Blanks macro words only and keeps every newline and directive, so declarations in every #if branch are still read.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:8be7fd232ad43ed78eddbd14fdcf8efc7f8c6cd19b08118fa244f46b0bd41d85",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
+}

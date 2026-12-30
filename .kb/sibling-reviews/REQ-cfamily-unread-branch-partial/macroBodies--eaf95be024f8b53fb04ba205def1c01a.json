@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "macroBodies",
+  "verdict": "not_applicable",
+  "note": "Returns macro places only and reports no unread conditional branch.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:4a303415274985c79d9dd2fd5416b2ef401cc9afff0c14cdaae3f7e1e838e566",
+  "recordedAt": "2026-12-30T04:30:50.068Z"
+}

@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Rewords one landing-page sentence about the staged check; publishing, paths, docs sources and the broken-link build failure are untouched.",
+  "note": "Only the FAQ language list gains Objective-C++; publishing, report path, rendering from docs and link checks are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:f7bd1f70f078c4dfc5aa20ccc7d333fe7de8b578c2f7893f1e4c5e8bb2338304",
+  "codeHash": "sha256:044282937333a6f7fb24b8ac79d67136f5988ae2d8c393c13f95e2d11fb3bed1",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-29T19:06:10.933Z"
+  "recordedAt": "2026-12-30T06:36:51.098Z"
 }

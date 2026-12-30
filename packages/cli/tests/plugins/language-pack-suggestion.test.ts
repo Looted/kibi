@@ -84,6 +84,8 @@ describe("language pack suggestions", () => {
         "lib/app.ex",
         "tools/build.ps1",
         "src/main.zig",
+        "ios/App.m",
+        "ios/Bridge.mm",
       ],
       {},
     );
@@ -96,6 +98,8 @@ describe("language pack suggestions", () => {
       "@getkibi/lang-elixir",
       "@getkibi/lang-powershell",
       "@getkibi/lang-zig",
+      "@getkibi/lang-objc",
+      "@getkibi/lang-objcpp",
     ]);
     expect(
       describeReferenceLanguageSuggestion(

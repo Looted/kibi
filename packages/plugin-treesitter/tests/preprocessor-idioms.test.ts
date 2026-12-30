@@ -21,6 +21,8 @@ const blankHeaderIdioms = (content: string): string =>
 await import("../dist/declarations-cfamily.js");
 await import("../dist/preprocessor-passes.js");
 await import("../dist/macro-reading.js");
+await import("../dist/declarations-objc.js");
+await import("../dist/objc-reading.js");
 const extractor = createTreeSitterSymbolExtractor();
 
 async function analyze(

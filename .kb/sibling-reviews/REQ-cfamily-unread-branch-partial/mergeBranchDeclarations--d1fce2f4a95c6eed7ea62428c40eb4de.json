@@ -3,10 +3,9 @@
   "requirementId": "REQ-cfamily-unread-branch-partial",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "mergeBranchDeclarations",
-  "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Merging symbols does not change any branch finding. Shown by the test \"reads every way the branches that are cut can come out\".",
+  "verdict": "not_applicable",
+  "note": "Joins declarations already read and has no part in reporting a branch that parses nowhere.",
   "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
 }

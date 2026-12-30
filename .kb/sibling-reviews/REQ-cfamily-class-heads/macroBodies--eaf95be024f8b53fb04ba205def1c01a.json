@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "macroBodies",
+  "verdict": "not_applicable",
+  "note": "Looks at definitions that declare no function and reads no class head.",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:4a303415274985c79d9dd2fd5416b2ef401cc9afff0c14cdaae3f7e1e838e566",
+  "recordedAt": "2026-12-30T04:30:50.068Z"
+}
