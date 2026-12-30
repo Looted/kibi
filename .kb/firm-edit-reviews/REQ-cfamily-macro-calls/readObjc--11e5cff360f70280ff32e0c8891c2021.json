@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "readObjc",
+  "verdict": "keeps",
+  "note": "Each macro Kibi does not know that it leaves out beside a name is returned with its first and last row and reported over those lines.",
+  "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
+  "codeHash": "sha256:8be7fd232ad43ed78eddbd14fdcf8efc7f8c6cd19b08118fa244f46b0bd41d85",
+  "startLine": 225,
+  "endLine": 272,
+  "codeLines": 47,
+  "recordedAt": "2026-12-30T06:36:51.098Z"
+}

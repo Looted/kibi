@@ -144,6 +144,13 @@ const CONTAINER_NODE_TYPES: Readonly<
     "union_specifier",
     "enum_specifier",
   ]),
+  objcpp: new Set([
+    "namespace_definition",
+    "class_specifier",
+    "struct_specifier",
+    "union_specifier",
+    "enum_specifier",
+  ]),
   ruby: new Set(["module", "class"]),
   gdscript: new Set(["class_definition"]),
   // Scoped by declarations.ts and declarations-elixir.ts.
@@ -166,6 +173,7 @@ const SIGNATURE_IDENTITY_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
   "java",
   "csharp",
   "cpp",
+  "objcpp",
   "kotlin",
   "swift",
   "scala",
@@ -262,7 +270,7 @@ function candidateContext(
         )
       : undefined;
   const cppClassNames = new Set<string>();
-  if (language === "cpp") {
+  if (isCpp(language)) {
     for (const node of root.descendantsOfType(CLASS_NODES) as Node[]) {
       const name = node.childForFieldName("name")?.text;
       if (name !== undefined) cppClassNames.add(name);
@@ -509,11 +517,12 @@ function scopeSegments(
     const receiverType =
       receiver?.descendantsOfType("type_identifier")[0]?.text;
     if (receiverType !== undefined) scopes.push(receiverType);
-  } else if (language === "objc") {
+  } else if (
+    isObjc(language) &&
+    /^(?:method|property)_/.test(definitionNode.type)
+  ) {
     // Only members stand in a class; a C function written there is global.
-    return /^(?:method|property)_/.test(definitionNode.type)
-      ? objcScopes(ancestors)
-      : [];
+    return objcScopes(ancestors);
   } else {
     for (const ancestor of ancestors) {
       if (!CONTAINER_NODE_TYPES[language]?.has(ancestor.type)) continue;
@@ -526,7 +535,7 @@ function scopeSegments(
       scopes.unshift(...context.csharpFileScopedNamespaceSegments);
     if (language === "php")
       scopes.unshift(...phpFileNamespace(root, definitionNode));
-    if (language === "cpp") {
+    if (isCpp(language)) {
       const outOfLine = cppOutOfLineSegments(definitionNode, written);
       if (outOfLine.length > 0) {
         const current = scopes.join(".");
@@ -646,7 +655,7 @@ function signatureFor(
   if (directChildOfType(parameters, "...") !== undefined)
     parameterTypes.push("...");
   let signature = `(${parameterTypes.join(",")})`;
-  if (language === "cpp") {
+  if (isCpp(language)) {
     const qualifiers = namedChildren(definitionNode);
     const cvQualifiers = qualifiers
       .filter((node) => node.type === "type_qualifier")
@@ -712,7 +721,7 @@ function classifyDefinition(
       return "method";
     if (language === "ruby" || language === "gdscript")
       return scopes.length > 0 ? "method" : "function";
-    if (language === "cpp") {
+    if (isCpp(language)) {
       const inClass = ancestorsOf(node).some((ancestor) =>
         ["class_specifier", "struct_specifier", "union_specifier"].includes(
           ancestor.type,
@@ -900,7 +909,7 @@ function cFamilyCandidate(
     root,
     found.node,
     context,
-    language === "cpp" ? writtenScope(found.node) : undefined,
+    isCpp(language) ? writtenScope(found.node) : undefined,
   );
   const kind =
     found.kind === "callable"
@@ -2493,6 +2502,11 @@ function collapseExactCDeclarations(
  * the getter written for it are one symbol. A method is told apart by `+` and
  * `-` only where both have its selector.
  */
+const OBJC_CLASSES: ReadonlySet<string> = new Set([
+  "class_interface",
+  "class_implementation",
+]);
+
 function finishObjc(
   candidates: readonly DefinitionCandidate[],
 ): DefinitionCandidate[] {
@@ -2500,6 +2514,9 @@ function finishObjc(
   const signs = new Map<string, Set<string>>();
   const isProperty = (item: DefinitionCandidate) =>
     item.nativeKind.startsWith("property_");
+  // C++ has class nodes of its own, which are not of this kind.
+  const isClass = (item: DefinitionCandidate) =>
+    OBJC_CLASSES.has(item.nativeKind);
   // `(class, getter=isOn)`, as written before the type.
   const attributes = (item: DefinitionCandidate) =>
     /^@property\s*\(([^)]*)\)/.exec(item.definitionNode.text)?.[1] ?? "";
@@ -2528,7 +2545,7 @@ function finishObjc(
   // What names one symbol with another: a class, a property or its getter.
   const together = (item: DefinitionCandidate) => {
     const name = item.baseQualifiedName;
-    if (item.nativeKind.startsWith("class_")) return `class ${name}`;
+    if (isClass(item)) return `class ${name}`;
     const sign = signOf(item);
     if (sign !== "+" && sign !== "-") return undefined;
     const renamed = getter(item);
@@ -2561,11 +2578,7 @@ function finishObjc(
       written.find((item) => item.isDefinition) ??
       written[0];
     // Two declarations of one kind and locator are left to the collision.
-    const paired = written.some(
-      (item) =>
-        item.nativeKind.startsWith("class_") ||
-        item.nativeKind.startsWith("property_"),
-    );
+    const paired = written.some((item) => isClass(item) || isProperty(item));
     if (paired && candidate !== main) return [];
     const whole = paired
       ? joined(
@@ -2647,10 +2660,11 @@ function appendPartialCollisionLocators(
     ? overloadGroups.values()
     : []) {
     for (const candidate of group) {
-      if (candidate.signature === undefined) continue;
+      const signature = overload(candidate);
+      if (signature === undefined) continue;
       overloadLocators.set(
         candidate,
-        `${candidate.baseQualifiedName}${candidate.signature}`,
+        `${candidate.baseQualifiedName}${signature}`,
       );
     }
   }
@@ -2723,11 +2737,22 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
 }
 
 /** Read with C's preprocessor: what holds for C holds for these. */
-const isC = (language: TreeSitterLanguage): language is "c" | "cpp" | "objc" =>
-  language === "c" || language === "cpp" || language === "objc";
+const isC = (language: TreeSitterLanguage): language is CPreprocessed =>
+  language === "c" || isCpp(language) || language === "objc";
+
+/** Read as C++: its classes, overloads and templates. */
+const isCpp = (language: TreeSitterLanguage) =>
+  language === "cpp" || language === "objcpp";
+
+/** Read for Objective-C's classes, methods, properties and macros. */
+const isObjc = (language: TreeSitterLanguage) =>
+  language === "objc" || language === "objcpp";
+
+type CPreprocessed = "c" | "cpp" | "objc" | "objcpp";
 
 const C_FAMILY: ReadonlySet<TreeSitterLanguage> = new Set([
   "objc",
+  "objcpp",
   "c",
   "cpp",
   "csharp",
@@ -2741,7 +2766,7 @@ const collected = new WeakMap<Tree, ReturnType<typeof readCandidates>>();
 
 /** The declarations of C, C++ and C# from every tree the file was read as. */
 function collectCFamilyCandidates(
-  language: "c" | "cpp" | "csharp" | "objc",
+  language: CPreprocessed | "csharp",
   content: string,
   roots: readonly Node[],
   query: Query,
@@ -2754,7 +2779,7 @@ function collectCFamilyCandidates(
 }
 
 function readCandidates(
-  language: "c" | "cpp" | "csharp" | "objc",
+  language: CPreprocessed | "csharp",
   content: string,
   roots: readonly Node[],
   query: Query,
@@ -2861,6 +2886,13 @@ function acrossTrees(
   );
 }
 
+/**
+ * The signature that tells overloads apart. An Objective-C method has none: its
+ * selector names it, and what it carries instead is its sign.
+ */
+const overload = ({ signature }: DefinitionCandidate) =>
+  signature === undefined || /^[-+]/.test(signature) ? undefined : signature;
+
 /** The part of a locator that tells declarations apart, without its kind. */
 function locatorKey(
   language: TreeSitterLanguage,
@@ -2869,7 +2901,7 @@ function locatorKey(
   const signature =
     SIGNATURE_IDENTITY_LANGUAGES.has(language) &&
     CALLABLE_KINDS.includes(candidate.kind)
-      ? (candidate.signature ?? "")
+      ? (overload(candidate) ?? "")
       : "";
   return `${candidate.baseQualifiedName}${signature}`;
 }
@@ -3070,7 +3102,7 @@ function keptInPlaces(
   if (places.length === 0 || replaced.length === 0) return [];
   const taken = new Set(found.map(({ nameNode }) => nameNode.startIndex));
   return collectCFamilyCandidates(
-    language as "c" | "cpp" | "objc",
+    language as CPreprocessed,
     content,
     replaced.map((tree) => tree.rootNode),
     query,
@@ -3135,7 +3167,7 @@ function analyzeInput(
       exceeded: exceededQueryLimit,
       calls,
     } = collectCFamilyCandidates(
-      language as "c" | "cpp" | "csharp" | "objc",
+      language as CPreprocessed | "csharp",
       content,
       roots,
       query,
@@ -3193,7 +3225,7 @@ function analyzeInput(
   if (reading.dead !== undefined)
     candidates = withoutDisabledCopies(language, candidates, reading.dead);
   if (isC(language)) candidates = collapseForwardDeclarations(candidates);
-  if (language === "objc") candidates = finishObjc(candidates);
+  if (isObjc(language)) candidates = finishObjc(candidates);
 
   if (root.hasError) {
     const damaged = errorRanges(root);
@@ -3391,13 +3423,12 @@ function analyzeInput(
   // A change to a macro's place is judged by the lines of that place alone, so
   // every place is listed: the cap neither drops nor merges one.
   // The macros left out beside an Objective-C name are places of their own.
-  const beside =
-    language === "objc"
-      ? readObjc(content).unread.map(
-          ([row, name]) => [row, row, [name]] as const,
-        )
-      : [];
-  const objc = language === "objc" ? roots : [];
+  const beside = isObjc(language)
+    ? readObjc(content).unread.map(
+        ([from, name, to]) => [from, to, [name]] as const,
+      )
+    : [];
+  const objc = isObjc(language) ? roots : [];
   const places = [
     ...(reading.places ?? []),
     ...beside,
@@ -3513,6 +3544,7 @@ const SUPPLEMENTAL_QUERIES: Readonly<
   java: "java-extra.scm",
   csharp: "csharp-extra.scm",
   cpp: "cpp-extra.scm",
+  objcpp: "cpp-extra.scm",
 };
 
 interface LoadedGrammar {
@@ -3582,7 +3614,7 @@ const drop = (read: FileRead) => {
 
 /** The symbols a reading of the file would report. */
 function listed(
-  language: "c" | "cpp" | "objc",
+  language: CPreprocessed,
   content: string,
   query: Query,
   { trees, reading }: NonNullable<FileRead>,
@@ -3640,7 +3672,7 @@ function keepsScopes(
  * class whose head was read past.
  */
 function losesNames(
-  language: "c" | "cpp" | "objc",
+  language: CPreprocessed,
   content: string,
   query: Query,
   written: NonNullable<FileRead>,
@@ -3769,7 +3801,7 @@ function losesNames(
  * error.
  */
 function keepsOutside(
-  language: "c" | "cpp" | "objc",
+  language: CPreprocessed,
   content: string,
   query: Query,
   [written, contained]: readonly [NonNullable<FileRead>, NonNullable<FileRead>],
@@ -3829,8 +3861,8 @@ function readTrees(
   // The C# grammar needs the newline that ends a last `#endif`.
   const text = isC(language)
     ? blankForParsing(
-        language === "objc" ? readObjc(content).text : content,
-        language === "cpp" ? "cpp" : "c",
+        isObjc(language) ? readObjc(content).text : content,
+        isCpp(language) ? "cpp" : "c",
         false,
       )
     : language === "csharp" && !content.endsWith("\n")
@@ -3894,7 +3926,7 @@ function readTrees(
  */
 function contained(
   parser: Parser,
-  language: "c" | "cpp" | "objc",
+  language: CPreprocessed,
   content: string,
   query: Query,
   text: string,
@@ -3918,7 +3950,7 @@ function contained(
     errors,
     parses,
     ends,
-    language === "objc" ? objcClasses(skeleton(text)) : undefined,
+    isObjc(language) ? objcClasses(skeleton(text)) : undefined,
   );
   if (found === undefined) return undefined;
   const read = readDead(parser, language, found.text);
@@ -3940,8 +3972,9 @@ function contained(
 // The Objective-C grammar reads no method after the name of `#ifdef`, and does
 // after `#if`: respelled so for the parser, at the columns of the code.
 function asParsed(language: TreeSitterLanguage, text: string): string {
-  if (language !== "objc") return text;
-  const { code } = readSource(text);
+  if (!isObjc(language)) return text;
+  // A line that is only `\` joins nothing to the directive after it.
+  const { code } = readSource(text.replace(/^([^\S\n]*)\\(?=\r?$)/gm, "$1 "));
   const lines = text.split("\n").map((line, row) => {
     const [all, head = "", not] =
       /^(\s*(?:#|%:)\s*(?:if|elif))(n?)def\b/.exec(code[row] as string) ?? [];
