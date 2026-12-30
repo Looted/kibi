@@ -23,15 +23,15 @@ id: TEST-model-predicates-replacement-diagnostics
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1cf8303399e65c503d01cca5
+    receipt_id: PR-f5f7ecef8f3f9891d52bdde5
     test_id: TEST-model-predicates-replacement-diagnostics
     scope: end_to_end
     outcome: passed
-    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T02:37:52.599Z'
-    finished_at: '2026-12-30T03:00:57.462Z'
-    artifact_digest: 08c643936baedb961b29932a17c278c1817fdfc346046d0f0895f4596c7de782
+    started_at: '2026-12-30T10:45:31.898Z'
+    finished_at: '2026-12-30T11:29:35.430Z'
+    artifact_digest: 19291ef84817058709de4888b2e0a992ff2d2c3215efeb41a96bf4f8b07e24bd
     contract_hash: 128d08307beffcc155cd8f640d079ad4c66cae0527d4f6f8a24dd288eb674b72
     binding_hash: 107bfce9ba3fc5db6ccc3e8aeea3b9d6f2ddbf1957ef8a0cbc8e485ccb4ba99f
     fingerprint: 6e38a2aadb1c379700b321e39599705a8a3974b3530b1a359c11e8f6ee6e9c57

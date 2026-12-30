@@ -22,15 +22,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-59022e37ea9124f856bbb0dc
+    receipt_id: PR-a9adf5cd4612fe488d7c3533
     test_id: TEST-dead-implements-comment-deletion
     scope: end_to_end
     outcome: passed
-    code_snapshot: 70822cef5ab452f724e6a790830366bbeba1a0ff5a5fc0623550e77b65f5931a
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T06:12:01.052Z'
-    finished_at: '2026-12-30T06:24:58.199Z'
-    artifact_digest: b9c8b8961d560f7e4711d8c301dd4924f7cd5e79b694705377d72a229886d934
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T10:45:31.898Z'
+    finished_at: '2026-12-30T11:29:35.430Z'
+    artifact_digest: 19291ef84817058709de4888b2e0a992ff2d2c3215efeb41a96bf4f8b07e24bd
     contract_hash: f1313476f4d4a8ca37bff36d6036530aee98dae43bdbbcae41a6e4ff65ccb7f9
     binding_hash: 5404a45c7962939053b5a5bb3086581a0ef304169bfdcaf7b99b0dc75fb6fd39
     fingerprint: efb8f10599d515dd8dd265eb653cbe42a5cde3b113f198f8b43988818d646483

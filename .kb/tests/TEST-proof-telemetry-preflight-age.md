@@ -27,15 +27,15 @@ id: TEST-proof-telemetry-preflight-age
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3b936df489a6fe66eea005bb
+    receipt_id: PR-f31a34479ffc35b19f3e0b25
     test_id: TEST-proof-telemetry-preflight-age
     scope: unit
     outcome: passed
-    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T02:37:50.490Z'
-    finished_at: '2026-12-30T03:04:44.379Z'
-    artifact_digest: cd74d225c0654d16e67b51e4739c2f141d56324c806c6c00ae4f4e8f49741a21
+    started_at: '2026-12-30T10:45:31.898Z'
+    finished_at: '2026-12-30T11:29:35.430Z'
+    artifact_digest: 19291ef84817058709de4888b2e0a992ff2d2c3215efeb41a96bf4f8b07e24bd
     contract_hash: 6f1fed141a83fdcde107cb49cf445a1fec3e3a60c7fb9ec871d4bc4ef4e85346
     binding_hash: dd08f465523588c36b284a9c9c615488b79d0d1c7b806ff8f26b950dc4efcaff
     fingerprint: d110c1906d4a4ca50dd6c18b2026fe47bd57ab2744307716912b4cb9314b6995

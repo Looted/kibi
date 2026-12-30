@@ -26,15 +26,15 @@ id: TEST-proof-exception-unapproved-rule
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-40f6f315c60a1e2e2aef9513
+    receipt_id: PR-00d4a8e2fb35dd9bbc5aa811
     test_id: TEST-proof-exception-unapproved-rule
     scope: unit
     outcome: passed
-    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T02:37:53.355Z'
-    finished_at: '2026-12-30T02:59:23.819Z'
-    artifact_digest: fb77e7e1099f1b30e34a9b4567163ae3e8c11e56f15f08e7849ea3c5f90eb310
+    started_at: '2026-12-30T10:51:29.523Z'
+    finished_at: '2026-12-30T11:33:27.949Z'
+    artifact_digest: 249ad9572cce13b736ac2254a29a019170a02ab0a4e2f29e92005e17d6477588
     contract_hash: 37f8cef41d1e6609f687565b893bfb4877f5984224f91584a5f60a4d70bf21f5
     binding_hash: 21617c05bd5ca8ba2300c7d56090e735bddf8cfcf9ce2005bd928662043292f1
     fingerprint: b6620364d30c82fd9dcea3c0b09ac9506de05982ef4c9d3cc4a3654301a220b4

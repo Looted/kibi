@@ -26,15 +26,15 @@ id: TEST-proof-external-classifier-operations
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a3311b8aa23155c73e7906de
+    receipt_id: PR-2e679086dd495ca8cf1d0650
     test_id: TEST-proof-external-classifier-operations
     scope: unit
     outcome: passed
-    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T02:37:50.490Z'
-    finished_at: '2026-12-30T03:04:44.379Z'
-    artifact_digest: cd74d225c0654d16e67b51e4739c2f141d56324c806c6c00ae4f4e8f49741a21
+    started_at: '2026-12-30T10:45:31.898Z'
+    finished_at: '2026-12-30T11:29:35.430Z'
+    artifact_digest: 19291ef84817058709de4888b2e0a992ff2d2c3215efeb41a96bf4f8b07e24bd
     contract_hash: 1afa91981c1e1e55ac3ae7f3262f1f75dabcba7c58c352d609dcde60f1dce3ef
     binding_hash: e06c8ac0c6b4097357cf20b859e886964aa09358fb7acb73dddc1d3eb966d48d
     fingerprint: d09b2814bf04e337762f7d12beacb4aef7988a7fa46b8298d3d71fef1295dc7c

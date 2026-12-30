@@ -27,15 +27,15 @@ id: TEST-proof-brand-rail-color
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a43d411860844dbf201a8448
+    receipt_id: PR-c4683c3687e1a3c541c96513
     test_id: TEST-proof-brand-rail-color
     scope: unit
     outcome: passed
-    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T02:37:52.599Z'
-    finished_at: '2026-12-30T03:00:57.462Z'
-    artifact_digest: 08c643936baedb961b29932a17c278c1817fdfc346046d0f0895f4596c7de782
+    started_at: '2026-12-30T10:49:32.080Z'
+    finished_at: '2026-12-30T11:29:50.546Z'
+    artifact_digest: 95d1914ea3fb4a8714f2ee58e981ab89a3e8047a00fa75b08513f6ba6c0fa557
     contract_hash: e11a1f23d2c90dc83570a2748fd0d93bd15575010eb93c5b2597fc1b3e0dcaba
     binding_hash: cb3d0f42c7ebaa8ee5c94439e906ed19b340a027cecdb8a69402ec22ff23cc63
     fingerprint: 352ad2137d71add38dd70a5d451aeab5d24868e252d7354e2833def29e71bdb5

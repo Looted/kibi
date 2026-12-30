@@ -28,15 +28,15 @@ id: TEST-proof-cursor-agent-plugin-hooks-schema
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3715138b7514d4e067e947fc
+    receipt_id: PR-1cc2c84b7ceed42170ee9696
     test_id: TEST-proof-cursor-agent-plugin-hooks-schema
     scope: unit
     outcome: passed
-    code_snapshot: 49c411dbef97c28b84ae9cf5642bf39bae6bbc6ea65596a5adbc89f15907874f
+    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T02:37:52.599Z'
-    finished_at: '2026-12-30T03:00:57.462Z'
-    artifact_digest: 08c643936baedb961b29932a17c278c1817fdfc346046d0f0895f4596c7de782
+    started_at: '2026-12-30T10:49:32.080Z'
+    finished_at: '2026-12-30T11:29:50.546Z'
+    artifact_digest: 95d1914ea3fb4a8714f2ee58e981ab89a3e8047a00fa75b08513f6ba6c0fa557
     contract_hash: 9f7cbe1db429ceb83aca9f23c39dd22598a8ff207cbffe0831b8fd519a447473
     binding_hash: 990b76ed98c46865c0c3d77f7330b708d5010d0d6e0eee97d76b2c673a2de34e
     fingerprint: 58aaa54c822760289653c3a1f92fdc483134b758086eaf2607ded548665d78fe
