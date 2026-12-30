@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { DEFAULT_TELEMETRY_HOST } from "../../../../agent-core/src/usage-telemetry.js";
 import {
   CI_ENV_KEYS,
-  DEFAULT_TELEMETRY_HOST,
   TEST_ENV_KEYS,
-} from "../../../../agent-core/src/usage-telemetry.js";
+} from "../../../../plugin-sdk/src/automation-env.js";
 import {
   type CodeCertificate,
   exhaustiveCertificate,

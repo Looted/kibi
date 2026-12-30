@@ -26,17 +26,17 @@ id: TEST-proof-telemetry-ci-env-keys
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-26e55b35e6dc3441090ea878
+    receipt_id: PR-666566bb55ac16e5a60bd514
     test_id: TEST-proof-telemetry-ci-env-keys
     scope: unit
     outcome: passed
-    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T07:34:24.517Z'
-    finished_at: '2026-12-30T08:09:57.329Z'
-    artifact_digest: 3029a0cac5092dd9fda760fcd2b79d80fc9a575b95d34c293e592779c5ff3d5e
+    code_snapshot: f0c5ff8b3e39b85fc178ac131ee50c17199e5ee180a64b753626f18f8c7f011f
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-30T18:57:30.125Z'
+    finished_at: '2026-12-30T18:57:30.242Z'
+    artifact_digest: ffa4001302f61fa117bdfce67d4a91a6793fafa0a3f765520f47d615562e709a
     contract_hash: cc821cde2e9d9f62677c101fa5e67a384eb04ee6948786ecb927a7c9fdeda763
-    binding_hash: 82b76b794debda08fdddca26913ee8a67e5c3f55e34cd9f797e4f7ebaa41b54a
+    binding_hash: 3c14ba30302f214d689652a775b96feca2e4f3edeaff9777792aa299318b01d9
     fingerprint: aac8ce6495506c2f330557a50efc4d1a6d2814fc8e181a8d08fe5de702398b3c
     fingerprint_components:
       contract: cc821cde2e9d9f62677c101fa5e67a384eb04ee6948786ecb927a7c9fdeda763
@@ -59,7 +59,7 @@ proof_receipts:
         attempts:
           status: unavailable
     kind: exhaustive
-    evidence_level: proved
+    evidence_level: tested
     certificate:
       version: kibi.code-certificate.v1
       kind: exhaustive
@@ -123,12 +123,12 @@ proof_receipts:
         - member: HEROKU_TEST_RUN_ID
           outcome: passed
     certificate_digest: a21ef32951247e369ee707051cc904ac2fff6abc5488313134f36a2bd674ccbf
+    certificate_rejection: the proof does not import CI_ENV_KEYS from packages/plugin-sdk/src/automation-env.ts, so its domain may be hand-listed (Kibi reads the export named by the symbol's title; set domain_source.export when the export has another name)
     claim_bindings:
       - claim_key: CLAIM-EBC3527C431863A3
         requirement_id: REQ-kibi-telemetry-automation-keys
         fact_id: FACT-telemetry-ci-env-keys
-        binding: derived
-        scope: code
+        binding: rejected
         obligation:
           kind: set_equals
           members:
@@ -150,5 +150,6 @@ proof_receipts:
             - TEAMCITY_VERSION
             - TF_BUILD
             - TRAVIS
+        reason: "the certificate did not re-check: the proof does not import CI_ENV_KEYS from packages/plugin-sdk/src/automation-env.ts, so its domain may be hand-listed (Kibi reads the export named by the symbol's title; set domain_source.export when the export has another name)"
 ---
 Proves that a CI environment variable that silences telemetry shall be one of the 18 names the CI list holds, against the code Kibi reads at ingest.
