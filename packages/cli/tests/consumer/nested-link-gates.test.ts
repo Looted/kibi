@@ -261,6 +261,68 @@ describe("a link on a whole file whose behaviour is in its functions", () => {
     }
   }, 300_000);
 
+  test("on a CommonJS module is refused by upsert and flagged by both checks until it has a reason", () => {
+    const source = `const LIMIT = 1;
+function alpha() {
+  return LIMIT;
+}
+function beta() {
+  return 2;
+}
+module.exports = { alpha, beta };
+`;
+    ws = workspaceWith("kibi-whole-cjs-", "src/cjs.js", source);
+    const workspace = ws;
+    const reason = { granularity_reason: "module-level-behavior" };
+    const refused = link(ws, "SYM-cjs", "cjs", "src/cjs.js", "REQ-inner");
+    expect(JSON.stringify(refused)).toContain("SYMBOL_GRANULARITY_VIOLATION");
+    expect(JSON.stringify(refused)).toContain("alpha, beta");
+    const linked = link(
+      ws,
+      "SYM-cjs",
+      "cjs",
+      "src/cjs.js",
+      "REQ-inner",
+      reason,
+    );
+    expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+    const reasoned = ws.read(".kb/symbols.yaml");
+    const check = () => {
+      workspace.git("add", "-A");
+      workspace.text(["sync"]);
+      const run = workspace.kibi(["check", "--rules", "symbol-granularity"]);
+      return run.stdout + run.stderr;
+    };
+    const staged = (limit: number) => {
+      workspace.write(
+        "src/cjs.js",
+        source.replace("LIMIT = 1", `LIMIT = ${limit}`),
+      );
+      workspace.git("add", "-A");
+      const run = workspace.kibi(["check", "--staged"]);
+      return { status: run.status, output: run.stdout + run.stderr };
+    };
+
+    // The reason is taken back by hand, as in a link written before this rule.
+    ws.write(
+      ".kb/symbols.yaml",
+      reasoned.replace(/^ *granularity_reason:.*\n/m, ""),
+    );
+    expect(check()).toContain("alpha, beta");
+    ws.git("commit", "-qm", "rules");
+    const refusedStaged = staged(3);
+    expect(refusedStaged.status, refusedStaged.output).not.toBe(0);
+    expect(refusedStaged.output).toContain("symbol_granularity_violation");
+    expect(refusedStaged.output).toContain("alpha, beta");
+
+    // With the reason back, neither check reports the link.
+    ws.write(".kb/symbols.yaml", reasoned);
+    expect(check()).not.toContain("alpha, beta");
+    const cleared = staged(4);
+    expect(cleared.output).not.toContain("symbol_granularity_violation");
+    expect(cleared.output).toContain("src/cjs.js [symbol; checked");
+  }, 300_000);
+
   test("judges a whole-file link against every declaration whatever the commit changes", () => {
     const source = `export const LIMIT = 1;
 export function alpha(): number {
