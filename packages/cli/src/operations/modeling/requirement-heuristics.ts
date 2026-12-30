@@ -7,6 +7,7 @@ import {
 } from "./requirement-utils.js";
 
 const STRICT_FALLBACK_CONFIDENCE = 0.69;
+const MAX_POLARITY_PREDICATE_TOKENS = 6;
 
 function fallbackSubjectFromSource(source: string): string {
   const basename = path
@@ -16,9 +17,11 @@ function fallbackSubjectFromSource(source: string): string {
   return basename || "Requirement";
 }
 
-type HeuristicGroups = Readonly<
-  Record<"subject" | "predicate" | "value" | "unit" | "state", string>
->;
+function normalizedTokenCount(value: string): number {
+  return value.split(/[^a-z0-9]/i).filter(Boolean).length;
+}
+
+type HeuristicGroups = Readonly<Record<"subject" | "predicate", string>>;
 
 /**
  * The named groups of a match. Every group in these patterns is mandatory, so
@@ -58,61 +61,21 @@ export function extractHeuristicClaim(
   provenance: string | undefined,
 ): ExtractedRequirementClaim | null {
   const normalized = stripListPrefix(statement);
-  const retentionMatch = normalized.match(
-    /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+retained\s+for\s+(?<value>\d+)\s+(?<unit>day|days|month|months|year|years)\.?$/i,
-  );
-  if (retentionMatch) {
-    const { unit, subject, value } = groupsOf(retentionMatch);
-    const normalizedUnit = unit.toLowerCase().startsWith("day")
-      ? "Days"
-      : unit.toLowerCase().startsWith("month")
-        ? "Months"
-        : "Years";
-    return {
-      claim: {
-        source,
-        subjectKey: cleanSubject(subject),
-        propertyKey: `Retention ${normalizedUnit}`,
-        operator: "eq",
-        value: Number(value),
-        confidence,
-        ...(provenance ? { provenance } : {}),
-      },
-      extractionMode: "heuristic",
-      extractionWarnings: [],
-    };
-  }
-
-  const enabledMatch = normalized.match(
-    /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+(?<state>enabled|disabled)\.?$/i,
-  );
-  if (enabledMatch) {
-    const { subject, state } = groupsOf(enabledMatch);
-    return {
-      claim: {
-        source,
-        subjectKey: cleanSubject(subject),
-        propertyKey: "enabled",
-        operator: "bool",
-        value: state.toLowerCase() === "enabled",
-        confidence,
-        ...(provenance ? { provenance } : {}),
-      },
-      extractionMode: "heuristic",
-      extractionWarnings: [],
-    };
-  }
-
   const forbiddenMatch = normalized.match(
     /^(?<subject>.+?)\s+(?:must|shall|should)\s+not\s+(?<predicate>.+?)\.?$/i,
   );
   if (forbiddenMatch) {
     const { subject, predicate } = groupsOf(forbiddenMatch);
+    const propertyKey = cleanPredicate(predicate);
+    // Avoid emitting degenerate sentence-boolean keys when no strict shape matched.
+    if (normalizedTokenCount(propertyKey) > MAX_POLARITY_PREDICATE_TOKENS) {
+      return buildFallbackClaim(statement, source, confidence, provenance);
+    }
     return {
       claim: {
         source,
         subjectKey: cleanSubject(subject),
-        propertyKey: cleanPredicate(predicate),
+        propertyKey,
         operator: "polarity",
         value: "forbid",
         confidence,
@@ -128,11 +91,16 @@ export function extractHeuristicClaim(
   );
   if (requiredMatch) {
     const { subject, predicate } = groupsOf(requiredMatch);
+    const propertyKey = cleanPredicate(predicate);
+    // Avoid emitting degenerate sentence-boolean keys when no strict shape matched.
+    if (normalizedTokenCount(propertyKey) > MAX_POLARITY_PREDICATE_TOKENS) {
+      return buildFallbackClaim(statement, source, confidence, provenance);
+    }
     return {
       claim: {
         source,
         subjectKey: cleanSubject(subject),
-        propertyKey: cleanPredicate(predicate),
+        propertyKey,
         operator: "polarity",
         value: "require",
         confidence,

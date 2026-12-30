@@ -52,4 +52,100 @@ describe("semantic-advisor --input", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  test("ignores bare numeric references and question cues while flagging modal-free normative prose", async () => {
+    const root = await mkdtemp(
+      path.join(os.tmpdir(), "kibi-semantic-signals-"),
+    );
+    const run = async (text: string) => {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(inputPath, JSON.stringify({ text }));
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, "semantic-advisor", "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      return JSON.parse(proc.stdout.toString()).data.receipt;
+    };
+
+    try {
+      const bareRef = await run(
+        "Missing documents return 404 on the v1 endpoint (see #1099).",
+      );
+      expect(
+        bareRef.signals.some(
+          (s: { kind: string }) => s.kind === "numeric_cardinality",
+        ),
+      ).toBe(false);
+
+      const question = await run("Does the cache never evict pinned entries?");
+      expect(
+        question.signals.some(
+          (s: { kind: string }) => s.kind === "normative_modal",
+        ),
+      ).toBe(false);
+
+      const modalFree = await run(
+        "Responses always include a request identifier.",
+      );
+      expect(
+        modalFree.signals.some(
+          (s: { kind: string }) => s.kind === "normative_modal",
+        ),
+      ).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("model-requirement downgrades long unmatched polarity clauses to fallback and reuses strict-rules for retention and enabled", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-req-"));
+    const run = async (payload: Record<string, unknown>) => {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(inputPath, JSON.stringify(payload));
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, "model-requirement", "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      return JSON.parse(proc.stdout.toString()).data;
+    };
+
+    try {
+      const longClause = await run({
+        text: "Users must export every active report record before archiving.",
+        source: "docs/policy.md",
+      });
+      expect(longClause.extractionMode).toBe("fallback");
+      expect(longClause.writeSet.isStrict).toBe(false);
+
+      const retention = await run({
+        text: "Logs must be retained for 30 days.",
+        source: "docs/policy.md",
+      });
+      expect(retention.extractionMode).toBe("heuristic");
+      expect(retention.writeSet.isStrict).toBe(true);
+      expect(retention.claim).toMatchObject({
+        subjectKey: "log",
+        propertyKey: "retention_days",
+        operator: "eq",
+        value: 30,
+      });
+
+      const enabled = await run({
+        text: "Dark mode must be enabled.",
+        source: "docs/policy.md",
+      });
+      expect(enabled.extractionMode).toBe("heuristic");
+      expect(enabled.writeSet.isStrict).toBe(true);
+      expect(enabled.claim).toMatchObject({
+        subjectKey: "dark.mode",
+        propertyKey: "enabled",
+        operator: "eq",
+        value: true,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

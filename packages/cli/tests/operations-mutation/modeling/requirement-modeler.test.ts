@@ -261,23 +261,50 @@ describe("extractRequirementClaim from prose", () => {
     });
   });
 
-  test("falls back to the heuristics for other strict claims", () => {
-    const result = extractRequirementClaim({
+  test("reuses strict-rules.ts for retention and enabled claims without opening new typed paths", () => {
+    const retention = extractRequirementClaim({
       text: "Logs must be retained for 30 days.",
       source: "s.md",
     });
-    expect(result.claim).toStrictEqual({
+    expect(retention.claim).toStrictEqual({
       source: "s.md",
-      subjectKey: "Logs",
-      propertyKey: "Retention Days",
+      subjectKey: "log",
+      propertyKey: "retention_days",
       operator: "eq",
       value: 30,
       confidence: 0.8,
     });
-    expect(result.extractionMode).toBe("heuristic");
+    expect(retention.extractionMode).toBe("heuristic");
+
+    const enabled = extractRequirementClaim({
+      text: "Dark mode must be enabled.",
+      source: "s.md",
+    });
+    expect(enabled.claim).toStrictEqual({
+      source: "s.md",
+      subjectKey: "dark.mode",
+      propertyKey: "enabled",
+      operator: "eq",
+      value: true,
+      confidence: 0.8,
+    });
+    expect(enabled.extractionMode).toBe("heuristic");
+
+    const disabledSpaces = extractRequirementClaim({
+      text: "Sync  shall  be  DISABLED",
+      source: "s.md",
+    });
+    expect(disabledSpaces.claim).toStrictEqual({
+      source: "s.md",
+      subjectKey: "sync",
+      propertyKey: "enabled",
+      operator: "eq",
+      value: false,
+      confidence: 0.8,
+    });
   });
 
-  test("falls back to the heuristics for an exact string claim", () => {
+  test("falls back to the heuristics for exact string and non-retention numeric claims", () => {
     const result = extractRequirementClaim({
       text: "The region must be `eu-west-1`.",
       source: "s.md",
@@ -290,6 +317,32 @@ describe("extractRequirementClaim from prose", () => {
       value: "require",
       confidence: 0.8,
     });
+
+    const comparative = extractRequirementClaim({
+      text: "The timeout must be at least 30.",
+      source: "s.md",
+    });
+    expect(comparative.claim).toStrictEqual({
+      source: "s.md",
+      subjectKey: "timeout",
+      propertyKey: "be at least 30",
+      operator: "polarity",
+      value: "require",
+      confidence: 0.8,
+    });
+  });
+
+  test("routes >= 7 token unmatched polarity predicates to fallback", () => {
+    const text =
+      "Users must export every active report record before archiving.";
+    const result = extractRequirementClaim({
+      text,
+      source: "docs/data-retention.md",
+      confidence: 0.9,
+    });
+    expect(result.extractionMode).toBe("fallback");
+    expect(result.claim.confidence).toBe(0.69);
+    expect(result.extractionWarnings).toHaveLength(1);
   });
 
   test("falls back to a review claim", () => {

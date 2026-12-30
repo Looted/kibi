@@ -18,7 +18,7 @@ describe("detectSignals", () => {
     ).toStrictEqual([
       {
         kind: "numeric_cardinality",
-        evidence: "5",
+        evidence: "5 minutes",
         candidateLane: "strict_property",
         confidence: 0.92,
       },
@@ -68,6 +68,79 @@ describe("detectSignals", () => {
       ["permission", "may"],
       ["normative_modal", "may"],
     ]);
+  });
+
+  test("does not fire numeric_cardinality on bare numbers, versions, status codes, hashes, or issue ids", () => {
+    for (const prose of [
+      "Each request uses one serializer for its output.",
+      "Missing documents return 404.",
+      "Upstream redirects produce a 3xx status code.",
+      "The v1 endpoint remains documented.",
+      "Schema version 2.0 replaced the header.",
+      "Digests are computed with SHA-256.",
+      "See #1099 for background context.",
+      "See SCEN-ANNOTATION-TIMEKEY-001.",
+    ]) {
+      expect(
+        detectSignals(prose).some((s) => s.kind === "numeric_cardinality"),
+      ).toBe(false);
+    }
+  });
+
+  test("fires numeric_cardinality with explicit comparator, unit, or count context", () => {
+    for (const prose of [
+      "Each user has at most 3 active sessions.",
+      "Timeout must be <= 30 seconds.",
+      "Payloads must not exceed 10 MB.",
+      "Error rate must stay below 1%.",
+      "Step controls adjust by 0.1s.",
+      "The cache stores 500 entries.",
+      "Users must keep 12 active sessions.",
+    ]) {
+      expect(
+        detectSignals(prose).some((s) => s.kind === "numeric_cardinality"),
+      ).toBe(true);
+    }
+  });
+
+  test("recognizes modal-free normative cues while excluding questions", () => {
+    for (const prose of [
+      "Logs never contain raw API secrets.",
+      "Responses always include a request identifier.",
+      "Do not retry non-idempotent writes.",
+      "The validator does not accept relative paths.",
+    ]) {
+      expect(
+        detectSignals(prose).some((s) => s.kind === "normative_modal"),
+      ).toBe(true);
+    }
+    for (const question of [
+      "Does it always return a request identifier?",
+      "Why does the cache never evict pinned keys?",
+      "Do not users expect fast responses?",
+      "Should logs include timestamps? ",
+    ]) {
+      expect(
+        detectSignals(question).some((s) => s.kind === "normative_modal"),
+      ).toBe(false);
+    }
+
+    // Question sentences are stripped before normative_modal matching without
+    // losing subsequent declarative sentences or line-break word boundaries.
+    expect(
+      detectSignals(
+        "Should logs include timestamps? Logs never drop events.",
+      ).find((s) => s.kind === "normative_modal")?.evidence,
+    ).toBe("never");
+    expect(
+      detectSignals("Responses\nalways include an id.").find(
+        (s) => s.kind === "normative_modal",
+      )?.evidence,
+    ).toBe("always");
+    // Question filtering applies only to normative_modal, not other lanes.
+    expect(
+      detectSignals("Can admins export logs?").map((s) => s.kind),
+    ).toStrictEqual(["permission"]);
   });
 });
 

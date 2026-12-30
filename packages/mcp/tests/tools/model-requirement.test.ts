@@ -291,9 +291,9 @@ describe("kb_model_requirement", () => {
         source: "requirements/feature-flags.md",
       }).claim,
     ).toMatchObject({
-      subjectKey: "kill switch",
+      subjectKey: "the.kill.switch",
       propertyKey: "enabled",
-      operator: "bool",
+      operator: "eq",
       value: false,
     });
 
@@ -303,9 +303,9 @@ describe("kb_model_requirement", () => {
         source: "requirements/audit.md",
       }).claim,
     ).toMatchObject({
-      subjectKey: "audit trail",
+      subjectKey: "an.audit.trail",
       propertyKey: "enabled",
-      operator: "bool",
+      operator: "eq",
       value: true,
     });
 

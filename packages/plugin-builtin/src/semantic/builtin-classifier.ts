@@ -32,14 +32,21 @@ type SignalPattern = {
   readonly pattern: RegExp;
 };
 
-/** Same patterns as CLI analyze-prose SIGNAL_PATTERNS. */
+/**
+ * Same patterns as CLI analyze-prose SIGNAL_PATTERNS.
+ *
+ * `numeric_cardinality` requires either an explicit comparator/cardinality
+ * prefix or a number attached to a real unit/count noun so bare references
+ * ("one", "404", "3xx", "v1", "2.0", "SHA-256", "#1099", "-001") do not fire
+ * `strict_property`.
+ */
 const SIGNAL_PATTERNS = [
   {
     kind: "numeric_cardinality",
     candidateLane: "strict_property",
     confidence: 0.92,
     pattern:
-      /\b(?:(?:at\s+most|at\s+least|exactly|no\s+more\s+than|up\s+to|cap(?:ped)?\s+at)\s+)?(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/i,
+      /(?:\b(?:at\s+most|at\s+least|exactly|no\s+more\s+than|no\s+fewer\s+than|no\s+less\s+than|fewer\s+than|more\s+than|less\s+than|greater\s+than|up\s+to|(?:rate\s+)?limited\s+to|cap(?:s|ped)?\s+at)\s+(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![A-Za-z0-9_])|(?:<=|>=|<|>)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![A-Za-z0-9_])|(?<![A-Za-z0-9_#.-])(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?:\s*%(?!\w)|\s?(?:ms|s|m|h|d|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)(?![A-Za-z0-9_])|\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|fps|rps|rpm|hz)\b|\s+(?:[a-z]+\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?)\b))/i,
   },
   {
     kind: "numeric_threshold",
@@ -74,10 +81,12 @@ const SIGNAL_PATTERNS = [
     kind: "normative_modal",
     candidateLane: "observation_review",
     confidence: 0.65,
-    // Modal-free validity, rejection, prohibition, and failure-outcome
-    // assertions are normative even when they omit must/shall.
+    // Modal-free validity, rejection, prohibition, invariant ("never",
+    // "always", "do not", "does not"), and failure-outcome assertions are
+    // normative even when they omit must/shall. Question sentences are
+    // excluded in detectSignals.
     pattern:
-      /\b(?:must|shall|should|may|must\s+not|cannot|can't|invalid|unresolved|reject(?:ed|ion)?|prohibited|forbidden|fail(?:s|ed|ure)?\s+(?:clearly|explicitly|with)|required\s+outcome)\b/i,
+      /\b(?:must|shall|should|may|must\s+not|cannot|can't|never|always|do\s+not|does\s+not|invalid|unresolved|reject(?:ed|ion)?|prohibited|forbidden|fail(?:s|ed|ure)?\s+(?:clearly|explicitly|with)|required\s+outcome)\b/i,
   },
 ] as const satisfies readonly SignalPattern[];
 
@@ -88,11 +97,22 @@ interface DetectedSignal {
   readonly confidence: number;
 }
 
+/** Strip question sentences so modal-free cues do not flag interrogatives. */
+function withoutQuestionSentences(prose: string): string {
+  return prose
+    .split(/(?<=[.!?])\s|\n/)
+    .filter((sentence) => !sentence.endsWith("?"))
+    .join("\n");
+}
+
 export function detectSignals(prose: string): readonly DetectedSignal[] {
+  const nonQuestionProse = withoutQuestionSentences(prose);
   // Each kind appears once in SIGNAL_PATTERNS, so every kind is reported at
   // most once without further de-duplication.
   return SIGNAL_PATTERNS.flatMap((candidate) => {
-    const evidence = prose.match(candidate.pattern)?.[0];
+    const haystack =
+      candidate.kind === "normative_modal" ? nonQuestionProse : prose;
+    const evidence = haystack.match(candidate.pattern)?.[0];
     if (!evidence) return [];
     return [
       {

@@ -119,10 +119,10 @@ export function extractRequirementClaim(
     };
   }
 
-  // Set and pattern claims (every route uses a middleware, a state can never
-  // reach another, a format) take the advisor's strict shapes, so the fact is
-  // one a source, state_machine or regex proof can derive.
-  const strict = strictSetClaim(statement, source, confidence, provenance);
+  // Set, pattern, retention and enabled claims reuse the advisor's strict
+  // grammar directly (single source of truth; no duplicate regexes in
+  // requirement-heuristics.ts).
+  const strict = strictAdvisorClaim(statement, source, confidence, provenance);
   if (strict) return { statement, source, sourceFiles, ...strict };
 
   const heuristic = extractHeuristicClaim(
@@ -140,8 +140,24 @@ export function extractRequirementClaim(
   };
 }
 
-/** A set or pattern claim from the advisor's strict shapes, or null. */
-function strictSetClaim(
+/**
+ * Extracts the claim value for advisor shapes that already have a production
+ * modeling contract (set, regex matches, retention duration, and boolean
+ * enabled/disabled). Other strict shapes remain out of scope until typed
+ * extractor verification lands.
+ */
+function strictAdvisorValue(
+  strict: SemanticStrictPropertyClaim,
+): SemanticClaim["value"] | undefined {
+  if (strict.value_set !== undefined) return [...strict.value_set];
+  if (strict.operator === "matches") return strict.value_string;
+  if (strict.property_key === "enabled") return strict.value_bool;
+  if (strict.property_key.startsWith("retention_")) return strict.value_int;
+  return undefined;
+}
+
+/** A set, pattern, retention or enabled claim from the advisor's strict grammar, or null. */
+function strictAdvisorClaim(
   statement: string,
   source: string,
   confidence: number,
@@ -152,13 +168,7 @@ function strictSetClaim(
   const suggestion = detectStrictSuggestion({}, normalized);
   if (suggestion?.kind !== "strict_property") return null;
   const strict: SemanticStrictPropertyClaim = suggestion.claim;
-  // Only set claims carry value_set, and a matches claim its value_string.
-  const value =
-    strict.value_set !== undefined
-      ? [...strict.value_set]
-      : strict.operator === "matches"
-        ? strict.value_string
-        : undefined;
+  const value = strictAdvisorValue(strict);
   if (value === undefined) return null;
   return {
     claim: {
