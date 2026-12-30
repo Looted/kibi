@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2b9a31a2e6f
+  - type: verified_by
+    from: SCEN-NEG-later-root-commit-not-older
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T23:37:03.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec72080ab860
+  - type: assumes
+    from: SCEN-NEG-later-root-commit-not-older
+    to: FACT-NEG-later-root-commit-not-older
+    created_at: 2026-12-30T23:37:03.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7dd58c670de

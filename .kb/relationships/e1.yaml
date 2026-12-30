@@ -678,3 +678,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-938c9e7afead
+  - type: specified_by
+    from: REQ-unheld-rule-change-is-not-contradiction
+    to: SCEN-NEG-unheld-rule-change-is-not-contradiction
+    created_at: 2026-12-30T23:37:16.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a14c9824e9fc

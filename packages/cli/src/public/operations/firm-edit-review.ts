@@ -39,6 +39,7 @@ import {
   contradictedCodeNote,
   describeLastTouch,
   editTouchesStatement,
+  isUncommittedRecord,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
 import { gitText } from "@getkibi/agent-core/default-branch";
@@ -68,6 +69,7 @@ import {
   recordReasonStep,
 } from "@getkibi/agent-core/reason-text";
 import { KbRejection } from "../../cli-errors.js";
+import { originKind } from "../../decision-firmness.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
@@ -677,6 +679,15 @@ export function nothingToConfirm(
   return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
 }
 
+/**
+ * The refusal of a contradicted verdict on a rule the person has stated and no
+ * commit holds yet: the behaviour it asks for is missing because writing it is
+ * the change being made.
+ */
+function newRuleIsTheWork(requirementId: string, name: string): string {
+  return `${requirementId} is a rule the person stated that no commit holds yet, so code that does not do it yet is the change to make, not a contradiction of it: make the change and record verdict "keeps" for ${name}. Nothing was recorded.`;
+}
+
 async function planReceipt(
   entry: FirmEditReviewEntry,
   workspaceRoot: string,
@@ -759,6 +770,12 @@ async function planReceipt(
     !namesStatement(given, statement)
       ? { statement, version, ...(given ? { given } : {}) }
       : undefined;
+  if (
+    verdict === "contradicted" &&
+    originKind(requirement.origin) === "human" &&
+    isUncommittedRecord(workspaceRoot, requirementId, requirementText as string)
+  )
+    refuse(newRuleIsTheWork(requirementId, name));
   if (verdict === "keeps") {
     const open = openCodeContradictions(
       readCodeContradictions(workspaceRoot, requirementId),

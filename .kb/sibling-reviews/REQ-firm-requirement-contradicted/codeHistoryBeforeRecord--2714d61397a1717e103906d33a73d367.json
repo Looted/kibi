@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/code-drift.ts",
   "symbol": "codeHistoryBeforeRecord",
   "verdict": "not_applicable",
-  "note": "Reading code history only leaves a later root commit out; this rule's receipts, gate, storage and verdicts do not change.",
-  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "note": "codeHistoryBeforeRecord reports or gathers what was recorded; a contradicted verdict is accepted or refused by the review operation, not here.",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
   "codeHash": "sha256:2e8d04c9f7f5a3099510d09ad310f5c59435ea5f57f37bad75d9b1f4c46438a5",
-  "recordedAt": "2026-12-30T07:49:39.366Z"
+  "recordedAt": "2026-12-30T23:39:41.519Z"
 }

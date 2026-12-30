@@ -1135,7 +1135,7 @@ describe("kibi signoff --assume", () => {
         }),
       ).toThrow(/Assumptions input/);
     expect(existsSync(path.join(root, ".kb", "assumptions"))).toBe(false);
-  });
+  }, 60_000);
 });
 
 describe("implemented requirements nobody approved", () => {

@@ -233,3 +233,38 @@ describe("a rule no commit holds yet", () => {
     }
   }, 300_000);
 });
+
+describe("a rule the person has just stated", () => {
+  test("takes no contradicted verdict until a commit holds it", () => {
+    const fresh = createConsumerWorkspace("kibi-new-rule-");
+    try {
+      fresh.write(FILE, CLIENT("manual"));
+      fresh.git("add", "-A");
+      fresh.git("commit", "-q", "-m", "feat: webhook client");
+      fresh.sync();
+      const rule = record(fresh);
+      const contradict = (): Json =>
+        fresh.json(["review-firm-edit"], {
+          reviews: [
+            {
+              requirementId: rule,
+              sourceFile: FILE,
+              symbol: "createClient",
+              verdict: "contradicted",
+              note: "It does not follow redirects.",
+              statementVersion: firmEditStatementVersion(STATEMENT),
+            },
+          ],
+        }) as Json;
+      const refused = contradict();
+      expect(refused.status, JSON.stringify(refused)).toBe("error");
+      expect(JSON.stringify(refused)).toContain("make the change and record");
+      fresh.git("add", "-A");
+      fresh.git("commit", "-q", "-m", "docs(kb): the rule");
+      fresh.sync();
+      expect(contradict().status).toBe("success");
+    } finally {
+      fresh.cleanup();
+    }
+  }, 300_000);
+});

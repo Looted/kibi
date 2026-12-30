@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-76cba00e1a5c
+  - type: verified_by
+    from: SCEN-NEG-unheld-rule-change-is-not-contradiction
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T23:37:14.063Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ea75335bce2
+  - type: assumes
+    from: SCEN-NEG-unheld-rule-change-is-not-contradiction
+    to: FACT-NEG-unheld-rule-change-is-not-contradiction
+    created_at: 2026-12-30T23:37:14.110Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11dd58bb0f0c

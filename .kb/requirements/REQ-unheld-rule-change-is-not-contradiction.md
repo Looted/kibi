@@ -22,6 +22,8 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-30T07:38:03.289Z'
+  approved_by: Piotr
+  ref: Approved as worded on the decision card "Approve the three new rules for the rollback fix as worded?", option "Approve as worded", 2026-12-30T20:07:58Z
 id: REQ-unheld-rule-change-is-not-contradiction
 type: req
 ---

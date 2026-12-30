@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-85524802e2d2
+  - type: specified_by
+    from: REQ-later-root-commit-not-older
+    to: SCEN-NEG-later-root-commit-not-older
+    created_at: 2026-12-30T23:37:05.443Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3429db503e9
