@@ -20,17 +20,17 @@ id: TEST-mutation-lane-job-partition
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c5ec818cb32809ae992b6bd2
+    receipt_id: PR-f5a7566ad8079ac6e1c9e284
     test_id: TEST-mutation-lane-job-partition
     scope: end_to_end
     outcome: passed
-    code_snapshot: 8fb732a5718b9b3d5d803d698efff452933ac637c1eb744b8a3b340451ff567d
+    code_snapshot: 9a40f6add298401ba85d8cd4792f940ae6f64f0e59acabf76310645f068d4e7d
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T11:52:30.148Z'
-    finished_at: '2026-12-29T11:52:30.401Z'
-    artifact_digest: 6ff1b90fc1d89deee7090a9a7990927cb0c013f871113ae024d16ac03c6d277c
+    started_at: '2026-12-30T12:14:51.859Z'
+    finished_at: '2026-12-30T12:14:56.070Z'
+    artifact_digest: 2fa95c8eeb4d6972cdfe9c3837540d1d71d8df643e3f167cb054eb11f65238f1
     contract_hash: c8710dc45ab260853dad9298886fc5d0ab6f3ebd2e0d773d7c359d0abe453dd7
-    binding_hash: c75234f8b00e868a3d1715dee18282026b256514cc15f885212aa2579cba2c0d
+    binding_hash: 499bf035b30d53edbe8ee006c621b615a0192d034af488372786312c9cfa74d6
     fingerprint: d6f4da7d5614adb4b6cebf2e93e0996c67f062274041224caf1c3ac2df48587a
     fingerprint_components:
       contract: c8710dc45ab260853dad9298886fc5d0ab6f3ebd2e0d773d7c359d0abe453dd7
