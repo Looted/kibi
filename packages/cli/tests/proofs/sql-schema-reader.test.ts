@@ -1272,9 +1272,9 @@ describe("every .sql file of the workspace is run or excluded", () => {
     ready([{ ...entry("run/a.sql"), exclude: patterns }]);
     await members({ files: "run/a.sql" });
     expect(ran()).toEqual(["run/a.sql"]);
-    expect(
-      matchWorkspaceFiles(root, ["run/a.sql", ...patterns]),
-    ).toHaveLength(odd.length + 2);
+    expect(matchWorkspaceFiles(root, ["run/a.sql", ...patterns])).toHaveLength(
+      odd.length + 2,
+    );
   });
 
   test("a name no pattern can hold is said to be so", async () => {
@@ -1566,11 +1566,7 @@ describe("the order the files of an entry run in", () => {
   });
 
   test.each([
-    [
-      "against the numbers",
-      ["m/10.sql", "m/2.sql"],
-      ["m/10.sql", "m/2.sql"],
-    ],
+    ["against the numbers", ["m/10.sql", "m/2.sql"], ["m/10.sql", "m/2.sql"]],
     [
       "of a month written first",
       ["m/12-2023/m.sql", "m/01-2024/m.sql"],
@@ -1611,13 +1607,41 @@ describe("the order the files of an entry run in", () => {
   });
 
   test.each([
-    ["extensions before the migrations", ["x.sql", "d/1.sql", "d/2.sql"], ["x.sql", "d/*.sql"]],
-    ["roles before the migrations", ["s/roles.sql", "s/migrations/1.sql"], ["s/roles.sql", "s/migrations/*.sql"]],
-    ["tables before functions", ["q/tables/u.sql", "q/functions/f.sql"], ["q/tables/*.sql", "q/functions/*.sql"]],
-    ["a schema before queries", ["schema.sql", "queries/a/a.sql"], ["schema.sql", "queries/*/*.sql"]],
-    ["folders in the order listed", ["m/base/1.sql", "m/updates/1.sql", "m/fixes/1.sql"], ["m/base/*.sql", "m/updates/*.sql", "m/fixes/*.sql"]],
-    ["paths the numbers read alike", ["p/1.sql", "p/01.sql"], ["p/[1].sql", "p/0[1].sql"]],
-    ["a letter where the other has a digit", ["m/ab.sql", "m/a1.sql"], ["m/a[b].sql", "m/a[1].sql"]],
+    [
+      "extensions before the migrations",
+      ["x.sql", "d/1.sql", "d/2.sql"],
+      ["x.sql", "d/*.sql"],
+    ],
+    [
+      "roles before the migrations",
+      ["s/roles.sql", "s/migrations/1.sql"],
+      ["s/roles.sql", "s/migrations/*.sql"],
+    ],
+    [
+      "tables before functions",
+      ["q/tables/u.sql", "q/functions/f.sql"],
+      ["q/tables/*.sql", "q/functions/*.sql"],
+    ],
+    [
+      "a schema before queries",
+      ["schema.sql", "queries/a/a.sql"],
+      ["schema.sql", "queries/*/*.sql"],
+    ],
+    [
+      "folders in the order listed",
+      ["m/base/1.sql", "m/updates/1.sql", "m/fixes/1.sql"],
+      ["m/base/*.sql", "m/updates/*.sql", "m/fixes/*.sql"],
+    ],
+    [
+      "paths the numbers read alike",
+      ["p/1.sql", "p/01.sql"],
+      ["p/[1].sql", "p/0[1].sql"],
+    ],
+    [
+      "a letter where the other has a digit",
+      ["m/ab.sql", "m/a1.sql"],
+      ["m/a[b].sql", "m/a[1].sql"],
+    ],
   ])("the order of the patterns states %s", async (_, files, patterns) => {
     migrations(...files);
     ready([entry(...patterns)]);
@@ -1626,20 +1650,45 @@ describe("the order the files of an entry run in", () => {
   });
 
   test.each([
-    ["numbered folders", ["m/v10/a.sql", "m/v2/a.sql"], ["m/v10/*.sql", "m/v2/*.sql"]],
-    ["version folders", ["m/1.0.1/a.sql", "m/1.0/a.sql"], ["m/1.0.1/*.sql", "m/1.0/*.sql"]],
-    ["a name and a longer one", ["m/a-b/x.sql", "m/a/x.sql"], ["m/a-b/*.sql", "m/a/*.sql"]],
-  ])("patterns cannot run %s against their names", async (_, files, patterns) => {
-    migrations(...files);
-    ready([entry(...patterns)]);
-    expect(await refusal({ files: files[0] as string })).toContain(
-      `run ${files[0]} before ${files[1]}, but by their names`,
-    );
-  });
+    [
+      "numbered folders",
+      ["m/v10/a.sql", "m/v2/a.sql"],
+      ["m/v10/*.sql", "m/v2/*.sql"],
+    ],
+    [
+      "version folders",
+      ["m/1.0.1/a.sql", "m/1.0/a.sql"],
+      ["m/1.0.1/*.sql", "m/1.0/*.sql"],
+    ],
+    [
+      "a name and a longer one",
+      ["m/a-b/x.sql", "m/a/x.sql"],
+      ["m/a-b/*.sql", "m/a/*.sql"],
+    ],
+  ])(
+    "patterns cannot run %s against their names",
+    async (_, files, patterns) => {
+      migrations(...files);
+      ready([entry(...patterns)]);
+      expect(await refusal({ files: files[0] as string })).toContain(
+        `run ${files[0]} before ${files[1]}, but by their names`,
+      );
+    },
+  );
 
   test.each([
-    ["a folder ending .sql", ["m/x.sql/a.sql", "m/x/b.sql"], ["m/x.sql/*.sql", "m/x/*.sql"], "m/x.sql/a.sql before m/x/b.sql"],
-    ["a file the entry names, run too late", ["m/2.sql", "m/3.sql", "m/1.sql"], ["m/2.sql", "m/[3].sql", "m/1.sql"], "m/3.sql before m/1.sql"],
+    [
+      "a folder ending .sql",
+      ["m/x.sql/a.sql", "m/x/b.sql"],
+      ["m/x.sql/*.sql", "m/x/*.sql"],
+      "m/x.sql/a.sql before m/x/b.sql",
+    ],
+    [
+      "a file the entry names, run too late",
+      ["m/2.sql", "m/3.sql", "m/1.sql"],
+      ["m/2.sql", "m/[3].sql", "m/1.sql"],
+      "m/3.sql before m/1.sql",
+    ],
   ])("%s is held to the names", async (_, files, patterns, said) => {
     migrations(...files);
     ready([entry(...patterns)]);
@@ -1677,6 +1726,14 @@ describe("the order the files of an entry run in", () => {
     ready([entry("m/[1].sql", "m/0[1].sql", "n/1*.sql", "n/*.sql")]);
     const reason = await refusal({ files: "n/1.sql" });
     expect(reason).toContain("run n/10.sql before n/2.sql");
+    expect(way(reason)).toEqual([]);
+  });
+
+  test("a list is not offered where it swaps a .sql file in a folder", async () => {
+    migrations("m/02/.sql", "m/10.sql", "m/2.sql");
+    ready([entry("m/**/*.sql")]);
+    const reason = await refusal({ files: "m/2.sql" });
+    expect(reason).toContain("run m/10.sql before m/2.sql");
     expect(way(reason)).toEqual([]);
   });
 
@@ -1746,9 +1803,15 @@ describe("the order the files of an entry run in", () => {
 
   test.each([
     ["a version and a later number", ["m/1.5.sql", "m/2.sql"]],
-    ["folders that only look like .sql files", ["m/1.sqlb/x.sql", "m/1a/x.sql"]],
+    [
+      "folders that only look like .sql files",
+      ["m/1.sqlb/x.sql", "m/1a/x.sql"],
+    ],
     ["equal numbers written two ways", ["m/01.sql", "m/1.sql"]],
-    ["a file and the folder that reads as its number", ["m/01/x.sql", "m/1.sql"]],
+    [
+      "a file and the folder that reads as its number",
+      ["m/01/x.sql", "m/1.sql"],
+    ],
   ])("%s run in path order", async (_, files) => {
     migrations(...files);
     ready([entry("m/**/*.sql")]);
@@ -1761,11 +1824,7 @@ describe("the order the files of an entry run in", () => {
     ["dates", ["m/2024-1-05.sql", "m/2024-2-01.sql", "m/2024-10-01.sql"]],
   ])("%s of unlike widths are listed one by one", async (_, files) => {
     migrations(...files);
-    await listedOneByOne(
-      files,
-      ["m/*.sql"],
-      `${files[2]} before ${files[1]}`,
-    );
+    await listedOneByOne(files, ["m/*.sql"], `${files[2]} before ${files[1]}`);
   });
 
   test("a folder number comes before a file number", async () => {
