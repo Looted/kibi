@@ -10,6 +10,11 @@ export class InputError extends Error {
     readonly detail: string,
     /** The call to send again once the caller has filled its placeholders. */
     readonly retry?: RetryAction,
+    /**
+     * Why, as fixed rule ids and Kibi schema field paths (never values), for
+     * the anonymous telemetry that shows where agents struggle.
+     */
+    readonly issues: readonly RejectionIssue[] = [],
   ) {
     super(detail);
     this.name = "InputError";

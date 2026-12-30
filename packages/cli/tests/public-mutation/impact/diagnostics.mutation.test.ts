@@ -144,6 +144,35 @@ describe("createSymbolGranularityDiagnostics", () => {
     });
   });
 
+  test("says where the links of a local variable of a C-family file go", () => {
+    for (const [file, told] of [
+      ["src/a.cpp", true],
+      ["src/a.h", true],
+      ["src/a.c", true],
+      ["src/a.m", true],
+      ["src/a.mm", true],
+      ["src/a.cs", false],
+      ["src/a.clj", false],
+    ] as const) {
+      const [diagnostic] = granularity(
+        [manifest("SYM-old", "lock(mu)", { sourceFile: file })],
+        { sourceSymbolsByFile: new Map([[file, SOURCE]]) },
+      );
+      expect(
+        diagnostic?.message.includes(
+          "are not tracked; if it is a local variable, its links belong on the function around it and the record is to be deleted), so it links",
+        ),
+      ).toBe(told);
+      // The names stay last, where a reader takes them from.
+      expect(diagnostic?.message).toEndWith(
+        `(behavioral only): ${diagnostic?.evidence?.granularSymbols}`.replaceAll(
+          ",",
+          ", ",
+        ),
+      );
+    }
+  });
+
   test("skips links that are allowed or cannot be judged", () => {
     expect(
       granularity(

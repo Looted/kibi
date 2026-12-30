@@ -1361,6 +1361,53 @@ describe("a refused kb_upsert carries the call to send again", () => {
     });
   });
 
+  test("a refusal whose own retry is kb_supersede names the implementedBy it leaves out", async () => {
+    const supersede = {
+      operation: "kb_supersede",
+      input: { from: "REQ-key-expiry", statement: "Keys expire daily." },
+      reason: "Not ready to send.",
+    };
+    const throwing = (retry: Record<string, unknown>) => ({
+      ...deps(),
+      execute: async () => {
+        throw new KbRejection(
+          "FIRM_DECISION_LOCKED",
+          "locked.",
+          [],
+          retry as never,
+        );
+      },
+    });
+    const linked = await refusal(
+      req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }]),
+      throwing(supersede),
+    );
+    expect(linked.code).toBe("FIRM_DECISION_LOCKED");
+    expect(linked.message).toBe(
+      "locked. It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.",
+    );
+    expect(linked.retry).toEqual({
+      ...supersede,
+      reason:
+        "Not ready to send. It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.",
+    });
+    // Any other retry is left as it is, and a write without implementedBy
+    // has none to name.
+    const upsertRetry = { ...supersede, operation: "kb_upsert" };
+    const kept = await refusal(
+      req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }]),
+      throwing(upsertRetry),
+    );
+    expect(kept.message).toBe("locked.");
+    expect(kept.retry).toEqual(upsertRetry);
+    const unlinked = await refusal(
+      { type: "req", id: "REQ-key-expiry", properties: {} } as UpsertInput,
+      throwing(supersede),
+    );
+    expect(unlinked.message).toBe("locked.");
+    expect(unlinked.retry).toEqual(supersede);
+  });
+
   describe("a dry run that finds the payload invalid", () => {
     const invalidPreview = (rejection: unknown) => ({
       ...deps(),

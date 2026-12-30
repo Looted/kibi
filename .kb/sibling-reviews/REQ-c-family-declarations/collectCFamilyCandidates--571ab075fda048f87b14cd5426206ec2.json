@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "collectCFamilyCandidates",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Declarations are still collected from every branch reading, for Objective-C++ as for C++.",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "Every reading's declarations are still collected for all four languages; variables are dropped afterwards, in analyzeInput.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:61960265573c921ec00b74d961a5d882e25f7d84f753f47e5dd7b5080067c255",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }
