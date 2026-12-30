@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-left-out-keeps-names",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "finishObjc",
+  "verdict": "not_applicable",
+  "note": "It runs on parsed candidates and leaves no part of a file out.",
+  "statementHash": "sha256:9208aee09ae0c2c2d611d5a3903d5c4450dcea03e1f0857521d2dc1d55289f2c",
+  "codeHash": "sha256:9d54909146e8a1cce8ce26f46e599972c91dad5437f34a3c660678124089f78d",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

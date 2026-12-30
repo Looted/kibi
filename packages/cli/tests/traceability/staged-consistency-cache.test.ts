@@ -144,7 +144,7 @@ async function introduced(
   head: Spec[],
   dir: string | undefined,
 ): Promise<Violation[]> {
-  const read = spyOn(snapshotKnowledge, "readSnapshotKnowledge");
+  const read = spyOn(snapshotKnowledge, "readBaseSnapshotKnowledge");
   read.mockImplementation(() => results(base));
   try {
     return await collectIntroducedConsistencyViolations(

@@ -3,6 +3,7 @@ import {
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
+import { InputError } from "../src/cli-errors.js";
 import { executeOperation } from "../src/cli-protocol.js";
 import type { CliContext } from "../src/cli-protocol.js";
 import { EngineQueryLimitError } from "../src/engine-limits.js";
@@ -332,5 +333,53 @@ describe("executeOperation", () => {
         },
       },
     });
+  });
+
+  test("names a refused call's files relative to the workspace in its retry", async () => {
+    const result = await executeOperation(
+      "kb_upsert",
+      {
+        type: "req",
+        id: "REQ-PATHS",
+        nonsense: 1,
+        properties: { title: "Paths", status: "open" },
+        document: {
+          path: `${process.cwd()}/.kb/requirements/REQ-PATHS.md`,
+          body: "The paths must be plain.\n",
+        },
+      },
+      createContext(),
+    );
+
+    const envelope = JSON.parse(result.stdout ?? "");
+    expect(envelope.nextActions[0].input.document.path).toBe(
+      ".kb/requirements/REQ-PATHS.md",
+    );
+  });
+
+  test("names the files of a thrown refusal's retry relative to the workspace", async () => {
+    const retry = {
+      operation: "kb_semantic_advisor",
+      input: { document: { path: `${process.cwd()}/docs/rule.md` } },
+      reason: "send it again",
+    };
+    const result = await executeOperation(
+      "kb_semantic_advisor",
+      { text: "A rule must hold.", type: "req", id: "REQ-THROWN-REFUSAL" },
+      createContext({
+        ensurePlugins: async () => {
+          throw new InputError("REFUSED_WHILE_RUNNING", "refused", retry);
+        },
+      }),
+    );
+
+    expect(result.exitCode).toBe(2);
+    expect(JSON.parse(result.stdout ?? "").nextActions).toEqual([
+      {
+        ...retry,
+        input: { document: { path: "docs/rule.md" } },
+        required: true,
+      },
+    ]);
   });
 });

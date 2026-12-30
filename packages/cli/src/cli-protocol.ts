@@ -104,6 +104,8 @@ function errorResult(
     : undefined,
   /** The message as printed, where it is not the error's own. */
   message: string = error.detail,
+  /** The workspace the call ran in, for the files a retry names. */
+  workspaceRoot?: string,
 ): CliProtocolResult {
   const envelope = toKibiResult(
     spec ?? {
@@ -115,6 +117,7 @@ function errorResult(
     {
       status: "error",
       attempted,
+      workspaceRoot,
       // The corrected call, when the refusal carries one.
       ...(retry !== undefined ? { nextActions: [retryStep(retry)] } : {}),
       error: {
@@ -237,6 +240,10 @@ export async function executeOperation(
         ),
         spec,
         false,
+        undefined,
+        undefined,
+        undefined,
+        context.workspaceRoot,
       );
     }
 
@@ -258,6 +265,7 @@ export async function executeOperation(
         toKibiResult(spec, output, {
           appendDiagnostics: fitted.diagnostics,
           appendNextActions: fitted.nextActions,
+          workspaceRoot: context.workspaceRoot,
         }),
         context,
         spec.name,
@@ -287,6 +295,9 @@ export async function executeOperation(
       return { exitCode: 0, stdout: `${JSON.stringify(envelope)}\n` };
     } catch (error) {
       if (error instanceof InputError || error instanceof OperationError) {
+        if (error instanceof InputError && error.issues.length > 0) {
+          noteCliThrownError(error);
+        }
         return errorResult(
           catalogName,
           error,
@@ -296,6 +307,7 @@ export async function executeOperation(
           undefined,
           // Kibi did not build all of a running operation's text from the call.
           withoutCopies(error.detail),
+          context.workspaceRoot,
         );
       }
       // A read stopped at its engine limit reports the limit, not a failure
@@ -332,6 +344,7 @@ export async function executeOperation(
           undefined,
           retryOf(error),
           withoutCopies(error.message),
+          context.workspaceRoot,
         );
       }
       return errorResult(

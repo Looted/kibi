@@ -583,6 +583,17 @@ describe("validateSourceAnalysisResultV2 rejects", () => {
       validate(result({ symbols: [symbol({ callable: false })] })).symbols[0],
     ).not.toHaveProperty("callable");
     expectFailure(
+      run({ exported: "no" }),
+      "symbols[1].exported must be a boolean when provided",
+    );
+    expect(
+      validate(result({ symbols: [symbol({ exported: false })] })).symbols[0],
+    ).toHaveProperty("exported", false);
+    expect(
+      validate(result({ symbols: [symbol({ exported: true })] })).symbols[0],
+    ).not.toHaveProperty("exported");
+    expect(validate(result()).symbols[0]).not.toHaveProperty("exported");
+    expectFailure(
       run({ nameRange: "x" }),
       "symbols[1].nameRange must be a source range object",
     );

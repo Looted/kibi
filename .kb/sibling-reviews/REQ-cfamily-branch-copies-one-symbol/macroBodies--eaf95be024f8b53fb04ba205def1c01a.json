@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "macroBodies",
+  "verdict": "not_applicable",
+  "note": "Returns finding places only and joins no declarations from different branches.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:4a303415274985c79d9dd2fd5416b2ef401cc9afff0c14cdaae3f7e1e838e566",
+  "recordedAt": "2026-12-30T04:30:50.068Z"
+}

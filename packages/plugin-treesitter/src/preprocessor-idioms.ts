@@ -474,18 +474,68 @@ export function blankIdioms(
   return keepComments(out, content, source.comments);
 }
 
+// What may stand before a conversion function declared outside its class.
+// The repetitions are bounded, so that a run of specifiers or of parentheses is
+// not read again from each of its places.
+const CONVERSION_SPECIFIERS = String.raw`(?:(?:inline|__inline|__inline__|__forceinline|constexpr|consteval|static|extern|explicit(?:\s*\((?:[^()]|\([^()]{0,200}\)){0,200}\))?)\s+){1,8}`;
+// Template arguments, of which each `<` ends at one `>` only.
+const CONVERSION_TEMPLATE = String.raw`<(?:[^;{}<>]|<(?:[^;{}<>]|<[^;{}<>]{0,200}>){0,200}>){0,200}>`;
+const BEFORE_CONVERSION = new RegExp(
+  String.raw`\b${CONVERSION_SPECIFIERS}(?=(?:::\s*)?(?:[A-Za-z_]\w*(?:\s*${CONVERSION_TEMPLATE})?\s*::\s*)+operator\b(?!\s*(?:new|delete)\b))`,
+  "g",
+);
+
+/**
+ * The text without the specifiers before `S::operator T()`, with every place
+ * kept: with one there the grammar takes `S::operator` for the type and `T`
+ * for the name. `found` takes where each such declaration starts, and where
+ * its specifiers do. They are taken from no comment or directive, and none
+ * stands before a directive line that is between it and the declaration,
+ * those of an `#if 0` block aside.
+ */
+function withoutConversionSpecifiers(
+  content: string,
+  text: string,
+  found: Map<number, number>,
+): string {
+  // Statements have `#` all over each line of a directive.
+  const code = readSource(blankIdioms(content, WHOLE)).statements;
+  // The pieces are joined once: a file may hold thousands of them.
+  const out: string[] = [];
+  let done = 0;
+  for (const { 0: words, index } of code.matchAll(BEFORE_CONVERSION)) {
+    const end = index + words.length;
+    found.set(end, index);
+    const blank = text
+      .slice(index, end)
+      .replace(/\S/g, (mark, at: number) =>
+        /\s/.test(code[index + at] as string) ? mark : " ",
+      );
+    out.push(text.slice(done, index), blank);
+    done = end;
+  }
+  return out.join("") + text.slice(done);
+}
+
+const WHOLE = { header: true, externTemplates: true } as const;
+
 /**
  * A C or C++ file as the grammar is given it, with `#if 0` blocks blanked
- * unless they are to be read.
+ * unless they are to be read. With `conversions`, a C++ file also without the
+ * specifiers before its conversion functions defined outside their class.
  */
 export function blankForParsing(
   content: string,
   language: "c" | "cpp",
   blankDisabled = true,
+  conversions?: Map<number, number>,
 ) {
-  return blankIdioms(
+  const text = blankIdioms(
     content,
     { header: true, externTemplates: language === "cpp" },
     blankDisabled,
   );
+  return language === "cpp" && conversions !== undefined
+    ? withoutConversionSpecifiers(content, text, conversions)
+    : text;
 }

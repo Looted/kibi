@@ -218,6 +218,8 @@ describe("traceability languages", () => {
     elixir: ["elixir"],
     powershell: ["powershell"],
     zig: ["zig"],
+    objc: ["objective-c"],
+    objcpp: ["objective-cpp"],
     terraform: ["terraform"],
     hcl: ["hcl"],
     prolog: ["prolog"],

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pairedMacros",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "Its findings are local, so non-local gaps still block. Shown by the test \"judges a pair of macros by its own two lines\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:c1ad7f3a1195421ab73ea968f849bc63d8e661a6f86f8575407e39ea96ec3461",
+  "recordedAt": "2026-12-29T12:56:27.584Z"
+}

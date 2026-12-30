@@ -55,7 +55,7 @@ function symbol(
 
 const A = symbol("a", 2, 5);
 const CLASS_B = symbol("B", 6, 11);
-const METHOD_M = symbol("B.m", 7, 10);
+const METHOD_M = symbol("B.m", 7, 10, { partOfEnclosing: true });
 const ALL = [A, CLASS_B, METHOD_M];
 
 const change = (content: string, symbols = ALL) =>
@@ -117,7 +117,7 @@ describe("plainCommentOnlyChange", () => {
     ).toBe(false);
   });
 
-  test("a class is judged by its own lines, not its members'", () => {
+  test("a class holds its linked members' code, not its unlinked members'", () => {
     const edited = BASE.replace("// inner note", "// inner words");
     const klass = (symbols = ALL) =>
       plainCommentOnlyChange({
@@ -128,7 +128,10 @@ describe("plainCommentOnlyChange", () => {
         baseSymbols: ALL,
       });
     // The method's own comment is the method's edit; the class has none.
-    expect(klass()).toBe(false);
+    const unlinked = { ...METHOD_M, partOfEnclosing: undefined };
+    expect(klass([A, CLASS_B, unlinked])).toBe(false);
+    // A linked member's lines are the class's too, so it is comment-only.
+    expect(klass()).toBe(true);
     const inMember = plainCommentOnlyChange({
       symbol: METHOD_M,
       content: edited,
@@ -1061,10 +1064,15 @@ describe("a value and a type of one name are one symbol", () => {
       [{ start: 5, end: 5 }],
     );
 
-    // Pure deletions inside a nested method do not mark the enclosing class as
-    // edited, while a deletion on the class's own line does.
+    // Pure deletions inside a nested unlinked method do not mark the enclosing
+    // class as edited, inside a linked one they do, as does a deletion on the
+    // class's own line.
     expect(firmSymbolEdited([afterClass, afterMethod], [3])(afterClass)).toBe(
       false,
+    );
+    const linkedMethod = { ...afterMethod, partOfEnclosing: true as const };
+    expect(firmSymbolEdited([afterClass, linkedMethod], [3])(afterClass)).toBe(
+      true,
     );
     expect(firmSymbolEdited([afterClass, afterMethod], [1])(afterClass)).toBe(
       true,
@@ -1199,10 +1207,15 @@ describe("lines removed from a declaration made of several clauses", () => {
 
   test("one removal inside a declaration is enough, wherever the others were", () => {
     const outer = symbol("outer", 1, 5, { hunkRanges: [] });
-    const inner = symbol("inner", 2, 4, { hunkRanges: [] });
+    const inner = symbol("inner", 2, 4, {
+      hunkRanges: [],
+      partOfEnclosing: true,
+    });
     const edited = firmSymbolEdited([outer, inner], [3, 9]);
     expect(edited(inner)).toBe(true);
-    expect(edited(outer)).toBe(false);
+    expect(edited(outer)).toBe(true);
+    const unlinked = { ...inner, partOfEnclosing: undefined };
+    expect(firmSymbolEdited([outer, unlinked], [3, 9])(outer)).toBe(false);
     expect(firmSymbolEdited([outer, inner], [5])(inner)).toBe(false);
   });
 });

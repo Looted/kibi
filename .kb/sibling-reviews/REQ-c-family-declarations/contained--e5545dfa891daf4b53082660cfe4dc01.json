@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "contained",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "A part is left out only when declarations outside it stay, whichever branch holds them.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:1a25b6c79ac17bcf3d30f5bd5ff8d77c2e9c6d9f87c63c42188111e26e0c3c39",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

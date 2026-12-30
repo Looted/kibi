@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { KbRejection } from "../src/cli-errors";
+import { InputError, KbRejection } from "../src/cli-errors";
 import { prepareOperationInput } from "../src/cli-validate";
 import { validateUpsertInput } from "../src/operations/mutation/validation";
 import { analyzeSemanticAdvisorInput } from "../src/operations/semantic-advisor/analyze-prose";
@@ -283,6 +283,60 @@ describe("operation signals", () => {
     ).toEqual({
       search: true,
       resultCount: 4,
+      abstained: false,
+      hintsShown: false,
+    });
+    const inputError = new InputError(
+      "VALIDATION_FAILED",
+      "missing",
+      undefined,
+      [{ rule: "required", field: "text" }],
+    );
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_model",
+        args: { mode: "predicates" },
+        error: inputError,
+      }),
+    ).toEqual({
+      issues: [{ rule: "required", field: "text" }],
+      error: inputError,
+    });
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_search",
+        result: {
+          data: {
+            count: 350,
+            returned: 5,
+            answer: { governing: [{ id: "REQ-1" }, { id: "REQ-2" }] },
+            queryAnalysis: { hints: { items: [{ id: "REQ-3", score: 0.45 }] } },
+          },
+        },
+      }),
+    ).toEqual({
+      search: true,
+      resultCount: 350,
+      returnedCount: 5,
+      highConfidenceCount: 2,
+      abstained: false,
+      hintsShown: true,
+    });
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_search",
+        result: {
+          data: {
+            count: 42,
+            results: [{ id: "REQ-1" }, { id: "REQ-2" }, { id: "REQ-3" }],
+          },
+        },
+      }),
+    ).toEqual({
+      search: true,
+      resultCount: 42,
+      returnedCount: 3,
+      highConfidenceCount: 0,
       abstained: false,
       hintsShown: false,
     });

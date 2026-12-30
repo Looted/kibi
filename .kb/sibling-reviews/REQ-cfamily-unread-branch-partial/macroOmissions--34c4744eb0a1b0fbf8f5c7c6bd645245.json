@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "macroOmissions",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "Macro findings are added beside unread-branch findings and replace none.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:c5c572ce082940d775694712e214c84916610c16c7deefe46e285d5da744dc08",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

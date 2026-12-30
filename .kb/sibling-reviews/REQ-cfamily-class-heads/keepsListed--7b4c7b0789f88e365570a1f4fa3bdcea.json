@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "keepsListed",
+  "verdict": "not_applicable",
+  "note": "It reads past no class head; it only accepts or rejects a second reading.",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:99202cb8fc08c77d6cba7a9f52affc08817ce6fcc6042cebaaa4c277c06b965a",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

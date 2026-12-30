@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-left-out-keeps-names",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "macroBodies",
+  "verdict": "not_applicable",
+  "note": "Returns places in Objective-C and Objective-C++ files and leaves out no part of one.",
+  "statementHash": "sha256:9208aee09ae0c2c2d611d5a3903d5c4450dcea03e1f0857521d2dc1d55289f2c",
+  "codeHash": "sha256:4a303415274985c79d9dd2fd5416b2ef401cc9afff0c14cdaae3f7e1e838e566",
+  "recordedAt": "2026-12-30T04:30:50.068Z"
+}

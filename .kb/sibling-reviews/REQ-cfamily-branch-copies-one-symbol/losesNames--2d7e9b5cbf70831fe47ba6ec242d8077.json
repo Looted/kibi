@@ -5,8 +5,8 @@
   "symbol": "losesNames",
   "verdict": "holds",
   "testId": "TEST-cfamily-class-heads",
-  "note": "It can only reject a reading, and counts a moved, repositioned or missing name as lost. Shown by the test \"keeps its names where the braces of a head are unmatched\".",
+  "note": "Comparing two readings changes nothing about how branch copies are merged.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:7471b1fabd0a0a1da92f251a35283f21be1b61d57eed35af979383d2d6cf6097",
-  "recordedAt": "2026-12-27T22:09:04.645Z"
+  "codeHash": "sha256:c7984198ae796f468dc050208fa74c73de008387ebbf13d20ffb3a8794923d5c",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

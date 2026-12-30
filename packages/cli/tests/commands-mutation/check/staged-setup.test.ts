@@ -324,6 +324,80 @@ describe("impact policy", () => {
       "Error running staged validation: Staged impact review failed:\nc1: m1\nc2: m2",
     );
   });
+
+  const places = [{ path: "a.cpp" }, { path: "b.cpp" }];
+
+  test("without a policy a changed macro place blocks, after the gate", async () => {
+    h.set("changedMacroPlaces", () => places);
+    h.set("hasValidBaseImpactPolicy", () => false);
+    expect(await h.run()).toBe(1);
+    expect(h.output().operationalError).toBe(
+      "Error running staged validation: places 2",
+    );
+    expect(h.calls.changedMacroPlaces?.[0]).toEqual([
+      h.world.inventory,
+      h.world.analysis,
+    ]);
+    expect(h.calls.describeMacroPlaces).toEqual([[places]]);
+    expect(h.calls.assertSourceAnalysisGate).toHaveLength(1);
+  });
+
+  test("without a changed macro place nothing is described", async () => {
+    h.set("changedMacroPlaces", () => []);
+    for (const policy of [false, true]) {
+      h.set("hasValidBaseImpactPolicy", () => policy);
+      expect(await h.run()).toBe(0);
+    }
+    expect(h.calls.describeMacroPlaces).toBeUndefined();
+  });
+
+  test("a failed review also names the changed macro places", async () => {
+    h.set("changedMacroPlaces", () => places);
+    h.set("hasValidBaseImpactPolicy", () => true);
+    h.set("evaluateImpactReview", () => ({
+      passed: false,
+      diagnostics: [{ code: "c1", message: "m1" }],
+    }));
+    expect(await h.run()).toBe(1);
+    expect(h.output().operationalError).toBe(
+      "Error running staged validation: Staged impact review failed:\nc1: m1\nplaces 2",
+    );
+  });
+
+  test("a review that cannot be read also names them", async () => {
+    h.set("changedMacroPlaces", () => places);
+    h.set("hasValidBaseImpactPolicy", () => true);
+    h.set("evaluateImpactReview", () => {
+      throw new Error("impact_review_invalid: x");
+    });
+    expect(await h.run()).toBe(1);
+    expect(h.output().operationalError).toBe(
+      "Error running staged validation: impact_review_invalid: x\nplaces 2",
+    );
+    h.set("changedMacroPlaces", () => []);
+    expect(await h.run()).toBe(1);
+    expect(h.output().operationalError).toBe(
+      "Error running staged validation: impact_review_invalid: x",
+    );
+  });
+
+  test("what a review throws that is no error is left as it is", async () => {
+    h.set("changedMacroPlaces", () => places);
+    h.set("hasValidBaseImpactPolicy", () => true);
+    h.set("evaluateImpactReview", () => {
+      throw "review stopped";
+    });
+    expect(await h.run()).toBe(1);
+    expect(h.output().operationalError).toBe(
+      "Error running staged validation: review stopped",
+    );
+  });
+
+  test("a passing review lets a changed macro place through", async () => {
+    h.set("changedMacroPlaces", () => places);
+    h.set("hasValidBaseImpactPolicy", () => true);
+    expect(await h.run()).toBe(0);
+  });
 });
 
 describe("staged file selection", () => {

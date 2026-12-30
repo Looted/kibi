@@ -35,8 +35,12 @@ export type OperationSignals = {
   readonly rejectionCode?: string | undefined;
   /** Why Kibi refused the payload, most specific first. */
   readonly issues?: readonly RejectionIssue[] | undefined;
-  /** How many results a search returned. */
+  /** How many results a search matched in total (candidate pool). */
   readonly resultCount?: number | undefined;
+  /** How many results a search returned on this page. */
+  readonly returnedCount?: number | undefined;
+  /** How many governing requirements a search answer named. */
+  readonly highConfidenceCount?: number | undefined;
   /** Whether a search declined to answer. */
   readonly abstained?: boolean | undefined;
   /** Whether a search showed concept hints. */

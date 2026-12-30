@@ -538,3 +538,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e2569a46d4b5
+  - type: covered_by
+    from: SYM-declarations-objc-objc-scopes
+    to: TEST-cfamily-objc-reading
+    created_at: 2026-12-29T19:47:53.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d900445e471e
+  - type: implements
+    from: SYM-declarations-objc-objc-scopes
+    to: REQ-objc-declaration-names
+    created_at: 2026-12-29T19:47:53.107Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-345f8f75a6f3
+  - type: covered_by
+    from: SYM-declarations-objc-objc-scopes
+    to: TEST-objc-declaration-names-installed
+    created_at: 2026-12-29T22:09:02.812Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c4042ca2a87

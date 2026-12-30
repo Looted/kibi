@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "mayEnclose",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It only limits or bounds what may be left out and drops no declaration of a branch.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:d8ad47a297a2066b502e67667a91e55d49322df21570c1b67c3988a15af709d5",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

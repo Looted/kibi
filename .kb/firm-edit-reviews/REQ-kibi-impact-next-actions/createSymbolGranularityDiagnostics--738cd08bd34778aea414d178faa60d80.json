@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-impact-next-actions",
+  "sourceFile": "packages/cli/src/public/impact/diagnostics.ts",
+  "symbol": "createSymbolGranularityDiagnostics",
+  "verdict": "keeps",
+  "note": "Both messages still carry a suggestion that clears the block; whole-file judging and the local hint only change which names and words it gets.",
+  "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
+  "codeHash": "sha256:cd62197e8dbae6b2f0e72a537a48c924730531aa41c68b0deb4342c71e49805c",
+  "startLine": 161,
+  "endLine": 237,
+  "codeLines": 72,
+  "recordedAt": "2026-12-30T13:40:29.033Z"
+}

@@ -4,7 +4,7 @@ import type {
 } from "@getkibi/agent-core/usage-telemetry";
 import type { ErrorObject } from "ajv";
 
-import { KbRejection } from "./cli-errors.js";
+import { InputError, KbRejection } from "./cli-errors.js";
 import entitySchema from "./public/schemas/entity.js";
 import relationshipSchema from "./public/schemas/relationship.js";
 
@@ -185,7 +185,9 @@ export function operationTelemetrySignals(input: {
   const data = dataOf(input.result);
   const issues = [
     ...(input.inputIssues ?? []),
-    ...(input.error instanceof KbRejection ? input.error.issues : []),
+    ...(input.error instanceof KbRejection || input.error instanceof InputError
+      ? input.error.issues
+      : []),
     ...issuesOf(rejectionOf(data)?.issues),
   ];
   const signals: {
@@ -219,6 +221,21 @@ export function operationTelemetrySignals(input: {
     if (typeof data.count === "number") {
       signals.resultCount = data.count;
       signals.abstained = data.count === 0;
+    }
+    const returnedCount =
+      typeof data.returned === "number"
+        ? data.returned
+        : Array.isArray(data.results)
+          ? data.results.length
+          : undefined;
+    if (returnedCount !== undefined) {
+      signals.returnedCount = returnedCount;
+    }
+    const answer = isRecord(data.answer) ? data.answer : undefined;
+    if (Array.isArray(answer?.governing)) {
+      signals.highConfidenceCount = answer.governing.length;
+    } else if (returnedCount !== undefined) {
+      signals.highConfidenceCount = 0;
     }
     const analysis = isRecord(data.queryAnalysis) ? data.queryAnalysis : {};
     const hints = isRecord(analysis.hints) ? analysis.hints : undefined;

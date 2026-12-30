@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   CODE_LANGUAGE_NAMES,
   PLUGIN_LANGUAGE_PACKS,
-  PLUGIN_REFERENCE_LANGUAGE_NAMES,
   PLUGIN_REFERENCE_LANGUAGES,
+  PLUGIN_REFERENCE_LANGUAGE_NAMES,
   codeLanguage,
   languageName,
   pluginReferenceLanguage,
@@ -14,7 +14,18 @@ import {
 
 describe("codeLanguage", () => {
   test("maps every JavaScript and TypeScript extension", () => {
-    for (const ext of ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts", "MJSX", "TS"]) {
+    for (const ext of [
+      "js",
+      "jsx",
+      "ts",
+      "tsx",
+      "mjs",
+      "cjs",
+      "mts",
+      "cts",
+      "MJSX",
+      "TS",
+    ]) {
       expect(codeLanguage(`a/b.${ext}`)).toBe("js");
     }
   });
@@ -89,7 +100,7 @@ describe("prologLoadSpecs", () => {
 
   test("reads a load list without spacing and strips only edge quotes", () => {
     expect(prologLoadSpecs(":-[a].")).toStrictEqual([{ path: "a" }]);
-    expect(prologLoadSpecs(":- ['a\'b\"c\"].")).toStrictEqual([
+    expect(prologLoadSpecs(":- ['a'b\"c\"].")).toStrictEqual([
       { path: "a'b\"c" },
     ]);
   });
@@ -99,7 +110,11 @@ describe("prologLoadSpecs", () => {
       prologLoadSpecs(
         "use_module(library(http/json)) use_module(a_b/c9) use_module('it''s')",
       ),
-    ).toStrictEqual([{ library: "http/json" }, { path: "a_b/c9" }, { path: "it" }]);
+    ).toStrictEqual([
+      { library: "http/json" },
+      { path: "a_b/c9" },
+      { path: "it" },
+    ]);
     // A malformed library spec falls through to the plain-atom form.
     expect(prologLoadSpecs("use_module(library(x y))")).toStrictEqual([
       { path: "library" },
@@ -138,7 +153,9 @@ describe("plugin languages", () => {
     for (const [file, name] of cases) {
       expect(pluginReferenceLanguage(file)).toBe(name);
     }
-    expect(PLUGIN_REFERENCE_LANGUAGES.map((language) => language.name)).toStrictEqual([
+    expect(
+      PLUGIN_REFERENCE_LANGUAGES.map((language) => language.name),
+    ).toStrictEqual([
       "Go",
       "Java",
       "C#",
@@ -155,7 +172,8 @@ describe("plugin languages", () => {
 
   test("maps files to language packs", () => {
     const pack = (file: string): string | null =>
-      PLUGIN_LANGUAGE_PACKS.find((entry) => entry.pattern.test(file))?.pack ?? null;
+      PLUGIN_LANGUAGE_PACKS.find((entry) => entry.pattern.test(file))?.pack ??
+      null;
     const cases: Array<[string, string | null]> = [
       ["a.go", "@getkibi/lang-go"],
       ["a.rs", "@getkibi/lang-rust"],
@@ -190,6 +208,9 @@ describe("plugin languages", () => {
       ["a.psd1", null],
       ["a.zig", "@getkibi/lang-zig"],
       ["a.zon", null],
+      ["a.m", "@getkibi/lang-objc"],
+      ["a.mm", "@getkibi/lang-objcpp"],
+      ["a.mmd", null],
       ["a.tf", "@getkibi/lang-hcl"],
       ["a.hcl", "@getkibi/lang-hcl"],
       ["a.py", "@getkibi/lang-python"],
@@ -221,6 +242,8 @@ describe("plugin languages", () => {
       ["@getkibi/lang-elixir", "Elixir"],
       ["@getkibi/lang-powershell", "PowerShell"],
       ["@getkibi/lang-zig", "Zig"],
+      ["@getkibi/lang-objc", "Objective-C"],
+      ["@getkibi/lang-objcpp", "Objective-C++"],
       ["@getkibi/lang-hcl", "Terraform/HCL"],
       ["@getkibi/lang-python", "Python"],
       ["@getkibi/lang-prolog", "SWI-Prolog"],
@@ -243,22 +266,24 @@ describe("language names and refusals", () => {
 
   test("lists the supported languages and the refused files", () => {
     expect(
-      unsupportedLanguageReason("The reader", ["js", "python", "prolog"], [
-        "a.go",
-        "b.go",
-        "c.go",
-        "d.go",
-        "e.go",
-      ]),
+      unsupportedLanguageReason(
+        "The reader",
+        ["js", "python", "prolog"],
+        ["a.go", "b.go", "c.go", "d.go", "e.go"],
+      ),
     ).toBe(
       "The reader reads TypeScript, JavaScript, Python and SWI-Prolog files, not a.go, b.go, c.go and 2 more",
     );
-    expect(unsupportedLanguageReason("R", ["python"], ["a.go", "b.go", "c.go"])).toBe(
-      "R reads Python files, not a.go, b.go, c.go",
-    );
-    expect(unsupportedLanguageReason("R", ["js"], ["a.go", "b.go", "c.go", "d.go"])).toBe(
+    expect(
+      unsupportedLanguageReason("R", ["python"], ["a.go", "b.go", "c.go"]),
+    ).toBe("R reads Python files, not a.go, b.go, c.go");
+    expect(
+      unsupportedLanguageReason("R", ["js"], ["a.go", "b.go", "c.go", "d.go"]),
+    ).toBe(
       "R reads TypeScript, JavaScript files, not a.go, b.go, c.go and 1 more",
     );
-    expect(unsupportedLanguageReason("R", [], [])).toBe("R reads no files, not ");
+    expect(unsupportedLanguageReason("R", [], [])).toBe(
+      "R reads no files, not ",
+    );
   });
 });

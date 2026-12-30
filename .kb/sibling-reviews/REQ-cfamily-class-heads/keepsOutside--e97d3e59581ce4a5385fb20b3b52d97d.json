@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "keepsOutside",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It can only reject an omission, so names read past class heads survive.",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:b49b47fe66e01419cc9ce72c99ce6ecf8a3febcc9f6b4a6b2a989613aee6eb51",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

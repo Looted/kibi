@@ -82,6 +82,13 @@ export interface SourceSymbolAnalysisV2 extends SourceSymbolAnalysis {
    */
   readonly callable?: boolean;
   /**
+   * False when a declaration is internal (unexported) in its file: addressable
+   * when explicitly linked in `.kb/symbols.yaml` or `implementedBy`, and
+   * omitted from unlinked coverage counts and stale-manifest findings.
+   * Absent or `true` means exported (discoverable).
+   */
+  readonly exported?: boolean;
+  /**
    * For a declaration made of several clauses, which other declarations may
    * stand between (a Prolog predicate, an Elixir function): the lines of
    * each, in file order, not overlapping, inside the symbol's span. A changed

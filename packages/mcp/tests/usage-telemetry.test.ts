@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { MODEL_ROUTES, dispatchComposite } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
 import { handleKbQuery } from "../src/tools/query.js";
 import { handleKbSkillsLoad, handleKbSkillsRead } from "../src/tools/skills.js";
@@ -338,7 +339,14 @@ describe("MCP anonymous usage telemetry", () => {
       startedAt: new Date(),
       status: "success",
       args: { query: "secret question" },
-      result: { status: "success", data: { count: 7 } },
+      result: {
+        status: "success",
+        data: {
+          count: 7,
+          returned: 5,
+          answer: { governing: [{ id: "REQ-secret-1" }] },
+        },
+      },
     });
 
     const text = fs.readFileSync(
@@ -361,11 +369,63 @@ describe("MCP anonymous usage telemetry", () => {
     });
     expect(search).toMatchObject({
       result_count: "6-10",
+      returned_count_bucket: "2-5",
+      high_confidence_count_bucket: "1",
       abstained: false,
       search_repeat: false,
     });
     expect(text).not.toContain("REQ-secret");
     expect(text).not.toContain("secret question");
+  });
+
+  test("a dispatchComposite validation failure is rejected with rule and field", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-telem-"));
+    temporaryRoots.push(directory);
+    process.env.KIBI_TELEMETRY = "1";
+    process.env.KIBI_TELEMETRY_DIR = directory;
+    for (const args of [
+      {},
+      { mode: "predicates", statement: "Orders must ship." },
+    ]) {
+      const error = await dispatchComposite(
+        "mode",
+        MODEL_ROUTES,
+        args,
+        {} as never,
+      ).catch((thrown: unknown) => thrown);
+      recordMcpToolTelemetry({
+        operation: "kb_model",
+        startedAt: new Date(),
+        status: "error",
+        args,
+        error,
+      });
+    }
+    const events = fs
+      .readFileSync(path.join(directory, "telemetry-queue.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).properties);
+    expect(
+      events.map(
+        ({
+          status,
+          error_category,
+          error_class,
+          validation_rule,
+          validation_field,
+        }) => [
+          status,
+          error_category,
+          error_class,
+          validation_rule,
+          validation_field,
+        ],
+      ),
+    ).toEqual([
+      ["rejected", "validation_failed", null, "enum", "mode"],
+      ["rejected", "validation_failed", null, "required", "text"],
+    ]);
   });
 
   test("queues nothing when telemetry is off", () => {

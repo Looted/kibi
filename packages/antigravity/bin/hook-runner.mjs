@@ -7381,7 +7381,9 @@ var codeExtensions = new Set([
   ".tsx",
   ".vue",
   ".svelte",
-  ".zig"
+  ".zig",
+  ".m",
+  ".mm"
 ]);
 var ignoredSegments = new Set([
   "node_modules",
@@ -8813,7 +8815,8 @@ function plainCommentLanguage(filePath) {
   const dot = name.lastIndexOf(".");
   if (dot <= 0)
     return;
-  return STRIP_LANGUAGE_BY_EXTENSION[name.slice(dot + 1).toLowerCase()];
+  const extension = name.slice(dot + 1).toLowerCase();
+  return Object.hasOwn(STRIP_LANGUAGE_BY_EXTENSION, extension) ? STRIP_LANGUAGE_BY_EXTENSION[extension] : undefined;
 }
 var memo = new Map;
 var MEMO_LIMIT = 8;
@@ -10455,7 +10458,7 @@ function manifestStateOf(text, recordCount) {
   return meaningful.length === 0 ? "empty" : "unreadable";
 }
 function buildKnowledgeIndex(records, coordinates = {}, options = {}, manifest = records.length > 0 ? "indexed" : "empty") {
-  const files = {};
+  const files = Object.create(null);
   let symbolCount = 0;
   const recordedFiles = new Set;
   const coordinateFiles = [];
@@ -10549,8 +10552,10 @@ function writeCacheAtomically(cachePath, payload) {
 function readCachedIndex(cachePath, signature) {
   try {
     const parsed = JSON.parse(String(fs6.readFileSync(cachePath)));
-    if (parsed.signature === signature && parsed.index)
-      return parsed.index;
+    if (parsed.signature === signature && parsed.index) {
+      const files = parsed.index.files && Object.assign(Object.create(null), parsed.index.files);
+      return { ...parsed.index, files };
+    }
   } catch {}
   return;
 }
@@ -13525,7 +13530,7 @@ function factClaimSentence(summary) {
     const subject = subjectPhrase(claim);
     if (!subject)
       return claim.claimText;
-    const verb = PROPERTY_VERBS[claim.propertyKey];
+    const verb = Object.hasOwn(PROPERTY_VERBS, claim.propertyKey) ? PROPERTY_VERBS[claim.propertyKey] : undefined;
     const verbal = verb ? {
       excludes: `must not ${verb} ${joinMembers(values, "or")}`,
       includes: `must ${verb} ${joinMembers(values, "and")}`,
@@ -15414,6 +15419,8 @@ var PLUGIN_LANGUAGE_PACKS = [
     pattern: /\.(?:ps1|psm1)$/i
   },
   { pack: "@getkibi/lang-zig", name: "Zig", pattern: /\.zig$/i },
+  { pack: "@getkibi/lang-objc", name: "Objective-C", pattern: /\.m$/i },
+  { pack: "@getkibi/lang-objcpp", name: "Objective-C++", pattern: /\.mm$/i },
   {
     pack: "@getkibi/lang-hcl",
     name: "Terraform/HCL",
@@ -15476,7 +15483,7 @@ var REPO_MARKDOWN_SOURCE = /\.md$/i;
 var TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 var BOILERPLATE_MARKDOWN = /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
 var MIN_PROSE_DOCS = 5;
-var CODE_OR_TEST_SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd|kts|dart|lua|scala|sc|ex|exs|ps1|psm1|zig)$/i;
+var CODE_OR_TEST_SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd|kts|dart|lua|scala|sc|ex|exs|ps1|psm1|zig|m|mm)$/i;
 var NOT_PRODUCTION2 = /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
 var IGNORED_ARTIFACT_DIR = /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|vendors|third[_-]party|\.venv|venv|target)\//i;
 var EVIDENCE_LIMIT = 5;

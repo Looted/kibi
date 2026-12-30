@@ -615,3 +615,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06969c9bf162
+  - type: requires_property
+    from: REQ-objc-declaration-names
+    to: FACT-PROP-objc-declaration-names-c01
+    created_at: 2026-12-29T15:10:30.251Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e72a32da1f67
+  - type: constrains
+    from: REQ-objc-declaration-names
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-29T15:10:30.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9802b6c09f85
+  - type: specified_by
+    from: REQ-objc-declaration-names
+    to: SCEN-objc-one-symbol-per-declaration
+    created_at: 2026-12-29T15:10:30.305Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6af5210d6d3
+  - type: verified_by
+    from: REQ-objc-declaration-names
+    to: TEST-cfamily-objc-reading
+    created_at: 2026-12-29T15:10:30.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82f013b131a4
+  - type: relates_to
+    from: REQ-objc-declaration-names
+    to: REQ-c-family-declarations
+    created_at: 2026-12-29T15:10:30.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-019793161a1e
+  - type: verified_by
+    from: REQ-objc-declaration-names
+    to: TEST-objc-declaration-names-installed
+    created_at: 2026-12-29T19:32:10.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01993cc2fba8
+  - type: specified_by
+    from: REQ-objc-declaration-names
+    to: SCEN-objc-records-naming-declarations-wrongly-rejected
+    created_at: 2026-12-29T22:18:51.518Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68704d68fc26
+  - type: covered_by
+    from: SYM-declarations-cfamily-local-variable
+    to: TEST-cfamily-declaration-symbols
+    created_at: 2026-12-30T02:28:18.801Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4488a5f75940
+  - type: covered_by
+    from: SYM-declarations-cfamily-local-variable
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-30T02:28:18.818Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42fffcb8fa60
+  - type: implements
+    from: SYM-declarations-cfamily-local-variable
+    to: REQ-cfamily-local-variables
+    created_at: 2026-12-30T05:50:04.967Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74a12811e80a
+  - type: covered_by
+    from: SYM-declarations-cfamily-local-variable
+    to: TEST-cfamily-local-variables-installed
+    created_at: 2026-12-30T05:50:05.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ab52734c8a6
