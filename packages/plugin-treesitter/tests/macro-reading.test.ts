@@ -518,6 +518,41 @@ describe("containment", () => {
       assert.equal(contain(source, everywhere, parses), undefined, source);
   });
 
+  it("looks for a pair outside the classes of Objective-C only", () => {
+    const unread = (text: string) => !/AA|BB/.test(text);
+    const pair = "AA\nx;\nBB\nc;";
+    const inBody = `struct S {\n${pair}\n};`;
+    const none = { heads: new Map(), breaks: new Set<number>() };
+    assert.equal(contain(pair, everywhere, unread), undefined);
+    assert.equal(contain(inBody, everywhere, unread), undefined);
+    assert.equal(contain(pair, everywhere, unread, undefined, none), undefined);
+    const head = "@interface A\n";
+    const inClass = {
+      heads: new Map([[0, ["@interface E_\n", "\n@end"] as const]]),
+      breaks: new Set([head.length]),
+    };
+    assert.deepEqual(
+      rows(contain(head + pair, everywhere, unread, undefined, inClass)),
+      [
+        [1, 2],
+        [3, 4],
+      ],
+    );
+  });
+
+  it("starts a member only outside brackets and braces", () => {
+    const code = "a; f(b c) {d e}";
+    const breaks = new Set(["b", "c", "e"].map((at) => code.indexOf(at)));
+    assert.deepEqual(split(code, 0, code.length, breaks), [
+      [0, 2],
+      [2, code.length],
+    ]);
+    assert.deepEqual(split("a b", 0, 3, new Set([2])), [
+      [0, 2],
+      [2, 3],
+    ]);
+  });
+
   it("reads each part in linear time", () => {
     const parts = [
       "class A_X ",

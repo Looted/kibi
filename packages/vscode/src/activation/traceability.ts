@@ -38,6 +38,7 @@ const SOURCE_SELECTOR = [
   { language: "elixir" },
   { language: "powershell" },
   { language: "zig" },
+  { language: "objective-c" },
   { language: "hcl" },
   { language: "terraform" },
   { language: "prolog" },

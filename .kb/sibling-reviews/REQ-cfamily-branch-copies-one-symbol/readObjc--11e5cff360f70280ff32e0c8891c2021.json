@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "readObjc",
+  "verdict": "not_applicable",
+  "note": "Runs for Objective-C only and joins no declarations from different branches.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:ec2a4f899f667f1df131628a3b5ffe3b845ab9c889502eb1518a5d5a66246b4c",
+  "recordedAt": "2026-12-30T02:24:20.063Z"
+}
