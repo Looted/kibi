@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-ci-merge-train-receipt-conflict-refresh",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./scripts/tests/merge-train.test.ts",
+      "./scripts/tests/receipt-refresh.test.ts",
+      "./scripts/tests/receipt-refresh-workflow-contract.test.ts"
+    ]
+  ]
+}
