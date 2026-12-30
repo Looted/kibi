@@ -2116,3 +2116,33 @@ test("sessionStart offers a plugin that fits, once per release", async () => {
   expect(await start()).toContain("- @getkibi/plugin-ui (");
   expect(await start()).not.toContain("@getkibi/plugin-ui");
 });
+
+describe("a stop follow-up with more files than it names", () => {
+  test("names the files it left out at the next stop", async () => {
+    const cwd = emptyWorkspace();
+    const pluginData = emptyWorkspace();
+    fs.mkdirSync(path.join(cwd, ".kb"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, ".kb", "config.json"), "{}");
+    for (let index = 0; index < 12; index += 1) {
+      await runHook(
+        {
+          cwd,
+          hook_event_name: "postToolUse",
+          tool_name: "Write",
+          tool_input: { file_path: `src/file${index}.ts` },
+        },
+        { pluginData },
+      );
+    }
+    const stop = () =>
+      runHook({ cwd, hook_event_name: "stop" }, { pluginData });
+
+    const first = (await stop()).followup_message ?? "";
+    expect(first).toContain("src/file9.ts");
+    expect(first).not.toContain("src/file10.ts");
+    const second = (await stop()).followup_message ?? "";
+    expect(second).toContain("src/file10.ts");
+    expect(second).toContain("src/file11.ts");
+    expect(second).not.toContain("src/file9.ts");
+  });
+});

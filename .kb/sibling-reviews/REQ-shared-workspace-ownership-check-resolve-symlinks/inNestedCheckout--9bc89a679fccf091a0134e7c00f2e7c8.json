@@ -3,10 +3,9 @@
   "requirementId": "REQ-shared-workspace-ownership-check-resolve-symlinks",
   "sourceFile": "packages/cursor/src/hook-runner.ts",
   "symbol": "inNestedCheckout",
-  "verdict": "holds",
-  "testId": "TEST-e2e-agent-hooks-nested-checkout",
-  "note": "It still asks isOwnedByWorkspace for a file below the root, as written or with symlinks resolved.",
+  "verdict": "not_applicable",
+  "note": "Its code is unchanged; the edit in this file only keeps unnamed files tracked after a Stop.",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:b721f82cdc8771174f530b6124dad42b28446769f9ec6f8bad7d3c9622eafcdc",
-  "recordedAt": "2026-12-26T08:50:17.066Z"
+  "codeHash": "sha256:13a2a6bd2c30ae482aa7165cadf6e7422bfceada42e884fe56b22a14774f045d",
+  "recordedAt": "2026-12-30T08:38:12.921Z"
 }

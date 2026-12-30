@@ -29,6 +29,7 @@ import {
   type SessionStateStore,
   createSessionStateStore,
 } from "./session-state-store.js";
+import { MAX_REMINDER_PATHS } from "./snippets.js";
 import {
   ownedRelativePath,
   realPathOf,
@@ -58,6 +59,8 @@ export interface ToolHookEvent {
   readonly toolInput?: Readonly<Record<string, unknown>>;
   /** The call's working directory; defaults to the session's. */
   readonly cwd?: string;
+  /** A host with no event before a call asks for the warnings after it. */
+  readonly alreadyRan?: boolean;
 }
 
 export interface PostToolUseHookEvent extends ToolHookEvent {
@@ -110,9 +113,6 @@ const EDIT_TOOLS: ReadonlySet<string> = new Set([
   "write_to_file",
 ]);
 
-/** Most file names one Stop reminder lists. */
-const MAX_REMINDER_PATHS = 8;
-
 const ALLOW: HookDecision = { action: "allow" };
 
 function advise(advisory: string): HookDecision {
@@ -127,13 +127,10 @@ function bareToolName(toolName: string): string {
     : name;
 }
 
-function stopReminder(paths: readonly string[]): string {
-  const shown = paths.slice(0, MAX_REMINDER_PATHS);
-  const more =
-    paths.length > shown.length
-      ? ` and ${paths.length - shown.length} more`
-      : "";
-  return `Kibi: ${paths.length} source ${paths.length === 1 ? "file" : "files"} changed this session without a Kibi impact check: ${shown.join(", ")}${more}. Run kb_check({changed:true, sourceFiles:${JSON.stringify(shown)}}) before finishing; the commit gate judges the same changes.`;
+/** `shown` are the files named; `total` also counts those left for later. */
+function stopReminder(shown: readonly string[], total: number): string {
+  const more = total > shown.length ? ` and ${total - shown.length} more` : "";
+  return `Kibi: ${total} source ${total === 1 ? "file" : "files"} changed this session without a Kibi impact check: ${shown.join(", ")}${more}. Run kb_check({changed:true, sourceFiles:${JSON.stringify(shown)}}) before finishing; the commit gate judges the same changes.`;
 }
 
 /**
@@ -239,6 +236,21 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
     if (covered.length > 0) stateStore.recordImpactCheck(covered);
   };
 
+  const rememberDeletedBefore = (event: ToolHookEvent, cwd: string): void => {
+    const command = shellCommand(event);
+    if (command === undefined || event.alreadyRan) return;
+    // rationale: an undefined entry matches no deleted path in the set
+    // Stryker disable MethodExpression,ConditionalExpression
+    const gone = commandDeletedPaths(command, cwd, workspaceRoot)
+      .map((filePath) => relativeTo(cwd, filePath))
+      .filter((relative): relative is string => relative !== undefined);
+    // Stryker restore MethodExpression,ConditionalExpression
+    // rationale: skips a write that would store what is already there
+    // Stryker disable next-line ConditionalExpression,BooleanLiteral
+    if (gone.length === 0 && !stateStore.read().deletedBefore) return;
+    stateStore.update((current) => ({ ...current, deletedBefore: gone }));
+  };
+
   const acknowledgeMcpCall = (event: ToolHookEvent, cwd: string): void => {
     const operation = canonicalKbToolName(event.toolName);
     const input = event.toolInput ?? {};
@@ -287,6 +299,7 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
         const kbPaths = writtenPaths(event, cwd, (command) =>
           commandCreatedPaths(command, cwd),
         ).filter((relative) => classifyPath(relative) === "kb");
+        rememberDeletedBefore(event, cwd);
         return kbPaths.length === 0
           ? ALLOW
           : advise(
@@ -307,8 +320,13 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
           return ALLOW;
         }
         // A failed command may still have written files before it failed.
+        // What was gone before the command ran is not its deletion, though a
+        // directory or glob it names covers it.
+        const before = new Set(stateStore.read().deletedBefore);
         const written = writtenPaths(event, cwd, (command) =>
-          commandDeletedPaths(command, cwd, workspaceRoot),
+          commandDeletedPaths(command, cwd, workspaceRoot).filter(
+            (absolute) => !before.has(relativeTo(cwd, absolute) as string),
+          ),
         );
         for (const relative of written) {
           if (classifyPath(relative) === "source") {
@@ -328,10 +346,10 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
       return guarded(() => {
         // One continuation per stop: never remind while a Stop hook already did.
         if (event.stopHookActive) return ALLOW;
-        const unreminded = stateStore.claimUncheckedReminders();
-        return unreminded.length === 0
+        const pending = stateStore.claimUncheckedReminders(MAX_REMINDER_PATHS);
+        return pending.files.length === 0
           ? ALLOW
-          : advise(stopReminder(unreminded));
+          : advise(stopReminder(pending.files, pending.total));
       });
     },
   };

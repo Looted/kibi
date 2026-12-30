@@ -7251,6 +7251,7 @@ import fs10 from "node:fs";
 import path13 from "node:path";
 
 // ../agent-core/dist/bash-command.js
+import { spawnSync } from "node:child_process";
 import fs2 from "node:fs";
 import path3 from "node:path";
 
@@ -7295,13 +7296,44 @@ function hasNestedBoundary(root, filePath, paths = path, isBoundary = (directory
   }
   return false;
 }
+function below(root, target) {
+  const relative = path.relative(root, target);
+  return relative === "" || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ? undefined : relative;
+}
+function recordsCodeUnder(root, directory) {
+  let manifest;
+  try {
+    manifest = fs.readFileSync(path.join(root, ".kb", "symbols.yaml"));
+  } catch {}
+  const escaped = directory.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^[ \\t-]*sourceFile:[ \\t]*["']?(?:\\./)?${escaped}/`, "m").test(String(manifest));
+}
+function linkedOutPath(workspaceRoot, root, logical) {
+  const relative = below(path.resolve(workspaceRoot), logical) ?? below(root, logical);
+  if (relative === undefined)
+    return;
+  const segments = relative.split(path.sep);
+  const depth = segments.findIndex((_, index) => linkTargetOf(path.join(root, ...segments.slice(0, index + 1))) !== undefined);
+  const linked = segments.slice(0, depth + 1);
+  const target = realPathOf(path.join(root, ...linked));
+  if (below(target, realPathOf(logical)) === undefined)
+    return;
+  const name = linked.join("/");
+  if (name !== ".kb") {
+    if (hasNestedBoundary(root, path.join(root, relative)))
+      return;
+    if (!recordsCodeUnder(root, name))
+      return;
+  }
+  return segments.join("/");
+}
 function ownedRelativePath(workspaceRoot, filePath, cwd = workspaceRoot) {
   const root = realPathOf(workspaceRoot);
-  const resolved = realPathOf(path.resolve(cwd, filePath));
-  const relative = path.relative(root, resolved);
-  if (relative === "" || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return;
-  }
+  const logical = path.resolve(cwd, filePath);
+  const resolved = realPathOf(logical);
+  const relative = below(root, resolved);
+  if (relative === undefined)
+    return linkedOutPath(workspaceRoot, root, logical);
   if (hasNestedBoundary(root, resolved))
     return;
   return relative.split(path.sep).join("/");
@@ -7613,12 +7645,18 @@ function shellScript(words) {
   const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
   return flag === -1 ? undefined : args[flag + 1];
 }
+var COMMENT_OPENS_AFTER = /[\s;&|()<>]/;
 function maskQuoted(command) {
   let masked = "";
   let quote = null;
   let escaped = false;
+  let comment = false;
+  let previous = " ";
   for (const char of command.split("")) {
-    if (escaped) {
+    if (comment && char !== `
+`) {
+      masked += " ";
+    } else if (escaped) {
       escaped = false;
       masked += "_";
     } else if (quote === null && (char === "'" || char === '"')) {
@@ -7631,8 +7669,14 @@ function maskQuoted(command) {
       if (char === quote)
         quote = null;
       masked += "_";
-    } else
+    } else if (char === "#" && COMMENT_OPENS_AFTER.test(previous)) {
+      comment = true;
+      masked += " ";
+    } else {
+      comment = false;
       masked += char;
+    }
+    previous = masked.at(-1);
   }
   return masked;
 }
@@ -7714,7 +7758,7 @@ var CP_MV_VALUE_FLAGS = new Set([
   "--suffix"
 ]);
 var GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
-function* writtenNames(command) {
+function* writtenNames(command, without) {
   const masked = maskQuoted(command);
   for (const match of masked.matchAll(REDIRECT_TARGET)) {
     const end = match.index + match[0].length;
@@ -7725,7 +7769,7 @@ function* writtenNames(command) {
     const commandWords = plain.slice(commandStart(plain));
     const script = shellScript(commandWords);
     if (script !== undefined) {
-      yield* writtenNames(unquote(script));
+      yield* writtenNames(unquote(script), without);
       continue;
     }
     const [name, ...args] = commandWords;
@@ -7733,7 +7777,8 @@ function* writtenNames(command) {
     if (IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE_FLAG.test(arg)) || program === "tee") {
       yield* args;
     } else if (program === "rm") {
-      yield* operandsSkipping(args, new Set);
+      if (without !== "remove")
+        yield* operandsSkipping(args, new Set);
     } else if (program === "truncate") {
       yield* operandsSkipping(args, TRUNCATE_VALUE_FLAGS);
     } else if (program === "mv") {
@@ -7795,13 +7840,16 @@ function* writtenNames(command) {
       const sub = subIndex >= 0 ? args[subIndex] : undefined;
       const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
       if (sub === "rm") {
-        if (!subArgs.includes("--cached"))
+        if (!subArgs.includes("--cached") && without !== "remove")
           yield* operandsSkipping(subArgs, new Set);
       } else if (sub === "restore") {
-        yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
+        const sourced = subArgs.some((arg) => /^(?:-s|--source)/.test(arg));
+        if (without !== "restore" || sourced)
+          yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
         const dashIndex = subArgs.indexOf("--");
-        if (dashIndex >= 0)
+        const sourced = subArgs.slice(0, Math.max(dashIndex, 0)).some((arg) => !arg.startsWith("-"));
+        if (dashIndex >= 0 && (without !== "restore" || sourced))
           yield* subArgs.slice(dashIndex + 1);
       }
     }
@@ -7923,6 +7971,47 @@ function patchedByStep(command, steps) {
 function patchedPaths(command, steps) {
   return [...patchedByStep(command, steps).values()].flat();
 }
+function namesOf(steps, without) {
+  return steps.flatMap(({ simple, resolveAll }) => [...writtenNames(simple.text, without)].flatMap(resolveAll));
+}
+function removesNothing(absolute) {
+  return !/[*?[]/.test(absolute) && !fs2.existsSync(absolute);
+}
+function harmlessKbNames(steps, patched, wanted) {
+  const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
+  const writing = new Set([...namesOf(steps, "remove"), ...patched]);
+  const harmless = new Set;
+  for (const absolute of wanted) {
+    const at = `${absolute}${path3.sep}`.indexOf(`${path3.sep}.kb${path3.sep}`);
+    if (at === -1)
+      continue;
+    if (!restoring.has(absolute))
+      harmless.add(absolute);
+    else if (!writing.has(absolute) && removesNothing(absolute) && deletedTracked(absolute.slice(0, at), [absolute]).length === 0)
+      harmless.add(absolute);
+  }
+  return harmless;
+}
+function deletedTracked(root, names) {
+  const top = realPathOf(root);
+  const inside = names.map((name) => path3.relative(top, realPathOf(name))).filter((name) => name !== "" && name.split(path3.sep)[0] !== "..");
+  if (inside.length === 0)
+    return [];
+  const listed = spawnSync("git", [
+    "diff",
+    "--name-only",
+    "--diff-filter=D",
+    "--no-renames",
+    "--relative",
+    "-z",
+    "HEAD",
+    "--",
+    ...inside
+  ], { cwd: top, encoding: "utf8", timeout: 3000 });
+  if (listed.status !== 0)
+    return [];
+  return listed.stdout.split("\x00").filter((name) => name !== "").map((name) => path3.join(top, name));
+}
 var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
 function copyOperands(program, args) {
   if (program !== "cp" && program !== "mv")
@@ -8042,6 +8131,9 @@ function commandEditPaths(command, cwd) {
   for (const absolute of [...patched.values()].flat())
     wanted.add(absolute);
   for (const absolute of revertedPaths(steps, patched))
+    wanted.delete(absolute);
+  const patchedFiles = [...patched.values()].flat();
+  for (const absolute of harmlessKbNames(steps, patchedFiles, wanted))
     wanted.delete(absolute);
   const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
   for (const absolute of wanted) {
@@ -9402,7 +9494,7 @@ function openWorkspaceContradictions(workspaceRoot, requirementId) {
 }
 
 // ../agent-core/dist/code-drift.js
-import { spawnSync } from "node:child_process";
+import { spawnSync as spawnSync2 } from "node:child_process";
 import fs5 from "node:fs";
 import path8 from "node:path";
 
@@ -9572,7 +9664,7 @@ var NO_BEHAVIOUR = /^(chore|style|refactor|ci|build|docs|test)(\([^)]*\))?!?:/i;
 var NOTE_FILE = /(^|\/)(\.changeset\/[^/]+\.md|CHANGELOG(\.[a-z]+)?)$/i;
 function git(workspaceRoot, args) {
   try {
-    const result = spawnSync("git", args, {
+    const result = spawnSync2("git", args, {
       cwd: workspaceRoot,
       encoding: "utf8",
       timeout: GIT_TIMEOUT_MS,
@@ -9675,7 +9767,7 @@ var BATCH_BUFFER = 4 * 1024 * 1024 * RENAME_FILES * 2;
 function blobTexts(workspaceRoot, specs) {
   if (specs.length === 0)
     return [];
-  const result = spawnSync("git", ["cat-file", "--batch"], {
+  const result = spawnSync2("git", ["cat-file", "--batch"], {
     cwd: workspaceRoot,
     input: `${specs.join(`
 `)}
@@ -11127,7 +11219,7 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
 }
 
 // ../agent-core/dist/level-guard.js
-import { spawnSync as spawnSync2 } from "node:child_process";
+import { spawnSync as spawnSync3 } from "node:child_process";
 import fs7 from "node:fs";
 import path10 from "node:path";
 
@@ -11458,7 +11550,7 @@ function contentBeforeEdit(absolutePath, toolInput) {
   return proposedContent(absolutePath, { ...reverse(toolInput), edits });
 }
 function committedContent(workspaceRoot, relativePath) {
-  const result = spawnSync2("git", ["show", `HEAD:${normalizeWorkspacePath(relativePath)}`], {
+  const result = spawnSync3("git", ["show", `HEAD:${normalizeWorkspacePath(relativePath)}`], {
     cwd: workspaceRoot,
     encoding: "utf8",
     maxBuffer: MAX_READ_BYTES,
@@ -11471,7 +11563,7 @@ function levelChangeSinceCommit(workspaceRoot, relativePath) {
   const normalized = normalizeWorkspacePath(relativePath);
   if (normalized !== "package.json" && normalized !== ".kb/setup.json")
     return;
-  const head = spawnSync2("git", ["rev-parse", "--verify", "--quiet", "HEAD"], {
+  const head = spawnSync3("git", ["rev-parse", "--verify", "--quiet", "HEAD"], {
     cwd: workspaceRoot,
     stdio: "ignore",
     timeout: 5000
@@ -12020,12 +12112,12 @@ function pullRequestRefusal(workspaceRoot, toolName, toolInput) {
 }
 
 // ../agent-core/dist/checkout-hooks.js
-import { spawnSync as spawnSync3 } from "node:child_process";
+import { spawnSync as spawnSync4 } from "node:child_process";
 import * as fs11 from "node:fs";
 import * as path15 from "node:path";
 
 // ../agent-core/dist/version-control.js
-import { lstatSync } from "node:fs";
+import { lstatSync, readFileSync as readFileSync3, realpathSync } from "node:fs";
 import * as path14 from "node:path";
 function ceilingDirectories(env) {
   return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path14.delimiter).filter((entry) => entry.length > 0).map((entry) => path14.resolve(entry)));
@@ -12075,7 +12167,7 @@ var HOOK_MANAGER_FILES = [
   ".pre-commit-config.yaml"
 ];
 function git3(workspaceRoot, args) {
-  const result = spawnSync3("git", args, {
+  const result = spawnSync4("git", args, {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 2000
@@ -12110,7 +12202,7 @@ function missingHooksNote(workspaceRoot) {
   return kibiHooksMissing(workspaceRoot) ? MISSING_HOOKS_NOTE : null;
 }
 function workspaceWithoutGit(workspaceRoot) {
-  const probe = spawnSync3("git", ["rev-parse", "--is-inside-work-tree"], {
+  const probe = spawnSync4("git", ["rev-parse", "--is-inside-work-tree"], {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 2000
@@ -14369,7 +14461,7 @@ function searchToolRead(search) {
 }
 
 // ../agent-core/dist/route-trace.js
-import { appendFileSync, readFileSync as readFileSync4, readdirSync as readdirSync2 } from "node:fs";
+import { appendFileSync, readFileSync as readFileSync5, readdirSync as readdirSync2 } from "node:fs";
 import path21 from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 var CURRENT_TEST_FILE = "current-test";
@@ -14381,7 +14473,7 @@ function recordRoute(route, name, env = process.env, pid = process.pid) {
   try {
     let test = "";
     try {
-      test = readFileSync4(path21.join(directory, CURRENT_TEST_FILE), "utf8");
+      test = readFileSync5(path21.join(directory, CURRENT_TEST_FILE), "utf8");
     } catch {}
     const entry = test === "" ? { route, name, pid } : { route, name, pid, test };
     appendFileSync(path21.join(directory, `${pid}.jsonl`), `${JSON.stringify(entry)}
@@ -14389,14 +14481,14 @@ function recordRoute(route, name, env = process.env, pid = process.pid) {
   } catch {}
 }
 // ../agent-core/dist/plugin-offers.js
-import { spawnSync as spawnSync4 } from "node:child_process";
+import { spawnSync as spawnSync5 } from "node:child_process";
 import * as fs17 from "node:fs";
 import * as path22 from "node:path";
 
 // ../agent-core/dist/generated-sources.js
 var import_ignore = __toESM(require_ignore(), 1);
 import { execFileSync as execFileSync3 } from "node:child_process";
-import { closeSync, openSync, readFileSync as readFileSync5, readSync } from "node:fs";
+import { closeSync, openSync, readFileSync as readFileSync6, readSync } from "node:fs";
 import { join as join4 } from "node:path";
 var GENERATED_HEADER = /@generated\b|\bDO NOT EDIT\b|\bauto-?generated\b|\bautomatically generated\b|\bcode generated by\b|\bthis file (?:is|was|has been) generated\b/i;
 var GENERATED_CODE_COMMENT = /^\uFEFF?[ \t]*(?:\/{2,}|#+|\/?\*+|--|;+|<!--)[ \t]*generated code\b\W{1,4}do not modify\b/im;
@@ -14490,7 +14582,7 @@ function kbReferencedFiles(workspaceRoot, kbFiles, candidates) {
       break;
     let text;
     try {
-      text = readFileSync5(join4(workspaceRoot, kbFile), "utf8");
+      text = readFileSync6(join4(workspaceRoot, kbFile), "utf8");
     } catch {
       continue;
     }
@@ -14758,7 +14850,7 @@ function pluginOfferNote(offers) {
 `);
 }
 function trackedFiles(workspaceRoot) {
-  const result = spawnSync4("git", ["ls-files", "-z"], {
+  const result = spawnSync5("git", ["ls-files", "-z"], {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 5000,
@@ -14802,7 +14894,7 @@ function upTo(directory, top) {
   return directories;
 }
 function memberDirectories(root) {
-  const listed = spawnSync4("git", ["ls-files", "-z", "--", "*/package.json"], {
+  const listed = spawnSync5("git", ["ls-files", "-z", "--", "*/package.json"], {
     cwd: root,
     timeout: 2000
   });
@@ -14835,7 +14927,7 @@ function workspaceKibiRelease(workspaceRoot, own) {
   ]) ?? firstRelease(memberDirectories(root).flatMap(releaseManifests)) ?? own ?? releaseOnPath() ?? "unknown";
 }
 function shownDirectory(workspaceRoot) {
-  const result = spawnSync4("git", ["rev-parse", "--show-prefix", "--git-path", "kibi/plugin-offer"], { cwd: workspaceRoot, encoding: "utf8", timeout: 2000 });
+  const result = spawnSync5("git", ["rev-parse", "--show-prefix", "--git-path", "kibi/plugin-offer"], { cwd: workspaceRoot, encoding: "utf8", timeout: 2000 });
   const [prefix, records] = result.stdout.split(`
 `);
   return path22.resolve(workspaceRoot, records, prefix);
@@ -14884,6 +14976,11 @@ function pluginOfferSessionNote(workspaceRoot, own) {
     return null;
   }
 }
+// ../agent-core/dist/session-state-store.js
+function stateKeyPath(workspaceRoot, platform = process.platform) {
+  return platform === "win32" ? workspaceRoot.replace(/^[a-z]:/, (drive) => drive.toUpperCase()) : workspaceRoot;
+}
+
 // src/guard.ts
 var EDIT_TOOLS = new Set(["edit", "write_file", "search_replace"]);
 function isEditTool(toolName) {
@@ -14902,7 +14999,7 @@ function privateFallbackBase() {
 }
 function sessionStateDir(workspaceRoot, sessionId, env = process.env) {
   const base = env.KIBI_VIBE_STATE_DIR?.trim() || env.PLUGIN_DATA?.trim() || privateFallbackBase();
-  const workspaceKey = createHash7("sha256").update(path23.resolve(workspaceRoot)).digest("hex").slice(0, 32);
+  const workspaceKey = createHash7("sha256").update(stateKeyPath(path23.resolve(workspaceRoot))).digest("hex").slice(0, 32);
   const trimmed = sessionId?.trim();
   const sessionKey = trimmed ? createHash7("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
   return path23.join(base, workspaceKey, "sessions", sessionKey);

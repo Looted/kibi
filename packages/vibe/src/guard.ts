@@ -126,7 +126,7 @@ export function sessionStateDir(
     env.PLUGIN_DATA?.trim() ||
     privateFallbackBase();
   const workspaceKey = createHash("sha256")
-    .update(path.resolve(workspaceRoot))
+    .update(stateKeyPath(path.resolve(workspaceRoot)))
     .digest("hex")
     .slice(0, 32);
   const trimmed = sessionId?.trim();
@@ -169,6 +169,7 @@ export function kbSchemaGate(
 
 /** The optional plugins that fit, once per Kibi release, for session_start. */
 export { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
+import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
 
 /** session_start: start the session's markers; name missing git hooks. */
 export function sessionStartNote(

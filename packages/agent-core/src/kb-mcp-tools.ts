@@ -1,4 +1,8 @@
-import { requestChecksWorkingTree, shellToolCommand } from "./bash-command.js";
+import {
+  requestChecksWorkingTree,
+  shellToolCommand,
+  stripShellComments,
+} from "./bash-command.js";
 import {
   type KbEffect,
   OPERATION_REGISTRY,
@@ -414,7 +418,10 @@ const KIBI_CLI_ROUTES: ReadonlyMap<string, string> = new Map([
  */
 export function kibiCliOperation(command: unknown): string | undefined {
   if (typeof command !== "string") return undefined;
-  const route = /(?:^|[\s;&|(/])kibi\s+([a-z-]+)/.exec(command)?.[1];
+  // A command named in a comment never runs.
+  const route = /(?:^|[\s;&|(/])kibi\s+([a-z-]+)/.exec(
+    stripShellComments(command),
+  )?.[1];
   return route ? KIBI_CLI_ROUTES.get(route) : undefined;
 }
 

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dead-implements-comment-deletion",
+  "sourceFile": "packages/opencode/src/decision-hooks.ts",
+  "symbol": "decisionStateDir",
+  "verdict": "not_applicable",
+  "note": "Only the workspace path is normalised (Windows drive letter) before hashing the state directory name; what the hooks decide is unchanged.",
+  "statementHash": "sha256:bdcee676ea598ae46881479bff12ff07cc020ecbd18bcac9a83e11ee6dbfd565",
+  "codeHash": "sha256:af480c79bb01ebe71f12af02801ed80adb5a31840e2be1832439cef380944ce8",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

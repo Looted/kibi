@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-hook-limits",
+  "sourceFile": "packages/cursor/src/messages.ts",
+  "symbol": "unnamedSourcePaths",
+  "verdict": "not_applicable",
+  "note": "It only selects paths for a later follow-up; it denies no call and writes nothing under .kb.",
+  "statementHash": "sha256:824528dda7eecc26085a414080fec139981b34443d6e03e40402d0663ca6cfa9",
+  "codeHash": "sha256:1c9bd94d062a6808b0c39b6475dd077c5ffbb2de89149417b9042cce139994a0",
+  "recordedAt": "2026-12-30T10:22:37.871Z"
+}

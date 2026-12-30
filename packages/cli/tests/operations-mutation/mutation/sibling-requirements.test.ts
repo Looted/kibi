@@ -142,29 +142,19 @@ describe("sibling requirements of a value fact write", () => {
       "REQ-floor (REQ-floor title, exploratory) constrains the same quantity through FACT-floor (client.call_quota.remaining = 300) as FACT-ceiling",
     );
     expect(report.warnings[2]).toContain(
-      "Update REQ-floor in this change to the new value, with the person's words as origin.ref and their reason, and update the tests that pin the old value.",
+      "REQ-floor changes only for what the person stated. If their change covers it, record the new value with their words as origin.ref and their reason, and bring its tests into line. A value you assumed, or read from a test or from code, is not theirs: leave REQ-floor as it stands and fix or question the test or code.",
     );
-    // A firm sibling is read for the person to decide on; the others get a
-    // ready kb_upsert input the new value is added to.
-    const upsert = (id: string) => ({
-      type: "req" as const,
-      id,
-      properties: { title: `${id} title`, status: "open" },
-    });
-    expect(report.nextActions).toEqual([
-      {
-        operation: "kb_query" as const,
-        input: { id: "REQ-banner", includeBody: true as const },
-        reason: report.warnings[0] as string,
-        required: true as const,
-      },
-      ...["REQ-ceiling", "REQ-floor", "REQ-window"].map((id, index) => ({
-        operation: "kb_upsert" as const,
-        input: upsert(id),
-        reason: report.warnings[index + 1] as string,
-        required: true as const,
-      })),
-    ]);
+    // No step writes a sibling: each one is read first, firm or not.
+    expect(report.nextActions).toEqual(
+      ["REQ-banner", "REQ-ceiling", "REQ-floor", "REQ-window"].map(
+        (id, index) => ({
+          operation: "kb_query" as const,
+          input: { id, includeBody: true as const },
+          reason: report.warnings[index] as string,
+          required: true as const,
+        }),
+      ),
+    );
   });
 
   test("the siblings' steps are spelled out in the result text for text-only hosts", () => {
@@ -177,26 +167,11 @@ describe("sibling requirements of a value fact write", () => {
     expect(lines[1]).toBe(
       `1. kb_query: ${report.warnings[0]} Input: {"id":"REQ-banner","includeBody":true}`,
     );
-    expect(lines[2]).toStartWith(`2. kb_upsert: ${report.warnings[1]} Input: `);
+    expect(lines[2]).toStartWith(`2. kb_query: ${report.warnings[1]} Input: `);
     expect(lines).toHaveLength(5);
     expect(
       siblingStepsText({ siblings: [], warnings: [], nextActions: [] }),
     ).toEqual([]);
-  });
-
-  test("a sibling's upsert input keeps its own status", () => {
-    write(
-      ".kb/requirements/REQ-floor.md",
-      "---\nid: REQ-floor\ntype: req\ntitle: REQ-floor title\nstatus: in_progress\nfirmness: exploratory\nlinks:\n  - type: requires_property\n    target: FACT-floor\n---\n",
-    );
-    const floor = run(400).nextActions.find(
-      (action) => action.input.id === "REQ-floor",
-    );
-    expect(floor?.input).toStrictEqual({
-      type: "req",
-      id: "REQ-floor",
-      properties: { title: "REQ-floor title", status: "in_progress" },
-    });
   });
 
   test("after a write the caller passes the value before", () => {

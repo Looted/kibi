@@ -94,6 +94,7 @@ import {
 import {
   CODEX_SESSION_NOTE,
   DIRECT_KB_EDIT_WARNING,
+  MAX_REMINDED_SOURCE_PATHS,
   freshnessReminder,
   impactCheckReminder,
   postEditImpactNote,
@@ -216,6 +217,21 @@ export function shellReadRows(
   trace.action = "read_snippet";
   trace.requirementIds = rows.ids;
   return rows.text;
+}
+
+/**
+ * Clear the tracked edits after a reminder, keeping the source files it had no
+ * room to name so the next Stop names them.
+ */
+function clearRemindedPaths(
+  stateDir: string | undefined,
+  uncheckedSourcePaths: readonly string[],
+): void {
+  clearDirtyPaths(stateDir);
+  addDirtyPaths(
+    stateDir,
+    uncheckedSourcePaths.slice(MAX_REMINDED_SOURCE_PATHS),
+  );
 }
 
 /**
@@ -931,7 +947,7 @@ export async function runHook(
               ? [impactCheckReminder(uncheckedSourcePaths)]
               : []),
           ].join("\n");
-          clearDirtyPaths(stateDir);
+          clearRemindedPaths(stateDir, uncheckedSourcePaths);
           trace.action = "stop_capture_reminder";
           return { continue: true, decision: "block", reason };
         }
@@ -949,7 +965,7 @@ export async function runHook(
           };
         }
         if (uncheckedSourcePaths.length > 0) {
-          clearDirtyPaths(stateDir);
+          clearRemindedPaths(stateDir, uncheckedSourcePaths);
           trace.action = "stop_reminder";
           return stopReminder(
             impactCheckReminder(uncheckedSourcePaths),
