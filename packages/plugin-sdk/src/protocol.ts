@@ -124,8 +124,9 @@ export type ProjectPluginEntry = Readonly<{
 export type ProjectSchemaConfig = Readonly<{
   /**
    * Gitignore-style globs of its migration files. They run in the order of the
-   * patterns, each pattern's matches in path order. An order that runs a larger
-   * number of a path before a smaller one is refused.
+   * patterns, each pattern's matches in path order, a literal path where it
+   * stands. Where two paths first differ in a number, or one name starts the
+   * other, that order has to be followed unless both are literal paths.
    */
   files: readonly string[];
   /** The SQL dialect of the files. */

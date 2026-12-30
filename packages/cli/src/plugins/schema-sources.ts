@@ -395,7 +395,7 @@ function inspectSymlink(
 
 /** Why links that lead nowhere are refused, and what to do about them. */
 function danglingProblem(found: Iterable<string>): string | undefined {
-  const links = [...new Set(found)].sort(numberPathOrder);
+  const links = [...new Set(found)].sort(naturalOrder);
   if (links.length === 0) return undefined;
   const one = links.length === 1;
   return `${one ? "a symbolic link leads" : "symbolic links lead"} to no file, so what ${one ? "it stands" : "they stand"} for would be left out of the schema: ${links.join(", ")}. Restore ${one ? "the file" : "each file"}, or name ${one ? "the link" : "each link"} in an entry's "exclude".`;
@@ -482,7 +482,7 @@ function unaccountedProblem(
   );
   // The order an entry would run them in, as far as the names tell.
   described.sort((one, other) =>
-    numberPathOrder(one.files[0] as string, other.files[0] as string),
+    naturalOrder(one.files[0] as string, other.files[0] as string),
   );
   const named = described
     .slice(0, NAMED_PATTERNS)
@@ -507,7 +507,7 @@ function unaccountedProblem(
     new Set(only.files.map((file) => path.posix.dirname(file))).size === 1;
   const advice = ready
     ? `If these are your migrations, add {"files":${JSON.stringify([only.pattern])},"dialect":"postgresql"} to package.json#kibi.schemas, with "sqlite" as the dialect of SQLite migrations; if they never run, name them in an entry's "exclude".`
-    : `Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. Files run in the order listed, so put each pattern where its files belong, not simply at the end.`;
+    : `Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. Files run in the order listed, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
   const narrow =
     new Set(wanted.map((file) => path.posix.dirname(file))).size > 1
       ? ` If the claim's files belong to different databases, narrow its "files" to one of them.`
@@ -531,86 +531,245 @@ function patternProblem(
     : `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`;
 }
 
-/** The runs of digits in `file` and the characters between them. */
-function tokens(file: string): string[] {
-  return file.match(/[0-9]+|[^0-9]/g) as string[];
+/** The files each pattern of a "files" list runs, and those it names. */
+type Run = Readonly<{ files: string[]; stated: ReadonlySet<string> }>;
+
+/**
+ * The files of `patterns`, in their order. A pattern that is one literal path
+ * states where that file runs; the others give their matches in path order,
+ * without the stated files, a file at its first place.
+ */
+function runOf(
+  patterns: readonly string[],
+  take: (pattern: string) => readonly string[],
+): Run {
+  const taken = patterns.map((pattern) => {
+    const files = take(pattern);
+    const [first] = files;
+    const literal =
+      files.length === 1 &&
+      (pattern === first || pattern === escapeGlob(first as string));
+    return { files, literal };
+  });
+  const stated = new Set(
+    taken.filter(({ literal }) => literal).flatMap(({ files }) => files),
+  );
+  const run = taken.flatMap(({ files, literal }) =>
+    literal ? files : files.filter((file) => !stated.has(file)),
+  );
+  return { files: [...new Set(run)], stated };
+}
+
+/** Where a folder or file name ends; no name holds it. */
+const END = "/";
+
+/** A "." between digits, which goes on with a version. */
+const VERSION = "\uffff";
+
+/**
+ * The digit runs and characters of each folder and name of `file`, the ".sql"
+ * ending left out, each name followed by where it ends.
+ */
+function nameParts(file: string): string[] {
+  return file
+    .replace(/\.sql$/i, "")
+    .split("/")
+    .flatMap((name) => {
+      const marked = name.replace(/(?<=[0-9])\.(?=[0-9])/g, VERSION);
+      // A file called ".sql" has an empty name, which holds no part.
+      return [...(marked.match(/[0-9]+|[^0-9]/g) ?? []), END];
+    });
 }
 
 // rationale: equivalent without "^", a token is one character or a run of digits.
 // Stryker disable next-line Regex
 const isNumber = (token: string) => /^[0-9]/.test(token);
 
-/**
- * Which of two paths the numbers put first: that of the smaller number where
- * the paths first differ inside a run of digits, or neither, 0. The same number
- * written with more zeros is the same number.
- */
-function byNumbers(left: string, right: string): number {
-  const rights = tokens(right);
-  for (const [at, token] of tokens(left).entries()) {
-    // Past the end of the other path this is nothing, which no token equals.
-    const other = rights[at] as string;
-    if (isNumber(token) && isNumber(other)) {
-      const difference = BigInt(token) - BigInt(other);
-      if (difference !== 0n) return Number(difference);
-    } else if (token !== other) return 0;
-  }
-  return 0;
+/** `file` as a text that sorts where natural order puts it. */
+function naturalKey(file: string): string {
+  const parts = nameParts(file).map((part) => {
+    if (part === END) return "\u0000";
+    if (!isNumber(part)) return part;
+    // Where digits sort, and a longer number after a shorter one.
+    const digits = String(BigInt(part));
+    return `0${String.fromCharCode(digits.length)}${digits}`;
+  });
+  // rationale: equivalent, the same text between all parts changes no order.
+  // Stryker disable next-line StringLiteral
+  return parts.join("");
 }
 
-/** Path order, but with numbers that differ compared as numbers. */
-function numberPathOrder(left: string, right: string): number {
-  // rationale: equivalent, paths listed here differ, so none compares equal.
+/**
+ * Natural order, to list paths in: folder by folder, digit runs as numbers, and
+ * a name or version that starts another first. Paths it reads alike, as "01"
+ * and "1", keep path order.
+ */
+function naturalOrder(left: string, right: string): number {
+  const [one, other] = [naturalKey(left), naturalKey(right)];
+  // rationale: equivalent for "<=", keys and paths compared here differ.
   // Stryker disable next-line EqualityOperator
-  return byNumbers(left, right) || (left < right ? -1 : 1);
+  return (one === other ? left < right : one < other) ? -1 : 1;
+}
+
+/** A file of a run: its place in it, and whether the entry names it. */
+type Placed = Readonly<{
+  file: string;
+  parts: readonly string[];
+  at: number;
+  stated: boolean;
+}>;
+
+const placed = (
+  files: readonly string[],
+  stated: ReadonlySet<string>,
+): Placed[] =>
+  files.map((file, at) => ({
+    file,
+    parts: nameParts(file),
+    at,
+    stated: stated.has(file),
+  }));
+
+/**
+ * Look at each place where the paths of files that agree so far go on in
+ * different ways, until `look` finds something. `sides` holds the files of each
+ * way, `ways` the way of each file of `files`.
+ */
+function atForks<T>(
+  files: readonly Placed[],
+  look: (
+    files: readonly Placed[],
+    ways: readonly string[],
+    sides: ReadonlyMap<string, readonly Placed[]>,
+  ) => T | undefined,
+  depth = 0,
+): T | undefined {
+  const ways = files.map(({ parts }) => {
+    const part = parts[depth] ?? "";
+    // The same number with more zeros is the same way.
+    return isNumber(part) ? String(BigInt(part)) : part;
+  });
+  const sides = new Map<string, Placed[]>();
+  for (const [index, file] of files.entries()) {
+    const way = ways[index] as string;
+    const side = sides.get(way);
+    if (side) side.push(file);
+    else sides.set(way, [file]);
+  }
+  let found = look(files, ways, sides);
+  // Paths that ended have nothing left to tell them apart.
+  for (const [way, side] of sides)
+    found ??= way === "" ? undefined : atForks(side, look, depth + 1);
+  return found;
 }
 
 /**
- * Two of `files`, run in this order, that the numbers put in the other order:
- * the one with the larger number first. Files that share all that precedes a
- * number are compared there, so no pair is looked at one by one.
+ * Two files that run against the order of `groups`, whose files have to run
+ * before those of each later group, unless the entry names both.
  */
-function outOfOrder(
-  files: readonly string[],
-): readonly [string, string] | undefined {
-  const places = new Map<string, { number: bigint; at: number }[]>();
-  for (const [at, file] of files.entries()) {
-    // rationale: equivalent, every file's prefix starts with the same text.
-    // Stryker disable next-line StringLiteral
-    let before = "";
-    for (const token of tokens(file)) {
-      if (!isNumber(token)) {
-        before += token;
-        continue;
-      }
-      const number = BigInt(token);
-      const held = places.get(before);
-      if (held) held.push({ number, at });
-      else places.set(before, [{ number, at }]);
-      before += `\0${number}\0`;
-    }
-  }
-  for (const held of places.values()) {
-    held.sort((left, right) => Number(left.number - right.number));
-    // The latest run so far; one number's runs are met in run order, so only
-    // a smaller number can have run later than the next.
-    let latest = -1;
-    for (const { at } of held) {
-      // rationale: equivalent, a file is held once under one prefix.
+function against(
+  groups: readonly (readonly Placed[])[],
+): [string, string] | undefined {
+  // The last to run so far, of all files and of those the entry does not name.
+  let last: Placed | undefined;
+  let lastMatched: Placed | undefined;
+  for (const group of groups) {
+    for (const file of group) {
+      const held = file.stated ? lastMatched : last;
+      // rationale: equivalent for ">=", two files never share a place.
       // Stryker disable next-line EqualityOperator
-      if (at < latest) return [files[at] as string, files[latest] as string];
-      latest = at;
+      if (held !== undefined && held.at > file.at)
+        return [file.file, held.file];
+    }
+    for (const file of group) {
+      // rationale: equivalent for ">=", two files never share a place.
+      // Stryker disable next-line EqualityOperator
+      if (last === undefined || file.at > last.at) last = file;
+      // A file no pattern names runs after all of the groups before.
+      if (!file.stated) lastMatched = file;
     }
   }
   return undefined;
 }
 
-/** The files of `patterns`, in their order, a file at its first place. */
-function inPatternOrder(
-  patterns: readonly string[],
-  take: (pattern: string) => readonly string[],
-): string[] {
-  return [...new Set(patterns.flatMap((pattern) => take(pattern)))];
+/**
+ * Two files of a run that their names order the other way, the earlier first.
+ * The names decide where two paths first differ in a number, or where one name
+ * or version starts the other; there the entry has to run them so, or name both.
+ */
+function unsettled({ files, stated }: Run): [string, string] | undefined {
+  return atForks(placed(files, stated), (here, ways, sides) => {
+    const ended = sides.get(END);
+    const longer = sides.get(VERSION);
+    const rest = (...left: string[]) =>
+      here.filter((_, index) => !left.includes(ways[index] as string));
+    // rationale: equivalent, two sides never hold the same number.
+    // Stryker disable EqualityOperator
+    const numbers = [...sides.keys()]
+      .filter(isNumber)
+      .sort((left, right) => (BigInt(left) < BigInt(right) ? -1 : 1))
+      .map((way) => sides.get(way) as readonly Placed[]);
+    // Stryker restore EqualityOperator
+    return (
+      (ended && against([ended, rest(END, "")])) ??
+      against(numbers) ??
+      (longer && against([rest(VERSION), longer]))
+    );
+  });
+}
+
+/** How many files of another side run before each of `files`. */
+function othersBefore(
+  files: readonly string[],
+  sides: ReadonlyMap<string, string>,
+): Map<string, number> {
+  const seen = new Map<string | undefined, number>();
+  return new Map(
+    files.map((file, at) => {
+      const side = sides.get(file);
+      const same = seen.get(side) ?? 0;
+      seen.set(side, same + 1);
+      return [file, at - same];
+    }),
+  );
+}
+
+/**
+ * Whether running `after` swaps two files of `before` whose order their names
+ * do not decide: paths that first differ in a letter or sign, or that the
+ * numbers read alike. No two such files changed places exactly when each file
+ * has as many of another side before it as it had.
+ */
+function swapsUndecided(
+  before: readonly string[],
+  after: readonly string[],
+): boolean {
+  const now = new Map(after.map((file, at) => [file, at]));
+  const place = (file: string) => now.get(file) as number;
+  return (
+    atForks(placed(before, new Set()), (here, ways) => {
+      const sides = new Map<string, string>();
+      for (const [index, { file }] of here.entries()) {
+        const way = ways[index] as string;
+        // A name or version that ends here is ordered against every other.
+        // An empty name (a file called ".sql") is not ordered against a path
+        // that ran out here.
+        if (way === VERSION || (way === END && !ways.includes(""))) continue;
+        // Numbers decide among themselves; paths that ended do not.
+        // rationale: equivalent for "", no other way is empty.
+        // Stryker disable next-line StringLiteral
+        sides.set(file, isNumber(way) ? "0" : way || file);
+      }
+      const held = [...sides.keys()];
+      const moved = [...held].sort((left, right) => place(left) - place(right));
+      const then = othersBefore(moved, sides);
+      return [...othersBefore(held, sides)].some(
+        ([file, count]) => then.get(file) !== count,
+      )
+        ? true
+        : undefined;
+    }) === true
+  );
 }
 
 /** `file` as a pattern of numbers as wide as its own first ones. */
@@ -634,10 +793,10 @@ function widthPattern(file: string): string {
   return parts.join("/");
 }
 
-/** Patterns for the widths of `files`, the one of the smallest number first. */
+/** Patterns for the widths of `files`, the first in natural order first. */
 function widthPatterns(files: readonly string[]): string[] {
   const found = new Set(
-    [...files].sort(numberPathOrder).map((file) => widthPattern(file)),
+    [...files].sort(naturalOrder).map((file) => widthPattern(file)),
   );
   // "[0-9][!0-9]*sql" takes in what "[0-9].sql" names.
   return [...found].filter(
@@ -646,61 +805,67 @@ function widthPatterns(files: readonly string[]): string[] {
 }
 
 /**
- * A "files" list that runs the same files as `run` in an order the numbers
- * allow, keeping the order of every two the numbers say nothing about; none
- * when widths of numbers give no such list.
+ * A "files" list of number widths that runs the files of `run` as their names
+ * order them, for where the numbers are the order; none when widths give no
+ * such list, or one that would swap files their names do not order or files the
+ * entry states.
  */
-function orderedPatterns(
+function numberPatterns(
   entry: ProjectSchemaConfig,
-  run: readonly string[],
+  run: Run,
   take: (pattern: string) => readonly string[],
 ): string[] | undefined {
-  // First only the patterns that run their own files backwards are replaced,
-  // then the whole list.
+  // First only the patterns that run their own files out of order are
+  // replaced, then the whole list.
   const candidates = [
     entry.files.flatMap((pattern) => {
-      const matched = take(pattern);
-      return outOfOrder(matched) ? widthPatterns(matched) : [pattern];
+      const own = runOf([pattern], take);
+      return unsettled(own) ? widthPatterns(own.files) : [pattern];
     }),
-    widthPatterns(run),
+    widthPatterns(run.files),
   ];
+  const wanted = new Set(run.files);
+  const inStatedOrder = (files: readonly string[]) =>
+    files.filter((file) => run.stated.has(file));
   return candidates.find((patterns) => {
-    const after = inPatternOrder(patterns, take);
-    if (!isDeepStrictEqual(new Set(after), new Set(run)) || outOfOrder(after))
-      return false;
-    const place = new Map(after.map((file, at) => [file, at]));
-    const at = (file: string) => place.get(file) as number;
-    // rationale: equivalent for "<=", two files never share a place.
-    // Stryker disable EqualityOperator
-    const kept = (file: string, later: string) =>
-      byNumbers(file, later) !== 0 || at(file) < at(later);
-    // Stryker restore EqualityOperator
-    return run.every((file, index) =>
-      run.slice(index + 1).every((later) => kept(file, later)),
+    const after = runOf(patterns, take);
+    return (
+      isDeepStrictEqual(new Set(after.files), wanted) &&
+      isDeepStrictEqual(inStatedOrder(after.files), inStatedOrder(run.files)) &&
+      !swapsUndecided(run.files, after.files) &&
+      !unsettled(after)
     );
   });
 }
 
 /**
  * The files `entry` runs: in the order of its "files" patterns, each pattern's
- * matches in path order, a file at its first place. An order that runs a larger
- * number before a smaller one, anywhere in the list, is refused: a migration
- * tool would not run it so, and path order gives it by accident.
+ * matches in path order, a file named by its own path where it stands. Where
+ * the names of two files decide their order it has to be followed, unless the
+ * entry names both; elsewhere the order of the patterns states it.
  */
 function runOrder(
   entry: ProjectSchemaConfig,
   match: MatchFiles,
 ): { files: string[] } | { problem: string } {
-  const take = (pattern: string) => match([pattern], entry.exclude);
-  const run = inPatternOrder(entry.files, take);
-  const clash = outOfOrder(run);
-  if (!clash) return { files: run };
-  const patterns = orderedPatterns(entry, run, take);
+  const matches = new Map<string, readonly string[]>();
+  const take = (pattern: string) => {
+    const files = matches.get(pattern) ?? match([pattern], entry.exclude);
+    // rationale: equivalent, not remembering only matches a pattern again.
+    // Stryker disable next-line CallExpression
+    matches.set(pattern, files);
+    return files;
+  };
+  const run = runOf(entry.files, take);
+  const clash = unsettled(run);
+  if (!clash) return { files: run.files };
+  const patterns = numberPatterns(entry, run, take);
+  const listed = `list the files in "files" one by one in the order they run.`;
   const way = patterns
-    ? `In package.json#kibi.schemas, replace the entry's "files" with ${JSON.stringify(patterns)}, in that order.`
-    : `Pad the numbers to one width, or list the files in "files" one by one in the order they run.`;
+    ? `If the numbers are the order, replace the entry's "files" with ${JSON.stringify(patterns)}, in that order. Otherwise ${listed}`
+    : `In package.json#kibi.schemas, ${listed}`;
   return {
-    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}: files run in the order of those patterns, each pattern's matches in path order, and where two paths differ in a number the smaller one has to run first. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow: pad them then.`,
+    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}, but by their names ${clash[1]} comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow: pad them then.`,
   };
 }
 

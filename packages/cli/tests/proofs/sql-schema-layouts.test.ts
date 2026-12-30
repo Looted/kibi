@@ -206,13 +206,18 @@ describe("the listed patterns are followed either way", () => {
     patterns: string[],
     excluded: string[],
     run: string[],
+    /** Whether the listed patterns belong before the entry's own. */
+    ahead = false,
   ): Promise<void> {
     installPlugin();
     entries(first);
     expect(listed(await refused(claim))).toEqual(patterns);
     entries({ ...first, exclude: [...(first.exclude ?? []), ...patterns] });
     expect(await required(claim)).toEqual(excluded);
-    entries({ ...first, files: [...first.files, ...patterns] });
+    const files = ahead
+      ? [...patterns, ...first.files]
+      : [...first.files, ...patterns];
+    entries({ ...first, files });
     expect(await required(claim)).toEqual(run);
   }
 
@@ -256,6 +261,7 @@ describe("the listed patterns are followed either way", () => {
       ["queries/orders/*.sql", "queries/users/*.sql"],
       ["users.email", "users.id"],
       ["users.email", "users.id"],
+      true,
     );
   }, 120_000);
 
@@ -299,9 +305,10 @@ describe("the listed patterns are followed either way", () => {
       write(`t/${second}`, OPTIONAL);
       entries(sql(`t/${first}`, `t/${second}`));
       expect(await refused(`t/${first}`)).toContain("here it runs after it");
-      // Listed against the numbers, the order is refused before it is run.
+      // Listed the other way round, the order is stated, and the tool's
+      // still binds it.
       entries(sql(`t/${second}`, `t/${first}`));
-      expect(await refused(`t/${first}`)).toContain("has to run first");
+      expect(await refused(`t/${first}`)).toContain("here it runs after it");
       rmSync(path.join(root, "t"), { recursive: true });
     }
   }, 120_000);

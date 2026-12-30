@@ -43,10 +43,14 @@ database.
 ## What runs, and in which order
 
 Kibi runs files in the order of the entry's `files` patterns, each pattern's
-matches in path order (the plain string order of their paths), a file at its
-first place. It refuses that order where it runs a larger number before a
-smaller one at the first place two paths differ in a number, such as `10_`
-before `2_` or `v10/` before `v2/`. A path passed twice to the plugin is
+matches in path order (the plain string order of their paths). A file listed by
+its own path runs exactly where it stands. The names of two files decide their
+order where the paths first differ in a number, or where one name or version
+starts the other (the `.sql` ending left out): `2_` before `10_`, `1.0` before
+`1.0.1`, `v1` before `v1-hotfix`, `1_a` before `1.1_fix`. An order that runs
+them otherwise is refused unless `files` names both by their own paths.
+Elsewhere the names say nothing: the order of the patterns states it, and the
+matches of one pattern run in path order. A path passed twice to the plugin is
 refused. Where the files show their tool, a path order the tool would not
 follow is refused whatever the patterns say, as is a given order it would not
 follow:
