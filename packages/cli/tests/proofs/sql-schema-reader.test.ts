@@ -1957,6 +1957,16 @@ describe("the order the files of an entry run in", () => {
     ]);
   });
 
+  // The files come sorted, unlike links, whose order the filesystem gives.
+  test("patterns the numbers read alike are listed in path order", async () => {
+    migrations("run.sql", "s/v1/a.sql", "s/v01/a.sql");
+    ready([entry("run.sql")]);
+    expect(listed(await refusal({ files: "run.sql" }))).toEqual([
+      "s/v01/*.sql",
+      "s/v1/*.sql",
+    ]);
+  });
+
   test("one pattern over two folders gets no ready entry", async () => {
     migrations("m/1/a.sql", "m/2/a.sql");
     ready([]);
