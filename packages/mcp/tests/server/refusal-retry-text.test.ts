@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { LOSSY_RETRY_REASON } from "@getkibi/runtime";
+import {
+  LOSSY_RETRY_REASON,
+  type RuntimeOperationSpec,
+  toKibiResult,
+} from "@getkibi/runtime";
 import { refusalRetryText } from "../../src/server/tools.js";
 
 describe("refusalRetryText", () => {
@@ -137,5 +141,30 @@ describe("refusalRetryText", () => {
       );
     for (const value of ["<redacted>", "<>", "a > b", "a < b", "x>"])
       expect(labelOf(value)).toBe("Corrected input");
+  });
+
+  test("names a workspace file relative to the workspace, as the envelope does", () => {
+    const envelope = toKibiResult(
+      { name: "kb_upsert", effects: [] } as unknown as RuntimeOperationSpec<
+        unknown,
+        unknown
+      >,
+      null,
+      {
+        status: "error",
+        workspaceRoot: "/workspace",
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            input: { document: { path: "/workspace/.kb/facts/FACT-a.md" } },
+            reason: "r",
+            required: true,
+          },
+        ],
+      },
+    );
+    expect(refusalRetryText(undefined, envelope, "failed")).toBe(
+      'Corrected input: kb_upsert {"document":{"path":".kb/facts/FACT-a.md"}}',
+    );
   });
 });

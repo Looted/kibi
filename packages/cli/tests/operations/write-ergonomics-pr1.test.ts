@@ -26,6 +26,7 @@ import {
   RETRY_REASON,
   placeholder,
 } from "../../src/public/operations/input-recovery.js";
+import { toKibiResult } from "../../src/public/operations/result-envelope.js";
 import { REVIEW_FIRM_EDIT_DESCRIPTION } from "../../src/public/operations/specs/firm-edit-review.js";
 import { upsertSpec } from "../../src/public/operations/specs/upsert.js";
 
@@ -920,5 +921,54 @@ describe("retries of refusals at their edges", () => {
       requirement("constrains"),
     );
     expect(ungrounded?.input.plannedFacts).toHaveLength(1);
+  });
+});
+
+describe("a built retry, once offered, names workspace files relative to the workspace", () => {
+  const root = "/tmp/unused";
+  const document = { path: `${root}/.kb/facts/FACT-cap.md`, body: "Cap.\n" };
+
+  /** The input the result envelope offers for the retry built from `input`. */
+  async function offeredInput(rule: string, input: Record<string, unknown>) {
+    const retry = await buildUpsertRetryForIssues(
+      [{ rule, field: "properties" }],
+      { input: input as never, context: EMPTY_CTX, symbolChoice } as never,
+    );
+    expect(retry).toBeDefined();
+    const [action] = toKibiResult(upsertSpec, null, {
+      status: "error",
+      nextActions: [{ ...retry, required: true }] as never,
+      workspaceRoot: root,
+    }).nextActions;
+    return action?.input as Record<string, unknown>;
+  }
+
+  test("in the planned fact of a reversed grounding link", async () => {
+    const offered = await offeredInput(
+      RELATIONSHIP_SOURCE_MISMATCH_ISSUE.rule,
+      {
+        type: "fact",
+        id: "FACT-cap",
+        properties: { title: "Cap", fact_kind: "property_value" },
+        document,
+        relationships: [
+          { type: "requires_property", from: "REQ-cap", to: "FACT-cap" },
+        ],
+      },
+    );
+    expect(offered.plannedFacts).toMatchObject([
+      { document: { path: ".kb/facts/FACT-cap.md" } },
+    ]);
+  });
+
+  test("in a call whose typed value was rewritten", async () => {
+    const offered = await offeredInput("fact_kind_shape", {
+      type: "fact",
+      id: "FACT-cap",
+      properties: { value_type: "int", value_string: "25" },
+      document,
+    });
+    expect(offered.properties).toEqual({ value_type: "int", value_int: 25 });
+    expect(offered.document).toMatchObject({ path: ".kb/facts/FACT-cap.md" });
   });
 });

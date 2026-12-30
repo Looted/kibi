@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-offered-input-names-files-relative",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "Rewrites only the typed value fields of fact properties and never adds, reads or changes a file path.",
+  "statementHash": "sha256:b59423825a6b4d2aec3abc9715364ec932d7a0816b1260414be922a86963adcb",
+  "codeHash": "sha256:0efc549e0c71d816c34b65404c046858c541562792b8fd690de02712ea301911",
+  "recordedAt": "2026-12-30T01:14:33.118Z"
+}
