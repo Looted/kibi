@@ -26,6 +26,11 @@ const SET_OPERATORS: ReadonlySet<string> = new Set([
 ]);
 
 const NORMATIVE_SECTION_PATTERN = /\b(requirements?|polic(?:y|ies)|rules?)\b/i;
+const SUBJECT_DETERMINER_PREFIX = /^(?:the|a|an|each|every)\./;
+
+function stripSubjectKeyDeterminer(subjectKey: string): string {
+  return subjectKey.replace(SUBJECT_DETERMINER_PREFIX, "");
+}
 
 function hasExplicitClaimFields(args: ModelRequirementArgs): boolean {
   return (
@@ -119,8 +124,8 @@ export function extractRequirementClaim(
     };
   }
 
-  // Set, pattern, retention and enabled claims reuse the advisor's strict
-  // grammar directly (single source of truth; no duplicate regexes in
+  // Set, pattern, expiry, retention and enabled claims reuse the advisor's
+  // strict grammar directly (single source of truth; no duplicate regexes in
   // requirement-heuristics.ts).
   const strict = strictAdvisorClaim(statement, source, confidence, provenance);
   if (strict) return { statement, source, sourceFiles, ...strict };
@@ -142,7 +147,7 @@ export function extractRequirementClaim(
 
 /**
  * Extracts the claim value for advisor shapes that already have a production
- * modeling contract (set, regex matches, retention duration, and boolean
+ * modeling contract (set, regex matches, expiry/retention duration, and boolean
  * enabled/disabled). Other strict shapes remain out of scope until typed
  * extractor verification lands.
  */
@@ -152,11 +157,16 @@ function strictAdvisorValue(
   if (strict.value_set !== undefined) return [...strict.value_set];
   if (strict.operator === "matches") return strict.value_string;
   if (strict.property_key === "enabled") return strict.value_bool;
-  if (strict.property_key.startsWith("retention_")) return strict.value_int;
+  if (
+    strict.property_key.startsWith("retention_") ||
+    strict.property_key.startsWith("expiry_")
+  ) {
+    return strict.value_int;
+  }
   return undefined;
 }
 
-/** A set, pattern, retention or enabled claim from the advisor's strict grammar, or null. */
+/** A set, pattern, expiry, retention or enabled claim from the advisor's strict grammar, or null. */
 function strictAdvisorClaim(
   statement: string,
   source: string,
@@ -173,9 +183,12 @@ function strictAdvisorClaim(
   return {
     claim: {
       source,
-      subjectKey: strict.subject_key,
+      subjectKey: stripSubjectKeyDeterminer(strict.subject_key),
       propertyKey: strict.property_key,
-      operator: strict.operator as SemanticClaim["operator"],
+      operator:
+        strict.value_type === "bool"
+          ? "bool"
+          : (strict.operator as SemanticClaim["operator"]),
       value,
       confidence,
       ...(provenance ? { provenance } : {}),

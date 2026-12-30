@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-builtin/src/semantic/builtin-classifier.ts",
   "symbol": "detectSignals",
   "verdict": "keeps",
-  "note": "Tightens numeric_cardinality to require explicit comparator/unit/count context and excludes question sentences from modal-free normative_modal matching while preserving deterministic builtin classification semantics.",
+  "note": "Restores bare modal numeric, range, word-count, and version-bound strict signals while keeping bare non-normative references excluded from numeric_cardinality and questions excluded from modal-free normative_modal.",
   "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
   "codeHash": "sha256:6cfd427976347377e8fe52cda1f49dae7cb7e5509836db6d579e2da28123f798",
-  "startLine": 108,
-  "endLine": 126,
+  "startLine": 114,
+  "endLine": 132,
   "codeLines": 17,
-  "recordedAt": "2026-12-30T10:18:30.222Z"
+  "recordedAt": "2026-12-30T11:54:17.056Z"
 }

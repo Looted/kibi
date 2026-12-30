@@ -278,13 +278,16 @@ export function detectSourceShape(
   return null;
 }
 
+const EXPIRY_STATEMENT =
+  /^(?<subject>.+?)\s(?:(?:must|shall|should)\s+)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
+
 export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
   const expiry = groupsOf<"subject" | "unit" | "value">(
     statement,
-    /^(?<subject>.+?)\sexpir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)\.?$/i,
+    EXPIRY_STATEMENT,
   );
   if (expiry) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");

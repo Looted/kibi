@@ -142,6 +142,34 @@ describe("detectSignals", () => {
       detectSignals("Can admins export logs?").map((s) => s.kind),
     ).toStrictEqual(["permission"]);
   });
+
+  test("preserves bare modal numeric, range, word-count, and version-bound strict signals", () => {
+    for (const statement of [
+      "The built-in aligner reuse threshold shall be 0.4",
+      "The KB manifest version shall be 1",
+      "The maximum bound participant name length shall be 3 words",
+      "The repeated mutation failure threshold shall be 3 failed upserts",
+      "Each search hint score must lie between 0 and 1",
+      "The default catalog shall hold 20 tools",
+    ]) {
+      expect(
+        detectSignals(statement).map((s) => s.kind),
+        statement,
+      ).toContain("numeric_cardinality");
+    }
+
+    for (const statement of [
+      "A request allows a maximum of 5 retries",
+      "Kibi must reject a runtime older than version 9.0",
+      "Derived symbol coordinates shall start at KB schema version 13",
+      "Session lifetime must expire after 30 minutes of idle time.",
+    ]) {
+      expect(
+        detectSignals(statement).map((s) => s.kind),
+        statement,
+      ).toContain("numeric_threshold");
+    }
+  });
 });
 
 describe("chooseLane", () => {

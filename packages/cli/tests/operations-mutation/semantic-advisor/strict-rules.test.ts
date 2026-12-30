@@ -19,6 +19,18 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
     '0.88 | expire after 30 days | {"subject_key":"session.token","property_key":"expiry_days","operator":"eq","value_type":"int","value_int":30,"unit":"days"} | Expiry duration is a scalar stri',
   ],
   [
+    "Session lifetime must expire after 30 minutes of idle time.",
+    '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
+  ],
+  [
+    "Session  lifetime  must  expire  after  30  minutes  of  idle  time.",
+    '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
+  ],
+  [
+    "The session shall expire after 15 minutes of inactivity.",
+    '0.88 | expire after 15 minutes | {"subject_key":"the.session","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":15,"unit":"minutes"} | Expiry duration is a scalar stri',
+  ],
+  [
     "Session  tokens  expire  after  30  days",
     '0.88 | expire after 30 days | {"subject_key":"session.token","property_key":"expiry_days","operator":"eq","value_type":"int","value_int":30,"unit":"days"} | Expiry duration is a scalar stri',
   ],

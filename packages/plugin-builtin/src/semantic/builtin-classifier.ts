@@ -32,28 +32,34 @@ type SignalPattern = {
   readonly pattern: RegExp;
 };
 
+const NUMBER_OR_WORD =
+  "(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)";
+
 /**
  * Same patterns as CLI analyze-prose SIGNAL_PATTERNS.
  *
- * `numeric_cardinality` requires either an explicit comparator/cardinality
- * prefix or a number attached to a real unit/count noun so bare references
- * ("one", "404", "3xx", "v1", "2.0", "SHA-256", "#1099", "-001") do not fire
- * `strict_property`.
+ * `numeric_cardinality` requires an explicit comparator/cardinality prefix,
+ * modal exact numeric value (`shall be <number>`), numeric range
+ * (`between <a> and <b>`), or a number attached to a real unit/count noun so
+ * bare references ("one", "404", "3xx", "v1", "2.0", "SHA-256", "#1099",
+ * "-001") do not fire `strict_property`.
  */
 const SIGNAL_PATTERNS = [
   {
     kind: "numeric_cardinality",
     candidateLane: "strict_property",
     confidence: 0.92,
-    pattern:
-      /(?:\b(?:at\s+most|at\s+least|exactly|no\s+more\s+than|no\s+fewer\s+than|no\s+less\s+than|fewer\s+than|more\s+than|less\s+than|greater\s+than|up\s+to|(?:rate\s+)?limited\s+to|cap(?:s|ped)?\s+at)\s+(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?![A-Za-z0-9_])|(?:<=|>=|<|>)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![A-Za-z0-9_])|(?<![A-Za-z0-9_#.-])(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)(?:\s*%(?!\w)|\s?(?:ms|s|m|h|d|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)(?![A-Za-z0-9_])|\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|fps|rps|rpm|hz)\b|\s+(?:[a-z]+\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?)\b))/i,
+    pattern: new RegExp(
+      `(?:\\b(?:at\\s+most|at\\s+least|exactly|no\\s+more\\s+than|no\\s+fewer\\s+than|no\\s+less\\s+than|fewer\\s+than|more\\s+than|less\\s+than|greater\\s+than|up\\s+to|(?:rate\\s+)?limited\\s+to|cap(?:s|ped)?\\s+at|(?:must|shall|should)\\s+(?:always\\s+)?be)\\s+${NUMBER_OR_WORD}(?![A-Za-z0-9_])|\\bbetween\\s+(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?\\s+and\\s+(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?![A-Za-z0-9_])|(?:<=|>=|<|>)\\s*(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?![A-Za-z0-9_])|(?<![A-Za-z0-9_#.-])${NUMBER_OR_WORD}(?:\\s*%(?!\\w)|\\s?(?:ms|s|m|h|d|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)(?![A-Za-z0-9_])|\\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b|\\s+(?:[a-z]+\\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b))`,
+      "i",
+    ),
   },
   {
     kind: "numeric_threshold",
     candidateLane: "strict_property",
     confidence: 0.86,
     pattern:
-      /\b(?:maximum|minimum|under|within|below|above|expires?|retained\s+for)\s+(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/i,
+      /\b(?:(?:maximum|minimum)(?:\s+of)?|under|within|below|above|expires?(?:\s+after)?|retained\s+for)\s+(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b|\b(?:older|newer)\s+than\s+(?:(?:version|schema)\s+)?\d+(?:\.\d+)*\b|\bschema\s+version\s+\d+\b/i,
   },
   {
     kind: "conditional",

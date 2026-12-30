@@ -233,7 +233,7 @@ describe("extractRequirementClaim from prose", () => {
       sourceFiles: [],
       claim: {
         source: "s.md",
-        subjectKey: "the.export.format",
+        subjectKey: "export.format",
         propertyKey: "allowed_values",
         operator: "eq",
         value: ["csv", "json"],
@@ -261,7 +261,7 @@ describe("extractRequirementClaim from prose", () => {
     });
   });
 
-  test("reuses strict-rules.ts for retention and enabled claims without opening new typed paths", () => {
+  test("reuses strict-rules.ts for retention, expiry, and enabled claims without opening new typed paths", () => {
     const retention = extractRequirementClaim({
       text: "Logs must be retained for 30 days.",
       source: "s.md",
@@ -276,15 +276,42 @@ describe("extractRequirementClaim from prose", () => {
     });
     expect(retention.extractionMode).toBe("heuristic");
 
+    const expiry = extractRequirementClaim({
+      text: "Session lifetime must expire after 30 minutes of idle time.",
+      source: "s.md",
+    });
+    expect(expiry.claim).toStrictEqual({
+      source: "s.md",
+      subjectKey: "session.lifetime",
+      propertyKey: "expiry_minutes",
+      operator: "eq",
+      value: 30,
+      confidence: 0.8,
+    });
+    expect(expiry.extractionMode).toBe("heuristic");
+
+    const expiryDeterminer = extractRequirementClaim({
+      text: "The session must expire after 15 minutes of inactivity.",
+      source: "s.md",
+    });
+    expect(expiryDeterminer.claim).toStrictEqual({
+      source: "s.md",
+      subjectKey: "session",
+      propertyKey: "expiry_minutes",
+      operator: "eq",
+      value: 15,
+      confidence: 0.8,
+    });
+
     const enabled = extractRequirementClaim({
-      text: "Dark mode must be enabled.",
+      text: "The dark mode must be enabled.",
       source: "s.md",
     });
     expect(enabled.claim).toStrictEqual({
       source: "s.md",
       subjectKey: "dark.mode",
       propertyKey: "enabled",
-      operator: "eq",
+      operator: "bool",
       value: true,
       confidence: 0.8,
     });
@@ -298,10 +325,28 @@ describe("extractRequirementClaim from prose", () => {
       source: "s.md",
       subjectKey: "sync",
       propertyKey: "enabled",
-      operator: "eq",
+      operator: "bool",
       value: false,
       confidence: 0.8,
     });
+
+    const quantifierDeterminer = extractRequirementClaim({
+      text: "Each workspace must be enabled.",
+      source: "s.md",
+    });
+    expect(quantifierDeterminer.claim.subjectKey).toBe("workspace");
+
+    const everyDeterminer = extractRequirementClaim({
+      text: "Every cache must be disabled.",
+      source: "s.md",
+    });
+    expect(everyDeterminer.claim.subjectKey).toBe("cache");
+
+    const midDeterminer = extractRequirementClaim({
+      text: "Audit of a cache must be enabled.",
+      source: "s.md",
+    });
+    expect(midDeterminer.claim.subjectKey).toBe("audit.of.a.cache");
   });
 
   test("falls back to the heuristics for exact string and non-retention numeric claims", () => {

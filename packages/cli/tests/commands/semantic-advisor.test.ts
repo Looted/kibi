@@ -93,6 +93,22 @@ describe("semantic-advisor --input", () => {
           (s: { kind: string }) => s.kind === "normative_modal",
         ),
       ).toBe(true);
+
+      const modalNumeric = await run("The KB manifest version shall be 1.");
+      expect(
+        modalNumeric.signals.some(
+          (s: { kind: string }) => s.kind === "numeric_cardinality",
+        ),
+      ).toBe(true);
+
+      const versionBound = await run(
+        "Kibi must reject a runtime older than version 9.0.",
+      );
+      expect(
+        versionBound.signals.some(
+          (s: { kind: string }) => s.kind === "numeric_threshold",
+        ),
+      ).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -133,7 +149,7 @@ describe("semantic-advisor --input", () => {
       });
 
       const enabled = await run({
-        text: "Dark mode must be enabled.",
+        text: "The dark mode must be enabled.",
         source: "docs/policy.md",
       });
       expect(enabled.extractionMode).toBe("heuristic");
@@ -141,8 +157,21 @@ describe("semantic-advisor --input", () => {
       expect(enabled.claim).toMatchObject({
         subjectKey: "dark.mode",
         propertyKey: "enabled",
-        operator: "eq",
+        operator: "bool",
         value: true,
+      });
+
+      const expiry = await run({
+        text: "Session lifetime must expire after 30 minutes of idle time.",
+        source: "docs/policy.md",
+      });
+      expect(expiry.extractionMode).toBe("heuristic");
+      expect(expiry.writeSet.isStrict).toBe(true);
+      expect(expiry.claim).toMatchObject({
+        subjectKey: "session.lifetime",
+        propertyKey: "expiry_minutes",
+        operator: "eq",
+        value: 30,
       });
     } finally {
       await rm(root, { recursive: true, force: true });
