@@ -24,6 +24,11 @@ describe("InputError and OperationError", () => {
     expect(error.detail).toBe("no such flag");
     expect(error.exitCode).toBe(2);
     expect(error.retryable).toBe(false);
+    expect(error.issues).toStrictEqual([]);
+    const issues = [{ rule: "required", field: "text" }];
+    expect(
+      new InputError("VALIDATION_FAILED", "missing", undefined, issues).issues,
+    ).toBe(issues);
   });
 
   test("OperationError is an exit-1 error, not retryable unless told so", () => {
