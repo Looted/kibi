@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-local-variables",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastLoneMacros",
+  "verdict": "not_applicable",
+  "note": "It lists nothing; variables are still dropped after the reading it produces.",
+  "statementHash": "sha256:bbecde33175cbe88eaf000dc379577c86b902839381c867ddfc4c8873c662eb3",
+  "codeHash": "sha256:e452ba8214edf46a4b4810d6b146cc1c9dd665ea695dc2258b7d522290a81e7c",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

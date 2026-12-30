@@ -1560,20 +1560,31 @@ describe("a forward declaration and the class it names", () => {
     );
   });
 
+  it("is one symbol with a definition that a macro follows the name of", async () => {
+    for (const head of [
+      "class Foo FINAL { int a; };",
+      "class Foo FINAL : public B { int a; };",
+      "class Foo FINAL { Foo(); ~Foo(); };",
+      "class Foo FINAL { void f() {} };",
+      "class Foo XY(a, b) { public: int a; };",
+    ]) {
+      const [status, ...symbols] = await read("class Foo;", head);
+      assert.equal(status, "ok", head);
+      // One symbol, with the lines of both.
+      assert.match(String(symbols[0]), /^Foo 1-2 /, `${head}: ${symbols}`);
+    }
+  });
+
   it("keeps a class that the grammar cannot read, wherever it is declared too", async () => {
     // With a word after its name a class is read as a declaration or as a
     // function, so it is no proven use and its line stays listed.
     for (const head of [
-      "class Foo FINAL { int a; };",
       "class Foo sealed { int a; };",
       "class Foo sealed : B {};",
       "class Foo FINAL {};",
-      "class Foo FINAL : public B { int a; };",
-      "class Foo FINAL { Foo(); ~Foo(); };",
-      "class Foo FINAL { void f() {} }",
       "class Foo FINAL(x) { int a; };",
-      "class Foo X(a, b) { public: int a; }",
       "class Foo ALIGN(8) { int a; };",
+      "class Foo X(a, b) { public: int a; }",
     ])
       for (const source of [
         ["class Foo;", head],

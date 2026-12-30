@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-lands-assembled-head",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "main",
+  "verdict": "not_applicable",
+  "note": "This command dispatcher belongs to the receipt refresh script; it does not decide when an open train is merged.",
+  "statementHash": "sha256:d9ad9099f6c4c46f535ed4e4328cf31ae91f60ea2e44d11235b2482ab8b4f9cd",
+  "codeHash": "sha256:d20f094dca24c1310a6018f0978f116c1e4bd19b440f7f3a58f3bb6b3a9a03d8",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

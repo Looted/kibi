@@ -522,11 +522,18 @@ describe("Kibi's own CI runs the Prolog that ships", () => {
     };
     expect(Object.keys(workflow.on)).toEqual(["workflow_call"]);
     const job = workflow.jobs.bundle;
+    const save = job.steps.find((step) =>
+      step.uses?.startsWith("actions/cache/save@"),
+    );
+    expect((save as { if?: string } | undefined)?.if).toBe(
+      "steps.cache.outputs.cache-hit != 'true' && inputs.save-cache",
+    );
     expect(job.container).toBe("quay.io/pypa/manylinux_2_28_x86_64");
     const cache = job.steps.find((step) =>
-      step.uses?.startsWith("actions/cache@"),
+      step.uses?.startsWith("actions/cache/restore@"),
     );
     const key = cache?.with?.key ?? "";
+    expect(save?.with).toEqual(cache?.with);
     for (const input of [
       "scripts/swipl-version.json",
       "scripts/swipl-spike.py",
