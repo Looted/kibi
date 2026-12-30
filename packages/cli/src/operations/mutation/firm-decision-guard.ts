@@ -136,11 +136,12 @@ export async function assertFirmDecisionUnchanged(
       ? message
       : `${message} The kb_supersede retry carries only the new statement; it leaves out ${leftOut.join(", ")}, which you sent: write them to the new requirement after superseding.`,
     [],
-    retry === undefined || leftOut.length === 0
+    // Nothing is left out when there is no retry.
+    leftOut.length === 0
       ? retry
       : {
-          ...retry,
-          reason: `${retry.reason} It leaves out ${leftOut.join(", ")}.`,
+          ...(retry as RetryAction),
+          reason: `${(retry as RetryAction).reason} It leaves out ${leftOut.join(", ")}.`,
         },
   );
 }
@@ -161,6 +162,7 @@ const CARRIED_OR_CONTROL_FIELDS = new Set([
  * are named rather than silently dropped.
  */
 function leftOutOfSupersede(input: UpsertInput, retry: RetryAction): string[] {
+  // The retry's statement is trimmed or is a placeholder.
   const statement = (retry.input as { statement?: unknown }).statement;
   const body = input.document?.body;
   return [
@@ -169,7 +171,7 @@ function leftOutOfSupersede(input: UpsertInput, retry: RetryAction): string[] {
       .map((key) => `properties.${key}`),
     ...(typeof body === "string" &&
     body.trim() !== "" &&
-    body.trim() !== String(statement).trim()
+    body.trim() !== statement
       ? ["document.body"]
       : []),
     // relationships, implementedBy, plannedFacts and any other field sent

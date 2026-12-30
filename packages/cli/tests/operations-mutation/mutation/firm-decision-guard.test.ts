@@ -209,6 +209,7 @@ describe("assertFirmDecisionUnchanged", () => {
           },
           relationships: [{ type: "relates_to", from: "REQ-1", to: "REQ-2" }],
           plannedFacts: [],
+          implementedBy: undefined,
           dryRun: false,
         } as unknown as UpsertInput,
         root,
