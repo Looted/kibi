@@ -35,4 +35,4 @@ A requirement links to a declaration by its name, so what is one declaration mus
 
 A property declared again, as a class extension does to make it writable, keeps the getter it was first given. A property that is named as another property's getter stays a symbol of its own.
 
-A selector part in capitals with an underscore, as in `- (void)set:(int)x FOR_KEY:(int)k;`, is taken for a macro. The method is then listed as `set::`, and its line is reported as partly analyzed.
+A selector part after the first, in capitals with an underscore, as in `- (void)set:(int)x FOR_KEY:(int)k;`, is taken for a macro. The method is then listed as `set::`, and its line is reported as partly analyzed.
