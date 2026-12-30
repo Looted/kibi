@@ -264,7 +264,8 @@ export function readKbDependencies(workspaceRoot: string): KbDependencySpec[] {
 /** The pinned dependencies of a workspace; empty without a lock file. */
 export function readKbDependencyLock(workspaceRoot: string): KbDependencyLock {
   const file = path.join(workspaceRoot, KB_DEPENDENCIES_LOCK_PATH);
-  if (!existsSync(file)) return {};
+  // Keyed by dependency names: no inherited keys.
+  if (!existsSync(file)) return Object.create(null);
   const parsed = readJson(file, KB_DEPENDENCIES_LOCK_PATH);
   if (
     !isRecord(parsed) ||
@@ -276,7 +277,7 @@ export function readKbDependencyLock(workspaceRoot: string): KbDependencyLock {
       `${KB_DEPENDENCIES_LOCK_PATH} is not a version ${KB_DEPENDENCIES_LOCK_VERSION} lock; run 'kibi deps lock' to rewrite it.`,
     );
   }
-  const lock: Record<string, KbDependencyLockEntry> = {};
+  const lock: Record<string, KbDependencyLockEntry> = Object.create(null);
   for (const [name, raw] of Object.entries(parsed.dependencies)) {
     if (
       !isRecord(raw) ||

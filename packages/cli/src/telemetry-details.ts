@@ -222,6 +222,21 @@ export function operationTelemetrySignals(input: {
       signals.resultCount = data.count;
       signals.abstained = data.count === 0;
     }
+    const returnedCount =
+      typeof data.returned === "number"
+        ? data.returned
+        : Array.isArray(data.results)
+          ? data.results.length
+          : undefined;
+    if (returnedCount !== undefined) {
+      signals.returnedCount = returnedCount;
+    }
+    const answer = isRecord(data.answer) ? data.answer : undefined;
+    if (Array.isArray(answer?.governing)) {
+      signals.highConfidenceCount = answer.governing.length;
+    } else if (returnedCount !== undefined) {
+      signals.highConfidenceCount = 0;
+    }
     const analysis = isRecord(data.queryAnalysis) ? data.queryAnalysis : {};
     const hints = isRecord(analysis.hints) ? analysis.hints : undefined;
     signals.hintsShown =

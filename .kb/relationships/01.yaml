@@ -671,3 +671,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-47476f24194b
+  - type: covered_by
+    from: SYM-macro-place-unbalanceddefines
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:42:56.561Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdd45c30d282
+  - type: covered_by
+    from: SYM-macro-place-unbalanceddefines
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:42:56.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9d9d2229ffe
+  - type: implements
+    from: SYM-macro-place-unbalanceddefines
+    to: REQ-cfamily-left-out-keeps-names
+    created_at: 2026-12-27T20:42:56.674Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-647239ffe69e

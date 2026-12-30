@@ -3,7 +3,7 @@ import { runAggregatedChecks } from "../commands/aggregated-checks.js";
 import type { ExtractionResult } from "../extractors/markdown.js";
 import type { Violation } from "../public/check-types.js";
 import { isEntityLanePath } from "../utils/kb-paths.js";
-import { readSnapshotKnowledge } from "./snapshot-knowledge.js";
+import { readBaseSnapshotKnowledge } from "./snapshot-knowledge.js";
 import {
   readTreeManifest,
   type stagedRequirementRules,
@@ -158,7 +158,7 @@ export async function collectIntroducedConsistencyViolations(
   );
   if (head.length === 0) return [];
   const base = await consistencyViolations(
-    readSnapshotKnowledge(
+    readBaseSnapshotKnowledge(
       snapshot.readGit,
       snapshot.baseTree,
       snapshot.readBlobs,

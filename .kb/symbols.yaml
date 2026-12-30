@@ -15157,10 +15157,16 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-bootstrap-apply-long-running
-      - type: implements
-        target: REQ-bootstrap-apply-long-running
       - type: covered_by
         target: TEST-core-atomic-upsert-persistence
+      - type: covered_by
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-bootstrap-apply-long-running
+      - type: implements
+        target: REQ-source-mutating-kibi-operation-wait-live
   - id: SYM-withWorkspaceMutationLock
     title: withWorkspaceMutationLock
     sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
@@ -76186,6 +76192,8 @@ symbols:
       - type: covered_by
         target: TEST-cfamily-conditional-passes
       - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
         target: TEST-cfamily-staged-branches
       - type: implements
         target: REQ-cfamily-unread-branch-partial
@@ -76837,3 +76845,655 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-git-change-snapshot-merge-sides
+    title: MergeSides
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:25.228Z
+  - id: SYM-snapshot-knowledge-dangling-relationship
+    title: DanglingRelationship
+    status: active
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:31.972Z
+  - id: SYM-symbols-manifest-comment-block
+    title: SYMBOLS_MANIFEST_COMMENT_BLOCK
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:38.455Z
+  - id: SYM-impact-knowledge-readTreeKnowledge
+    title: readTreeKnowledge
+    status: active
+    sourceFile: packages/cli/src/traceability/impact-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:59:45.578Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-impact-knowledge-entityRowsWithRelationships
+    title: entityRowsWithRelationships
+    status: active
+    sourceFile: packages/cli/src/traceability/impact-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:00.759Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-mergeDroppedSymbolRecords
+    title: mergeDroppedSymbolRecords
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:07.686Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-SnapshotDanglingRelationshipError
+    title: SnapshotDanglingRelationshipError
+    status: active
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:20.644Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-readBaseSnapshotKnowledge
+    title: readBaseSnapshotKnowledge
+    status: active
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:27.244Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-danglingViolations
+    title: danglingViolations
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-dangling.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:33.743Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-manifestLayoutViolations
+    title: manifestLayoutViolations
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-manifest-layout.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:40.273Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-serializeSymbolsManifest
+    title: serializeSymbolsManifest
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:46.807Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-symbolsManifestDrift
+    title: symbolsManifestDrift
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:53.347Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-keepCanonicalManifest
+    title: keepCanonicalManifest
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:00:59.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-withoutGeneratedFields
+    title: withoutGeneratedFields
+    status: active
+    sourceFile: packages/cli/src/utils/symbols-manifest-canonical.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:01:06.008Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-manifest-layout
+      - type: implements
+        target: REQ-kibi-staged-manifest-layout
+  - id: SYM-test-kibi-staged-manifest-layout
+    title: Staged manifest layout suite
+    status: active
+    sourceFile: packages/cli/tests/commands/symbols-manifest-writers.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:36:26.493Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-manifest-layout
+  - id: SYM-test-kibi-staged-merge-judged
+    title: Staged merge judgement suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-gate-cli.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T05:36:33.885Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-merge-judged
+  - id: SYM-lock-fixtures-memory-fs
+    title: memoryFs
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/lock-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:39:57.075Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-test-workspace-mutation-lock-concurrent-writers
+    title: Workspace mutation lock live-writer wait test suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/workspace-mutation-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:15:36.481Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-test-cli-concurrent-source-lock
+    title: kb_upsert against a source lock another writer holds test suite
+    status: active
+    sourceFile: packages/cli/tests/commands/concurrent-source-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:15:44.167Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-concurrent-writers-wait
+  - id: SYM-workspace-mutation-lock-reclaim-claim-suffix
+    title: RECLAIM_CLAIM_SUFFIX
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:44.032Z
+  - id: SYM-workspace-mutation-lock-stale-reclaim-claim-ms
+    title: STALE_RECLAIM_CLAIM_MS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:50.677Z
+  - id: SYM-workspace-mutation-lock-workspace-mutation-lock-file-system
+    title: WorkspaceMutationLockFileSystem
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:34:56.424Z
+  - id: SYM-janitor-janitor-options
+    title: JanitorOptions
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:35:01.954Z
+  - id: SYM-workspace-mutation-lock-claim-lock-reclaim
+    title: claimLockReclaim
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T13:35:14.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-snippets-fact-claim-sentence
+    title: factClaimSentence
+    sourceFile: packages/agent-core/src/snippets.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T08:19:49.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-edit-snippets
+      - type: covered_by
+        target: TEST-claude-edit-snippet-hook
+      - type: implements
+        target: REQ-agent-core-edit-snippets
+  - id: SYM-code-models-evaluate-rule-model
+    title: evaluateRuleModel
+    sourceFile: packages/cli/src/operations/proof/code-models.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:40:19.936Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-non-numeric-proof-kinds
+      - type: implements
+        target: REQ-kibi-rule-proofs
+  - id: SYM-cfamily-macro-reading-tests
+    title: C family macro reading suite
+    status: active
+    sourceFile: packages/plugin-treesitter/tests/macro-reading.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:08.709Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-macro-reading
+  - id: SYM-cfamily-staged-macros-tests
+    title: Staged C family macro place suite
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-cfamily-macros.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:13.538Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-staged-macros
+  - id: SYM-macro-place-contain
+    title: contain
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:18.649Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-causedbymacros
+    title: causedByMacros
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:23.731Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-split
+    title: split
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:29.024Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-body
+    title: body
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:33.736Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-around
+    title: around
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:39.174Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-mayenclose
+    title: mayEnclose
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:44.497Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-maypair
+    title: mayPair
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:49.744Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-unbalanceddefines
+    title: unbalancedDefines
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:42:54.785Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-pastarguments
+    title: pastArguments
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:00.074Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-keepsoutside
+    title: keepsOutside
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:04.659Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-place-macrocall
+    title: macroCall
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:09.181Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-calls
+  - id: SYM-macro-place-macroomissions
+    title: macroOmissions
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:13.302Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-calls
+  - id: SYM-macro-place-changed
+    title: changedMacroPlaces
+    status: active
+    sourceFile: packages/cli/src/traceability/unread-macro-places.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:17.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-describe
+    title: describeMacroPlaces
+    status: active
+    sourceFile: packages/cli/src/traceability/unread-macro-places.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:21.205Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-place-contained-type
+    title: Contained
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:25.252Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+  - id: SYM-macro-place-changed-type
+    title: ChangedMacroPlace
+    status: active
+    sourceFile: packages/cli/src/traceability/unread-macro-places.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-27T20:43:29.404Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+  - id: SYM-merge-dropped-links-merge-dropped-link-warning
+    title: MergeDroppedLinkWarning
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T18:44:16.428Z
+  - id: SYM-macro-pair-pairedmacros
+    title: pairedMacros
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T03:59:11.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-macro-containment
+  - id: SYM-macro-pair-contained
+    title: contained
+    status: active
+    sourceFile: packages/plugin-treesitter/src/analysis-worker.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T03:59:15.770Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-conditional-passes
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-pair-paired-type
+    title: Paired
+    status: active
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T04:31:21.464Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+  - id: SYM-merge-dropped-links-judge-merge-dropped-records
+    title: judgeMergeDroppedRecords
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:58:13.836Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-merge-judged
+      - type: implements
+        target: REQ-kibi-staged-merge-judged
+  - id: SYM-merge-dropped-links-merge-dropped-record
+    title: MergeDroppedRecord
+    status: active
+    sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T23:16:22.884Z
+  - id: SYM-test-offered-input-paths
+    title: Offered inputs name workspace files relative to the workspace suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/offered-input-paths.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:00:16.877Z
+    relationships:
+      - type: executable_for
+        target: TEST-offered-input-names-files-relative
+  - id: SYM-workspace-path-with-workspace-relative-paths
+    title: withWorkspaceRelativePaths
+    sourceFile: packages/cli/src/workspace-path.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:00:31.606Z
+    relationships:
+      - type: covered_by
+        target: TEST-offered-input-names-files-relative
+      - type: implements
+        target: REQ-offered-input-names-files-relative

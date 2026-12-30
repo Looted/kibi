@@ -1,9 +1,13 @@
-// executable_for TEST-source-analysis-v2-contract
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+// executable_for TEST-source-analysis-v2-contract
+import {
+  SYMBOLS_MANIFEST_COMMENT_BLOCK,
+  keepCanonicalManifest,
+} from "../../src/utils/symbols-manifest-canonical.js";
 
 const kibiCli = resolve(import.meta.dir, "../../src/cli.ts");
 const roots: string[] = [];
@@ -15,7 +19,13 @@ function git(root: string, ...args: string[]): void {
 function write(root: string, relativePath: string, content: string): void {
   const target = join(root, relativePath);
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, content);
+  // The gate refuses a manifest out of its canonical layout.
+  writeFileSync(
+    target,
+    relativePath === ".kb/symbols.yaml"
+      ? keepCanonicalManifest(undefined, content)
+      : content,
+  );
 }
 
 function kibi(root: string, ...args: string[]) {
@@ -31,8 +41,7 @@ function kibi(root: string, ...args: string[]) {
 }
 
 // The helper's requirement link and its test coverage, from the manifest.
-const MANIFEST =
-  "symbols:\n  - id: SYM-snapshot\n    title: owned\n    sourceFile: src/owned.test.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-snapshot\n      - type: covered_by\n        target: TEST-snapshot\n";
+const MANIFEST = `${SYMBOLS_MANIFEST_COMMENT_BLOCK}symbols:\n  - id: SYM-snapshot\n    title: owned\n    sourceFile: src/owned.test.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-snapshot\n      - type: covered_by\n        target: TEST-snapshot\n`;
 const TEST =
   "---\nid: TEST-snapshot\ntitle: Snapshot test\nstatus: passing\nlinks:\n  - type: validates\n    target: REQ-snapshot\n---\n\nFixture test: it checks that the owned helper returns its value, so the manifest link has qualifying coverage.\n";
 
@@ -99,7 +108,7 @@ describe("public staged check uses one captured code and knowledge tree", () => 
     );
     expect(missingIndexRequirement).toMatchObject({ exitCode: 1 });
     expect(missingIndexRequirement.output).toContain(
-      "Snapshot relationship has a missing endpoint: SYM-snapshot -> REQ-snapshot",
+      "SYM-snapshot implements REQ-snapshot, but the staged knowledge does not hold both.",
     );
 
     git(root, "add", ".kb/requirements/REQ-snapshot.md");
@@ -121,7 +130,7 @@ describe("public staged check uses one captured code and knowledge tree", () => 
     const missingEndpoint = kibi(root, "check", "--staged", "--format", "json");
     expect(missingEndpoint.exitCode).toBe(1);
     expect(missingEndpoint.output).toContain(
-      "Snapshot relationship has a missing endpoint: SYM-snapshot -> REQ-snapshot",
+      "SYM-snapshot implements REQ-snapshot, but the staged knowledge does not hold both.",
     );
   }, 30_000);
 

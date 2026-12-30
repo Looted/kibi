@@ -545,3 +545,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-92b28d87d20d
+  - type: verified_by
+    from: SCEN-kibi-staged-merge-judged
+    to: TEST-kibi-staged-merge-judged
+    created_at: 2026-12-29T12:02:56.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b21d559bc3d8
+  - type: covered_by
+    from: SYM-macro-place-body
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:42:35.574Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-639ec5e3487c
+  - type: covered_by
+    from: SYM-macro-place-body
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:42:35.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb333764503d
+  - type: implements
+    from: SYM-macro-place-body
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:42:35.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2344869ce562

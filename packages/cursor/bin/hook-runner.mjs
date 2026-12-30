@@ -92,9 +92,9 @@ var require_identity = __commonJS(function(exports) {
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS(function(exports) {
   var identity = require_identity();
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove node");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove node");
   function visit(node, visitor) {
     const visitor_ = initVisitor(visitor);
     if (identity.isDocument(node)) {
@@ -763,7 +763,7 @@ var require_createNode = __commonJS(function(exports) {
           ref.node = node;
         return node;
       }
-      tagObj = value instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value) ? schema[identity.SEQ] : schema[identity.MAP];
+      tagObj = value instanceof Map ? schema[identity.MAP] : (Symbol.iterator in Object(value)) ? schema[identity.SEQ] : schema[identity.MAP];
     }
     if (onTagObj) {
       onTagObj(tagObj);
@@ -5186,7 +5186,7 @@ var require_cst_scalar = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS(function(exports) {
-  var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
+  var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
     switch (token.type) {
       case "block-scalar": {
@@ -5244,9 +5244,9 @@ var require_cst_stringify = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS(function(exports) {
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove item");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove item");
   function visit(cst, visitor) {
     if ("type" in cst && cst.type === "document")
       cst = { start: cst.start, value: cst.value };
@@ -5310,7 +5310,7 @@ var require_cst = __commonJS(function(exports) {
   var DOCUMENT = "\x02";
   var FLOW_END = "\x18";
   var SCALAR = "\x1F";
-  var isCollection = (token) => !!token && "items" in token;
+  var isCollection = (token) => !!token && ("items" in token);
   var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
   function prettyToken(token) {
     switch (token) {
@@ -7082,7 +7082,7 @@ var require_ignore = __commonJS(function(exports, module) {
       }
     ]
   ];
-  var regexCache = /* @__PURE__ */ Object.create(null);
+  var regexCache = Object.create(null);
   var makeRegex = (pattern, ignoreCase) => {
     let source = regexCache[pattern];
     if (!source) {
@@ -10123,7 +10123,7 @@ function manifestStateOf(text, recordCount) {
   return meaningful.length === 0 ? "empty" : "unreadable";
 }
 function buildKnowledgeIndex(records, coordinates = {}, options = {}, manifest = records.length > 0 ? "indexed" : "empty") {
-  const files = {};
+  const files = Object.create(null);
   let symbolCount = 0;
   const recordedFiles = new Set;
   const coordinateFiles = [];
@@ -10217,8 +10217,10 @@ function writeCacheAtomically(cachePath, payload) {
 function readCachedIndex(cachePath, signature) {
   try {
     const parsed = JSON.parse(String(fs6.readFileSync(cachePath)));
-    if (parsed.signature === signature && parsed.index)
-      return parsed.index;
+    if (parsed.signature === signature && parsed.index) {
+      const files = parsed.index.files && Object.assign(Object.create(null), parsed.index.files);
+      return { ...parsed.index, files };
+    }
   } catch {}
   return;
 }
@@ -13186,7 +13188,7 @@ function factClaimSentence(summary) {
     const subject = subjectPhrase(claim);
     if (!subject)
       return claim.claimText;
-    const verb = PROPERTY_VERBS[claim.propertyKey];
+    const verb = Object.hasOwn(PROPERTY_VERBS, claim.propertyKey) ? PROPERTY_VERBS[claim.propertyKey] : undefined;
     const verbal = verb ? {
       excludes: `must not ${verb} ${joinMembers(values, "or")}`,
       includes: `must ${verb} ${joinMembers(values, "and")}`,

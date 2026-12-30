@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/workspace-path.ts",
+  "symbol": "withWorkspaceRelativePaths",
+  "verdict": "holds",
+  "testId": "TEST-offered-input-names-files-relative",
+  "note": "Envelope next actions are respelled before duplicates are removed, so each is listed once.",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:202c710b0c0255529a3846b9af67f63cd52153485848b42ec94e3549b3d6ffff",
+  "recordedAt": "2026-12-29T22:28:49.591Z"
+}

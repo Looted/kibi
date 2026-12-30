@@ -526,3 +526,26 @@ describe("requirementScope", () => {
     expect(requirementScope(rows, ["a.py"])).toStrictEqual(["REQ-a"]);
   });
 });
+
+describe("entity rows over a dangling link", () => {
+  const tree = {
+    ...snapshot([
+      { path: ".kb/requirements/REQ-a.md", content: req("REQ-a") },
+      {
+        path: ".kb/relationships/aa.yaml",
+        content:
+          "relationships:\n  - type: relates_to\n    from: REQ-a\n    to: REQ-gone\n",
+      },
+    ]),
+    baseTree: "BASE",
+  };
+
+  test("the base of a comparison leaves it out, any other tree refuses it", () => {
+    expect([...entityRowsWithRelationships(tree, "BASE").keys()]).toStrictEqual(
+      ["REQ-a"],
+    );
+    expect(() => entityRowsWithRelationships(tree, "HEAD")).toThrow(
+      "Snapshot relationship has a missing endpoint: REQ-a -> REQ-gone",
+    );
+  });
+});

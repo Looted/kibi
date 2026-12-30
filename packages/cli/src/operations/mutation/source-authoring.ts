@@ -32,6 +32,7 @@ import {
 import { pendingReceiptBinding } from "../../utils/pending-source-branch.js";
 import { isNotStatedDefinition } from "../../utils/subject-definition.js";
 import { blockifySymbolManifest } from "../../utils/symbol-manifest-layout.js";
+import { keepCanonicalManifest } from "../../utils/symbols-manifest-canonical.js";
 import {
   stringifyYaml as dumpYaml,
   parseYaml as loadYaml,
@@ -1118,7 +1119,10 @@ function renderSymbolManifest(
   } else {
     doc.addIn(["symbols"], row);
   }
-  return doc.toString(AUTHORED_YAML_OPTIONS);
+  return keepCanonicalManifest(
+    existingContent,
+    doc.toString(AUTHORED_YAML_OPTIONS),
+  );
 }
 
 export function renderSourceDeletion(
@@ -1157,7 +1161,13 @@ export function renderSourceDeletion(
     for (const match of [...matches].reverse()) {
       doc.deleteIn(["symbols", match]);
     }
-    return { mode: "write", body: doc.toString(AUTHORED_YAML_OPTIONS) };
+    return {
+      mode: "write",
+      body: keepCanonicalManifest(
+        existingContent,
+        doc.toString(AUTHORED_YAML_OPTIONS),
+      ),
+    };
   }
   throw new OperationError(
     "SOURCE_FORMAT_UNSUPPORTED",
@@ -1284,7 +1294,13 @@ export function renderYamlRelationshipDeletion(
     if (links.items.length === 0) symbol.delete("links");
   }
   return removed
-    ? { body: doc.toString(AUTHORED_YAML_OPTIONS), removed: true }
+    ? {
+        body: keepCanonicalManifest(
+          existingContent,
+          doc.toString(AUTHORED_YAML_OPTIONS),
+        ),
+        removed: true,
+      }
     : { body: existingContent, removed: false };
 }
 

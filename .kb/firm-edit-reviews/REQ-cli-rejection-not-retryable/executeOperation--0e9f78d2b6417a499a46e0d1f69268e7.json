@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "Only calls noteCliThrownError for InputError instances carrying telemetry issues; errorResult and retryable remain unchanged.",
+  "note": "Only notes an InputError that carries telemetry issues before building the same error result; error codes and retryable values are unchanged.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:09303b72cef734c41fde8f9ff6fe8af703bfaf1672f2fe27999bea8b49f52ba0",
-  "startLine": 197,
-  "endLine": 351,
-  "codeLines": 141,
-  "recordedAt": "2026-12-29T12:48:48.050Z"
+  "codeHash": "sha256:b7d41a8cfbf1e353c84e908e51eb5e1bba38e064e132f8a7f4a290b74aef02cd",
+  "startLine": 200,
+  "endLine": 361,
+  "codeLines": 148,
+  "recordedAt": "2026-12-30T06:57:55.750Z"
 }

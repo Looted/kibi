@@ -55,6 +55,10 @@ async function runKibi(
       HOME: cwd,
       LANG: "C.UTF-8",
       LC_ALL: "C.UTF-8",
+      // The changeset claims check sets this to see which routes a test ran.
+      ...(process.env.KIBI_ROUTE_TRACE === undefined
+        ? {}
+        : { KIBI_ROUTE_TRACE: process.env.KIBI_ROUTE_TRACE }),
       ...env,
     },
     stdin: input === undefined ? "ignore" : new Blob([input]),
@@ -189,6 +193,8 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
       ]);
       expect(searches[0]).toMatchObject({
         result_count: "0",
+        returned_count_bucket: "0",
+        high_confidence_count_bucket: "0",
         abstained: true,
         hints_shown: false,
       });

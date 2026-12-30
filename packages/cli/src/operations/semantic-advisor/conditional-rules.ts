@@ -93,6 +93,14 @@ const DURATION_UNITS: Readonly<
 
 const ARTICLES = new Set(["a", "an", "the"]);
 
+// The tables are keyed by words of the statement, "constructor" among them.
+function own<T>(
+  table: Readonly<Record<string, T>>,
+  word: string,
+): T | undefined {
+  return Object.hasOwn(table, word) ? table[word] : undefined;
+}
+
 function identifier(text: string): string {
   return normalizeKey(text)
     .split("_")
@@ -112,12 +120,12 @@ function quantity(text: string): Readonly<{
   const amountText = groups.amount as string;
   const amount = /\d/.test(amountText)
     ? Number(amountText)
-    : (NUMBER_WORDS[amountText] ?? null);
+    : (own(NUMBER_WORDS, amountText) ?? null);
   if (amount === null) return null;
   const unitText = groups.unit;
   if (unitText === undefined)
     return { value: { kind: "number", value: amount }, valueType: "number" };
-  const unit = DURATION_UNITS[unitText];
+  const unit = own(DURATION_UNITS, unitText);
   if (unit === undefined || amount < 0) return null;
   return {
     value: { kind: "duration", value: amount, unit },
@@ -158,7 +166,7 @@ function comparison(text: string): Comparison | null {
     "non-zero": { operator: "neq", value: ZERO, valueType: "number" },
     "not zero": { operator: "neq", value: ZERO, valueType: "number" },
   };
-  const known = fixed[text];
+  const known = own(fixed, text);
   if (known) return known;
   const comparators: ReadonlyArray<readonly [RegExp, Comparison["operator"]]> =
     [

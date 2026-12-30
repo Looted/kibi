@@ -118,19 +118,15 @@ describe("the staged gate's warning about a weakened test", () => {
 
   test("a base the gate cannot read leaves the commit without a warning, not refused", async () => {
     const root = stagedRepo([DROPPED]);
-    const original = snapshotKnowledge.readSnapshotKnowledge;
-    let reads = 0;
-    spyOn(snapshotKnowledge, "readSnapshotKnowledge").mockImplementation(
-      (...args) => {
-        reads += 1;
-        // The gate reads the staged knowledge first; the base only for a
-        // flagged test.
-        if (reads > 1) throw new Error("base unreadable");
-        return original(...args);
-      },
-    );
+    const read = spyOn(
+      snapshotKnowledge,
+      "readBaseSnapshotKnowledge",
+    ).mockImplementation(() => {
+      // Only the replay of a flagged test reads the base knowledge here.
+      throw new Error("base unreadable");
+    });
     const { exitCode, out } = await stagedCheck(root, "json");
-    expect(reads).toBeGreaterThan(1);
+    expect(read).toHaveBeenCalled();
     expect(exitCode).toBe(0);
     expect(JSON.parse(out).structuredContent.advisories).toBeUndefined();
   });

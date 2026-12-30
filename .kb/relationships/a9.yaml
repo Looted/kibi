@@ -447,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dd8237ba7b6a
+  - type: covered_by
+    from: SYM-macro-place-changed-type
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:43:30.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ca4405e83b9

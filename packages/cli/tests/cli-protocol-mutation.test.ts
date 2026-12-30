@@ -201,6 +201,67 @@ describe("executeOperation", () => {
     expect(json(broke.stdout).nextActions).toStrictEqual([]);
   });
 
+  test("every route to an offered call names the workspace's files relative to it", async () => {
+    const offered = async (
+      sent: Record<string, unknown>,
+      execute: () => Promise<unknown>,
+    ) => {
+      stubSpec({ inputRecovery: {}, required: ["q"], execute });
+      const result = await executeOperation("kb_status", sent, context());
+      return json(result.stdout).nextActions.map(
+        (action: { input: unknown }) => action.input,
+      );
+    };
+    const retry = {
+      operation: "kb_status",
+      input: { q: "x", file: "/ws/src/a.ts" },
+      reason: "send it again",
+    };
+    const plain = [{ q: "x", file: "src/a.ts" }];
+
+    // Thrown while the operation ran.
+    for (const thrown of [
+      new InputError("BAD", "bad input", retry),
+      new KbRejection("VALIDATION_FAILED", "refused", [], retry),
+    ])
+      expect(
+        await offered({ q: "x" }, async () => {
+          throw thrown;
+        }),
+      ).toStrictEqual(plain);
+    // Named by a result.
+    expect(
+      await offered({ q: "x" }, async () => ({
+        structuredContent: { nextActions: [{ ...retry, required: true }] },
+      })),
+    ).toStrictEqual(plain);
+  });
+
+  test("a schema refusal's retry names the workspace's files relative to it", async () => {
+    const load = spyOn(loader, "loadOperationSpec").mockResolvedValue({
+      name: "kb_status",
+      cliName: "status",
+      effects: ["kb-read"],
+      resultVersion: "kibi.kb_status.v1",
+      businessInputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: { file: { type: "string" } },
+      },
+      inputRecovery: {},
+      execute: async () => ({}),
+    } as never);
+    restores.push(() => load.mockRestore());
+    const result = await executeOperation(
+      "kb_status",
+      { file: "/ws/src/a.ts", other: 1 },
+      context(),
+    );
+    expect(json(result.stdout).nextActions[0].input).toStrictEqual({
+      file: "src/a.ts",
+    });
+  });
+
   test("invalid input of a JSON-only command points at its schema", async () => {
     stubSpec({
       name: "kb_skills_list",

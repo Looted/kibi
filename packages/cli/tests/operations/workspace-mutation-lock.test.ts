@@ -158,10 +158,16 @@ describe("portable workspace mutation lock", () => {
           rmdirCalls += 1;
         },
       };
+      // A clock that reaches the acquisition deadline without waiting.
+      let clock = 0;
       await expect(
         acquireWorkspaceMutationLock(root, {
           fileSystem,
           isProcessAlive: () => false,
+          now: () => clock,
+          sleep: async () => {
+            clock += 1000;
+          },
         }),
       ).rejects.toMatchObject({
         code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
@@ -289,7 +295,7 @@ describe("portable workspace mutation lock", () => {
     expect(fs.existsSync(lockPath)).toBe(false);
   });
 
-  test("fails closed when owner metadata stays missing across bounded rereads", async () => {
+  test("fails closed when owner metadata stays missing for the whole acquisition window", async () => {
     const root = workspace();
     const lockPath = path.join(
       root,
@@ -302,6 +308,7 @@ describe("portable workspace mutation lock", () => {
     let unlinkCalls = 0;
     let rmdirCalls = 0;
     let rereads = 0;
+    let clock = 0;
     const fileSystem: WorkspaceMutationLockFileSystem = {
       mkdirSync: (target, options) => fs.mkdirSync(target, options),
       readFileSync: () => {
@@ -320,14 +327,20 @@ describe("portable workspace mutation lock", () => {
     await expect(
       acquireWorkspaceMutationLock(root, {
         fileSystem,
-        timeoutMs: 1000,
-        sleep: async () => undefined,
+        timeoutMs: 15_000,
+        now: () => clock,
+        sleep: async () => {
+          clock += 1000;
+        },
       }),
     ).rejects.toMatchObject({
       code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
       retryable: false,
+      message: expect.stringContaining(
+        "is missing for the whole acquisition window",
+      ),
     });
-    expect(rereads).toBeGreaterThanOrEqual(4);
+    expect(rereads).toBeGreaterThanOrEqual(6);
     expect(unlinkCalls).toBe(0);
     expect(rmdirCalls).toBe(0);
     expect(fs.existsSync(lockPath)).toBe(true);
@@ -419,7 +432,12 @@ describe("portable workspace mutation lock", () => {
 
   test("refuses automatic reclaim when lock is explicitly marked recovery-required", async () => {
     const root = workspace();
-    const lockPath = path.join(root, ".kb", "recovery", "source-authoring.lock");
+    const lockPath = path.join(
+      root,
+      ".kb",
+      "recovery",
+      "source-authoring.lock",
+    );
     fs.mkdirSync(lockPath, { recursive: true });
     fs.writeFileSync(
       path.join(lockPath, "owner.json"),

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "body",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It only finds the braces of a body. Shown by the test \"finds the braces of a body\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:b28b95a9e63f5f4d0e381540a58175bf0476dd8fcfb76aaeaf5f7698291a6b01",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

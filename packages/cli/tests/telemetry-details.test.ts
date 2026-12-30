@@ -302,6 +302,44 @@ describe("operation signals", () => {
       issues: [{ rule: "required", field: "text" }],
       error: inputError,
     });
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_search",
+        result: {
+          data: {
+            count: 350,
+            returned: 5,
+            answer: { governing: [{ id: "REQ-1" }, { id: "REQ-2" }] },
+            queryAnalysis: { hints: { items: [{ id: "REQ-3", score: 0.45 }] } },
+          },
+        },
+      }),
+    ).toEqual({
+      search: true,
+      resultCount: 350,
+      returnedCount: 5,
+      highConfidenceCount: 2,
+      abstained: false,
+      hintsShown: true,
+    });
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_search",
+        result: {
+          data: {
+            count: 42,
+            results: [{ id: "REQ-1" }, { id: "REQ-2" }, { id: "REQ-3" }],
+          },
+        },
+      }),
+    ).toEqual({
+      search: true,
+      resultCount: 42,
+      returnedCount: 3,
+      highConfidenceCount: 0,
+      abstained: false,
+      hintsShown: false,
+    });
     expect(operationTelemetrySignals({ operation: "kb_search" })).toEqual({});
     expect(
       operationTelemetrySignals({ operation: "kb_status", args: 5 }),
