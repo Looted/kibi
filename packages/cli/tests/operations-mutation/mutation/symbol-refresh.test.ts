@@ -482,6 +482,7 @@ describe("a symbol that cannot be placed", () => {
       refreshed: true,
       found: true,
       outcome: "removed",
+      unplaced: expect.any(String),
       publication: {
         path: ARTIFACT(),
         beforeHash: sha(before),

@@ -41,8 +41,8 @@ import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import {
   type GranularSymbolCandidate,
-  coarseLinkBehavioralNames,
   getSymbolRole,
+  isAllowedGranularityReason,
 } from "../../public/symbol-granularity.js";
 import { mintSymbolId } from "../../traceability/symbol-id.js";
 import {
@@ -64,6 +64,7 @@ import {
   type FileReading,
   type LinkableDeclarations,
   type PluginDeclarations,
+  meaningOf,
   pluginDeclarations,
   readContent,
 } from "./declarations.js";
@@ -228,33 +229,6 @@ async function readDeclarations(
     );
   }
   return readContent(context.workspaceRoot, relative, content, deps);
-}
-
-/** What a name means in a file that was read. */
-type Meaning =
-  | Readonly<{ kind: "declaration"; declaration: GranularSymbolCandidate }>
-  | Readonly<{ kind: "coarse" | "several"; candidates: readonly string[] }>
-  | Readonly<{ kind: "absent" }>;
-
-function meaningOf(read: FileReading, symbol: string): Meaning {
-  const { candidates, linkable, plugin } = read;
-  const declaration = linkable.byName.get(symbol);
-  if (declaration !== undefined) return { kind: "declaration", declaration };
-  if (candidates.some((candidate) => candidate.name === symbol))
-    return {
-      kind: "coarse",
-      candidates: coarseLinkBehavioralNames(symbol, candidates),
-    };
-  // Declaration names are unique in a file; a bare name that several
-  // declarations share is listed only qualified, as Class.method.
-  const several =
-    plugin?.shared?.get(symbol) ??
-    candidates
-      .filter((candidate) => candidate.name.endsWith(`.${symbol}`))
-      .map((candidate) => candidate.name);
-  return several.length > 0
-    ? { kind: "several", candidates: several }
-    : { kind: "absent" };
 }
 
 /**
@@ -512,23 +486,26 @@ async function symbolSteps(
     const existing = matches[0];
     if (existing !== undefined) {
       const id = String(existing.id);
-      const isPending = existing.status === "pending";
+      // A stored record whose declaration is gone waits for it again, like a
+      // new one. A record with a granularity reason names the file on purpose.
+      const awaits =
+        entry.pending &&
+        !isAllowedGranularityReason(existing.granularity_reason);
+      const status = awaits ? "pending" : existing.status;
       steps.push({
         link: {
           sourceFile: entry.sourceFile,
           symbol: entry.symbol,
           symbolId: id,
           created: false,
-          ...(isPending ? { pending: true as const } : {}),
+          ...(status === "pending" ? { pending: true as const } : {}),
         },
         input: {
           type: "symbol",
           id,
           properties: {
             title: String(existing.title),
-            ...(typeof existing.status === "string"
-              ? { status: existing.status }
-              : {}),
+            ...(typeof status === "string" ? { status } : {}),
           },
           relationships: links.map((link) => ({
             type: link.type,

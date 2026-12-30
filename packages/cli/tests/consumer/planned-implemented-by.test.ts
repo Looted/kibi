@@ -175,4 +175,67 @@ describe("a planned implementedBy entry", () => {
     expect(symbolRecord("shipParcel")).toContain("status: pending");
     expect(symbolRecord("accept")).toContain("status: pending");
   }, 300_000);
+
+  test("waits again for a declaration that left the file, through upsert and record", () => {
+    ws.write(
+      "src/inbox.ts",
+      "export function sortMail() {}\nexport function fileMail() {}\nexport class Tray {\n  empty() {}\n}\n",
+    );
+    for (const [id, symbol] of [
+      ["REQ-sort", "sortMail"],
+      ["REQ-file", "fileMail"],
+    ] as const) {
+      const linked = ws.json(["upsert"], {
+        type: "req",
+        id,
+        properties: {
+          title: `${id} is written`,
+          status: "open",
+          origin: { kind: "agent", ref: "Team chat" },
+        },
+        document: { body: "Tombstones for deleted documents.\n" },
+        why: "Mail that is not sorted is lost.",
+        implementedBy: [{ sourceFile: "src/inbox.ts", symbol }],
+      }) as Result;
+      expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+      expect(symbolRecord(symbol)).toContain("status: active");
+    }
+
+    // Both functions are removed from the working tree.
+    ws.write("src/inbox.ts", "export class Tray {\n  empty() {}\n}\n");
+
+    // A name the file holds as a coarse class stays refused, with its retry.
+    const coarse = upsert("REQ-tray", "src/inbox.ts", "Tray");
+    expect(coarse.status).toBe("error");
+    expect(coarse.error?.message).toContain("is a coarse link");
+    expect(coarse.nextActions?.[0]?.input).toMatchObject({
+      implementedBy: [{ symbol: "<one of Tray.empty>", planned: true }],
+    });
+
+    const upserted = upsert("REQ-sort-again", "src/inbox.ts", "sortMail");
+    expect(upserted.status, JSON.stringify(upserted.error)).toBe("success");
+    expect(upserted.data.implementedBy).toMatchObject([
+      { created: false, pending: true },
+    ]);
+    const recorded = record({
+      file: "src/inbox.ts",
+      symbol: "fileMail",
+      planned: true,
+    });
+    expect(recorded.status, JSON.stringify(recorded.error)).toBe("success");
+    for (const title of ["sortMail", "fileMail"])
+      expect(symbolRecord(title)).toContain("status: pending");
+
+    ws.git("add", "-A");
+    const blocked = ws.kibi(["check", "--staged"]);
+    expect(blocked.status).toBe(1);
+
+    ws.write(
+      "src/inbox.ts",
+      "export function sortMail() {}\nexport function fileMail() {}\n",
+    );
+    ws.text(["sync", "--refresh-symbol-coordinates"]);
+    for (const title of ["sortMail", "fileMail"])
+      expect(symbolRecord(title)).toContain("status: active");
+  }, 300_000);
 });

@@ -1569,6 +1569,21 @@ describe("symbol coordinates", () => {
     ]);
   });
 
+  test("keep a pending symbol whose stale coordinates were dropped", async () => {
+    refresh = { found: true, outcome: "removed", unplaced: "it is gone" };
+    manifestRecords = () => [{ id: "SYM-a" }];
+    extracted = [
+      {
+        entity: { id: "SYM-a", type: "symbol", status: "pending" },
+        relationships: [],
+      },
+    ];
+    const result = await executeUpsert(symbol, symbolContext());
+    expect(result.structuredContent?.warnings.join(" ")).toContain(
+      "SYM-a has no symbol coordinates: it is gone. It is pending",
+    );
+  });
+
   test("roll the coordinates back, reporting a failed rollback first", async () => {
     refresh = { found: false, publication: {} };
     await failure(executeUpsert(symbol, symbolContext()));

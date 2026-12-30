@@ -77437,3 +77437,43 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-declarations-meaning
+    title: Meaning
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:22.470Z
+  - id: SYM-declarations-meaning-of
+    title: meaningOf
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:30.300Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-staged-diagnostics-pending-blocker
+    title: PendingBlocker
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:37.791Z
+  - id: SYM-staged-diagnostics-pending-symbol-blockers
+    title: pendingSymbolBlockers
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:45.423Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-check-blocks-pending-symbol
+      - type: implements
+        target: REQ-kibi-staged-check-blocks-pending-symbol

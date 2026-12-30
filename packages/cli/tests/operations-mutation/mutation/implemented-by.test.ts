@@ -1322,13 +1322,13 @@ describe("planned implementedBy entries", () => {
   test("a stored symbol is reused, and reported pending only while it is", async () => {
     for (const status of ["pending", "active"]) {
       const linked = await links(
-        planned("src/new.ts", "later"),
+        planned("src/keys.ts", "expireKey"),
         deps({
           stored: [
             {
               id: "SYM-stored",
-              title: "later",
-              sourceFile: "src/new.ts",
+              title: "expireKey",
+              sourceFile: "src/keys.ts",
               status,
             },
           ],
@@ -1336,14 +1336,49 @@ describe("planned implementedBy entries", () => {
       );
       expect(linked).toEqual([
         {
-          sourceFile: "src/new.ts",
-          symbol: "later",
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
           symbolId: "SYM-stored",
           created: false,
           ...(status === "pending" ? { pending: true } : {}),
         },
       ]);
     }
+  });
+
+  describe("a planned entry whose stored symbol's declaration is gone", () => {
+    const stored = (extra: Record<string, unknown>) => ({
+      id: "SYM-stored",
+      title: "later",
+      sourceFile: "src/keys.ts",
+      ...extra,
+    });
+
+    test("waits for it again, whatever the record said before", async () => {
+      for (const extra of [{ status: "active" }, {}, { status: "pending" }]) {
+        const using = deps({ stored: [stored(extra)] });
+        expect(
+          await links(planned("src/keys.ts", "later"), using),
+        ).toMatchObject([
+          { symbolId: "SYM-stored", created: false, pending: true },
+        ]);
+        expect(symbolWrite(using)?.properties).toEqual({
+          title: "later",
+          status: "pending",
+        });
+      }
+    });
+
+    test("leaves a record that names the file on purpose as it is", async () => {
+      const using = deps({
+        stored: [
+          stored({ status: "active", granularity_reason: "extractor-miss" }),
+        ],
+      });
+      const linked = await links(planned("src/keys.ts", "later"), using);
+      expect(linked?.[0]).not.toHaveProperty("pending");
+      expect(symbolWrite(using)?.properties.status).toBe("active");
+    });
   });
 });
 

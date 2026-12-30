@@ -81,4 +81,40 @@ describe("a planned link written before its code", () => {
     expect(ws.read(".kb/symbols.yaml")).not.toContain("status: pending");
     expect(stagedCheck().output).not.toContain("pending_symbol_unresolved");
   }, 300_000);
+
+  test("names what can be linked when the planned name is written as a class", () => {
+    const written = ws.json(["upsert"], {
+      ...requirement(true),
+      id: "REQ-service",
+      implementedBy: [
+        { sourceFile: "src/service.ts", symbol: "Svc", planned: true },
+      ],
+    }) as Result;
+    expect(written.status, JSON.stringify(written.error)).toBe("success");
+    ws.write(
+      "src/service.ts",
+      "export class Svc {\n  run() {}\n  stop() {}\n}\n",
+    );
+    ws.git("add", "-A");
+    ws.text(["sync", "--refresh-symbol-coordinates"]);
+
+    const blocked = stagedCheck();
+    expect(blocked.status).toBe(1);
+    expect(blocked.output).toContain(
+      "declares Svc only as a coarse declaration",
+    );
+    expect(blocked.output).toContain("Svc.run, Svc.stop");
+
+    // Re-pointing the record as the diagnostic says lets the refresh promote it.
+    const repointed = ws.json(["upsert"], {
+      type: "symbol",
+      id: "SYM-service-svc",
+      properties: { title: "Svc.run", status: "pending" },
+    }) as Result;
+    expect(repointed.status, JSON.stringify(repointed.error)).toBe("success");
+    ws.git("add", "-A");
+    ws.text(["sync", "--refresh-symbol-coordinates"]);
+    expect(ws.read(".kb/symbols.yaml")).not.toContain("status: pending");
+    expect(stagedCheck().output).not.toContain("pending_symbol_unresolved");
+  }, 300_000);
 });

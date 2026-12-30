@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
   "symbol": "createPendingSymbolDiagnostics",
   "verdict": "not_applicable",
-  "note": "createPendingSymbolDiagnostics only emits pending_symbol_unresolved diagnostics for status: pending symbol records and does not govern Git index inventory, consistency checks, or changed-declaration diffing.",
+  "note": "createPendingSymbolDiagnostics does not decide whether a declaration changed against the base tree.",
   "statementHash": "sha256:3904f158cff76695d2d282f190788259eabedc46b92fd381c93990c280d71a55",
-  "codeHash": "sha256:1ce12a7c60b7317bc6a817e8afa42bce5e73df38cf6627ba0c7f0a3c328ca84a",
-  "recordedAt": "2026-12-29T10:40:06.866Z"
+  "codeHash": "sha256:6b85b893fa523df5b42c41cdab02e64264dbe4719b314276153683ab20d0066a",
+  "recordedAt": "2026-12-30T07:08:40.107Z"
 }

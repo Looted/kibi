@@ -180,6 +180,33 @@ export async function readContent(
   return { relative, candidates, linkable, plugin };
 }
 
+/** What a name means in a file that was read. */
+export type Meaning =
+  | Readonly<{ kind: "declaration"; declaration: GranularSymbolCandidate }>
+  | Readonly<{ kind: "coarse" | "several"; candidates: readonly string[] }>
+  | Readonly<{ kind: "absent" }>;
+
+export function meaningOf(read: FileReading, symbol: string): Meaning {
+  const { candidates, linkable, plugin } = read;
+  const declaration = linkable.byName.get(symbol);
+  if (declaration !== undefined) return { kind: "declaration", declaration };
+  if (candidates.some((candidate) => candidate.name === symbol))
+    return {
+      kind: "coarse",
+      candidates: coarseLinkBehavioralNames(symbol, candidates),
+    };
+  // Declaration names are unique in a file; a bare name that several
+  // declarations share is listed only qualified, as Class.method.
+  const several =
+    plugin?.shared?.get(symbol) ??
+    candidates
+      .filter((candidate) => candidate.name.endsWith(`.${symbol}`))
+      .map((candidate) => candidate.name);
+  return several.length > 0
+    ? { kind: "several", candidates: several }
+    : { kind: "absent" };
+}
+
 /**
  * Whether the extractor resolves `name` in the file to one declaration an
  * implements link accepts: what makes a pending symbol active.

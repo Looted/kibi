@@ -152,6 +152,7 @@ import {
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
   createPendingSymbolDiagnostics,
+  pendingSymbolBlockers,
 } from "../traceability/staged-diagnostics.js";
 import {
   collectIntroducedEntityContextViolations,
@@ -1754,6 +1755,11 @@ export async function checkCommand(
           ...createPendingSymbolDiagnostics(
             authoredSymbolResults,
             symbolsManifestPath,
+            await pendingSymbolBlockers(
+              process.cwd(),
+              authoredSymbolResults,
+              readTreeFile(snapshot.headTree),
+            ),
           ),
         ];
         const activeStagedSymbolEntityIds = new Set(

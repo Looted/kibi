@@ -1364,16 +1364,21 @@ export async function executeUpsert(
           onError: "capture",
         });
       }
-      if (!refresh.found || refresh.outcome === "removed") {
-        throw new Error(
-          `Coordinate refresh could not find ${input.id} in the authored symbol manifest`,
-        );
-      }
       const canonical = reextractCanonicalSymbolEntity(
         input.id,
         sourceWrite.receipt.path,
         context.workspaceRoot,
       );
+      // A pending symbol waits for its declaration, so dropping the span it
+      // had before the declaration went away is what the write intends.
+      if (
+        !refresh.found ||
+        (refresh.outcome === "removed" && canonical?.status !== "pending")
+      ) {
+        throw new Error(
+          `Coordinate refresh could not find ${input.id} in the authored symbol manifest`,
+        );
+      }
       if (canonical === null) {
         throw new Error(
           `Canonical symbol manifest ${sourceWrite.receipt.path} no longer contains ${input.id} after coordinate refresh`,
