@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "withDryRunRetry",
   "verdict": "keeps",
-  "note": "Still attaches the corrected retry input to refused dry runs; skips leftOutOfRetry only for complete plannedFacts aggregate rewrites so they remain non-lossy.",
+  "note": "A refused preview still lists the retry, and only links moved whole into implementedBy are no longer called left out.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:6d5db9fb61f0dc3df1c12f318491a3b43b2d4f9db0494d32fa3ab95ad36ba9c9",
-  "startLine": 778,
-  "endLine": 826,
-  "recordedAt": "2026-12-29T11:24:08.856Z"
+  "codeHash": "sha256:aeeaf104504eacf93e694e0afb568d3f2516eaf9eea96306cf0d859479d9414c",
+  "startLine": 789,
+  "endLine": 835,
+  "recordedAt": "2026-12-30T00:11:13.900Z"
 }

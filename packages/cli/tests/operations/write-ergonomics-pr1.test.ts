@@ -34,6 +34,13 @@ const EMPTY_CTX = {
   clock: () => new Date("2026-12-29T00:00:00Z"),
 } as never;
 
+/** A file whose only declaration is `name`. */
+const declaring = (name: string) => async (file: string) => ({
+  file,
+  names: [name],
+  resolves: (symbol: string) => symbol === name,
+});
+
 describe("D4: derived fact keys (claim_key and canonical_key)", () => {
   test("fills omitted claim_key and leaves mismatched sent claim_key untouched for refusal", () => {
     const clause = "API keys must expire within 365 days.";
@@ -528,7 +535,7 @@ describe("D3 & structural retry map: owner aggregate retries and symbol batch sp
         {
           input,
           context: { prolog: {} } as unknown as typeof EMPTY_CTX,
-          resolveFileDeclarations: async () => undefined,
+          resolveFileDeclarations: declaring("expireKey"),
           symbolChoice,
         },
       );
@@ -646,7 +653,7 @@ describe("D3 & structural retry map: owner aggregate retries and symbol batch sp
         symbolChoice,
       },
     );
-    expect(retry?.reason).toStartWith(LOSSY_RETRY_REASON);
+    expect(retry?.reason).toStartWith(RETRY_REASON);
     expect(Array.isArray(retry?.input.plannedFacts)).toBe(true);
     expect(
       (retry?.input.properties as Record<string, unknown>).semantic_inventory,
@@ -744,19 +751,17 @@ describe("Cat 1, Cat 5a ranking, and Cat 6 wording", () => {
 });
 
 describe("retries of refusals at their edges", () => {
-  const ctxFor = (input: UpsertInput, context = EMPTY_CTX) => ({
-    input,
-    context,
-    resolveFileDeclarations: async () => undefined,
-    symbolChoice,
-  });
   const retryFor = (rule: string, input: UpsertInput, context = EMPTY_CTX) =>
-    buildUpsertRetryForIssues(
-      [{ rule, field: "relationships" }],
-      ctxFor(input, context),
-    );
+    buildUpsertRetryForIssues([{ rule, field: "relationships" }], {
+      input,
+      context,
+      resolveFileDeclarations: declaring("expireKey"),
+      symbolChoice,
+    });
   const reversed = RELATIONSHIP_SOURCE_MISMATCH_ISSUE.rule;
-  const withStore = { prolog: {} } as unknown as typeof EMPTY_CTX;
+  const withStore = {
+    prolog: { query: async () => ({ success: true }) },
+  } as unknown as typeof EMPTY_CTX;
 
   test("asks for the type of an owner whose id names none, or reads it from the store", async () => {
     const input = {
@@ -775,7 +780,7 @@ describe("retries of refusals at their edges", () => {
     expect(unknown?.reason).not.toStartWith(LOSSY_RETRY_REASON);
 
     const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
-      { id: "keys-note", type: "adr" },
+      { id: "keys-note", type: "adr", title: "Keys note", status: "accepted" },
     ]);
     try {
       const stored = await retryFor(reversed, input, withStore);

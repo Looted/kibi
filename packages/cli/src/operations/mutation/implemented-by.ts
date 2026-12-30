@@ -325,6 +325,8 @@ export type FileDeclarations = Readonly<{
   names: readonly string[];
   /** Whether the symbol resolves to a declaration the link accepts. */
   resolves: (symbol: string) => boolean;
+  /** How many leading `names` are behavioral; they rank ahead of the rest. */
+  behavioralCount?: number;
 }>;
 
 /**
@@ -342,6 +344,7 @@ export async function fileDeclarations(
   return {
     file: read.relative,
     names: read.linkable.names,
+    behavioralCount: read.linkable.behavioralCount,
     resolves: (symbol) => read.linkable.byName.has(symbol),
   };
 }
@@ -357,8 +360,9 @@ const MAX_CHOICES = 8;
 export function symbolChoice(
   names: readonly string[],
   requested?: string,
+  behavioralCount?: number,
 ): string {
-  const ranked = rankCandidates(names, requested);
+  const ranked = rankCandidates(names, requested, behavioralCount);
   return placeholder(
     ranked.length === 0
       ? "a declaration in that file that implements it"
@@ -718,21 +722,48 @@ async function retryForIssues(
 }
 
 /**
- * True when `action` is a non-lossy `plannedFacts` aggregate rewrite that
- * carries the entire original fact inside `plannedFacts`, so `leftOutOfRetry`
- * must not treat the changed top-level `type`/`id` as lost fields.
+ * `action`, judged against what was sent, less what a rewrite moved whole to
+ * another place of the retry: a fact upsert carried into its requirement's
+ * plannedFacts, and reversed implements rows carried into implementedBy.
  */
-function isAggregatePlannedFactsRetry(
+function judgedRetry(
   input: UpsertInput,
   action: RetryAction | undefined,
-): boolean {
+  message: string,
+): { retry: RetryAction | undefined; line: string | undefined } {
   // Only the source-mismatch retry turns a fact upsert into a requirement
   // upsert holding plannedFacts, and it does so only when it carries all of it.
-  return (
+  if (
     input.type === "fact" &&
     action?.input.type === "req" &&
     action.input.plannedFacts !== undefined
+  )
+    return { retry: action, line: undefined };
+  return leftOutOfRetry(sentBeyondRewrite(input, action), action, message);
+}
+
+const ROW_FIELDS = new Set(["type", "from", "to"]);
+
+/**
+ * The call as sent, without the relationship rows a retry carries as
+ * implementedBy. A row holding anything beside type, from and to stays, so
+ * what implementedBy has no place for is named.
+ */
+function sentBeyondRewrite(
+  input: UpsertInput,
+  action: RetryAction | undefined,
+): Record<string, unknown> {
+  const sent = input as unknown as Record<string, unknown>;
+  const links = (value: unknown) => (Array.isArray(value) ? value.length : 0);
+  if (links(action?.input.implementedBy) <= links(input.implementedBy))
+    return sent;
+  // Only a call that sent relationships is rewritten into implementedBy.
+  const rows = input.relationships as NonNullable<UpsertInput["relationships"]>;
+  const beyond = rows.filter((row) =>
+    Object.keys(row).some((key) => !ROW_FIELDS.has(key)),
   );
+  // An empty list would itself be named as left out.
+  return { ...sent, relationships: beyond.length ? beyond : undefined };
 }
 
 /** A refusal with its corrected call, or the refusal as it is. */
@@ -745,13 +776,7 @@ async function withUpsertRetry(
   if (!(error instanceof KbRejection) || error.retry !== undefined)
     return error;
   const candidate = await upsertRetry(error, input, context, deps);
-  const { retry: action, line } = isAggregatePlannedFactsRetry(input, candidate)
-    ? { retry: candidate, line: undefined }
-    : leftOutOfRetry(
-        input as unknown as Record<string, unknown>,
-        candidate,
-        error.message,
-      );
+  const { retry: action, line } = judgedRetry(input, candidate, error.message);
   if (action === undefined) return error;
   return new KbRejection(
     error.code,
@@ -785,13 +810,11 @@ export async function withDryRunRetry(
     context,
     deps,
   );
-  const { retry: action, line } = isAggregatePlannedFactsRetry(input, candidate)
-    ? { retry: candidate, line: undefined }
-    : leftOutOfRetry(
-        input as unknown as Record<string, unknown>,
-        candidate,
-        textsOf([result.content, result.structuredContent]),
-      );
+  const { retry: action, line } = judgedRetry(
+    input,
+    candidate,
+    textsOf([result.content, result.structuredContent]),
+  );
   return action === undefined
     ? result
     : {

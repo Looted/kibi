@@ -6,6 +6,7 @@ import type {
 import { buildWhatIfAnalysisGoal, upsertFailure } from "./contradictions.js";
 import { preflightRelationshipRemovals } from "./delete.js";
 import type { RelationshipRemovalPreflight } from "./delete.js";
+import type { DerivedFieldReport } from "./derived-fields.js";
 import type {
   PlannedFactInput,
   RelationshipInput,
@@ -51,6 +52,8 @@ export function assertBatchPayload(input: UpsertInput): void {
 
 export type StagedFacts = Readonly<{
   staged: StagedUpsertState;
+  /** The values Kibi computed for the planned facts, each by its place. */
+  derived: readonly DerivedFieldReport[];
   steps: readonly {
     entity: Readonly<Record<string, unknown>>;
     relationships: readonly RelationshipInput[];
@@ -79,6 +82,7 @@ export async function stagePlannedFacts(
     );
   const entities = new Map<string, Readonly<Record<string, unknown>>>();
   const relationships: RelationshipInput[] = [];
+  const derived: DerivedFieldReport[] = [];
   const steps: {
     entity: Readonly<Record<string, unknown>>;
     relationships: readonly RelationshipInput[];
@@ -103,9 +107,17 @@ export async function stagePlannedFacts(
       );
     try {
       const factInput = plannedFactUpsert(fact);
-      const { validated } = await validateUpsertForCommit(factInput, context, {
-        staged: { entities, relationships: [...relationships] },
-      });
+      const { validated, derivedFields = [] } = await validateUpsertForCommit(
+        factInput,
+        context,
+        { staged: { entities, relationships: [...relationships] } },
+      );
+      derived.push(
+        ...derivedFields.map(({ field, action }) => ({
+          field: `plannedFacts[${index}].${field}`,
+          action,
+        })),
+      );
       entities.set(fact.id, validated.entity);
       relationships.push(...validated.relationships);
       steps.push({
@@ -117,10 +129,25 @@ export async function stagePlannedFacts(
       throw new KbRejection(
         "VALIDATION_FAILED",
         `planned fact ${id} is invalid: ${error instanceof Error ? error.message : String(error)}`,
+        keyIssues(error, index),
       );
     }
   }
-  return { staged: { entities, relationships }, steps };
+  return { staged: { entities, relationships }, derived, steps };
+}
+
+/** The refusals of a planned fact whose key the retry can derive. */
+const KEY_RULES = new Set(["claim_key_mismatch", "canonical_key_mismatch"]);
+
+/** Those issues of a planned fact's refusal, each by the fact's place. */
+function keyIssues(error: unknown, index: number): KbRejection["issues"] {
+  if (!(error instanceof KbRejection)) return [];
+  return error.issues
+    .filter((issue) => KEY_RULES.has(issue.rule))
+    .map(({ rule, field }) => ({
+      rule,
+      field: `plannedFacts[${index}].${field}`,
+    }));
 }
 
 function plannedFactUpsert(fact: PlannedFactInput): UpsertInput {

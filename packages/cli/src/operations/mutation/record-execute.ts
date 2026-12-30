@@ -720,7 +720,11 @@ async function withSymbolRetry(
     if (declared.resolves(entry.symbol)) continue;
     retry = codeWith(retry, index, {
       file: entry.file,
-      symbol: symbolChoice(declared.names),
+      symbol: symbolChoice(
+        declared.names,
+        entry.symbol,
+        declared.behavioralCount,
+      ),
     });
   }
   return new KbRejection(

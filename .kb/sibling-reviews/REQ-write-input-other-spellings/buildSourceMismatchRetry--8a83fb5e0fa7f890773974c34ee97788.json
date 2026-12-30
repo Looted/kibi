@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "buildSourceMismatchRetry",
   "verdict": "not_applicable",
-  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
+  "note": "This builds a refusal's retry in the field names the call already takes; it reads no other spelling and records no write.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:94fda1bd4a4da2867025c8046e91497b8490f05afd6da29584fdf9505e61937d",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
 }

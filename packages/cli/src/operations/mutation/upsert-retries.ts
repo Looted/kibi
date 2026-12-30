@@ -13,11 +13,13 @@ import {
   semanticClaimKey,
 } from "../semantic-advisor/clauses.js";
 import { SYMBOL_BATCH_ISSUE } from "./batch-upsert.js";
+import { inheritStoredIdentity } from "./derived-fields.js";
 import {
   REASON_PLACEMENT_ISSUE,
   withReasonFieldsMoved,
 } from "./reason-placement.js";
 import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "./relationships.js";
+import { storedEntityLookup } from "./stored-entity.js";
 import { fixTypedValueProperties, strayValueFields } from "./strict-fact.js";
 import {
   SUPERSEDE_REASON_ISSUE,
@@ -50,11 +52,16 @@ type UpsertRetryContext = Readonly<{
   ) => Promise<
     | Readonly<{
         names: readonly string[];
+        behavioralCount?: number;
         resolves: (symbol: string) => boolean;
       }>
     | undefined
   >;
-  symbolChoice: (names: readonly string[], requested?: string) => string;
+  symbolChoice: (
+    names: readonly string[],
+    requested?: string,
+    behavioralCount?: number,
+  ) => string;
 }>;
 
 type UpsertRetryResult = Readonly<{
@@ -144,7 +151,16 @@ export async function buildSourceMismatchRetry(
       type: "symbol",
     });
     const sym = loaded[0];
-    if (typeof sym?.sourceFile === "string" && typeof sym?.title === "string") {
+    // A title its file no longer declares would be refused as implementedBy.
+    const declared =
+      typeof sym?.sourceFile === "string" && typeof sym?.title === "string"
+        ? await ctx.resolveFileDeclarations(sym.sourceFile, input.id)
+        : undefined;
+    if (
+      typeof sym?.sourceFile === "string" &&
+      typeof sym?.title === "string" &&
+      declared?.resolves(sym.title) === true
+    ) {
       const existingImpl = Array.isArray(input.implementedBy)
         ? input.implementedBy
         : [];
@@ -206,15 +222,17 @@ export async function buildSourceMismatchRetry(
         : {}),
       ...(input.document !== undefined ? { document: input.document } : {}),
     };
+    const created = await newOwnerProperties(ownerId, "req", context);
     return {
       retry: {
         type: "req",
         id: ownerId,
+        ...created,
         plannedFacts: [plannedFact],
         relationships: adjustedRelationships,
         ...(input.dryRun === true ? { dryRun: true } : {}),
       },
-      reason: `Rewritten into one atomic requirement upsert using plannedFacts so the requirement owns its grounding relationship.${rewritten === undefined ? "" : ` The constrains link sent is written as ${rewritten}, the grounding link a ${String(factKind)} fact takes.`}`,
+      reason: `Rewritten into one atomic requirement upsert using plannedFacts so the requirement owns its grounding relationship.${rewritten === undefined ? "" : ` The constrains link sent is written as ${rewritten}, the grounding link a ${String(factKind)} fact takes.`}${created.properties === undefined ? "" : ` ${ownerId} is not stored yet: replace its placeholders too.`}`,
     };
   }
 
@@ -227,10 +245,15 @@ export async function buildSourceMismatchRetry(
   const hasOwnPayload =
     Object.keys(input.properties ?? {}).length > 0 ||
     input.document !== undefined;
+  // An owner whose type is still a placeholder cannot be looked up.
+  const created = ownerType.startsWith("<")
+    ? {}
+    : await newOwnerProperties(ownerId, ownerType, context);
   return {
     retry: {
       type: ownerType,
       id: ownerId,
+      ...created,
       relationships: mismatched as RelationshipInput[],
       ...(input.dryRun === true ? { dryRun: true } : {}),
     },
@@ -240,6 +263,86 @@ export async function buildSourceMismatchRetry(
         }
       : {}),
   };
+}
+
+/**
+ * The properties an upsert of `id` has to send to create it: a placeholder for
+ * the title and the status of an entity neither stored nor authored, which
+ * would otherwise be refused when the retry is sent. Nothing for one that
+ * exists, and nothing without a store to ask.
+ */
+async function newOwnerProperties(
+  id: string,
+  type: string,
+  context: OperationContext,
+): Promise<{ properties?: Record<string, string> }> {
+  if (context.prolog === undefined) return {};
+  const { filled } = await inheritStoredIdentity(
+    { type, id, properties: {} } as unknown as UpsertInput,
+    context,
+    storedEntityLookup(context.prolog, id, type),
+    undefined,
+  );
+  if (filled.length > 0) return {};
+  return {
+    properties: {
+      title: placeholder(`${type} title`),
+      status: placeholder(`${type} status`),
+    },
+  };
+}
+
+/** The key a fact's own text or predicate gives, or undefined. */
+function derivedClaimKey(
+  properties: Readonly<Record<string, unknown>>,
+): string | undefined {
+  return typeof properties.claim_text === "string" &&
+    properties.claim_text.trim() !== ""
+    ? semanticClaimKey(properties.claim_text)
+    : undefined;
+}
+
+function derivedCanonicalKey(
+  properties: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const { predicate_name: name, predicate_args: args } = properties;
+  return typeof name === "string" &&
+    name.trim() !== "" &&
+    Array.isArray(args) &&
+    args.length > 0 &&
+    args.every((arg): arg is string => typeof arg === "string")
+    ? canonicalPredicateKey(name, args)
+    : undefined;
+}
+
+/**
+ * The call with every sent `field` that does not follow from its own fact
+ * replaced by the key that does, in the payload and in each planned fact.
+ * Undefined when there is none to replace.
+ */
+function withDerivedKeys(
+  input: UpsertInput,
+  field: "claim_key" | "canonical_key",
+  derive: typeof derivedClaimKey,
+): UpsertRetryResult | undefined {
+  let replaced = false;
+  const fixed = <Payload extends object>(payload: Payload): Payload => {
+    const properties = (payload as { properties?: unknown }).properties;
+    if (typeof properties !== "object" || properties === null) return payload;
+    const sent = properties as Record<string, unknown>;
+    const key = derive(sent);
+    if (sent[field] === undefined || key === undefined || sent[field] === key)
+      return payload;
+    replaced = true;
+    return { ...payload, properties: { ...sent, [field]: key } };
+  };
+  const own = fixed(input);
+  const retry = Array.isArray(input.plannedFacts)
+    ? { ...own, plannedFacts: input.plannedFacts.map(fixed) }
+    : own;
+  return replaced
+    ? { retry: retry as Record<string, unknown>, reason: RETRY_REASON }
+    : undefined;
 }
 
 /** The reason of a typed-value retry, naming each value field it leaves out. */
@@ -318,7 +421,14 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
         );
         return declared === undefined || declared.resolves(entry.symbol)
           ? given
-          : { ...entry, symbol: symbolChoice(declared.names, entry.symbol) };
+          : {
+              ...entry,
+              symbol: symbolChoice(
+                declared.names,
+                entry.symbol,
+                declared.behavioralCount,
+              ),
+            };
       }),
     );
     if (!fixed.some((entry, index) => entry !== wanted[index]))
@@ -346,50 +456,10 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
       reason: typedValueReason(input.properties ?? {}),
     };
   },
-  claim_key_mismatch: async ({ input }) => {
-    const properties = (input.properties ?? {}) as Record<string, unknown>;
-    if (
-      typeof properties.claim_text !== "string" ||
-      properties.claim_text.trim() === ""
-    )
-      return undefined;
-    return {
-      retry: {
-        ...input,
-        properties: {
-          ...properties,
-          claim_key: semanticClaimKey(properties.claim_text),
-        },
-      },
-      reason: RETRY_REASON,
-    };
-  },
-  canonical_key_mismatch: async ({ input }) => {
-    const properties = (input.properties ?? {}) as Record<string, unknown>;
-    if (
-      typeof properties.predicate_name !== "string" ||
-      properties.predicate_name.trim() === "" ||
-      !Array.isArray(properties.predicate_args) ||
-      properties.predicate_args.length === 0 ||
-      !properties.predicate_args.every(
-        (arg): arg is string => typeof arg === "string",
-      )
-    )
-      return undefined;
-    return {
-      retry: {
-        ...input,
-        properties: {
-          ...properties,
-          canonical_key: canonicalPredicateKey(
-            properties.predicate_name,
-            properties.predicate_args,
-          ),
-        },
-      },
-      reason: RETRY_REASON,
-    };
-  },
+  claim_key_mismatch: async ({ input }) =>
+    withDerivedKeys(input, "claim_key", derivedClaimKey),
+  canonical_key_mismatch: async ({ input }) =>
+    withDerivedKeys(input, "canonical_key", derivedCanonicalKey),
   additionalProperties: async ({ input }) => {
     const properties = (input.properties ?? {}) as Record<string, unknown>;
     const fixedValue = fixTypedValueProperties(properties);
@@ -428,10 +498,12 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
     );
     if (hasGrounding || input.type !== "req") return undefined;
     const factId = placeholder("FACT-area-claim");
+    // The facts sent stay: the placeholder and its link are added to them.
     return {
       retry: {
         ...input,
         plannedFacts: [
+          ...(input.plannedFacts ?? []),
           {
             type: "fact",
             id: factId,
@@ -453,7 +525,7 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
           { type: "requires_property", from: input.id, to: factId },
         ],
       },
-      reason: `${LOSSY_RETRY_REASON} Fill in the grounding fact (or use kb_model) so every modeled claim has one grounding link.`,
+      reason: `${RETRY_REASON} Fill in the grounding fact (or use kb_model) so every modeled claim has one grounding link.`,
     };
   },
   // Explicit no-retry rules (documented so conformance tests verify coverage).

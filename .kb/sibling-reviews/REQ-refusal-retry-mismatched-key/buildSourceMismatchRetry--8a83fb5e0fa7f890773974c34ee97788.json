@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
   "statementHash": "sha256:0f761a3834372048f65c90d750690a45f136be21a6d2398e3bcab7890b685076",
-  "codeHash": "sha256:94fda1bd4a4da2867025c8046e91497b8490f05afd6da29584fdf9505e61937d",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
 }

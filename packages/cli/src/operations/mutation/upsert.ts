@@ -1148,6 +1148,11 @@ export async function executeUpsert(
       allowReceiptsPrune: options.allowReceiptsPrune === true,
       ...(facts === null ? {} : { staged: facts.staged }),
     });
+    // What Kibi computed for the payload and for each planned fact.
+    const reportedFields = [
+      ...(derivedFields ?? []),
+      ...(facts?.derived ?? []),
+    ];
     const addedRelationships = [
       ...validated.relationships,
       ...(facts?.steps ?? []).flatMap((step) => step.relationships),
@@ -1722,7 +1727,7 @@ export async function executeUpsert(
       ],
       ...advisorReceipt(semantic.receipt),
       ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
-      ...(derivedFields !== undefined ? { derivedFields } : {}),
+      ...(reportedFields.length > 0 ? { derivedFields: reportedFields } : {}),
       ...storedClaimKey(commitEntity ?? validated.entity),
       ...(siblings.siblings.length > 0 ? { siblings: siblings.siblings } : {}),
       ...(siblings.nextActions.length + assumptionActions.length > 0

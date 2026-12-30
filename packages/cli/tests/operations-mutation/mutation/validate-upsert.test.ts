@@ -24,6 +24,7 @@ let goals: string[];
 let answers: Record<string, PrologQueryResult>;
 let commitCalls: { payload: Row; options: Row }[];
 let commitFailures: Record<string, unknown>;
+let commitDerived: Record<string, unknown[]>;
 let scopeCalls: unknown[][];
 let scope: { existing: Row | undefined } | null;
 let renderCalls: unknown[][];
@@ -56,6 +57,7 @@ beforeEach(() => {
   answers = {};
   commitCalls = [];
   commitFailures = {};
+  commitDerived = {};
   scopeCalls = [];
   scope = null;
   renderCalls = [];
@@ -93,6 +95,9 @@ beforeEach(() => {
           },
           relationships: [],
           semantic,
+          ...(payload.id in commitDerived
+            ? { derivedFields: commitDerived[payload.id] }
+            : {}),
         } as never;
       },
     ),
@@ -395,6 +400,18 @@ describe("planned facts", () => {
       [fact("FACT-1")],
       "planned fact FACT-1 is invalid: bare refusal",
     );
+  });
+
+  test("list a key derived for one of them by its place", async () => {
+    answers["what-if-goal"] = whatIfResult({ introduced: [] });
+    commitDerived["FACT-2"] = [{ field: "claim_key", action: "filled" }];
+    const result = await run(
+      requirement({ plannedFacts: [fact("FACT-1"), fact("FACT-2")] }),
+      storeContext(),
+    );
+    expect(result.structuredContent.derivedFields).toStrictEqual([
+      { field: "plannedFacts[1].claim_key", action: "filled" },
+    ]);
   });
 
   test("are staged in order ahead of the payload", async () => {

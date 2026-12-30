@@ -272,7 +272,14 @@ async function validateWithStore(
     storeWarnings: [...coverageWarnings, ...idStyleWarnings],
     // The payload leaves an undefined list out.
     inventoryApplied: result.inventoryApplied,
-    derivedFields: result.derivedFields,
+    ...(result.derivedFields !== undefined || (facts?.derived.length ?? 0) > 0
+      ? {
+          derivedFields: [
+            ...(result.derivedFields ?? []),
+            ...(facts?.derived ?? []),
+          ],
+        }
+      : {}),
     staged,
   };
 }

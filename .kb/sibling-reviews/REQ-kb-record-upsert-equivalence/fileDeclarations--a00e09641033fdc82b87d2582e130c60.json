@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-upsert-equivalence",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "fileDeclarations",
+  "verdict": "not_applicable",
+  "note": "This only reads a source file; it builds no kb_upsert payload and writes nothing.",
+  "statementHash": "sha256:ad6ef8a32e61901e3020b556697ad4e3e82f8b45710476b83cbd2b7c740a94bc",
+  "codeHash": "sha256:d0039cb3751a61d12e93965b9047c64d18500005b91a5a3c394c5f6caaf7433c",
+  "recordedAt": "2026-12-30T00:20:07.196Z"
+}

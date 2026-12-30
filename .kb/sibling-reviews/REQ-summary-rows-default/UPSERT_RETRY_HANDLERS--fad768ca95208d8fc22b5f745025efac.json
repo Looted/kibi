@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:4cfd1bddd0a929c2e5647def7a00ffbf457afc5fb55e5f9e4191391e202cbf38",
-  "recordedAt": "2026-12-29T15:38:32.261Z"
+  "codeHash": "sha256:f7c4f639b267eff30384ce13f2d4a83b8123acf7236b233156c4b46f1b09a706",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
 }

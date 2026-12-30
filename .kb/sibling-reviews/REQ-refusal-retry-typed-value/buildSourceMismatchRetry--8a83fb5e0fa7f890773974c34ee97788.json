@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This code neither reads nor changes a fact's typed value fields; it handles a different part of a refusal.",
   "statementHash": "sha256:4aeb4575c0777b214388dfd19fe49439cea0a439f38c4cd2a7839b7419d6be8a",
-  "codeHash": "sha256:94fda1bd4a4da2867025c8046e91497b8490f05afd6da29584fdf9505e61937d",
-  "recordedAt": "2026-12-29T17:00:19.070Z"
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
 }

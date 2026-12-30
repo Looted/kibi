@@ -77404,3 +77404,32 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-batch-upsert-staged-facts
+    title: StagedFacts
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T00:16:04.458Z
+  - id: SYM-implemented-by-file-declarations
+    title: FileDeclarations
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T00:16:10.185Z
+  - id: SYM-implemented-by-file-declarations-read
+    title: fileDeclarations
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T00:16:16.608Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-code-needs-symbol

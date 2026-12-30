@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "symbolChoice",
   "verdict": "keeps",
-  "note": "symbolChoice still returns a placeholder listing file declarations and never picks a symbol; it only ranks candidates by similarity when a requested name is provided.",
+  "note": "The placeholder still lists the file's declarations and picks none; only their order now ranks behavioral ones first.",
   "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
-  "codeHash": "sha256:f8a33857ed7c6b530b573c405ee8389cc9663c6d60e5ece617d1118ed67e8751",
-  "startLine": 360,
-  "endLine": 375,
-  "recordedAt": "2026-12-29T09:22:39.598Z"
+  "codeHash": "sha256:44b1148cf94e7f1bd3b310adf91235e52c9f0a27cd44af4a775f7554753fc0e7",
+  "startLine": 355,
+  "endLine": 371,
+  "recordedAt": "2026-12-30T00:11:13.900Z"
 }

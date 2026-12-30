@@ -5,8 +5,8 @@
   "symbol": "buildSourceMismatchRetry",
   "verdict": "holds",
   "testId": "TEST-upsert-derives-fact-keys",
-  "note": "plannedFacts is used only when it carries every sent field and names a rewritten constrains link; other forms go through leftOutOfRetry.",
+  "note": "Rows move into implementedBy or plannedFacts whole, and leftOutOfRetry still names whatever the retry does not take.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:94fda1bd4a4da2867025c8046e91497b8490f05afd6da29584fdf9505e61937d",
-  "recordedAt": "2026-12-29T14:51:42.959Z"
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
 }

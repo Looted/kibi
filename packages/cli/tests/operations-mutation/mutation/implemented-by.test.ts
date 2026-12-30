@@ -40,6 +40,7 @@ import { RELATIONSHIP_SHAPE_ISSUE } from "../../../src/operations/mutation/upser
 import { refusedDryRun } from "../../../src/operations/mutation/upsert.js";
 import { FIRM_REF_ISSUE } from "../../../src/operations/mutation/upsert.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import * as discovery from "../../../src/public/operations/discovery-entities.js";
 import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
 import type {
   FilesystemPort,
@@ -2735,10 +2736,7 @@ describe("a fact upsert rewritten into its requirement's upsert", () => {
     );
   });
 
-  test("a requirement retry holding plannedFacts still names the ones it replaces", async () => {
-    // Only a fact upsert's rewrite carries all of what was sent: the
-    // ungrounded-claim retry of a requirement writes its placeholder fact over
-    // the plannedFacts sent with it.
+  test("a requirement retry holding plannedFacts keeps them and adds one", async () => {
     const requirement = {
       type: "req",
       id: "REQ-key-expiry",
@@ -2761,11 +2759,131 @@ describe("a fact upsert rewritten into its requirement's upsert", () => {
     );
     const [action] = (
       result.structuredContent as unknown as {
-        nextActions: { reason: string }[];
+        nextActions: {
+          reason: string;
+          input: { plannedFacts: { id: string }[] };
+        }[];
       }
     ).nextActions;
-    expect(action?.reason).toContain("Kibi does not take these as sent");
-    expect(action?.reason).toContain("FACT-sent");
+    expect(action?.input.plannedFacts.map((fact) => fact.id)).toEqual([
+      "FACT-sent",
+      "<FACT-area-claim>",
+    ]);
+    expect(action?.reason).not.toContain("Kibi does not take these as sent");
+  });
+
+  /** A requirement sent with the links a stored symbol would hold. */
+  const linking = (relationships: Record<string, unknown>[]) =>
+    ({
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      relationships,
+    }) as unknown as UpsertInput;
+  const implementsRow = {
+    type: "implements",
+    from: "SYM-expiry",
+    to: "REQ-key-expiry",
+  };
+  /** What the write and the preview say of `sent`, with SYM-expiry stored. */
+  const refusedLinks = async (sent: UpsertInput) => {
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+      {
+        id: "SYM-expiry",
+        type: "symbol",
+        title: "expireKey",
+        sourceFile: "src/keys.ts",
+      },
+    ]);
+    const context = {
+      ...CONTEXT,
+      prolog: { query: async () => ({ success: true }) },
+    } as unknown as OperationContext;
+    try {
+      const error = await rejection(
+        executeUpsertRequest(sent, context, refusing()),
+      );
+      const dry = await executeUpsertRequest(
+        { ...sent, dryRun: true } as UpsertInput,
+        context,
+        refusing(),
+      );
+      const [action] = (
+        dry.structuredContent as unknown as {
+          nextActions: { reason: string }[];
+        }
+      ).nextActions;
+      return { error, reason: String(action?.reason) };
+    } finally {
+      loaded.mockRestore();
+    }
+  };
+
+  test("an implements link carried as implementedBy is not named as left out", async () => {
+    const { error, reason } = await refusedLinks(linking([implementsRow]));
+    expect(error.retry?.input).toMatchObject({
+      implementedBy: [{ sourceFile: "src/keys.ts", symbol: "expireKey" }],
+    });
+    expect(error.retry?.reason).toBe(RETRY_REASON);
+    expect(reason).toBe(RETRY_REASON);
+    expect(error.message).not.toContain("Kibi does not take these as sent");
+  });
+
+  test("what an implements link holds beside its ends is still named", async () => {
+    const { error, reason } = await refusedLinks(
+      linking([{ ...implementsRow, note: "kept-by-hand" }]),
+    );
+    expect(error.message).toContain("kept-by-hand");
+    expect(reason).toContain("kept-by-hand");
+  });
+
+  test("a link a retry drops without adding implementedBy is named", async () => {
+    const { error } = await refusedLinks({
+      type: "scenario",
+      id: "SCEN-expiry",
+      relationships: [
+        { type: "relates_to", from: "REQ-key-expiry", to: "SCEN-expiry" },
+        { type: "relates_to", from: "SCEN-expiry", to: "FACT-dropped" },
+      ],
+    } as unknown as UpsertInput);
+    expect(error.retry?.input).toMatchObject({ type: "req" });
+    expect(error.message).toContain("FACT-dropped");
+  });
+
+  test("a mismatched planned-fact key of a requirement retry is named", async () => {
+    const requirement = {
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      plannedFacts: [
+        {
+          type: "fact",
+          id: "FACT-sent",
+          properties: {
+            predicate_name: "expires",
+            predicate_args: ["key"],
+            canonical_key: "expires(token)",
+          },
+        },
+      ],
+    } as unknown as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(requirement, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw new KbRejection("VALIDATION_FAILED", "Refused.", [
+            {
+              rule: "canonical_key_mismatch",
+              field: "plannedFacts[0].canonical_key",
+            },
+          ]);
+        },
+      }),
+    );
+    expect(error.retry?.input).toMatchObject({
+      plannedFacts: [{ properties: { canonical_key: "expires(key)" } }],
+    });
+    expect(error.message).toContain("expires(token)");
   });
 
   test("a fact refusal with no fix is thrown as it is", async () => {
