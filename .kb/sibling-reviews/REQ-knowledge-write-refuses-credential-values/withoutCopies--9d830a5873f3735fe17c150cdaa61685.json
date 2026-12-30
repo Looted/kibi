@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/secret-echo.ts",
   "symbol": "withoutCopies",
   "verdict": "not_applicable",
-  "note": "Only redacts text Kibi prints; which writes are refused is unchanged.",
+  "note": "Only redacts copies of sent secrets in text Kibi prints; which writes are refused is unchanged.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:33a86f51a1453a6debce9d76982e8faff950887cf410e9e74b112dadabdb9d9a",
-  "recordedAt": "2026-12-30T08:20:22.797Z"
+  "codeHash": "sha256:93eabc70a679db8e070fdc41bc75965d3d65d32eb63de42d4607627414c6e74e",
+  "recordedAt": "2026-12-30T13:06:32.603Z"
 }

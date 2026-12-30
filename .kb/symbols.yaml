@@ -77497,45 +77497,6 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
-  - id: SYM-credential-values-renamed-entries
-    title: renamedEntries
-    sourceFile: packages/cli/src/credential-values.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-30T08:06:54.506Z
-    relationships:
-      - type: covered_by
-        target: TEST-answers-never-repeat-sent-secrets
-      - type: implements
-        target: REQ-kibi-s-answer-write-call-usage
-  - id: SYM-credential-values-redact-copies
-    title: redactCopies
-    sourceFile: packages/cli/src/credential-values.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-30T08:07:09.744Z
-    relationships:
-      - type: covered_by
-        target: TEST-answers-never-repeat-sent-secrets
-      - type: implements
-        target: REQ-kibi-s-answer-write-call-usage
-  - id: SYM-credential-values-redact-quote
-    title: redactQuote
-    sourceFile: packages/cli/src/credential-values.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-30T08:07:22.742Z
-    relationships:
-      - type: covered_by
-        target: TEST-answers-never-repeat-sent-secrets
-      - type: implements
-        target: REQ-kibi-s-answer-write-call-usage
   - id: SYM-secret-echo-shown-key
     title: shownKey
     sourceFile: packages/cli/src/public/operations/secret-echo.ts
@@ -77735,3 +77696,11 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-credential-values-copies
+    title: Copies
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T13:05:47.946Z

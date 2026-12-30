@@ -2,7 +2,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { KbRejection, publicRejectionCode } from "../src/cli-errors.js";
 import {
-  redactQuote,
   CREDENTIAL_VALUE_CODE,
   assertNoCredentialValue,
   credentialValueFields,
@@ -2237,10 +2236,11 @@ describe("a value with text glued to it", () => {
   });
 });
 
-describe("redactQuote", () => {
+describe("redacting copies of values read elsewhere", () => {
   const value = ["Zq7", "Kd11e"].join("");
-  const quote = (text: string, length: number) =>
-    redactQuote(text, new Set([value]), length, "<r>");
+  const values = new Set([value]);
+  const quote = (text: string, quoted: number) =>
+    redactCredentialValues(text, "<r>", { values, quoted });
 
   test("quotes no more than the length asked for", () => {
     expect(quote("plain words here", 5)).toBe("plain");
@@ -2258,5 +2258,15 @@ describe("redactQuote", () => {
   test("ignores a copy that starts at or after the cut", () => {
     expect(quote(`abc${value}`, 3)).toBe("abc");
     expect(quote(`abcdef ${value}`, 3)).toBe("abc");
+  });
+
+  test("replaces copies in names and values, and keeps two names two", () => {
+    expect(
+      redactCredentialValues(
+        { [`a${value}`]: [`b${value}`, 7], "a<r>": "kept" },
+        "<r>",
+        { values },
+      ),
+    ).toEqual({ "a<r>": ["b<r>", 7], "a<r> 2": "kept" });
   });
 });

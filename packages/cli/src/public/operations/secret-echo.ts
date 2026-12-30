@@ -31,10 +31,7 @@ import {
   ORDINARY_WORD_RE,
   credentialValuesIn,
   holdsCredentialValue,
-  redactCopies,
   redactCredentialValues,
-  redactQuote,
-  renamedEntries,
 } from "../../credential-values.js";
 
 /**
@@ -90,9 +87,11 @@ function rewritten(
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => rewritten(item, names, text, name));
-  // Two names can read the same once rewritten, and both values are kept.
-  return renamedEntries(value, name, (key, item) =>
-    rewritten(item, [...names, key], text, name),
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      name(key),
+      rewritten(item, [...names, key], text, name),
+    ]),
   );
 }
 
@@ -196,7 +195,10 @@ function callSecrets(): ReadonlySet<string> {
 function quoted(text: string, names: readonly string[]): string {
   return secretAsRead(text, names)
     ? REDACTED
-    : redactQuote(text, callSecrets(), JUDGED_CHARS, REDACTED);
+    : (redactCredentialValues(text, REDACTED, {
+        values: callSecrets(),
+        quoted: JUDGED_CHARS,
+      }) as string);
 }
 
 /**
@@ -251,10 +253,8 @@ function sentSecrets(input: unknown): ReadonlySet<string> {
 export function withoutCopies(value: string, input?: unknown): string;
 export function withoutCopies(value: unknown, input?: unknown): unknown;
 export function withoutCopies(value: unknown, input?: unknown): unknown {
-  const secrets = new Set([...sentSecrets(input), ...callSecrets()]);
-  const read = (text: string) => redactCopies(text, secrets, REDACTED);
-  // A property's name the call sent can be a copy too.
-  return rewritten(value, [], read, read);
+  const values = new Set([...sentSecrets(input), ...callSecrets()]);
+  return redactCredentialValues(value, REDACTED, { values });
 }
 
 /** `envelope` of a refusal, its message without the answered call's copies. */

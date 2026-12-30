@@ -577,6 +577,12 @@ export function credentialValuesIn(value: unknown): ReadonlySet<string> {
   return values;
 }
 
+/** Values read elsewhere, whose copies to replace; see {@link redactCopied}. */
+export type Copies = Readonly<{
+  values: ReadonlySet<string>;
+  quoted?: number;
+}>;
+
 /**
  * A copy of a logged record with every string that holds a secret value
  * replaced, so a refused write does not leave its value in a log. A message to
@@ -585,7 +591,8 @@ export function credentialValuesIn(value: unknown): ReadonlySet<string> {
  * The input of a retry, `within`
  * "values", loses each word that holds a value {@link credentialValueFields}
  * finds, and each copy of that value, also inside a longer word, unless the
- * value is one ordinary word.
+ * value is one ordinary word. {@link Copies}, as `within`, replaces the copies
+ * of values the caller read, in every string and property name.
  */
 export function redactCredentialValues(
   value: string,
@@ -595,26 +602,52 @@ export function redactCredentialValues(
 export function redactCredentialValues(
   value: unknown,
   mark?: string,
-  within?: "text" | "values",
+  within?: "text" | "values" | Copies,
 ): unknown;
 export function redactCredentialValues(
   value: unknown,
   mark = "[REDACTED]",
-  within?: "text" | "values",
+  within?: "text" | "values" | Copies,
 ): unknown {
   if (within === "values") {
     return retryValue(value, secretSpans, credentialValuesIn(value), mark);
   }
   if (typeof value === "string") {
+    if (typeof within === "object") return redactCopied(value, within, mark);
     if (within === "text") return replaceSpans(value, textSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
   }
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => redactCredentialValues(item, mark, within));
-  return renamedEntries(value, shown, (_key, item) =>
+  // A property's name a caller sent can be a copy too.
+  const rename =
+    typeof within === "object"
+      ? (key: string) => redactCopied(key, within, mark)
+      : shown;
+  return renamedEntries(value, rename, (_key, item) =>
     redactCredentialValues(item, mark, within),
   );
+}
+
+/**
+ * A text without the copies of `values`. With `quoted`, only its first `quoted`
+ * characters stay, without the secrets read in them too. Both are found before
+ * either is replaced, so neither hides the other, and a copy the cut runs
+ * through is found in the whole text.
+ */
+function redactCopied(
+  text: string,
+  { values, quoted }: Copies,
+  mark: string,
+): string {
+  if (quoted === undefined)
+    return replaceSpans(text, copies(text, values), mark);
+  const head = text.slice(0, quoted);
+  const copied = copies(text, values)
+    .filter(([start]) => start < quoted)
+    .map(([start, end]): Span => [start, Math.min(end, quoted)]);
+  return replaceSpans(head, [...textSpans(head), ...copied], mark);
 }
 
 // Keys that hold identifiers, paths, hashes and code coordinates, not prose:
@@ -636,7 +669,7 @@ function spansUnder(key: string, inherited: Spans): Spans {
  * The entries of an object under their new names. A name that holds a value is
  * not repeated, and two such names stay two.
  */
-export function renamedEntries(
+function renamedEntries(
   value: object,
   rename: (key: string) => string,
   map: (key: string, item: unknown) => unknown,
@@ -804,34 +837,6 @@ function copies(text: string, values: ReadonlySet<string>): Span[] {
     }
     return found;
   });
-}
-
-/** `text` with every copy of `values` replaced. */
-export function redactCopies(
-  text: string,
-  values: ReadonlySet<string>,
-  mark: string,
-): string {
-  return replaceSpans(text, copies(text, values), mark);
-}
-
-/**
- * The first `length` characters of a text a message quotes, without the secret
- * values read in them and the copies of `values`. Both are found before either
- * is replaced, so neither hides the other, and a copy the cut runs through is
- * found in the whole text.
- */
-export function redactQuote(
-  text: string,
-  values: ReadonlySet<string>,
-  length: number,
-  mark: string,
-): string {
-  const head = text.slice(0, length);
-  const copied = copies(text, values)
-    .filter(([start]) => start < length)
-    .map(([start, end]): Span => [start, Math.min(end, length)]);
-  return replaceSpans(head, [...textSpans(head), ...copied], mark);
 }
 
 /**
