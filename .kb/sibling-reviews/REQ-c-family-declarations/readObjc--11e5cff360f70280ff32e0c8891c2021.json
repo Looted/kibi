@@ -5,8 +5,8 @@
   "symbol": "readObjc",
   "verdict": "holds",
   "testId": "TEST-cfamily-objc-reading",
-  "note": "Blanks macro words only, so members in every #if branch are still read, and unknown macros are reported.",
+  "note": "Blanks macro words only and keeps every newline and directive, so declarations in every #if branch are still read.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:ec2a4f899f667f1df131628a3b5ffe3b845ab9c889502eb1518a5d5a66246b4c",
-  "recordedAt": "2026-12-30T02:24:20.063Z"
+  "codeHash": "sha256:8be7fd232ad43ed78eddbd14fdcf8efc7f8c6cd19b08118fa244f46b0bd41d85",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
 }

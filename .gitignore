@@ -2,6 +2,8 @@
 node_modules/
 bun.lockb
 package-lock.json
+# The digests the Objective-C++ grammar is rebuilt from.
+!packages/lang-objcpp/grammar/package-lock.json
 .worktrees
 
 # --- Build outputs ---
