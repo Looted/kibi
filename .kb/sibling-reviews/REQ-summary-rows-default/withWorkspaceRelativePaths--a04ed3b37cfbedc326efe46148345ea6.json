@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-summary-rows-default",
+  "sourceFile": "packages/cli/src/workspace-path.ts",
+  "symbol": "withWorkspaceRelativePaths",
+  "verdict": "not_applicable",
+  "note": "It does not choose between summary and full rows for any query.",
+  "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
+  "codeHash": "sha256:202c710b0c0255529a3846b9af67f63cd52153485848b42ec94e3549b3d6ffff",
+  "recordedAt": "2026-12-29T22:28:49.591Z"
+}
