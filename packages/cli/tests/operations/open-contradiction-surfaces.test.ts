@@ -603,6 +603,30 @@ describe("the commit behind contradicted code", () => {
     );
   }, 120_000);
 
+  /** Records `HEAD` as what origin's default branch holds. */
+  const publish = (run: (...args: string[]) => string) => {
+    run("update-ref", "refs/remotes/origin/main", "HEAD");
+    run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  };
+
+  test("is someone else's later commit on the default branch", async () => {
+    const { host, run, save } = historyWorkspace(SOURCE("manual"));
+    const theirs = save("follow redirects for partners", edited);
+    publish(run);
+    save("tidy the branch", `// mine\n${edited}`);
+    expect(await contradictIn(host)).toMatchObject({
+      behaviourCommit: theirs,
+      behaviourSubject: "follow redirects for partners",
+    });
+  }, 120_000);
+
+  test("is not this branch's own commit, with a default branch recorded", async () => {
+    const { host, run, save, old } = historyWorkspace(SOURCE("manual"));
+    publish(run);
+    save("follow webhook redirects", edited);
+    expect(await contradictIn(host)).toMatchObject({ behaviourCommit: old });
+  }, 120_000);
+
   test("is found for a record that names none", async () => {
     const { host, save, old } = historyWorkspace(SOURCE("manual"));
     const written = await contradictIn(host);

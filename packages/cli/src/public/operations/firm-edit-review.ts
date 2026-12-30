@@ -975,8 +975,7 @@ function questionOf(
 
 /**
  * The commit behind the behaviour a contradiction is recorded against: the
- * one an open record already names, else the one before the requirement was
- * recorded.
+ * one an open record already names, else the one `behaviourBeforeRecord` reads.
  */
 async function behaviourOf(input: {
   workspaceRoot: string;

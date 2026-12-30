@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It only names the commit a contradiction reports; it decides nothing that REQ-firm-edit-review-carries-commit-gate-verdict states about reviews, receipts, gates or doubt.",
   "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
-  "codeHash": "sha256:a40c8afac5e29ae5ae4921a4c926d226c05f100dedaaa004ffecb29384b00dc6",
-  "recordedAt": "2026-12-30T16:18:26.021Z"
+  "codeHash": "sha256:f5140f4af578e87b10e9e297a7988da2841cc1583e258f1b00b9397176cddec2",
+  "recordedAt": "2026-12-30T16:52:00.407Z"
 }

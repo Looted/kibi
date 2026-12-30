@@ -235,6 +235,95 @@ describe("the commit a contradiction names", () => {
     expect(of(2)).toBeDefined();
   }, 120_000);
 
+  test("is a later one on the default branch, never this branch's own", () => {
+    const { root, write, commit, of } = history("ascending");
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
+    const publish = () => {
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+      git(
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/main",
+      );
+    };
+    const named = () => behaviourBeforeRecord(root, code)?.commit;
+    publish();
+    // Nothing on the default branch changed the line since the record.
+    write(FILE, [L1, L2, L3, L4, L5, "const v6 = 601;"]);
+    const elsewhere = commit("change another line");
+    publish();
+    expect(named()).toBe(of(2));
+    write(FILE, [L1, "const v2 = 201;", L3, L4, L5, "const v6 = 601;"]);
+    commit("the branch's own edit");
+    expect(named()).toBe(of(2));
+    publish();
+    const theirs = git("rev-parse", "--short", "HEAD").trim();
+    expect(named()).toBe(theirs);
+    expect(theirs).not.toBe(elsewhere);
+    // Their commit stays the one named under the branch's own on top.
+    write(FILE, [L1, "const v2 = 202;", L3, L4, L5, "const v6 = 601;"]);
+    commit("the branch's next edit");
+    expect(named()).toBe(theirs);
+    expect(contradictedCodeNote(root, code)).toBe(
+      ` (contradicted behaviour from ${theirs} "the branch's own edit")`,
+    );
+  }, 120_000);
+
+  test("is the one before the record when the default branch cannot say", () => {
+    const { root, write, commit, of } = history("ascending");
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
+    const track = (commitId: string) => {
+      git("update-ref", "refs/remotes/origin/main", commitId);
+      git(
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/main",
+      );
+    };
+    // A default branch that shares no history with this one.
+    track(git("commit-tree", "-m", "apart", "HEAD^{tree}"));
+    write(FILE, [L1, "const v2 = 201;", L3, L4, L5, L6]);
+    commit("the branch's own edit");
+    expect(behaviourBeforeRecord(root, code)?.commit).toBe(of(2));
+    // Code the default branch does not have, with its lines known or not.
+    write("src/new.ts", ["const later = 1;"]);
+    commit("add a file after the rule");
+    track(git("rev-parse", "HEAD~1"));
+    for (const startLine of [0, 1])
+      expect(
+        behaviourBeforeRecord(root, {
+          ...code,
+          sourceFile: "src/new.ts",
+          startLine,
+          endLine: startLine,
+        }),
+      ).toBeUndefined();
+  }, 120_000);
+
+  test("counts the branch's commits made before the record", () => {
+    const { root, write, commit } = history("ascending", false);
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+    write(FILE, [L1, "const v2 = 201;", L3, L4, L5, L6]);
+    const before = commit("change it before the rule");
+    write(`.kb/requirements/${ID}.md`, [
+      "---",
+      `id: ${ID}`,
+      "type: req",
+      "status: open",
+      "semantic_text: A document is served inline.",
+      "---",
+      "",
+      "A document is served inline.",
+    ]);
+    commit("record the rule");
+    expect(behaviourBeforeRecord(root, code)?.commit).toBe(before);
+  }, 120_000);
+
   test("is the code's last one while no record is committed", () => {
     const { root, of } = history("ascending", false);
     expect(behaviourBeforeRecord(root, code)).toMatchObject({ commit: of(2) });

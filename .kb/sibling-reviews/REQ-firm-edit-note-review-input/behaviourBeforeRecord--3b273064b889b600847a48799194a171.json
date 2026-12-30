@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It only names the commit a contradiction reports; it decides nothing that REQ-firm-edit-note-review-input states about reviews, receipts, gates or doubt.",
   "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
-  "codeHash": "sha256:a40c8afac5e29ae5ae4921a4c926d226c05f100dedaaa004ffecb29384b00dc6",
-  "recordedAt": "2026-12-30T16:18:26.021Z"
+  "codeHash": "sha256:f5140f4af578e87b10e9e297a7988da2841cc1583e258f1b00b9397176cddec2",
+  "recordedAt": "2026-12-30T16:52:00.407Z"
 }

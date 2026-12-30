@@ -809,11 +809,48 @@ function spanAt(
 }
 
 /**
- * The commit behind the behaviour a contradiction is about: the last one that
- * changed the code at or before the change the requirement records, so a
- * commit made since, the agent's own included, is not taken for it. Where no
- * record is committed the code's last commit answers. Undefined when the code
- * was not there yet or Git cannot say.
+ * The commit that changed the code of `code` since `anchor` and is already on
+ * origin's default branch: someone else's work, not this branch's. Undefined
+ * when there is none, or the clone records no default branch.
+ */
+function laterSharedOrigin(
+  workspaceRoot: string,
+  anchor: string,
+  code: ContradictedCode,
+  statement: string,
+): CodeOrigin | undefined {
+  const branch = recordedDefaultBranch(workspaceRoot);
+  // rationale: Git resolves no merge base with a missing name either.
+  // Stryker disable next-line ConditionalExpression
+  if (branch === undefined) return undefined;
+  const shared = git(workspaceRoot, ["merge-base", "HEAD", branch])?.trim();
+  if (!shared) return undefined;
+  const spans = spanAt(workspaceRoot, shared, code);
+  if (spans === undefined) return undefined;
+  const origin = codeOriginOf(
+    workspaceRoot,
+    code.sourceFile,
+    spans,
+    statement,
+    shared,
+  );
+  if (origin === undefined) return undefined;
+  const recorded = git(workspaceRoot, [
+    "merge-base",
+    "--is-ancestor",
+    origin.commit,
+    anchor,
+  ]);
+  return recorded === undefined ? origin : undefined;
+}
+
+/**
+ * The commit behind the behaviour a contradiction is about: the one that
+ * introduced the code's current behaviour, leaving out this branch's own work.
+ * That is a later commit already on origin's default branch, else the last one
+ * that changed the code at or before the change the requirement records. Where
+ * no record is committed the code's last commit answers. Undefined when the
+ * code was not there yet or Git cannot say.
  */
 export function behaviourBeforeRecord(
   workspaceRoot: string,
@@ -825,17 +862,29 @@ export function behaviourBeforeRecord(
     document === undefined
       ? undefined
       : recordAnchor(workspaceRoot, requirementId, document);
-  const spans =
-    anchor === undefined
-      ? [{ line: startLine, endLine }]
-      : spanAt(workspaceRoot, anchor.commit, code);
+  // rationale: only the choice among equally touched lines reads it.
+  // Stryker disable next-line StringLiteral
+  const statement =
+    readRequirementStatement(workspaceRoot, requirementId) ?? "";
+  if (anchor === undefined) {
+    const spans = [{ line: startLine, endLine }];
+    return codeOriginOf(workspaceRoot, sourceFile, spans, statement);
+  }
+  const later = laterSharedOrigin(
+    workspaceRoot,
+    anchor.commit,
+    code,
+    statement,
+  );
+  if (later !== undefined) return later;
+  const spans = spanAt(workspaceRoot, anchor.commit, code);
   if (spans === undefined) return undefined;
   return codeOriginOf(
     workspaceRoot,
     sourceFile,
     spans,
-    readRequirementStatement(workspaceRoot, requirementId) ?? "",
-    anchor?.commit,
+    statement,
+    anchor.commit,
   );
 }
 
