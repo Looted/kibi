@@ -2,6 +2,8 @@
 "@getkibi/core": patch
 ---
 
+<!-- release: performance -->
+
 **Attaching a large branch store and checking rule coverage are faster.**
 
 - The check for a doubled snapshot compares every triple, so it now runs once for each snapshot instead of at every attach. A clean snapshot is recorded in the branch store and compared again only after it is rewritten. On a 406,000-triple store an attach went from about 1.7 s to 1.0 s.
