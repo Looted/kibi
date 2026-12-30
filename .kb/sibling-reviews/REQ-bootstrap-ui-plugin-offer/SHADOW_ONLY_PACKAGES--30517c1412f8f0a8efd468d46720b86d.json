@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-ui-plugin-offer",
+  "sourceFile": "packages/cli/src/plugins/registry.ts",
+  "symbol": "SHADOW_ONLY_PACKAGES",
+  "verdict": "not_applicable",
+  "note": "The constant only changes the mode of configured local semantic providers; it never decides which plugins bootstrap offers, so the UI plugin offer rule does not apply.",
+  "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
+  "codeHash": "sha256:9b973b641bacf3b590014f490afefa1884cfdbc4e57ca0c708c747d2acf2ba03",
+  "recordedAt": "2026-12-30T11:11:04.211Z"
+}

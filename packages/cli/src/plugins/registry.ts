@@ -133,6 +133,14 @@ const CAPABILITY_SLOT: Record<CapabilityId, CapabilitySlot> = {
 export const BUNDLED_SEARCH_HINTS_PACKAGE = "@getkibi/plugin-search-hints";
 
 /**
+ * Packages whose capabilities run in shadow mode whatever mode the project
+ * configures: their answers are recorded for comparison and never applied.
+ */
+export const SHADOW_ONLY_PACKAGES: ReadonlySet<string> = new Set([
+  "@getkibi/plugin-local-semantic",
+]);
+
+/**
  * Search hints have no builtin answer. Without a configured provider the
  * bundled kibi-plugin-search-hints answers them; a project that declined it,
  * and a builtin package that predates the capability, resolve to this host
@@ -613,14 +621,17 @@ export class CapabilityRegistry {
         );
       }
       providerIds.add(capability.id);
+      const mode = SHADOW_ONLY_PACKAGES.has(entry.package)
+        ? "shadow"
+        : modeConfig.mode;
       const binding = bindingFor(
         loaded.plugin,
         entry.package,
-        modeConfig.mode,
+        mode,
         capabilityId,
         capability,
       );
-      if (modeConfig.mode === "replace") {
+      if (mode === "replace") {
         if (replace !== null) {
           throw new PluginResolutionError(
             "MULTIPLE_REPLACE_PROVIDERS",
@@ -628,7 +639,7 @@ export class CapabilityRegistry {
           );
         }
         replace = binding;
-      } else if (modeConfig.mode === "augment") {
+      } else if (mode === "augment") {
         augment.push(binding);
       } else {
         shadow.push(binding);

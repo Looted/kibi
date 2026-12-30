@@ -1,6 +1,7 @@
 // executable_for TEST-bootstrap-local-semantic-offer
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import path from "node:path";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -67,6 +68,45 @@ describe("kibi plan-bootstrap and the local semantics offer", () => {
     expect(Object.values(activation.capabilities)).toEqual(
       Array.from({ length: 4 }, () => ({ mode: "shadow" })),
     );
+  });
+
+  test("runs a hand install in shadow mode even when package.json asks for replace or augment", () => {
+    ws = createConsumerWorkspace("kibi-local-semantic-mode-");
+    const packages = path.resolve(import.meta.dir, "../../..");
+    const scope = path.join(ws.root, "node_modules", "@getkibi");
+    mkdirSync(scope, { recursive: true });
+    for (const name of ["plugin-sdk", "plugin-local-semantic"])
+      symlinkSync(path.join(packages, name), path.join(scope, name), "dir");
+    ws.write(
+      "package.json",
+      JSON.stringify({
+        name: "sample",
+        devDependencies: { "@getkibi/plugin-local-semantic": "*" },
+        kibi: {
+          plugins: [
+            {
+              package: "@getkibi/plugin-local-semantic",
+              capabilities: {
+                "kibi.semantic-classifier.v1": { mode: "replace" },
+                "kibi.vocabulary-alignment.v1": { mode: "augment" },
+              },
+            },
+          ],
+        },
+      }),
+    );
+    ws.sync();
+    const result = ws.json(["semantic-advisor"], {
+      text: "Sessions must expire after 30 minutes.",
+    });
+    expect(result.status).toBe("success");
+    const stamps = ((result.data as Json).capabilityPlugins as Json)
+      .stamps as readonly Json[];
+    const local = stamps.filter(
+      (stamp) => stamp.pluginId === "kibi-plugin-local-semantic",
+    );
+    expect(local.length).toBeGreaterThan(0);
+    expect(local.map((stamp) => stamp.mode)).toEqual(local.map(() => "shadow"));
   });
 
   test("offers no semantic plugin for four documents besides the boilerplate", () => {

@@ -77750,3 +77750,16 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-registry-shadow-only-packages
+    title: SHADOW_ONLY_PACKAGES
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T11:04:45.821Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-not-offer-getkibi-plugin
