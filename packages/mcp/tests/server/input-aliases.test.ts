@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { searchSpec } from "@getkibi/runtime";
+import { modelSpec, searchSpec } from "@getkibi/runtime";
 import type { PrologPort } from "@getkibi/runtime";
 import type { RuntimeOperationSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -112,5 +112,58 @@ describe("MCP input aliases", () => {
       message: "/ must NOT have additional properties: question",
     });
     expect(seen).toStrictEqual([]);
+  });
+
+  test("kb_model runs statement as text and refuses statement beside text", async () => {
+    const seen: Record<string, unknown>[] = [];
+    let wrapped: Handler | undefined;
+    const server = {
+      registerTool: (_name: string, _config: unknown, h: Handler) => {
+        wrapped = h;
+      },
+    } as unknown as McpServer;
+    const spec: RuntimeOperationSpec<Record<string, unknown>, unknown> = {
+      name: "kb_model",
+      effects: ["kb-read"],
+      requiresProlog: false,
+      execute: async (args) => {
+        seen.push(args);
+        return { mode: args.mode, ok: true };
+      },
+    };
+    addTool(
+      server,
+      "kb_model",
+      "d",
+      { type: "object" },
+      (async () => undefined) as never,
+      tools(),
+      spec,
+      undefined,
+      undefined,
+      modelSpec.businessInputSchema,
+    );
+    if (!wrapped) throw new Error("not registered");
+    const ok = await wrapped({
+      mode: "predicates",
+      statement: "Passwords must be at least 12 characters.",
+    });
+    expect(ok.isError).toBeUndefined();
+    expect(seen).toStrictEqual([
+      {
+        mode: "predicates",
+        text: "Passwords must be at least 12 characters.",
+      },
+    ]);
+    const both = await wrapped({
+      mode: "predicates",
+      text: "Passwords must be at least 12 characters.",
+      statement: "duplicate",
+    });
+    expect(both.isError).toBe(true);
+    expect(both.structuredContent.error).toMatchObject({
+      code: "VALIDATION_FAILED",
+      message: "/ must NOT have additional properties: statement",
+    });
   });
 });

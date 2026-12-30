@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-admission",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "holds",
+  "testId": "TEST-ci-merge-train-receipt-conflict-refresh",
+  "note": "A pull request is re-proved and pushed to only when it is open, from this repository and labelled train, matching what the train admits.",
+  "statementHash": "sha256:fd44ce9f28d7a5df654bfc84986352dbc1c36fc2c72b4494b3ef4f2bbbe722da",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

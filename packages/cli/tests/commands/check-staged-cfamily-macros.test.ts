@@ -248,6 +248,66 @@ describe("kibi check --staged around a macro Kibi cannot read", () => {
     expect(output).not.toContain("cannot read because of a macro");
   }, 120_000);
 
+  test("judges a function under a macro on its own line as any function", () => {
+    const source = [
+      "class Store FINAL {",
+      " public:",
+      "  int size() const {",
+      "    return 1;",
+      "  }",
+      "};",
+      "LIB_API",
+      "int exported(int a) {",
+      "  return a;",
+      "}",
+      "",
+    ].join("\n");
+    fs.writeFileSync(path.join(root, "lib.cpp"), source);
+    fs.appendFileSync(
+      path.join(root, ".kb/symbols.yaml"),
+      ["Store", "Store.size() const", "exported(int)"]
+        .flatMap((title, index) => [
+          `  - id: SYM-l${index}`,
+          `    title: "${title}"`,
+          "    sourceFile: lib.cpp",
+          // The class is linked beside its method.
+          ...(title === "Store"
+            ? ["    granularity_reason: module-level-behavior"]
+            : []),
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-m",
+          "      - type: covered_by",
+          "        target: TEST-m",
+          "",
+        ])
+        .join("\n"),
+    );
+    git("add -A");
+    git('commit -m "library"');
+    const staged = (content: string) => {
+      fs.writeFileSync(path.join(root, "lib.cpp"), content);
+      git("add lib.cpp");
+      const run = spawnSync("bun", [kibiBin, "check", "--staged"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      return { status: run.status, output: `${run.stdout}${run.stderr}` };
+    };
+    for (const edited of [
+      source.replace("return 1", "return 2"),
+      source.replace("return a", "return a + 1"),
+    ]) {
+      const body = staged(edited);
+      expect(body.output).not.toContain("cannot read because of a macro");
+      expect(body.status, body.output).toBe(0);
+    }
+    const macro = staged(source.replace("LIB_API", "OTHER_API"));
+    expect(macro.status, macro.output).toBe(1);
+    expect(macro.output).toContain("Kibi cannot read a macro here (OTHER_API)");
+    expect(macro.output).toContain("lib.cpp line 7: ");
+  }, 120_000);
+
   test("judges an edit elsewhere in the file as in any file", () => {
     passes(SOURCE.replace("return 1", "return 2"));
   }, 120_000);

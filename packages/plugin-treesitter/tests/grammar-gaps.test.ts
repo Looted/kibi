@@ -42,7 +42,7 @@ describe("valid code the grammars read", () => {
       '[[ $c =~ "a \\" b"c && 1 ]]',
       '[[ $c =~ "$root" ]]',
       '[[ $c =~ "$(helper)" && 1 ]]',
-      '[[ $a = x && $b = y || -n $c ]]',
+      "[[ $a = x && $b = y || -n $c ]]",
       // Quotes and expansions inside and after a quoted regex part.
       '[[ ":$PATH:" =~ ":$(dirname "$0"):" ]]',
       '[[ $x =~ "$(basename "$f")" ]]',
@@ -56,10 +56,11 @@ describe("valid code the grammars read", () => {
       '[[ $x =~ "$a"" x" ]]',
       '[[ $x =~ "a"/"b c" ]]',
     ])
-      await reads("a.sh", ["run() {", `  ${line}`, "}", "next() { :; }"], [
-        "run",
-        "next",
-      ]);
+      await reads(
+        "a.sh",
+        ["run() {", `  ${line}`, "}", "next() { :; }"],
+        ["run", "next"],
+      );
   });
 
   it("reads a Ruby symbol of any character", async () => {

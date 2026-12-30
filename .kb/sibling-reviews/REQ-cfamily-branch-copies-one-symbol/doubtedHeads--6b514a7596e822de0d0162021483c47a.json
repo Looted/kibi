@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "doubtedHeads",
+  "verdict": "not_applicable",
+  "note": "It reports places and merges or separates no branch copies.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:a33a1dabbf8e9c821e23208f2776d416a5fd3599e86ed54f49db2b8c7130a7b0",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "localVariable",
+  "verdict": "not_applicable",
+  "note": "It judges one body declaration at a time and merges no copies.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:f6c79b47dc88ca0484d30ef524682b788f2a8a4de0f1db2549cb04d88cf81ffa",
+  "recordedAt": "2026-12-30T07:47:11.890Z"
+}

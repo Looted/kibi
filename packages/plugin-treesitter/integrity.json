@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 49336,
-      "sha256": "22ec7f6106bca0930646301eb60039e2634340d4d6a84a73fa2951ab58ce74cb"
+      "bytes": 51037,
+      "sha256": "2c22e82e875c8977fda1af13b7f02d96d5f075a02f63cb8d181c2589df03381e"
     },
     {
       "path": "SBOM.spdx.json",
@@ -186,8 +186,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 139400,
-      "sha256": "a63874044d6df84dea4867149ccab68b20e8524be32b07691498f451c1fdabd3"
+      "bytes": 144067,
+      "sha256": "6ab3af70f6aae1537f34c4fda4644645b153f1dc674e08cb49a3f9e44586f799"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -201,13 +201,13 @@
     },
     {
       "path": "dist/declarations-cfamily.d.ts",
-      "bytes": 1778,
-      "sha256": "2402f642e69ec8da674aabd12c921f9ca5996e3e43f0df0dc43e9c7e0a0f0c75"
+      "bytes": 2165,
+      "sha256": "7d14c72d1287a60e52c5bd665ca7610d3129d96320f161ed6e91b15c7420ee85"
     },
     {
       "path": "dist/declarations-cfamily.js",
-      "bytes": 11701,
-      "sha256": "4a0a468d95290d78bc104c48ba25065919fc4382e5319b817a21e230794dda22"
+      "bytes": 21506,
+      "sha256": "26ae84e291356fefcb0c981e8cc4c79e2e2eb68902f33096b62334248adb35a6"
     },
     {
       "path": "dist/declarations-elixir.d.ts",
@@ -271,13 +271,13 @@
     },
     {
       "path": "dist/macro-reading.d.ts",
-      "bytes": 5376,
-      "sha256": "24e33be0e61756821025dbafe8f799b4489a44d84b981f50ff788e85d8fe2830"
+      "bytes": 6851,
+      "sha256": "86658bbc9dfe092eec16b9ccdf05cf380eedffaf3a2ff5bc18131bb0882c14ba"
     },
     {
       "path": "dist/macro-reading.js",
-      "bytes": 34697,
-      "sha256": "b376700fe1fa5330b5debe3383037ee1a2dc93830b9c51c5107149f1be50bf37"
+      "bytes": 46802,
+      "sha256": "9bb54e742eb27dc1778c647fbfe4c082e199632c1a79fd9191343fb2ed12f35d"
     },
     {
       "path": "dist/objc-reading.d.ts",
@@ -301,13 +301,13 @@
     },
     {
       "path": "dist/preprocessor-idioms.d.ts",
-      "bytes": 2701,
-      "sha256": "c6f7f1a0a6049331166e77f9e727fcd2d09443826629379c9037932a5c8981ef"
+      "bytes": 2859,
+      "sha256": "f5910746cf33d8cace8ec03372167f51b52fc8ec6f4414bac9106f7616fc5237"
     },
     {
       "path": "dist/preprocessor-idioms.js",
-      "bytes": 18540,
-      "sha256": "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1"
+      "bytes": 20757,
+      "sha256": "812222bcb753440b93b7159fc21c0ece2e9ec8d67ec0cf68214eca36a5271166"
     },
     {
       "path": "dist/preprocessor-passes.d.ts",

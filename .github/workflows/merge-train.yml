@@ -23,6 +23,11 @@ name: Kibi merge train
 # created with KIBI_MERGE_TOKEN, because pushes and pull requests made with the
 # default GITHUB_TOKEN start no workflows.
 #
+# A boarded pull request that conflicts with develop only in proof receipts is
+# not ejected: the train merges develop into its branch keeping develop's
+# receipts, pushes it, and dispatches receipt-refresh.yml to re-prove the stale
+# tests there. It boards again once its checks pass.
+#
 # A push to develop, a backstop tick or a check finishing on a branch with no
 # open pull request would otherwise pay for a full-history checkout, a Kibi build and the
 # SWI-Prolog unpack before merge-train.mts reports that there is no open train
@@ -170,6 +175,9 @@ jobs:
           release-title: "chore(release): version packages for"
           release-file: packages/core/release.json
           refresh-branch: receipt-refresh/
+          # A conflict only in proof receipts: merge develop into the branch
+          # and re-prove there instead of ejecting it.
+          reprove-workflow: receipt-refresh.yml
           require-review: "true"
           review-brief: docs/reviewer-brief.md
           max-lines: "2500"
