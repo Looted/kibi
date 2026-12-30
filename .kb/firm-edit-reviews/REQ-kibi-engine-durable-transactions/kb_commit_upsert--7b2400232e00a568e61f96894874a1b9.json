@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "A schema refusal still throws inside the same transaction, so nothing is committed or acknowledged.",
+  "note": "Only moves list_property_key/1 above the literal_to_value/3 doc comment; no clause changes.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
+  "codeHash": "sha256:bd5d93cada161911a6c9f54846798c5fbd7c29e8be0a3904845ad0db39d09a22",
   "startLine": 1,
   "endLine": 4234,
   "stripFrom": 4234,
-  "recordedAt": "2026-12-29T06:01:05.943Z"
+  "recordedAt": "2026-12-30T10:49:46.548Z"
 }

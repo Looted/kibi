@@ -2804,13 +2804,13 @@ integer_property_key(Key) :-
         sourceEndColumn
     ]).
 
+list_property_key(Key) :-
+    once(kibi_entities:entity_property(_, Key, list)).
+
 %% literal_to_value(+Key, +Literal, -Value)
 % Extract a property value from an RDF literal. JSON-backed fields must remain
 % intact: JSON arrays are also valid Prolog list syntax, but parsing them as
 % Prolog terms corrupts their object entries before the JSON decoder sees them.
-list_property_key(Key) :-
-    once(kibi_entities:entity_property(_, Key, list)).
-
 literal_to_value(Key, Literal, Value) :-
     memberchk(Key, [semantic_inventory, pair_reviews, proof_receipts, proof_contract, proof_bindings, rule_ir, argument_constants, argument_aliases, origin]),
     !,

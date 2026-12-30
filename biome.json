@@ -30,6 +30,16 @@
   },
   "overrides": [
     {
+      "include": ["**/tests/proofs/claims/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExportsInTest": "off"
+          }
+        }
+      }
+    },
+    {
       "include": [
         "**/packages/plugin-jev/src/**",
         "**/packages/plugin-local-semantic/src/**",

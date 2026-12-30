@@ -29,6 +29,13 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
+      - id: kibi-biome
+        name: Kibi Biome Staged Files
+        entry: bunx --no-install biome check --staged --no-errors-on-unmatched
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
       - id: kibi-proof-prepush
         name: Kibi Semantic Proof Gate
         entry: sh scripts/proof-prepush.sh
