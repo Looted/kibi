@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-offered-input-names-files-relative",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/consumer/offered-input-paths.test.ts"
+    ]
+  ]
+}

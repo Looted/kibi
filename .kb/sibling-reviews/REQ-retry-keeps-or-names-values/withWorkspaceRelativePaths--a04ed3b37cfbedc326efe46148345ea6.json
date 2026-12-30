@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/workspace-path.ts",
+  "symbol": "withWorkspaceRelativePaths",
+  "verdict": "holds",
+  "testId": "TEST-offered-input-names-files-relative",
+  "note": "Every key and value of the retry is kept; a workspace path only changes spelling.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:202c710b0c0255529a3846b9af67f63cd52153485848b42ec94e3549b3d6ffff",
+  "recordedAt": "2026-12-29T22:28:49.591Z"
+}

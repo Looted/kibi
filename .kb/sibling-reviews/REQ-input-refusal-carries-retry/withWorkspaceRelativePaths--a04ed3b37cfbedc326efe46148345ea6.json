@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/workspace-path.ts",
+  "symbol": "withWorkspaceRelativePaths",
+  "verdict": "holds",
+  "testId": "TEST-offered-input-names-files-relative",
+  "note": "Only absolute workspace paths in a retry input are respelled; fixes and placeholders stay as built.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:202c710b0c0255529a3846b9af67f63cd52153485848b42ec94e3549b3d6ffff",
+  "recordedAt": "2026-12-29T22:28:49.591Z"
+}

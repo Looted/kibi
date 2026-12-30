@@ -715,6 +715,7 @@ export function addTool<TProlog>(
                 toKibiResult(operationSpec, data, {
                   appendDiagnostics: fitted.diagnostics,
                   appendNextActions: fitted.nextActions,
+                  workspaceRoot: resolveWorkspaceRoot(),
                 }),
                 workspaceNotice,
               ),
@@ -911,6 +912,7 @@ export function addTool<TProlog>(
               toKibiResult(operationSpec, null, {
                 status: "error",
                 ...retryNextActions(retryOf(error)),
+                workspaceRoot: resolveWorkspaceRoot(),
                 error: {
                   code: coded.code,
                   message: coded.message,
