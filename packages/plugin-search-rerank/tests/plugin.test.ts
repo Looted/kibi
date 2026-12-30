@@ -657,6 +657,10 @@ describe("searches that run together or keep failing", () => {
     expect(loads).toBe(2);
   });
 
+  test("release a model after ten idle minutes", () => {
+    expect(IDLE_RELEASE_MS).toBe(600_000);
+  });
+
   test("release a model that has idled and load it on the next use", async () => {
     jest.useFakeTimers();
     let loads = 0;
