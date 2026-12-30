@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "macroOmissions",
   "verdict": "not_applicable",
-  "note": "It words findings for places already chosen and leaves nothing out.",
+  "note": "Reports the places it is given and does not choose any part to leave out.",
   "statementHash": "sha256:9208aee09ae0c2c2d611d5a3903d5c4450dcea03e1f0857521d2dc1d55289f2c",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
+  "recordedAt": "2026-12-30T00:26:27.091Z"
 }

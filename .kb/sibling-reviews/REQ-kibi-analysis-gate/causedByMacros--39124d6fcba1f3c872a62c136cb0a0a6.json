@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
   "symbol": "causedByMacros",
   "verdict": "holds",
-  "testId": "TEST-cfamily-macro-reading",
-  "note": "A part with no macro stays a syntax error. Shown by the test \"takes each macro out, or puts one word in its place\".",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "A part is set apart only as a local gap judged by place; otherwise the whole file stays partly analyzed and blocks.",
   "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
-  "codeHash": "sha256:6ae8f63be5495fce1862575fc0a4826a5972f5bd7d80e9fcc36f09485b7186eb",
-  "recordedAt": "2026-12-29T03:35:10.425Z"
+  "codeHash": "sha256:840dfaac7f33c33b01e393a830c1174c15a08fa6d657fbbd22386a27063530b0",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
 }

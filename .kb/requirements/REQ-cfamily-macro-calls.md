@@ -1,31 +1,28 @@
 ---
-title: A name Kibi leaves out as a macro call makes the C or C++ file partly analyzed there
+title: A name Kibi leaves out as a macro call makes the C, C++ or Objective-C file partly analyzed there
 status: open
 origin:
   kind: agent
-  ref: 'Maintainer approval, 2026-12-26: "Approve the rule". The approved rule is "In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch. A macro it cannot read must be reported as partly analyzed and must block a commit only when the commit changes that place." This requirement records its report of a macro Kibi cannot read for the names it leaves out as macro calls.'
+  ref: 'Maintainer approval, 2026-12-26: "Approve the rule". The approved rule is "In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch. A macro it cannot read must be reported as partly analyzed and must block a commit only when the commit changes that place." This requirement records its report of a macro Kibi cannot read for the names it leaves out as macro calls, in C, C++ and Objective-C.'
   approved_by: maintainer
   recorded_at: '2026-12-27T20:41:03.912Z'
 firmness: firm
 required_evidence: tested
-semantic_text: Where Kibi leaves out a name in a C or C++ file because it takes the name for a macro call, it must report the file as partly analyzed at that place.
+semantic_text: Where Kibi leaves out a name in a C, C++ or Objective-C file because it takes the name for a macro call, it must report the file as partly analyzed at that place.
 rationale: A name that a macro makes is not written in the source, so listing the macro in its place names something that does not exist, and dropping it without a word would report the file as fully read.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 598068021559350dcbfd52cfa97e40bea7d7099aa9b590c9876903d00b5df192
+semantic_source_hash: 7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba
 semantic_inventory:
-  - claim_key: CLAIM-2A15D1532B03F1B3
-    claim_text: Where Kibi leaves out a name in a C or C++ file because it takes the name for a macro call, it must report the file as partly analyzed at that place
+  - claim_key: CLAIM-505BB296D35DE6F8
+    claim_text: Where Kibi leaves out a name in a C, C++ or Objective-C file because it takes the name for a macro call, it must report the file as partly analyzed at that place
     role: normative
     status: modeled
     span:
       start: 0
-      end: 148
-    subjects:
-      - kibi.plugin.cfamily_symbols
-    reason: Grounded by the linked fact with this claim key.
+      end: 161
 logic_claims:
-  - CLAIM-2A15D1532B03F1B3
+  - CLAIM-505BB296D35DE6F8
 id: REQ-cfamily-macro-calls
 type: req
 ---

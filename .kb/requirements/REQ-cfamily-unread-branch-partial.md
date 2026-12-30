@@ -33,3 +33,5 @@ Kibi must report a C, C++ or C# file as partly analyzed when one of its #if bran
 ## Context
 
 A narrower part of REQ-c-family-declarations. A file whose conditionals cut its syntax apart is read several times, once for each way their conditions can come out. A limit on the readings, conditions that cannot be tied and a disabled branch that is no code each have a finding of their own at the conditional.
+
+`.m` files go through the same reading; the statement keeps naming the languages its approval names.

@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Where and how the site is published and built is unchanged; only landing-page wording from both sides was combined.",
+  "note": "Only the language list gains Objective-C; the page is still rendered from repository sources and published as before.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:4c231dc9353af24317893fdbaa40bd0457c7bb6386be3cfb6801103de35a79fe",
+  "codeHash": "sha256:6b39844b017567b8997e03b58e4ac23fb8de2bb5f4ced1a4367d72839b5af43f",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-27T08:40:43.111Z"
+  "recordedAt": "2026-12-29T20:07:55.061Z"
 }
