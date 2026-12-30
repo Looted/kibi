@@ -1,6 +1,9 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { prepareOperationInput } from "../../src/cli-validate.js";
-import { SYMBOL_BATCH_ISSUE } from "../../src/operations/mutation/batch-upsert.js";
+import {
+  SYMBOL_BATCH_ISSUE,
+  stagePlannedFacts,
+} from "../../src/operations/mutation/batch-upsert.js";
 import { withDerivedFactFields } from "../../src/operations/mutation/derived-fields.js";
 import {
   executeUpsertRequest,
@@ -551,6 +554,66 @@ describe("D3 & structural retry map: owner aggregate retries and symbol batch sp
     }
   });
 
+  test("offers implementedBy only for a title the symbol's file declares", async () => {
+    const input: UpsertInput = {
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: {},
+      relationships: [
+        { type: "implements", from: "SYM-expiry", to: "REQ-key-expiry" },
+      ],
+    };
+    const retryWith = async (
+      stored: Record<string, unknown>,
+      declared: string,
+    ) => {
+      const asked: string[][] = [];
+      const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+        { id: "SYM-expiry", type: "symbol", ...stored },
+      ]);
+      try {
+        const retry = await buildUpsertRetryForIssues(
+          [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+          {
+            input,
+            context: {
+              prolog: { query: async () => ({ success: true }) },
+            } as unknown as typeof EMPTY_CTX,
+            resolveFileDeclarations: (file, requirementId) => {
+              asked.push([file, requirementId]);
+              return declaring(declared)(file);
+            },
+            symbolChoice,
+          },
+        );
+        return { retry: retry?.input, asked };
+      } finally {
+        loaded.mockRestore();
+      }
+    };
+    const stored = { title: "expireKey", sourceFile: "src/keys.ts" };
+
+    const declared = await retryWith(stored, "expireKey");
+    expect(declared.asked).toEqual([["src/keys.ts", "REQ-key-expiry"]]);
+    expect(declared.retry?.implementedBy).toEqual([
+      { sourceFile: "src/keys.ts", symbol: "expireKey" },
+    ]);
+
+    // Otherwise the link is offered on the symbol that owns it instead.
+    const renamed = await retryWith(stored, "expireApiKey");
+    expect(renamed.asked).toEqual([["src/keys.ts", "REQ-key-expiry"]]);
+    const unplaced = await retryWith({ title: "expireKey" }, "expireKey");
+    expect(unplaced.asked).toEqual([]);
+    for (const { retry } of [renamed, unplaced]) {
+      expect(retry?.implementedBy).toBeUndefined();
+      expect(retry).toMatchObject({
+        type: "symbol",
+        id: "SYM-expiry",
+        relationships: input.relationships,
+      });
+    }
+  });
+
   test("rewrites REQ -> SCEN on a scenario upsert into an owner upsert marked not ready when scenario has properties", async () => {
     const input: UpsertInput = {
       type: "scenario",
@@ -970,5 +1033,59 @@ describe("a built retry, once offered, names workspace files relative to the wor
     });
     expect(offered.properties).toEqual({ value_type: "int", value_int: 25 });
     expect(offered.document).toMatchObject({ path: ".kb/facts/FACT-cap.md" });
+  });
+});
+
+describe("a refused planned fact key", () => {
+  test.each([
+    [
+      "claim_key_mismatch",
+      "claim_key",
+      {
+        fact_kind: "property_value",
+        subject_key: "api.key",
+        property_key: "lifetime_days",
+        operator: "lte",
+        value_type: "int",
+        value_int: 365,
+        claim_text: "API keys must expire within 365 days.",
+        claim_key: "CLAIM-AAAAAAAAAAAAAAAA",
+      },
+    ],
+    [
+      "canonical_key_mismatch",
+      "canonical_key",
+      {
+        fact_kind: "predicate",
+        predicate_name: "expires_after",
+        predicate_args: ["api_key", "365_days"],
+        canonical_key: "expires_after(api_key,90_days)",
+        polarity: "assert",
+      },
+    ],
+  ])("names the planned fact's field for %s", async (rule, field, sent) => {
+    const fact = (id: string, properties: Record<string, unknown>) => ({
+      type: "fact" as const,
+      id,
+      properties: { title: id, status: "active", ...properties },
+    });
+    const { [field]: _wrong, ...correct } = sent as Record<string, unknown>;
+    const refusal = stagePlannedFacts(
+      {
+        type: "req",
+        id: "REQ-expiry",
+        plannedFacts: [fact("FACT-first", correct), fact("FACT-second", sent)],
+      } as unknown as UpsertInput,
+      {
+        ...(EMPTY_CTX as object),
+        prolog: {
+          query: async () => ({ success: true, bindings: { Results: "[]" } }),
+        },
+      } as never,
+    );
+    await expect(refusal).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+      issues: [{ rule, field: `plannedFacts[1].${field}` }],
+    });
   });
 });
