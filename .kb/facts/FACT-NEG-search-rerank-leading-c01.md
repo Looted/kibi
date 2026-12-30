@@ -1,9 +1,9 @@
 ---
-title: scores_only_leading_unclear = false
+title: reorders_only_leading_unclear = false
 status: active
 fact_kind: property_value
 subject_key: kibi.search.rerank
-property_key: scores_only_leading_unclear
+property_key: reorders_only_leading_unclear
 operator: eq
 value_type: bool
 value_bool: false
@@ -15,4 +15,4 @@ origin:
 id: FACT-NEG-search-rerank-leading-c01
 type: fact
 ---
-scores_only_leading_unclear = false.
+reorders_only_leading_unclear = false.

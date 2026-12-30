@@ -1,5 +1,5 @@
 ---
-title: A clear first stage is not rescored
+title: A clear first stage is not reordered
 status: active
 expects: rejection
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-NEG-search-rerank-leading
 type: scenario
 ---
-Given a clear first stage, when the bundled reranker runs, then the model is not asked and the order is kept.
+Given a clear first stage, when the bundled reranker runs, then no card is reordered by model score, with or without a confidence label.

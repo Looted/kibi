@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/plugins/compose-search-rerank.ts",
   "symbol": "composeSearchRerank",
   "verdict": "not_applicable",
-  "note": "It hands every candidate to the provider and checks the answer; which cards a model scores is decided inside the provider.",
-  "statementHash": "sha256:4a665227da06d13871bd85eefd0e837e2ace077581e1651ad97f93e75a3f2686",
+  "note": "It hands every candidate to the provider and checks the answer; which cards are reordered is decided inside the provider.",
+  "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
   "codeHash": "sha256:d40974548d165f4e5ca924d4074b81e0ec2dea37539a44afaa23bb363771da4d",
-  "recordedAt": "2026-12-30T20:10:34.270Z"
+  "recordedAt": "2026-12-30T20:45:37.440Z"
 }

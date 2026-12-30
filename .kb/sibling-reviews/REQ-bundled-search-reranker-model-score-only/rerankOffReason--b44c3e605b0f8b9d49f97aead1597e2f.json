@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/index.ts",
   "symbol": "rerankOffReason",
   "verdict": "not_applicable",
-  "note": "It only says whether the environment turns the reranker off as a whole; it never chooses which cards are scored.",
-  "statementHash": "sha256:4a665227da06d13871bd85eefd0e837e2ace077581e1651ad97f93e75a3f2686",
+  "note": "It only says whether the environment turns the reranker off; it never chooses which cards are reordered.",
+  "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
   "codeHash": "sha256:38224f2b9df6a4bf59ebf05a186d1a9e7ebf9efeeaffc57b99cd62a16a6c00e2",
-  "recordedAt": "2026-12-30T20:10:34.270Z"
+  "recordedAt": "2026-12-30T20:45:37.440Z"
 }
