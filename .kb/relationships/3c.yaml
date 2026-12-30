@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d52a6350f629
+  - type: implements
+    from: SYM-code-drift-contradiction-origin
+    to: REQ-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-30T05:28:26.293Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12ba77792e47
+  - type: covered_by
+    from: SYM-code-drift-contradiction-origin
+    to: TEST-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-30T05:28:26.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7482aa08fce8

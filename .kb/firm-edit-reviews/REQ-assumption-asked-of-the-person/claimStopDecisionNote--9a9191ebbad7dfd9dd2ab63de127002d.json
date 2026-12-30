@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "claimStopDecisionNote",
   "verdict": "keeps",
-  "note": "Stop still asks for no signoff while an assumption is open (claimStopDecisionNote returns only the waiting note then), and signoff still lists assumptions first: contradictions come after them.",
+  "note": "While an assumption is open the stop still returns only the waiting note, never a signoff request or one-line approval; signoff still lists assumptions first.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:1d58f045619c65c0d713af1c0ab93dd5cfcc4d19bda946487ea7caed6d543988",
-  "startLine": 1464,
-  "endLine": 1478,
-  "recordedAt": "2026-12-29T11:29:58.600Z"
+  "codeHash": "sha256:5166cbb14b8801484e84b193d027b46a6498345c515a2cb5ca9e60e442931fe4",
+  "startLine": 1510,
+  "endLine": 1524,
+  "recordedAt": "2026-12-30T05:36:06.161Z"
 }

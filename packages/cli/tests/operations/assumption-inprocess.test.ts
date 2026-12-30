@@ -709,17 +709,21 @@ describe("what an assumption is recorded against", () => {
 
   test("only an open contradiction of this code is reason for an assumption", async () => {
     changeAfterRecord();
-    writeContradiction("src/serve.ts", "other");
-    writeContradiction("src/other.ts", "serveDocument");
+    writeContradiction("src/serve.ts", "other", {
+      behaviourCommit: "abc1234",
+    });
+    writeContradiction("src/other.ts", "serveDocument", {
+      behaviourCommit: "abc1234",
+    });
     writeContradiction("src/serve.ts", "serveDocument", {
       confirmed: { quote: "It holds.", recordedAt: "2026-01-02" },
     });
     expect(await review(assumed)).toContain("Nothing sets");
   }, 120_000);
 
-  test("a contradiction assumption takes its commit from the contradicted lines", async () => {
+  test("a contradiction assumption takes the commit before the rule for its lines", async () => {
     write("src/serve.ts", `${SERVE("attachment; document")}${OTHER}`);
-    const changed = commit("fix: say the attachment is a document");
+    commit("fix: say the attachment is a document");
     write(
       "src/serve.ts",
       `${SERVE("attachment; document")}${OTHER.replace("1", '"document"')}`,
@@ -727,7 +731,7 @@ describe("what an assumption is recorded against", () => {
     commit("fix: return the document");
     writeContradiction("src/serve.ts", "serveDocument");
     expect(await review(assumed)).toContain("assumptions");
-    expect(openAssumptions(root)[0]?.behaviourCommit).toBe(changed);
+    expect(openAssumptions(root)[0]?.behaviourCommit).toBe(attachmentCommit);
   }, 120_000);
 
   test("an assumption already made keeps the commit's subject", async () => {

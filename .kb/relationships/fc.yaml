@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c6c3e0a32ef2
+  - type: implements
+    from: SYM-session-kibi-session-waiting-note
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-30T05:28:33.969Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bebf97ea8e7
+  - type: covered_by
+    from: SYM-session-kibi-session-waiting-note
+    to: TEST-dsh-plugin
+    created_at: 2026-12-30T05:28:33.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eb46f2c0740

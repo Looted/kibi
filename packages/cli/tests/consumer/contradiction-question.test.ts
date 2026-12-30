@@ -1,8 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { codeContradictionPath } from "@getkibi/agent-core/code-contradictions";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
 import {
   type ConsumerWorkspace,
@@ -138,5 +145,26 @@ describe("a contradicted firm requirement", () => {
     expect(said.indexOf(QUESTION)).toBeLessThan(
       said.indexOf("recorded nothing in the knowledge base"),
     );
+  }, 300_000);
+
+  test("a stored commit that is a Git option is never run", () => {
+    const stored = path.join(
+      workspace.root,
+      codeContradictionPath(id, "src/webhooks.ts", "deliver") as string,
+    );
+    writeFileSync(
+      stored,
+      JSON.stringify({
+        ...JSON.parse(readFileSync(stored, "utf8")),
+        behaviourCommit: "--output=pwned",
+      }),
+    );
+    workspace.sync();
+    expect(workspace.kibi(["signoff"]).stdout).toContain(behaviour);
+    workspace.kibi(["check"]);
+    hook({ hook_event_name: "Stop", session_id: "option" });
+    expect(
+      readdirSync(workspace.root).filter((name) => name.startsWith("pwned")),
+    ).toEqual([]);
   }, 300_000);
 });

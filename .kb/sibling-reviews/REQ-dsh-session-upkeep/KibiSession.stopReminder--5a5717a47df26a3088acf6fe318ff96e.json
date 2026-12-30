@@ -4,8 +4,8 @@
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession.stopReminder",
   "verdict": "not_applicable",
-  "note": "Only the text of the stop reminder gains the waiting note; wiring, session brief, compaction and schema refusal behaviour are untouched.",
+  "note": "The change only decides when waiting choices are said; brief, server, skills and compaction handling stay as before.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:9a4a144b9f4ad47090c2264faf09f03601797f2f4687cf0161dc56681044d57a",
-  "recordedAt": "2026-12-29T11:29:43.635Z"
+  "codeHash": "sha256:0f49b2b253d7c357ca2bc49fe3922f2b99ffa7c63a5adab725b77bf899be871c",
+  "recordedAt": "2026-12-30T05:35:48.534Z"
 }

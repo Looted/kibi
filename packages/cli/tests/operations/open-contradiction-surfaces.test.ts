@@ -9,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -251,6 +252,44 @@ function questionLeads(text: string): void {
   expect(text.indexOf(WAITING)).toBeLessThan(text.indexOf(CAPTURE));
 }
 
+const SECOND = "Should resends follow them too?";
+
+/** A second contradiction, found after the session heard of the first. */
+function addSecond(host: string): void {
+  const stored = parseCodeContradiction(
+    readFileSync(
+      path.join(host, codeContradictionPath(ID, FILE, "deliver") as string),
+      "utf8",
+    ),
+  ) as NonNullable<ReturnType<typeof parseCodeContradiction>>;
+  writeFileSync(
+    path.join(host, codeContradictionPath(ID, FILE, "resend") as string),
+    serializeCodeContradiction({
+      ...stored,
+      symbol: "resend",
+      conflictQuestion: SECOND,
+    }),
+  );
+}
+
+/**
+ * The stops that follow the first: nothing new, then a second contradiction,
+ * then nothing new again.
+ */
+async function saysWhatChanged(
+  host: string,
+  stop: () => unknown,
+): Promise<void> {
+  const said = async () => JSON.stringify((await stop()) ?? "");
+  expect(await said()).not.toContain(WAITING);
+  addSecond(host);
+  const next = await said();
+  expect(next).toContain(WAITING);
+  expect(next).toContain(QUESTION);
+  expect(next).toContain(SECOND);
+  expect(await said()).not.toContain(WAITING);
+}
+
 describe("the first stop after a source edit", () => {
   const edited = (host: string) => ({
     cwd: host,
@@ -272,11 +311,10 @@ describe("the first stop after a source edit", () => {
         { ...edited(host), hook_event_name: "PostToolUse", session_id: "s" },
         env,
       );
-      const output = await hook(
-        { cwd: host, hook_event_name: "Stop", session_id: "s" },
-        env,
-      );
-      questionLeads(JSON.stringify(output));
+      const stop = () =>
+        hook({ cwd: host, hook_event_name: "Stop", session_id: "s" }, env);
+      questionLeads(JSON.stringify(await stop()));
+      await saysWhatChanged(host, stop);
     }
   }, 120_000);
 
@@ -293,11 +331,18 @@ describe("the first stop after a source edit", () => {
       },
       env,
     );
-    const output = await cursorHook(
-      { ...call, hook_event_name: "stop", status: "completed", loop_count: 0 },
-      env,
-    );
-    questionLeads(JSON.stringify(output));
+    const stop = () =>
+      cursorHook(
+        {
+          ...call,
+          hook_event_name: "stop",
+          status: "completed",
+          loop_count: 0,
+        },
+        env,
+      );
+    questionLeads(JSON.stringify(await stop()));
+    await saysWhatChanged(host, stop);
   }, 120_000);
 
   test("Antigravity says the question first", async () => {
@@ -316,11 +361,9 @@ describe("the first stop after a source edit", () => {
       },
       env,
     );
-    const output = await antigravityHook(
-      { ...call, hookEventName: "Stop" },
-      env,
-    );
-    questionLeads(JSON.stringify(output));
+    const stop = () => antigravityHook({ ...call, hookEventName: "Stop" }, env);
+    questionLeads(JSON.stringify(await stop()));
+    await saysWhatChanged(host, stop);
   }, 120_000);
 
   test("the portable Agent Plugin says the question first", async () => {
@@ -347,11 +390,10 @@ describe("the first stop after a source edit", () => {
       },
       env,
     );
-    const output = await agentPluginHook(
-      { ...call, hook_event_name: "Stop" },
-      env,
-    );
-    questionLeads(JSON.stringify(output));
+    const stop = () =>
+      agentPluginHook({ ...call, hook_event_name: "Stop" }, env);
+    questionLeads(JSON.stringify(await stop()));
+    await saysWhatChanged(host, stop);
   }, 120_000);
 
   test("OpenCode says the question first", async () => {
@@ -366,8 +408,13 @@ describe("the first stop after a source edit", () => {
       },
     });
     hooks.afterTool("write", "s", { filePath: path.join(host, FILE) });
-    await hooks.sessionIdle("s");
-    questionLeads(prompts.join("\n"));
+    const stop = async () => {
+      prompts.length = 0;
+      await hooks.sessionIdle("s");
+      return prompts.join("\n");
+    };
+    questionLeads(await stop());
+    await saysWhatChanged(host, stop);
   }, 120_000);
 
   test("Pi says the question first", async () => {
@@ -380,9 +427,16 @@ describe("the first stop after a source edit", () => {
     await pi.start();
     await pi.tool("edit", { path: FILE });
     questionLeads(JSON.stringify(await pi.settle()));
+    // The run that reminder starts settles without another.
+    await pi.settle();
+    await saysWhatChanged(host, async () => {
+      const added = await pi.settle();
+      if (added !== undefined) await pi.settle();
+      return added;
+    });
   }, 120_000);
 
-  test("DeepSeek Harness says the question first", () => {
+  test("DeepSeek Harness says the question first", async () => {
     const host = hostWorkspace();
     const session = new KibiSession({
       workspaceRoot: host,
@@ -391,10 +445,15 @@ describe("the first stop after a source edit", () => {
       env: {},
     });
     session.afterTool("edit", { file_path: FILE }, { failed: false }, host);
+    // Nothing changed yet, and the stop has not spoken.
+    expect(session.waitingNote()).toBeUndefined();
     questionLeads(session.stopReminder() ?? "");
+    // The one reminder is spent, so a changed set comes with the next prompt.
+    await saysWhatChanged(host, () => session.waitingNote());
+    expect(session.stopReminder()).toBeUndefined();
   }, 120_000);
 
-  test("OpenClaw puts the question before the turn ends and keeps it owed", () => {
+  test("OpenClaw puts the question before the turn ends and keeps it owed", async () => {
     const host = hostWorkspace();
     const claw = gateway();
     claw.call("edit", { path: path.join(host, FILE) });
@@ -404,6 +463,7 @@ describe("the first stop after a source edit", () => {
       reason.indexOf("without a Kibi impact check"),
     );
     expect(claw.prompt()?.appendContext).toContain(QUESTION);
+    await saysWhatChanged(host, () => claw.finalize()?.reason);
   }, 120_000);
 });
 
@@ -476,5 +536,137 @@ describe("the other surfaces", () => {
       '{"schemaVersion": 999}\n',
     );
     expect(claw.finalize()?.reason ?? "").not.toContain(QUESTION);
+  }, 120_000);
+});
+
+/** A repository whose old code the rule, recorded after it, contradicts. */
+function historyWorkspace(source: string): {
+  host: string;
+  run: (...args: string[]) => string;
+  save: (message: string, text?: string) => string;
+  old: string;
+} {
+  const host = temp("kibi-contradiction-history-");
+  const run = (...args: string[]) =>
+    execFileSync("git", ["-C", host, ...args], { encoding: "utf8" }).trim();
+  const put = (file: string, text: string) => {
+    mkdirSync(path.dirname(path.join(host, file)), { recursive: true });
+    writeFileSync(path.join(host, file), text);
+  };
+  const save = (message: string, text?: string) => {
+    if (text !== undefined) put(FILE, text);
+    run("add", "-A");
+    run("commit", "-q", "--allow-empty", "-m", message);
+    return run("rev-parse", "--short", "HEAD");
+  };
+  run("init", "-q", "-b", "main");
+  run("config", "user.email", "t@example.com");
+  run("config", "user.name", "t");
+  const old = save("stop following webhook redirects", source);
+  for (const file of [
+    ".kb/manifest.json",
+    ".kb/symbols.yaml",
+    `.kb/requirements/${ID}.md`,
+  ])
+    put(file, readFileSync(path.join(root, file), "utf8"));
+  save("record the redirect rule");
+  return { host, run, save, old };
+}
+
+/** The contradicted review, made in `host` after the agent committed its edit. */
+async function contradictIn(host: string) {
+  const previous = root;
+  root = host;
+  try {
+    await review({ conflictQuestion: QUESTION });
+    return record() as NonNullable<ReturnType<typeof record>>;
+  } finally {
+    root = previous;
+  }
+}
+
+describe("the commit behind contradicted code", () => {
+  const naming = (commit: string) =>
+    `${commit} "stop following webhook redirects"`;
+  const edited = `// follow them\n\n${SOURCE("follow")}`;
+
+  test("is the one before the rule, though the agent committed its edit first", async () => {
+    const { host, save, old } = historyWorkspace(SOURCE("manual"));
+    save("follow webhook redirects", edited);
+    const written = await contradictIn(host);
+    expect(written).toMatchObject({
+      behaviourCommit: old,
+      behaviourSubject: "stop following webhook redirects",
+    });
+    expect(contradictedCodeNote(host, written)).toBe(
+      ` (contradicted behaviour from ${naming(old)})`,
+    );
+  }, 120_000);
+
+  test("is found for a record that names none", async () => {
+    const { host, save, old } = historyWorkspace(SOURCE("manual"));
+    const written = await contradictIn(host);
+    save("follow webhook redirects", edited);
+    const {
+      behaviourCommit: _commit,
+      behaviourSubject: _subject,
+      ...legacy
+    } = written;
+    writeFileSync(
+      path.join(host, codeContradictionPath(ID, FILE, "deliver") as string),
+      serializeCodeContradiction({ ...legacy, startLine: 3, endLine: 5 }),
+    );
+    const summary = await collectSignoffSummary(host, "working");
+    expect(summary.contradictions?.[0]?.behaviourCommit).toBe(naming(old));
+    expect(readEntitySummary(host, ID).contradicted?.madeBy).toBe(
+      ` (contradicted behaviour from ${naming(old)})`,
+    );
+  }, 120_000);
+
+  test("is none for code written after the rule", () => {
+    const { host, save } = historyWorkspace(SOURCE("manual"));
+    save(
+      "add resend",
+      `${SOURCE("manual")}export function resend(url: string) {\n  return fetch(url, { redirect: "follow" });\n}\n`,
+    );
+    expect(
+      contradictedCodeNote(host, {
+        requirementId: ID,
+        sourceFile: FILE,
+        startLine: 4,
+        endLine: 6,
+      }),
+    ).toBe("");
+  }, 120_000);
+});
+
+describe("a stored commit that is a Git option", () => {
+  test("is not run by signoff, a stop or the staged check", async () => {
+    const { host, run, old } = historyWorkspace(SOURCE("manual"));
+    const written = await contradictIn(host);
+    writeFileSync(
+      path.join(host, codeContradictionPath(ID, FILE, "deliver") as string),
+      serializeCodeContradiction({
+        ...written,
+        behaviourCommit: "--output=pwned",
+      }),
+    );
+    const summary = await collectSignoffSummary(host, "working");
+    expect(summary.contradictions?.[0]?.behaviourCommit).toContain(old);
+    await claudeHook(
+      { cwd: host, hook_event_name: "Stop", session_id: "s" },
+      { pluginData: temp("kibi-contradiction-data-") },
+    );
+    run("add", "-A");
+    const io = captureIo();
+    try {
+      await withCwd(host, () => checkCommand({ staged: true }));
+    } finally {
+      io.restore();
+      restoreWorkspaceCwd();
+    }
+    expect(
+      readdirSync(host).filter((name) => name.startsWith("pwned")),
+    ).toEqual([]);
   }, 120_000);
 });

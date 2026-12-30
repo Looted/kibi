@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "claimStopDecisionNote",
   "verdict": "not_applicable",
-  "note": "REQ-assumption-closes-on-answer-or-reversal governs closing, refusing or recording assumptions; claimStopDecisionNote still only chooses between the waiting note and the signoff request.",
+  "note": "REQ-assumption-closes-on-answer-or-reversal governs closing, refusing or recording assumptions; the stop note only chooses what to say.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:1d58f045619c65c0d713af1c0ab93dd5cfcc4d19bda946487ea7caed6d543988",
-  "recordedAt": "2026-12-29T11:29:43.635Z"
+  "codeHash": "sha256:5166cbb14b8801484e84b193d027b46a6498345c515a2cb5ca9e60e442931fe4",
+  "recordedAt": "2026-12-30T05:35:48.534Z"
 }

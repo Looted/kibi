@@ -33,10 +33,11 @@ import {
 } from "@getkibi/agent-core/code-contradictions";
 import {
   type CodeHistory,
+  behaviourBeforeRecord,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
-  codeOriginOf,
   contradictedCodeNote,
+  contradictionOrigin,
   describeLastTouch,
   editTouchesStatement,
   readRequirementDocument,
@@ -929,7 +930,6 @@ async function planReceipt(
                 workspaceRoot,
                 requirementId,
                 sourceFile,
-                statement,
                 open,
                 linesAtHead,
               })),
@@ -974,39 +974,26 @@ function questionOf(
 }
 
 /**
- * The commit that introduced the behaviour a contradiction is recorded
- * against, read while the code still is as the agent found it; the one an
- * open record already names stays.
+ * The commit behind the behaviour a contradiction is recorded against: the
+ * one an open record already names, else the one before the requirement was
+ * recorded.
  */
 async function behaviourOf(input: {
   workspaceRoot: string;
   requirementId: string;
   sourceFile: string;
-  statement: string;
   open: CodeContradiction | undefined;
   linesAtHead: () => Promise<Pick<ReviewedCode, "startLine" | "endLine">>;
 }): Promise<Pick<CodeContradiction, "behaviourCommit" | "behaviourSubject">> {
-  const { workspaceRoot, requirementId, sourceFile, statement, open } = input;
-  if (open?.behaviourCommit !== undefined)
-    return {
-      behaviourCommit: open.behaviourCommit,
-      behaviourSubject: open.behaviourSubject ?? "",
-    };
-  const lines = await input.linesAtHead();
-  const [history] = conflictHistories(
-    workspaceRoot,
-    requirementId,
-    sourceFile,
-    lines,
-  );
+  const { workspaceRoot, requirementId, sourceFile, open } = input;
   const origin =
-    history ??
-    codeOriginOf(
-      workspaceRoot,
-      sourceFile,
-      [{ line: lines.startLine, endLine: lines.endLine }],
-      statement,
-    );
+    open?.behaviourCommit === undefined
+      ? behaviourBeforeRecord(workspaceRoot, {
+          requirementId,
+          sourceFile,
+          ...(await input.linesAtHead()),
+        })
+      : contradictionOrigin(workspaceRoot, open);
   return origin === undefined
     ? {}
     : { behaviourCommit: origin.commit, behaviourSubject: origin.subject };
@@ -1118,25 +1105,9 @@ async function planAssumption(input: {
           commit: existing.behaviourCommit,
           subject: existing.behaviourSubject ?? "",
         }) ??
-    (contradiction?.behaviourCommit === undefined
-      ? undefined
-      : {
-          commit: contradiction.behaviourCommit,
-          subject: contradiction.behaviourSubject ?? "",
-        }) ??
     (contradiction === undefined
       ? undefined
-      : codeOriginOf(
-          workspaceRoot,
-          sourceFile,
-          [
-            {
-              line: contradiction.startLine,
-              endLine: contradiction.endLine,
-            },
-          ],
-          statement,
-        ));
+      : contradictionOrigin(workspaceRoot, contradiction));
   if (origin === undefined)
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,

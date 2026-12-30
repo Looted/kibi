@@ -949,8 +949,7 @@ export type DecisionFlag =
   | "capture-asked"
   | "capture-template"
   | "requirement-recorded"
-  | "signoff-asked"
-  | "assumption-asked";
+  | "signoff-asked";
 
 /** The key of markers for events that carry no session id. */
 const UNATTRIBUTED = "unattributed";
@@ -1437,10 +1436,37 @@ function assumptionReminder(
   ].join("\n");
 }
 
+/** What waits for the person: which choices, and the question of each. */
+function waitingDigest(
+  assumed: readonly Assumption[],
+  unassumed: readonly CodeContradiction[],
+): string {
+  const choices = [
+    ...assumed.map((each) => [
+      each.kind,
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.change,
+      each.question,
+    ]),
+    ...unassumed.map((each) => [
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.conflictQuestion,
+    ]),
+  ];
+  return choices.length === 0
+    ? ""
+    : createHash("sha256").update(JSON.stringify(choices)).digest("hex");
+}
+
 /**
- * The open assumptions and contradictions as a stop says them, once per
- * session; undefined when none is open or they were said already. A stop
- * puts it before anything else it says.
+ * The open assumptions and contradictions as a stop says them, when they or
+ * their questions changed since the session last heard them; undefined when
+ * none is open or nothing changed. A stop puts it before anything else it
+ * says.
  */
 export function claimWaitingNote(
   session: DecisionSession,
@@ -1448,10 +1474,26 @@ export function claimWaitingNote(
 ): string | undefined {
   const assumed = openAssumptions(workspaceRoot);
   const unassumed = waitingContradictions(workspaceRoot, assumed);
-  return (assumed.length > 0 || unassumed.length > 0) &&
-    claimDecisionFlag(session, "assumption-asked")
-    ? assumptionReminder(workspaceRoot, assumed, unassumed)
-    : undefined;
+  const waiting = waitingDigest(assumed, unassumed);
+  // Without a state directory nothing can be remembered, so nothing is said.
+  if (!session.stateDir) return undefined;
+  const file = sessionPath(session, "waiting-said");
+  let said = "";
+  try {
+    said = String(fs.readFileSync(file));
+  } catch {
+    // Nothing was said yet.
+  }
+  if (waiting === said) return undefined;
+  try {
+    // An emptied list is kept too, so a choice that opens again is said again.
+    writeMarker(file, waiting);
+  } catch {
+    return undefined;
+  }
+  return waiting === ""
+    ? undefined
+    : assumptionReminder(workspaceRoot, assumed, unassumed);
 }
 
 /** Whether a choice only the person can make is still open. */
@@ -1464,9 +1506,9 @@ export function awaitsPerson(workspaceRoot: string): boolean {
 }
 
 /**
- * What a stop should say about the person's decisions, once per session each:
- * the open assumptions and conflicts while any are open, else the request to
- * show a signoff view. Undefined when there is nothing to say.
+ * What a stop should say about the person's decisions: the open assumptions
+ * and conflicts while any are open (see `claimWaitingNote`), else, once per
+ * session, the request to show a signoff view. Undefined when there is nothing to say.
  */
 export function claimStopDecisionNote(
   session: DecisionSession,

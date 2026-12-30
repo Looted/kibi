@@ -9034,6 +9034,7 @@ var REQUIREMENT_ID2 = /^REQ-[A-Za-z0-9._-]+$/;
 function isText(value) {
   return typeof value === "string" && value.length > 0;
 }
+var OBJECT_ID = /^[0-9a-f]{4,64}$/i;
 function readText4(file) {
   try {
     return fs4.readFileSync(file, "utf8");
@@ -9050,13 +9051,10 @@ function parseCodeContradiction(text) {
   } catch {}
   const record = value ?? {};
   const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || ![
-    record.conflictQuestion,
-    record.behaviourCommit,
-    record.behaviourSubject
-  ].every((field) => field === undefined || typeof field === "string") || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || ![record.conflictQuestion, record.behaviourSubject].every((field) => field === undefined || typeof field === "string") || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
     return;
-  return record;
+  const { behaviourCommit, behaviourSubject, ...rest } = record;
+  return typeof behaviourCommit === "string" && OBJECT_ID.test(behaviourCommit) ? record : rest;
 }
 function contradictionQuestionText(record) {
   return record.conflictQuestion ? ` (question for the person: ${record.conflictQuestion.replace(/\s+/g, " ").trim()})` : "";
@@ -9524,7 +9522,7 @@ function isFormattingOnly(patch) {
 `) === sorted(removed).join(`
 `);
 }
-function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
+function lastTouching(workspaceRoot, sourceFile, spans, statementTerms, revision = "HEAD") {
   const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
   const format = "--format=\x1E%h\x1F%cs\x1F%s";
   const count = `-n${HISTORY_COMMITS}`;
@@ -9542,7 +9540,7 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
     return { cited: cited?.header ?? last, last, span };
   };
   if (ranges.length > 0) {
-    const found = select(git(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]), true);
+    const found = select(git(workspaceRoot, ["log", count, format, ...ranges, revision]), true);
     if (found)
       return found;
   }
@@ -9552,7 +9550,7 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
     format,
     "-p",
     "--unified=0",
-    "HEAD",
+    revision,
     "--",
     sourceFile
   ]), false);
@@ -9562,7 +9560,7 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
     "log",
     "-1",
     "--format=%h\x1F%cs\x1F%s",
-    "HEAD",
+    revision,
     "--",
     sourceFile
   ])?.trim();
@@ -9633,29 +9631,75 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
 function describeCodeOrigin(origin) {
   return `${origin.commit} "${origin.subject}"`;
 }
-function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
-  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)));
+function codeOriginOf(workspaceRoot, sourceFile, spans, statement, revision = "HEAD") {
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)), revision);
   if (found === undefined)
     return;
   const [commit, date, ...subject] = found.cited.split("\x1F");
   return { commit, date, subject: subject.join("\x1F") };
 }
-function contradictedCodeNote(workspaceRoot, record) {
-  if (record.behaviourCommit !== undefined) {
-    const since = git(workspaceRoot, [
-      "rev-list",
-      "--count",
-      `${record.behaviourCommit}..HEAD`,
-      "--",
-      record.sourceFile
-    ])?.trim();
-    return ` (${since === "0" ? "current" : "contradicted"} behaviour from ${describeCodeOrigin({
-      commit: record.behaviourCommit,
-      subject: record.behaviourSubject ?? ""
-    })})`;
+function lineBefore(hunks, line, edge) {
+  let shift = 0;
+  for (const [was, removed, now, added] of hunks) {
+    if (line >= now && line < now + added) {
+      if (removed === 0)
+        return edge === "start" ? was + 1 : was;
+      return edge === "start" ? was : was + removed - 1;
+    }
+    if (line <= now)
+      break;
+    shift += added - removed;
   }
-  const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
-  return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+  return line - shift;
+}
+function spanAt(workspaceRoot, from, code) {
+  const { sourceFile, startLine, endLine } = code;
+  const diff = git(workspaceRoot, [
+    "diff",
+    "-U0",
+    "--no-renames",
+    "--no-ext-diff",
+    "--end-of-options",
+    from,
+    "HEAD",
+    "--",
+    sourceFile
+  ]);
+  const hunks = [
+    ...(diff ?? "").matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)
+  ].map(([, was, removed = "1", now, added = "1"]) => [Number(was), Number(removed), Number(now), Number(added)]);
+  const line = lineBefore(hunks, startLine, "start");
+  const end = lineBefore(hunks, endLine, "end");
+  return end < line ? undefined : [{ line, endLine: end }];
+}
+function behaviourBeforeRecord(workspaceRoot, code) {
+  const { requirementId, sourceFile, startLine, endLine } = code;
+  const document = readRequirementDocument(workspaceRoot, requirementId);
+  const anchor = document === undefined ? undefined : recordAnchor(workspaceRoot, requirementId, document);
+  const spans = anchor === undefined ? [{ line: startLine, endLine }] : spanAt(workspaceRoot, anchor.commit, code);
+  if (spans === undefined)
+    return;
+  return codeOriginOf(workspaceRoot, sourceFile, spans, readRequirementStatement(workspaceRoot, requirementId) ?? "", anchor?.commit);
+}
+function contradictionOrigin(workspaceRoot, record) {
+  return record.behaviourCommit === undefined ? behaviourBeforeRecord(workspaceRoot, record) : {
+    commit: record.behaviourCommit,
+    subject: record.behaviourSubject ?? ""
+  };
+}
+function contradictedCodeNote(workspaceRoot, record) {
+  const origin = contradictionOrigin(workspaceRoot, record);
+  if (origin === undefined)
+    return "";
+  const current = record.behaviourCommit === undefined ? codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "")?.commit === origin.commit : git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    "--end-of-options",
+    `${origin.commit}..HEAD`,
+    "--",
+    record.sourceFile
+  ])?.trim() === "0";
+  return ` (${current ? "current" : "contradicted"} behaviour from ${describeCodeOrigin(origin)})`;
 }
 function isUncommittedRecord(workspaceRoot, requirementId, documentText) {
   return REQUIREMENT_ID3.test(requirementId) && recordAnchor(workspaceRoot, requirementId, documentText) === undefined;
@@ -12032,6 +12076,7 @@ function assumptionReversed(workspaceRoot, record) {
       "rev-parse",
       "--verify",
       "--quiet",
+      "--end-of-options",
       `${commit}^{commit}`
     ])?.trim();
     if (full === undefined)
@@ -14159,10 +14204,44 @@ function assumptionReminder(workspaceRoot, assumed, unassumed) {
   ].join(`
 `);
 }
+function waitingDigest(assumed, unassumed) {
+  const choices = [
+    ...assumed.map((each) => [
+      each.kind,
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.change,
+      each.question
+    ]),
+    ...unassumed.map((each) => [
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.conflictQuestion
+    ])
+  ];
+  return choices.length === 0 ? "" : createHash5("sha256").update(JSON.stringify(choices)).digest("hex");
+}
 function claimWaitingNote(session, workspaceRoot) {
   const assumed = openAssumptions(workspaceRoot);
   const unassumed = waitingContradictions(workspaceRoot, assumed);
-  return (assumed.length > 0 || unassumed.length > 0) && claimDecisionFlag(session, "assumption-asked") ? assumptionReminder(workspaceRoot, assumed, unassumed) : undefined;
+  const waiting = waitingDigest(assumed, unassumed);
+  if (!session.stateDir)
+    return;
+  const file = sessionPath(session, "waiting-said");
+  let said = "";
+  try {
+    said = String(fs15.readFileSync(file));
+  } catch {}
+  if (waiting === said)
+    return;
+  try {
+    writeMarker(file, waiting);
+  } catch {
+    return;
+  }
+  return waiting === "" ? undefined : assumptionReminder(workspaceRoot, assumed, unassumed);
 }
 function awaitsPerson(workspaceRoot) {
   const assumed = openAssumptions(workspaceRoot);

@@ -13,6 +13,9 @@ function isText(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
+/** A commit's object id, full or abbreviated. */
+const OBJECT_ID = /^[0-9a-f]{4,64}$/i;
+
 /** A file's text, or undefined when it cannot be read. */
 function readText(file: string): string | undefined {
   try {
@@ -105,11 +108,9 @@ export function parseCodeContradiction(
     !isText(record.sourceFile) ||
     !isText(record.symbol) ||
     !isText(record.note) ||
-    ![
-      record.conflictQuestion,
-      record.behaviourCommit,
-      record.behaviourSubject,
-    ].every((field) => field === undefined || typeof field === "string") ||
+    ![record.conflictQuestion, record.behaviourSubject].every(
+      (field) => field === undefined || typeof field === "string",
+    ) ||
     !isText(record.statementHash) ||
     !isText(record.codeHash) ||
     !Number.isInteger(record.startLine) ||
@@ -124,7 +125,12 @@ export function parseCodeContradiction(
         typeof confirmed.recordedAt !== "string"))
   )
     return undefined;
-  return record as CodeContradiction;
+  const { behaviourCommit, behaviourSubject, ...rest } =
+    record as CodeContradiction;
+  // The commit is handed to Git, so anything but an object id is not read.
+  return typeof behaviourCommit === "string" && OBJECT_ID.test(behaviourCommit)
+    ? (record as CodeContradiction)
+    : rest;
 }
 
 /** The contradiction as written to its file: stable key order and a final newline. */

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -170,14 +171,51 @@ describe("a contradiction record", () => {
     expect(parseCodeContradiction(serializeCodeContradiction(asked))).toEqual(
       asked,
     );
-    for (const field of [
-      "conflictQuestion",
-      "behaviourCommit",
-      "behaviourSubject",
-    ])
+    for (const field of ["conflictQuestion", "behaviourSubject"])
       expect(
         parseCodeContradiction(JSON.stringify({ ...record, [field]: 7 })),
       ).toBeUndefined();
+  });
+
+  test("keeps a commit only when it is an object id, as Git reads it", () => {
+    const record = {
+      version: 1,
+      requirementId: ID,
+      sourceFile: "src/serve.ts",
+      symbol: "serve",
+      note: "Attachment.",
+      statementHash: "sha256:a",
+      codeHash: "sha256:b",
+      startLine: 1,
+      endLine: 3,
+      recordedAt: "2026-01-01",
+    } as const;
+    const read = (behaviourCommit: unknown) =>
+      parseCodeContradiction(
+        JSON.stringify({
+          ...record,
+          behaviourCommit,
+          behaviourSubject: "fix: attach",
+        }),
+      );
+    for (const commit of ["abc1", "ABC1234", "0".repeat(64)])
+      expect(read(commit)).toEqual({
+        ...record,
+        behaviourCommit: commit,
+        behaviourSubject: "fix: attach",
+      });
+    for (const commit of [
+      "--output=pwned",
+      "-abc1234",
+      "abc1234..HEAD",
+      "abc1234 ",
+      "HEAD",
+      "abc",
+      "0".repeat(65),
+      7,
+      ["abc1234"],
+    ])
+      expect(read(commit)).toStrictEqual({ ...record });
   });
 });
 
@@ -424,7 +462,11 @@ describe("notes while choices are open", () => {
     expect(claimStopDecisionNote(only, root)).toBe(
       [HEAD, ...assumedLines()].join("\n"),
     );
-    expect(claimDecisionFlag(only, "assumption-asked")).toBe(false);
+    expect(claimStopDecisionNote(only, root)).toBeUndefined();
+    // Without a state directory nothing can be remembered, so nothing is said.
+    expect(
+      claimWaitingNote({ ...session("nowhere"), stateDir: "" }, root),
+    ).toBeUndefined();
     // The session keeps its other flags apart from that one.
     expect(claimDecisionFlag(only, "requirement-recorded")).toBe(true);
   });
@@ -467,6 +509,51 @@ describe("notes while choices are open", () => {
     expect(waitingContradictions(root, [])).toEqual([]);
     expect(awaitsPerson(root)).toBe(false);
     expect(claimWaitingNote(session("after"), root)).toBeUndefined();
+  });
+
+  test("say the choices again when a question changes, not otherwise", () => {
+    const asked = session("changes");
+    const said = () => claimWaitingNote(asked, root);
+    const marker = () =>
+      readdirSync(path.join(root, ".kb/recovery/state"), {
+        recursive: true,
+      }).filter((name) => String(name).endsWith("waiting-said"));
+    mkdirSync(path.join(root, ".kb/recovery/state"), { recursive: true });
+    // Nothing is open, so nothing is said or remembered.
+    expect(said()).toBeUndefined();
+    expect(marker()).toEqual([]);
+    contradict(ID, "serve", { conflictQuestion: "Inline or attached?" });
+    expect(said()).toContain("Inline or attached?");
+    expect(said()).toBeUndefined();
+    contradict(ID, "serve", { conflictQuestion: "Keep it inline?" });
+    expect(said()).toContain("Keep it inline?");
+    save(conflict);
+    expect(said()).toContain(conflict.question);
+    save({ ...conflict, question: "Attach every document?" });
+    expect(said()).toContain("Attach every document?");
+    // Every choice answered: nothing to say, and a choice opened again is said.
+    rmSync(path.join(root, ".kb"), { recursive: true, force: true });
+    mkdirSync(path.join(root, ".kb/recovery/state"), { recursive: true });
+    requirement(ID);
+    contradict(ID, "serve", { conflictQuestion: "Keep it inline?" });
+    expect(said()).toContain("Keep it inline?");
+    contradict(ID, "serve", {
+      confirmed: { quote: "Keep.", recordedAt: "2026-01-02" },
+    });
+    expect(said()).toBeUndefined();
+    contradict(ID, "serve", { conflictQuestion: "Keep it inline?" });
+    expect(said()).toContain("Keep it inline?");
+  });
+
+  test("say nothing that cannot be remembered", () => {
+    contradict(ID, "serve");
+    write("state-file", "");
+    expect(
+      claimWaitingNote(
+        { stateDir: path.join(root, "state-file"), sessionId: "s" },
+        root,
+      ),
+    ).toBeUndefined();
   });
 
   test("words a contradiction with its commit, note and question", () => {

@@ -13,6 +13,7 @@ import {
 } from "@getkibi/agent-core/assumptions";
 import {
   codeOriginOf,
+  contradictionOrigin,
   describeCodeOrigin,
 } from "@getkibi/agent-core/code-drift";
 import { waitingContradictions } from "@getkibi/agent-core/decision-guard";
@@ -650,22 +651,7 @@ function openContradictionRows(
     workspaceRoot,
     openAssumptions(workspaceRoot),
   ).map((each) => {
-    const origin =
-      each.behaviourCommit === undefined
-        ? codeOriginOf(
-            workspaceRoot,
-            each.sourceFile,
-            [{ line: each.startLine, endLine: each.endLine }],
-            // An open contradiction is of a statement that can be read.
-            readRequirementStatement(
-              workspaceRoot,
-              each.requirementId,
-            ) as string,
-          )
-        : {
-            commit: each.behaviourCommit,
-            subject: each.behaviourSubject ?? "",
-          };
+    const origin = contradictionOrigin(workspaceRoot, each);
     return {
       requirement: each.requirementId,
       code: `${each.symbol} in ${each.sourceFile}`,

@@ -513,6 +513,7 @@ function lastTouching(
   sourceFile: string,
   spans: readonly LineSpan[],
   statementTerms: ReadonlySet<string>,
+  revision = "HEAD",
 ): { cited: string; last: string; span: boolean } | undefined {
   const ranges = spans
     .filter(
@@ -546,7 +547,7 @@ function lastTouching(
   if (ranges.length > 0) {
     // `-L` follows the ranges back through the file's history from HEAD and prints each commit's diff of them.
     const found = select(
-      git(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]),
+      git(workspaceRoot, ["log", count, format, ...ranges, revision]),
       true,
     );
     if (found) return found;
@@ -558,7 +559,7 @@ function lastTouching(
       format,
       "-p",
       "--unified=0",
-      "HEAD",
+      revision,
       "--",
       sourceFile,
     ]),
@@ -569,7 +570,7 @@ function lastTouching(
     "log",
     "-1",
     "--format=%h\x1f%cs\x1f%s",
-    "HEAD",
+    revision,
     "--",
     sourceFile,
   ])?.trim();
@@ -723,6 +724,7 @@ export function codeOriginOf(
   sourceFile: string,
   spans: readonly LineSpan[],
   statement: string,
+  revision = "HEAD",
 ): CodeOrigin | undefined {
   // Git refuses an empty or unknown path, which leaves nothing to cite.
   const found = lastTouching(
@@ -730,6 +732,7 @@ export function codeOriginOf(
     sourceFile,
     spans,
     new Set(termsOf(statement)),
+    revision,
   );
   if (found === undefined) return undefined;
   const [commit, date, ...subject] = found.cited.split("\x1f") as [
@@ -740,48 +743,155 @@ export function codeOriginOf(
   return { commit, date, subject: subject.join("\x1f") };
 }
 
+/** The code a contradiction is about, as `HEAD` has its lines. */
+export type ContradictedCode = {
+  requirementId: string;
+  sourceFile: string;
+  startLine: number;
+  endLine: number;
+};
+
+/** Where line `line` of `HEAD` stood in `from`, by the hunks between them. */
+function lineBefore(
+  hunks: readonly (readonly [number, number, number, number])[],
+  line: number,
+  edge: "start" | "end",
+): number {
+  let shift = 0;
+  for (const [was, removed, now, added] of hunks) {
+    if (line >= now && line < now + added) {
+      // Lines put in where none were lie between `was` and the line after it.
+      if (removed === 0) return edge === "start" ? was + 1 : was;
+      return edge === "start" ? was : was + removed - 1;
+    }
+    // A hunk that only removes names the line it follows.
+    if (line <= now) break;
+    shift += added - removed;
+  }
+  return line - shift;
+}
+
 /**
- * The words a conflict text adds after naming contradicted code: the commit
- * that introduced its current behaviour and that commit's subject; empty when
- * Git cannot say.
+ * The lines of `code` as commit `from` has them; undefined when none of them
+ * were there yet. The same lines when Git cannot compare the two; unknown
+ * lines (0) stay unknown, which reads the whole file.
  */
-export function contradictedCodeNote(
+function spanAt(
   workspaceRoot: string,
-  record: {
-    requirementId: string;
-    sourceFile: string;
-    startLine: number;
-    endLine: number;
+  from: string,
+  code: ContradictedCode,
+): LineSpan[] | undefined {
+  const { sourceFile, startLine, endLine } = code;
+  const diff = git(workspaceRoot, [
+    "diff",
+    "-U0",
+    "--no-renames",
+    "--no-ext-diff",
+    "--end-of-options",
+    from,
+    "HEAD",
+    "--",
+    sourceFile,
+  ]);
+  const hunks = [
+    // rationale: any text without a hunk header reads as no hunk.
+    // Stryker disable next-line StringLiteral
+    ...(diff ?? "").matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm),
+  ].map(
+    ([, was, removed = "1", now, added = "1"]) =>
+      [Number(was), Number(removed), Number(now), Number(added)] as const,
+  );
+  const line = lineBefore(hunks, startLine, "start");
+  // rationale: every edge but "start" is the end.
+  // Stryker disable next-line StringLiteral
+  const end = lineBefore(hunks, endLine, "end");
+  return end < line ? undefined : [{ line, endLine: end }];
+}
+
+/**
+ * The commit behind the behaviour a contradiction is about: the last one that
+ * changed the code at or before the change the requirement records, so a
+ * commit made since, the agent's own included, is not taken for it. Where no
+ * record is committed the code's last commit answers. Undefined when the code
+ * was not there yet or Git cannot say.
+ */
+export function behaviourBeforeRecord(
+  workspaceRoot: string,
+  code: ContradictedCode,
+): CodeOrigin | undefined {
+  const { requirementId, sourceFile, startLine, endLine } = code;
+  const document = readRequirementDocument(workspaceRoot, requirementId);
+  const anchor =
+    document === undefined
+      ? undefined
+      : recordAnchor(workspaceRoot, requirementId, document);
+  const spans =
+    anchor === undefined
+      ? [{ line: startLine, endLine }]
+      : spanAt(workspaceRoot, anchor.commit, code);
+  if (spans === undefined) return undefined;
+  return codeOriginOf(
+    workspaceRoot,
+    sourceFile,
+    spans,
+    readRequirementStatement(workspaceRoot, requirementId) ?? "",
+    anchor?.commit,
+  );
+}
+
+/**
+ * The commit a recorded contradiction names: the one it carries, else the one
+ * before the requirement was recorded.
+ */
+export function contradictionOrigin(
+  workspaceRoot: string,
+  record: ContradictedCode & {
     behaviourCommit?: string;
     behaviourSubject?: string;
   },
-): string {
-  // The commit recorded with the contradiction stays the one named. Once a
-  // later commit changed the file, it is no longer the current behaviour.
-  if (record.behaviourCommit !== undefined) {
-    const since = git(workspaceRoot, [
-      "rev-list",
-      "--count",
-      `${record.behaviourCommit}..HEAD`,
-      "--",
-      record.sourceFile,
-    ])?.trim();
-    return ` (${since === "0" ? "current" : "contradicted"} behaviour from ${describeCodeOrigin(
-      {
+): Pick<CodeOrigin, "commit" | "subject"> | undefined {
+  return record.behaviourCommit === undefined
+    ? behaviourBeforeRecord(workspaceRoot, record)
+    : {
         commit: record.behaviourCommit,
         subject: record.behaviourSubject ?? "",
-      },
-    )})`;
-  }
-  const origin = codeOriginOf(
-    workspaceRoot,
-    record.sourceFile,
-    [{ line: record.startLine, endLine: record.endLine }],
-    readRequirementStatement(workspaceRoot, record.requirementId) ?? "",
-  );
-  return origin === undefined
-    ? ""
-    : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+      };
+}
+
+/**
+ * The words a conflict text adds after naming contradicted code: the commit
+ * behind the contradicted behaviour and that commit's subject; empty when Git
+ * cannot say. It is called current while a commit the record carries is the
+ * last to have changed the file, or one read for the record is still the one
+ * the code's lines got their behaviour from.
+ */
+export function contradictedCodeNote(
+  workspaceRoot: string,
+  record: Parameters<typeof contradictionOrigin>[1],
+): string {
+  const origin = contradictionOrigin(workspaceRoot, record);
+  if (origin === undefined) return "";
+  const current =
+    record.behaviourCommit === undefined
+      ? // rationale: a commit found before the record means HEAD has history.
+        // Stryker disable next-line OptionalChaining
+        codeOriginOf(
+          workspaceRoot,
+          record.sourceFile,
+          [{ line: record.startLine, endLine: record.endLine }],
+          // rationale: only the choice among equally touched lines reads it.
+          // Stryker disable next-line StringLiteral
+          readRequirementStatement(workspaceRoot, record.requirementId) ?? "",
+        )?.commit === origin.commit
+      : git(workspaceRoot, [
+          "rev-list",
+          "--count",
+          "--end-of-options",
+          `${origin.commit}..HEAD`,
+          "--",
+          record.sourceFile,
+        ])?.trim() === "0";
+  return ` (${current ? "current" : "contradicted"} behaviour from ${describeCodeOrigin(origin)})`;
 }
 
 /**

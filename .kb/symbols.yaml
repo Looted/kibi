@@ -77367,3 +77367,50 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-code-drift-contradicted-code
+    title: ContradictedCode
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:14.430Z
+  - id: SYM-code-drift-behaviour-before-record
+    title: behaviourBeforeRecord
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:22.756Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-code-drift-contradiction-origin
+    title: contradictionOrigin
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:25.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-session-kibi-session-waiting-note
+    title: KibiSession.waitingNote
+    sourceFile: packages/dsh/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:32.772Z
+    relationships:
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-dsh-hooks-advise-only
