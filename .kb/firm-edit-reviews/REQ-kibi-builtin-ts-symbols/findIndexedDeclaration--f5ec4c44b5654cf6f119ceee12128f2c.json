@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-index.ts",
+  "symbol": "findIndexedDeclaration",
+  "verdict": "keeps",
+  "note": "Resolves declaration titles from collectTsMorphIndex, supporting Class.method and never returning private class members.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:a04cc8ae43a2ca72e69b2d5e56ec80514c008712acdb8bd64987461a2836cd79",
+  "startLine": 290,
+  "endLine": 355,
+  "codeLines": 63,
+  "recordedAt": "2026-12-29T10:21:59.932Z"
+}

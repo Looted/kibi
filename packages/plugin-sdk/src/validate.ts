@@ -1819,6 +1819,15 @@ export function validateSourceAnalysisResultV2(
           `symbols[${index}].callable must be a boolean when provided`,
         );
       }
+      if (
+        sourceSymbol.exported !== undefined &&
+        typeof sourceSymbol.exported !== "boolean"
+      ) {
+        throw new PluginValidationError(
+          "INVALID_CAPABILITY_RESULT",
+          `symbols[${index}].exported must be a boolean when provided`,
+        );
+      }
       const clauses = validateV2ClauseRanges(
         sourceSymbol.clauses,
         symbolRange,
@@ -1849,6 +1858,7 @@ export function validateSourceAnalysisResultV2(
         ...(signature !== undefined ? { signature } : {}),
         ...(nameRange !== undefined ? { nameRange } : {}),
         ...(sourceSymbol.callable === true ? { callable: true } : {}),
+        ...(sourceSymbol.exported === false ? { exported: false } : {}),
         ...(clauses !== undefined ? { clauses } : {}),
         ...(clauses !== undefined && sourceSymbol.apart === true
           ? { apart: true as const }

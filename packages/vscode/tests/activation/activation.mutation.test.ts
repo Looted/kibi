@@ -503,6 +503,7 @@ describe("registerTraceability", () => {
     { language: "powershell" },
     { language: "zig" },
     { language: "objective-c" },
+    { language: "objective-cpp" },
     { language: "hcl" },
     { language: "terraform" },
     { language: "prolog" },

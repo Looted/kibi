@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-syntactic-parse",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-extractor.ts",
+  "symbol": "createBuiltinTsMorphSymbolExtractor",
+  "verdict": "keeps",
+  "note": "Still parses exclusively through createTextProject() with noLib, noResolve, and no types, deciding symbols strictly from each file syntax.",
+  "statementHash": "sha256:6b0d75ff26aa98ad14aeefdddf861800c319d019af2e0aca941b64d71d139499",
+  "codeHash": "sha256:37085a3d055b43eed6ecc747daaa2e5773a45cc0ce1c072f47fdac4695e5dddc",
+  "startLine": 77,
+  "endLine": 130,
+  "codeLines": 49,
+  "recordedAt": "2026-12-29T10:21:59.932Z"
+}

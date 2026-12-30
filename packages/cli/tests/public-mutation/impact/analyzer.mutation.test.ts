@@ -204,6 +204,23 @@ describe("staged impact", () => {
     ]);
   });
 
+  test("judges a whole-file link on the staged content, not the working tree", async () => {
+    const f = staged();
+    // Unstaged: the class the snapshot declares is gone from the working tree.
+    f.write("src/store.ts", "export function unstaged(): void {}\n");
+    const result = await run(f);
+    const finding = result.impactDiagnostics.find(
+      (entry) =>
+        entry.id === "symbol_granularity_violation" &&
+        entry.entityId === "SYM-vanished",
+    );
+    expect(finding?.evidence?.granularSymbols).toEqual([
+      "Store",
+      "Store.load",
+      "Store.save",
+    ]);
+  });
+
   test("keeps to the named files", async () => {
     const f = staged();
     const result = await run(f, {
