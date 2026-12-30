@@ -78032,3 +78032,48 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cfamily-local-variables-installed
+  - id: SYM-macro-reading-doubted-heads
+    title: doubtedHeads
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:33.855Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-macro-reading-past-lone-macros
+    title: pastLoneMacros
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:41.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-reading-keeps-listed
+    title: keepsListed
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:56:55.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
