@@ -34,6 +34,7 @@ import {
   placeholder,
   retryAction,
 } from "../../public/operations/input-recovery.js";
+import type { RetryAction } from "../../public/operations/input-recovery.js";
 import type { StoredEntityLookup } from "./stored-entity.js";
 import type { UpsertInput } from "./types.js";
 
@@ -127,10 +128,58 @@ export async function assertFirmDecisionUnchanged(
         );
       })()
     : undefined;
+  const message = `Entity validation failed: ${input.id} is a firm decision, so kb_upsert does not change its ${changed.join(", ")} in place. ${firmEditGuidance(input.type)}.`;
+  const leftOut = retry === undefined ? [] : leftOutOfSupersede(input, retry);
   throw new KbRejection(
     "FIRM_DECISION_LOCKED",
-    `Entity validation failed: ${input.id} is a firm decision, so kb_upsert does not change its ${changed.join(", ")} in place. ${firmEditGuidance(input.type)}.`,
+    leftOut.length === 0
+      ? message
+      : `${message} The kb_supersede retry carries only the new statement; it leaves out ${leftOut.join(", ")}, which you sent: write them to the new requirement after superseding.`,
     [],
-    retry,
+    retry === undefined || leftOut.length === 0
+      ? retry
+      : {
+          ...retry,
+          reason: `${retry.reason} It leaves out ${leftOut.join(", ")}.`,
+        },
   );
+}
+
+/** Upsert fields the supersede retry carries or that only steer the call. */
+const CARRIED_OR_CONTROL_FIELDS = new Set([
+  "type",
+  "id",
+  "properties",
+  "document",
+  "dryRun",
+]);
+
+/**
+ * The fields of a refused upsert that its kb_supersede retry does not carry:
+ * the retry keeps the id (as `from`) and the new statement, so every other
+ * property, a body holding more than the statement, and each relationship
+ * are named rather than silently dropped.
+ */
+function leftOutOfSupersede(input: UpsertInput, retry: RetryAction): string[] {
+  const statement = (retry.input as { statement?: unknown }).statement;
+  const body = input.document?.body;
+  return [
+    ...Object.keys(input.properties ?? {})
+      .filter((key) => key !== "semantic_text")
+      .map((key) => `properties.${key}`),
+    ...(typeof body === "string" &&
+    body.trim() !== "" &&
+    body.trim() !== String(statement).trim()
+      ? ["document.body"]
+      : []),
+    // relationships, implementedBy, plannedFacts and any other field sent
+    ...Object.entries(input)
+      .filter(
+        ([key, value]) =>
+          !CARRIED_OR_CONTROL_FIELDS.has(key) &&
+          value !== undefined &&
+          !(Array.isArray(value) && value.length === 0),
+      )
+      .map(([key]) => key),
+  ];
 }

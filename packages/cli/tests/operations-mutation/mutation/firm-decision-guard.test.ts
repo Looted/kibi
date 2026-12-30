@@ -185,6 +185,55 @@ describe("assertFirmDecisionUnchanged", () => {
     }
   });
 
+  test("names each value sent that the kb_supersede retry leaves out", async () => {
+    const root = workspace();
+    const stored = {
+      title: "Old",
+      firmness: "firm",
+      semantic_text: "Orders ship.",
+    };
+    const leftOut =
+      "properties.title, properties.priority, document.body, relationships";
+    const error = await rejection(
+      assertFirmDecisionUnchanged(
+        {
+          type: "req",
+          id: "REQ-1",
+          properties: {
+            title: "Orders ship fast",
+            priority: "must",
+            semantic_text: "Orders ship within 1 day.",
+          },
+          document: {
+            body: "Orders ship within 1 day.\n\n## Context\nCouriers.\n",
+          },
+          relationships: [{ type: "relates_to", from: "REQ-1", to: "REQ-2" }],
+          plannedFacts: [],
+          dryRun: false,
+        } as unknown as UpsertInput,
+        root,
+        lookupOf(stored),
+      ),
+    );
+    expect(error.message).toEndWith(
+      `${REQ_GUIDANCE}. The kb_supersede retry carries only the new statement; it leaves out ${leftOut}, which you sent: write them to the new requirement after superseding.`,
+    );
+    expect(error.retry?.input.statement).toBe("Orders ship within 1 day.");
+    expect(error.retry?.reason).toEndWith(` It leaves out ${leftOut}.`);
+    // A body that is only the statement, or blank, is carried by it.
+    for (const body of ["Orders ship within 2 days.\n", "   "]) {
+      const carried = await rejection(
+        assertFirmDecisionUnchanged(
+          input("req", { semantic_text: "Orders ship within 2 days." }, body),
+          root,
+          lookupOf(stored),
+        ),
+      );
+      expect(carried.message).not.toContain("leaves out");
+      expect(carried.retry?.reason).not.toContain("leaves out");
+    }
+  });
+
   test("judges the authored document over the stored data", async () => {
     const root = workspace();
     writeIn(
