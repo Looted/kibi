@@ -754,6 +754,27 @@ async function retryForIssues(
     : retryAction("kb_upsert", retry, RETRY_REASON);
 }
 
+/**
+ * A refusal whose own retry is a firm requirement's kb_supersede: the inner
+ * write never saw implementedBy, and kb_supersede takes no code links, so
+ * that retry cannot carry it. The refusal names it instead of dropping it silently.
+ */
+function withImplementedByNamed(
+  error: KbRejection,
+  input: UpsertInput,
+): KbRejection {
+  const retry = error.retry as RetryAction;
+  const sent = (input as { implementedBy?: unknown }).implementedBy;
+  // An empty implementedBy is refused before the write, so any array here
+  // names code.
+  if (retry.operation !== "kb_supersede" || !Array.isArray(sent)) return error;
+  const note = `It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.`;
+  return new KbRejection(error.code, `${error.message} ${note}`, error.issues, {
+    ...retry,
+    reason: `${retry.reason} ${note}`,
+  });
+}
+
 /** A refusal with its corrected call, or the refusal as it is. */
 async function withUpsertRetry(
   error: unknown,
@@ -761,8 +782,8 @@ async function withUpsertRetry(
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<unknown> {
-  if (!(error instanceof KbRejection) || error.retry !== undefined)
-    return error;
+  if (!(error instanceof KbRejection)) return error;
+  if (error.retry !== undefined) return withImplementedByNamed(error, input);
   const { retry: action, line } = leftOutOfRetry(
     input as unknown as Record<string, unknown>,
     await upsertRetry(error, input, context, deps),

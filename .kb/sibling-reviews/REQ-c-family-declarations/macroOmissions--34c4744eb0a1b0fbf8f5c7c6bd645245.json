@@ -3,9 +3,10 @@
   "requirementId": "REQ-c-family-declarations",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "macroOmissions",
-  "verdict": "not_applicable",
-  "note": "Only turns left-out places and macro names into findings and reports no declaration.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It adds a finding at each macro place and removes no declaration; a variable's macro call is reported, not listed.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:c5c572ce082940d775694712e214c84916610c16c7deefe46e285d5da744dc08",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

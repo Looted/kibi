@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "readTrees",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Every branch is still read; Objective-C and Objective-C++ share the passes and C and C++ take the same path.",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "Every branch reading is still parsed and handed on for collection.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:bd1cd08ca4e8c0b81c3e943fd61e0a353a7cacb7367c6e2b5d1eb9d6ea987ab6",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

@@ -5,8 +5,8 @@
   "symbol": "finishObjc",
   "verdict": "holds",
   "testId": "TEST-cfamily-objc-reading",
-  "note": "Joins only Objective-C class and property pairs and keeps different selectors written in different branches as separate methods.",
+  "note": "It joins classes and properties with their getters and drops no declared name.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:9d54909146e8a1cce8ce26f46e599972c91dad5437f34a3c660678124089f78d",
+  "recordedAt": "2026-12-30T14:02:17.532Z"
 }

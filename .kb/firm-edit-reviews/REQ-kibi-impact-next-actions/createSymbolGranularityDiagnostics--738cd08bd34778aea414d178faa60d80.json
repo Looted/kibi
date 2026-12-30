@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/diagnostics.ts",
   "symbol": "createSymbolGranularityDiagnostics",
   "verdict": "keeps",
-  "note": "Every blocking granularity diagnostic keeps its suggestion. A link on an unexported declaration is judged against the whole file, and a pending symbol gets no granularity diagnostic until it is promoted.",
+  "note": "Every blocking granularity diagnostic keeps a suggestion that clears it. Whole-file judging, the local-variable hint for C-family files and skipping pending symbols only change which names and words the message gets, or whether a pending symbol gets one.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:456c0efbdb06f8d3a521bec5ea3f518291def8fcfe5f641dc797929cb69ac540",
-  "startLine": 160,
-  "endLine": 232,
-  "codeLines": 69,
-  "recordedAt": "2026-12-30T14:05:38.375Z"
+  "codeHash": "sha256:9addb1495dbd0826b1d18205edcd6df236d4002708d3cb36120fdab998720e41",
+  "startLine": 161,
+  "endLine": 240,
+  "codeLines": 74,
+  "recordedAt": "2026-12-30T17:29:09.327Z"
 }
