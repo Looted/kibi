@@ -174,4 +174,95 @@ describe("engine input and literals through the CLI", () => {
       expect(answer.status).toBe(2);
     }
   }, 240_000);
+
+  test("a refused entity shape or planned fact is VALIDATION_FAILED", () => {
+    const req = (plannedFacts: Json[]) => ({
+      type: "req",
+      id: "REQ-shape",
+      properties: { title: "t", status: "open" },
+      plannedFacts,
+    });
+    const refused: Array<[Json, string]> = [
+      [fact("bad id", { fact_kind: "observation" }), "'id' must not contain"],
+      [fact("FACT-bare", { fact_kind: "subject" }), "requires subject_key"],
+      [req([fact("REQ-shape", {})]), "same id as the payload"],
+      [req([fact("FACT-p", { fact_kind: "subject" })]), "requires subject_key"],
+      [
+        req([
+          fact("FACT-p", {
+            fact_kind: "subject",
+            subject_key: "planned private words",
+          }),
+        ]),
+        "planned fact FACT-p is invalid: 'properties.subject_key'",
+      ],
+    ];
+    for (const [input, said] of refused) {
+      const answer = call("upsert", input);
+      expect(answer.result.error?.message).toContain(said);
+      expect(answer.result.error?.code).toBe("VALIDATION_FAILED");
+      expect(answer.result.error?.retryable).toBe(false);
+      expect(answer.status).toBe(2);
+      expect(answer.out).not.toContain("private");
+    }
+  }, 240_000);
+
+  test("kb_model screens the keys a claim is given", () => {
+    const claim = {
+      mode: "requirement",
+      text: "Invoices must be kept for 7 days.",
+      subjectKey: "billing.invoice",
+      propertyKey: "retention_days",
+      operator: "eq",
+      value: 7,
+    };
+    for (const field of ["subjectKey", "propertyKey"]) {
+      const lines = call("model", { ...claim, [field]: "keep\nprivate words" });
+      expect(lines.result.error?.message).toContain(
+        `'${field}' must name a key`,
+      );
+      expect(lines.result.error?.code).toBe("VALIDATION_FAILED");
+      expect(lines.status).toBe(2);
+      expect(lines.out).not.toContain("private");
+      const secret = call("model", {
+        ...claim,
+        [field]: `app.DB_PASSWORD=${SECRET}`,
+      });
+      expect(secret.result.error?.code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+      expect(secret.out).not.toContain(SECRET);
+    }
+  }, 240_000);
+
+  test("a refused write hides a copy of the secret glued to other text", () => {
+    const glued = `old${SECRET}value`;
+    const refused = call("upsert", {
+      type: "fact",
+      id: "FACT-glued",
+      properties: {
+        title: `DB_PASSWORD=${SECRET}`,
+        status: "active",
+        [glued]: glued,
+      },
+      relationships: [{ type: "relates_to", from: "FACT-glued", to: glued }],
+    });
+    expect(refused.status).not.toBe(0);
+    expect(refused.out).toContain("<redacted>");
+    expect(refused.out).not.toContain(SECRET);
+  }, 240_000);
+
+  test("a warning names a stored malformed key instead of repeating it", () => {
+    ws.write(
+      ".kb/facts/FACT-old-key.md",
+      "---\nid: FACT-old-key\ntype: fact\ntitle: Old\nstatus: active\nfact_kind: subject\nsubject_key: stored private words\ncreated_at: 2026-01-02T03:04:05Z\nupdated_at: 2026-01-02T03:04:05Z\n---\n\nBody.\n",
+    );
+    ws.sync();
+    const updated = call("upsert", {
+      type: "fact",
+      id: "FACT-old-key",
+      properties: { title: "New" },
+    });
+    expect(updated.result.status).toBe("success");
+    expect(updated.out).toContain("the stored subject_key of FACT-old-key");
+    expect(updated.out).not.toContain("private words");
+  }, 240_000);
 });
