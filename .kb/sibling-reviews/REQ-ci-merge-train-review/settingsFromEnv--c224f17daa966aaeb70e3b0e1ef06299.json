@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-review",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "settingsFromEnv",
+  "verdict": "holds",
+  "testId": "TEST-ci-merge-train",
+  "note": "The review settings are wired and read exactly as before; the change only adds the re-prove workflow name, empty by default.",
+  "statementHash": "sha256:7528cd9a138db39f1d666c4a72eb935b33ddd4eba537cc0a173e0ea26ccc1fcd",
+  "codeHash": "sha256:7942da66564ef9087f79ae74a04ef17e9fbf24b3854c9f32702062f850519ff7",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

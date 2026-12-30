@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "keepsListed",
+  "verdict": "not_applicable",
+  "note": "It reads no condition and changes no finding of either reading.",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:99202cb8fc08c77d6cba7a9f52affc08817ce6fcc6042cebaaa4c277c06b965a",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

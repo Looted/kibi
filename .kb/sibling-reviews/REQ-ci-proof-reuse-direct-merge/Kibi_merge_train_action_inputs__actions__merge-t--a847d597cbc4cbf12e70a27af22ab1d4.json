@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-proof-reuse-direct-merge",
+  "sourceFile": "actions/merge-train/action.yml",
+  "symbol": "Kibi merge train action inputs (actions/merge-train/action.yml)",
+  "verdict": "not_applicable",
+  "note": "This input only names the workflow that re-proves receipts; it does not decide proof reuse on the develop push after a direct merge.",
+  "statementHash": "sha256:3f964f04c9afd042b126e0607f0f3707addf0d872936a3ffc5ef6d3f712c5ff8",
+  "codeHash": "sha256:0670a47e366c1a4d964a39654bc4131a9c4500481679966654f8abad5fa08d28",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

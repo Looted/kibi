@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-objc-declaration-names",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "doubtedHeads",
+  "verdict": "not_applicable",
+  "note": "It names no Objective-C declaration and changes no locator.",
+  "statementHash": "sha256:0e573b0bf569f36029c0d1397c08205327026cb845fb1b32f5b0412f46e37536",
+  "codeHash": "sha256:a33a1dabbf8e9c821e23208f2776d416a5fd3599e86ed54f49db2b8c7130a7b0",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

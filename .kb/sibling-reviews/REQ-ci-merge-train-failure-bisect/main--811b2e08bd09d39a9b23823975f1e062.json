@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-failure-bisect",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "main",
+  "verdict": "not_applicable",
+  "note": "This command dispatcher belongs to the receipt refresh script; it does not decide what happens when a train's checks fail.",
+  "statementHash": "sha256:a94e1207d8f3e8da8c31079880635acae01df53185e65754a1844ce6a81b0556",
+  "codeHash": "sha256:d20f094dca24c1310a6018f0978f116c1e4bd19b440f7f3a58f3bb6b3a9a03d8",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}
