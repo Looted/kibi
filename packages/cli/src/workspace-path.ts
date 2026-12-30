@@ -35,3 +35,46 @@ export function workspaceRelativePath(
   const rooted = root.endsWith("/") ? root : `${root}/`;
   return slashed.startsWith(rooted) ? slashed.slice(rooted.length) : null;
 }
+
+/** A property that names files: `file`, `path`, `sourceFile`, `source_file`. */
+const PATH_PROPERTY = /(?:file|path)s?$/i;
+
+/**
+ * The input of a call Kibi offers, with every file it names by an absolute
+ * path inside the workspace written relative to the workspace, so the call
+ * means the same in any checkout. Other values, a path outside the workspace
+ * among them, stay as they are. So does a value with a backslash where a
+ * backslash can be part of a file name, and everything under a `plan`, which
+ * is approved by the hash of its own bytes. An input with nothing to rewrite
+ * is returned itself, not a copy.
+ */
+export function withWorkspaceRelativePaths(
+  workspaceRoot: string,
+  value: unknown,
+  property?: string,
+): unknown {
+  if (property === "plan") return value;
+  if (typeof value === "string") {
+    if (!PATH_PROPERTY.test(String(property)) || !path.isAbsolute(value))
+      return value;
+    // Where `/` separates, rewriting slashes would name another file.
+    if (path.sep === "/" && value.includes("\\")) return value;
+    return workspaceRelativePath(workspaceRoot, path.resolve(value)) ?? value;
+  }
+  let rewritten = false;
+  // Any other value that holds nothing has no entries, so it is returned as is.
+  const entries = Object.entries(Object(value)).map(([key, item]) => {
+    // The items of a list are named by the property that holds the list.
+    const next = withWorkspaceRelativePaths(
+      workspaceRoot,
+      item,
+      Array.isArray(value) ? property : key,
+    );
+    rewritten ||= next !== item;
+    return [key, next] as const;
+  });
+  if (!rewritten) return value;
+  return Array.isArray(value)
+    ? entries.map(([, item]) => item)
+    : Object.fromEntries(entries);
+}

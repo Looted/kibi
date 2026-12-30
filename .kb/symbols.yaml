@@ -77412,3 +77412,28 @@ symbols:
         target: TEST-kibi-planned-symbol-link
       - type: implements
         target: REQ-kibi-planned-symbol-link
+  - id: SYM-test-offered-input-paths
+    title: Offered inputs name workspace files relative to the workspace suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/offered-input-paths.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:00:16.877Z
+    relationships:
+      - type: executable_for
+        target: TEST-offered-input-names-files-relative
+  - id: SYM-workspace-path-with-workspace-relative-paths
+    title: withWorkspaceRelativePaths
+    sourceFile: packages/cli/src/workspace-path.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T19:00:31.606Z
+    relationships:
+      - type: covered_by
+        target: TEST-offered-input-names-files-relative
+      - type: implements
+        target: REQ-offered-input-names-files-relative
