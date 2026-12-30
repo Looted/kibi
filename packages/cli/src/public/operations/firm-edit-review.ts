@@ -105,6 +105,7 @@ import {
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
   LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   type RetryAction,
   assertCallHoldsNoSecret,
   placeholder,
@@ -115,8 +116,9 @@ import { normalizeReviewInput } from "./review-input.js";
 import { quotable } from "./secret-echo.js";
 import {
   type PlannedSiblingReview,
-  SIBLING_FIXES,
   SIBLING_REVIEW_ISSUE,
+  type SiblingFix,
+  SiblingRefusal,
   type SiblingReviewDeps,
   type SiblingReviewEntry,
   isSiblingReviewEntry,
@@ -1828,23 +1830,41 @@ async function executeFirmEditReviews(
 }
 
 /**
- * The whole call again, every review and `dryRun` as sent, with a placeholder
- * in the refused sibling review that only the caller can correct.
+ * The refusal of sibling reviews, one line per refused review, with the whole
+ * call to send again: every review and `dryRun` as sent, and in each refused
+ * review a placeholder for what only the caller can supply. `closing` ends
+ * the refusal, after any line naming a sent value the retry replaces.
  */
-function siblingRetry(
+function siblingRefusal(
   whole: ReviewFirmEditInput,
-  refused: SiblingReviewEntry,
-  fix: Readonly<Pick<SiblingReviewEntry, "requirementId">>,
-): RetryAction | undefined {
-  return retryAction(
+  fixes: ReadonlyMap<SiblingReviewEntry, SiblingFix>,
+  said: string,
+  closing?: string,
+): KbRejection {
+  const action = retryAction(
     "kb_review_firm_edit",
     {
       ...whole,
-      reviews: whole.reviews.map((entry) =>
-        entry === refused ? { ...entry, ...fix } : entry,
-      ),
+      reviews: whole.reviews.map((entry) => ({
+        ...entry,
+        ...fixes.get(entry as SiblingReviewEntry),
+      })),
     },
-    `${LOSSY_RETRY_REASON} Choose one of the listed sibling requirement ids, then send every review again.`,
+    "Fill in each <placeholder> as its refusal line says, then send every review again.",
+  );
+  const { line, lossy } = leftOutOfRetry(
+    whole as unknown as Record<string, unknown>,
+    action,
+    said,
+  );
+  return new KbRejection(
+    "VALIDATION_FAILED",
+    [said, line, closing].filter((part) => part !== undefined).join("\n"),
+    [SIBLING_REVIEW_ISSUE],
+    action && {
+      ...action,
+      reason: `${lossy ? LOSSY_RETRY_REASON : NOT_READY_PREFIX} ${action.reason}`,
+    },
   );
 }
 
@@ -1860,7 +1880,7 @@ async function planSiblingReviews(
   recordedAt: string,
   staged: boolean,
 ): Promise<PlannedSiblingReview[]> {
-  const results: (PlannedSiblingReview | KbRejection)[] = [];
+  const results: (PlannedSiblingReview | SiblingRefusal)[] = [];
   for (const entry of entries)
     results.push(
       await planSiblingReview(
@@ -1876,12 +1896,12 @@ async function planSiblingReviews(
         recordedAt,
         staged,
       ).catch((error: unknown) => {
-        if (error instanceof KbRejection) return error;
+        if (error instanceof SiblingRefusal) return error;
         throw error;
       }),
     );
   const refused = results.flatMap((result, index) =>
-    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+    result instanceof SiblingRefusal ? [{ index, rejection: result }] : [],
   );
   if (refused.length > 0) {
     const said = refused
@@ -1890,30 +1910,38 @@ async function planSiblingReviews(
           ? rejection.message
           : `Sibling review ${index + 1}: ${rejection.message}`,
       )
-      .concat("Nothing was recorded.")
       .join("\n");
-    // Only a single refused review has one corrected call to offer.
-    const only = refused.length === 1 ? refused[0] : undefined;
-    const fix = only && SIBLING_FIXES.get(only.rejection);
-    throw new KbRejection(
-      "VALIDATION_FAILED",
+    throw siblingRefusal(
+      whole,
+      new Map(
+        refused.map(({ index, rejection }) => [
+          entries[index] as SiblingReviewEntry,
+          rejection.fix,
+        ]),
+      ),
       said,
-      [SIBLING_REVIEW_ISSUE],
-      only && fix
-        ? siblingRetry(whole, entries[only.index] as SiblingReviewEntry, fix)
-        : undefined,
+      "Nothing was recorded.",
     );
   }
   const planned = results as PlannedSiblingReview[];
   const paths = planned.map((entry) => entry.path);
-  const duplicate = paths.find(
-    (entry, index) => paths.indexOf(entry) !== index,
+  const repeated = paths.flatMap((entry, index) =>
+    paths.indexOf(entry) === index ? [] : [index],
   );
-  if (duplicate !== undefined)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      `Two sibling-rule verdicts name the same requirement and symbol (${duplicate}).`,
-      [SIBLING_REVIEW_ISSUE],
+  if (repeated.length > 0)
+    throw siblingRefusal(
+      whole,
+      new Map(
+        repeated.map((index) => [
+          entries[index] as SiblingReviewEntry,
+          {
+            requirementId: placeholder(
+              "the REQ id of another sibling rule: one review per requirement and symbol",
+            ),
+          },
+        ]),
+      ),
+      `Two sibling-rule verdicts name the same requirement and symbol (${paths[repeated[0] as number]}).`,
     );
   return planned;
 }

@@ -171,8 +171,31 @@ export const SIBLING_PLACEHOLDERS = {
   note: "how the code keeps the rule, or why it does not apply",
 } as const;
 
-function refuse(message: string): never {
-  throw new KbRejection("VALIDATION_FAILED", message, [SIBLING_REVIEW_ISSUE]);
+/**
+ * What the retry of a refused sibling review puts in place of what was sent,
+ * where only the caller can choose the value.
+ */
+export type SiblingFix = Readonly<
+  Partial<
+    Record<
+      "requirementId" | "sourceFile" | "symbol" | "verdict" | "note" | "testId",
+      string
+    >
+  >
+>;
+
+/** One refused sibling review, with what its retry asks the caller for. */
+export class SiblingRefusal extends Error {
+  constructor(
+    message: string,
+    readonly fix: SiblingFix,
+  ) {
+    super(message);
+  }
+}
+
+function refuse(message: string, fix: SiblingFix): never {
+  throw new SiblingRefusal(message, fix);
 }
 
 export type PlannedSiblingReview = {
@@ -239,15 +262,6 @@ const wordCount = (text: string): number =>
   text.trim().split(/\s+/).filter(Boolean).length;
 
 /**
- * What the retry of a refused sibling review puts in place of what was sent,
- * where only the caller can choose the value.
- */
-export const SIBLING_FIXES = new WeakMap<
-  KbRejection,
-  Readonly<Pick<SiblingReviewEntry, "requirementId">>
->();
-
-/**
  * One sibling-rule verdict, checked and ready to write. It refuses a
  * requirement that is not a sibling rule of the symbol, a symbol the
  * knowledge does not link to a requirement, a `sibling_holds` whose test the
@@ -263,7 +277,9 @@ export async function planSiblingReview(
   const requirementId = entry.requirementId.trim();
   const name = entry.symbol.trim();
   const outside = () =>
-    refuse(`${entry.sourceFile} is not a file inside the workspace.`);
+    refuse(`${entry.sourceFile} is not a file inside the workspace.`, {
+      sourceFile: placeholder("a file inside the workspace"),
+    });
   const sourceFile =
     normalizeRepoRelativePath(workspaceRoot, entry.sourceFile) ?? outside();
   const absolute =
@@ -272,6 +288,7 @@ export async function planSiblingReview(
   if (note === "")
     refuse(
       `The sibling-rule verdict of ${name} for ${requirementId} needs a note: how the code keeps the rule, or why it does not apply.`,
+      { note: placeholder(SIBLING_PLACEHOLDERS.note) },
     );
   if (
     entry.verdict === "sibling_not_applicable" &&
@@ -279,6 +296,11 @@ export async function planSiblingReview(
   )
     refuse(
       `The note of a sibling_not_applicable verdict of ${name} for ${requirementId} must give the reason in at least ${SIBLING_REASON_MIN_WORDS} words; "${note}" does not say why the rule does not apply to this code.`,
+      {
+        note: placeholder(
+          `why the rule does not apply, in at least ${SIBLING_REASON_MIN_WORDS} words`,
+        ),
+      },
     );
   const knowledge = deps.knowledge(workspaceRoot, staged);
   // The requirement and its document come from the knowledge, as the commit
@@ -288,7 +310,9 @@ export async function planSiblingReview(
       result.entity.type === "req" && result.entity.id === requirementId,
   )?.entity;
   if (requirement === undefined)
-    refuse(`${requirementId} is not a requirement in the knowledge base.`);
+    refuse(`${requirementId} is not a requirement in the knowledge base.`, {
+      requirementId: placeholder(`the REQ id of a sibling rule of ${name}`),
+    });
   const record = knowledge.find(
     (result) =>
       result.entity.type === "symbol" &&
@@ -310,6 +334,11 @@ export async function planSiblingReview(
   if (record === undefined || implemented.length === 0)
     refuse(
       `${name} in ${sourceFile} is not a symbol record that implements a requirement, so it has no sibling rules. Link it first (kb_upsert a symbol with an implements link).`,
+      {
+        symbol: placeholder(
+          "a declaration of the file that implements a requirement",
+        ),
+      },
     );
   const siblings = siblingRulesOf(siblingIndex(knowledge), {
     implemented,
@@ -321,22 +350,21 @@ export async function planSiblingReview(
         ? `no other current requirement shares a subject with ${implemented.join(", ")}. sibling_holds and sibling_not_applicable apply only to sibling-rule findings (requirements sharing a subject fact with what ${name} implements); send no sibling review for ${name} (for a firm-edit review, use keeps, changes, or contradicted).`
         : `the siblings are ${siblingIds.join(", ")}.`
     }`;
-    const rejection = new KbRejection("VALIDATION_FAILED", message, [
-      SIBLING_REVIEW_ISSUE,
-    ]);
-    if (siblingIds.length > 0)
-      SIBLING_FIXES.set(rejection, {
-        requirementId: placeholder(
-          `one of ${siblingIds.slice(0, 8).join(", ")}`,
-        ),
-      });
-    throw rejection;
+    // With no sibling to choose, the review left to send is a firm edit's.
+    const choices = siblingIds.length > 0 ? siblingIds : implemented;
+    refuse(message, {
+      requirementId: placeholder(`one of ${choices.slice(0, 8).join(", ")}`),
+      ...(siblingIds.length > 0
+        ? {}
+        : { verdict: placeholder("keeps | changes | contradicted") }),
+    });
   }
   const testId = entry.testId?.trim();
   if (entry.verdict === "sibling_holds") {
     if (!testId)
       refuse(
         `A sibling_holds verdict of ${name} for ${requirementId} needs testId: a test that covers ${name} (${placeholder(SIBLING_PLACEHOLDERS.testId)}).`,
+        { testId: placeholder(SIBLING_PLACEHOLDERS.testId) },
       );
     const exists = knowledge.some(
       (result) => result.entity.type === "test" && result.entity.id === testId,
@@ -350,6 +378,7 @@ export async function planSiblingReview(
         exists
           ? `${testId} does not cover ${name}: the symbol has no covered_by link to it. Link the test (kb_upsert covered_by from the symbol) or name a test that covers the code.`
           : `${testId} is not a test in the knowledge base.`,
+        { testId: placeholder(SIBLING_PLACEHOLDERS.testId) },
       );
   }
   const content = staged
@@ -361,6 +390,7 @@ export async function planSiblingReview(
   )
     refuse(
       `${sourceFile} is binary or not UTF-8 text, so Kibi cannot read the code in it.`,
+      { sourceFile: placeholder("a file of UTF-8 text") },
     );
   const requirementPath = requirement.source;
   const statement = requirementStatement(

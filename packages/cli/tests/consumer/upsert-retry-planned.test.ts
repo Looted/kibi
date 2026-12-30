@@ -336,5 +336,5 @@ describe("retries of refused upserts through the real CLI", () => {
       value_int: 365,
     });
     expect(ready.reason).not.toContain("Not ready");
-  });
+  }, 180_000);
 });

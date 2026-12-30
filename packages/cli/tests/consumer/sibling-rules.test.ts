@@ -341,6 +341,38 @@ describe("sibling rules of new code through the real CLI", () => {
     );
   }, 180_000);
 
+  test("several refused sibling reviews get one retry with every review and dryRun", () => {
+    const workspace = baseWorkspace();
+    addBulkRoute(workspace);
+    workspace.git("add", "-A");
+
+    const stranger = {
+      ...notApplicable("Bulk writes never touch firm records at all here."),
+      requirementId: "REQ-bulk-write",
+    };
+    const untested = { ...holds(), testId: "TEST-nope" };
+    const short = notApplicable("not ours");
+    const refused = verdicts(workspace, [stranger, untested, short], {
+      dryRun: true,
+    });
+    const [retry] = refused.nextActions as { input: Json; reason: string }[];
+    expect(retry?.input).toEqual({
+      dryRun: true,
+      reviews: [
+        {
+          ...stranger,
+          requirementId: "<one of REQ-write-evidence, REQ-write-firmness>",
+        },
+        { ...untested, testId: "<a TEST id the symbol is covered_by>" },
+        {
+          ...short,
+          note: "<why the rule does not apply, in at least 6 words>",
+        },
+      ],
+    });
+    expect(retry?.reason).toStartWith("Not ready to send");
+  }, 180_000);
+
   test("code added under a retired status is judged, and so is code a later commit revives", () => {
     const workspace = baseWorkspace();
     workspace.git("checkout", "-qb", "topic");

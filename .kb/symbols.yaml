@@ -77481,11 +77481,24 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-30T05:40:31.495Z
-  - id: SYM-sibling-review-sibling-fixes
-    title: SIBLING_FIXES
+  - id: SYM-sibling-review-sibling-fix
+    title: SiblingFix
     status: active
     sourceFile: packages/cli/src/public/operations/sibling-review.ts
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-30T05:40:35.328Z
+      recorded_at: 2026-12-30T07:08:06.669Z
+  - id: SYM-sibling-review-sibling-refusal
+    title: SiblingRefusal
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:08:18.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry

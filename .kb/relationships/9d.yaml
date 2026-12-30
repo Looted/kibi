@@ -556,3 +556,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ba8ed20debe6
+  - type: implements
+    from: SYM-sibling-review-sibling-refusal
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-30T07:08:21.146Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f41b4b48f9a
+  - type: covered_by
+    from: SYM-sibling-review-sibling-refusal
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-30T07:08:21.200Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6d102e0e5b3
