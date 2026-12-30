@@ -141,6 +141,35 @@ describe("kibi check --staged on records of one `#if` branch", () => {
     expect(run.output).toContain("(one of: f())");
   }, 120_000);
 
+  test("refuses a record that names a local, and says where its links go", () => {
+    const source = "void g() {\n  Lock lock(mu_);\n}\n";
+    write("guard.cpp", source);
+    fs.appendFileSync(
+      path.join(root, ".kb/symbols.yaml"),
+      [
+        "  - id: SYM-lock",
+        '    title: "lock(mu_)"',
+        "    sourceFile: guard.cpp",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-fast",
+        "      - type: covered_by",
+        "        target: TEST-f",
+        "",
+      ].join("\n"),
+    );
+    git("add -A");
+    git('commit -m "a record from when the local was listed"');
+    const run = check(source.replace("mu_", "mutex_"), "guard.cpp");
+    expect(run.status).toBe(1);
+    expect(run.output).toContain(
+      "Symbol SYM-lock names 'lock(mu_)', which the source extractor does not produce for guard.cpp",
+    );
+    expect(run.output).toContain(
+      "if it is a local variable, its links belong on the function around it and the record is to be deleted",
+    );
+  }, 120_000);
+
   test("reads a file that only its branches can parse", () => {
     const run = check(
       "#ifdef FAST\nvoid g(int a) {\n#else\nvoid g(long a) {\n#endif\n}\n",
