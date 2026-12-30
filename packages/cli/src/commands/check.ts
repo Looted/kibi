@@ -127,6 +127,11 @@ import {
 import { IMPACT_REVIEW_PATH } from "../traceability/impact-review.js";
 import { validateStagedMarkdown } from "../traceability/markdown-validate.js";
 import {
+  type MergeDroppedLinkWarning,
+  judgeMergeDroppedRecords,
+  mergeDroppedSymbolRecords,
+} from "../traceability/merge-dropped-links.js";
+import {
   type OwnerFinding,
   collectOwnerFindings,
   coveringTests,
@@ -134,12 +139,17 @@ import {
   withoutOwnedCauses,
 } from "../traceability/owner-findings.js";
 import { projectionCacheLocation } from "../traceability/projection-cache.js";
-import { readSnapshotKnowledge } from "../traceability/snapshot-knowledge.js";
+import {
+  SnapshotDanglingRelationshipError,
+  readBaseSnapshotKnowledge,
+  readSnapshotKnowledge,
+} from "../traceability/snapshot-knowledge.js";
 import {
   collectIntroducedConsistencyViolations,
   formatConsistencyViolations,
   stagesKnowledge,
 } from "../traceability/staged-consistency.js";
+import { danglingViolations } from "../traceability/staged-dangling.js";
 import {
   type DeclarationSource,
   declarationSpanKey,
@@ -178,6 +188,7 @@ import {
   stagedInventoryDriftViolations,
   stagedStatementDriftViolations,
 } from "../traceability/staged-inventory-drift.js";
+import { manifestLayoutViolations } from "../traceability/staged-manifest-layout.js";
 import { stagedCommitCarriesMigration } from "../traceability/staged-migration.js";
 import {
   readTreeManifest,
@@ -1017,7 +1028,7 @@ export function collectWeakeningWarnings(
     headTree: snapshot.headTree,
     knowledge,
     readBaseKnowledge: () =>
-      readSnapshotKnowledge(
+      readBaseSnapshotKnowledge(
         snapshot.readGit,
         snapshot.baseTree,
         snapshot.readBlobs,
@@ -1171,7 +1182,7 @@ export async function checkCommand(
         // Set once the staged evidence is built; empty when nothing is inherited.
         const inheritedSymbolGaps: InheritedSymbolGaps[] = [];
         // Non-blocking warnings the gate adds to every result it prints.
-        const commitWarnings: CommitWarning[] = [];
+        const commitWarnings: (CommitWarning | MergeDroppedLinkWarning)[] = [];
         const printNotedResult = (input: NotedResult): void => {
           printStagedResult({
             ...input,
@@ -1285,10 +1296,46 @@ export async function checkCommand(
           });
           return { exitCode: options.dryRun ? 0 : 1 };
         }
+        // A merge can lose a code link by taking a side's manifest or shard
+        // unchanged, which leaves nothing for it in the inventory.
+        // The staged knowledge is read only for a merge, which alone can drop
+        // a link.
+        const droppedByMerge = (
+          result: () => readonly ExtractionResult[],
+        ): ExtractionResult[] =>
+          snapshot.mergeSides === undefined
+            ? []
+            : mergeDroppedSymbolRecords({
+                sides: snapshot.mergeSides,
+                result: result(),
+                readGit: snapshot.readGit,
+                readBlobs: snapshot.readBlobs,
+              });
+        const readHeadKnowledge = () =>
+          readSnapshotKnowledge(
+            snapshot.readGit,
+            snapshot.headTree,
+            snapshot.readBlobs,
+          );
         const stagedFiles = supportedStagedFiles(stagedInventory);
+        // The same canonical-form comparison CI runs (check-generated), so a
+        // drifted manifest is refused at the commit that stages it. It is
+        // listed with the other findings, not instead of them.
+        const layoutViolations = stagedInventory.some(
+          (file) =>
+            file.path === KIBI_SYMBOLS_MANIFEST_PATH && file.status !== "D",
+        )
+          ? manifestLayoutViolations(
+              snapshot.readGit([
+                "show",
+                `${snapshot.headTree}:${KIBI_SYMBOLS_MANIFEST_PATH}`,
+              ]),
+            )
+          : [];
         if (
           stagedInventory.length === 0 &&
-          !mergeInheritsKnowledge(snapshot.mergeInherited)
+          !mergeInheritsKnowledge(snapshot.mergeInherited) &&
+          droppedByMerge(readHeadKnowledge).length === 0
         ) {
           printSnapshotResult({
             format: options.format,
@@ -1348,10 +1395,15 @@ export async function checkCommand(
           }
           return { exitCode: 1 };
         }
-        const snapshotEntities = readSnapshotKnowledge(
-          snapshot.readGit,
-          snapshot.headTree,
-          snapshot.readBlobs,
+        const snapshotEntities = readHeadKnowledge();
+        const mergeDropped = droppedByMerge(() => snapshotEntities);
+        const { coverageIds: mergeCoverageIds, warnings: droppedLinkWarnings } =
+          judgeMergeDroppedRecords(mergeDropped, snapshotEntities);
+        commitWarnings.push(...droppedLinkWarnings);
+        baselineNotes.push(
+          ...droppedLinkWarnings.map(
+            (warning) => `Warning: ${warning.message} ${warning.suggestion}`,
+          ),
         );
         // The gate's swipl processes (consistency, evidence floor, symbol
         // rules) are independent, so they start together; each result is
@@ -1932,9 +1984,10 @@ export async function checkCommand(
                 ),
               ),
               knowledge: snapshotEntities,
+              mergedRecords: mergeDropped,
               readBaseKnowledge: () => {
                 try {
-                  return readSnapshotKnowledge(
+                  return readBaseSnapshotKnowledge(
                     snapshot.readGit,
                     snapshot.baseTree,
                     snapshot.readBlobs,
@@ -2033,7 +2086,10 @@ export async function checkCommand(
         let coverageViolations: Awaited<
           ReturnType<typeof validateStagedSymbolCoverage>
         > = [];
-        if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
+        const coverageIds = [
+          ...new Set([...activeStagedSymbolEntityIds, ...mergeCoverageIds]),
+        ];
+        if (allSymbols.length > 0 || coverageIds.length > 0) {
           tempCtx = await (
             takeSymbolsKb ??
             (() => projectedTempKb(symbolRules.base, projectionStoreDir))
@@ -2042,7 +2098,7 @@ export async function checkCommand(
             tempCtx.prolog,
             symbolRules.select([
               ...allSymbols.map((symbol) => symbol.id),
-              ...activeStagedSymbolEntityIds,
+              ...coverageIds,
             ]),
             true,
           );
@@ -2068,7 +2124,7 @@ export async function checkCommand(
           if (layerRunsAtLevel("verification", level))
             coverageViolations = await validateStagedSymbolCoverage({
               prolog: tempCtx.prolog,
-              extraSymbolIds: [...activeStagedSymbolEntityIds],
+              extraSymbolIds: coverageIds,
             });
           await cleanupTempKb(tempCtx.tempDir);
         }
@@ -2123,7 +2179,8 @@ export async function checkCommand(
         if (
           violationsRaw.length > 0 ||
           coverageViolations.length > 0 ||
-          contextViolations.length > 0
+          contextViolations.length > 0 ||
+          layoutViolations.length > 0
         ) {
           print({
             format: options.format,
@@ -2132,6 +2189,7 @@ export async function checkCommand(
               ...violationsRaw,
               ...coverageViolations,
               ...contextViolations,
+              ...layoutViolations,
             ],
             qualityDiagnostics: stagedKibiDiagnostics,
             ownerFindings,
@@ -2153,6 +2211,9 @@ export async function checkCommand(
               ...(shown.traceability.length > 0
                 ? [formatStagedViolations(shown.traceability)]
                 : []),
+              ...layoutViolations.map(
+                (finding) => `[${finding.rule}] ${finding.description}`,
+              ),
             ],
           });
           return { exitCode: options.dryRun ? 0 : 1 };
@@ -2193,6 +2254,18 @@ export async function checkCommand(
         });
         return { exitCode: 0 };
       } catch (err) {
+        if (err instanceof SnapshotDanglingRelationshipError) {
+          const findings = danglingViolations(err.relationships);
+          printStagedResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: findings,
+            messages: findings.map(
+              (finding) => `[${finding.rule}] ${finding.description}`,
+            ),
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
+        }
         const message = `Error running staged validation: ${err instanceof Error ? err.message : String(err)}`;
         if (tempCtx) {
           const { tempDir } = tempCtx;

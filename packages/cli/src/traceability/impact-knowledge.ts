@@ -1,5 +1,5 @@
-import { parseYaml as parseYaml } from "../utils/yaml-frontmatter.js";
 import { snapshotFileContent } from "../public/operations/proof-receipt-projection.js";
+import { parseYaml } from "../utils/yaml-frontmatter.js";
 import type { GitChangeSnapshot } from "./git-change-snapshot.js";
 import { blobBytes, entriesForTree } from "./impact-git-tree.js";
 import {
@@ -9,7 +9,10 @@ import {
   fingerprintBytes,
 } from "./impact-review.js";
 import { isKnowledgeMarkdown } from "./impact-side-evidence.js";
-import { readSnapshotKnowledge } from "./snapshot-knowledge.js";
+import {
+  readBaseSnapshotKnowledge,
+  readSnapshotKnowledge,
+} from "./snapshot-knowledge.js";
 
 /** Captured knowledge rows, semantic fingerprints and requirement scope. */
 export type EntityRow = Readonly<{
@@ -105,6 +108,18 @@ function semanticEntityFingerprint(
     .map(({ type, from, to }) => ({ type, from, to }))
     .sort((a, b) => canonicalJson(a).localeCompare(canonicalJson(b)));
   return fingerprint({ entity: semantic, relationships });
+}
+
+/** A tree's knowledge; the base of a comparison may hold dangling links. */
+export function readTreeKnowledge(
+  snapshot: GitChangeSnapshot,
+  tree: string,
+): ReturnType<typeof readSnapshotKnowledge> {
+  const read =
+    tree === snapshot.baseTree
+      ? readBaseSnapshotKnowledge
+      : readSnapshotKnowledge;
+  return read(snapshot.readGit, tree, snapshot.readBlobs);
 }
 
 export function entityRows(
@@ -248,11 +263,7 @@ export function entityRowsWithRelationships(
   snapshot: GitChangeSnapshot,
   tree: string,
 ): Map<string, EntityRow> {
-  const knowledge = readSnapshotKnowledge(
-    snapshot.readGit,
-    tree,
-    snapshot.readBlobs,
-  );
+  const knowledge = readTreeKnowledge(snapshot, tree);
   const rows = entityRows(snapshot, tree, knowledge);
   relationshipSideTables.set(
     rows,

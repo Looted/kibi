@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only one FAQ sentence changed; publishing, rendering and link checks are untouched.",
+  "note": "Merge combines develop landing prose edits with one FAQ sentence about the local-semantic plugin no longer being offered; publishing, report path, rendering from docs and link checks are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:e22e13f4d38fcf04646743229d9865e68e8edaeb58cd4aebaf9acb8a03565f51",
+  "codeHash": "sha256:156f8080fcf3acd946d39d12bbe86f3b050d55a7efa3c6aef3f836eac9f643a6",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-29T20:52:55.594Z"
+  "recordedAt": "2026-12-30T08:52:44.239Z"
 }

@@ -13,6 +13,7 @@ import {
   semanticClaimKey,
 } from "../../src/operations/semantic-advisor/clauses.js";
 import { semanticSourceHash } from "../../src/operations/semantic-advisor/shared.js";
+import { keepCanonicalManifest } from "../../src/utils/symbols-manifest-canonical.js";
 import { withSemanticInventory } from "../helpers/inventory-fixture.js";
 import { execSync, spawnSync } from "../helpers/isolated-env.js";
 
@@ -53,7 +54,13 @@ function writeFiles(root: string, files: FileMap): void {
   for (const [relativePath, content] of Object.entries(files)) {
     const absolutePath = path.join(root, relativePath);
     mkdirSync(path.dirname(absolutePath), { recursive: true });
-    writeFileSync(absolutePath, content);
+    // The gate refuses a manifest out of its canonical layout.
+    writeFileSync(
+      absolutePath,
+      relativePath === ".kb/symbols.yaml"
+        ? keepCanonicalManifest(undefined, content)
+        : content,
+    );
   }
 }
 

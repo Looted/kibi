@@ -69,7 +69,7 @@ import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
-import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
+import { readBaseSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import {
   type ExtractedSymbol,
   extractSymbolsFromStagedFileAsync,
@@ -297,7 +297,7 @@ function readHeadFile(
 
 function readHeadKnowledge(workspaceRoot: string): readonly ExtractionResult[] {
   try {
-    return readSnapshotKnowledge(gitIn(workspaceRoot), "HEAD", (oids) =>
+    return readBaseSnapshotKnowledge(gitIn(workspaceRoot), "HEAD", (oids) =>
       readBlobsInBatches(workspaceRoot, oids),
     );
   } catch {

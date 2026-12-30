@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/preprocessor-passes.ts",
   "symbol": "deadBranches",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Only lists `#if 0` and `#if false` branches; when the conditionals are refused it lists none and the file is read as written. The C# flag keeps `??=` from hiding them.",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "Directive and branch reading is unchanged for C family files, so every branch is still read.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
   "codeHash": "sha256:b04c27ebdf0812777a63ae631b13cd7ec04bdc397bb234a5333a1330b9f8cbc6",
-  "recordedAt": "2026-12-27T12:03:04.445Z"
+  "recordedAt": "2026-12-29T20:07:11.690Z"
 }

@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2e9044f6823
+  - type: validates
+    from: TEST-cfamily-declarations-installed
+    to: SCEN-cfamily-installed-reads-objective-c
+    created_at: 2026-12-29T07:04:22.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b15541d33c3f
