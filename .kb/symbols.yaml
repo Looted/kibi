@@ -77683,3 +77683,31 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-declarations-cfamily-local-variable
+    title: localVariable
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T02:28:17.809Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: covered_by
+        target: TEST-cfamily-local-variables-installed
+      - type: implements
+        target: REQ-cfamily-local-variables
+  - id: SYM-e2e-cfamily-local-variables
+    title: runInstalledCfamilyLocalVariables
+    status: active
+    sourceFile: documentation/tests/e2e/packed/cfamily-local-variables.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:49:55.902Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-local-variables-installed

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-impact-next-actions",
+  "sourceFile": "packages/cli/src/public/impact/diagnostics.ts",
+  "symbol": "createSymbolGranularityDiagnostics",
+  "verdict": "keeps",
+  "note": "The message gains where a local's links belong; its suggestion still clears the block by re-pointing or removing the record.",
+  "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
+  "codeHash": "sha256:b2f0445ae89e5635b81a3935e13dd023d93124670b121ff8931c1c5a08138ac7",
+  "startLine": 151,
+  "endLine": 226,
+  "codeLines": 71,
+  "recordedAt": "2026-12-30T07:47:34.251Z"
+}

@@ -3,9 +3,10 @@
   "requirementId": "REQ-cfamily-class-heads",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "macroOmissions",
-  "verdict": "not_applicable",
-  "note": "Builds findings from places already chosen and reads no class head.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It reports places only and does not touch the reading of class heads.",
   "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:e5590d8ca4c9e3cbdc0fb0a879160e5f0e19f1785376dc64d21d1490b9f03b71",
+  "recordedAt": "2026-12-30T07:47:11.890Z"
 }

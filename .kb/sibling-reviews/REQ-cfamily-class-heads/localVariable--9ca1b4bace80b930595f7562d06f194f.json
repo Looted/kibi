@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "localVariable",
+  "verdict": "not_applicable",
+  "note": "It reads no class head and strips no annotation macro from one.",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:f6c79b47dc88ca0484d30ef524682b788f2a8a4de0f1db2549cb04d88cf81ffa",
+  "recordedAt": "2026-12-30T07:47:11.890Z"
+}
