@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/generated-sources.ts",
   "symbol": "kbReferencedFiles",
   "verdict": "not_applicable",
-  "note": "This function judges generated files and neither loads nor offers a language pack.",
-  "statementHash": "sha256:0dbafbf0a1364b1953a114df9052a8ee12ae572e5a4b7f530ac67ee3d07de613",
+  "note": "Only reads which candidate files the knowledge base names, and neither loads nor offers a pack.",
+  "statementHash": "sha256:32a561db0e87f22d578bf99834e8d1e48e73e88db2ab9767320ac53967268ca9",
   "codeHash": "sha256:0845f7c55df64f0d06e8fe4fc0013661fab228d87ee4a406bc3267a31a4196b4",
-  "recordedAt": "2026-12-29T20:07:11.690Z"
+  "recordedAt": "2026-12-30T04:30:50.068Z"
 }
