@@ -2201,7 +2201,14 @@ export function mutateFor(shard) {
 // directory-argument discovery.
 export function testFilesFor(shard) {
   const files = shardUnits(shard).flatMap(unitTests);
-  return [...new Set(files)].sort().map((file) => `./${file}`);
+  return orderTestFiles(files).map((file) => `./${file}`);
+}
+
+// The order this lane runs its test files in. The first file to import a module
+// decides when its constants are built, and so whether their mutants can be
+// killed, so the commit-time check (scripts/staged-mutation.ts) uses it too.
+export function orderTestFiles(files) {
+  return [...new Set(files)].sort();
 }
 
 const SHARD = process.env.MUTATION_SHARD;

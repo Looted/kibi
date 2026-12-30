@@ -664,3 +664,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2751cbd2b33f
+  - type: implements
+    from: SYM-stryker-conf-order-test-files
+    to: REQ-staged-mutation-scope
+    created_at: 2026-12-30T22:58:24.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6adb0328c0cc
+  - type: covered_by
+    from: SYM-stryker-conf-order-test-files
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-30T22:58:24.255Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b8b3cd7e8f7
+  - type: covered_by
+    from: SYM-stryker-conf-order-test-files
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-30T23:00:27.491Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecbd593f1a62
