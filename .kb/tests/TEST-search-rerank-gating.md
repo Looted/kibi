@@ -17,15 +17,15 @@ id: TEST-search-rerank-gating
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b89ace1b0907e05423a866c7
+    receipt_id: PR-d073bfd0746db4bbc96727c5
     test_id: TEST-search-rerank-gating
     scope: end_to_end
     outcome: passed
-    code_snapshot: 7b72f63f126518c2cca86e43db515026426b1683c32a728dc28b535bd606ccab
+    code_snapshot: 33ba9c68c94b05be8b7d6dc9e9fca3334296def1bdf15d04cc9267f9c52916a1
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T18:52:28.863Z'
-    finished_at: '2026-12-30T18:52:29.047Z'
-    artifact_digest: 9a2aa21483126d791de11469636a2f0c77207d6cbfb22ccacceb71453d519a8b
+    started_at: '2026-12-30T18:59:40.996Z'
+    finished_at: '2026-12-30T18:59:41.320Z'
+    artifact_digest: 6544809390fbebce15fb4ca9236a9c078f60bca8e2f7bb4b8dd79dd3742e9c75
     contract_hash: f5499b1c00cea6fc7a5ad073d2c638baa6cebdad76e578784c6af16350822027
     binding_hash: 6dc56b487890a8bb45040d454212a5b4a59100503c5bb1cfa3dac67cf724b85f
     fingerprint: 4eabe0ea55cfb727051a7b17e577e76c7a3322a1b3f3d68aee8cbe2a4d960b54
