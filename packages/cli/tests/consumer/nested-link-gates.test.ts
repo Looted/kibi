@@ -213,6 +213,53 @@ describe("a link on an unexported class whose behaviour is in its methods", () =
   }, 300_000);
 });
 
+describe("a link titled with a method name an unexported class has too", () => {
+  test("is refused by upsert and flagged by both checks until it names the class", () => {
+    const source = `export class Runner {
+  run(): number {
+    return 1;
+  }
+}
+class Hidden {
+  run(): number {
+    return 2;
+  }
+}
+export const hidden = () => new Hidden().run();
+`;
+    ws = workspaceWith("kibi-bare-method-", "src/run.ts", source);
+    const refused = link(ws, "SYM-run", "run", "src/run.ts", "REQ-inner");
+    expect(JSON.stringify(refused)).toContain("SYMBOL_GRANULARITY_VIOLATION");
+    expect(JSON.stringify(refused)).toContain("Hidden.run, Runner");
+    // Accepted with a reason, which is then taken back by hand.
+    const linked = link(ws, "SYM-run", "run", "src/run.ts", "REQ-inner", {
+      granularity_reason: "module-level-behavior",
+    });
+    expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+    ws.write(
+      ".kb/symbols.yaml",
+      ws.read(".kb/symbols.yaml").replace(/^ *granularity_reason:.*\n/m, ""),
+    );
+    ws.git("add", "-A");
+    ws.text(["sync"]);
+
+    const full = ws.kibi(["check", "--rules", "symbol-granularity"]);
+    expect(full.stdout + full.stderr).toContain("Runner.run");
+
+    ws.git("commit", "-qm", "rules");
+    ws.write("src/run.ts", source.replace("return 1;", "return 3;"));
+    ws.git("add", "-A");
+    const staged = ws.kibi(["check", "--staged"]);
+    const output = staged.stdout + staged.stderr;
+    expect(staged.status, output).not.toBe(0);
+    expect(output).toContain("symbol_granularity_violation");
+    expect(output).toContain("Runner.run");
+
+    const named = link(ws, "SYM-run", "Runner.run", "src/run.ts", "REQ-inner");
+    expect(named.status, JSON.stringify(named.error)).toBe("success");
+  }, 300_000);
+});
+
 describe("a link on a whole file whose behaviour is in its functions", () => {
   test("on unexported functions is refused by upsert and flagged by both checks", () => {
     ws = workspaceWith("kibi-whole-file-", "src/script.ts", SCRIPT);
@@ -321,6 +368,114 @@ module.exports = { alpha, beta };
     const cleared = staged(4);
     expect(cleared.output).not.toContain("symbol_granularity_violation");
     expect(cleared.output).toContain("src/cjs.js [symbol; checked");
+  }, 300_000);
+
+  test("on an ES module that exports none of its functions is refused by upsert and flagged by both checks", () => {
+    const modules = [
+      {
+        stem: "defobj",
+        source: `function alpha(n: number): number {
+  return n * 2;
+}
+function beta(): number {
+  return 2;
+}
+export default { alpha, beta };
+`,
+        functions: "alpha, beta",
+      },
+      {
+        stem: "constexp",
+        source: `export const VERSION = 1;
+function helper(n: number): number {
+  return n * 2;
+}
+function main(): void {
+  console.log(helper(VERSION));
+}
+main();
+`,
+        functions: "helper, main",
+      },
+      {
+        stem: "typeexp",
+        source: `export interface Opts {
+  n: number;
+}
+function run(o: Opts): number {
+  return o.n * 2;
+}
+run({ n: 1 });
+`,
+        functions: "run",
+      },
+    ].map((module) => ({
+      ...module,
+      file: `src/${module.stem}.ts`,
+      id: `SYM-${module.stem}`,
+    }));
+    const [first, ...others] = modules as [
+      (typeof modules)[number],
+      ...typeof modules,
+    ];
+    const workspace = workspaceWith(
+      "kibi-whole-esm-",
+      first.file,
+      first.source,
+    );
+    ws = workspace;
+    for (const { file, source } of others) workspace.write(file, source);
+    const reason = { granularity_reason: "module-level-behavior" };
+    for (const { id, stem, file, functions } of modules) {
+      const refused = link(workspace, id, stem, file, "REQ-inner");
+      expect(JSON.stringify(refused), file).toContain(
+        "SYMBOL_GRANULARITY_VIOLATION",
+      );
+      expect(JSON.stringify(refused), file).toContain(functions);
+      const linked = link(workspace, id, stem, file, "REQ-inner", reason);
+      expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+    }
+    const reasoned = workspace.read(".kb/symbols.yaml");
+    const unreasoned = reasoned.replace(/^ *granularity_reason:.*\n/gm, "");
+    const check = () => {
+      workspace.git("add", "-A");
+      workspace.text(["sync"]);
+      const run = workspace.kibi(["check", "--rules", "symbol-granularity"]);
+      return run.stdout + run.stderr;
+    };
+    /** Stages an edit of every module and returns the staged check's run. */
+    const staged = (factor: number) => {
+      for (const { file, source } of modules) {
+        workspace.write(file, `${source}export const EDIT = ${factor};\n`);
+      }
+      workspace.git("add", "-A");
+      const run = workspace.kibi(["check", "--staged"]);
+      return { status: run.status, output: run.stdout + run.stderr };
+    };
+
+    // The reasons are taken back by hand, as in links written before this rule.
+    workspace.write(".kb/symbols.yaml", unreasoned);
+    const full = check();
+    for (const { file, functions } of modules) {
+      expect(full, file).toContain(functions);
+    }
+    workspace.git("commit", "-qm", "rules");
+    const refusedStaged = staged(3);
+    expect(refusedStaged.status, refusedStaged.output).not.toBe(0);
+    expect(refusedStaged.output).toContain("symbol_granularity_violation");
+    for (const { file, functions } of modules) {
+      expect(refusedStaged.output, file).toContain(functions);
+    }
+
+    // With the reasons back, neither check reports a link.
+    workspace.write(".kb/symbols.yaml", reasoned);
+    const clearedFull = check();
+    const cleared = staged(4);
+    expect(cleared.output).not.toContain("symbol_granularity_violation");
+    for (const { file, functions } of modules) {
+      expect(clearedFull, file).not.toContain(functions);
+      expect(cleared.output).toContain(`${file} [symbol; checked`);
+    }
   }, 300_000);
 
   test("judges a whole-file link against every declaration whatever the commit changes", () => {
