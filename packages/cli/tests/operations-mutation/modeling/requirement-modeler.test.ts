@@ -261,15 +261,15 @@ describe("extractRequirementClaim from prose", () => {
     });
   });
 
-  test("reuses strict-rules.ts for retention, expiry, and enabled claims without opening new typed paths", () => {
+  test("preserves existing retention and enabled heuristic keys while reusing strict-rules.ts for expiry", () => {
     const retention = extractRequirementClaim({
       text: "Logs must be retained for 30 days.",
       source: "s.md",
     });
     expect(retention.claim).toStrictEqual({
       source: "s.md",
-      subjectKey: "log",
-      propertyKey: "retention_days",
+      subjectKey: "Logs",
+      propertyKey: "Retention Days",
       operator: "eq",
       value: 30,
       confidence: 0.8,
@@ -309,7 +309,7 @@ describe("extractRequirementClaim from prose", () => {
     });
     expect(enabled.claim).toStrictEqual({
       source: "s.md",
-      subjectKey: "dark.mode",
+      subjectKey: "dark mode",
       propertyKey: "enabled",
       operator: "bool",
       value: true,
@@ -323,7 +323,7 @@ describe("extractRequirementClaim from prose", () => {
     });
     expect(disabledSpaces.claim).toStrictEqual({
       source: "s.md",
-      subjectKey: "sync",
+      subjectKey: "Sync",
       propertyKey: "enabled",
       operator: "bool",
       value: false,
@@ -331,22 +331,34 @@ describe("extractRequirementClaim from prose", () => {
     });
 
     const quantifierDeterminer = extractRequirementClaim({
-      text: "Each workspace must be enabled.",
+      text: "Each session must expire after 10 minutes.",
       source: "s.md",
     });
-    expect(quantifierDeterminer.claim.subjectKey).toBe("workspace");
+    expect(quantifierDeterminer.claim.subjectKey).toBe("session");
 
     const everyDeterminer = extractRequirementClaim({
-      text: "Every cache must be disabled.",
+      text: "Every cache must expire after 5 minutes.",
       source: "s.md",
     });
     expect(everyDeterminer.claim.subjectKey).toBe("cache");
 
-    const midDeterminer = extractRequirementClaim({
-      text: "Audit of a cache must be enabled.",
+    const aDeterminer = extractRequirementClaim({
+      text: "A token must expire after 5 minutes.",
       source: "s.md",
     });
-    expect(midDeterminer.claim.subjectKey).toBe("audit.of.a.cache");
+    expect(aDeterminer.claim.subjectKey).toBe("token");
+
+    const anDeterminer = extractRequirementClaim({
+      text: "An invitation must expire after 24 hours.",
+      source: "s.md",
+    });
+    expect(anDeterminer.claim.subjectKey).toBe("invitation");
+
+    const midDeterminer = extractRequirementClaim({
+      text: "Token of a session must expire after 5 minutes.",
+      source: "s.md",
+    });
+    expect(midDeterminer.claim.subjectKey).toBe("token.of.a.session");
   });
 
   test("falls back to the heuristics for exact string and non-retention numeric claims", () => {

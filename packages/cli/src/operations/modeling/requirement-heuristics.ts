@@ -21,7 +21,9 @@ function normalizedTokenCount(value: string): number {
   return value.split(/[^a-z0-9]/i).filter(Boolean).length;
 }
 
-type HeuristicGroups = Readonly<Record<"subject" | "predicate", string>>;
+type HeuristicGroups = Readonly<
+  Record<"subject" | "predicate" | "value" | "unit" | "state", string>
+>;
 
 /**
  * The named groups of a match. Every group in these patterns is mandatory, so
@@ -61,6 +63,51 @@ export function extractHeuristicClaim(
   provenance: string | undefined,
 ): ExtractedRequirementClaim | null {
   const normalized = stripListPrefix(statement);
+  const retentionMatch = normalized.match(
+    /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+retained\s+for\s+(?<value>\d+)\s+(?<unit>day|days|month|months|year|years)\.?$/i,
+  );
+  if (retentionMatch) {
+    const { unit, subject, value } = groupsOf(retentionMatch);
+    const normalizedUnit = unit.toLowerCase().startsWith("day")
+      ? "Days"
+      : unit.toLowerCase().startsWith("month")
+        ? "Months"
+        : "Years";
+    return {
+      claim: {
+        source,
+        subjectKey: cleanSubject(subject),
+        propertyKey: `Retention ${normalizedUnit}`,
+        operator: "eq",
+        value: Number(value),
+        confidence,
+        ...(provenance ? { provenance } : {}),
+      },
+      extractionMode: "heuristic",
+      extractionWarnings: [],
+    };
+  }
+
+  const enabledMatch = normalized.match(
+    /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+(?<state>enabled|disabled)\.?$/i,
+  );
+  if (enabledMatch) {
+    const { subject, state } = groupsOf(enabledMatch);
+    return {
+      claim: {
+        source,
+        subjectKey: cleanSubject(subject),
+        propertyKey: "enabled",
+        operator: "bool",
+        value: state.toLowerCase() === "enabled",
+        confidence,
+        ...(provenance ? { provenance } : {}),
+      },
+      extractionMode: "heuristic",
+      extractionWarnings: [],
+    };
+  }
+
   const forbiddenMatch = normalized.match(
     /^(?<subject>.+?)\s+(?:must|shall|should)\s+not\s+(?<predicate>.+?)\.?$/i,
   );

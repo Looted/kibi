@@ -72,9 +72,34 @@ describe("buildFallbackClaim", () => {
   });
 });
 
-describe("extractHeuristicClaim delegates retention and enabled to strict-rules", () => {
-  test("routes retention and enabled sentences through polarity or fallback instead of duplicating strict keys", () => {
-    // Callers route through extractRequirementClaim, which checks strict-rules.ts first.
+describe("extractHeuristicClaim retention", () => {
+  test("reads each unit in any case", () => {
+    expect(
+      extract("- The audit logs must be retained for 30 days.", "p"),
+    ).toStrictEqual(
+      heuristic("audit logs", "Retention Days", "eq", 30, { provenance: "p" }),
+    );
+    const cases: Array<[string, string, number]> = [
+      ["Logs shall be retained for 1 DAY", "Retention Days", 1],
+      ["Logs should be retained for 2 month", "Retention Months", 2],
+      ["Logs must be retained for 12 Months.", "Retention Months", 12],
+      ["Logs must be retained for 3 year", "Retention Years", 3],
+      ["Logs must be retained for 40 YEARS", "Retention Years", 40],
+    ];
+    for (const [statement, propertyKey, value] of cases) {
+      expect(extract(statement)).toStrictEqual(
+        heuristic("Logs", propertyKey, "eq", value),
+      );
+    }
+  });
+
+  test("tolerates runs of whitespace", () => {
+    expect(
+      extract("Audit  logs  must  be  retained  for  30  days"),
+    ).toStrictEqual(heuristic("Audit  logs", "Retention Days", "eq", 30));
+  });
+
+  test("needs the whole sentence", () => {
     expect(extract("Logs must be retained for 30 days and more")).toStrictEqual(
       buildFallbackClaim(
         "Logs must be retained for 30 days and more",
@@ -92,11 +117,30 @@ describe("extractHeuristicClaim delegates retention and enabled to strict-rules"
     expect(extract("Logs must be retained for 30 days..")).toStrictEqual(
       heuristic("Logs", "be retained for 30 days", "polarity", "require"),
     );
+  });
+});
+
+describe("extractHeuristicClaim enabled", () => {
+  test("reads enabled and disabled in any case", () => {
+    expect(extract("The feature must be enabled.", "p")).toStrictEqual(
+      heuristic("feature", "enabled", "bool", true, { provenance: "p" }),
+    );
+    expect(extract("Sync  shall  be  DISABLED")).toStrictEqual(
+      heuristic("Sync", "enabled", "bool", false),
+    );
+    expect(extract("Sync should be Enabled")).toStrictEqual(
+      heuristic("Sync", "enabled", "bool", true),
+    );
+  });
+
+  test("needs the whole sentence", () => {
     expect(extract("Sync must be enabled by default")).toStrictEqual(
       heuristic("Sync", "be enabled by default", "polarity", "require"),
     );
   });
+});
 
+describe("extractHeuristicClaim polarity length cap", () => {
   test("routes >= 7 token predicates to buildFallbackClaim at 0.69 confidence", () => {
     const reqLong =
       "Users must export every active report record before archiving.";

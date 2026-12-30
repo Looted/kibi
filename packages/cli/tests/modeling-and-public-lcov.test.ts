@@ -120,40 +120,44 @@ describe("requirement modeling remaining branches", () => {
 
   test("extracts retention, enabled, forbid, require, and fallback claims", () => {
     expect(
-      extractRequirementClaim({
-        text: "Customer data must be retained for 7 years.",
-        source: "docs/keep.md",
-        confidence: 0.9,
-        provenance: "advisor",
-      }).claim.propertyKey,
-    ).toBe("retention_years");
+      extractHeuristicClaim(
+        "Customer data must be retained for 7 years.",
+        "docs/keep.md",
+        0.9,
+        "advisor",
+      )?.claim.propertyKey,
+    ).toBe("Retention Years");
     expect(
-      extractRequirementClaim({
-        text: "Audit log must be retained for 30 days.",
-        source: "docs/keep.md",
-        confidence: 0.9,
-      }).claim.propertyKey,
-    ).toBe("retention_days");
+      extractHeuristicClaim(
+        "Audit log must be retained for 30 days.",
+        "docs/keep.md",
+        0.9,
+        undefined,
+      )?.claim.propertyKey,
+    ).toBe("Retention Days");
     expect(
-      extractRequirementClaim({
-        text: "Feature flag must be retained for 2 months.",
-        source: "docs/keep.md",
-        confidence: 0.9,
-      }).claim.propertyKey,
-    ).toBe("retention_months");
+      extractHeuristicClaim(
+        "Feature flag must be retained for 2 months.",
+        "docs/keep.md",
+        0.9,
+        undefined,
+      )?.claim.propertyKey,
+    ).toBe("Retention Months");
     expect(
-      extractRequirementClaim({
-        text: "Dark mode must be enabled.",
-        source: "docs/ui.md",
-        confidence: 0.8,
-      }).claim.value,
+      extractHeuristicClaim(
+        "Dark mode must be enabled.",
+        "docs/ui.md",
+        0.8,
+        undefined,
+      )?.claim.value,
     ).toBe(true);
     expect(
-      extractRequirementClaim({
-        text: "Legacy path must be disabled.",
-        source: "docs/ui.md",
-        confidence: 0.8,
-      }).claim.value,
+      extractHeuristicClaim(
+        "Legacy path must be disabled.",
+        "docs/ui.md",
+        0.8,
+        undefined,
+      )?.claim.value,
     ).toBe(false);
     expect(
       extractHeuristicClaim(

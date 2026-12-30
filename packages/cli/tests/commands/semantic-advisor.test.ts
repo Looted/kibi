@@ -114,7 +114,7 @@ describe("semantic-advisor --input", () => {
     }
   });
 
-  test("model-requirement downgrades long unmatched polarity clauses to fallback and reuses strict-rules for retention and enabled", async () => {
+  test("model-requirement downgrades long unmatched polarity clauses to fallback while preserving retention and enabled keys", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-req-"));
     const run = async (payload: Record<string, unknown>) => {
       const inputPath = path.join(root, "in.json");
@@ -142,8 +142,8 @@ describe("semantic-advisor --input", () => {
       expect(retention.extractionMode).toBe("heuristic");
       expect(retention.writeSet.isStrict).toBe(true);
       expect(retention.claim).toMatchObject({
-        subjectKey: "log",
-        propertyKey: "retention_days",
+        subjectKey: "Logs",
+        propertyKey: "Retention Days",
         operator: "eq",
         value: 30,
       });
@@ -155,7 +155,7 @@ describe("semantic-advisor --input", () => {
       expect(enabled.extractionMode).toBe("heuristic");
       expect(enabled.writeSet.isStrict).toBe(true);
       expect(enabled.claim).toMatchObject({
-        subjectKey: "dark.mode",
+        subjectKey: "dark mode",
         propertyKey: "enabled",
         operator: "bool",
         value: true,

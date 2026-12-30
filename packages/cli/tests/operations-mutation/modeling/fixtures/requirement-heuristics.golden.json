@@ -5,9 +5,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "cache",
-        "propertyKey": "be retained for 30 days",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -20,9 +20,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be retained for 2 months",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Months",
+        "operator": "eq",
+        "value": 2,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -35,9 +35,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be retained for 1 year",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Years",
+        "operator": "eq",
+        "value": 1,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -50,9 +50,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be retained for 3 years",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Years",
+        "operator": "eq",
+        "value": 3,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -65,9 +65,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be retained for 1 day",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 1,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -80,9 +80,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be retained for 4 month",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Months",
+        "operator": "eq",
+        "value": 4,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -95,9 +95,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be enabled",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": true,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -110,9 +110,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be disabled",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": false,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -170,9 +170,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "cache",
-        "propertyKey": "be retained for 30 days",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -189,9 +189,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "cache",
-        "propertyKey": "be retained for 30 days",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -204,9 +204,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "cache",
-        "propertyKey": "be retained for 30 days",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -219,9 +219,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "cache",
-        "propertyKey": "be retained for 30 days",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -230,19 +230,63 @@
   },
   {
     "text": "The cache must be\n\nretained for 30 days.",
-    "claim": null
+    "claim": {
+      "claim": {
+        "source": "docs/req.md",
+        "subjectKey": "cache",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
+        "confidence": 0.7
+      },
+      "extractionMode": "heuristic",
+      "extractionWarnings": []
+    }
   },
   {
     "text": "The cache must be retained\n\nfor 30 days.",
-    "claim": null
+    "claim": {
+      "claim": {
+        "source": "docs/req.md",
+        "subjectKey": "cache",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
+        "confidence": 0.7
+      },
+      "extractionMode": "heuristic",
+      "extractionWarnings": []
+    }
   },
   {
     "text": "The cache must be retained for\n\n30 days.",
-    "claim": null
+    "claim": {
+      "claim": {
+        "source": "docs/req.md",
+        "subjectKey": "cache",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
+        "confidence": 0.7
+      },
+      "extractionMode": "heuristic",
+      "extractionWarnings": []
+    }
   },
   {
     "text": "The cache must be retained for 30\n\ndays.",
-    "claim": null
+    "claim": {
+      "claim": {
+        "source": "docs/req.md",
+        "subjectKey": "cache",
+        "propertyKey": "Retention Days",
+        "operator": "eq",
+        "value": 30,
+        "confidence": 0.7
+      },
+      "extractionMode": "heuristic",
+      "extractionWarnings": []
+    }
   },
   {
     "text": "\nLogs shall be enabled.",
@@ -250,9 +294,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be enabled",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": true,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -269,9 +313,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be enabled",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": true,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -284,9 +328,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be enabled",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": true,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",
@@ -295,7 +339,18 @@
   },
   {
     "text": "Logs shall be\n\nenabled.",
-    "claim": null
+    "claim": {
+      "claim": {
+        "source": "docs/req.md",
+        "subjectKey": "Logs",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": true,
+        "confidence": 0.7
+      },
+      "extractionMode": "heuristic",
+      "extractionWarnings": []
+    }
   },
   {
     "text": "\nUsers must not delete posts.",
@@ -427,9 +482,9 @@
       "claim": {
         "source": "docs/req.md",
         "subjectKey": "Logs",
-        "propertyKey": "be enabled",
-        "operator": "polarity",
-        "value": "require",
+        "propertyKey": "enabled",
+        "operator": "bool",
+        "value": true,
         "confidence": 0.7
       },
       "extractionMode": "heuristic",

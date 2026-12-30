@@ -124,9 +124,9 @@ export function extractRequirementClaim(
     };
   }
 
-  // Set, pattern, expiry, retention and enabled claims reuse the advisor's
-  // strict grammar directly (single source of truth; no duplicate regexes in
-  // requirement-heuristics.ts).
+  // Set, pattern, and expiry claims reuse the advisor's strict grammar
+  // directly; retention and enabled stay in requirement-heuristics.ts so
+  // existing KBs keep their property keys intact.
   const strict = strictAdvisorClaim(statement, source, confidence, provenance);
   if (strict) return { statement, source, sourceFiles, ...strict };
 
@@ -146,27 +146,20 @@ export function extractRequirementClaim(
 }
 
 /**
- * Extracts the claim value for advisor shapes that already have a production
- * modeling contract (set, regex matches, expiry/retention duration, and boolean
- * enabled/disabled). Other strict shapes remain out of scope until typed
- * extractor verification lands.
+ * Extracts the claim value for advisor shapes promoted into requirement
+ * modeling (set, regex matches, and expiry duration). Retention and enabled
+ * stay on their existing heuristic keys for backward compatibility.
  */
 function strictAdvisorValue(
   strict: SemanticStrictPropertyClaim,
 ): SemanticClaim["value"] | undefined {
   if (strict.value_set !== undefined) return [...strict.value_set];
   if (strict.operator === "matches") return strict.value_string;
-  if (strict.property_key === "enabled") return strict.value_bool;
-  if (
-    strict.property_key.startsWith("retention_") ||
-    strict.property_key.startsWith("expiry_")
-  ) {
-    return strict.value_int;
-  }
+  if (strict.property_key.startsWith("expiry_")) return strict.value_int;
   return undefined;
 }
 
-/** A set, pattern, expiry, retention or enabled claim from the advisor's strict grammar, or null. */
+/** A set, pattern, or expiry claim from the advisor's strict grammar, or null. */
 function strictAdvisorClaim(
   statement: string,
   source: string,
@@ -185,10 +178,7 @@ function strictAdvisorClaim(
       source,
       subjectKey: stripSubjectKeyDeterminer(strict.subject_key),
       propertyKey: strict.property_key,
-      operator:
-        strict.value_type === "bool"
-          ? "bool"
-          : (strict.operator as SemanticClaim["operator"]),
+      operator: strict.operator as SemanticClaim["operator"],
       value,
       confidence,
       ...(provenance ? { provenance } : {}),
