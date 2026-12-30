@@ -9,7 +9,6 @@ import {
 import path from "node:path";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
-import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import {
