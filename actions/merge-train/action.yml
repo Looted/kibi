@@ -136,6 +136,19 @@ inputs:
     description: Label that lifts the size limit for a pull request.
     required: false
     default: size-override
+  reprove-workflow:
+    description: >-
+      File name of a workflow that re-proves a pull request's stale proof
+      receipts, such as "receipt-refresh.yml". It takes the workflow_dispatch
+      inputs "pull" (number) and "head" (commit sha). When set, a pull request
+      that conflicts with the base only in the proof receipts of .kb/tests
+      files is not ejected: the base is merged into its branch keeping the
+      base's receipts, the check runs, the branch is pushed and this workflow
+      is dispatched on the base branch. One that conflicts that way only with
+      an earlier pull request waits for the next train. Empty ejects, as for
+      any conflict.
+    required: false
+    default: ""
   github-token:
     description: >-
       Token gh uses to read pull requests and checks, open and merge trains,
@@ -181,6 +194,7 @@ runs:
         MERGE_TRAIN_MAX_FILES: ${{ inputs.max-files }}
         MERGE_TRAIN_SIZE_EXCLUDE: ${{ inputs.size-exclude }}
         MERGE_TRAIN_SIZE_LABEL: ${{ inputs.size-label }}
+        MERGE_TRAIN_REPROVE_WORKFLOW: ${{ inputs.reprove-workflow }}
       run: |
         set -euo pipefail
         kibi="$MERGE_TRAIN_KIBI_INPUT"

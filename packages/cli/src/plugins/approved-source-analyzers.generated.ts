@@ -68,11 +68,11 @@ export const qualifiedSourceAnalyzers = [
       "catalog.json":
         "5d76d54e51798b2065b252cdd924dccb52f5fb226bc656c0dd3eaa136d00cb47",
       "dist/analysis-worker.js":
-        "a63874044d6df84dea4867149ccab68b20e8524be32b07691498f451c1fdabd3",
+        "6ab3af70f6aae1537f34c4fda4644645b153f1dc674e08cb49a3f9e44586f799",
       "dist/catalog.js":
         "b718f89ef71372bcc16c84cdacf11a75794d2c989b9b1ebba065233845bc7676",
       "dist/declarations-cfamily.js":
-        "4a0a468d95290d78bc104c48ba25065919fc4382e5319b817a21e230794dda22",
+        "26ae84e291356fefcb0c981e8cc4c79e2e2eb68902f33096b62334248adb35a6",
       "dist/declarations-elixir.js":
         "302cd3d58c0c81ed1eeb6e9ccd23cae1b3742a27c4fec31e4e9ca1abecbf7614",
       "dist/declarations-objc.js":
@@ -86,13 +86,13 @@ export const qualifiedSourceAnalyzers = [
       "dist/language-packs.js":
         "84f82870c4dbd4e13a6088bda72a3495de0123bd39a28b5feaab6fe562d21220",
       "dist/macro-reading.js":
-        "b376700fe1fa5330b5debe3383037ee1a2dc93830b9c51c5107149f1be50bf37",
+        "9bb54e742eb27dc1778c647fbfe4c082e199632c1a79fd9191343fb2ed12f35d",
       "dist/objc-reading.js":
         "8538171ec2c10724208772eeff19a4220b748e566fde34ae62323e3c492df931",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
-        "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1",
+        "812222bcb753440b93b7159fc21c0ece2e9ec8d67ec0cf68214eca36a5271166",
       "dist/preprocessor-passes.js":
         "cdce3f58938a7dd1bf7c7d9224a87ea9eb6f6d62a8cfdb8a2cba23bdf4c04323",
       "dist/reference-nodes.js":
@@ -110,7 +110,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917",
       "integrity.json":
-        "a73912ead96921f6cc6456efb8983cc63192f586e9cb1df2610cbcecdee965b5",
+        "853efad857d69fd237860c47223e5595b791a853239c35ddb099f0a92a4fc1a6",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

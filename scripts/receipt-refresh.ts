@@ -20,10 +20,15 @@
  *     receipt-refresh/ branch into the base branch already exists, else
  *     `exists=false`. Fails when GH_TOKEN is empty, so a missing secret is
  *     named instead of surfacing as a push or pull request error later.
- *   bun scripts/receipt-refresh.ts identity
- *     Sets git's user.name and user.email to the owner of GH_TOKEN, read with
- *     `gh api user` (the login stands in for a missing display name, and the
- *     email is the owner's noreply address).
+ *   bun scripts/receipt-refresh.ts eligible
+ *     Reads PULL and HEAD_SHA. Writes `eligible=true` to GITHUB_OUTPUT only
+ *     when that pull request is open, comes from this repository, carries the
+ *     `train` label and is still at that head, else `eligible=false`.
+ *   bun scripts/receipt-refresh.ts identity [directory]
+ *     Sets git's user.name and user.email, in that checkout or the current
+ *     one, to the owner of GH_TOKEN, read with `gh api user` (the login stands
+ *     in for a missing display name, and the email is the owner's noreply
+ *     address).
  *   bun scripts/receipt-refresh.ts collect
  *     Reads which .kb/ files the prove run changed. Writes `changed=true|false`
  *     to GITHUB_OUTPUT; when files changed also writes the receipt files to
@@ -31,12 +36,26 @@
  *     request body to $RUNNER_TEMP/receipt-refresh/body.md. Fails, naming the
  *     paths, when anything under .kb/ other than a test's receipt file
  *     changed, so nothing but receipts is ever proposed.
+ *   bun scripts/receipt-refresh.ts apply <from> <to>
+ *     Copies the receipt files under <from> (.kb/tests/<name>.md) over the
+ *     checkout <to>. The files were written by a run of pull request code, so
+ *     nothing is copied unless every one of them is such a file, replaces a
+ *     file the checkout already has, and differs from it only in its proof
+ *     receipts.
  */
 
 import { execFile } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { withoutReceipts } from "../actions/merge-train/receipts.mts";
 
 const execFileAsync = promisify(execFile);
 
@@ -135,6 +154,73 @@ export function commitIdentity(user: unknown): {
   return { name, email: `${id}+${login}@users.noreply.github.com` };
 }
 
+/** Every entry under `dir` that is not a directory, as `/`-separated paths. */
+function entriesUnder(dir: string, prefix = ""): string[] {
+  return readdirSync(path.join(dir, prefix), { withFileTypes: true }).flatMap(
+    (entry) => {
+      const file = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+      return entry.isDirectory() ? entriesUnder(dir, file) : [file];
+    },
+  );
+}
+
+/** A regular file reached from `root` through real directories only. */
+function isPlainFile(root: string, file: string): boolean {
+  const names = file.split("/");
+  return names.every((_, index) => {
+    const stat = lstatSync(path.join(root, ...names.slice(0, index + 1)), {
+      throwIfNoEntry: false,
+    });
+    return index === names.length - 1 ? stat?.isFile() : stat?.isDirectory();
+  });
+}
+
+/**
+ * Copy the receipt files under `from` over the checkout `to`, or nothing:
+ * throws, naming the first path, when one is not a test's receipt file, does
+ * not replace a file of the checkout, or changes more than its receipts.
+ */
+export function applyReceipts(from: string, to: string): string[] {
+  const files = entriesUnder(from).sort();
+  const writes = files.map((file) => {
+    if (!RECEIPT_FILE.test(file) || !isPlainFile(from, file))
+      throw new Error(`${file} is not a test's receipt file`);
+    if (!isPlainFile(to, file))
+      throw new Error(`${file} is not a file of the checkout`);
+    const content = readFileSync(path.join(from, file), "utf8");
+    const current = readFileSync(path.join(to, file), "utf8");
+    if (withoutReceipts(content) !== withoutReceipts(current))
+      throw new Error(`${file} changes more than its proof receipts`);
+    return [path.join(to, file), content] as const;
+  });
+  for (const [target, content] of writes) writeFileSync(target, content);
+  return files;
+}
+
+/** The label that boards a pull request on the merge train. */
+const TRAIN_LABEL = "train";
+
+/**
+ * Why a pull request (the `gh api repos/.../pulls/<n>` shape) may not have its
+ * receipts re-proved at `head`, or null when it may.
+ */
+export function ineligibility(
+  pull: unknown,
+  repo: string,
+  head: string,
+): string | null {
+  const fields = isRecord(pull) ? pull : {};
+  const from = isRecord(fields.head) ? fields.head : {};
+  const fromRepo = isRecord(from.repo) ? from.repo.full_name : undefined;
+  if (fields.state !== "open") return "it is not open";
+  if (fromRepo !== repo) return "it comes from another repository";
+  const labels = Array.isArray(fields.labels) ? fields.labels : [];
+  if (!labels.some((label) => isRecord(label) && label.name === TRAIN_LABEL))
+    return `it does not carry the ${TRAIN_LABEL} label`;
+  if (from.sha !== head) return "its head is not the one to re-prove";
+  return null;
+}
+
 type Run = (command: string, args: readonly string[]) => Promise<string>;
 
 async function run(command: string, args: readonly string[]): Promise<string> {
@@ -186,13 +272,44 @@ export async function main(
       setOutput(env, "exists", String(exists));
       return 0;
     }
+    if (command === "eligible") {
+      const repo = required(env, "GH_REPO");
+      const pull = env.PULL ?? "";
+      const head = env.HEAD_SHA ?? "";
+      let why: string | null = "`pull` is not a pull request number";
+      if (/^[1-9]\d*$/.test(pull))
+        why = /^[0-9a-f]{40}$/.test(head)
+          ? ineligibility(
+              JSON.parse(
+                await exec("gh", ["api", `repos/${repo}/pulls/${pull}`]),
+              ),
+              repo,
+              head,
+            )
+          : "`head` is not a full commit sha";
+      process.stdout.write(
+        why === null
+          ? `re-proving pull request ${pull} at ${head}\n`
+          : `nothing to do: ${why}\n`,
+      );
+      setOutput(env, "eligible", String(why === null));
+      return 0;
+    }
     if (command === "identity") {
       const { name, email } = commitIdentity(
         JSON.parse(await exec("gh", ["api", "user"])),
       );
-      await exec("git", ["config", "user.name", name]);
-      await exec("git", ["config", "user.email", email]);
+      const at = argv[1] === undefined ? [] : ["-C", argv[1]];
+      await exec("git", [...at, "config", "user.name", name]);
+      await exec("git", [...at, "config", "user.email", email]);
       process.stdout.write(`committing as ${name} <${email}>\n`);
+      return 0;
+    }
+    if (command === "apply") {
+      const [, from, to] = argv;
+      if (!from || !to) throw new Error("apply needs <from> and <to>");
+      const files = applyReceipts(from, to);
+      process.stdout.write(`${files.length} receipt file(s) applied\n`);
       return 0;
     }
     if (command === "collect") {
@@ -237,7 +354,7 @@ export async function main(
     return 1;
   }
   process.stderr.write(
-    "usage: receipt-refresh.ts pending | identity | collect\n",
+    "usage: receipt-refresh.ts pending | eligible | identity [directory] | collect | apply <from> <to>\n",
   );
   return 2;
 }

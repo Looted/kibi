@@ -18,9 +18,21 @@ name: Kibi receipt refresh
 # workflows; the pull request carries the `train` label so the merge train
 # lands it once its checks pass (see merge-train.yml). The commit is made as
 # the owner of that token.
+#
+# The merge train also dispatches this workflow for one pull request (inputs
+# `pull` and `head`), after it merged develop into the branch keeping develop's
+# receipts. The run goes on only when that pull request is open, from this
+# repository, labelled `train` and still at `head`; otherwise it ends green and
+# does nothing. The same job then runs `kibi prove --all --stale` on that head.
+# It runs pull request code, so it holds no write credential, uses develop's
+# copy of the local action, saves no Actions cache and only hands the receipt
+# files on as an artifact. A second job, which runs develop's code
+# only, checks them and pushes them to the pull request's branch. If anything
+# fails, the pull request gets a comment and loses its `train` label.
 
 concurrency:
-  group: kibi-receipt-refresh
+  # One group keeps one pending run, so each pull request has its own.
+  group: kibi-receipt-refresh-${{ inputs.pull || 'develop' }}
   cancel-in-progress: false
 
 env:
@@ -35,17 +47,31 @@ on:
   schedule:
     - cron: "41 4 * * *"
   workflow_dispatch:
+    inputs:
+      pull:
+        description: Pull request whose stale receipts to re-prove; empty refreshes develop's.
+        required: false
+        type: string
+      head:
+        description: Head commit of that pull request.
+        required: false
+        type: string
 
 jobs:
   # An open refresh pull request already carries fresh receipts for the next
   # two days; another run would only stack a second one on it. This job ends
   # the run before the SWI-Prolog bundle and the proof run.
+  # For a pull request the run goes on only when it may be re-proved; an open
+  # refresh pull request never stops it, since it opens none.
   preflight:
-    name: Is a receipt refresh already open?
+    name: Is there anything to prove?
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
-      exists: ${{ steps.pending.outputs.exists }}
+      proceed: ${{ inputs.pull && steps.eligible.outputs.eligible == 'true' || !inputs.pull && steps.pending.outputs.exists == 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,9 +84,21 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.5.0"
+          no-cache: ${{ inputs.pull != '' }}
+
+      - name: Check that the pull request may be re-proved
+        id: eligible
+        if: ${{ inputs.pull }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PULL: ${{ inputs.pull }}
+          HEAD_SHA: ${{ inputs.head }}
+        run: bun scripts/receipt-refresh.ts eligible
 
       - name: Look for an open receipt-refresh pull request
         id: pending
+        if: ${{ !inputs.pull }}
         env:
           GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -70,11 +108,13 @@ jobs:
   swipl-bundle:
     name: Bundled SWI-Prolog
     needs: [preflight]
-    if: ${{ needs.preflight.outputs.exists == 'false' }}
+    if: ${{ needs.preflight.outputs.proceed == 'true' }}
     uses: ./.github/workflows/swipl-ci-bundle.yml
+    with:
+      save-cache: ${{ inputs.pull == '' }}
 
   refresh:
-    name: Re-prove the receipts that expire within two days
+    name: ${{ inputs.pull && 'Re-prove the stale receipts of a pull request' || 'Re-prove the receipts that expire within two days' }}
     needs: [preflight, swipl-bundle]
     runs-on: ubuntu-latest
     # One shard's worth of the full proof run is the ceiling: only the
@@ -82,6 +122,8 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
     env:
       KIBI_CLI: ./packages/cli/bin/kibi
       # The intervals differential must run its CLP(Q)/CLP(FD) oracle here.
@@ -90,21 +132,35 @@ jobs:
       KIBI_PROOF_STEP_CONCURRENCY: "3"
     steps:
       - name: Checkout
+        if: ${{ !inputs.pull }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: develop
           fetch-depth: 1
           token: ${{ secrets.KIBI_MERGE_TOKEN }}
 
+      # Everything after this runs the pull request's code, so the checkout
+      # keeps no credential and the job never names the merge token.
+      - name: Checkout the pull request head
+        if: ${{ inputs.pull }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.head }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      # A cache saved after pull request code ran would be restored on develop.
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.5.0"
+          no-cache: ${{ inputs.pull != '' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26.7.0"
+          package-manager-cache: ${{ inputs.pull == '' }}
 
       - name: Install dependencies for canonical snapshot
         run: bun install --frozen-lockfile
@@ -115,7 +171,30 @@ jobs:
       # The pipeline-built bundle (kibi-swipl-linux-x64-gnu's archive), so the
       # proof runs on the same Prolog bytes that ship.
       - name: Install SWI-Prolog
+        if: ${{ !inputs.pull }}
         uses: ./.github/actions/use-bundled-swipl
+        with:
+          verify-resolver: 'true'
+
+      # The pull request's own copy of the action is not run.
+      - name: Checkout develop's actions
+        if: ${{ inputs.pull }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          path: .develop-actions
+          sparse-checkout: .github/actions
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The side checkout is not part of the tree being proven.
+      - name: Keep develop's actions out of the snapshot
+        if: ${{ inputs.pull }}
+        run: echo '/.develop-actions/' >> .git/info/exclude
+
+      - name: Install SWI-Prolog with develop's action
+        if: ${{ inputs.pull }}
+        uses: ./.develop-actions/.github/actions/use-bundled-swipl
         with:
           verify-resolver: 'true'
 
@@ -184,14 +263,36 @@ jobs:
       # Receipts are rewritten in place; a failed or partial proof run stops
       # the job here, before anything is staged or committed.
       - name: Prove the tests whose receipts expire within 48 hours
+        if: ${{ !inputs.pull }}
         run: bun packages/cli/bin/kibi prove --all --expiring-within 48
+
+      - name: Prove the pull request's tests without a current receipt
+        if: ${{ inputs.pull }}
+        run: bun packages/cli/bin/kibi prove --all --stale
 
       - name: List the refreshed receipts
         id: collect
         run: bun scripts/receipt-refresh.ts collect
 
+      - name: Gather the pull request's refreshed receipts
+        if: ${{ inputs.pull && steps.collect.outputs.changed == 'true' }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/receipt-refresh/files"
+          mkdir -p "$out"
+          xargs -d '\n' cp --parents -t "$out" -- < "$RUNNER_TEMP/receipt-refresh/files.txt"
+
+      - name: Upload the pull request's refreshed receipts
+        if: ${{ inputs.pull && steps.collect.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reproved-receipts
+          path: ${{ runner.temp }}/receipt-refresh/files
+          include-hidden-files: true
+          if-no-files-found: error
+
       - name: Commit the receipts as the token's owner and open the pull request
-        if: ${{ steps.collect.outputs.changed == 'true' }}
+        if: ${{ !inputs.pull && steps.collect.outputs.changed == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -211,3 +312,112 @@ jobs:
           # The label starts the merge train.
           gh pr edit "$pr" --add-label train
           echo "Opened $pr"
+
+  # Runs develop's code only: the pull request's head is checked out as data in
+  # its own directory and nothing in it is executed.
+  publish:
+    name: Push the pull request's receipts
+    needs: [refresh]
+    if: ${{ inputs.pull && needs.refresh.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      PULL: ${{ inputs.pull }}
+      HEAD_SHA: ${{ inputs.head }}
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.5.0"
+          no-cache: true
+
+      - name: Read the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$PULL" =~ ^[1-9][0-9]*$ ]]
+          read -r state sha repo branch < <(gh api "repos/$GH_REPO/pulls/$PULL" \
+            --jq '[.state, .head.sha, .head.repo.full_name, .head.ref] | @tsv')
+          if [ "$repo" != "$GH_REPO" ]; then
+            echo "::error::pull request $PULL comes from another repository"
+            exit 1
+          fi
+          # A closed pull request or a newer head needs no receipts from this
+          # run, and is not a failed re-prove.
+          if [ "$state" != open ] || [ "$sha" != "$HEAD_SHA" ]; then
+            echo "::notice::pull request $PULL moved on or closed; nothing is pushed"
+            exit 0
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the pull request head
+        if: ${{ steps.pr.outputs.branch }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.head }}
+          path: pull-request
+          fetch-depth: 1
+          token: ${{ secrets.KIBI_MERGE_TOKEN }}
+
+      - name: Download the refreshed receipts
+        if: ${{ steps.pr.outputs.branch }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reproved-receipts
+          path: ${{ runner.temp }}/reproved-receipts
+
+      - name: Commit the receipts and push them to the pull request
+        if: ${{ steps.pr.outputs.branch }}
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          set -euo pipefail
+          bun scripts/receipt-refresh.ts apply "$RUNNER_TEMP/reproved-receipts" pull-request
+          bun scripts/receipt-refresh.ts identity pull-request
+          git -C pull-request add -- .kb/tests
+          if git -C pull-request diff --cached --quiet; then
+            echo "no receipt changed; nothing to push"
+            exit 0
+          fi
+          git -C pull-request -c core.hooksPath=/dev/null commit --quiet \
+            --message "Re-prove the tests whose receipts came from develop"
+          # The lease fails the push when the branch is no longer at the proven
+          # head, so a later push or rewind is never overwritten.
+          git -C pull-request -c core.hooksPath=/dev/null push \
+            --force-with-lease="refs/heads/$BRANCH:$HEAD_SHA" \
+            origin "HEAD:refs/heads/$BRANCH"
+
+  report:
+    name: Tell the pull request its re-prove failed
+    needs: [preflight, swipl-bundle, refresh, publish]
+    if: ${{ failure() && inputs.pull }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Comment and remove the train label
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PULL: ${{ inputs.pull }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$PULL" =~ ^[1-9][0-9]*$ ]]
+          gh pr comment "$PULL" --body "Re-proving the stale receipts of this pull request failed: $RUN_URL. Fix it and add the \`train\` label again to board the merge train."
+          # Already gone when the train or a person removed it.
+          gh pr edit "$PULL" --remove-label train || true
