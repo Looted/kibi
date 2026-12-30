@@ -27,15 +27,15 @@ id: TEST-e2e-skillopt-claude-code-host
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d5a1918703d50a4d2f6bd0c8
+    receipt_id: PR-bd233ca77dbb4bed36aa8535
     test_id: TEST-e2e-skillopt-claude-code-host
     scope: end_to_end
     outcome: passed
-    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
+    code_snapshot: dc2661619af11fa3347d5d1b3052faf13cb881eda0622e5e7fceb866c450ce9b
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T07:34:05.034Z'
-    finished_at: '2026-12-30T07:59:34.327Z'
-    artifact_digest: 0f047cd48409cbe85a88a6baa474b860b04678f546a83c2e5c1e94fcb809492f
+    started_at: '2026-12-30T15:38:25.697Z'
+    finished_at: '2026-12-30T16:21:47.490Z'
+    artifact_digest: 8e6542cdc92dc19321a47b827a444402d703a9e6e20d8925d064eb4839a46cd1
     contract_hash: 02cdbc61eab27f0b1203de8a66cbc91c48c20ebdba40e826e70b19d8fb2e5133
     binding_hash: bdbfed40fadf96bbb42c9e969787c4b3d0fd5414632b80bc3a86db3bf168a68c
     fingerprint: edc50f34845b35fae0302426ae504ffff6e362237aabdce36718803cd4b1017d
