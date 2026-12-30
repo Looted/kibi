@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-lands-assembled-head",
+  "sourceFile": "actions/merge-train/action.yml",
+  "symbol": "Kibi merge train action inputs (actions/merge-train/action.yml)",
+  "verdict": "not_applicable",
+  "note": "This input only names the workflow that re-proves receipts; it does not decide when an open train is merged.",
+  "statementHash": "sha256:d9ad9099f6c4c46f535ed4e4328cf31ae91f60ea2e44d11235b2482ab8b4f9cd",
+  "codeHash": "sha256:0670a47e366c1a4d964a39654bc4131a9c4500481679966654f8abad5fa08d28",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}
