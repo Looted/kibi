@@ -4,8 +4,8 @@
   "sourceFile": "packages/core/src/requirement_proof.pl",
   "symbol": "receipt_ladder",
   "verdict": "not_applicable",
-  "note": "Only raised pure_memo_limit from 4096 to 32768; ADR ledger boundary refusal is enforced during authoring/ingestion, not inside the receipt proof ladder.",
+  "note": "The edit only changes which pure memo entry is evicted when the memo is full; no ADR ledger matching or refusal code changes.",
   "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
-  "codeHash": "sha256:1e05a50619abc5e03378c2f8f8c843c807b94063cd134772159fcfbcf36a3650",
-  "recordedAt": "2026-12-28T11:29:37.500Z"
+  "codeHash": "sha256:680478bdca294e80ee94fabe25ddab5f1fe4275d2cae23d300d2154f5c6ab0a8",
+  "recordedAt": "2026-12-30T07:16:25.493Z"
 }
