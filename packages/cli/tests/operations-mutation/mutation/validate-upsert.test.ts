@@ -369,14 +369,14 @@ describe("planned facts", () => {
   });
 
   test("are refused when the payload is not an array of distinct facts", async () => {
-    const refused = async (plannedFacts: unknown, message: string) =>
+    const refused = async (
+      plannedFacts: unknown,
+      message: string,
+      code = "ENTITY_VALIDATION_FAILED",
+    ) =>
       expect(
         await run(requirement({ plannedFacts }), storeContext()),
-      ).toStrictEqual(
-        invalid(message, {
-          rejection: { code: "VALIDATION_FAILED", issues: [] },
-        }),
-      );
+      ).toStrictEqual(invalid(message, { rejection: { code, issues: [] } }));
     await refused(
       "FACT-1",
       "plannedFacts must be an array of fact upsert payloads",
@@ -394,11 +394,48 @@ describe("planned facts", () => {
       "planned fact REQ-dry is invalid: it has the same id as the payload",
     );
     commitFailures["FACT-1"] = new Error("no title");
-    await refused([fact("FACT-1")], "planned fact FACT-1 is invalid: no title");
+    await refused(
+      [fact("FACT-1")],
+      "planned fact FACT-1 is invalid: no title",
+      "VALIDATION_FAILED",
+    );
     commitFailures["FACT-1"] = "bare refusal";
     await refused(
       [fact("FACT-1")],
       "planned fact FACT-1 is invalid: bare refusal",
+      "VALIDATION_FAILED",
+    );
+  });
+
+  test("keep a refused shape or key as the refusal it is", async () => {
+    commitFailures["FACT-1"] = new KbRejection(
+      "ENTITY_VALIDATION_FAILED",
+      "bad shape",
+      [{ rule: "r", field: "f" }],
+    );
+    expect(
+      await run(
+        requirement({ plannedFacts: [fact("FACT-1")] }),
+        storeContext(),
+      ),
+    ).toStrictEqual(
+      invalid("planned fact FACT-1 is invalid: bad shape", {
+        rejection: {
+          code: "ENTITY_VALIDATION_FAILED",
+          issues: [{ rule: "r", field: "f" }],
+        },
+      }),
+    );
+    commitFailures["FACT-1"] = new InputError("VALIDATION_FAILED", "bad key");
+    expect(
+      await run(
+        requirement({ plannedFacts: [fact("FACT-1")] }),
+        storeContext(),
+      ),
+    ).toStrictEqual(
+      invalid("planned fact FACT-1 is invalid: bad key", {
+        errorCode: "VALIDATION_FAILED",
+      }),
     );
   });
 

@@ -62,7 +62,8 @@ describe("MCP canonical input validation", () => {
       expect(result.structuredContent?.nextActions).toMatchObject([
         {
           input: { properties: { value_type: "int", value_int: "365" } },
-          reason: "Not ready to send: Correct value_int: it must be an integer.",
+          reason:
+            "Not ready to send: Correct value_int: it must be an integer.",
         },
       ]);
     });

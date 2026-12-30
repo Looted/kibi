@@ -1,4 +1,4 @@
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection, prefixedFailure } from "../../cli-errors.js";
 import type {
   OperationContext,
   PrologPort,
@@ -77,7 +77,7 @@ export async function stagePlannedFacts(
   if (planned === undefined) return null;
   if (!Array.isArray(planned))
     throw new KbRejection(
-      "VALIDATION_FAILED",
+      "ENTITY_VALIDATION_FAILED",
       "plannedFacts must be an array of fact upsert payloads",
     );
   const entities = new Map<string, Readonly<Record<string, unknown>>>();
@@ -92,17 +92,17 @@ export async function stagePlannedFacts(
     const id = typeof fact?.id === "string" ? fact.id : `#${index + 1}`;
     if (fact?.type !== "fact")
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: plannedFacts stages fact entities only (got type '${String(fact?.type)}')`,
       );
     if (fact.id === input.id)
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: it has the same id as the payload`,
       );
     if (entities.has(fact.id))
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: plannedFacts lists it more than once`,
       );
     try {
@@ -126,10 +126,22 @@ export async function stagePlannedFacts(
         input: factInput,
       });
     } catch (error) {
+      const prefix = `planned fact ${id} is invalid: `;
+      // A refused key or shape keeps its class, as the payload's own would.
+      if (error instanceof InputError) throw prefixedFailure(prefix, error);
+      if (
+        error instanceof KbRejection &&
+        error.code === "ENTITY_VALIDATION_FAILED"
+      )
+        throw new KbRejection(
+          error.code,
+          `${prefix}${error.message}`,
+          atPlace(error.issues, index),
+          error.retry,
+        );
       throw new KbRejection(
         "VALIDATION_FAILED",
-        `planned fact ${id} is invalid: ${error instanceof Error ? error.message : String(error)}`,
-        keyIssues(error, index),
+        `${prefix}${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -139,15 +151,19 @@ export async function stagePlannedFacts(
 /** The refusals of a planned fact whose key the retry can derive. */
 const KEY_RULES = new Set(["claim_key_mismatch", "canonical_key_mismatch"]);
 
-/** Those issues of a planned fact's refusal, each by the fact's place. */
-function keyIssues(error: unknown, index: number): KbRejection["issues"] {
-  if (!(error instanceof KbRejection)) return [];
-  return error.issues
-    .filter((issue) => KEY_RULES.has(issue.rule))
-    .map(({ rule, field }) => ({
-      rule,
-      field: `plannedFacts[${index}].${field}`,
-    }));
+/**
+ * The issues of a planned fact's refusal. A refused key is named by the fact's
+ * place, so the retry replaces the key of that fact.
+ */
+function atPlace(
+  issues: KbRejection["issues"],
+  index: number,
+): KbRejection["issues"] {
+  return issues.map((issue) =>
+    KEY_RULES.has(issue.rule)
+      ? { ...issue, field: `plannedFacts[${index}].${issue.field}` }
+      : issue,
+  );
 }
 
 function plannedFactUpsert(fact: PlannedFactInput): UpsertInput {

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
   "symbol": "subjectLayerWarnings",
   "verdict": "not_applicable",
-  "note": "This dispatcher only awaits the advisory notes; other functions word and decide them.",
+  "note": "Change only affects write notes for stored keys that are not shaped like keys; check rules and views are untouched.",
   "statementHash": "sha256:79ed5c965c897395f156d6c2abfccaa472490cc6ca26b572920d3d2dd4db5d11",
-  "codeHash": "sha256:64c1a0485fc11fe80076c334fb39f5f58cdbd12d82cc264c57c1a9a304cd2337",
-  "recordedAt": "2026-12-27T01:23:15.311Z"
+  "codeHash": "sha256:74b593a4326d76b6da6341e5826dd289a4da2458a65efbc5dd2800d212a17962",
+  "recordedAt": "2026-12-30T08:20:22.797Z"
 }

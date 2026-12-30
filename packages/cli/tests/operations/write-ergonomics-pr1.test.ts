@@ -1084,7 +1084,7 @@ describe("a refused planned fact key", () => {
       } as never,
     );
     await expect(refusal).rejects.toMatchObject({
-      code: "VALIDATION_FAILED",
+      code: "ENTITY_VALIDATION_FAILED",
       issues: [{ rule, field: `plannedFacts[1].${field}` }],
     });
   });
