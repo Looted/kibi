@@ -1067,7 +1067,7 @@ describe("every .sql file of the workspace is run or excluded", () => {
   };
   const start =
     'format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": ';
-  const choose = ` Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. Files run in the order listed, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
+  const choose = ` Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. The patterns above are listed by name, which is not a run order. Files run in the order an entry lists them, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
   const listed = (reason: string): string[] =>
     [...reason.matchAll(/("(?:[^"\\]|\\.)*") \(\d+ files?, such as /g)].map(
       (found) => JSON.parse(found[1] as string) as string,
@@ -1911,6 +1911,7 @@ describe("the order the files of an entry run in", () => {
     for (const files of [
       ["m/01.sql", "m/2.sql", "m/10.sql"],
       ["m/1/1.sql", "m/1/10.sql", "m/2/1.sql", "m/10/1.sql"],
+      // No pattern Kibi writes names a file under a backslash.
       ["m\\x/2.sql", "m\\x/10.sql"],
     ]) {
       migrations(...files);
@@ -1920,6 +1921,44 @@ describe("the order the files of an entry run in", () => {
       expect(reason).not.toContain("replace the entry");
       for (const file of files) rmSync(path.join(root, file));
     }
+  });
+
+  test("where naming the two files is enough, only they are asked for", async () => {
+    migrations("a/schema.sql", "m/2.sql", "m/10.sql", "m/11.sql");
+    ready([entry("a/schema.sql", "m/*.sql")]);
+    const claim = { files: "m/2.sql" };
+    expect(await refusal(claim)).toContain(
+      `Otherwise put ["m/10.sql","m/2.sql"] before "m/*.sql" in the entry's "files", these two in the order they run.`,
+    );
+    // Followed, in the order these two run.
+    ready([entry("a/schema.sql", "m/2.sql", "m/10.sql", "m/*.sql")]);
+    await members(claim);
+    expect(ran()).toEqual(["a/schema.sql", "m/2.sql", "m/10.sql", "m/11.sql"]);
+  });
+
+  test("the two files are written as patterns that name them", async () => {
+    migrations("m(x)/2.sql", "m(x)/10.sql");
+    ready([entry("m*/*.sql")]);
+    const claim = { files: "m*/*.sql" };
+    const reason = await refusal(claim);
+    const offered = /put (\[.*\]) before "m\*\/\*\.sql"/.exec(reason)?.[1];
+    const [later, earlier] = JSON.parse(offered ?? "[]") as string[];
+    ready([entry(earlier as string, later as string, "m*/*.sql")]);
+    await members(claim);
+    expect(ran()).toEqual(["m(x)/2.sql", "m(x)/10.sql"]);
+  });
+
+  test.each([
+    // Naming them would move them past a file that no number places.
+    [["m/-a.sql", "m/10.sql", "m/2.sql"], ["m/*.sql"]],
+    // One of them already stands where the entry says.
+    [["m/10.sql", "m/2.sql"], ["m/1*.sql", "m/2.sql"]],
+  ])("%p is not settled by naming two files", async (files, patterns) => {
+    migrations(...files);
+    ready([entry(...patterns)]);
+    const reason = await refusal({ files: "m/2.sql" });
+    expect(reason).toContain(`list the files in "files" one by one`);
+    expect(reason).not.toContain(" before \"m/");
   });
 
   test("links that lead nowhere are named together, in number order", async () => {
