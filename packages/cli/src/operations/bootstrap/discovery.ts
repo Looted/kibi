@@ -51,6 +51,7 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   psm1: "powershell",
   zig: "zig",
   m: "objc",
+  mm: "objcpp",
   rs: "rust",
   pl: "prolog",
 };

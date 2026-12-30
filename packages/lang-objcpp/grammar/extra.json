@@ -1,0 +1,43 @@
+[
+  [
+    "_declaration_specifiers",
+    "_constructor_specifiers",
+    "protocol_forward_declaration",
+    "_class_interface_header",
+    "_class_implementation_header",
+    "protocol_declaration"
+  ],
+  ["_declaration_modifiers", "type_descriptor"],
+  ["specifier_qualifier", "block_pointer_declarator"],
+  ["expression", "template_type", "template_function", "generic_specifier"],
+  [
+    "template_type",
+    "template_function",
+    "qualified_identifier",
+    "qualified_type_identifier"
+  ],
+  ["attribute", "_lambda_capture_identifier"],
+  ["_function_attributes_start", "_function_attributes_end"],
+  ["_declaration_modifiers", "attributed_type_declarator"],
+  [
+    "_declarator",
+    "type_specifier",
+    "expression",
+    "template_type",
+    "template_function"
+  ],
+  ["type_descriptor", "specifier_qualifier"],
+  ["_declaration_modifiers", "attributed_declarator"],
+  ["destructor_name", "_scope_resolution"],
+  ["_declarator", "expression", "template_type", "template_function"],
+  ["block_pointer_declarator", "type_name"],
+  ["seh_finally_clause", "finally_clause"],
+  ["expression", "_class_name"],
+  ["template_type", "template_method"],
+  ["_declaration_specifiers"],
+  [
+    "storage_class_specifier",
+    "implementation_definition",
+    "_implementation_instantiation"
+  ]
+]

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-extractor.ts",
+  "symbol": "createBuiltinTsMorphSymbolExtractorV2",
+  "verdict": "keeps",
+  "note": "Still extracts declaration symbols with ts-morph, names class methods Class.method, and skips private class members while marking internal declarations exported: false.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:ceffc2c25377d54065251ffcfe2ce31341a89caea087d65fa8b14dc6e640d2a9",
+  "startLine": 132,
+  "endLine": 246,
+  "codeLines": 108,
+  "recordedAt": "2026-12-29T10:21:59.932Z"
+}

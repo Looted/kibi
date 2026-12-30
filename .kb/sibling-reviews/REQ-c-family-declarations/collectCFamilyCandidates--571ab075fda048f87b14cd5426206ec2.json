@@ -5,8 +5,8 @@
   "symbol": "collectCFamilyCandidates",
   "verdict": "holds",
   "testId": "TEST-cfamily-conditional-passes",
-  "note": "Declarations are still collected from the trees of every branch reading, with Objective-C added to the accepted languages.",
+  "note": "Declarations are still collected from every branch reading, for Objective-C++ as for C++.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
 }
