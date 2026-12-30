@@ -248,6 +248,57 @@ describe("sibling requirements of a value fact write", () => {
     );
   });
 
+  test("a stored key that is not shaped like a key is named, not repeated", () => {
+    const report = siblingRequirements({
+      type: "fact",
+      id: "FACT-ceiling",
+      entity: {
+        ...ceiling,
+        subject_key: "client private words",
+        property_key: "left private words",
+        value_int: 400,
+      },
+      before: {
+        ...ceiling,
+        subject_key: "client private words",
+        property_key: "left private words",
+      },
+      workspaceRoot: root,
+    });
+    expect(report.warnings.length).toBeGreaterThan(0);
+    expect(report.warnings.join(" ")).toContain(
+      "FACT-ceiling (<subject_key>.<property_key>), changed by this write",
+    );
+    expect(JSON.stringify(report)).not.toContain("private");
+    const created = siblingRequirements({
+      type: "fact",
+      id: "FACT-ceiling",
+      entity: { ...ceiling, subject_key: "client private words" },
+      before: null,
+      workspaceRoot: root,
+    });
+    expect(created.warnings.join(" ")).toContain(
+      "FACT-ceiling (<subject_key>.remaining = 500), created by this write",
+    );
+    expect(JSON.stringify(created)).not.toContain("private");
+  });
+
+  test("another fact's malformed key is named, not repeated", () => {
+    valueFact("FACT-floor", "remaining", 300, "A client keeps 300 calls");
+    write(
+      ".kb/facts/FACT-window.md",
+      "---\nid: FACT-window\ntype: fact\ntitle: w\nstatus: active\nfact_kind: property_value\nsubject_key: client private words\nproperty_key: window private words\noperator: lte\nvalue_type: int\nvalue_int: 500\nclaim_key: CLAIM-FACT-window\nclaim_text: A window allows 500 calls\n---\n",
+    );
+    const report = run(400);
+    expect(
+      report.siblings.find((sibling) => sibling.factId === "FACT-window"),
+    ).toMatchObject({
+      subjectKey: "<subject_key>",
+      propertyKey: "<property_key>",
+    });
+    expect(JSON.stringify(report)).not.toContain("private");
+  });
+
   test("other writes list nothing", () => {
     expect(
       siblingRequirements({
