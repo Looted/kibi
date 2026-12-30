@@ -1,5 +1,6 @@
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -136,12 +137,24 @@ const GIT_CONFIG = [
   "advice.detachedHead=false",
 ] as const;
 
+/**
+ * Turn Git's automatic maintenance off in a fixture repository. It detaches
+ * and keeps writing under `.git/objects`, so a copy of the repository can lose
+ * a file halfway. The repository's own configuration holds for every git
+ * process in it, those Kibi runs included.
+ */
+function withoutGitMaintenance(root: string, env?: NodeJS.ProcessEnv): void {
+  run(root, "git", ["config", "maintenance.auto", "false"], undefined, env);
+  run(root, "git", ["config", "gc.auto", "0"], undefined, env);
+}
+
 export function createConsumerWorkspace(
   prefix: string,
   options: WorkspaceOptions = {},
 ): ConsumerWorkspace {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), prefix)));
   run(root, "git", ["init", "-q", "-b", "main"], undefined, options.env);
+  withoutGitMaintenance(root, options.env);
   let cwd = root;
   if (options.layout === "member") {
     cwd = path.join(root, "packages", "app");
@@ -176,6 +189,8 @@ export function consumerWorkspaceAt(
 ): ConsumerWorkspace {
   const cwd = options.cwd ?? root;
   const baseEnv = options.env;
+  // A restored repository was not created here: configure it too.
+  if (existsSync(path.join(root, ".git"))) withoutGitMaintenance(root, baseEnv);
   // The CLI under test: the built source, or an installed `kibi` binary.
   const [cliCommand, ...cliPrefix] =
     options.cli === undefined ? ["node", KIBI_CLI] : [options.cli];

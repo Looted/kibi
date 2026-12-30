@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-left-out-keeps-names",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "macroOmissions",
+  "verdict": "not_applicable",
+  "note": "Reports the places it is given and does not choose any part to leave out.",
+  "statementHash": "sha256:9208aee09ae0c2c2d611d5a3903d5c4450dcea03e1f0857521d2dc1d55289f2c",
+  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
+}

@@ -400,4 +400,44 @@ describe("validateSymbolGranularity", () => {
       ).rejects.toThrow(/and 2 more/);
     }
   });
+
+  test("counts an unexported class as coarse only in a file the built-in parser reads", async () => {
+    const root = makeTempDir();
+    const upsert = (sourceFile: string, source: string) => {
+      writeFileSync(path.join(root, sourceFile), source);
+      return validateSymbolGranularity(
+        {
+          type: "symbol",
+          id: "SYM-COARSE",
+          title: "module",
+          sourceFile,
+        },
+        implementsRel,
+        context(root),
+      );
+    };
+    const python = "class Box:\n    def same(self):\n        return None\n";
+    for (const sourceFile of ["box.py", "box.ts.py", "box.pyts", "box.tsz"]) {
+      await expect(upsert(sourceFile, python)).resolves.toBeUndefined();
+    }
+    for (const extension of [
+      "ts",
+      "tsx",
+      "js",
+      "jsx",
+      "mts",
+      "cts",
+      "mjs",
+      "cjs",
+      "TS",
+    ]) {
+      await expect(
+        upsert(`store.${extension}`, "class Store {}\n"),
+      ).rejects.toThrow(/coarsely/);
+    }
+    // What another file exports still counts, as it did before.
+    await expect(
+      upsert("store.vue", "export class Store {}\n"),
+    ).rejects.toThrow(/coarsely/);
+  });
 });

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import path from "node:path";
 import type { PrologPort } from "@getkibi/runtime";
 import {
   KbRejection,
@@ -21,6 +22,7 @@ import {
   setWorkspaceRouter,
 } from "../../src/server/workspace-router.js";
 import * as telemetry from "../../src/usage-telemetry.js";
+import { resolveWorkspaceRoot } from "../../src/workspace.js";
 
 type Result = {
   content: { type: string; text?: unknown; [key: string]: unknown }[];
@@ -560,6 +562,45 @@ describe("a refused call's secrets", () => {
   test("leave a refused read's words alone", async () => {
     clearEnv();
     expect(await said(["kb-read"])).toBe(`use ${value} now`);
+  });
+});
+
+describe("offered next actions", () => {
+  test("name the workspace's files relative to it, in a result and a refusal", async () => {
+    clearEnv();
+    const file = path.join(resolveWorkspaceRoot(), "src/a.ts");
+    const action = {
+      operation: "kb_upsert",
+      input: { implementedBy: [{ sourceFile: file }] },
+      reason: "link it",
+      required: true,
+    };
+    const offered = async (execute: Spec["execute"]) => {
+      const { tools } = runtime();
+      const spec: Spec = {
+        name: "kb_delete",
+        effects: ["kb-write"],
+        requiresProlog: false,
+        execute,
+      };
+      const result = await register("kb_delete", async () => undefined, tools, {
+        spec,
+      }).call({});
+      return (result.structuredContent.nextActions as (typeof action)[])[0]
+        ?.input.implementedBy[0]?.sourceFile;
+    };
+
+    expect(
+      await offered(async () => ({
+        content: [],
+        structuredContent: { nextActions: [action] },
+      })),
+    ).toBe("src/a.ts");
+    expect(
+      await offered(async () => {
+        throw new KbRejection("VALIDATION_FAILED", "no", [], action);
+      }),
+    ).toBe("src/a.ts");
   });
 });
 

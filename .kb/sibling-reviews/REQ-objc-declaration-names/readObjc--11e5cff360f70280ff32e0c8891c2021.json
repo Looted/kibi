@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-objc-declaration-names",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "readObjc",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-objc-reading",
+  "note": "Macro words beside names are blanked so selectors stay whole; one known limit is a selector part in capitals with an underscore, which is taken for a macro and reported.",
+  "statementHash": "sha256:0e573b0bf569f36029c0d1397c08205327026cb845fb1b32f5b0412f46e37536",
+  "codeHash": "sha256:8be7fd232ad43ed78eddbd14fdcf8efc7f8c6cd19b08118fa244f46b0bd41d85",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-state-machine-proofs",
+  "sourceFile": "packages/cli/src/operations/proof/code-models.ts",
+  "symbol": "evaluateRuleModel",
+  "verdict": "not_applicable",
+  "note": "It handles rule contracts only and never reads a transition relation.",
+  "statementHash": "sha256:84106457bb9fbcc7d080d85867a777e8c0166fb7987cd5fe5dc486d74f967759",
+  "codeHash": "sha256:b615b425799604c92cb46bfd2b1a4f0f4e7d8ab6f685aa2e0093d607230bf768",
+  "recordedAt": "2026-12-29T10:45:09.724Z"
+}

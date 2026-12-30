@@ -6,10 +6,11 @@ import type { Node } from "web-tree-sitter";
  * functions defined out of line or specialized, conversion functions, and C#
  * enums, operators, conversions, indexers, delegates and events.
  */
+import { OBJC_NODES, objcDeclarations } from "./declarations-objc.js";
 import { readSource } from "./preprocessor-idioms.js";
 import { namedChildren, normalizeTypeText } from "./syntax.js";
 
-type CFamilyLanguage = "c" | "cpp" | "csharp";
+type CFamilyLanguage = "c" | "cpp" | "csharp" | "objc" | "objcpp";
 
 export interface CFamilyDeclaration {
   /** `callable` is a function or a method, as its scopes decide. */
@@ -26,6 +27,8 @@ export interface CFamilyDeclaration {
   readonly nameStart?: Node;
   /** The node that holds the parameter list. */
   readonly signatureNode?: Node;
+  /** Whether an Objective-C method is of the class (`+`) or an instance. */
+  readonly sign?: "+" | "-";
   /** An indexer is located by its parameter types: `this[int]`. */
   readonly indexer?: true;
 }
@@ -363,9 +366,12 @@ export function cFamilyDeclarations(
   root: Node,
 ): CFamilyDeclaration[] {
   const nodes = root.descendantsOfType(
-    language === "csharp" ? CSHARP_NODES : C_NODES,
+    language === "csharp" ? CSHARP_NODES : [...C_NODES, ...OBJC_NODES],
   ) as Node[];
-  return nodes.flatMap(
-    language === "csharp" ? csharpDeclarations : cDeclarations,
+  if (language === "csharp") return nodes.flatMap(csharpDeclarations);
+  return nodes.flatMap((node) =>
+    OBJC_NODES.includes(node.type)
+      ? objcDeclarations(node)
+      : cDeclarations(node),
   );
 }

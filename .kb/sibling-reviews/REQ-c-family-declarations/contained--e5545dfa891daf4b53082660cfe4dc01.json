@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "contained",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "Parse checks see the same Objective-C directive spelling as the real reading, and containment keeps the declarations outside the left-out parts.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
+}

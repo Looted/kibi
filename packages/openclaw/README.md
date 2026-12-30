@@ -38,8 +38,14 @@ Verified with OpenClaw 2026.12.20.
 
 ```bash
 npm install -g @getkibi/cli @getkibi/mcp
-openclaw plugins install npm:@getkibi/openclaw
+openclaw plugins install --accept-capabilities npm:@getkibi/openclaw
 ```
+
+`--accept-capabilities` accepts the hooks and tool-result middleware the
+plugin declares; OpenClaw 2026.12.24 refuses the install without it. OpenClaw
+also warns that the plugin id `kibi-openclaw` differs from the npm name
+`@getkibi/openclaw`. That is expected: the id is the key under
+`plugins.entries` below.
 
 Then add this to the OpenClaw config, with `KIBI_MCP_ROUTABLE_ROOTS` set to the
 folder that holds your projects:

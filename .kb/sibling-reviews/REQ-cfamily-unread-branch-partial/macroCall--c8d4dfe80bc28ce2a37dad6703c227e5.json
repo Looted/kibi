@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-unread-branch-partial",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "macroCall",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "A name it takes for a macro call is reported at its place. Shown by the test \"is not listed, and its place is a finding\".",
+  "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
+  "codeHash": "sha256:72fd2d4e44d994b8777c3eaf65e5eb643900470490438ae2bd792683093f7b10",
+  "recordedAt": "2026-12-29T04:13:40.627Z"
+}

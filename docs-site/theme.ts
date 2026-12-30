@@ -1780,7 +1780,7 @@ export function landingContent(args: {
       <div class="step-body">
         <span class="step-num">03</span>
         <h3>Read the result</h3>
-        <p>The health report names what is tested, what still has a gap, and what contradicts itself, and labels each requirement proved, tested, asserted or unverified. A green test run is a different fact. When the pre-commit hook refuses new code no requirement owns, it prints one block per declaration with the requirements that already own the rest of its file and a ready-to-run input that links it, never a pick of its own.</p>
+        <p>The health report names what is tested, what still has a gap, and what contradicts itself, and labels each requirement proved, tested, asserted or unverified. A green test run is a different fact. The staged check itself refuses a drifted symbol manifest, as the managed hook already did, a link to an entity a merge deleted, and a merge that drops a firm requirement&rsquo;s code link; it warns about any other code link a merge drops. When the pre-commit hook refuses new code no requirement owns, it prints one block per declaration with the requirements that already own the rest of its file and a ready-to-run input that links it, never a pick of its own.</p>
       </div>
     </li>
   </ol>
@@ -1866,7 +1866,7 @@ export function landingContent(args: {
     </details>
     <details>
       <summary>Which languages does Kibi understand?</summary>
-      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell, Zig, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
+      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell, Zig, Objective-C, Objective-C++, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
     </details>
     <details>
       <summary>Can Kibi stop agents drifting from our UI design?</summary>

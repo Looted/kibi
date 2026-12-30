@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "macroBodies",
+  "verdict": "keeps",
+  "note": "A macro-headed body that declares no function is still returned as a place and reported as partly analyzed there.",
+  "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
+  "codeHash": "sha256:4a303415274985c79d9dd2fd5416b2ef401cc9afff0c14cdaae3f7e1e838e566",
+  "startLine": 306,
+  "endLine": 322,
+  "codeLines": 16,
+  "recordedAt": "2026-12-30T04:31:11.459Z"
+}

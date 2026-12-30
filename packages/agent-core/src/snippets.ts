@@ -564,7 +564,10 @@ export function factClaimSentence(summary: EntitySummary): string | undefined {
   if (claim.propertyKey && claim.operator && values.length > 0) {
     const subject = subjectPhrase(claim);
     if (!subject) return claim.claimText;
-    const verb = PROPERTY_VERBS[claim.propertyKey];
+    // A property key is the author's word, "constructor" among them.
+    const verb = Object.hasOwn(PROPERTY_VERBS, claim.propertyKey)
+      ? PROPERTY_VERBS[claim.propertyKey]
+      : undefined;
     const verbal = verb
       ? (
           {

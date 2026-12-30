@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "It still merges value and type pairs as the review does, and is unchanged by this work.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:3465c943ad4c02d5666f58f53d0cf3bacdc6c2d7f903aa57f255fcdf925fc6e3",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
+  "recordedAt": "2026-12-29T05:05:04.113Z"
 }

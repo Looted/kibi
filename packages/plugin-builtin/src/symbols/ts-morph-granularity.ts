@@ -17,17 +17,20 @@
 */
 
 import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
+import { collectTsMorphIndex } from "./ts-morph-index.js";
 import { createTextProject } from "./ts-morph-runtime.js";
-import { chooseScriptKind, isPrivateClassMember } from "./ts-morph-shared.js";
+import { chooseScriptKind } from "./ts-morph-shared.js";
 
 export interface GranularitySymbolCandidate {
   readonly name: string;
   readonly kind: SourceSymbolKind;
+  readonly exported?: boolean;
 }
 
 /**
- * Collect exported (and unique bare method) symbol candidates used by
- * coarse-vs-granular symbol validation.
+ * Collect addressable symbol candidates (exported and unexported top-level
+ * declarations, non-private class members, unique nested `<Outer>.<inner>`
+ * helpers, and unique bare method names) from the single two-view TS index.
  */
 export function collectGranularityCandidates(
   filePath: string,
@@ -44,56 +47,46 @@ export function collectGranularityCandidates(
       scriptKind: chooseScriptKind(filePath),
     },
   );
+  const indexed = collectTsMorphIndex(source);
   const found: GranularitySymbolCandidate[] = [];
-  const methodCounts = new Map<string, number>();
-  for (const fn of source.getFunctions()) {
-    const name = fn.getName();
-    if (fn.isExported() && name) found.push({ name, kind: "function" });
-  }
-  for (const cls of source.getClasses()) {
-    if (!cls.isExported()) continue;
-    const className = cls.getName();
-    if (className) found.push({ name: className, kind: "class" });
-    for (const method of cls.getMethods()) {
-      if (isPrivateClassMember(method)) continue;
-      const name = method.getName();
-      if (className)
-        found.push({ name: `${className}.${name}`, kind: "method" });
-      methodCounts.set(name, (methodCounts.get(name) ?? 0) + 1);
+  const seen = new Set<string>();
+  // Only a bare name one method has is listed, so the last one seen is it.
+  const methodCounts = new Map<string, { count: number; exported: boolean }>();
+
+  for (const entry of indexed) {
+    if (entry.name === "<anonymous>") continue;
+    if (
+      (entry.kind === "property" || entry.kind === "accessor") &&
+      !entry.containerName
+    )
+      continue;
+    if (entry.kind === "method") {
+      const bare = entry.containerName
+        ? entry.name.slice(entry.containerName.length + 1)
+        : entry.name;
+      methodCounts.set(bare, {
+        count: (methodCounts.get(bare)?.count ?? 0) + 1,
+        exported: entry.exported,
+      });
+      if (!entry.containerName) continue;
     }
-    for (const property of cls.getProperties()) {
-      if (isPrivateClassMember(property)) continue;
-      const name = property.getName();
-      if (className)
-        found.push({ name: `${className}.${name}`, kind: "property" });
-    }
-    for (const accessor of [
-      ...cls.getGetAccessors(),
-      ...cls.getSetAccessors(),
-    ]) {
-      if (isPrivateClassMember(accessor)) continue;
-      const name = accessor.getName();
-      if (className)
-        found.push({ name: `${className}.${name}`, kind: "accessor" });
+    const key = `${entry.name}:${entry.kind}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      found.push({
+        name: entry.name,
+        kind: entry.kind,
+        ...(entry.exported ? {} : { exported: false }),
+      });
     }
   }
-  for (const [name, count] of methodCounts) {
-    if (count === 1) found.push({ name, kind: "method" });
-  }
-  for (const item of source.getInterfaces()) {
-    if (item.isExported())
-      found.push({ name: item.getName(), kind: "interface" });
-  }
-  for (const item of source.getTypeAliases()) {
-    if (item.isExported()) found.push({ name: item.getName(), kind: "type" });
-  }
-  for (const item of source.getEnums()) {
-    if (item.isExported()) found.push({ name: item.getName(), kind: "enum" });
-  }
-  for (const statement of source.getVariableStatements()) {
-    if (!statement.isExported()) continue;
-    for (const declaration of statement.getDeclarations()) {
-      found.push({ name: declaration.getName(), kind: "variable" });
+  for (const [name, info] of methodCounts) {
+    if (info.count === 1) {
+      found.push({
+        name,
+        kind: "method",
+        ...(info.exported ? {} : { exported: false }),
+      });
     }
   }
   return found.sort((left, right) => left.name.localeCompare(right.name));

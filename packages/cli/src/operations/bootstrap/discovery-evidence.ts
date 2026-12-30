@@ -22,10 +22,10 @@ const SCAN_PATTERNS = [
   "**/Cargo.toml",
   "**/go.mod",
   "**/opencode.json",
-  "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,pyi,rb,go,rs,java,kt,swift,php,c,cc,cpp,cxx,h,hh,hpp,hxx,cs,sh,bash,tf,hcl,pl,plt,gd,kts,dart,lua,scala,sc,ex,exs,ps1,psm1,zig}",
+  "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,pyi,rb,go,rs,java,kt,swift,php,c,cc,cpp,cxx,h,hh,hpp,hxx,cs,sh,bash,tf,hcl,pl,plt,gd,kts,dart,lua,scala,sc,ex,exs,ps1,psm1,zig,m,mm}",
 ] as const;
 const CODE_EXTENSION =
-  /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|pyi|rb|go|rs|java|kt|swift|php|c|cc|cpp|cxx|h|hh|hpp|hxx|cs|sh|bash|tf|hcl|pl|plt|gd|kts|dart|lua|scala|sc|ex|exs|ps1|psm1|zig)$/i;
+  /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|pyi|rb|go|rs|java|kt|swift|php|c|cc|cpp|cxx|h|hh|hpp|hxx|cs|sh|bash|tf|hcl|pl|plt|gd|kts|dart|lua|scala|sc|ex|exs|ps1|psm1|zig|m|mm)$/i;
 const METADATA_LANGUAGE: Readonly<Record<string, string>> = {
   "Cargo.toml": "rust",
   "go.mod": "go",

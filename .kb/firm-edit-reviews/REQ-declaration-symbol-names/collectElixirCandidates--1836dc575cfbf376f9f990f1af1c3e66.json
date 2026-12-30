@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-treesitter/src/declarations-elixir.ts",
   "symbol": "collectElixirCandidates",
   "verdict": "keeps",
-  "note": "Clauses of one module, name and arity are still one function, now also carrying each clause's lines; run-time names are reported as before.",
+  "note": "Clause grouping and run-time name reporting are unchanged; only the attribute lookup ignores inherited keys.",
   "statementHash": "sha256:afb410e109d40cb235845bc3e597a8117db959ea7861277280d5c0cc662d2967",
-  "codeHash": "sha256:9ae3c7fd8ae4af4a24435bd13306e3f64c70e503c3bc59e38df1edcff6dd4533",
+  "codeHash": "sha256:c7536b8593ce7c3b31493dd69c6fdab4578b4be5e3153be0385381d16a77d4a0",
   "startLine": 260,
-  "endLine": 493,
-  "codeLines": 230,
-  "recordedAt": "2026-12-25T22:41:07.578Z"
+  "endLine": 496,
+  "codeLines": 233,
+  "recordedAt": "2026-12-29T10:45:18.153Z"
 }

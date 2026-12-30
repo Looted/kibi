@@ -283,7 +283,10 @@ export function collectElixirCandidates(
     const call = codeChildren(node)[0];
     if (call === undefined) return;
     const definer = String(calledName(call));
-    const declares = DECLARING_ATTRIBUTES[definer];
+    // An attribute's name is the source's own, `@constructor` among them.
+    const declares = Object.hasOwn(DECLARING_ATTRIBUTES, definer)
+      ? DECLARING_ATTRIBUTES[definer]
+      : undefined;
     const argument = argumentsOf(call)[0];
     if (declares === undefined || argument === undefined) return;
     const head = attributeHead(argument);

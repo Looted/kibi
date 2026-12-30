@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-objc.ts",
+  "symbol": "objcScopes",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-objc-reading",
+  "note": "Every Objective-C class, protocol, method and property node gets its name or scope, in every branch.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:3ac742c0a251f94e974f7723bf0beffc6e258d56fd8ba1038cd8889dc8d6187f",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "readTrees",
   "verdict": "holds",
-  "testId": "TEST-cfamily-class-heads",
-  "note": "A reading past the heads that would lose or move a declaration is dropped for the file as written. Shown by the test \"count declarations of two branches as the one they are listed as\".",
+  "testId": "TEST-cfamily-conditional-passes",
+  "note": "The branch readings that copy merging consumes are unchanged for C, C++ and C# files.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:7471b1fabd0a0a1da92f251a35283f21be1b61d57eed35af979383d2d6cf6097",
-  "recordedAt": "2026-12-27T22:09:04.645Z"
+  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
 }

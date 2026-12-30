@@ -664,6 +664,60 @@ describe("executeReviewFirmEdit", () => {
     ).toBe("src/gone.ts cannot be read.");
   });
 
+  test("a declaration the file stops exporting is reviewed as removed", async () => {
+    const root = workspace();
+    const head = "export function expireKey() {}\n";
+    const internal = {
+      ...symbol("expireKey", 1, 3, ["REQ-key-expiry"]),
+      exported: false as const,
+    };
+    const headRecord = {
+      entity: {
+        id: "SYM-expireKey",
+        type: "symbol",
+        title: "expireKey",
+        source: ".kb/symbols.yaml",
+      },
+      relationships: [
+        { type: "implements", from: "SYM-expireKey", to: "REQ-key-expiry" },
+      ],
+      sourceFile: "src/keys.ts",
+    } as ExtractionResult;
+    const codeHash = async (
+      headSymbol: ExtractedSymbol,
+      extra: Partial<ReviewFirmEditDeps> = {},
+    ) => {
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()] },
+        context(root),
+        {
+          ...deps,
+          symbolsOf: async (_root, _file, content) =>
+            content === SOURCE
+              ? [internal]
+              : [symbol("otherKey", 9, 9, []), headSymbol],
+          headKnowledge: () => [headRecord],
+          readHead: () => head,
+          ...extra,
+        },
+      );
+      return (
+        result.structuredContent as { receipts: Record<string, unknown>[] }
+      ).receipts[0]?.codeHash;
+    };
+    const exported = symbol("expireKey", 1, 1, []);
+    const edited = firmEditCodeHash(SOURCE, 1, 3);
+    expect(await codeHash(exported)).toBe(FIRM_EDIT_REMOVED_CODE_HASH);
+    // Internal at HEAD too, another name exported there, no HEAD file or no
+    // HEAD record: the code in the file is what is reviewed.
+    expect(await codeHash({ ...exported, exported: false })).toBe(edited);
+    expect(await codeHash(symbol("renderKey", 1, 1, []))).toBe(edited);
+    expect(await codeHash(exported, { readHead: () => undefined })).toBe(
+      edited,
+    );
+    expect(await codeHash(exported, { headKnowledge: () => [] })).toBe(edited);
+  });
+
   test("a declaration the HEAD file has and the file no longer declares is reviewed as removed", async () => {
     const root = workspace();
     const head = "export function oldKey() {}\n";

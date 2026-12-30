@@ -1,10 +1,10 @@
 ---
-title: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, powershell, zig, prolog, terraform or hcl
+title: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, powershell, zig, objc, objcpp, prolog, terraform or hcl
 status: active
 fact_kind: property_value
 subject_key: kibi.tree_sitter.languages
-claim_key: CLAIM-FE82AE3A4CCB2577
-claim_text: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, powershell, zig, prolog, terraform or hcl
+claim_key: CLAIM-AA7C66885A061AB8
+claim_text: A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, powershell, zig, objc, objcpp, prolog, terraform or hcl
 text_ref: REQ-tree-sitter-language-set
 property_key: language_ids
 operator: eq
@@ -29,6 +29,8 @@ value_set:
   - elixir
   - powershell
   - zig
+  - objc
+  - objcpp
   - prolog
   - terraform
   - hcl

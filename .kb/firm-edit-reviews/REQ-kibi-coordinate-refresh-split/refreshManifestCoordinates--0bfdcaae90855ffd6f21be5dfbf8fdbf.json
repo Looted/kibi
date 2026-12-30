@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync/manifest.ts",
   "symbol": "refreshManifestCoordinates",
   "verdict": "keeps",
-  "note": "Allowing undefined on optional quiet/log parameters preserves authored symbols.yaml vs generated symbol-coordinates.yaml separation and idempotent refresh behavior.",
+  "note": "Serialization and the generated-field strip moved to a shared helper with the same fields and dump options, so refreshes stay idempotent.",
   "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
-  "codeHash": "sha256:96f68f307707cb4df543ec88ebe471e30f2a4a30ff2253d09e8bdd94888c06f0",
-  "startLine": 256,
-  "endLine": 578,
-  "codeLines": 302,
-  "recordedAt": "2026-12-21T16:36:14.480Z"
+  "codeHash": "sha256:ccbc99777dcc1ec7efa78735fd3b4ba68c2d5103be8d3c76435165b02ad342e7",
+  "startLine": 241,
+  "endLine": 552,
+  "codeLines": 291,
+  "recordedAt": "2026-12-29T05:02:57.058Z"
 }

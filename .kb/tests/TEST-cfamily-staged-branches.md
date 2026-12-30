@@ -18,17 +18,17 @@ id: TEST-cfamily-staged-branches
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e2852faf68a21ba57426955f
+    receipt_id: PR-5ec58eb1e3de8424d4b68126
     test_id: TEST-cfamily-staged-branches
     scope: end_to_end
     outcome: passed
-    code_snapshot: abdcb53c3400fc58dac464f39671266e6d4bf756e9071817a9f57f3640352878
+    code_snapshot: 937ac5ad029d45d4054d1026322f57623bf9ecbc9893030c505aa536b6a21003
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T08:58:17.447Z'
-    finished_at: '2026-12-29T08:58:28.223Z'
-    artifact_digest: cd5c80072402622c62ee9e17fa31c01298bd3e765a37a056fbeba4b3c55bf83c
+    started_at: '2026-12-30T06:15:07.582Z'
+    finished_at: '2026-12-30T06:15:18.563Z'
+    artifact_digest: 15fe419e3731d94dac0f3d773cbaa2a113d2482a2585a38611ca14b24145796d
     contract_hash: 31438f0e0856531c9612330004d86dc50d90a6806a6314e202b9266fdc562d39
-    binding_hash: bb531d1f58930d4fb7831c96b39b40d9e40741192e65e087b639a885b3de71cc
+    binding_hash: 81eebe68b72c061757199fdb8b96e8addb40187543fffc862ccbf0a0120179b4
     fingerprint: 3542c4fba460205747b9b47132e1d003aa1975ba64b3ad700f57144b94f11d05
     fingerprint_components:
       contract: 31438f0e0856531c9612330004d86dc50d90a6806a6314e202b9266fdc562d39

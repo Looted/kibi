@@ -18,6 +18,8 @@ export const languagePackDirs = [
   "lang-elixir",
   "lang-powershell",
   "lang-zig",
+  "lang-objc",
+  "lang-objcpp",
   "lang-hcl",
   "lang-python",
   "lang-prolog",

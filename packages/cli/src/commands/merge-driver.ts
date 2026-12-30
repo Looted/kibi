@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { type Document, type YAMLMap, isMap, isSeq, parseDocument } from "yaml";
 import type { CommandResult } from "../cli-command.js";
+import { keepCanonicalManifest } from "../utils/symbols-manifest-canonical.js";
 
 /**
  * Same serialization options as authored manifest writes, so a merge that
@@ -191,6 +192,14 @@ export function mergeKbManifests(
     };
   }
   const listKey = ours.listKey ?? theirs.listKey;
+  // A side that changed nothing leaves the current file as it is, byte for byte.
+  if (theirsContent === baseContent) {
+    return { status: "merged", content: oursContent };
+  }
+  // A canonical symbols manifest stays canonical, as the commit gate requires.
+  // Any other list is no symbols manifest, so it is stored as merged.
+  const written = (content: string): string =>
+    keepCanonicalManifest(oursContent, content);
 
   if (!same(ours.rest, theirs.rest) && !same(theirs.rest, base.rest)) {
     if (!same(ours.rest, base.rest)) {
@@ -209,7 +218,7 @@ export function mergeKbManifests(
   if (!listKey) {
     return {
       status: "merged",
-      content: ours.doc.toString(AUTHORED_YAML_OPTIONS),
+      content: written(ours.doc.toString(AUTHORED_YAML_OPTIONS)),
     };
   }
 
@@ -275,7 +284,7 @@ export function mergeKbManifests(
   else ours.doc.set(listKey, ours.doc.createNode(items));
   return {
     status: "merged",
-    content: ours.doc.toString(AUTHORED_YAML_OPTIONS),
+    content: written(ours.doc.toString(AUTHORED_YAML_OPTIONS)),
   };
 }
 
