@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-local-semantic-plugin",
+  "sourceFile": "packages/cli/src/plugins/shadow-log.ts",
+  "symbol": "createShadowLog",
+  "verdict": "not_applicable",
+  "note": "The log belongs to the CLI host, not the plugin, and uses no network.",
+  "statementHash": "sha256:28b2d49fc16216b0b273233457a8cfd86a566e9230b79ed5d2f97829b76a5a0c",
+  "codeHash": "sha256:863308d151af0223f9ee25d1ba73a374e4f31d62c88b2601366e12abc675b63c",
+  "recordedAt": "2026-12-29T20:52:49.730Z"
+}

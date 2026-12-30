@@ -812,6 +812,39 @@ describe("analyzeSemanticAdvisorInputWithPlugins", () => {
     expect(receiptOf(result.analysis).candidate_lane).toBe("predicate");
   });
 
+  test("hands the shadow log to the classifier and the ontology packs", async () => {
+    analyzed();
+    const classify = track(
+      spyOn(classifier, "composeSemanticClassification").mockImplementation(
+        async () => classification([]),
+      ),
+    );
+    track(
+      spyOn(ontologyPacks, "composeOntologyCatalog").mockImplementation(
+        () => catalog(false) as never,
+      ),
+    );
+    const matches = track(
+      spyOn(ontologyPacks, "composeOntologyMatches").mockImplementation(
+        () => ({ canonical: [], shadow: [] }) as never,
+      ),
+    );
+    const shadowLog = () => {};
+    await analyzeSemanticAdvisorInputWithPlugins(INPUT, {
+      ensurePlugins: async () => registry().value,
+      operationName: "kb_semantic_advisor",
+      shadowLog,
+    });
+    expect(classify.mock.calls[0]?.[2]).toStrictEqual({
+      operationName: "kb_semantic_advisor",
+      shadowLog,
+    });
+    expect(matches.mock.calls.map((call) => call[2])).toStrictEqual([
+      shadowLog,
+      shadowLog,
+    ]);
+  });
+
   test("a replace classifier that fell back does not own the lane", async () => {
     analyzed(analysis({ candidate_lane: "rule" }));
     for (const [extra, lane] of [

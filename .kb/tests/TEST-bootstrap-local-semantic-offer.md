@@ -1,5 +1,5 @@
 ---
-title: kibi plan-bootstrap offers local semantics only for five prose documents
+title: kibi plan-bootstrap never offers local semantics
 status: passing
 verification_scope: end_to_end
 verification_perspective: consumer
@@ -17,17 +17,17 @@ id: TEST-bootstrap-local-semantic-offer
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-35a3ac7011e1064fdaeac898
+    receipt_id: PR-30c8ec3a23a01547e4d2fdd5
     test_id: TEST-bootstrap-local-semantic-offer
     scope: end_to_end
     outcome: passed
-    code_snapshot: 70822cef5ab452f724e6a790830366bbeba1a0ff5a5fc0623550e77b65f5931a
+    code_snapshot: 338b77b5534eb7d9e8d22be398d4b6222942bd4d0740ae706a9c0a21cb4e0856
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T06:12:01.052Z'
-    finished_at: '2026-12-30T06:24:58.199Z'
-    artifact_digest: b9c8b8961d560f7e4711d8c301dd4924f7cd5e79b694705377d72a229886d934
+    started_at: '2026-12-30T11:09:55.876Z'
+    finished_at: '2026-12-30T11:10:04.328Z'
+    artifact_digest: da2dbf0dbc19329ac6e95b3f7138074dff26dd6138c4b1eaa0ccd52481d874af
     contract_hash: 3e964e9ee2b9ed08f8dd7aebf633afe715070122f4d9d2052767b3aae13196ff
-    binding_hash: 981b070e793493f2d876ac9b1eab54a7eb1d4515974879591423780024c8a55f
+    binding_hash: e4eb9cf16bc600010c7b241704eabcdd815948e346d5cdf7281501b26d690169
     fingerprint: e8b5efee83902bb1a76f616dc812aeb7a25f48d5d0e2983b10ae141ec0915274
     fingerprint_components:
       contract: 3e964e9ee2b9ed08f8dd7aebf633afe715070122f4d9d2052767b3aae13196ff

@@ -1,6 +1,6 @@
 ---
 title: Jev is offered as the hosted alternative to local semantics
-status: open
+status: closed
 priority: should
 firmness: default
 origin:

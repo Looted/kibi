@@ -20,6 +20,7 @@ import {
   type SubjectCandidate,
   type VocabularyAlignmentV1,
 } from "@getkibi/plugin-sdk";
+import { createShadowLog } from "../../plugins/shadow-log.js";
 
 import { shannonEntropy } from "../../credential-values.js";
 import { composeOnboardingHarvest } from "../../plugins/compose-onboarding-harvester.js";
@@ -710,6 +711,8 @@ export async function enrichBootstrapWithOfflineSemantics(
   }
 
   const diagnostics: string[] = [];
+  const shadowLog = createShadowLog(context, BOOTSTRAP_OPERATION);
+  const logged = shadowLog ? { shadowLog } : {};
   const builtLen = input.builtCandidates.length;
   const nextCandidates = [...input.builtCandidates, ...input.claimedCandidates];
 
@@ -750,7 +753,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       const compared = await composeClaimComparison(
         vocabRes,
         { pairs: allPairs },
-        { operationName: BOOTSTRAP_OPERATION },
+        { operationName: BOOTSTRAP_OPERATION, ...logged },
       );
       const bestByCandidate = new Map<
         number,
@@ -965,7 +968,7 @@ export async function enrichBootstrapWithOfflineSemantics(
                 },
               ],
             },
-            { operationName: BOOTSTRAP_OPERATION },
+            { operationName: BOOTSTRAP_OPERATION, ...logged },
           );
           const decision = ranked.results[0];
           if (
@@ -1025,7 +1028,7 @@ export async function enrichBootstrapWithOfflineSemantics(
                 },
               ],
             },
-            { operationName: BOOTSTRAP_OPERATION },
+            { operationName: BOOTSTRAP_OPERATION, ...logged },
           );
           const propDecision = propRanked.results[0];
           if (
@@ -1133,7 +1136,7 @@ export async function enrichBootstrapWithOfflineSemantics(
           testBlocks: extracted.testBlocks,
           requirementTargets,
         },
-        { operationName: BOOTSTRAP_OPERATION },
+        { operationName: BOOTSTRAP_OPERATION, ...logged },
       );
 
       const docSpanByKey = new Map(
@@ -1267,7 +1270,7 @@ export async function enrichBootstrapWithOfflineSemantics(
             normative: true,
           })),
         },
-        { operationName: BOOTSTRAP_OPERATION },
+        { operationName: BOOTSTRAP_OPERATION, ...logged },
       );
       for (const decision of classified.decisions) {
         if (decision.lane === "none") continue;
@@ -1292,11 +1295,11 @@ export async function enrichBootstrapWithOfflineSemantics(
       );
       for (const { sig, i } of reqSignalIndices) {
         const statement = sig.claimStatement ?? sig.title;
-        const matched = composeOntologyMatches(filteredOnto, {
-          claimKey: `sig:${i}`,
-          statement,
-          normative: true,
-        });
+        const matched = composeOntologyMatches(
+          filteredOnto,
+          { claimKey: `sig:${i}`, statement, normative: true },
+          shadowLog,
+        );
         const top = matched.canonical[0];
         if (top) {
           const current = allSignals[i] as SourceOnlySignal;

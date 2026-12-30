@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "It still offers the UI plugin from the shared fit rules and leaves out activated and declined plugins.",
+  "note": "Only the doc comment changed; UI offer and declined handling are untouched.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:469f000769f874e41f644912b152b796924c5a1f9f52c3012461112fdbc6881f",
+  "codeHash": "sha256:9c7be5eba33b646256cba1a9a93f3b6f7c281c1e2bfaae36a21ae6c819a8831b",
   "startLine": 77,
-  "endLine": 157,
-  "codeLines": 77,
-  "recordedAt": "2026-12-26T02:32:59.624Z"
+  "endLine": 156,
+  "codeLines": 76,
+  "recordedAt": "2026-12-29T20:52:55.594Z"
 }

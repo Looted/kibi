@@ -5,7 +5,7 @@
   "name": "@getkibi/plugin-local-semantic-0.1.0",
   "documentNamespace": "https://getkibi.dev/spdx/@getkibi/plugin-local-semantic/0.1.0",
   "creationInfo": {
-    "created": "2026-12-21T22:00:56Z",
+    "created": "2026-12-27T19:36:29Z",
     "creators": ["Tool: kibi-colab-ml"]
   },
   "packages": [

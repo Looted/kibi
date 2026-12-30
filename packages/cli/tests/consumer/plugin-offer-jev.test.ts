@@ -27,15 +27,15 @@ function offers(route: string): Json[] {
 }
 
 describe("the Jev offer", () => {
-  test("offers Jev beside local semantics, and keeps local semantics once Jev is declined", () => {
+  test("offers Jev without local semantics, and nothing once Jev is declined", () => {
     for (const route of ["status", "plan-bootstrap"])
-      expect(offers(route).map((offer) => offer.package)).toEqual([LOCAL, JEV]);
-    const reason = String(offers("status")[1]?.reason);
-    expect(reason).toContain(`an alternative to ${LOCAL}`);
+      expect(offers(route).map((offer) => offer.package)).toEqual([JEV]);
+    const reason = String(offers("status")[0]?.reason);
+    expect(reason).not.toContain(LOCAL);
     expect(reason).toContain("TYPESAFE_API_KEY");
     expect(reason).toContain("without asking");
 
     ws.write("package.json", `{"kibi":{"declinedPlugins":["${JEV}"]}}\n`);
-    expect(offers("status").map((offer) => offer.package)).toEqual([LOCAL]);
+    expect(offers("status")).toEqual([]);
   });
 });

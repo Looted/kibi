@@ -1,5 +1,7 @@
 // executable_for TEST-bootstrap-local-semantic-offer
 import { afterEach, describe, expect, test } from "bun:test";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import path from "node:path";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -50,41 +52,66 @@ const PROSE = [
 ];
 
 describe("kibi plan-bootstrap and the local semantics offer", () => {
-  test("offers local semantics for five documents besides the boilerplate", () => {
-    expect(
-      offeredFor([...BOILERPLATE, ...PROSE, "docs/webhooks.md"]),
-    ).toContain("@getkibi/plugin-local-semantic");
+  test("never offers local semantics, whatever documents the repository holds", () => {
+    const offered = offeredFor([...BOILERPLATE, ...PROSE, "docs/webhooks.md"]);
+    expect(offered).toContain("@getkibi/plugin-jev");
+    expect(offered).not.toContain("@getkibi/plugin-local-semantic");
   });
 
-  test("offers every local semantics capability in shadow mode", () => {
-    const offer = offersFor([...PROSE, "docs/webhooks.md"]).find(
-      (entry) => entry.package === "@getkibi/plugin-local-semantic",
+  test("the package's activation example runs a hand install in shadow mode", () => {
+    const readme = readFileSync(
+      new URL("../../../plugin-local-semantic/README.md", import.meta.url),
+      "utf8",
     );
-    expect(offer?.capability).toBe("kibi.semantic-classifier.v1");
-    expect(offer?.mode).toBe("shadow");
-    expect(offer?.alsoActivate).toEqual({
-      "kibi.vocabulary-alignment.v1": "shadow",
-      "kibi.property-alignment.v1": "shadow",
-      "kibi.ontology-pack.v1": "shadow",
+    const [, block] = /```json\n([\s\S]*?)```/.exec(readme) ?? [];
+    const [activation] = JSON.parse(block ?? "{}").kibi.plugins;
+    expect(Object.values(activation.capabilities)).toEqual(
+      Array.from({ length: 4 }, () => ({ mode: "shadow" })),
+    );
+  });
+
+  test("runs a hand install in shadow mode even when package.json asks for replace or augment", () => {
+    ws = createConsumerWorkspace("kibi-local-semantic-mode-");
+    const packages = path.resolve(import.meta.dir, "../../..");
+    const scope = path.join(ws.root, "node_modules", "@getkibi");
+    mkdirSync(scope, { recursive: true });
+    for (const name of ["plugin-sdk", "plugin-local-semantic"])
+      symlinkSync(path.join(packages, name), path.join(scope, name), "dir");
+    ws.write(
+      "package.json",
+      JSON.stringify({
+        name: "sample",
+        devDependencies: { "@getkibi/plugin-local-semantic": "*" },
+        kibi: {
+          plugins: [
+            {
+              package: "@getkibi/plugin-local-semantic",
+              capabilities: {
+                "kibi.semantic-classifier.v1": { mode: "replace" },
+                "kibi.vocabulary-alignment.v1": { mode: "augment" },
+              },
+            },
+          ],
+        },
+      }),
+    );
+    ws.sync();
+    const result = ws.json(["semantic-advisor"], {
+      text: "Sessions must expire after 30 minutes.",
     });
-  });
-
-  test("never offers a local semantics capability in an applying mode", () => {
-    const offer = offersFor([...PROSE, "docs/webhooks.md"]).find(
-      (entry) => entry.package === "@getkibi/plugin-local-semantic",
+    expect(result.status).toBe("success");
+    const stamps = ((result.data as Json).capabilityPlugins as Json)
+      .stamps as readonly Json[];
+    const local = stamps.filter(
+      (stamp) => stamp.pluginId === "kibi-plugin-local-semantic",
     );
-    const modes = [
-      offer?.mode,
-      ...Object.values((offer?.alsoActivate ?? {}) as Json),
-    ];
-    expect(modes).toHaveLength(4);
-    expect(modes).not.toContain("replace");
-    expect(modes).not.toContain("augment");
+    expect(local.length).toBeGreaterThan(0);
+    expect(local.map((stamp) => stamp.mode)).toEqual(local.map(() => "shadow"));
   });
 
-  test("offers no local semantics for four documents besides the boilerplate", () => {
+  test("offers no semantic plugin for four documents besides the boilerplate", () => {
     expect(offeredFor([...BOILERPLATE, ...PROSE])).not.toContain(
-      "@getkibi/plugin-local-semantic",
+      "@getkibi/plugin-jev",
     );
   });
 });

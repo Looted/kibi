@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37715af62399
+  - type: validates
+    from: TEST-kibi-shadow-answer-log
+    to: SCEN-shadow-answer-log-enabled
+    created_at: 2026-12-29T20:42:27.042Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58eede293176
+  - type: validates
+    from: TEST-kibi-shadow-answer-log
+    to: SCEN-NEG-shadow-answer-log-off
+    created_at: 2026-12-29T20:42:27.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c2a810ac986

@@ -1,6 +1,6 @@
 ---
 title: Bootstrap planning must offer @getkibi/plugin-local-semantic with all four capabilities in shadow…
-status: open
+status: closed
 firmness: firm
 origin:
   kind: human

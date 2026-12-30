@@ -71514,7 +71514,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-plugin-offer-upgraded-project
       - type: implements
-        target: REQ-kibi-plugin-offer-jev
+        target: REQ-bootstrap-planning-not-offer-getkibi-plugin
       - type: implements
         target: REQ-kibi-plugin-offer-upgraded-project
   - id: SYM-plugin-offers-configured-plugins
@@ -71544,9 +71544,11 @@ symbols:
       - type: covered_by
         target: TEST-bootstrap-local-semantic-offer
       - type: covered_by
+        target: TEST-kibi-plugin-offer-jev
+      - type: covered_by
         target: TEST-kibi-plugin-offer-upgraded-project
       - type: implements
-        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
+        target: REQ-kibi-offer-getkibi-plugin-jev-when
   - id: SYM-plugin-offers-ui-component-files
     title: uiComponentFiles
     status: active
@@ -74508,19 +74510,6 @@ symbols:
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
         target: REQ-kibi-generated-source-files
-  - id: SYM-bootstrap-plugin-offers-local-semantic-offer-modes
-    title: LOCAL_SEMANTIC_OFFER_MODES
-    status: active
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    symbol_role: config
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T17:39:30.787Z
-    relationships:
-      - type: covered_by
-        target: TEST-bootstrap-local-semantic-offer
-      - type: implements
-        target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
   - id: SYM-assumption-firm-edit-assumed
     title: firmEditAssumed
     status: active
@@ -77451,6 +77440,84 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-shadow-log-create-shadow-log
+    title: createShadowLog
+    sourceFile: packages/cli/src/plugins/shadow-log.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:37:00.770Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-shadow-answer-log
+      - type: implements
+        target: REQ-when-local-semantic-capability-runs-shadow
+  - id: SYM-test-shadow-answer-log
+    title: shadow-log.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/shadow-log.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:43:04.137Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-shadow-answer-log
+  - id: SYM-shadow-log-shadow-log-env
+    title: SHADOW_LOG_ENV
+    status: active
+    sourceFile: packages/cli/src/plugins/shadow-log.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:49:17.163Z
+  - id: SYM-shadow-log-shadow-log-path
+    title: SHADOW_LOG_PATH
+    status: active
+    sourceFile: packages/cli/src/plugins/shadow-log.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:49:22.497Z
+  - id: SYM-shadow-log-shadow-log-max-bytes
+    title: SHADOW_LOG_MAX_BYTES
+    status: active
+    sourceFile: packages/cli/src/plugins/shadow-log.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:49:27.808Z
+  - id: SYM-shadow-log-shadow-answer
+    title: ShadowAnswer
+    status: active
+    sourceFile: packages/cli/src/plugins/shadow-log.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:49:33.097Z
+  - id: SYM-shadow-log-shadow-log
+    title: ShadowLog
+    status: active
+    sourceFile: packages/cli/src/plugins/shadow-log.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:49:38.340Z
+  - id: SYM-compose-vocabulary-alignment-compose-claim-comparison
+    title: composeClaimComparison
+    sourceFile: packages/cli/src/plugins/compose-vocabulary-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T20:49:50.162Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-vocabulary-convergence-e2e
+      - type: implements
+        target: REQ-kibi-vocabulary-alignment-capability
   - id: SYM-merge-dropped-links-judge-merge-dropped-records
     title: judgeMergeDroppedRecords
     sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
@@ -77683,3 +77750,16 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-registry-shadow-only-packages
+    title: SHADOW_ONLY_PACKAGES
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T11:04:45.821Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-not-offer-getkibi-plugin

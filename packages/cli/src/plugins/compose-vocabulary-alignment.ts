@@ -47,6 +47,7 @@ import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
 } from "./registry.js";
+import type { ShadowAnswer, ShadowLog } from "./shadow-log.js";
 
 export type VocabularyAlignmentDiagnostic = SemanticClassifierDiagnostic;
 
@@ -81,7 +82,38 @@ type Strategy<I, T> = Readonly<{
   unresolved: (result: T) => boolean;
   /** Whether an augment result improves on an unresolved builtin result. */
   improves: (result: T) => boolean;
+  /** The items as providers see them, and the part of a result they answer. */
+  items: (input: I) => readonly (readonly [string, unknown])[];
+  answerOf: (result: T) => unknown;
+  confidenceOf: (result: T) => number;
 }>;
+
+function shadowAnswers<I, T>(
+  strategy: Strategy<I, T>,
+  input: I,
+  builtin: Attempt<T>,
+  shadowed: readonly T[],
+): ShadowAnswer[] {
+  const builtinByKey = new Map(
+    builtin.ok
+      ? builtin.results.map((r) => [strategy.keyOf(r), strategy.answerOf(r)])
+      : [],
+  );
+  const shadowByKey = new Map(shadowed.map((r) => [strategy.keyOf(r), r]));
+  return strategy.items(input).flatMap(([itemId, item]) => {
+    const result = shadowByKey.get(itemId);
+    if (result === undefined) return [];
+    return [
+      {
+        itemId,
+        input: item,
+        builtin: builtinByKey.get(itemId) ?? null,
+        shadow: strategy.answerOf(result),
+        confidence: strategy.confidenceOf(result),
+      },
+    ];
+  });
+}
 
 async function attempt<I, T>(
   binding: CapabilityProviderBinding<VocabularyAlignmentV1>,
@@ -127,6 +159,7 @@ async function compose<I, T>(
   strategy: Strategy<I, T>,
   input: I,
   operationName: string,
+  shadowLog: ShadowLog | undefined,
 ): Promise<ComposedVocabularyResult<T>> {
   const allowExternal = allowsExternalVocabularyAlignment(operationName);
   const resolution = filterResolutionForOperation(rawResolution, operationName);
@@ -205,6 +238,10 @@ async function compose<I, T>(
         stamp: shadow.stamp,
         results: shadowed.results,
       });
+      shadowLog?.(
+        shadow.stamp,
+        shadowAnswers(strategy, input, builtin, shadowed.results),
+      );
     }
   }
 
@@ -236,6 +273,10 @@ const RANK_SUBJECTS: Strategy<RankSubjectsInput, SubjectRankingDecision> = {
     ).decisions,
   unresolved: (decision) => decision.choice === NEW_SUBJECT_CHOICE,
   improves: (decision) => decision.choice !== NEW_SUBJECT_CHOICE,
+  items: (input) =>
+    input.clauses.map((clause) => [clause.claimKey, clause] as const),
+  answerOf: (decision) => decision.choice,
+  confidenceOf: (decision) => decision.confidence,
 };
 
 const COMPARE_CLAIMS: Strategy<CompareClaimsInput, ClaimComparisonJudgment> = {
@@ -251,22 +292,37 @@ const COMPARE_CLAIMS: Strategy<CompareClaimsInput, ClaimComparisonJudgment> = {
     ).judgments,
   unresolved: (judgment) => !judgment.sameObligation,
   improves: (judgment) => judgment.sameObligation,
+  items: (input) => input.pairs.map((pair) => [pair.pairKey, pair] as const),
+  answerOf: (judgment) => judgment.sameObligation,
+  confidenceOf: (judgment) => judgment.confidence,
 };
 
 /** Choose an existing subject (or new_subject) for each clause. */
 export function composeSubjectRanking(
   resolution: CapabilityModeResolution<VocabularyAlignmentV1>,
   input: RankSubjectsInput,
-  options: Readonly<{ operationName: string }>,
+  options: Readonly<{ operationName: string; shadowLog?: ShadowLog }>,
 ): Promise<ComposedVocabularyResult<SubjectRankingDecision>> {
-  return compose(resolution, RANK_SUBJECTS, input, options.operationName);
+  return compose(
+    resolution,
+    RANK_SUBJECTS,
+    input,
+    options.operationName,
+    options.shadowLog,
+  );
 }
 
 /** Judge claim pairs; true judgments are review candidates, never verdicts. */
 export function composeClaimComparison(
   resolution: CapabilityModeResolution<VocabularyAlignmentV1>,
   input: CompareClaimsInput,
-  options: Readonly<{ operationName: string }>,
+  options: Readonly<{ operationName: string; shadowLog?: ShadowLog }>,
 ): Promise<ComposedVocabularyResult<ClaimComparisonJudgment>> {
-  return compose(resolution, COMPARE_CLAIMS, input, options.operationName);
+  return compose(
+    resolution,
+    COMPARE_CLAIMS,
+    input,
+    options.operationName,
+    options.shadowLog,
+  );
 }

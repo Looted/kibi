@@ -55,7 +55,7 @@ describe("@getkibi/plugin-local-semantic", () => {
     expect(out).toContain("Verified integrity manifest");
   });
 
-  it("matches Python KLSM v3 reference outputs to < 1e-5 across all 5 heads", () => {
+  it("matches Python KLSM v7.1 reference outputs to < 1e-5 across all 5 heads", () => {
     const engine = loadKlsmBundle(packageRoot);
     const fixture = JSON.parse(
       readFileSync(
@@ -239,7 +239,7 @@ describe("@getkibi/plugin-local-semantic", () => {
     }
   });
 
-  it("aligns synonymous properties and enforces physical-dimension vetoes", () => {
+  it("abstains on a property paraphrase and enforces physical-dimension vetoes", () => {
     const plugin = createLocalSemanticPlugin(packageRoot);
     const propAlign = plugin.capabilities.propertyAlignment;
     if (!propAlign) throw new Error("expected propertyAlignment");
@@ -280,7 +280,9 @@ describe("@getkibi/plugin-local-semantic", () => {
     ];
     const raw = propAlign.rankProperties({ clauses });
     const validated = validateRankPropertiesResult(raw, clauses);
-    expect(validated.decisions[0]?.choice).toBe("ttl");
+    // The bundle abstains on the lifetime paraphrase instead of reusing ttl,
+    // and never reuses a candidate of another physical dimension.
+    expect(validated.decisions[0]?.choice).toBe(NEW_PROPERTY_CHOICE);
     expect(validated.decisions[1]?.choice).toBe(NEW_PROPERTY_CHOICE);
   });
 

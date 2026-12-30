@@ -38,7 +38,7 @@ function runKibiJson<T>(
 }
 
 describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins", () => {
-  it("offers offline plugins, enriches plans with KLSM v3 and KLOM v1, and excludes networked providers", () => {
+  it("offers offline plugins, enriches plans with KLSM v7.1 and KLOM v1, and excludes networked providers", () => {
     const tmpRoot = fs.mkdtempSync(
       path.join(os.tmpdir(), "kibi-bootstrap-offline-cli-"),
     );
@@ -122,7 +122,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       runGit(tmpRoot, ["add", "."]);
       runGit(tmpRoot, ["commit", "-m", "initial"]);
 
-      // 1. Unconfigured workspace offers both @getkibi/plugin-local-semantic and @getkibi/plugin-onboarding
+      // 1. Unconfigured workspace offers @getkibi/plugin-onboarding, not local semantics
       const offerJson = runKibiJson<{
         status: string;
         data: {
@@ -136,7 +136,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       }>(tmpRoot, "plan-bootstrap", {});
       expect(offerJson.status).toBe("success");
       const offeredPackages = offerJson.data.pluginOffers.map((o) => o.package);
-      expect(offeredPackages).toContain("@getkibi/plugin-local-semantic");
+      expect(offeredPackages).not.toContain("@getkibi/plugin-local-semantic");
       expect(offeredPackages).toContain("@getkibi/plugin-onboarding");
 
       // Initialize a thin KB with one existing requirement (without intentClaims on plan-bootstrap)
@@ -167,7 +167,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       });
 
       // 2. Link local-semantic, onboarding, and a fake networked provider into node_modules,
-      // first with the EXACT modes recommended by pluginOffers.
+      // local semantics as its README activates it, onboarding as offered.
       const scopeDir = path.join(tmpRoot, "node_modules", "@getkibi");
       fs.mkdirSync(scopeDir, { recursive: true });
       fs.symlinkSync(
@@ -220,29 +220,16 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         ].join("\n"),
       );
 
-      const localSemanticOffer = offerJson.data.pluginOffers.find(
-        (o) => o.package === "@getkibi/plugin-local-semantic",
-      );
       const onboardingOffer = offerJson.data.pluginOffers.find(
         (o) => o.package === "@getkibi/plugin-onboarding",
       );
-      expect(localSemanticOffer?.mode).toBe("shadow");
-      expect(localSemanticOffer?.alsoActivate).toEqual({
-        "kibi.vocabulary-alignment.v1": "shadow",
-        "kibi.property-alignment.v1": "shadow",
-        "kibi.ontology-pack.v1": "shadow",
-      });
       expect(onboardingOffer?.mode).toBe("augment");
 
       const localSemanticCaps: Record<string, { mode: string }> = {
-        [localSemanticOffer?.capability ?? "kibi.semantic-classifier.v1"]: {
-          mode: localSemanticOffer?.mode ?? "shadow",
-        },
-        ...Object.fromEntries(
-          Object.entries(localSemanticOffer?.alsoActivate ?? {}).map(
-            ([cap, mode]) => [cap, { mode }],
-          ),
-        ),
+        "kibi.semantic-classifier.v1": { mode: "shadow" },
+        "kibi.vocabulary-alignment.v1": { mode: "shadow" },
+        "kibi.property-alignment.v1": { mode: "shadow" },
+        "kibi.ontology-pack.v1": { mode: "shadow" },
       };
       const onboardingCaps: Record<string, { mode: string }> = {
         [onboardingOffer?.capability ?? "kibi.onboarding-harvester.v1"]: {
@@ -288,9 +275,9 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         );
       activate(localSemanticCaps);
       runGit(tmpRoot, ["add", "."]);
-      runGit(tmpRoot, ["commit", "-m", "configure the offered modes"]);
+      runGit(tmpRoot, ["commit", "-m", "configure the plugins"]);
 
-      // As offered, the model changes nothing in the plan.
+      // In shadow mode the model changes nothing in the plan.
       const shadowJson = runKibiJson<{
         status: string;
         data: {
@@ -363,16 +350,15 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         "possible_restatement:REQ-webhook-replay-window",
       );
 
-      // Intra-batch subject convergence (webhooks.config_snapshots -> webhooks.configuration_snapshots)
-      // while never cross-swapping exact matches (Temporary vs Permanent session cookies)
-      // or collapsing sibling qualifiers (Admin vs Readonly API quotas)!
+      // The model abstains on the config snapshot paraphrase rather than
+      // converging it (webhooks.config_snapshots stays a new subject), and it
+      // never cross-swaps exact matches (Temporary vs Permanent session cookies)
+      // or collapses sibling qualifiers (Admin vs Readonly API quotas).
       expect(
         enrichedJson.data.diagnostics.some((d) =>
-          d.includes(
-            "converged subject webhooks.config_snapshots -> webhooks.configuration_snapshots",
-          ),
+          d.includes("converged subject webhooks.config_snapshots"),
         ),
-      ).toBe(true);
+      ).toBe(false);
       const propFactsInPlan = enrichedJson.data.candidates
         .flatMap((c) => c.applyPlan)
         .filter(
@@ -385,10 +371,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       const subjectKeysInPlan = new Set(
         propFactsInPlan.map((p) => p.subject_key as string),
       );
-      expect(subjectKeysInPlan.has("webhooks.configuration_snapshots")).toBe(
-        true,
-      );
-      expect(subjectKeysInPlan.has("webhooks.config_snapshots")).toBe(false);
+      expect(subjectKeysInPlan.has("webhooks.config_snapshots")).toBe(true);
       expect(subjectKeysInPlan.has("webhooks.temporary_session_cookies")).toBe(
         true,
       );

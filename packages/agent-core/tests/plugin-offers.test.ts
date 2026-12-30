@@ -200,7 +200,6 @@ describe("plugin fit rules", () => {
     expect(uiComponentFiles(nested)).toEqual(nested);
     // Neither a data file nor vendored code is onboarding's code.
     expect(offered([...DOCS, "a.ts.txt", "vendor/b.ts", "c.ts"])).toEqual([
-      LOCAL,
       JEV,
     ]);
     expect(offered(["a.ts", "b.ts"])).toEqual([]);
@@ -225,7 +224,7 @@ describe("plugin fit rules", () => {
     const docs = [...DOCS, "docs/f.md"];
     const code = ["1", "2", "3", "4"].map((name) => `lib/${name}.ts`);
     const views = ["1", "2", "3", "4", "5", "6"].map((n) => `ui/${n}.tsx`);
-    const [ui, local, jev, onboarding] = optionalPluginOffers(
+    const [ui, jev, onboarding] = optionalPluginOffers(
       [...docs, ...code, ...views],
       configuredPlugins(undefined) as never,
     );
@@ -237,21 +236,6 @@ describe("plugin fit rules", () => {
       fileCount: 6,
       evidence: views.slice(0, 5),
     });
-    expect(local).toEqual({
-      package: LOCAL,
-      capability: "kibi.semantic-classifier.v1",
-      mode: "shadow",
-      alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "shadow",
-        "kibi.property-alignment.v1": "shadow",
-        "kibi.ontology-pack.v1": "shadow",
-      },
-      reason:
-        "6 prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied",
-      fileCount: 6,
-      evidence: docs.slice(0, 5),
-    });
-    expect(jev?.evidence).toEqual(docs.slice(0, 5));
     expect(jev?.fileCount).toBe(6);
     expect(onboarding).toEqual({
       package: ONBOARDING,
@@ -266,21 +250,21 @@ describe("plugin fit rules", () => {
 
   test("offers each plugin its files fit, unless activated or declined", () => {
     const files = [UI, "src/a.ts", ...DOCS];
-    const all = ["@getkibi/plugin-ui", LOCAL, JEV, ONBOARDING];
+    const all = ["@getkibi/plugin-ui", JEV, ONBOARDING];
     expect(offered(files)).toEqual(all);
     expect(offered(files, decline(...all))).toEqual([]);
     expect(offered(["README.md"])).toEqual([]);
     // One code file is not enough for onboarding.
-    expect(offered(["src/a.ts", ...DOCS])).toEqual([LOCAL, JEV]);
+    expect(offered(["src/a.ts", ...DOCS])).toEqual([JEV]);
   });
 
-  test("offers local semantics and Jev as alternatives", () => {
+  test("never offers local semantics, which serves what Jev serves", () => {
+    for (const configured of [undefined, decline(JEV)])
+      expect(offered(DOCS, configured)).not.toContain(LOCAL);
     expect(offered(DOCS, activate(JEV))).toEqual([]);
     expect(offered(DOCS, activate("kibi-plugin-jev"))).toEqual([]);
     expect(offered(DOCS, activate(LOCAL))).toEqual([]);
     expect(offered(DOCS, decline(LOCAL))).toEqual([]);
-    // Declined because no key is set: the offline one is still offered.
-    expect(offered(DOCS, decline(JEV))).toEqual([LOCAL]);
   });
 
   test("tells the agent what Jev needs and when to decline it itself", () => {
@@ -288,8 +272,7 @@ describe("plugin fit rules", () => {
     const jev = optionalPluginOffers(DOCS, configured as never).find(
       (offer) => offer.package === JEV,
     );
-    expect(jev?.reason).toContain(`an alternative to ${LOCAL}`);
-    expect(jev?.reason).toContain("enable at most one");
+    expect(jev?.reason).not.toContain(LOCAL);
     expect(jev?.reason).toContain("calls the TypeSafe service");
     expect(jev?.reason).toContain("needs TYPESAFE_API_KEY");
     expect(jev?.reason).toContain(

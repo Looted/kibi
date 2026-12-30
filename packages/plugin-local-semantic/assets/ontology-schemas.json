@@ -24,7 +24,10 @@
       }
     },
     "decision": {
-      "constants": ["allow", "deny"],
+      "constants": [
+        "allow",
+        "deny"
+      ],
       "aliases": {
         "assert": "allow",
         "allowed": "allow",
@@ -36,7 +39,11 @@
       }
     },
     "refresh_policy": {
-      "constants": ["automatic", "manual", "on_demand"],
+      "constants": [
+        "automatic",
+        "manual",
+        "on_demand"
+      ],
       "aliases": {
         "auto": "automatic",
         "automatically": "automatic",
@@ -45,7 +52,11 @@
       }
     },
     "environment_decision": {
-      "constants": ["allowed", "forbidden", "read-only"],
+      "constants": [
+        "allowed",
+        "forbidden",
+        "read-only"
+      ],
       "aliases": {
         "allow": "allowed",
         "deny": "forbidden",
@@ -55,7 +66,14 @@
       }
     },
     "operator": {
-      "constants": ["lt", "lte", "eq", "neq", "gte", "gt"],
+      "constants": [
+        "lt",
+        "lte",
+        "eq",
+        "neq",
+        "gte",
+        "gt"
+      ],
       "aliases": {
         "le": "lte",
         "ge": "gte",
@@ -63,7 +81,11 @@
       }
     },
     "retention_unit": {
-      "constants": ["days", "months", "years"],
+      "constants": [
+        "days",
+        "months",
+        "years"
+      ],
       "aliases": {
         "day": "days",
         "month": "months",
@@ -71,11 +93,18 @@
       }
     },
     "coding_standard_action": {
-      "constants": ["use", "avoid"],
+      "constants": [
+        "use",
+        "avoid"
+      ],
       "aliases": {}
     },
     "lifecycle_action": {
-      "constants": ["archived", "deleted", "expired"],
+      "constants": [
+        "archived",
+        "deleted",
+        "expired"
+      ],
       "aliases": {
         "archive": "archived",
         "delete": "deleted",
@@ -95,7 +124,12 @@
         "allowed_scope",
         "acquisition_policy"
       ],
-      "argumentTypes": ["component", "dependency", "scope", "policy"],
+      "argumentTypes": [
+        "component",
+        "dependency",
+        "scope",
+        "policy"
+      ],
       "argumentDescriptions": [
         "Component performing resolution.",
         "Dependency to resolve.",
@@ -113,7 +147,10 @@
         "download",
         "acquire"
       ],
-      "aliases": ["dependency lookup policy", "dependency acquisition policy"],
+      "aliases": [
+        "dependency lookup policy",
+        "dependency acquisition policy"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "dependency_resolution_policy(plugin_launcher, mcp_server, consumer_local, no_download)"
@@ -132,8 +169,16 @@
       "catalogId": "FACT-SCHEMA-ORDERED-RESOLUTION-STRATEGY",
       "predicateName": "ordered_resolution_strategy",
       "arity": 3,
-      "argumentNames": ["resolver", "ordered_sources", "fallback_condition"],
-      "argumentTypes": ["component", "source_list", "condition"],
+      "argumentNames": [
+        "resolver",
+        "ordered_sources",
+        "fallback_condition"
+      ],
+      "argumentTypes": [
+        "component",
+        "source_list",
+        "condition"
+      ],
       "argumentDescriptions": [
         "Resolver applying the strategy.",
         "Sources tried in order.",
@@ -150,7 +195,10 @@
         "workspace",
         "cwd"
       ],
-      "aliases": ["ordered lookup", "resolution fallback order"],
+      "aliases": [
+        "ordered lookup",
+        "resolution fallback order"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "ordered_resolution_strategy(launcher, workspace_node_modules|root_node_modules, missing_candidate)"
@@ -169,8 +217,16 @@
       "catalogId": "FACT-SCHEMA-RESOLUTION-FAILURE-POLICY",
       "predicateName": "resolution_failure_policy",
       "arity": 3,
-      "argumentNames": ["resolver", "invalid_condition", "required_outcome"],
-      "argumentTypes": ["component", "condition", "outcome"],
+      "argumentNames": [
+        "resolver",
+        "invalid_condition",
+        "required_outcome"
+      ],
+      "argumentTypes": [
+        "component",
+        "condition",
+        "outcome"
+      ],
       "argumentDescriptions": [
         "Resolver enforcing the policy.",
         "Invalid or ambiguous condition.",
@@ -186,7 +242,10 @@
         "error",
         "fail clearly"
       ],
-      "aliases": ["invalid resolution handling", "resolution rejection policy"],
+      "aliases": [
+        "invalid resolution handling",
+        "resolution rejection policy"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "resolution_failure_policy(launcher, invalid_placeholder, clear_error)"
@@ -205,12 +264,26 @@
       "catalogId": "FACT-SCHEMA-EXCEPTION-RULE",
       "predicateName": "exception_rule",
       "arity": 3,
-      "argumentNames": ["subject", "behavior", "exception"],
-      "argumentTypes": ["entity", "behavior", "condition"],
+      "argumentNames": [
+        "subject",
+        "behavior",
+        "exception"
+      ],
+      "argumentTypes": [
+        "entity",
+        "behavior",
+        "condition"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A required behavior is skipped when a named exception condition holds.",
-      "keywords": ["unless", "except", "except when", "opted out", "exception"],
+      "keywords": [
+        "unless",
+        "except",
+        "except when",
+        "opted out",
+        "exception"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -265,7 +338,10 @@
         "stdio",
         "terminate"
       ],
-      "aliases": ["child process contract", "process launch contract"],
+      "aliases": [
+        "child process contract",
+        "process launch contract"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "process_delegation_contract(launcher, resolved_executable, consumer_cwd, inherited_env, piped_stdio, propagate_exit)"
@@ -284,8 +360,16 @@
       "catalogId": "FACT-SCHEMA-FAILURE-BEHAVIOR",
       "predicateName": "failure_behavior",
       "arity": 3,
-      "argumentNames": ["component", "failure_condition", "required_outcome"],
-      "argumentTypes": ["component", "condition", "outcome"],
+      "argumentNames": [
+        "component",
+        "failure_condition",
+        "required_outcome"
+      ],
+      "argumentTypes": [
+        "component",
+        "condition",
+        "outcome"
+      ],
       "argumentDescriptions": [
         "Component experiencing failure.",
         "Failure condition.",
@@ -300,7 +384,10 @@
         "must report",
         "required outcome"
       ],
-      "aliases": ["failure handling", "error behavior"],
+      "aliases": [
+        "failure handling",
+        "error behavior"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "failure_behavior(plugin_launcher, missing_dependency, actionable_error)"
@@ -319,8 +406,16 @@
       "catalogId": "FACT-SCHEMA-GUARD",
       "predicateName": "guard",
       "arity": 3,
-      "argumentNames": ["subject", "condition", "expected"],
-      "argumentTypes": ["entity", "condition", "boolean"],
+      "argumentNames": [
+        "subject",
+        "condition",
+        "expected"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition",
+        "boolean"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A condition gates or forbids behavior for a subject.",
@@ -333,7 +428,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["guard(editor.annotation, isReadOnly, false)"],
+      "examples": [
+        "guard(editor.annotation, isReadOnly, false)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -348,12 +445,26 @@
       "catalogId": "FACT-SCHEMA-TEMPORAL-ORDER",
       "predicateName": "temporal_order",
       "arity": 3,
-      "argumentNames": ["subject", "before_event", "after_event"],
-      "argumentTypes": ["entity", "event", "event"],
+      "argumentNames": [
+        "subject",
+        "before_event",
+        "after_event"
+      ],
+      "argumentTypes": [
+        "entity",
+        "event",
+        "event"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "One event or state must occur before or after another.",
-      "keywords": ["before", "after", "saved", "completes", "navigation"],
+      "keywords": [
+        "before",
+        "after",
+        "saved",
+        "completes",
+        "navigation"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -373,12 +484,26 @@
       "catalogId": "FACT-SCHEMA-CONDITIONAL-BEHAVIOR",
       "predicateName": "conditional_behavior",
       "arity": 3,
-      "argumentNames": ["subject", "condition", "behavior"],
-      "argumentTypes": ["entity", "condition", "behavior"],
+      "argumentNames": [
+        "subject",
+        "condition",
+        "behavior"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition",
+        "behavior"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A behavior follows when a condition is true.",
-      "keywords": ["if", "during", "becomes", "condition", "provided that"],
+      "keywords": [
+        "if",
+        "during",
+        "becomes",
+        "condition",
+        "provided that"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -398,8 +523,14 @@
       "catalogId": "FACT-SCHEMA-MUTUAL-EXCLUSION",
       "predicateName": "mutual_exclusion",
       "arity": 2,
-      "argumentNames": ["left", "right"],
-      "argumentTypes": ["entity", "entity"],
+      "argumentNames": [
+        "left",
+        "right"
+      ],
+      "argumentTypes": [
+        "entity",
+        "entity"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Two modes, states, options, or behaviors cannot be true or active together.",
@@ -411,7 +542,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["mutual_exclusion(practice_mode, exam_mode)"],
+      "examples": [
+        "mutual_exclusion(practice_mode, exam_mode)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -426,12 +559,25 @@
       "catalogId": "FACT-SCHEMA-DEPENDENCY-RULE",
       "predicateName": "dependency_rule",
       "arity": 3,
-      "argumentNames": ["subject", "prerequisite", "dependent"],
-      "argumentTypes": ["entity", "condition", "action"],
+      "argumentNames": [
+        "subject",
+        "prerequisite",
+        "dependent"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition",
+        "action"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject requires a prerequisite before a dependent action or state can proceed.",
-      "keywords": ["requires", "depends on", "prerequisite", "before"],
+      "keywords": [
+        "requires",
+        "depends on",
+        "prerequisite",
+        "before"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -451,15 +597,27 @@
       "catalogId": "FACT-SCHEMA-OWNERSHIP-RULE",
       "predicateName": "ownership_rule",
       "arity": 2,
-      "argumentNames": ["resource", "owner"],
-      "argumentTypes": ["entity", "owner"],
+      "argumentNames": [
+        "resource",
+        "owner"
+      ],
+      "argumentTypes": [
+        "entity",
+        "owner"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A resource or behavior is owned by a service, team, role, or component.",
-      "keywords": ["owned by", "owner", "responsible for"],
+      "keywords": [
+        "owned by",
+        "owner",
+        "responsible for"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["ownership_rule(account_settings, profile_service)"],
+      "examples": [
+        "ownership_rule(account_settings, profile_service)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -474,8 +632,16 @@
       "catalogId": null,
       "predicateName": "merge_policy",
       "arity": 3,
-      "argumentNames": ["arg0", "arg1", "arg2"],
-      "argumentTypes": ["string", "string", "string"],
+      "argumentNames": [
+        "arg0",
+        "arg1",
+        "arg2"
+      ],
+      "argumentTypes": [
+        "string",
+        "string",
+        "string"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Same-slot merge prose defines ontology-lite merge behavior and should be queryable as a predicate.",
@@ -493,15 +659,31 @@
       "catalogId": "FACT-SCHEMA-RETRY-POLICY",
       "predicateName": "retry_policy",
       "arity": 3,
-      "argumentNames": ["subject", "count", "unit"],
-      "argumentTypes": ["entity", "number", "unit"],
+      "argumentNames": [
+        "subject",
+        "count",
+        "unit"
+      ],
+      "argumentTypes": [
+        "entity",
+        "number",
+        "unit"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A failed subject or action retries up to a bounded attempt count.",
-      "keywords": ["retry", "retries", "up to", "attempts", "times"],
+      "keywords": [
+        "retry",
+        "retries",
+        "up to",
+        "attempts",
+        "times"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["retry_policy(failed_webhook_delivery, 3, times)"],
+      "examples": [
+        "retry_policy(failed_webhook_delivery, 3, times)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -516,12 +698,28 @@
       "catalogId": "FACT-SCHEMA-ESCALATION-RULE",
       "predicateName": "escalation_rule",
       "arity": 4,
-      "argumentNames": ["subject", "target", "delay", "unit"],
-      "argumentTypes": ["entity", "owner", "number", "unit"],
+      "argumentNames": [
+        "subject",
+        "target",
+        "delay",
+        "unit"
+      ],
+      "argumentTypes": [
+        "entity",
+        "owner",
+        "number",
+        "unit"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A failed or unresolved subject escalates to an owner after a bounded delay.",
-      "keywords": ["escalate", "escalates", "escalation", "after", "support"],
+      "keywords": [
+        "escalate",
+        "escalates",
+        "escalation",
+        "after",
+        "support"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -541,15 +739,33 @@
       "catalogId": "FACT-SCHEMA-AVAILABILITY-SLA",
       "predicateName": "availability_sla",
       "arity": 4,
-      "argumentNames": ["subject", "threshold", "unit", "window"],
-      "argumentTypes": ["entity", "number", "unit", "duration"],
+      "argumentNames": [
+        "subject",
+        "threshold",
+        "unit",
+        "window"
+      ],
+      "argumentTypes": [
+        "entity",
+        "number",
+        "unit",
+        "duration"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A service or API must meet a minimum availability target over a reporting window.",
-      "keywords": ["availability", "at least", "percent", "monthly", "sla"],
+      "keywords": [
+        "availability",
+        "at least",
+        "percent",
+        "monthly",
+        "sla"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["availability_sla(checkout_api, 99.9, percent, monthly)"],
+      "examples": [
+        "availability_sla(checkout_api, 99.9, percent, monthly)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -564,15 +780,31 @@
       "catalogId": "FACT-SCHEMA-NOTIFICATION-ROUTE",
       "predicateName": "notification_route",
       "arity": 3,
-      "argumentNames": ["subject", "recipient", "channel"],
-      "argumentTypes": ["entity", "recipient", "channel"],
+      "argumentNames": [
+        "subject",
+        "recipient",
+        "channel"
+      ],
+      "argumentTypes": [
+        "entity",
+        "recipient",
+        "channel"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject notifies a target recipient through a specific channel.",
-      "keywords": ["notify", "notifies", "notification", "by email", "by sms"],
+      "keywords": [
+        "notify",
+        "notifies",
+        "notification",
+        "by email",
+        "by sms"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["notification_route(fraud_alerts, risk_operations, email)"],
+      "examples": [
+        "notification_route(fraud_alerts, risk_operations, email)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -587,8 +819,14 @@
       "catalogId": "FACT-SCHEMA-IDEMPOTENCY-RULE",
       "predicateName": "idempotency_rule",
       "arity": 2,
-      "argumentNames": ["subject", "key"],
-      "argumentTypes": ["entity", "key"],
+      "argumentNames": [
+        "subject",
+        "key"
+      ],
+      "argumentTypes": [
+        "entity",
+        "key"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A request or operation must deduplicate repeated execution by a stable idempotency key.",
@@ -620,15 +858,28 @@
       "catalogId": "FACT-SCHEMA-DATA-RESIDENCY-RULE",
       "predicateName": "data_residency_rule",
       "arity": 2,
-      "argumentNames": ["subject", "region"],
-      "argumentTypes": ["entity", "region"],
+      "argumentNames": [
+        "subject",
+        "region"
+      ],
+      "argumentTypes": [
+        "entity",
+        "region"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A data set must be stored, processed, or kept within a named region or jurisdiction.",
-      "keywords": ["data residency", "stored in", "region", "jurisdiction"],
+      "keywords": [
+        "data residency",
+        "stored in",
+        "region",
+        "jurisdiction"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["data_residency_rule(eu_customer_data, eu_region)"],
+      "examples": [
+        "data_residency_rule(eu_customer_data, eu_region)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -643,15 +894,29 @@
       "catalogId": "FACT-SCHEMA-AUDIT-EVENT-RULE",
       "predicateName": "audit_event_rule",
       "arity": 2,
-      "argumentNames": ["subject", "log"],
-      "argumentTypes": ["entity", "log"],
+      "argumentNames": [
+        "subject",
+        "log"
+      ],
+      "argumentTypes": [
+        "entity",
+        "log"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "An action, change, or security-relevant event must be recorded in an audit log or audit trail.",
-      "keywords": ["audit log", "audit trail", "recorded", "logged", "audited"],
+      "keywords": [
+        "audit log",
+        "audit trail",
+        "recorded",
+        "logged",
+        "audited"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["audit_event_rule(admin_access_changes, audit_log)"],
+      "examples": [
+        "audit_event_rule(admin_access_changes, audit_log)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -666,15 +931,29 @@
       "catalogId": "FACT-SCHEMA-CONSENT-RULE",
       "predicateName": "consent_rule",
       "arity": 3,
-      "argumentNames": ["subject", "consent", "purpose"],
-      "argumentTypes": ["entity", "consent", "purpose"],
+      "argumentNames": [
+        "subject",
+        "consent",
+        "purpose"
+      ],
+      "argumentTypes": [
+        "entity",
+        "consent",
+        "purpose"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "An action or processing purpose requires a named consent before it proceeds.",
-      "keywords": ["consent", "requires consent", "before processing"],
+      "keywords": [
+        "consent",
+        "requires consent",
+        "before processing"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["consent_rule(marketing_emails, user_consent, processing)"],
+      "examples": [
+        "consent_rule(marketing_emails, user_consent, processing)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -689,8 +968,18 @@
       "catalogId": "FACT-SCHEMA-LIFECYCLE-RULE",
       "predicateName": "lifecycle_rule",
       "arity": 4,
-      "argumentNames": ["subject", "action", "duration", "unit"],
-      "argumentTypes": ["entity", "action", "number", "unit"],
+      "argumentNames": [
+        "subject",
+        "action",
+        "duration",
+        "unit"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "number",
+        "unit"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "An entity must be archived, deleted, expired, or lifecycle-transitioned after a duration.",
@@ -704,9 +993,15 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["lifecycle_rule(expired_sessions, archived, 30, days)"],
+      "examples": [
+        "lifecycle_rule(expired_sessions, archived, 30, days)"
+      ],
       "argumentConstants": {
-        "action": ["archived", "deleted", "expired"]
+        "action": [
+          "archived",
+          "deleted",
+          "expired"
+        ]
       },
       "argumentAliases": {
         "action": {
@@ -727,12 +1022,23 @@
       "catalogId": "FACT-SCHEMA-CONFLICT-RESOLUTION-RULE",
       "predicateName": "conflict_resolution_rule",
       "arity": 2,
-      "argumentNames": ["subject", "strategy"],
-      "argumentTypes": ["entity", "strategy"],
+      "argumentNames": [
+        "subject",
+        "strategy"
+      ],
+      "argumentTypes": [
+        "entity",
+        "strategy"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Concurrent or synchronized updates resolve conflicts with a named strategy.",
-      "keywords": ["conflict", "conflicts", "latest write wins", "merge"],
+      "keywords": [
+        "conflict",
+        "conflicts",
+        "latest write wins",
+        "merge"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -752,12 +1058,25 @@
       "catalogId": "FACT-SCHEMA-FALLBACK-RULE",
       "predicateName": "fallback_rule",
       "arity": 3,
-      "argumentNames": ["condition", "subject", "fallback"],
-      "argumentTypes": ["condition", "entity", "behavior"],
+      "argumentNames": [
+        "condition",
+        "subject",
+        "fallback"
+      ],
+      "argumentTypes": [
+        "condition",
+        "entity",
+        "behavior"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A degraded or unavailable dependency causes a subject to fall back to an alternative behavior.",
-      "keywords": ["fall back", "fallback", "unavailable", "degraded"],
+      "keywords": [
+        "fall back",
+        "fallback",
+        "unavailable",
+        "degraded"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -777,15 +1096,30 @@
       "catalogId": "FACT-SCHEMA-BATCH-OPERATION-RULE",
       "predicateName": "batch_operation_rule",
       "arity": 3,
-      "argumentNames": ["subject", "resource", "batch_size"],
-      "argumentTypes": ["entity", "resource", "number"],
+      "argumentNames": [
+        "subject",
+        "resource",
+        "batch_size"
+      ],
+      "argumentTypes": [
+        "entity",
+        "resource",
+        "number"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A bulk operation processes a resource in batches of a bounded size.",
-      "keywords": ["batch", "batches", "bulk", "process"],
+      "keywords": [
+        "batch",
+        "batches",
+        "bulk",
+        "process"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["batch_operation_rule(invoice_exports, records, 500)"],
+      "examples": [
+        "batch_operation_rule(invoice_exports, records, 500)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -800,15 +1134,28 @@
       "catalogId": "FACT-SCHEMA-CONSISTENCY-RULE",
       "predicateName": "consistency_rule",
       "arity": 2,
-      "argumentNames": ["subject", "target"],
-      "argumentTypes": ["entity", "entity"],
+      "argumentNames": [
+        "subject",
+        "target"
+      ],
+      "argumentTypes": [
+        "entity",
+        "entity"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "An entity reference or value must remain consistent with another existing entity or invariant.",
-      "keywords": ["reference", "references", "existing", "consistent"],
+      "keywords": [
+        "reference",
+        "references",
+        "existing",
+        "consistent"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["consistency_rule(order_items, existing_order)"],
+      "examples": [
+        "consistency_rule(order_items, existing_order)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -823,12 +1170,25 @@
       "catalogId": "FACT-SCHEMA-BUILD-CONSTRAINT",
       "predicateName": "build_constraint",
       "arity": 3,
-      "argumentNames": ["subject", "property", "scope"],
-      "argumentTypes": ["entity", "property", "scope"],
+      "argumentNames": [
+        "subject",
+        "property",
+        "scope"
+      ],
+      "argumentTypes": [
+        "entity",
+        "property",
+        "scope"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Build-time generation or deployment configuration must satisfy a deterministic property.",
-      "keywords": ["build time", "deterministic", "generator", "deployment"],
+      "keywords": [
+        "build time",
+        "deterministic",
+        "generator",
+        "deployment"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -848,19 +1208,36 @@
       "catalogId": "FACT-SCHEMA-ENVIRONMENT-SAFETY-RULE",
       "predicateName": "environment_safety_rule",
       "arity": 3,
-      "argumentNames": ["action", "decision", "environment"],
-      "argumentTypes": ["action", "decision", "environment"],
+      "argumentNames": [
+        "action",
+        "decision",
+        "environment"
+      ],
+      "argumentTypes": [
+        "action",
+        "decision",
+        "environment"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A named action is allowed or forbidden in a deployment environment.",
-      "keywords": ["production", "staging", "forbidden", "destructive"],
+      "keywords": [
+        "production",
+        "staging",
+        "forbidden",
+        "destructive"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
         "environment_safety_rule(destructive_operations, forbidden, production)"
       ],
       "argumentConstants": {
-        "decision": ["allowed", "forbidden", "read-only"]
+        "decision": [
+          "allowed",
+          "forbidden",
+          "read-only"
+        ]
       },
       "argumentAliases": {
         "decision": {
@@ -883,12 +1260,26 @@
       "catalogId": "FACT-SCHEMA-SCHEMA-INVARIANT-RULE",
       "predicateName": "schema_invariant_rule",
       "arity": 3,
-      "argumentNames": ["field", "invariant", "scope"],
-      "argumentTypes": ["field", "invariant", "scope"],
+      "argumentNames": [
+        "field",
+        "invariant",
+        "scope"
+      ],
+      "argumentTypes": [
+        "field",
+        "invariant",
+        "scope"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A schema field has an invariant such as immutability, type, enum, or value range.",
-      "keywords": ["immutable", "schema", "field", "enum", "range"],
+      "keywords": [
+        "immutable",
+        "schema",
+        "field",
+        "enum",
+        "range"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -908,19 +1299,35 @@
       "catalogId": "FACT-SCHEMA-CODING-STANDARD-RULE",
       "predicateName": "coding_standard_rule",
       "arity": 3,
-      "argumentNames": ["subject", "action", "target"],
-      "argumentTypes": ["entity", "action", "api"],
+      "argumentNames": [
+        "subject",
+        "action",
+        "target"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "api"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Developer-facing code must use or avoid a framework API, pattern, or documentation practice.",
-      "keywords": ["computed", "signals", "must use", "must not use"],
+      "keywords": [
+        "computed",
+        "signals",
+        "must use",
+        "must not use"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
         "coding_standard_rule(derived_state, use, computed_signals)"
       ],
       "argumentConstants": {
-        "action": ["use", "avoid"]
+        "action": [
+          "use",
+          "avoid"
+        ]
       },
       "argumentAliases": {},
       "useWhen": [
@@ -935,8 +1342,16 @@
       "catalogId": "FACT-SCHEMA-MIGRATION-BOUNDARY-RULE",
       "predicateName": "migration_boundary_rule",
       "arity": 3,
-      "argumentNames": ["subject", "allowed_action", "scope"],
-      "argumentTypes": ["entity", "action", "scope"],
+      "argumentNames": [
+        "subject",
+        "allowed_action",
+        "scope"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "scope"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Legacy data or APIs may only be used for migration or compatibility input.",
@@ -969,15 +1384,29 @@
       "catalogId": "FACT-SCHEMA-ABSENCE-REQUIREMENT",
       "predicateName": "absence_requirement",
       "arity": 2,
-      "argumentNames": ["subject", "state"],
-      "argumentTypes": ["entity", "state"],
+      "argumentNames": [
+        "subject",
+        "state"
+      ],
+      "argumentTypes": [
+        "entity",
+        "state"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A component, extension, RPC, schema, or feature must be absent, removed, or not exist.",
-      "keywords": ["absent", "removed", "must not exist", "not exist", "no"],
+      "keywords": [
+        "absent",
+        "removed",
+        "must not exist",
+        "not exist",
+        "no"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["absence_requirement(pg_graphql_extension, absent)"],
+      "examples": [
+        "absence_requirement(pg_graphql_extension, absent)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -992,12 +1421,25 @@
       "catalogId": "FACT-SCHEMA-OFFLINE-BEHAVIOR-RULE",
       "predicateName": "offline_behavior_rule",
       "arity": 3,
-      "argumentNames": ["subject", "behavior", "condition"],
-      "argumentTypes": ["entity", "behavior", "condition"],
+      "argumentNames": [
+        "subject",
+        "behavior",
+        "condition"
+      ],
+      "argumentTypes": [
+        "entity",
+        "behavior",
+        "condition"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Synchronization or gameplay behavior remains non-blocking or resilient during offline conditions.",
-      "keywords": ["offline", "non-blocking", "resilient", "synchronization"],
+      "keywords": [
+        "offline",
+        "non-blocking",
+        "resilient",
+        "synchronization"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1017,12 +1459,26 @@
       "catalogId": "FACT-SCHEMA-RELEASE-GATE-RULE",
       "predicateName": "release_gate_rule",
       "arity": 3,
-      "argumentNames": ["subject", "gate", "target"],
-      "argumentTypes": ["entity", "gate", "release_target"],
+      "argumentNames": [
+        "subject",
+        "gate",
+        "target"
+      ],
+      "argumentTypes": [
+        "entity",
+        "gate",
+        "release_target"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A build or release must pass named gates before distribution, review, or deployment.",
-      "keywords": ["release", "gates", "before", "testflight", "distribution"],
+      "keywords": [
+        "release",
+        "gates",
+        "before",
+        "testflight",
+        "distribution"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1042,8 +1498,14 @@
       "catalogId": "FACT-SCHEMA-PLATFORM-CONSISTENCY-RULE",
       "predicateName": "platform_consistency_rule",
       "arity": 2,
-      "argumentNames": ["subject", "platforms"],
-      "argumentTypes": ["entity", "platform_list"],
+      "argumentNames": [
+        "subject",
+        "platforms"
+      ],
+      "argumentTypes": [
+        "entity",
+        "platform_list"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A state or entitlement synchronizes across named platforms.",
@@ -1074,12 +1536,25 @@
       "catalogId": "FACT-SCHEMA-PRESERVATION-RULE",
       "predicateName": "preservation_rule",
       "arity": 3,
-      "argumentNames": ["subject", "preserved", "condition"],
-      "argumentTypes": ["action", "entity", "condition"],
+      "argumentNames": [
+        "subject",
+        "preserved",
+        "condition"
+      ],
+      "argumentTypes": [
+        "action",
+        "entity",
+        "condition"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Child data or feedback is preserved across deletion or removal of a parent resource.",
-      "keywords": ["preserve", "preserved", "deletion", "removed"],
+      "keywords": [
+        "preserve",
+        "preserved",
+        "deletion",
+        "removed"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1099,8 +1574,16 @@
       "catalogId": "FACT-SCHEMA-ABSTRACTION-BOUNDARY-RULE",
       "predicateName": "abstraction_boundary_rule",
       "arity": 3,
-      "argumentNames": ["subject", "relation", "contract"],
-      "argumentTypes": ["entity", "relation", "contract"],
+      "argumentNames": [
+        "subject",
+        "relation",
+        "contract"
+      ],
+      "argumentTypes": [
+        "entity",
+        "relation",
+        "contract"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Persisted data, APIs, or contracts must stay neutral to a renderer, vendor, runtime, or implementation detail.",
@@ -1134,12 +1617,25 @@
       "catalogId": "FACT-SCHEMA-SECURITY-CONFIGURATION-RULE",
       "predicateName": "security_configuration_rule",
       "arity": 3,
-      "argumentNames": ["subject", "setting", "value"],
-      "argumentTypes": ["entity", "setting", "value"],
+      "argumentNames": [
+        "subject",
+        "setting",
+        "value"
+      ],
+      "argumentTypes": [
+        "entity",
+        "setting",
+        "value"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A security-sensitive component must have an explicit configuration value.",
-      "keywords": ["explicit", "search_path", "security", "configuration"],
+      "keywords": [
+        "explicit",
+        "search_path",
+        "security",
+        "configuration"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1159,12 +1655,24 @@
       "catalogId": "FACT-SCHEMA-ORDERED-STRATEGY-RULE",
       "predicateName": "ordered_strategy_rule",
       "arity": 3,
-      "argumentNames": ["subject", "strategy_kind", "ordered_values"],
-      "argumentTypes": ["entity", "strategy_kind", "ordered_list"],
+      "argumentNames": [
+        "subject",
+        "strategy_kind",
+        "ordered_values"
+      ],
+      "argumentTypes": [
+        "entity",
+        "strategy_kind",
+        "ordered_list"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject must use strategies in a required priority order.",
-      "keywords": ["priority order", "selector strategies", "fallback order"],
+      "keywords": [
+        "priority order",
+        "selector strategies",
+        "fallback order"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1184,19 +1692,35 @@
       "catalogId": "FACT-SCHEMA-REFRESH-POLICY-RULE",
       "predicateName": "refresh_policy_rule",
       "arity": 3,
-      "argumentNames": ["subject", "target", "policy"],
-      "argumentTypes": ["entity", "target", "policy"],
+      "argumentNames": [
+        "subject",
+        "target",
+        "policy"
+      ],
+      "argumentTypes": [
+        "entity",
+        "target",
+        "policy"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject refreshes a target automatically or by a named policy.",
-      "keywords": ["automatically refresh", "manual page reload", "refresh"],
+      "keywords": [
+        "automatically refresh",
+        "manual page reload",
+        "refresh"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
         "refresh_policy_rule(dashboard, processing_videos, automatic)"
       ],
       "argumentConstants": {
-        "policy": ["automatic", "manual", "on_demand"]
+        "policy": [
+          "automatic",
+          "manual",
+          "on_demand"
+        ]
       },
       "argumentAliases": {
         "policy": {
@@ -1218,19 +1742,35 @@
       "catalogId": "FACT-SCHEMA-SCOPED-AUTHORIZATION-RULE",
       "predicateName": "scoped_authorization_rule",
       "arity": 3,
-      "argumentNames": ["actor_scope", "action", "decision"],
-      "argumentTypes": ["actor_scope", "action", "decision"],
+      "argumentNames": [
+        "actor_scope",
+        "action",
+        "decision"
+      ],
+      "argumentTypes": [
+        "actor_scope",
+        "action",
+        "decision"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A scoped actor is allowed or denied an action because of assignment, ownership, or membership.",
-      "keywords": ["unassigned", "assigned", "denied", "scoped"],
+      "keywords": [
+        "unassigned",
+        "assigned",
+        "denied",
+        "scoped"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
         "scoped_authorization_rule(unassigned_instructors, signed_url_generation, deny)"
       ],
       "argumentConstants": {
-        "decision": ["allow", "deny"]
+        "decision": [
+          "allow",
+          "deny"
+        ]
       },
       "argumentAliases": {
         "decision": {
@@ -1255,12 +1795,25 @@
       "catalogId": "FACT-SCHEMA-DOCUMENTATION-STANDARD-RULE",
       "predicateName": "documentation_standard_rule",
       "arity": 3,
-      "argumentNames": ["subject", "relation", "artifact"],
-      "argumentTypes": ["entity", "relation", "artifact"],
+      "argumentNames": [
+        "subject",
+        "relation",
+        "artifact"
+      ],
+      "argumentTypes": [
+        "entity",
+        "relation",
+        "artifact"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject must be documented in a named documentation artifact.",
-      "keywords": ["documented", "docs", "symbols", "documentation"],
+      "keywords": [
+        "documented",
+        "docs",
+        "symbols",
+        "documentation"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1280,15 +1833,27 @@
       "catalogId": "FACT-SCHEMA-WARMUP-POLICY-RULE",
       "predicateName": "warmup_policy_rule",
       "arity": 2,
-      "argumentNames": ["subject", "trigger"],
-      "argumentTypes": ["entity", "trigger"],
+      "argumentNames": [
+        "subject",
+        "trigger"
+      ],
+      "argumentTypes": [
+        "entity",
+        "trigger"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject must warm up on a named trigger or entry point.",
-      "keywords": ["warm up", "warmup", "on entry"],
+      "keywords": [
+        "warm up",
+        "warmup",
+        "on entry"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["warmup_policy_rule(editor_video, entry)"],
+      "examples": [
+        "warmup_policy_rule(editor_video, entry)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1303,12 +1868,24 @@
       "catalogId": "FACT-SCHEMA-VISUAL-LAYOUT-RULE",
       "predicateName": "visual_layout_rule",
       "arity": 3,
-      "argumentNames": ["subject", "relation", "target"],
-      "argumentTypes": ["ui_entity", "relation", "ui_entity"],
+      "argumentNames": [
+        "subject",
+        "relation",
+        "target"
+      ],
+      "argumentTypes": [
+        "ui_entity",
+        "relation",
+        "ui_entity"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A UI subject must remain visually aligned or layout-consistent with a target.",
-      "keywords": ["visually aligned", "layout", "aligned with"],
+      "keywords": [
+        "visually aligned",
+        "layout",
+        "aligned with"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1328,12 +1905,22 @@
       "catalogId": "FACT-SCHEMA-ENFORCEMENT-LOCATION-RULE",
       "predicateName": "enforcement_location_rule",
       "arity": 2,
-      "argumentNames": ["subject", "location"],
-      "argumentTypes": ["constraint", "system_layer"],
+      "argumentNames": [
+        "subject",
+        "location"
+      ],
+      "argumentTypes": [
+        "constraint",
+        "system_layer"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A constraint or policy must be enforced at a named system layer.",
-      "keywords": ["enforced at", "database level", "application level"],
+      "keywords": [
+        "enforced at",
+        "database level",
+        "application level"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1353,12 +1940,26 @@
       "catalogId": "FACT-SCHEMA-RECONCILIATION-RULE",
       "predicateName": "reconciliation_rule",
       "arity": 4,
-      "argumentNames": ["subject", "trigger", "target", "action"],
-      "argumentTypes": ["entity", "trigger", "target", "action"],
+      "argumentNames": [
+        "subject",
+        "trigger",
+        "target",
+        "action"
+      ],
+      "argumentTypes": [
+        "entity",
+        "trigger",
+        "target",
+        "action"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A trigger reconciles a target and performs a stale-data cleanup action.",
-      "keywords": ["reconcile", "clear stale", "stale notifications"],
+      "keywords": [
+        "reconcile",
+        "clear stale",
+        "stale notifications"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1378,12 +1979,22 @@
       "catalogId": "FACT-SCHEMA-THROTTLE-POLICY-RULE",
       "predicateName": "throttle_policy_rule",
       "arity": 2,
-      "argumentNames": ["subject", "condition"],
-      "argumentTypes": ["entity", "condition"],
+      "argumentNames": [
+        "subject",
+        "condition"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "Handlers or operations must be throttled for a named activity class.",
-      "keywords": ["throttled", "high-frequency", "event handlers"],
+      "keywords": [
+        "throttled",
+        "high-frequency",
+        "event handlers"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1403,8 +2014,18 @@
       "catalogId": "FACT-SCHEMA-STATE-TRANSITION",
       "predicateName": "state_transition",
       "arity": 4,
-      "argumentNames": ["subject", "from_state", "to_state", "trigger"],
-      "argumentTypes": ["entity", "state", "state", "trigger"],
+      "argumentNames": [
+        "subject",
+        "from_state",
+        "to_state",
+        "trigger"
+      ],
+      "argumentTypes": [
+        "entity",
+        "state",
+        "state",
+        "trigger"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject moves from one state to another because of a trigger.",
@@ -1433,10 +2054,24 @@
       "catalogId": "FACT-SCHEMA-PERMISSION-RULE",
       "predicateName": "permission_rule",
       "arity": 4,
-      "argumentNames": ["actor", "action", "resource", "decision"],
-      "argumentTypes": ["actor", "action", "resource", "decision"],
+      "argumentNames": [
+        "actor",
+        "action",
+        "resource",
+        "decision"
+      ],
+      "argumentTypes": [
+        "actor",
+        "action",
+        "resource",
+        "decision"
+      ],
       "argumentDescriptions": [],
-      "keyArguments": ["actor", "action", "resource"],
+      "keyArguments": [
+        "actor",
+        "action",
+        "resource"
+      ],
       "description": "An actor is allowed or denied an action against a resource.",
       "keywords": [
         "may",
@@ -1456,9 +2091,14 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["permission_rule(guest, export, customer_data, deny)"],
+      "examples": [
+        "permission_rule(guest, export, customer_data, deny)"
+      ],
       "argumentConstants": {
-        "decision": ["allow", "deny"]
+        "decision": [
+          "allow",
+          "deny"
+        ]
       },
       "argumentAliases": {
         "decision": {
@@ -1483,18 +2123,34 @@
       "catalogId": "FACT-SCHEMA-UNIQUENESS-CONSTRAINT",
       "predicateName": "uniqueness_constraint",
       "arity": 2,
-      "argumentNames": ["subject", "scope"],
-      "argumentTypes": ["entity", "scope"],
+      "argumentNames": [
+        "subject",
+        "scope"
+      ],
+      "argumentTypes": [
+        "entity",
+        "scope"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject is unique within one or more scope keys.",
-      "keywords": ["unique", "uniqueness", "at most one", "one", "per"],
+      "keywords": [
+        "unique",
+        "uniqueness",
+        "at most one",
+        "one",
+        "per"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["uniqueness_constraint(annotation, video,timeKey)"],
+      "examples": [
+        "uniqueness_constraint(annotation, video,timeKey)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
-      "useWhen": ["Use for at-most-one or unique-per-scope constraints."],
+      "useWhen": [
+        "Use for at-most-one or unique-per-scope constraints."
+      ],
       "doNotUseWhen": [
         "Do not use for numeric caps where more than one instance may be valid."
       ]
@@ -1504,8 +2160,16 @@
       "catalogId": "FACT-SCHEMA-DEFAULT-VALUE",
       "predicateName": "default_value",
       "arity": 3,
-      "argumentNames": ["subject", "property", "value"],
-      "argumentTypes": ["entity", "property", "value"],
+      "argumentNames": [
+        "subject",
+        "property",
+        "value"
+      ],
+      "argumentTypes": [
+        "entity",
+        "property",
+        "value"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject property defaults to a value.",
@@ -1519,7 +2183,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["default_value(annotation.tool, mode, move)"],
+      "examples": [
+        "default_value(annotation.tool, mode, move)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1534,8 +2200,14 @@
       "catalogId": "FACT-SCHEMA-STATE-MEMBERSHIP",
       "predicateName": "state_membership",
       "arity": 2,
-      "argumentNames": ["subject", "states"],
-      "argumentTypes": ["entity", "state_list"],
+      "argumentNames": [
+        "subject",
+        "states"
+      ],
+      "argumentTypes": [
+        "entity",
+        "state_list"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A state-valued subject has a closed set of allowed states.",
@@ -1553,7 +2225,9 @@
       ],
       "argumentConstants": {},
       "argumentAliases": {},
-      "useWhen": ["Use for terminal, allowed, or enumerated state sets."],
+      "useWhen": [
+        "Use for terminal, allowed, or enumerated state sets."
+      ],
       "doNotUseWhen": [
         "Do not use for one current state or a transition between states."
       ]
@@ -1563,8 +2237,18 @@
       "catalogId": "FACT-SCHEMA-RATE-LIMIT",
       "predicateName": "rate_limit",
       "arity": 4,
-      "argumentNames": ["subject", "action", "window", "count"],
-      "argumentTypes": ["entity", "action", "duration", "number"],
+      "argumentNames": [
+        "subject",
+        "action",
+        "window",
+        "count"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "duration",
+        "number"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "An action is limited to a count within a time window.",
@@ -1577,10 +2261,14 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["rate_limit(password_reset.request, attempts, hour, 5)"],
+      "examples": [
+        "rate_limit(password_reset.request, attempts, hour, 5)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
-      "useWhen": ["Use for per-window request, attempt, or action limits."],
+      "useWhen": [
+        "Use for per-window request, attempt, or action limits."
+      ],
       "doNotUseWhen": [
         "Do not use for resource thresholds that lack a repeated action and time window."
       ]
@@ -1590,15 +2278,30 @@
       "catalogId": "FACT-SCHEMA-STATE",
       "predicateName": "state",
       "arity": 2,
-      "argumentNames": ["subject", "state"],
-      "argumentTypes": ["entity", "state"],
+      "argumentNames": [
+        "subject",
+        "state"
+      ],
+      "argumentTypes": [
+        "entity",
+        "state"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject has or enters a named state.",
-      "keywords": ["state", "mode", "idle", "active", "draft", "edit"],
+      "keywords": [
+        "state",
+        "mode",
+        "idle",
+        "active",
+        "draft",
+        "edit"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["state(editor.annotation, idle)"],
+      "examples": [
+        "state(editor.annotation, idle)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1613,8 +2316,18 @@
       "catalogId": "FACT-SCHEMA-TRANSITION",
       "predicateName": "transition",
       "arity": 4,
-      "argumentNames": ["subject", "from_state", "to_state", "trigger"],
-      "argumentTypes": ["entity", "state", "state", "trigger"],
+      "argumentNames": [
+        "subject",
+        "from_state",
+        "to_state",
+        "trigger"
+      ],
+      "argumentTypes": [
+        "entity",
+        "state",
+        "state",
+        "trigger"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject transitions between states because of a trigger.",
@@ -1630,7 +2343,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["transition(editor.annotation, draft, idle, navigation)"],
+      "examples": [
+        "transition(editor.annotation, draft, idle, navigation)"
+      ],
       "argumentConstants": {
         "trigger": [
           "escape",
@@ -1668,15 +2383,29 @@
       "catalogId": "FACT-SCHEMA-HAS-UNSAVED-CHANGES",
       "predicateName": "has_unsaved_changes",
       "arity": 2,
-      "argumentNames": ["subject", "expected"],
-      "argumentTypes": ["entity", "boolean"],
+      "argumentNames": [
+        "subject",
+        "expected"
+      ],
+      "argumentTypes": [
+        "entity",
+        "boolean"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject has unsaved or dirty local edits.",
-      "keywords": ["unsaved", "dirty", "draft", "edits", "changes"],
+      "keywords": [
+        "unsaved",
+        "dirty",
+        "draft",
+        "edits",
+        "changes"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["has_unsaved_changes(editor.annotation, true)"],
+      "examples": [
+        "has_unsaved_changes(editor.annotation, true)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1691,8 +2420,16 @@
       "catalogId": "FACT-SCHEMA-COMMIT-ACTION",
       "predicateName": "commit_action",
       "arity": 3,
-      "argumentNames": ["subject", "trigger", "scope"],
-      "argumentTypes": ["entity", "trigger", "scope"],
+      "argumentNames": [
+        "subject",
+        "trigger",
+        "scope"
+      ],
+      "argumentTypes": [
+        "entity",
+        "trigger",
+        "scope"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A trigger commits, saves, or persists a subject within a scope.",
@@ -1710,7 +2447,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["commit_action(editor.annotation, navigation, draft)"],
+      "examples": [
+        "commit_action(editor.annotation, navigation, draft)"
+      ],
       "argumentConstants": {
         "trigger": [
           "escape",
@@ -1748,12 +2487,26 @@
       "catalogId": "FACT-SCHEMA-DISCARD-ACTION",
       "predicateName": "discard_action",
       "arity": 3,
-      "argumentNames": ["subject", "trigger", "scope"],
-      "argumentTypes": ["entity", "trigger", "scope"],
+      "argumentNames": [
+        "subject",
+        "trigger",
+        "scope"
+      ],
+      "argumentTypes": [
+        "entity",
+        "trigger",
+        "scope"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A trigger discards or cancels changes for a subject within a scope.",
-      "keywords": ["discard", "cancel", "escape", "revert", "without save"],
+      "keywords": [
+        "discard",
+        "cancel",
+        "escape",
+        "revert",
+        "without save"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
       "examples": [
@@ -1787,15 +2540,25 @@
       "useWhen": [
         "Use when a trigger discards, cancels, reverts, or abandons changes in a scope."
       ],
-      "doNotUseWhen": ["Do not use for persistence or save behavior."]
+      "doNotUseWhen": [
+        "Do not use for persistence or save behavior."
+      ]
     },
     {
       "schemaId": "FACT-SCHEMA-ACCESSIBILITY",
       "catalogId": "FACT-SCHEMA-ACCESSIBILITY",
       "predicateName": "accessibility_requirement",
       "arity": 3,
-      "argumentNames": ["subject", "standard", "severity"],
-      "argumentTypes": ["entity", "standard", "severity"],
+      "argumentNames": [
+        "subject",
+        "standard",
+        "severity"
+      ],
+      "argumentTypes": [
+        "entity",
+        "standard",
+        "severity"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject must satisfy an accessibility standard or severity target.",
@@ -1808,7 +2571,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["accessibility_requirement(game.flow, WCAG, high)"],
+      "examples": [
+        "accessibility_requirement(game.flow, WCAG, high)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1823,8 +2588,16 @@
       "catalogId": "FACT-SCHEMA-RETENTION-POLICY",
       "predicateName": "retention_policy",
       "arity": 3,
-      "argumentNames": ["subject", "duration", "unit"],
-      "argumentTypes": ["entity", "number", "unit"],
+      "argumentNames": [
+        "subject",
+        "duration",
+        "unit"
+      ],
+      "argumentTypes": [
+        "entity",
+        "number",
+        "unit"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject is retained for a bounded duration.",
@@ -1838,9 +2611,15 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["retention_policy(customer.data, 7, years)"],
+      "examples": [
+        "retention_policy(customer.data, 7, years)"
+      ],
       "argumentConstants": {
-        "unit": ["days", "months", "years"]
+        "unit": [
+          "days",
+          "months",
+          "years"
+        ]
       },
       "argumentAliases": {
         "unit": {
@@ -1861,8 +2640,20 @@
       "catalogId": "FACT-SCHEMA-RESOURCE-CONSTRAINT",
       "predicateName": "resource_constraint",
       "arity": 5,
-      "argumentNames": ["subject", "resource", "operator", "threshold", "unit"],
-      "argumentTypes": ["entity", "resource", "operator", "number", "unit"],
+      "argumentNames": [
+        "subject",
+        "resource",
+        "operator",
+        "threshold",
+        "unit"
+      ],
+      "argumentTypes": [
+        "entity",
+        "resource",
+        "operator",
+        "number",
+        "unit"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject constrains a resource by operator, threshold, and unit.",
@@ -1884,9 +2675,18 @@
         "must stay at a bounded frame rate",
         "must respond within a time budget"
       ],
-      "examples": ["resource_constraint(api.search, latency, lte, 200, ms)"],
+      "examples": [
+        "resource_constraint(api.search, latency, lte, 200, ms)"
+      ],
       "argumentConstants": {
-        "operator": ["lt", "lte", "eq", "neq", "gte", "gt"]
+        "operator": [
+          "lt",
+          "lte",
+          "eq",
+          "neq",
+          "gte",
+          "gt"
+        ]
       },
       "argumentAliases": {
         "operator": {
@@ -1907,8 +2707,16 @@
       "catalogId": "FACT-SCHEMA-FEATURE-GATE",
       "predicateName": "feature_gate",
       "arity": 3,
-      "argumentNames": ["subject", "gate", "expected"],
-      "argumentTypes": ["entity", "flag", "boolean"],
+      "argumentNames": [
+        "subject",
+        "gate",
+        "expected"
+      ],
+      "argumentTypes": [
+        "entity",
+        "flag",
+        "boolean"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject is controlled by a runtime or configuration gate.",
@@ -1921,7 +2729,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["feature_gate(checkout.v2, checkoutV2Enabled, true)"],
+      "examples": [
+        "feature_gate(checkout.v2, checkoutV2Enabled, true)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1936,15 +2746,29 @@
       "catalogId": "FACT-SCHEMA-EVENT-PUBLISH",
       "predicateName": "publishes_event",
       "arity": 2,
-      "argumentNames": ["subject", "event"],
-      "argumentTypes": ["entity", "event"],
+      "argumentNames": [
+        "subject",
+        "event"
+      ],
+      "argumentTypes": [
+        "entity",
+        "event"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject publishes a domain or system event.",
-      "keywords": ["publish", "publishes", "emit", "emits", "event"],
+      "keywords": [
+        "publish",
+        "publishes",
+        "emit",
+        "emits",
+        "event"
+      ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["publishes_event(order.checkout, OrderSubmitted)"],
+      "examples": [
+        "publishes_event(order.checkout, OrderSubmitted)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1959,8 +2783,14 @@
       "catalogId": "FACT-SCHEMA-ACCEPTANCE-RULE",
       "predicateName": "acceptance_rule",
       "arity": 2,
-      "argumentNames": ["subject", "outcome"],
-      "argumentTypes": ["entity", "outcome"],
+      "argumentNames": [
+        "subject",
+        "outcome"
+      ],
+      "argumentTypes": [
+        "entity",
+        "outcome"
+      ],
       "argumentDescriptions": [],
       "keyArguments": [],
       "description": "A subject has an observable acceptance outcome.",
@@ -1973,7 +2803,9 @@
       ],
       "aliases": [],
       "paraphraseTemplates": [],
-      "examples": ["acceptance_rule(search.results, shows_empty_state)"],
+      "examples": [
+        "acceptance_rule(search.results, shows_empty_state)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -1988,8 +2820,16 @@
       "catalogId": "FACT-SCHEMA-FAIL-CLOSED-AUTHORIZATION-RULE",
       "predicateName": "fail_closed_authorization_rule",
       "arity": 3,
-      "argumentNames": ["subject", "trigger", "denied_outcome"],
-      "argumentTypes": ["entity", "condition", "outcome"],
+      "argumentNames": [
+        "subject",
+        "trigger",
+        "denied_outcome"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition",
+        "outcome"
+      ],
       "argumentDescriptions": [
         "Component or route that must fail closed.",
         "Invalid, missing, or failed authorization condition.",
@@ -2007,7 +2847,10 @@
         "missing role",
         "default identity"
       ],
-      "aliases": ["fail closed without creating", "must fail closed"],
+      "aliases": [
+        "fail closed without creating",
+        "must fail closed"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "fail_closed_authorization_rule(protected_routes, invalid_or_missing_fallback_role, stay_unauthenticated)"
@@ -2026,8 +2869,16 @@
       "catalogId": "FACT-SCHEMA-DEPLOYMENT-PRECONDITION-RULE",
       "predicateName": "deployment_precondition_rule",
       "arity": 3,
-      "argumentNames": ["system", "precondition", "action"],
-      "argumentTypes": ["entity", "condition", "outcome"],
+      "argumentNames": [
+        "system",
+        "precondition",
+        "action"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition",
+        "outcome"
+      ],
       "argumentDescriptions": [
         "System, service, or release being deployed.",
         "Precondition that must hold before deployment proceeds.",
@@ -2044,7 +2895,10 @@
         "abort",
         "rollout"
       ],
-      "aliases": ["deployment must hold", "block deployment"],
+      "aliases": [
+        "deployment must hold",
+        "block deployment"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "deployment_precondition_rule(annotation_storage, unsupported_legacy_rows_absent, hold_deployment)"
@@ -2063,8 +2917,16 @@
       "catalogId": "FACT-SCHEMA-DATA-MIGRATION-RULE",
       "predicateName": "data_migration_rule",
       "arity": 3,
-      "argumentNames": ["legacy_surface", "canonical_surface", "sequencing"],
-      "argumentTypes": ["entity", "entity", "action"],
+      "argumentNames": [
+        "legacy_surface",
+        "canonical_surface",
+        "sequencing"
+      ],
+      "argumentTypes": [
+        "entity",
+        "entity",
+        "action"
+      ],
       "argumentDescriptions": [
         "Legacy payload, table, or format being converted.",
         "Canonical payload, table, or format produced by the conversion.",
@@ -2108,7 +2970,12 @@
         "user_surface",
         "log_surface"
       ],
-      "argumentTypes": ["entity", "detail", "surface", "surface"],
+      "argumentTypes": [
+        "entity",
+        "detail",
+        "surface",
+        "surface"
+      ],
       "argumentDescriptions": [
         "Flow or component whose diagnostics are governed.",
         "Internal detail such as raw payloads, status lines, or backend errors.",
@@ -2127,7 +2994,10 @@
         "debugging",
         "raw transport"
       ],
-      "aliases": ["logged and must not be shown", "actionable error messages"],
+      "aliases": [
+        "logged and must not be shown",
+        "actionable error messages"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "diagnostic_visibility_rule(video_upload, tus_payload_and_http_status, friendly_terminal_recovery_message, server_logs)"
@@ -2146,8 +3016,16 @@
       "catalogId": "FACT-SCHEMA-MUTATION-AUTHORITY-RULE",
       "predicateName": "mutation_authority_rule",
       "arity": 3,
-      "argumentNames": ["surface", "mutation_scope", "authority"],
-      "argumentTypes": ["entity", "scope", "entity"],
+      "argumentNames": [
+        "surface",
+        "mutation_scope",
+        "authority"
+      ],
+      "argumentTypes": [
+        "entity",
+        "scope",
+        "entity"
+      ],
       "argumentDescriptions": [
         "Client, view, API, or table surface being constrained.",
         "Declared mutation scope, such as read-only or no direct writes.",
@@ -2164,7 +3042,10 @@
         "triggers",
         "mutation"
       ],
-      "aliases": ["read-only for the client", "must happen server-side"],
+      "aliases": [
+        "read-only for the client",
+        "must happen server-side"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "mutation_authority_rule(notifications_table, client_read_only, server_side_database_triggers)"
@@ -2183,8 +3064,16 @@
       "catalogId": "FACT-SCHEMA-REQUEST-DEDUPLICATION-RULE",
       "predicateName": "request_deduplication_rule",
       "arity": 3,
-      "argumentNames": ["subject", "request", "scope"],
-      "argumentTypes": ["entity", "action", "scope"],
+      "argumentNames": [
+        "subject",
+        "request",
+        "scope"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "scope"
+      ],
       "argumentDescriptions": [
         "Component issuing the requests.",
         "Request or query being deduplicated.",
@@ -2201,7 +3090,10 @@
         "parallel requests",
         "redundant"
       ],
-      "aliases": ["must be deduplicated", "prevent redundant"],
+      "aliases": [
+        "must be deduplicated",
+        "prevent redundant"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "request_deduplication_rule(profile_service, profile_fetch, same_user)"
@@ -2220,8 +3112,16 @@
       "catalogId": "FACT-SCHEMA-ASYNC-BOUNDARY-RULE",
       "predicateName": "async_boundary_rule",
       "arity": 3,
-      "argumentNames": ["subject", "operation", "execution_policy"],
-      "argumentTypes": ["entity", "action", "policy"],
+      "argumentNames": [
+        "subject",
+        "operation",
+        "execution_policy"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "policy"
+      ],
       "argumentDescriptions": [
         "Callback, handler, or API boundary.",
         "Operation that must not block the caller.",
@@ -2260,8 +3160,16 @@
       "catalogId": "FACT-SCHEMA-CANONICAL-IDENTIFIER-RULE",
       "predicateName": "canonical_identifier_rule",
       "arity": 3,
-      "argumentNames": ["domain", "canonical_key", "resolution"],
-      "argumentTypes": ["entity", "key", "action"],
+      "argumentNames": [
+        "domain",
+        "canonical_key",
+        "resolution"
+      ],
+      "argumentTypes": [
+        "entity",
+        "key",
+        "action"
+      ],
       "argumentDescriptions": [
         "Domain entity or flow being referenced.",
         "The canonical identifier or key.",
@@ -2277,7 +3185,10 @@
         "single source of truth",
         "videoid"
       ],
-      "aliases": ["resolve against a canonical", "canonical identity"],
+      "aliases": [
+        "resolve against a canonical",
+        "canonical identity"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "canonical_identifier_rule(review_routes_and_messaging, canonical_video_id, resolve_routes_against_canonical_id)"
@@ -2296,8 +3207,16 @@
       "catalogId": "FACT-SCHEMA-RESPONSIVE-BREAKPOINT-RULE",
       "predicateName": "responsive_breakpoint_rule",
       "arity": 3,
-      "argumentNames": ["subject", "viewport", "classification"],
-      "argumentTypes": ["entity", "condition", "category"],
+      "argumentNames": [
+        "subject",
+        "viewport",
+        "classification"
+      ],
+      "argumentTypes": [
+        "entity",
+        "condition",
+        "category"
+      ],
       "argumentDescriptions": [
         "UI or layout being classified.",
         "Viewport condition with explicit dimensions.",
@@ -2315,7 +3234,10 @@
         "width",
         "height"
       ],
-      "aliases": ["treat as mobile", "counts as mobile"],
+      "aliases": [
+        "treat as mobile",
+        "counts as mobile"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "responsive_breakpoint_rule(app_shell, height_below_768px_in_landscape, mobile)"
@@ -2334,8 +3256,16 @@
       "catalogId": "FACT-SCHEMA-OPERATIONAL-PAUSE-RULE",
       "predicateName": "operational_pause_rule",
       "arity": 3,
-      "argumentNames": ["subject", "blocked_action", "preserved_action"],
-      "argumentTypes": ["entity", "action", "action"],
+      "argumentNames": [
+        "subject",
+        "blocked_action",
+        "preserved_action"
+      ],
+      "argumentTypes": [
+        "entity",
+        "action",
+        "action"
+      ],
       "argumentDescriptions": [
         "Operational control being paused.",
         "New operations the pause must block.",
@@ -2352,7 +3282,10 @@
         "resumable",
         "suspend"
       ],
-      "aliases": ["upload pause", "operational pause"],
+      "aliases": [
+        "upload pause",
+        "operational pause"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "operational_pause_rule(uploads, new_upload_sessions, existing_and_resumable_sessions)"
@@ -2371,8 +3304,14 @@
       "catalogId": "FACT-SCHEMA-UI-PATTERN",
       "predicateName": "ui_pattern",
       "arity": 2,
-      "argumentNames": ["subject", "pattern"],
-      "argumentTypes": ["ui_entity", "ui_pattern"],
+      "argumentNames": [
+        "subject",
+        "pattern"
+      ],
+      "argumentTypes": [
+        "ui_entity",
+        "ui_pattern"
+      ],
       "argumentDescriptions": [
         "The UI concept or region, such as an annotation list.",
         "The agreed visual pattern for that concept."
@@ -2389,9 +3328,14 @@
         "card list",
         "layout pattern"
       ],
-      "aliases": ["visual pattern", "design direction"],
+      "aliases": [
+        "visual pattern",
+        "design direction"
+      ],
       "paraphraseTemplates": [],
-      "examples": ["ui_pattern(annotation_list, line_dots_timeline)"],
+      "examples": [
+        "ui_pattern(annotation_list, line_dots_timeline)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -2406,8 +3350,16 @@
       "catalogId": "FACT-SCHEMA-SAME-PATTERN",
       "predicateName": "same_pattern",
       "arity": 3,
-      "argumentNames": ["subject", "variant", "other_variant"],
-      "argumentTypes": ["ui_entity", "ui_variant", "ui_variant"],
+      "argumentNames": [
+        "subject",
+        "variant",
+        "other_variant"
+      ],
+      "argumentTypes": [
+        "ui_entity",
+        "ui_variant",
+        "ui_variant"
+      ],
       "argumentDescriptions": [
         "The UI concept whose variants must not diverge.",
         "One variant, such as a role or presentation.",
@@ -2423,7 +3375,10 @@
         "same timeline",
         "must match"
       ],
-      "aliases": ["consistent across roles", "no divergent variant"],
+      "aliases": [
+        "consistent across roles",
+        "no divergent variant"
+      ],
       "paraphraseTemplates": [],
       "examples": [
         "same_pattern(annotation_list, editor_view, read_only_view)"
@@ -2442,8 +3397,14 @@
       "catalogId": "FACT-SCHEMA-PATTERN-MARKER",
       "predicateName": "pattern_marker",
       "arity": 2,
-      "argumentNames": ["subject", "marker"],
-      "argumentTypes": ["ui_pattern", "ui_marker"],
+      "argumentNames": [
+        "subject",
+        "marker"
+      ],
+      "argumentTypes": [
+        "ui_pattern",
+        "ui_marker"
+      ],
       "argumentDescriptions": [
         "The visual pattern the marker belongs to.",
         "Literal class name or test id that implementations of the pattern contain."
@@ -2458,9 +3419,13 @@
         "data-testid",
         "css class"
       ],
-      "aliases": ["pattern anchor"],
+      "aliases": [
+        "pattern anchor"
+      ],
       "paraphraseTemplates": [],
-      "examples": ["pattern_marker(line_dots_timeline, timeline_dot)"],
+      "examples": [
+        "pattern_marker(line_dots_timeline, timeline_dot)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [
@@ -2475,8 +3440,16 @@
       "catalogId": "FACT-SCHEMA-UI-CONTAINER",
       "predicateName": "ui_container",
       "arity": 3,
-      "argumentNames": ["subject", "size", "overflow"],
-      "argumentTypes": ["ui_entity", "ui_size", "ui_overflow"],
+      "argumentNames": [
+        "subject",
+        "size",
+        "overflow"
+      ],
+      "argumentTypes": [
+        "ui_entity",
+        "ui_size",
+        "ui_overflow"
+      ],
       "argumentDescriptions": [
         "The UI region the container holds.",
         "Container size, such as half_page or full_height.",
@@ -2493,9 +3466,13 @@
         "panel",
         "overflow"
       ],
-      "aliases": ["layout shell"],
+      "aliases": [
+        "layout shell"
+      ],
       "paraphraseTemplates": [],
-      "examples": ["ui_container(review_panel, half_page, scroll)"],
+      "examples": [
+        "ui_container(review_panel, half_page, scroll)"
+      ],
       "argumentConstants": {},
       "argumentAliases": {},
       "useWhen": [

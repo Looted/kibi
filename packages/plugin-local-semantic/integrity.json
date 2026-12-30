@@ -21,33 +21,33 @@
     },
     {
       "path": "README.md",
-      "bytes": 1872,
-      "sha256": "9abaf8159c06d9d8fe3f9aaf684b3a5000971ddbb9a5594a28b644a272e50d3a"
+      "bytes": 2902,
+      "sha256": "53d691b38053a7b81a0b0646e3762ecb90674b86f3aeab768d6ab9a9dd8d0c5f"
     },
     {
       "path": "SBOM.spdx.json",
       "bytes": 997,
-      "sha256": "f1abfd6ef367cc74c013c00c49c7d534cf9de23278f3ff8960f2566f1cdb470c"
+      "sha256": "bbfe397e9cc171780154173ed5b41e1435a70dafcce50feb3a64abc632afb84f"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 838,
-      "sha256": "ead071587f27481ce4a08b22bfe0eb836347aa88e38dd5bb6c2111067e645352"
+      "bytes": 877,
+      "sha256": "3d9358554884909c25074067090da09bb05bfb511c053441e39c13aef134d5f6"
     },
     {
       "path": "assets/backbone.kshm.int8.bin",
       "bytes": 32554972,
-      "sha256": "d91ea804db3fc09bdd7fb3a5609bb32985bdd3b96f01c6f62c451db8bf87f4d7"
+      "sha256": "8e15738797a07a51bd4388abdc4e86f8aa5b47f66179739f3a19e65fa0e52d01"
     },
     {
       "path": "assets/heads.klsm.int8.bin",
-      "bytes": 3462624,
-      "sha256": "52a999f00bc299afaec0836742543b2555a93e3bac6294e29686a9fdc85196dd"
+      "bytes": 2894612,
+      "sha256": "651b9bb09191518c4ae2734139e619500b6e97c54f0d75967bb2471084352be8"
     },
     {
       "path": "assets/ontology-schemas.json",
-      "bytes": 92011,
-      "sha256": "863cd4fd2a604e95ba723ed4e4c5a601064977528d7496469f25ee5cb907b5a7"
+      "bytes": 99891,
+      "sha256": "eb01e8318ea688b41f4215987806a5745a5eb3ff2001b34dcb397f0ce2aa8ed4"
     },
     {
       "path": "assets/vocab.txt",
@@ -56,18 +56,18 @@
     },
     {
       "path": "catalog.json",
-      "bytes": 975,
-      "sha256": "a29074bbbae2f5f2faf1c5daafcf8f602ad1924e3f6f404f4784fb290e12ac90"
+      "bytes": 1022,
+      "sha256": "ecdceaaacdffb1406f65eff14ecae98e053ad884f91457d1b1243d18e9e8caa2"
     },
     {
       "path": "dist/index.d.ts",
-      "bytes": 527,
-      "sha256": "b53f47d90b5f038a42e40ed5ba1f81f4dd9cfa4f564fb263a1533b78da8510b9"
+      "bytes": 529,
+      "sha256": "655c6d2cde408283eb684cf71c25fc06e9f6b8430a9315888704a2e893a16b7a"
     },
     {
       "path": "dist/index.js",
-      "bytes": 3311,
-      "sha256": "e922764df9c9f501253dfa252ebece76c572f9cbc563800b8d40ac1917663f38"
+      "bytes": 3319,
+      "sha256": "2b9ba7c348c281de1981aa4506e30348d587e7acc60885363bbd9cf7d8a93484"
     },
     {
       "path": "dist/runtime.d.ts",

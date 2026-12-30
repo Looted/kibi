@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "code_contradiction",
+  "requirementId": "REQ-bootstrap-planning-not-offer-getkibi-plugin",
+  "statementHash": "sha256:8c22748029a22604378c5a691f4a38a1d0150ecfb04b7f14386b107d1d23cd0b",
+  "question": "Since 563b63b38 the plugin registry has applied whatever mode package.json names, so a hand-installed @getkibi/plugin-local-semantic set to replace or augment overrides the built-in answers. The rule says a hand install must run in shadow mode. Should Kibi force shadow mode for it whatever package.json says (this change), or keep honouring replace and augment and only document shadow?",
+  "recommendation": "Recommend forcing shadow: the rule's reason is that the model's picks are mostly wrong and replace or augment applies them. Roll back by removing the package from SHADOW_ONLY_PACKAGES in packages/cli/src/plugins/registry.ts and reverting the two new tests.",
+  "rollback": [
+    "packages/cli/src/plugins/registry.ts",
+    "e600b8059"
+  ],
+  "recordedAt": "2026-12-30T11:08:47.125Z",
+  "sourceFile": "packages/cli/src/plugins/registry.ts",
+  "symbol": "SHADOW_ONLY_PACKAGES",
+  "behaviourCommit": "563b63b38",
+  "behaviourSubject": "Merge train #1130: #1068",
+  "side": "make_change",
+  "baseFileHash": "sha256:5109d366a0f2ece3bffb9425ff137f1d32552b99e22fdde1c0d3e44ed53cc030",
+  "workFileHash": "sha256:094a65be649edf3fa41ad5c739afd0c92576939e6e1fa22317f24a20fd59d275",
+  "confirmed": {
+    "quote": "Force shadow whatever package.json says",
+    "recordedAt": "2026-12-30T11:17:20.253Z"
+  }
+}

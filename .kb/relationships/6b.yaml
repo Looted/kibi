@@ -545,13 +545,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-55233829dc81
-  - type: implements
-    from: SYM-plugin-offers-documents-to-enrich
-    to: REQ-bootstrap-planning-offer-getkibi-plugin-local
-    created_at: 2026-12-25T05:02:27.529Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8fdbe5b4bc76
   - type: covered_by
     from: SYM-plugin-offers-documents-to-enrich
     to: TEST-bootstrap-local-semantic-offer
@@ -587,6 +580,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c628c6a613d7
+  - type: implements
+    from: SYM-plugin-offers-documents-to-enrich
+    to: REQ-kibi-offer-getkibi-plugin-jev-when
+    created_at: 2026-12-29T22:39:28.198Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-979b81998629
+  - type: covered_by
+    from: SYM-plugin-offers-documents-to-enrich
+    to: TEST-kibi-plugin-offer-jev
+    created_at: 2026-12-29T22:42:48.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a9e1ebad0ad
   - type: executable_for
     from: SYM-staged-names-staged-fixture
     to: TEST-cfamily-declarations-installed

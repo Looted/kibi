@@ -305,6 +305,35 @@ describe("CapabilityRegistry", () => {
     ]);
   });
 
+  test("runs the local semantic plugin in shadow mode whatever mode is configured", async () => {
+    const local = classifierPlugin("local");
+    const other = classifierPlugin("other");
+    for (const mode of ["replace", "augment", "shadow"] as const) {
+      const { registry } = setup(
+        config([
+          "@getkibi/plugin-local-semantic",
+          {
+            [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: mode,
+          },
+        ]),
+        { "@getkibi/plugin-local-semantic": local },
+      );
+      const resolution = await registry.resolveSemanticClassifiers();
+      expect(resolution.replace).toBeNull();
+      expect(resolution.augment).toStrictEqual([]);
+      expect(
+        resolution.shadow.map((b) => [b.packageName, b.mode, b.stamp.mode]),
+      ).toStrictEqual([["@getkibi/plugin-local-semantic", "shadow", "shadow"]]);
+    }
+    const { registry } = setup(
+      config(["pkg-other", { [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: "replace" }]),
+      { "pkg-other": other },
+    );
+    expect((await registry.resolveSemanticClassifiers()).replace?.mode).toBe(
+      "replace",
+    );
+  });
+
   test("resolves each capability through its slot", async () => {
     const { registry } = setup(config());
     expect((await registry.resolveOntologyPacks()).builtin.capability.id).toBe(

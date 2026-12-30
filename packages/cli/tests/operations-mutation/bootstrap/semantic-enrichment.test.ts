@@ -242,7 +242,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     expect(shadowResult.diagnostics).toEqual([]);
   });
 
-  it("enriches bootstrap plans end-to-end using real @getkibi/plugin-local-semantic (KLSM v3) and @getkibi/plugin-onboarding (KLOM v1)", async () => {
+  it("enriches bootstrap plans end-to-end using the real local semantic model (KLSM v7.1) and @getkibi/plugin-onboarding (KLOM v1)", async () => {
     const klsmPlugin = validateKibiPlugin(
       createLocalSemanticPlugin(localSemanticDir, "0.1.0"),
     );
@@ -255,7 +255,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       projectConfig: {
         plugins: [
           {
-            package: "@getkibi/plugin-local-semantic",
+            package: "@test/offline-semantic",
             capabilities: {
               [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: { mode: "replace" },
               [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: { mode: "augment" },
@@ -275,7 +275,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         ({
           packageName,
           plugin:
-            packageName === "@getkibi/plugin-local-semantic"
+            packageName === "@test/offline-semantic"
               ? klsmPlugin
               : klomPlugin,
         }) as unknown as LoadedPlugin,
@@ -1527,7 +1527,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       projectConfig: {
         plugins: [
           {
-            package: "@getkibi/plugin-local-semantic",
+            package: "@test/offline-semantic",
             capabilities: {
               [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: { mode: "replace" },
             },
@@ -1536,7 +1536,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       },
       loadPlugin: async () =>
         ({
-          packageName: "@getkibi/plugin-local-semantic",
+          packageName: "@test/offline-semantic",
           plugin: vocabStub,
         }) as unknown as LoadedPlugin,
     });

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { createShadowLog } from "../../plugins/shadow-log.js";
 
 import { requirementStatementFromDocument } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
@@ -1314,6 +1315,7 @@ export async function executeCompileIntent(
     },
     {
       operationName: "kb_compile_intent",
+      shadowLog: createShadowLog(context, "kb_compile_intent"),
       ...(context.ensurePlugins
         ? { ensurePlugins: context.ensurePlugins }
         : {}),

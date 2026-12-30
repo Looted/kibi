@@ -5,18 +5,43 @@
       "input": {
         "statement": "Session timeout must not exceed 30 minutes.",
         "normative": true,
-        "signals": ["normative_modal", "numeric_threshold"]
+        "signals": [
+          "normative_modal",
+          "numeric_threshold"
+        ]
       },
       "expected": {
         "lane": "strict_property",
-        "confidence": 0.942053,
+        "confidence": 0.983092,
         "ambiguity": {
           "ambiguous": false,
-          "confidence": 0.001161
+          "confidence": 0.00638
         },
         "structuralFeatures": [
-          0.175, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.333333, 0.0, 1.0, 0.0,
-          0.0, -1.0, 0.0, 0.217034, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0
+          0.175,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.333333,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          -1.0,
+          0.0,
+          0.217034,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
         ]
       }
     },
@@ -28,8 +53,8 @@
       },
       "expected": {
         "sameObligation": false,
-        "probability": 0.00022,
-        "confidence": 0.99978,
+        "probability": 0.02,
+        "confidence": 0.98,
         "hardConflictVeto": true
       }
     },
@@ -41,8 +66,8 @@
       },
       "expected": {
         "sameObligation": false,
-        "probability": 0.00118,
-        "confidence": 0.99882,
+        "probability": 0.02,
+        "confidence": 0.98,
         "hardConflictVeto": true
       }
     },
@@ -56,19 +81,23 @@
             "subjectKey": "auth.password",
             "score": 0.35,
             "title": "Authentication password policy",
-            "requirementTitles": ["Password length and hashing"]
+            "requirementTitles": [
+              "Password length and hashing"
+            ]
           },
           {
             "subjectKey": "billing.invoice",
             "score": 0.1,
             "title": "Invoice retention",
-            "requirementTitles": ["Keep invoices for 7 years"]
+            "requirementTitles": [
+              "Keep invoices for 7 years"
+            ]
           }
         ]
       },
       "expected": {
-        "choice": "auth.password",
-        "confidence": 0.999733
+        "choice": "new_subject",
+        "confidence": 0.577087
       }
     },
     {
@@ -97,8 +126,8 @@
         ]
       },
       "expected": {
-        "choice": "ttl",
-        "confidence": 0.99995
+        "choice": "new_property",
+        "confidence": 0.481875
       }
     },
     {
@@ -108,7 +137,22 @@
         "normative": true
       },
       "expected": {
-        "candidates": []
+        "candidates": [
+          {
+            "schemaId": "FACT-SCHEMA-TRANSITION",
+            "predicateName": "transition",
+            "arguments": [
+              "annotation.editor",
+              "from_draft",
+              "idle",
+              "navigation"
+            ],
+            "polarity": "assert",
+            "confidence": 0.490694,
+            "evidence": "When navigating away, the annotation editor transitions from draft to idle.",
+            "rationale": "A subject transitions between states because of a trigger."
+          }
+        ]
       }
     },
     {

@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32f3429cf6cf
+  - type: implements
+    from: SYM-registry-shadow-only-packages
+    to: REQ-bootstrap-planning-not-offer-getkibi-plugin
+    created_at: 2026-12-30T11:04:48.361Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c1944887d3f
+  - type: covered_by
+    from: SYM-registry-shadow-only-packages
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-30T11:07:17.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-39bbdc22559d
