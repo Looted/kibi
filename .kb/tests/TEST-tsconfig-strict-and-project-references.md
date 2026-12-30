@@ -19,17 +19,17 @@ id: TEST-tsconfig-strict-and-project-references
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2891de1bc0d9ce8b8b7bb947
+    receipt_id: PR-990fa5d198c21d2b3c5528b4
     test_id: TEST-tsconfig-strict-and-project-references
     scope: end_to_end
     outcome: passed
-    code_snapshot: 24e867c476f8e5e74424820e14aadb416a530e404c214aa1fc4575126c37a357
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-28T04:47:34.393Z'
-    finished_at: '2026-12-28T05:02:38.191Z'
-    artifact_digest: dcfaed03a296c679bc940fa2d008e6525f2b75c6b58a6adb1712c9f0775f9c30
+    code_snapshot: 67e77c11c9c2d7a80f49057a57d3640cfd73a2d229aebcc1fc29a1048d0f9534
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-30T12:28:40.238Z'
+    finished_at: '2026-12-30T12:28:54.661Z'
+    artifact_digest: c74dedd7b8f207d3573507327d8b92ae6c1ee35389991972514a714cd302f131
     contract_hash: 84828b073c49f8f3c6719a2e623e56c43ee0c5b1ce0ba05c0e400861ddd85308
-    binding_hash: f8bcc08c2ae790c2443a6c5363faa6b57dec03274de0c6e0c5c074eb3cf8cdff
+    binding_hash: 86e6a741a7fdec9639439a594c76a82e0bf97f1af27ac3bde6ee132d7c0e0a7b
     fingerprint: b693a8908d69767709b18239316f40bb538eea2835655de30b38135a8e29cb46
     fingerprint_components:
       contract: 84828b073c49f8f3c6719a2e623e56c43ee0c5b1ce0ba05c0e400861ddd85308
