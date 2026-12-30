@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "Saving is not edited; the change is confined to the attach-time duplicate repair helpers.",
+  "note": "Durable transactions unchanged: the duplicate check now runs once per snapshot stamp, and a repair stays pending (and is retried) until its clean state is in a snapshot.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:b4aa3811a778f365be4970d5cb31fa8b0954d9528d4152ef7d4f151ebce34921",
+  "codeHash": "sha256:c15f5e493b5bd959c0d705eacb13a2c5fef98cdb109a21a5a552091fa6f096de",
   "startLine": 1,
-  "endLine": 4314,
-  "stripFrom": 4314,
-  "recordedAt": "2026-12-30T07:16:28.573Z"
+  "endLine": 4327,
+  "stripFrom": 4327,
+  "recordedAt": "2026-12-30T08:51:52.593Z"
 }

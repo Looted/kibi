@@ -823,6 +823,49 @@ test(attach_finishes_an_interrupted_repair, [setup(cleanup_test_kb), cleanup(cle
     store_snapshot_file(Dir, Snapshot),
     assertion(exists_file(Snapshot)).
 
+% A repair whose flush keeps the journal leaves the doubled snapshot on disk,
+% so that snapshot is not recorded as checked and the repair stays pending.
+test(attach_keeps_checking_until_the_clean_snapshot_is_written,
+     [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='kept-req',
+        title="Journal kept",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_storage_compact,
+    kb:kb_graph(Graph),
+    aggregate_all(count, rdf(_, _, _, Graph), Distinct),
+    kb_detach,
+    store_snapshot_file(Dir, Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_save_db(Snapshot, Graph),
+    rdf_unload_graph(Graph),
+    atom_concat(Dir, '/.kibi-snapshot-checked', Checked),
+    atom_concat(Dir, '/.kibi-store-repair.pending.json', Pending),
+    % The garbage that must be reclaimed before a snapshot never is.
+    setup_call_cleanup(
+        wrap_predicate(kb:collect_store_garbage, kb_plt_keep, _, fail),
+        forall(between(1, 2, _),
+               ( kb_attach(Dir),
+                 kb_detach,
+                 assertion(exists_file(Pending)),
+                 assertion(\+ exists_file(Checked)) )),
+        unwrap_predicate(kb:collect_store_garbage/0, kb_plt_keep)),
+    kb_attach(Dir),
+    kb_detach,
+    assertion(\+ exists_file(Pending)),
+    rdf_load_db(Snapshot),
+    aggregate_all(count, rdf(_, _, _, Graph), Reloaded),
+    rdf_unload_graph(Graph),
+    assertion(Reloaded =:= Distinct).
+
 % A store that holds every triple once is attached without a repair record.
 test(attach_leaves_clean_snapshot_unrecorded, [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
     test_kb_dir(Dir),

@@ -1276,4 +1276,18 @@ test(conditions_that_share_a_variable_are_settled_together) :-
           holds(app, r, [b, c], assert) ],
         witness([P, Q, Link], []), _)).
 
+% Whether another rule applies is decided by the same search, so independent
+% groups no longer leave it undecided.
+test(independent_alternative_groups_decide_whether_a_rule_applies) :-
+    findall(any([ lit(pos, atom(app, p, [var(Name, t)])),
+                  lit(pos, atom(app, q, [var(Name, t)])) ]),
+            ( between(1, 12, I), format(atom(Name), 'x~w', [I]) ),
+            Groups),
+    append(Groups, [lit(pos, atom(app, z, [var(last, t)]))], Items),
+    findall(holds(app, Predicate, [Value], assert),
+            ( member(Predicate, [p, q]), member(Value, [a, b, c]) ),
+            Facts),
+    test_obligations:applies(all(Items), Facts, [], Applies),
+    assertion(Applies == no).
+
 :- end_tests(test_obligations).

@@ -252,8 +252,7 @@ kb_repair_duplicate_triples(Directory, GraphURI) :-
 
 check_snapshot_duplicates(Directory, GraphURI) :-
     snapshot_stamp(Directory, Stamp),
-    (   Stamp \== "[]",
-        checked_snapshot(Directory, Stamp),
+    (   checked_snapshot(Directory, Stamp),
         \+ pending_store_repair(Directory, _)
     ->  true
     ;   repair_duplicate_triples(Directory, GraphURI)
@@ -283,11 +282,14 @@ checked_snapshot(Directory, Stamp) :-
 record_checked_snapshot(Directory) :-
     snapshot_stamp(Directory, Stamp),
     checked_snapshot_path(Directory, Path),
-    catch(setup_call_cleanup(open(Path, write, Stream),
-                             write(Stream, Stamp),
-                             close(Stream)),
-          error(_, _),
-          true).
+    (   Stamp == "[]"
+    ->  true
+    ;   catch(setup_call_cleanup(open(Path, write, Stream),
+                                 write(Stream, Stamp),
+                                 close(Stream)),
+              error(_, _),
+              true)
+    ).
 
 % It compares the graph's own triples, which rdf/4 answers copy by copy.
 % rdf/3 cannot tell: once rdf_db has built its duplicate administration,
@@ -316,7 +318,9 @@ repair_duplicate_triples(Directory, GraphURI) :-
     ).
 
 % Writes the clean snapshot of a repair that is already in the journal, then
-% reports it.
+% reports it. A flush may keep the journal instead of writing a snapshot: the
+% snapshot on disk then still holds the copies, so the pending record stays,
+% and every attach tries again until the journal has gone into a snapshot.
 finish_store_repair(Directory, Repair) :-
     kb_flush_journals([]),
     format(user_error,
@@ -324,8 +328,17 @@ finish_store_repair(Directory, Repair) :-
            [Directory, Repair.removedCopies, Repair.duplicatedTriples,
             Repair.loadedTriples]),
     write_store_repair(Directory, Repair),
-    pending_store_repair_path(Directory, Pending),
-    delete_file(Pending).
+    (   store_journal_left(Directory)
+    ->  true
+    ;   pending_store_repair_path(Directory, Pending),
+        delete_file(Pending)
+    ).
+
+store_journal_left(Directory) :-
+    atom_concat(Directory, '/rdf', PersistencyDirectory),
+    directory_member(PersistencyDirectory, _,
+                     [recursive(true), extensions([jrn])]),
+    !.
 
 pending_store_repair_path(Directory, Path) :-
     atom_concat(Directory, '/.kibi-store-repair.pending.json', Path).
