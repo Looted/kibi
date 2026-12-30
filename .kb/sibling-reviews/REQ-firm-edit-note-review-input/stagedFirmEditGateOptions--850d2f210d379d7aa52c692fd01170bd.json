@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide the note a pre-edit hook gives the agent.",
   "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
-  "codeHash": "sha256:3465c943ad4c02d5666f58f53d0cf3bacdc6c2d7f903aa57f255fcdf925fc6e3",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
+  "recordedAt": "2026-12-29T05:05:04.113Z"
 }

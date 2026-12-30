@@ -322,6 +322,13 @@ function harness(
       (_readGit: unknown, tree: string) =>
         ROWS[tree === repo.baseTree ? "tree-base" : "tree-head"],
     ),
+    baseKnowledge: spy(
+      knowledge,
+      "readBaseSnapshotKnowledge",
+    ).mockImplementation(
+      (_readGit: unknown, tree: string) =>
+        ROWS[tree === repo.baseTree ? "tree-base" : "tree-head"],
+    ),
     obligation: spy(gate, "analysisObligation").mockImplementation(
       (_side: unknown, value: Loose) => value.obligation,
     ),
@@ -459,8 +466,10 @@ describe("executePrepareImpactReview", () => {
         paths: ["z.ts", "a.ts", "z.ts"],
       })
     ).structuredContent;
-    expect(calls.knowledge.mock.calls).toEqual([
+    expect(calls.baseKnowledge.mock.calls).toEqual([
       [calls.snapshot.readGit, repo.baseTree, calls.snapshot.readBlobs],
+    ]);
+    expect(calls.knowledge.mock.calls).toEqual([
       [calls.snapshot.readGit, repo.headTree, calls.snapshot.readBlobs],
     ]);
     expect(data.files).toHaveLength(4);

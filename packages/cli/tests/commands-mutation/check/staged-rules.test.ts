@@ -812,7 +812,7 @@ describe("impact evidence", () => {
       new Set(["src/a.ts", "src/new.ts", "src/old.ts"]),
     );
     expect(options.readBaseKnowledge()).toBe(h.world.entities);
-    h.set("readSnapshotKnowledge", () => {
+    h.set("readBaseSnapshotKnowledge", () => {
       throw new Error("corrupt base");
     });
     expect(options.readBaseKnowledge()).toEqual([]);
