@@ -250,6 +250,41 @@ describe("firm decisions are not edited in place", () => {
     expect(body.stdout).toContain(
       "REQ-FIRM-IMPORTED is a firm decision, so kb_upsert does not change its statement in place",
     );
+    // The refusal offers kb_supersede with the new statement, and names
+    // every other value it sent that the supersede does not carry.
+    const [next] = body.json.nextActions as Array<{
+      operation: string;
+      input: Record<string, unknown>;
+      reason: string;
+    }>;
+    expect(next?.operation).toBe("kb_supersede");
+    expect(next?.input).toMatchObject({
+      from: "REQ-FIRM-IMPORTED",
+      statement: "Carts hold at most 80 items.",
+    });
+    expect(next?.reason).toContain(
+      "It leaves out properties.title, properties.status, document.body.",
+    );
+    expect(body.stdout).toContain(
+      "The kb_supersede retry carries only the new statement; it leaves out properties.title, properties.status, document.body, which you sent",
+    );
+    await mkdir(path.join(workspace.root, "src"), { recursive: true });
+    await writeFile(
+      path.join(workspace.root, "src/cart.ts"),
+      "export function cartLimit(): number {\n  return 80;\n}\n",
+      "utf8",
+    );
+    const linked = await route(workspace, "upsert", {
+      type: "req",
+      id: "REQ-FIRM-IMPORTED",
+      properties: { title: "Carts hold at most 50 items", status: "open" },
+      document: { body: "Carts hold at most 80 items.\n" },
+      implementedBy: [{ sourceFile: "src/cart.ts", symbol: "cartLimit" }],
+    });
+    expect(linked.exitCode).not.toBe(0);
+    expect(linked.stdout).toContain(
+      "It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.",
+    );
 
     const dryRun = await route(workspace, "upsert", {
       type: "req",

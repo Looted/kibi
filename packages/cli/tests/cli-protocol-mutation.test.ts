@@ -530,6 +530,17 @@ describe("executeOperation", () => {
         { code: "BAD", message: "bad input", retryable: false },
       ],
       [
+        new InputError("VALIDATION_FAILED", "missing text", undefined, [
+          { rule: "required", field: "text" },
+        ]),
+        2,
+        {
+          code: "VALIDATION_FAILED",
+          message: "missing text",
+          retryable: false,
+        },
+      ],
+      [
         new OperationError("BROKE", "it broke", false),
         1,
         { code: "BROKE", message: "it broke", retryable: false },
@@ -600,9 +611,14 @@ describe("executeOperation", () => {
         errorEnvelope("kb_status", error, "failed"),
       );
     }
-    // Only plain Errors (rejections included) are noted: coded errors and
-    // non-errors are not.
-    expect(noted).toStrictEqual([cases[2]?.[0], cases[3]?.[0], cases[4]?.[0]]);
+    // Plain Errors (rejections included) and InputErrors carrying telemetry
+    // issues are noted; bare coded errors and non-errors are not.
+    expect(noted).toStrictEqual([
+      cases[1]?.[0],
+      cases[3]?.[0],
+      cases[4]?.[0],
+      cases[5]?.[0],
+    ]);
   });
 
   test("a read stopped at its engine limit reports the limit", async () => {

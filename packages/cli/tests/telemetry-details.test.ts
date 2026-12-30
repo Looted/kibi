@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { KbRejection } from "../src/cli-errors";
+import { InputError, KbRejection } from "../src/cli-errors";
 import { prepareOperationInput } from "../src/cli-validate";
 import { validateUpsertInput } from "../src/operations/mutation/validation";
 import { analyzeSemanticAdvisorInput } from "../src/operations/semantic-advisor/analyze-prose";
@@ -285,6 +285,22 @@ describe("operation signals", () => {
       resultCount: 4,
       abstained: false,
       hintsShown: false,
+    });
+    const inputError = new InputError(
+      "VALIDATION_FAILED",
+      "missing",
+      undefined,
+      [{ rule: "required", field: "text" }],
+    );
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_model",
+        args: { mode: "predicates" },
+        error: inputError,
+      }),
+    ).toEqual({
+      issues: [{ rule: "required", field: "text" }],
+      error: inputError,
     });
     expect(
       operationTelemetrySignals({
