@@ -24,15 +24,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-fd88f121322b82688f6816f0
+    receipt_id: PR-1b76289ee288209918e34efb
     test_id: TEST-skill-cli-load-validate
     scope: end_to_end
     outcome: passed
-    code_snapshot: 57b80fe0b8e3c58ad04b41e8c0c438236eaad9baef427dc72433e28e536f5339
+    code_snapshot: 86a6d62a6940f903f08cf3ceaf17eb7b4c7f1f2584a599eaeb19ea977e408655
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-29T17:37:41.998Z'
-    finished_at: '2026-12-29T18:19:42.941Z'
-    artifact_digest: 8c5d43ee9d3832325e2f1d9cb13f9211beb3d086f765f7bd306c940f3712eb97
+    started_at: '2026-12-30T04:28:36.196Z'
+    finished_at: '2026-12-30T04:59:35.485Z'
+    artifact_digest: b943924f4c374d434723716389f26b112c5ccee8922a09da65f2879c18b89854
     contract_hash: 4d5bdf0192c0e9dfeb46523808093cf45e8fd0986b879f7f1580d9cfdfadfc30
     binding_hash: aee34a2c021d39103d1d9a2093c9db5b55442a6dcbf2fcbf0cd4334f6969b1c9
     fingerprint: ad81c4249cdcf903dd8ce7e4b481127bd853e96da1e9cbb43cb11114acd2a783

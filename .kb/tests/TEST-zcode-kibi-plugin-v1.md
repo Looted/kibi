@@ -54,15 +54,15 @@ proof_contract:
   version: kibi.proof-contract.v1
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6498b8daf751d5a5d0ee0c49
+    receipt_id: PR-316c52324b5d6aaa40174f90
     test_id: TEST-zcode-kibi-plugin-v1
     scope: end_to_end
     outcome: passed
-    code_snapshot: 57b80fe0b8e3c58ad04b41e8c0c438236eaad9baef427dc72433e28e536f5339
+    code_snapshot: 86a6d62a6940f903f08cf3ceaf17eb7b4c7f1f2584a599eaeb19ea977e408655
     environment_hash: 43ec0910007ec681c2f06f41d999120b08f1e0eb6239deda4cd09a4f467148b1
-    started_at: '2026-12-29T18:20:10.688Z'
-    finished_at: '2026-12-29T18:20:40.712Z'
-    artifact_digest: b728d7c17f199e62622c40bb5de624560dcf2c79a19623595f2341878ad4aaac
+    started_at: '2026-12-30T05:00:01.948Z'
+    finished_at: '2026-12-30T05:00:37.666Z'
+    artifact_digest: 295ceffa00546a5ea24c78c5b6aabd43cc3bf7ba366b8963c22faeb86370ebc1
     contract_hash: 1fd5caba9b52d20ca0ea38ddac95f539e151d42f079957a95332e0af30fae592
     binding_hash: 15fc6a3cc2e11c3d425dcf6af2d566b0395dad91ec1b96971c63a5b4d16f7912
     fingerprint: 8c87a38e1d24a3250944d7eefef5c7d41082c2250bb8cd58a3f2fd3796941002
@@ -90,7 +90,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 2
+              duration_ms: 3
       - symbol_id: SYM-zcode-case-canonicalize-check-source-files
         target: default
         outcome: passed
@@ -120,7 +120,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 150
+              duration_ms: 178
       - symbol_id: SYM-zcode-case-canonicalize-workspace-path
         target: default
         outcome: passed
@@ -130,7 +130,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 1
+              duration_ms: 2
       - symbol_id: SYM-zcode-case-packed-consumer-install-launch
         target: default
         outcome: passed
@@ -140,7 +140,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 25462
+              duration_ms: 30254
       - symbol_id: SYM-zcode-case-optional-package-contract
         target: default
         outcome: passed
@@ -200,7 +200,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 1819
+              duration_ms: 2268
       - symbol_id: SYM-zcode-case-tracked-hook-targets
         target: default
         outcome: passed
@@ -220,7 +220,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 54
+              duration_ms: 64
       - symbol_id: SYM-zcode-case-kb-call-without-workspace
         target: default
         outcome: passed
