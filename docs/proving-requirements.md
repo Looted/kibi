@@ -708,15 +708,21 @@ Details that decide what a reader sees:
   The whole `kibi.schemas` entry that lists the claim's `files` is run, with
   its `extensions` and without its `exclude`d files; one entry has to list
   them all. The files run in the order of the patterns in `files`, each
-  pattern's matches in path order, a file at its first place. Path order within
-  one pattern that runs `10` before `2` is refused, with patterns that set the
-  order (`"m/[0-9].sql", "m/[0-9][0-9].sql"`) or a note to pad the numbers. The
-  plugin holds a migration tool's numbers to path order whatever `files` says.
+  pattern's matches in path order, a file at its first place. An order that
+  runs a larger number before a smaller one, at the first place two paths
+  differ in a number (`10` before `2`, `v10/` before `v2/`, `1.10` before
+  `1.2`), is refused: with a `files` list where Kibi checked one, else with a
+  note to pad the numbers or list the files one by one. The plugin also holds a
+  migration tool's names to that tool's order whatever `files` says.
 
   Every `.sql` file of the workspace has to be run by some entry or named in
   some entry's `exclude`, also queries, seeds and test data far from the
   migrations; `node_modules`, `.git` and `.kb` do not count, but Git-ignored
-  files do: exclude a build folder that holds `.sql` files. While one is
+  files do: exclude a build folder that holds `.sql` files. A new Git-ignored
+  `.sql` file does not make a receipt stale, but the next proof is refused.
+  An `exclude` in one entry accounts for matching files anywhere in the
+  workspace, so keep it narrow. Only files whose names end in `.sql`, in any
+  letter case, are seen: `.pgsql` and other endings are not. While one is
   neither, every SQL proof is refused: Kibi cannot tell migrations from other
   SQL, and a schema built without a migration is another schema. The refusal
   lists such files as patterns, with how many files each matches and one of

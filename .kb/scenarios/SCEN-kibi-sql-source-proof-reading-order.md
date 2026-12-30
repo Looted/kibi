@@ -1,5 +1,5 @@
 ---
-title: Path order that reads numbers backwards is refused
+title: An order that runs numbered files backwards is refused
 status: active
 expects: rejection
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-kibi-sql-source-proof-reading-order
 type: scenario
 ---
-Given one files pattern of an entry whose matches in path order run a higher number before a lower one, such as 10 before 2, when a source proof of format sql reads them, then it is refused and names the two files.
+Given the files patterns of an entry that run a larger number of a path before a smaller one, such as 10 before 2 or v10 before v2, in path order or as the patterns list them, when a source proof of format sql reads them, then it is refused and names the two files.

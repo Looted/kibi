@@ -263,7 +263,7 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("evidence_level: proved");
     ws.write("db/2.sql", "");
     ws.write("db/10.sql", "");
-    expect(prove(ws)).toContain("runs db/10.sql before db/2.sql");
+    expect(prove(ws)).toContain("run db/10.sql before db/2.sql");
   }, 480_000);
 
   test("kibi prove refuses an entry that leaves a migration of a folder out", () => {
