@@ -5,6 +5,7 @@
  * every newline and column.
  */
 import type { Node } from "web-tree-sitter";
+import type { ObjcClasses } from "./objc-reading.js";
 import { keepComments, readSource } from "./preprocessor-idioms.js";
 
 // `GUARDED_BY`, `__inline` and the `PyObject_HEAD` spelling.
@@ -95,7 +96,7 @@ const OUTER_MARKS = /[{}();]|\bnamespace\b|\bextern\b/g;
 const HEAD_REACH = 4_000;
 
 // What names an export macro, which a class body may be all that follows.
-const EXPORTS =
+export const EXPORTS =
   /(?<![A-Z])(?:API|EXPORTS?|DLL(?:EXPORT|IMPORT)?|PUBLIC|VISIBILITY|VISIBLE|ABI)(?![A-Z])/;
 // Only a class body holds an access label, or a brace after a function's
 // declarator or a constructor's initializers, whatever qualifies it.
@@ -405,6 +406,7 @@ export function split(
   code: string,
   from: number,
   to: number,
+  breaks?: ReadonlySet<number>,
 ): [number, number][] {
   const out: [number, number][] = [];
   let depth = 0;
@@ -416,6 +418,7 @@ export function split(
   };
   for (let at = from; at < to; at += 1) {
     const char = code[at];
+    if (depth === 0 && round === 0 && breaks?.has(at)) push(at);
     if (char === "(" || char === "[") round += 1;
     else if (char === ")" || char === "]") round = Math.max(0, round - 1);
     else if (char === "{") depth += 1;
@@ -463,6 +466,7 @@ export function causedByMacros(
   code: string,
   [before, after]: readonly [string, string],
   parses: (text: string) => boolean,
+  member: readonly string[] = [],
 ): boolean {
   if (!balanced(code)) return false;
   const found = macrosIn(code);
@@ -470,7 +474,7 @@ export function causedByMacros(
   return (
     found !== undefined &&
     found.size > 0 &&
-    [" ", "x", ";"].some((put) => {
+    [" ", "x", ";", ...member].some((put) => {
       const chars = piece.split("");
       for (const [from, to] of found) {
         for (let at = from; at < to; at += 1)
@@ -835,6 +839,8 @@ export function contain(
   errors: readonly (readonly [number, number])[],
   parses: (text: string) => boolean,
   ends?: readonly number[],
+  // Where the classes of an Objective-C file start, and their members.
+  classes?: ObjcClasses,
 ): Contained | undefined {
   const source = readSource(text);
   const directives = directiveRows(source);
@@ -852,23 +858,42 @@ export function contain(
   // Directives stay in the file, and out of what is parsed alone.
   const alone = withoutRows(text, directives);
   const parts: [number, number][] = [];
+  const enclosed = new Set<number>();
   const visit = (
     from: number,
     to: number,
     wrap: readonly [string, string],
     depth: number,
   ): boolean => {
-    for (const [start, end] of split(ended, from, to)) {
+    let inside = wrap;
+    for (const [start, end] of split(ended, from, to, classes?.breaks)) {
       const first = start + code.slice(start, end).search(/\S/);
+      // The lines that open and close a class are not parsed alone.
+      const opened = classes?.heads.get(first);
+      if (opened !== undefined) {
+        inside = opened;
+        continue;
+      }
       const top = lineOf(first);
       const bottom = lineOf(end - 1);
-      if (!errors.some(([low, high]) => low <= bottom && top <= high)) continue;
-      if (parses(wrap[0] + alone.slice(start, end) + wrap[1])) continue;
+      const here = inside;
+      // In a class one unread macro hides the errors of those that follow it.
+      const listed =
+        here[0].startsWith("@") &&
+        isMacro(String(code.slice(first).split(/\W/, 1)));
+      if (
+        !listed &&
+        !errors.some(([low, high]) => low <= bottom && top <= high)
+      )
+        continue;
+      if (parses(here[0] + alone.slice(start, end) + here[1])) continue;
+      const member = classes && here[0] !== "" ? ["- (void)x"] : [];
       const whole = () => {
         const piece = alone.slice(start, end);
-        if (!causedByMacros(piece, code.slice(start, end), wrap, parses))
-          return false;
+        const bare = code.slice(start, end);
+        if (!causedByMacros(piece, bare, here, parses, member)) return false;
         parts.push([first, end]);
+        if (member.length > 0) enclosed.add(first);
         return true;
       };
       const found = body(code, start, end);
@@ -878,7 +903,7 @@ export function contain(
       if (
         !hollow ||
         depth === MAX_DEPTH ||
-        !parses(wrap[0] + hollow + wrap[1])
+        !parses(here[0] + hollow + here[1])
       ) {
         if (!whole()) return false;
         continue;
@@ -894,7 +919,9 @@ export function contain(
   };
   if (!visit(0, text.length, ["", ""], 0) || parts.length === 0)
     return undefined;
-  if (mayPair(code, parts)) return undefined;
+  // In a class no macro can open something around its methods.
+  const open = parts.filter(([from]) => !enclosed.has(from));
+  if (mayPair(code, open)) return undefined;
   // A directive inside a part stays: the conditionals must still pair up.
   const written = text.split("\n");
   const out = blanked(text, parts, source)

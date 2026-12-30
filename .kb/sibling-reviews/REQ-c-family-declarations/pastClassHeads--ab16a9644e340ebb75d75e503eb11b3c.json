@@ -5,8 +5,8 @@
   "symbol": "pastClassHeads",
   "verdict": "holds",
   "testId": "TEST-cfamily-class-heads",
-  "note": "No head that holds a directive is blanked, so branches stay as written. Shown by the test \"is not read past, which would blank one\".",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
+  "note": "It blanks only class head annotation macros, so declarations in all branches remain.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
   "codeHash": "sha256:c168757aa717c96cbbb82d5065d4010e02312437ad8b769452bc89fb33223d90",
-  "recordedAt": "2026-12-27T22:09:04.645Z"
+  "recordedAt": "2026-12-29T20:07:11.690Z"
 }

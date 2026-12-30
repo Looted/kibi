@@ -33,3 +33,5 @@ In a C, C++ or C# file, Kibi must report declarations of one kind and locator in
 ## Context
 
 A narrower part of REQ-c-family-declarations. The symbol has a clause range for each branch, so an edit in any of them is judged by the requirement that owns it. Where another declaration of that name stands outside the `#if`, all of them keep a position in their locator. Declarations of different kinds, such as a struct and a class, stay apart. `??=` and `??/` are the trigraphs of `#` and `\`, which could spell a directive or join two lines; such a C or C++ file is read as written.
+
+`.m` files go through the same reading; the statement keeps naming the languages its approval names.

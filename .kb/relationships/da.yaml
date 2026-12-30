@@ -899,3 +899,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-993d2eb662ae
+  - type: covered_by
+    from: SYM-declarations-objc-objc-declarations
+    to: TEST-cfamily-objc-reading
+    created_at: 2026-12-29T06:40:04.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aaf7ef5aca19
+  - type: covered_by
+    from: SYM-declarations-objc-objc-declarations
+    to: TEST-cfamily-declarations-installed
+    created_at: 2026-12-29T07:04:31.344Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f81e5257eb0
+  - type: implements
+    from: SYM-declarations-objc-objc-declarations
+    to: REQ-objc-declaration-names
+    created_at: 2026-12-29T15:10:36.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d664c50f8778
+  - type: covered_by
+    from: SYM-declarations-objc-objc-declarations
+    to: TEST-objc-declaration-names-installed
+    created_at: 2026-12-29T22:08:59.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d22dce7a1764

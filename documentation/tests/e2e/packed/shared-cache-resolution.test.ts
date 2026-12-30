@@ -169,6 +169,7 @@ if (fixtureChild) {
       "lang-elixir": archive("lang-elixir"),
       "lang-powershell": archive("lang-powershell"),
       "lang-zig": archive("lang-zig"),
+      "lang-objc": archive("lang-objc"),
       "lang-hcl": archive("lang-hcl"),
       "lang-python": archive("lang-python"),
       "lang-prolog": archive("lang-prolog"),
