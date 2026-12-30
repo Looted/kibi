@@ -185,6 +185,39 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         path.join(scopeDir, "plugin-onboarding"),
         "dir",
       );
+      // The same model under another package name: Kibi runs
+      // @getkibi/plugin-local-semantic in shadow mode whatever the project
+      // configures, so applying offline enrichment needs another provider.
+      const fixtureDir = path.join(
+        tmpRoot,
+        "node_modules",
+        "@test",
+        "offline-semantic",
+      );
+      fs.mkdirSync(fixtureDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(fixtureDir, "package.json"),
+        JSON.stringify({
+          name: "@test/offline-semantic",
+          version: JSON.parse(
+            fs.readFileSync(
+              path.join(
+                repoRoot,
+                "packages/plugin-local-semantic/package.json",
+              ),
+              "utf8",
+            ),
+          ).version,
+          type: "module",
+          main: "./index.js",
+        }),
+      );
+      fs.writeFileSync(
+        path.join(fixtureDir, "index.js"),
+        `export { kibiPlugin } from ${JSON.stringify(
+          path.join(repoRoot, "packages/plugin-local-semantic/dist/index.js"),
+        )};\n`,
+      );
 
       const netMarkerPath = path.join(tmpRoot, "network-provider-invoked.txt");
       const fakeNetDir = path.join(scopeDir, "plugin-jev");
@@ -237,7 +270,10 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         },
       };
 
-      const activate = (semanticCaps: Record<string, { mode: string }>) =>
+      const activate = (
+        semanticCaps: Record<string, { mode: string }>,
+        semanticPackage = "@getkibi/plugin-local-semantic",
+      ) =>
         write(
           "package.json",
           JSON.stringify(
@@ -246,14 +282,14 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
               version: "1.0.0",
               type: "module",
               devDependencies: {
-                "@getkibi/plugin-local-semantic": "0.1.0",
+                [semanticPackage]: "0.1.0",
                 "@getkibi/plugin-onboarding": "0.1.0",
                 "@getkibi/plugin-jev": "1.0.0",
               },
               kibi: {
                 plugins: [
                   {
-                    package: "@getkibi/plugin-local-semantic",
+                    package: semanticPackage,
                     capabilities: semanticCaps,
                   },
                   {
@@ -273,43 +309,51 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
             2,
           ),
         );
-      activate(localSemanticCaps);
-      runGit(tmpRoot, ["add", "."]);
-      runGit(tmpRoot, ["commit", "-m", "configure the plugins"]);
-
-      // In shadow mode the model changes nothing in the plan.
-      const shadowJson = runKibiJson<{
-        status: string;
-        data: {
-          candidates: Array<{ evidence: string[] }>;
-          diagnostics: string[];
-        };
-      }>(tmpRoot, "plan-bootstrap", { minConfidence: 0.7 });
-      expect(shadowJson.status).toBe("success");
-      expect(
-        shadowJson.data.candidates
-          .flatMap((c) => c.evidence)
-          .filter((e) =>
-            /^(possible_restatement|offline_subject_aligned|offline_property_aligned):/.test(
-              e,
-            ),
-          ),
-      ).toEqual([]);
-      expect(
-        shadowJson.data.diagnostics.filter((d) =>
-          /^(Offline semantic lane|Offline predicate schema hint|offline-)/.test(
-            d,
-          ),
-        ),
-      ).toEqual([]);
-
-      // A project that opts into applying the model gets its enrichment.
-      activate({
+      // In shadow mode the model changes nothing in the plan, and asking for
+      // replace or augment does not switch it on.
+      const applying = {
         "kibi.semantic-classifier.v1": { mode: "replace" },
         "kibi.vocabulary-alignment.v1": { mode: "augment" },
         "kibi.property-alignment.v1": { mode: "augment" },
         "kibi.ontology-pack.v1": { mode: "augment" },
-      });
+      };
+      for (const caps of [localSemanticCaps, applying]) {
+        activate(caps);
+        runGit(tmpRoot, ["add", "."]);
+        runGit(tmpRoot, [
+          "commit",
+          "--allow-empty",
+          "-m",
+          "configure the plugins",
+        ]);
+        const shadowJson = runKibiJson<{
+          status: string;
+          data: {
+            candidates: Array<{ evidence: string[] }>;
+            diagnostics: string[];
+          };
+        }>(tmpRoot, "plan-bootstrap", { minConfidence: 0.7 });
+        expect(shadowJson.status).toBe("success");
+        expect(
+          shadowJson.data.candidates
+            .flatMap((c) => c.evidence)
+            .filter((e) =>
+              /^(possible_restatement|offline_subject_aligned|offline_property_aligned):/.test(
+                e,
+              ),
+            ),
+        ).toEqual([]);
+        expect(
+          shadowJson.data.diagnostics.filter((d) =>
+            /^(Offline semantic lane|Offline predicate schema hint|offline-)/.test(
+              d,
+            ),
+          ),
+        ).toEqual([]);
+      }
+
+      // A project that applies an offline provider gets its enrichment.
+      activate(applying, "@test/offline-semantic");
       runGit(tmpRoot, ["add", "."]);
       runGit(tmpRoot, [
         "commit",
