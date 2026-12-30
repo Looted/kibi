@@ -321,18 +321,25 @@ repair_duplicate_triples(Directory, GraphURI) :-
 % reports it. A flush may keep the journal instead of writing a snapshot: the
 % snapshot on disk then still holds the copies, so the pending record stays,
 % and every attach tries again until the journal has gone into a snapshot.
+% The repair is reported once: the retries only write.
 finish_store_repair(Directory, Repair) :-
     kb_flush_journals([]),
+    (   get_dict(reported, Repair, true)
+    ->  true
+    ;   report_store_repair(Directory, Repair)
+    ),
+    pending_store_repair_path(Directory, Pending),
+    (   store_journal_left(Directory)
+    ->  write_json_replacing(Pending, Repair.put(reported, true))
+    ;   delete_file(Pending)
+    ).
+
+report_store_repair(Directory, Repair) :-
     format(user_error,
            'kibi: repaired branch store ~w: removed ~D duplicate copies of ~D triples (~D loaded)~n',
            [Directory, Repair.removedCopies, Repair.duplicatedTriples,
             Repair.loadedTriples]),
-    write_store_repair(Directory, Repair),
-    (   store_journal_left(Directory)
-    ->  true
-    ;   pending_store_repair_path(Directory, Pending),
-        delete_file(Pending)
-    ).
+    write_store_repair(Directory, Repair).
 
 store_journal_left(Directory) :-
     atom_concat(Directory, '/rdf', PersistencyDirectory),
