@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "not_applicable",
-  "note": "Only the roll-back wording of a listed assumption changes; this rule's finding, hash and receipts do not.",
+  "note": "Merging keeps both changes: listed assumptions take their roll-back wording from the workspace, and lost links are still judged; this rule is unaffected.",
   "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
-  "codeHash": "sha256:4f1f126537f66fbb833fb8e570cf261aa302838dc7219ceba0ce47882b50f92d",
-  "recordedAt": "2026-12-30T08:43:44.974Z"
+  "codeHash": "sha256:6dead24412e4805d4a9c59fe44a97b2c5e18e1163dfcf28d2fb511febd1dc3b1",
+  "recordedAt": "2026-12-30T19:58:48.537Z"
 }

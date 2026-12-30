@@ -5,8 +5,8 @@
   "symbol": "contained",
   "verdict": "holds",
   "testId": "TEST-cfamily-conditional-passes",
-  "note": "Unread branch findings come from the reading it returns. Shown by the test \"reads every way the branches that are cut can come out\".",
+  "note": "Unread-branch findings remain when a part of the file is left out.",
   "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "codeHash": "sha256:1a25b6c79ac17bcf3d30f5bd5ff8d77c2e9c6d9f87c63c42188111e26e0c3c39",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
+  "symbol": "readObjc",
+  "verdict": "not_applicable",
+  "note": "Blanks Objective-C macro words before parsing and never joins declarations from branches of an #if.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:8be7fd232ad43ed78eddbd14fdcf8efc7f8c6cd19b08118fa244f46b0bd41d85",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
+}

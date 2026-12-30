@@ -159,12 +159,13 @@ describe("collectGranularityCandidates", () => {
       "export const alpha = 1, beta = 2;",
       "const gamma = 3;",
     ].join("\n");
-    expect(collectGranularityCandidates("src/box.ts", content)).toStrictEqual([
+    const candidates = collectGranularityCandidates("src/box.ts", content);
+    // Discoverable (exported) view stays identical:
+    expect(candidates.filter((c) => c.exported !== false)).toStrictEqual([
       { name: "Alias", kind: "type" },
       { name: "alpha", kind: "variable" },
       { name: "beta", kind: "variable" },
       { name: "Box", kind: "class" },
-      { name: "Box.label", kind: "accessor" },
       { name: "Box.label", kind: "accessor" },
       { name: "Box.run", kind: "method" },
       { name: "Box.shared", kind: "method" },
@@ -175,6 +176,19 @@ describe("collectGranularityCandidates", () => {
       { name: "run", kind: "method" },
       { name: "Shape", kind: "interface" },
       { name: "zeta", kind: "function" },
+    ]);
+    // Addressable internal view includes unexported declarations, never private members:
+    expect(candidates.filter((c) => c.exported === false)).toStrictEqual([
+      { name: "gamma", kind: "variable", exported: false },
+      { name: "hidden", kind: "function", exported: false },
+      { name: "Internal", kind: "class", exported: false },
+      { name: "Internal.solo", kind: "method", exported: false },
+      { name: "Internal.tag", kind: "accessor", exported: false },
+      { name: "Internal.visible", kind: "property", exported: false },
+      { name: "InternalAlias", kind: "type", exported: false },
+      { name: "InternalColor", kind: "enum", exported: false },
+      { name: "InternalShape", kind: "interface", exported: false },
+      { name: "solo", kind: "method", exported: false },
     ]);
   });
 

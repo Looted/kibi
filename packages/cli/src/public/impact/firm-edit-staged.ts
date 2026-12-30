@@ -54,6 +54,11 @@ export type StagedFirmEditInput = {
   readonly knowledge: readonly ExtractionResult[];
   /** The authored knowledge before the change. */
   readonly readBaseKnowledge: () => readonly ExtractionResult[];
+  /**
+   * For a merge: the symbol records a merged side held whose requirement
+   * links the merge result lost, with the links they had there.
+   */
+  readonly mergedRecords?: readonly ExtractionResult[];
   /** A file's text in the change; undefined when absent. */
   readonly readChanged: (path: string) => string | undefined;
   /** A file's text before the change; undefined when absent. */
@@ -84,7 +89,7 @@ function recordFile(result: ExtractionResult): string {
  */
 async function vanishedDeclarations(
   input: StagedFirmEditInput,
-  symbolsByFile: ReadonlyMap<string, readonly ExtractedSymbol[]>,
+  symbolsByFile: Map<string, readonly ExtractedSymbol[]>,
   readBaseRecords: () => readonly ExtractionResult[],
 ): Promise<{
   vanished: RemovedFirmSymbol[];
@@ -134,7 +139,19 @@ async function vanishedDeclarations(
     const baseSymbols = await input.extractBase(file);
     const before = new Set(baseSymbols.map((symbol) => symbol.name));
     const afterSymbols = symbolsByFile.get(file.path) ?? [];
-    const after = new Set(afterSymbols.map((symbol) => symbol.name));
+    const exportedBefore = new Set(
+      baseSymbols
+        .filter((symbol) => symbol.exported !== false)
+        .map((symbol) => symbol.name),
+    );
+    // Still written in the file, but the change stops exporting it.
+    const unexported = (symbol: ExtractedSymbol) =>
+      symbol.exported === false && exportedBefore.has(symbol.name);
+    const after = new Set(
+      afterSymbols
+        .filter((symbol) => !unexported(symbol))
+        .map((symbol) => symbol.name),
+    );
     for (const { result, requirementIds } of records) {
       const title = result.entity.title;
       const now = current.get(result.entity.id) as ExtractionResult;
@@ -173,6 +190,13 @@ async function vanishedDeclarations(
       }
       if (kept && after.has(title)) continue;
       vanished.push({ sourceFile: basePath, symbol: title, requirementIds });
+      // Judged once, as removed, not also as an edit of the hidden code.
+      symbolsByFile.set(
+        file.path,
+        (symbolsByFile.get(file.path) ?? []).filter(
+          (symbol) => symbol.name !== title || !unexported(symbol),
+        ),
+      );
     }
   }
   return { vanished, commentOnly };
@@ -437,6 +461,7 @@ export async function stagedFirmEditGateOptions(
     ...(manifestChanged || shardChanged
       ? removedSymbolRecords(readBaseRecords(), input.knowledge)
       : []),
+    ...removedSymbolRecords(input.mergedRecords ?? [], input.knowledge),
     ...vanishedResult.vanished,
   ];
   const plainCommentOnly = await plainCommentOnlySymbols(

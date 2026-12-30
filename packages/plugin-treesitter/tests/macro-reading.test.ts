@@ -9,13 +9,16 @@ const {
   causedByMacros,
   classBodies,
   contain,
+  doubtedHeads,
   isMacro,
+  keepsListed,
   mayEnclose,
   mayPair,
   pairedMacros,
   opensClass,
   pastArguments,
   pastClassHeads,
+  pastLoneMacros,
   skeleton,
   split,
   unbalancedDefines,
@@ -308,7 +311,7 @@ describe("a part that only its macros keep from parsing", () => {
       ),
     );
     assert.deepEqual(found.names, ["f()", "g(int)"]);
-    assert.deepEqual(found.parts, ["3-3", "7-8"]);
+    assert.deepEqual(found.parts, ["3-3", "7-7"]);
     assert.equal(found.refused, false);
   });
 
@@ -516,6 +519,41 @@ describe("containment", () => {
       "X_Y ? (;",
     ])
       assert.equal(contain(source, everywhere, parses), undefined, source);
+  });
+
+  it("looks for a pair outside the classes of Objective-C only", () => {
+    const unread = (text: string) => !/AA|BB/.test(text);
+    const pair = "AA\nx;\nBB\nc;";
+    const inBody = `struct S {\n${pair}\n};`;
+    const none = { heads: new Map(), breaks: new Set<number>() };
+    assert.equal(contain(pair, everywhere, unread), undefined);
+    assert.equal(contain(inBody, everywhere, unread), undefined);
+    assert.equal(contain(pair, everywhere, unread, undefined, none), undefined);
+    const head = "@interface A\n";
+    const inClass = {
+      heads: new Map([[0, ["@interface E_\n", "\n@end"] as const]]),
+      breaks: new Set([head.length]),
+    };
+    assert.deepEqual(
+      rows(contain(head + pair, everywhere, unread, undefined, inClass)),
+      [
+        [1, 2],
+        [3, 4],
+      ],
+    );
+  });
+
+  it("starts a member only outside brackets and braces", () => {
+    const code = "a; f(b c) {d e}";
+    const breaks = new Set(["b", "c", "e"].map((at) => code.indexOf(at)));
+    assert.deepEqual(split(code, 0, code.length, breaks), [
+      [0, 2],
+      [2, code.length],
+    ]);
+    assert.deepEqual(split("a b", 0, 3, new Set([2])), [
+      [0, 2],
+      [2, 3],
+    ]);
   });
 
   it("reads each part in linear time", () => {
@@ -1819,5 +1857,621 @@ describe("a use of a type that reading past a head declares", () => {
     );
     assert.deepEqual(found.names, ["union.U", "f()"]);
     assert.equal(found.status, "ok");
+  });
+});
+
+describe("a macro after the name of a class", () => {
+  it("takes no label but one of the class itself, past what is read", () => {
+    const head = 'class Mutex CAPABILITY("mutex") {';
+    // Longer than a head is read, so no closing brace of the class is reached.
+    const long = Array.from(
+      { length: 100 },
+      (_, i) => `  void m${i}(const char* name, unsigned long size) const;`,
+    );
+    const settled = (...body: string[]) => {
+      const source = lines(head, ...body);
+      return pastClassHeads(source) !== source;
+    };
+    const nested = ["  struct Inner {", "   public:", "  };"];
+    assert.equal(settled(" public:", ...long), true);
+    assert.equal(settled(...long), false);
+    // A label of a part that closed, or of one still open, is not the class's.
+    assert.equal(settled(...nested, ...long), false);
+    assert.equal(settled("  struct Inner {", "   public:", ...long), false);
+    // Nor is one after the class's own end.
+    assert.equal(settled("};", " public:", ...long), false);
+  });
+
+  it("is read past where a label follows the last brace of the body", async () => {
+    const found = await read(
+      lines(
+        'class Mutex CAPABILITY("mutex") {',
+        " public:",
+        // Longer than a head is read, so no closing brace is reached.
+        ...Array.from(
+          { length: 100 },
+          (_, i) => `  void m${i}(const char* name, unsigned long size) const;`,
+        ),
+        "};",
+      ),
+    );
+    assert.ok(
+      found.names.includes("Mutex.m99(const char*,unsigned long) const"),
+      String(found.names),
+    );
+  });
+
+  it("is read past where the body or a base clause settles it", async () => {
+    for (const [source, names] of [
+      ["class Foo FINAL { void f(); };", ["Foo", "Foo.f()"]],
+      ["struct Foo FINAL_X { int a; void g(); };", ["struct.Foo", "Foo.g()"]],
+      [
+        lines("class Foo FINAL {", " public:", "  Foo() {}", "};"),
+        ["Foo", "Foo.Foo()"],
+      ],
+      ["class Foo FINAL : public B {};", ["Foo"]],
+      ["class Foo FINAL : B { int x; };", ["Foo"]],
+      [
+        lines('class Mutex LOCKABLE_X("m") {', " public:", "  void f();", "};"),
+        ["Mutex", "Mutex.f()"],
+      ],
+      ["class X_API Foo FINAL final { int x; };", ["Foo"]],
+      ["class Foo<T*> FINAL { int x; };", ["Foo<T*>"]],
+      ["union U PACKED_X { int a; };", ["union.U"]],
+    ] as const) {
+      const found = await read(source);
+      assert.deepEqual(found.names, names, source);
+      assert.equal(found.status, "ok", source);
+    }
+  });
+
+  it("is read past however the head is spaced and written", () => {
+    for (const [source, past] of [
+      ["class  Foo  FINAL {};", false],
+      ["class\nFoo\nFINAL :public B {};", true],
+      ["class Foo FINAL:B { int x; };", true],
+      ["class Foo FINAL :\n    public B {};", true],
+      ["class Foo FINAL : Base { int x; };", true],
+      ["struct Foo __packed { int x; };", true],
+      ["struct Foo Kind_A { int x; };", true],
+      ["class Foo A_X  B_X : public P {};", true],
+      ["class X_API alignas(8) Foo FINAL { int x; };", true],
+      ["#include <a>\nclass Foo FINAL { int x; };", true],
+      ["int y;\n#include <a>\nclass Foo FINAL { int x; };", true],
+      ["enum E y;\nclass Foo FINAL { int x; };", true],
+      ["class A MACRO_X(x) { struct I { int i; }; public: int a; };", true],
+    ] as const)
+      assert.equal(pastClassHeads(source) !== source, past, source);
+  });
+
+  it("is left where only something else would settle it", () => {
+    for (const source of [
+      "class A MACRO_X(x) { void f() {} };\nclass B { public: };",
+      "class A MACRO_X(x) { void f() { class L { public: }; } };",
+      "struct S BASE : Other {0};\nstruct T : public B {};",
+      "struct T BITS : 3;\nstruct U : Base { int v; };",
+      "enum   class Kind VALUE_X { a; };",
+      "class a :: Kind_A FINAL_X { int x; };",
+      "class a::Kind_A<T> FINAL_X { int x; };",
+      "class a::Kind_A <T> FINAL_X { int x; };",
+      "class a::b::Kind_A FINAL_X { int x; };",
+      "class Foo Other FINAL { int x; };",
+    ])
+      assert.equal(
+        pastClassHeads(source).replace("class B { public: };", ""),
+        source.replace("class B { public: };", ""),
+        source,
+      );
+  });
+
+  it("is a place on its own line of the file", () => {
+    assert.deepEqual(doubtedHeads("int y;\nstruct tm TM{};\nint x;\n\n"), [
+      [1, 1, ["TM"]],
+    ]);
+    assert.deepEqual(doubtedHeads("class Foo FINAL final{};"), [
+      [0, 0, ["FINAL"]],
+    ]);
+  });
+
+  it("is a place where the braces could initialize a variable", async () => {
+    for (const source of [
+      "struct tm TM{};",
+      "struct P ORIGIN{0, 0};",
+      "class Foo FINAL final {};",
+    ]) {
+      assert.equal(pastClassHeads(source), source, source);
+      assert.deepEqual(
+        doubtedHeads(source),
+        [[0, 0, [source.split(" ")[2]?.split("{")[0]]]],
+        source,
+      );
+      const found = await read(source);
+      assert.equal(found.status, "partial", source);
+      assert.deepEqual(found.parts, ["1-1"], source);
+    }
+  });
+
+  it("leaves what is no head of a class as written", () => {
+    for (const source of [
+      "struct stat ST(int x) { return x; }",
+      "class Foo MACRO_X(x) { void f(); };",
+      "struct S { struct T BITS : 3; struct T W : WIDTH; };",
+      "enum class Kind VALUE_X { a };",
+      "struct Foo bar{};",
+      "struct B BASE : Other {0};",
+      "class Foo FINAL;",
+      "class Foo other FINAL { int x; };",
+      lines("class Foo", "#ifdef W", "FINAL", "#endif", "{ int x; };"),
+      "// class Foo FINAL { int x; };",
+    ]) {
+      assert.equal(pastClassHeads(source), source, source);
+      assert.deepEqual(doubtedHeads(source), [], source);
+    }
+  });
+});
+
+describe("a macro alone on the line before a function", () => {
+  const all = [[0, 1_000_000]] as const;
+  const blanked = (source: string) => pastLoneMacros(source, all)?.places;
+
+  it("is read past only where it reaches a failing line", () => {
+    const source = "int x;\n\nLIB_API\nint\nf();";
+    for (const [failing, found] of [
+      [[0, 1], false],
+      [[0, 2], true],
+      [[2, 2], true],
+      [[3, 3], true],
+      [[4, 4], true],
+      [[5, 9], false],
+    ] as const)
+      assert.equal(
+        pastLoneMacros(source, [failing]) !== undefined,
+        found,
+        String(failing),
+      );
+  });
+
+  it("is read past beside a pair that is read apart", () => {
+    const source = lines(
+      "A_NAMESPACE_BEGIN",
+      "int x;",
+      "A_NAMESPACE_END",
+      "LIB_API",
+      "int f();",
+    );
+    assert.deepEqual(blanked(source), [[3, 3, ["LIB_API"]]]);
+  });
+
+  it("is read past, and its line is a place", async () => {
+    for (const [source, names, place] of [
+      ["LIB_API\nint f(int a) { return a; }", ["f(int)"], "1-1"],
+      ["YG_EXPORT\nvoid set(int a);", ["set(int)"], "1-1"],
+      [
+        "LIB_API\nstd::vector<int>\nC::get() { return {}; }",
+        ["C.get()"],
+        "1-1",
+      ],
+      [
+        "template <class T>\nMY_INLINE\nT f(T t) { return t; }",
+        ["f(T)"],
+        "2-2",
+      ],
+      ["LIB_API(\n  one)\nchar *get(void) { return 0; }", ["get(void)"], "1-2"],
+    ] as const) {
+      const found = await read(source);
+      assert.deepEqual(found.names, names, source);
+      assert.deepEqual(found.parts, [place], source);
+      assert.equal(found.refused, false, source);
+    }
+  });
+
+  it("stays in the reading where reading past it would lose a name", async () => {
+    for (const [source, name] of [
+      [
+        "UPB_PRINTF(2, 3)\nUPB_NORETURN static void fail(jsondec* d, const char* fmt, ...) {\n}",
+        "fail(jsondec*,const char*,...)",
+      ],
+      [
+        "UPB_PRINTF(2, 0)\nUPB_INLINE bool append(upb_String* s, const char* fmt, ...) {\n}",
+        "append(upb_String*,const char*,...)",
+      ],
+    ] as const) {
+      const found = await read(source);
+      assert.deepEqual(found.names, [name], source);
+    }
+  });
+
+  it("is read past in a class, and where one stands above another", async () => {
+    const member = await read(
+      lines(
+        "class C {",
+        "  MY_INLINE",
+        "  int get() const { return 0; }",
+        "  MY_INLINE",
+        "  C& operator=(const C&);",
+        "};",
+      ),
+    );
+    assert.deepEqual(member.names, [
+      "C",
+      "C.get() const",
+      "C.operator=(const C)",
+    ]);
+    assert.deepEqual(member.parts, ["2-2", "4-4"]);
+    assert.deepEqual(blanked("int x;\npublic:\nA_API\nB_INLINE\nint f();"), [
+      [2, 2, ["A_API"]],
+      [3, 3, ["B_INLINE"]],
+    ]);
+  });
+
+  it("is read past where the file starts with it", () => {
+    assert.deepEqual(blanked("LIB_API\nint f();"), [[0, 0, ["LIB_API"]]]);
+  });
+
+  it("is read past beside lines that open nothing", () => {
+    for (const source of [
+      "plain_word\nint g();\nLIB_API\nint f();",
+      "enum E {\n  A,\n  VAL_B\n};\nLIB_API\nint f();",
+      "int x =\n  VAL_B\n  ;\nLIB_API\nint f();",
+      "g(\n  VAL_B\n);\nLIB_API\nint f();",
+      "TEST_X(a)\n\n  {\n}\nLIB_API\nint f();",
+      "A_X\nB_X\nint f();\nB_X\nA_X\nint g();",
+    ])
+      assert.notEqual(pastLoneMacros(source, all), undefined, source);
+  });
+
+  it("is left where the macros above two places differ, however alike", () => {
+    assert.equal(
+      pastLoneMacros("AB\nCD_E\nint f();\nABCD_E\nint g();", all),
+      undefined,
+    );
+  });
+
+  it("is left where no type and name follow, or it opens a pair", () => {
+    for (const source of [
+      "LIB_API\nfoo(int);",
+      "LOCK_X\nreturn f();",
+      "NAMESPACE_BEGIN\nint f();",
+      "NSA\nint f();\nNSZ\nint g();",
+      "int a;\nLIB_X\n}\nLIB_API\nint f();",
+      "int a =\nVALUE_X\nint f();",
+      "a::\nVALUE_X\nint f();",
+      "abc::\nVALUE_X\nint f();",
+      "plain_word\nint f();",
+      "LIB_API\nint x = 0;",
+      "#define A \\\nLIB_API\nint f();",
+    ])
+      assert.equal(pastLoneMacros(source, all), undefined, source);
+    // Only where the reading fails.
+    assert.equal(pastLoneMacros("LIB_API\nint f();", [[2, 9]]), undefined);
+  });
+
+  it("stays as written where the file reads with it", async () => {
+    const found = await read(
+      "PyMODINIT_FUNC\nPyInit_x(void) { return 0; }",
+      "a.c",
+    );
+    assert.deepEqual(found.names, ["PyInit_x"]);
+    assert.equal(found.status, "ok");
+  });
+
+  it("stays as written where reading past it would lose a name", async () => {
+    // The macro line also holds the only reading of `g`.
+    const found = await read(
+      lines("struct S { MAKE_X(a)", "int g(); };", "LIB_API", "int f() { }"),
+    );
+    assert.ok(found.names.includes("f()"), found.names.join());
+  });
+});
+
+/** Numbers that follow from the seed, each below the bound. */
+function numbers(seed: number) {
+  let state = seed;
+  return (bound: number) => {
+    state = (state * 48_271) % 2_147_483_647;
+    return state % bound;
+  };
+}
+
+describe("a source with macros and the same without them", () => {
+  it("list the same names", async () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const pick = numbers(seed);
+      const of = <T>(...from: T[]) => from[pick(from.length)] as T;
+      const plain: string[] = [];
+      const written: string[] = [];
+      const add = (without: string, macro = without) => {
+        plain.push(without);
+        written.push(macro);
+      };
+      // One macro a source: two different ones could be a pair.
+      const macro = of("LIB_API", "XX_INLINE", "A_EXPORT(1, 2)", "__hidden");
+      for (let at = 0; at < 1 + pick(4); at += 1) {
+        const type = of("int", "void", "unsigned long", "std::vector<int>");
+        const shape = pick(3);
+        if (shape === 0) {
+          const name = `Cls${at}`;
+          const head = `${of("class", "struct", "union")} ${name}`;
+          const after = of("FINAL", "SEALED_X", "LOCKABLE_X(m)", "A_X B_X");
+          const label = after.includes("(") ? " public:" : "";
+          const base = head.startsWith("union") ? "" : of("", " : public B");
+          const member = of(`void m${at}();`, `int m${at}() { return 0; }`);
+          add(
+            `${head}${base} {${label} ${member} };`,
+            `${head} ${after}${base} {${label} ${member} };`,
+          );
+        } else if (shape === 1) {
+          const body = of(";", " {\n  return {};\n}");
+          add(
+            `\n${type} f${at}(int a)${body}`,
+            `${macro}\n${type} f${at}(int a)${body}`,
+          );
+        } else {
+          const specifier = of("inline", "constexpr", "static", "explicit");
+          const body = "operator bool() const { return true; }";
+          add(`K${at}::${body}`, `${specifier} K${at}::${body}`);
+        }
+      }
+      const source = written.join("\n");
+      const found = await read(source);
+      assert.deepEqual(
+        found.names,
+        (await read(plain.join("\n"))).names,
+        source,
+      );
+      assert.equal(found.refused, false, source);
+    }
+  });
+});
+
+describe("a second reading of a file", () => {
+  type Symbols = Parameters<typeof keepsListed>[1];
+  /** A symbol whose name is at `column` of line `line`, from 1. */
+  const symbol = (
+    qualifiedName: string,
+    line: number,
+    column = 0,
+    more: object = {},
+  ) =>
+    ({
+      qualifiedName,
+      startLine: line,
+      endLine: line,
+      nameRange: { startLine: line, startColumn: column },
+      ...more,
+    }) as unknown as Symbols[number];
+  const keeps = (
+    before: Symbols,
+    after: Symbols,
+    text = "int f();\nint g();\n",
+  ) => keepsListed(text, before, after, [false, false]);
+
+  it("must read without error where the first did", () => {
+    for (const [was, is, kept] of [
+      [true, false, false],
+      [true, true, true],
+      [false, false, true],
+      [false, true, true],
+    ] as const)
+      assert.equal(keepsListed("", [], [], [was, is]), kept);
+  });
+
+  it("must list every name, as often as the first did", () => {
+    const f = symbol("f()", 1);
+    assert.equal(keeps([f], []), false);
+    assert.equal(keeps([f], [symbol("g()", 2)]), false);
+    assert.equal(keeps([f, f], [f]), false);
+    assert.equal(keeps([f, f], [f, f]), true);
+    assert.equal(keeps([f], [f, symbol("g()", 2)]), true);
+  });
+
+  it("must list a name at each place where it stood", () => {
+    const at = (...clauses: [number, number][]) =>
+      symbol("S.f()", 2, 0, {
+        startLine: 2,
+        endLine: clauses.at(-1)?.[1],
+        clauses: clauses.map(([startLine, endLine]) => ({
+          startLine,
+          endLine,
+        })),
+      });
+    const stood = at([2, 2], [4, 7]);
+    const other = symbol("f()", 4, 0, { endLine: 7 });
+    for (const [after, kept] of [
+      [[at([2, 2], [4, 7])], true],
+      // The lines may start higher, or lower, and still end where they did.
+      [[at([2, 2], [3, 7])], true],
+      [[at([2, 2], [7, 7])], true],
+      [[at([2, 2], [4, 8])], true],
+      [[at([2, 2], [4, 6])], false],
+      [[at([2, 2], [8, 9])], false],
+      [[at([2, 2]), other], false],
+      [[at([2, 2]), at([4, 7])], true],
+    ] as const)
+      assert.equal(keeps([stood], after), kept, JSON.stringify(after));
+    assert.equal(keeps([symbol("f()", 1)], [symbol("f()", 2)]), false);
+  });
+
+  it("may gain no name after a class head that is past the bound", () => {
+    const head = `class C : ${"public B, ".repeat(250)}public B {`;
+    const source = `int get();\n${head}\n  int get();\n};`;
+    for (const [name, line, kept] of [
+      ["get()", 3, false],
+      // Its class cannot be told from a head that was not read.
+      ["C.get()", 3, false],
+      ["get()", 1, true],
+    ] as const)
+      assert.equal(
+        keeps([], [symbol(name, line, 4)], source),
+        kept,
+        `${name} ${line}`,
+      );
+  });
+
+  it("reads a head up to its bound, over a line break, and to the end", () => {
+    // Exactly the bound stands between `class` and the line break.
+    const atBound = `class ${"x".repeat(1999)}\n{\n  int get();\n};`;
+    assert.equal(keeps([], [symbol("get()", 3, 6)], atBound), false);
+    // A head that ends the file has no body, so no class holds a name.
+    assert.equal(
+      keeps([], [symbol("get()", 2, 4)], "class C\nint get()"),
+      true,
+    );
+  });
+
+  it("may gain no name that lacks a class whose braces hold it", () => {
+    for (const [source, name, line, column, kept] of [
+      ["struct C {\n  int get();\n};", "get()", 2, 6, false],
+      ["struct C {\n  int get();\n};", "C.get()", 2, 6, true],
+      ["union C {\n  int get();\n};", "get()", 2, 6, false],
+      [
+        "class API_X C final : B<int> {\n  int get();\n};",
+        "get()",
+        2,
+        6,
+        false,
+      ],
+      ["class C FINAL_X {\n  int get();\n};", "get()", 2, 6, false],
+      ["class N::C<int> {\n  int get();\n};", "get()", 2, 6, false],
+      ["class N::C<int> {\n  int get();\n};", "N::C<int>::get()", 2, 6, true],
+      ["class C {\n  int get();\n", "get()", 2, 6, false],
+      ["class C { int a; };\nint get();", "get()", 2, 4, true],
+      ["int get();\nclass C { int a; };", "get()", 1, 4, true],
+      ["// class C {\nint get();", "get()", 2, 4, true],
+      ["class O { class C {\n  int get();\n}; };", "C.get()", 2, 6, false],
+      ["class O { class C {\n  int get();\n}; };", "O.C.get()", 2, 6, true],
+      ["class C {\n  int C();\n};", "C()", 2, 6, false],
+      ["class API_X Cls final {\n  int get();\n};", "Cls.get()", 2, 6, true],
+      // At the braces themselves is not between them.
+      ["class C {\n};", "get()", 1, 8, true],
+      ["class C {\n};", "get()", 2, 0, true],
+      ["subclass C {\n  int get();\n};", "get()", 2, 6, true],
+      ["classy C {\n  int get();\n};", "get()", 2, 6, true],
+      ["struct C c = {\n  0 };", "get()", 2, 2, true],
+      ["f<class T>}\nint get();", "get()", 2, 4, true],
+      ["class C;\nint f() {\n  int get();\n}", "get()", 3, 6, true],
+      ["struct {\n  int get();\n} s;", "get()", 2, 6, true],
+      ["class C<T> {\n  int get();\n};", "C<T>::get()", 2, 6, true],
+    ] as const)
+      assert.equal(
+        keeps([], [symbol(name, line, column)], source),
+        kept,
+        `${source} ${name}`,
+      );
+    const friend = symbol("swap()", 2, 14);
+    const source = "class C {\n  friend void swap();\n};";
+    assert.equal(keeps([friend], [friend], source), true);
+    assert.equal(keeps([friend], [friend, friend], source), false);
+  });
+
+  it("must list a conversion where the first misread one", () => {
+    const text = "int x;\ninline S::operator T()\n{ }\n";
+    const respelled = new Map([[14, 7]]);
+    const name = "S.operator T()";
+    const is = (before: Symbols, after: Symbols) =>
+      keepsListed(text, before, after, [false, false], respelled);
+    const misread = symbol("T()", 2, 19);
+    assert.equal(is([misread], [symbol(name, 2, 19)]), true);
+    assert.equal(is([misread], []), false);
+    assert.equal(is([misread], [symbol(name, 1)]), false);
+    assert.equal(is([misread], [symbol(name, 3)]), false);
+    assert.equal(is([misread], [symbol("S.T()", 2, 19)]), false);
+    const two = (clauses: object[]) =>
+      symbol(name, 1, 0, { endLine: 3, clauses });
+    assert.equal(is([misread], [two([{ startLine: 2, endLine: 2 }])]), true);
+    assert.equal(is([misread], [two([{ startLine: 1, endLine: 1 }])]), false);
+    const either = two([
+      { startLine: 1, endLine: 1 },
+      { startLine: 2, endLine: 2 },
+    ]);
+    assert.equal(is([misread], [either]), true);
+    // Outside the specifiers and the head, a name is a name.
+    for (const [column, line] of [
+      [6, 1],
+      [20, 2],
+    ] as const)
+      assert.equal(
+        is([symbol("x", line, column)], [symbol(name, 2, 19)]),
+        false,
+      );
+    assert.equal(is([symbol("y", 2, 0)], [symbol(name, 2, 19)]), true);
+  });
+});
+
+describe("a conversion function with specifiers, defined outside its class", () => {
+  const placed = async (content: string) => {
+    const result = await extractor.analyze({
+      path: "a.cpp",
+      content,
+      language: "cpp",
+    });
+    return result.symbols.map(
+      (s) => `${s.qualifiedName} ${s.startLine}:${s.startColumn}-${s.endLine}`,
+    );
+  };
+
+  it("has its own name, and the lines of the specifiers", async () => {
+    for (const [source, listed] of [
+      ["inline S::operator bool() const { return h; }", "1:0-1"],
+      ["int x;\n  inline\nS::operator bool() const { return h; }", "2:2-3"],
+      ["inline // c\nS::operator bool() const { return h; }", "1:0-2"],
+      ["// not static\nS::operator bool() const { return h; }", "2:0-2"],
+    ] as const)
+      assert.ok(
+        (await placed(source)).includes(`S.operator bool() const ${listed}`),
+        `${source}: ${await placed(source)}`,
+      );
+  });
+
+  it("keeps each line of a symbol that a second reading would split", async () => {
+    const found = await placed(
+      lines(
+        "class S1 {",
+        "  operator bool() const;",
+        "};",
+        "static",
+        "#ifdef A",
+        "#endif",
+        "S1::operator bool() const { return t; }",
+        "LIB_API",
+        "foo_t g(void);",
+      ),
+    );
+    assert.ok(
+      found.every((symbol) => !symbol.startsWith("bool() const ")),
+      String(found),
+    );
+  });
+
+  it("is read in time beside comments that only look like one", async () => {
+    const slashes = "/".repeat(80);
+    for (const banner of [
+      lines(slashes, "// Foo::", slashes),
+      lines("// see Foo::", ...Array<string>(40).fill("// word ")),
+    ]) {
+      const found = await placed(
+        lines(banner, "static int x;", "int f(void);"),
+      );
+      assert.ok(
+        found.some((symbol) => symbol.startsWith("f(void) ")),
+        `${banner}: ${found}`,
+      );
+    }
+  });
+
+  it("is read as written where reading past them would lose one", async () => {
+    const source = lines(
+      "ABSL_NAMESPACE_BEGIN",
+      "namespace c {",
+      "class S { };",
+      "inline S::operator bool() const { return h; }",
+      "}",
+      "ABSL_NAMESPACE_END",
+    );
+    assert.ok(
+      (await placed(source)).some((found) =>
+        /bool\(\) const 4:0-4$/.test(found),
+      ),
+    );
   });
 });

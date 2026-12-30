@@ -1,11 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import {
+  chmodSync,
+  cpSync,
   existsSync,
   globSync,
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import strykerConfig, {
@@ -386,6 +393,45 @@ describe("tree-sitter reader mutation contract", () => {
     );
     expect(script).toContain("scripts/mutation-sandbox-setup.sh");
     expect(script).toContain("scripts/mutation-treesitter-inprocess.mjs");
+  });
+
+  /** Runs the sandbox build on one source line; `tsc` compiles it as given. */
+  function sandboxBuild(source: string, tsc: string): string {
+    const root = mkdtempSync(join(tmpdir(), "kibi-treesitter-sandbox-"));
+    try {
+      const plugin = join(root, "packages/plugin-treesitter");
+      mkdirSync(join(plugin, "src"), { recursive: true });
+      mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
+      mkdirSync(join(root, "scripts"));
+      const script = "scripts/mutation-sandbox-treesitter.sh";
+      cpSync(join(ROOT, script), join(root, script));
+      writeFileSync(join(root, "scripts/mutation-sandbox-setup.sh"), "");
+      writeFileSync(
+        join(root, "scripts/mutation-treesitter-inprocess.mjs"),
+        'console.log("runs in-process");',
+      );
+      writeFileSync(join(plugin, "src/reader.ts"), `${source}\n`);
+      const bin = join(root, "node_modules/.bin/tsc");
+      writeFileSync(bin, `#!/bin/sh\n${tsc}\n`);
+      chmodSync(bin, 0o755);
+      const run = Bun.spawnSync(["sh", script, root], { cwd: root });
+      return `${run.exitCode} ${run.stdout}${run.stderr}`.trim();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  test("the sandbox build refuses a compile that lost the mutants", () => {
+    const compiled = "mkdir dist && cp src/reader.ts dist/reader.js";
+    const stale = "mkdir dist && echo 'read();' > dist/reader.js";
+    const mutant = 'if (stryMutAct("1")) {} else read();';
+    expect(sandboxBuild(mutant, compiled)).toBe("0 runs in-process");
+    expect(sandboxBuild(mutant, stale)).toBe("1 instrumented build missing");
+    // A changed type gives the module no mutant to look for.
+    expect(sandboxBuild("read();", compiled)).toBe("0 runs in-process");
+    expect(sandboxBuild("read();", "exit 2")).toContain(
+      "instrumented build missing",
+    );
   });
 
   test("the reader gate runs only when dispatched by hand", () => {

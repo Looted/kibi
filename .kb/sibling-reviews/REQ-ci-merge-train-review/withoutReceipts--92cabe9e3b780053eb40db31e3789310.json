@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-review",
+  "sourceFile": "actions/merge-train/receipts.mts",
+  "symbol": "withoutReceipts",
+  "verdict": "not_applicable",
+  "note": "This is a pure text function over one test file's versions; it does not decide the review a pull request needs to board.",
+  "statementHash": "sha256:7528cd9a138db39f1d666c4a72eb935b33ddd4eba537cc0a173e0ea26ccc1fcd",
+  "codeHash": "sha256:275abac53f56449f234a303f99c322cdad350ed527f00a76b4dcf4801fa324f8",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

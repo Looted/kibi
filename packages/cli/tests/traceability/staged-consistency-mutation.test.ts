@@ -93,7 +93,7 @@ function harness(
       return outcomes.shift() ?? [];
     },
   );
-  spyOn(snapshotKnowledge, "readSnapshotKnowledge").mockImplementation(
+  spyOn(snapshotKnowledge, "readBaseSnapshotKnowledge").mockImplementation(
     (...args: unknown[]) => {
       h.snapshotCalls.push(args);
       return [result("REQ-base", "req")];

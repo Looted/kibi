@@ -43,6 +43,7 @@ import {
   type PairedSymbol,
   pairedLines,
   symbolCode,
+  symbolSpans,
 } from "./firm-edit-code.js";
 
 /**
@@ -174,7 +175,8 @@ function symbolCodeHash(
 
 /**
  * Whether a change edits a symbol: a changed line it owns, or lines removed
- * between two of its own lines (not inside a declaration nested in it).
+ * between two of its own lines or inside a linked or unexported declaration
+ * nested in it (see `ExtractedSymbol.partOfEnclosing`).
  * `deletedAfter` lists the new-file lines after which lines were removed. For
  * a symbol made of clauses those are not asked: the lines it owned before the
  * change decide (`deletionsFromBase`).
@@ -192,8 +194,27 @@ export function firmSymbolEdited(
     if (symbol.deletionsFromBase || !deletedAfter?.length) return false;
     ownership ??= lineOwnership(fileSymbols.map(pairedLines));
     const index = fileSymbols.indexOf(symbol);
-    return deletedAfter.some((line) =>
-      (ownership as LineOwnership).ownsGapAfter(index, line),
+    const holder = pairedLines(symbol);
+    const { startLine, endLine } = symbol.location;
+    // A declaration on the same lines is not nested in it.
+    const nested = fileSymbols.filter(
+      ({ partOfEnclosing, location }) =>
+        partOfEnclosing &&
+        (location.startLine !== startLine || location.endLine !== endLine) &&
+        (holder.clauses ?? holder.spans).some(
+          (held) =>
+            held.startLine <= location.startLine &&
+            location.endLine <= held.endLine,
+        ),
+    );
+    return deletedAfter.some(
+      (line) =>
+        (ownership as LineOwnership).ownsGapAfter(index, line) ||
+        nested.some((other) =>
+          symbolSpans(other).some(
+            (span) => span.startLine <= line && line < span.endLine,
+          ),
+        ),
     );
   };
 }

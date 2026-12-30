@@ -1,5 +1,5 @@
 ---
-title: 'C, C++ and C# declarations of an #if branch left unreported = 0'
+title: 'C, C++, C# and Objective-C declarations of an #if branch left unreported = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols
@@ -7,8 +7,8 @@ property_key: branch_declarations_left_unreported
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-7304480020A86D4D
-claim_text: 'In C, C++ and C# files, Kibi must report the types, functions and methods declared in every #if branch.'
+claim_key: CLAIM-05A3BCF82E7EB976
+claim_text: 'In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch.'
 canonical_key: kibi.plugin.cfamily_symbols:branch_declarations_left_unreported:eq:0
 origin:
   kind: agent

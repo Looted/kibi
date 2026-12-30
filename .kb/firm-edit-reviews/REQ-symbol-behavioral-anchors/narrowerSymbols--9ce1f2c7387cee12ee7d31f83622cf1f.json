@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-symbol-behavioral-anchors",
+  "sourceFile": "packages/cli/src/public/symbol-granularity.ts",
+  "symbol": "narrowerSymbols",
+  "verdict": "keeps",
+  "note": "Nested functions and callable variables inside an enclosing function are extra addressable targets and do not make the enclosing function coarse; classes with public methods remain coarse.",
+  "statementHash": "sha256:249510a6ba5284319026eea05cbcc1bc45677f579a1d26b5fcd661fbe601bf1c",
+  "codeHash": "sha256:034d85b7dbabde783944c51278616e76deff47e1ee6c43938462512fd67a00f8",
+  "startLine": 125,
+  "endLine": 148,
+  "codeLines": 21,
+  "recordedAt": "2026-12-29T11:23:13.320Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "finishObjc",
+  "verdict": "not_applicable",
+  "note": "Class heads with annotation macros in C and C++ are not handled here.",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:9d54909146e8a1cce8ce26f46e599972c91dad5437f34a3c660678124089f78d",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

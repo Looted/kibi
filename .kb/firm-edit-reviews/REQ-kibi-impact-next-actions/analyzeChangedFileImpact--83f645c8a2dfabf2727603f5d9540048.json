@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "The impact check lists the same entities and suggestions; assumption texts only name the work's own commits.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:19668a12693a8d8000bc00cd52f277cc337347acdd55f0c855a3e70337d75da5",
-  "startLine": 63,
-  "endLine": 462,
-  "codeLines": 370,
-  "recordedAt": "2026-12-30T08:44:09.946Z"
+  "codeHash": "sha256:291760574807f14e64243cdc31287eed1ac64f74d7bc8073c9a2d486c0145312",
+  "startLine": 66,
+  "endLine": 466,
+  "codeLines": 371,
+  "recordedAt": "2026-12-30T19:59:01.081Z"
 }

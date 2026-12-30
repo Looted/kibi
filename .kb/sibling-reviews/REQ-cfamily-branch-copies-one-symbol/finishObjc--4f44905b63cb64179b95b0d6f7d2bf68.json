@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "finishObjc",
+  "verdict": "not_applicable",
+  "note": "The rule names C, C++ and C# files; this handles Objective-C declarations.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:9d54909146e8a1cce8ce26f46e599972c91dad5437f34a3c660678124089f78d",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

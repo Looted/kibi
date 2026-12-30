@@ -270,6 +270,69 @@
       "packVersion": "1.1.0"
     },
     {
+      "id": "objc",
+      "extensions": [".m"],
+      "aliases": ["objc", "objective-c", "objectivec"],
+      "package": "tree-sitter-objc",
+      "version": "3.0.2",
+      "gitCommit": "18802acf31d0b5c1c1d50bdbc9eb0e1636cab9ed",
+      "sourceUrl": "https://github.com/tree-sitter-grammars/tree-sitter-objc/tree/18802acf31d0b5c1c1d50bdbc9eb0e1636cab9ed",
+      "npmTarball": "https://registry.npmjs.org/tree-sitter-objc/-/tree-sitter-objc-3.0.2.tgz",
+      "npmIntegrity": "sha512-Hs0ohmx1u5M+0K7efoW+dv/corhBsfjftfIYLtp7dSGeJ+Zj4c33tDIboBYLs6qijRlz6wtHFxa0YX+FibLulA==",
+      "license": "MIT",
+      "scanner": {
+        "present": false,
+        "license": "MIT"
+      },
+      "parserAbi": 14,
+      "asset": "tree-sitter-objc.wasm",
+      "assetBytes": 5317155,
+      "assetSha256": "155bf61fc94941fa9d07c86cd46895f14dfb2549fb7f646faeb83765af05c970",
+      "query": "assets/queries/objc.scm",
+      "querySource": "https://github.com/tree-sitter/tree-sitter-c/blob/7fa1be1b694b6e763686793d97da01f36a0e5c12/queries/tags.scm",
+      "queryBytes": 375,
+      "querySha256": "774ca67cfe23b0e0d1d3a4f01788049a822beb1311feee72b20a595a37be1e28",
+      "pack": "@getkibi/lang-objc",
+      "packVersion": "1.0.0"
+    },
+    {
+      "id": "objcpp",
+      "extensions": [".mm"],
+      "aliases": ["objcpp", "objective-c++", "objectivecpp"],
+      "package": "tree-sitter-cpp",
+      "version": "0.23.4",
+      "gitCommit": "f41e1a044c8a84ea9fa8577fdd2eab92ec96de02",
+      "sourceUrl": "https://github.com/tree-sitter/tree-sitter-cpp/commit/f41e1a044c8a84ea9fa8577fdd2eab92ec96de02",
+      "npmTarball": "https://registry.npmjs.org/tree-sitter-cpp/-/tree-sitter-cpp-0.23.4.tgz",
+      "npmIntegrity": "sha512-qR5qUDyhZ5jJ6V8/umiBxokRbe89bCGmcq/dk94wI4kN86qfdV8k0GHIUEKaqWgcu42wKal5E97LKpLeVW8sKw==",
+      "license": "MIT",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "MIT"
+      },
+      "parserAbi": 14,
+      "asset": "tree-sitter-objcpp.wasm",
+      "assetBytes": 4780228,
+      "assetSha256": "fb52e967db57d15755bd09707a17fad6d079d98f59b882a6bdbb0943784187c1",
+      "query": "assets/queries/objcpp.scm",
+      "querySource": "https://github.com/tree-sitter/tree-sitter-cpp/blob/f41e1a044c8a84ea9fa8577fdd2eab92ec96de02/queries/tags.scm",
+      "queryBytes": 668,
+      "querySha256": "029731ca946e32f919491d9f76c85a50e5deb5ad1934e37fd6849312c0d4a705",
+      "explicitOnlyExtensions": [".h"],
+      "supplementalQueries": [
+        {
+          "path": "assets/queries/cpp-extra.scm",
+          "origin": "Kibi-authored normalization coverage not included by the upstream tags.scm",
+          "queryBytes": 763,
+          "querySha256": "7cf486901eaf7e9196bc2c5dfe83785eed70d367136f8008af37eb4f1c12a68a"
+        }
+      ],
+      "assetSource": "built with tree-sitter-cli 0.26.7 from the grammar source in @getkibi/lang-objcpp, which adds the rules of tree-sitter-objc 3.0.2 to the pinned tarball; the steps are in the pack's README (the output file name is embedded in the file)",
+      "pack": "@getkibi/lang-objcpp",
+      "packVersion": "1.0.0"
+    },
+    {
       "id": "bash",
       "extensions": [".bash", ".sh"],
       "aliases": ["bash"],

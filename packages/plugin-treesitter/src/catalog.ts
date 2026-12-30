@@ -18,6 +18,12 @@ export const TREE_SITTER_LANGUAGES = {
     explicitOnlyExtensions: [".h"],
     aliases: ["cpp", "c++", "cxx"],
   },
+  objc: { extensions: [".m"], aliases: ["objc", "objective-c", "objectivec"] },
+  objcpp: {
+    extensions: [".mm"],
+    explicitOnlyExtensions: [".h"],
+    aliases: ["objcpp", "objective-c++", "objectivecpp"],
+  },
   bash: { extensions: [".bash", ".sh"], aliases: ["bash"] },
   ruby: { extensions: [".rb"], aliases: ["ruby", "rb"] },
   gdscript: { extensions: [".gd"], aliases: ["gdscript", "gd"] },

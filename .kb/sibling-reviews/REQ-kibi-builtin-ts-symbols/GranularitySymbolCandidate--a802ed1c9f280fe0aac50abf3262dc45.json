@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-granularity.ts",
+  "symbol": "GranularitySymbolCandidate",
+  "verdict": "not_applicable",
+  "note": "A result type shape that extracts no declarations and names no member.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:5efdb626b920f37ae4b22edd3b453d0d2e3a6d625b2fd40f44887d5e798333b3",
+  "recordedAt": "2026-12-29T15:58:47.027Z"
+}

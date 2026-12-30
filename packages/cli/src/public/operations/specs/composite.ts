@@ -1,4 +1,5 @@
 import { InputError } from "../../../cli-errors.js";
+import { INPUT_ALIASES } from "../input-aliases.js";
 import type { OperationContext } from "../runtime-types.js";
 import type { OperationResult, OperationSpec } from "../types.js";
 import { modelRequirementSpec, suggestPredicatesSpec } from "./modeling.js";
@@ -107,6 +108,8 @@ export async function dispatchComposite(
     throw new InputError(
       "VALIDATION_FAILED",
       `${selector} must be one of: ${Object.keys(routes).join(", ")}`,
+      undefined,
+      [{ rule: "enum", field: selector }],
     );
   }
   const { [selector]: _selector, ...rest } = input;
@@ -115,6 +118,8 @@ export async function dispatchComposite(
       throw new InputError(
         "VALIDATION_FAILED",
         `${field} is required when ${selector} is ${choice}`,
+        undefined,
+        [{ rule: "required", field }],
       );
     }
   }
@@ -231,6 +236,10 @@ export const modelSpec = {
       ...properties(suggestPredicatesSpec),
       ...properties(modelRequirementSpec),
       ...properties(testPlanRoute),
+      text: {
+        ...modelRequirementSpec.businessInputSchema.properties.text,
+        [INPUT_ALIASES]: ["statement"],
+      },
     },
   },
   requiresProlog: true,

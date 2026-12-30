@@ -129,25 +129,14 @@ const sym = (source: string) =>
   `symbols:\n  - id: SYM-A\n    sourceFile: ${JSON.stringify(source)}\n`;
 
 describe("checkGeneratedManifests results", () => {
-  test("accepts a canonical manifest and cleans up its snapshot", async () => {
+  test("accepts a canonical manifest and leaves the file alone", async () => {
     const root = repo({ ".kb/symbols.yaml": sym("src/a.ts") });
     await canonicalize(root);
-    const made: string[] = [];
-    const real = fs.mkdtempSync;
-    track(
-      spyOn(fs, "mkdtempSync").mockImplementation(((prefix: string) => {
-        const dir = real(prefix);
-        made.push(prefix, dir);
-        return dir;
-      }) as never),
-    );
     expect(await run(root)).toStrictEqual({ exitCode: 0 });
     expect(logs).toStrictEqual([
       "kibi: staged generated manifests are current.",
     ]);
     expect(errors).toStrictEqual([]);
-    expect(made[0]).toBe(path.join(tmpdir(), "kibi-generated-check-"));
-    expect(fs.existsSync(made[1] as string)).toBe(false);
     expect(
       readFileSync(path.join(root, ".kb", "symbols.yaml")).toString(),
     ).toContain("SYM-A");
@@ -172,25 +161,14 @@ describe("checkGeneratedManifests results", () => {
     );
   });
 
-  test("removes the snapshot when the manifest drifts", async () => {
+  test("names the manifest that drifted and how to rewrite it", async () => {
     const root = repo({ ".kb/symbols.yaml": sym("src/a.ts") });
-    const made: string[] = [];
-    const real = fs.mkdtempSync;
-    track(
-      spyOn(fs, "mkdtempSync").mockImplementation(((prefix: string) => {
-        const dir = real(prefix);
-        made.push(dir);
-        return dir;
-      }) as never),
-    );
     expect(await run(root)).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       "kibi: generated manifest drift in staged snapshot: .kb/symbols.yaml",
       "Run kibi sync --refresh-symbol-coordinates to rewrite the manifest in its canonical layout, review the diff, then stage only the intended hunks with git add -p (or git add <path> when the whole file is intended).",
     ]);
     expect(logs).toStrictEqual([]);
-    expect(made).toHaveLength(1);
-    expect(fs.existsSync(made[0] as string)).toBe(false);
   });
 
   test("checks staged bytes, not the working tree", async () => {

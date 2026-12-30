@@ -14,7 +14,10 @@ import {
   assertSourceAnalysisGate,
 } from "../../plugins/source-change-analysis.js";
 import { captureStagedSnapshot } from "../../traceability/git-change-snapshot.js";
-import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
+import {
+  readBaseSnapshotKnowledge,
+  readSnapshotKnowledge,
+} from "../../traceability/snapshot-knowledge.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import { extractSymbolsFromStagedFileAsync } from "../../traceability/symbol-extract.js";
 import { isTraceabilityRelationshipType } from "../symbol-granularity.js";
@@ -150,7 +153,8 @@ export async function analyzeChangedFileImpact(
       manifestLookup,
       analyzer,
     );
-    // With no hunks every declaration of the file is kept.
+    // With no hunks every declaration of the file is kept, those it does not
+    // export too: a class is coarse through them.
     const allSymbols = await extractSymbolsFromStagedFileAsync(
       {
         path: change.file,
@@ -162,7 +166,7 @@ export async function analyzeChangedFileImpact(
         hunkRanges: [],
       },
       manifestLookup,
-      analyzer,
+      { ...analyzer, includeInternal: true },
     );
     sourceSymbolsByFile.set(change.file, allSymbols);
     symbolsByFile.set(
@@ -238,7 +242,7 @@ export async function analyzeChangedFileImpact(
                 >,
                 readBaseKnowledge: () => {
                   try {
-                    return readSnapshotKnowledge(
+                    return readBaseSnapshotKnowledge(
                       snapshot.readGit,
                       snapshot.baseTree,
                       snapshot.readBlobs,
@@ -360,7 +364,7 @@ export async function analyzeChangedFileImpact(
                   >,
                   readBaseKnowledge: () => {
                     try {
-                      return readSnapshotKnowledge(
+                      return readBaseSnapshotKnowledge(
                         snapshot.readGit,
                         snapshot.baseTree,
                         snapshot.readBlobs,
