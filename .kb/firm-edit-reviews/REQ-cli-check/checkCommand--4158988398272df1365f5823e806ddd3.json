@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Adds non-blocking warnings for code links a merge commit drops to the staged mode output, now read from one judgeMergeDroppedRecords call with the same text; rules, refusals and exit codes are unchanged.",
+  "note": "Merged: develop's merge-dropped link warnings and manifest layout and dangling link refusals sit beside the pending symbol diagnostics; rules, staged mode, logs and non-zero exit on failure remain.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:cb732a6dd56c93532465bd682c86d86b7185f8fbe8202443943de96d705f24ea",
-  "startLine": 1064,
-  "endLine": 2446,
-  "codeLines": 1287,
-  "recordedAt": "2026-12-29T20:36:52.637Z"
+  "codeHash": "sha256:9f6342399caa3baf4e3016935739f8a26e0bce3d1dceeb26bacdd2d4658469f2",
+  "startLine": 1066,
+  "endLine": 2459,
+  "codeLines": 1298,
+  "recordedAt": "2026-12-30T09:15:49.505Z"
 }
