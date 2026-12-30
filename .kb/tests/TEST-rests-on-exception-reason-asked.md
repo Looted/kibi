@@ -20,15 +20,15 @@ id: TEST-rests-on-exception-reason-asked
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2b91bc5b798565a1f1cd7cad
+    receipt_id: PR-80f2a114c55f0d26852a05b6
     test_id: TEST-rests-on-exception-reason-asked
     scope: end_to_end
     outcome: passed
-    code_snapshot: 86a6d62a6940f903f08cf3ceaf17eb7b4c7f1f2584a599eaeb19ea977e408655
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T04:28:36.196Z'
-    finished_at: '2026-12-30T04:59:35.485Z'
-    artifact_digest: b943924f4c374d434723716389f26b112c5ccee8922a09da65f2879c18b89854
+    started_at: '2026-12-30T07:34:05.034Z'
+    finished_at: '2026-12-30T07:59:34.327Z'
+    artifact_digest: 0f047cd48409cbe85a88a6baa474b860b04678f546a83c2e5c1e94fcb809492f
     contract_hash: 79082eedaee13210033b2d00ba06e920d715186b310b76b4b595e9ae605eba78
     binding_hash: 2c217b36c7f0231845e65fc9e144b16d83d732431afea7bfb2381fe99b515146
     fingerprint: 1c0b7cd8f86a69fb07ed91c41caa549f2df9eadd3686ff69688e1b41ec9f25f3

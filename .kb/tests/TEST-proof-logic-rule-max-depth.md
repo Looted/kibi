@@ -26,15 +26,15 @@ id: TEST-proof-logic-rule-max-depth
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8e9bc9eebec2089f0502d879
+    receipt_id: PR-a7909605a3667546d09fff4a
     test_id: TEST-proof-logic-rule-max-depth
     scope: unit
     outcome: passed
-    code_snapshot: 86a6d62a6940f903f08cf3ceaf17eb7b4c7f1f2584a599eaeb19ea977e408655
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T04:28:41.507Z'
-    finished_at: '2026-12-30T04:52:53.313Z'
-    artifact_digest: 35520612d183de039599a945b0be7cc2354ebd47d2ce595c47edadc0d6c53d7d
+    started_at: '2026-12-30T07:34:16.761Z'
+    finished_at: '2026-12-30T08:01:23.715Z'
+    artifact_digest: ab85054c1f7b3f549d8d61e065e711a1ae5bc6826e8cde1f6acdc9c00f499ce3
     contract_hash: 245519b78541fc25227774d731bdb323dffcc1416b62b3433f0540d51810cd09
     binding_hash: 05230e4aa023bd0bc83c4fa2f4698c1c0f5d4e64b229083049533dd764ab307c
     fingerprint: 80b06374b450d32c6849523d232a9ffbaa8c67715843554eeefa5bc5836db26c

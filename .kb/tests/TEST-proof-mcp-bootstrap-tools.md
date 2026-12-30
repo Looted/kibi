@@ -21,15 +21,15 @@ id: TEST-proof-mcp-bootstrap-tools
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-9f18f7d725cdb181597879b9
+    receipt_id: PR-101cf4048183c401ee71fce5
     test_id: TEST-proof-mcp-bootstrap-tools
     scope: unit
     outcome: passed
-    code_snapshot: 86a6d62a6940f903f08cf3ceaf17eb7b4c7f1f2584a599eaeb19ea977e408655
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T04:28:36.196Z'
-    finished_at: '2026-12-30T04:59:35.485Z'
-    artifact_digest: b943924f4c374d434723716389f26b112c5ccee8922a09da65f2879c18b89854
+    started_at: '2026-12-30T07:34:05.034Z'
+    finished_at: '2026-12-30T07:59:34.327Z'
+    artifact_digest: 0f047cd48409cbe85a88a6baa474b860b04678f546a83c2e5c1e94fcb809492f
     contract_hash: 84899f70b2680de01c7e241745f1f11fc2d638f7c270cefb556ce0346ed0d76a
     binding_hash: b68edfacda9c486b0c6cb455a70e590b1c934ec14f1b0486d06cab07c572f0a9
     fingerprint: c27921ab52523b20cf73e84d360a940b329792f3823173e9f2bf0dcab84f31e8
