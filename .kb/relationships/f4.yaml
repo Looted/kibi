@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6f3fc3faa96d
+  - type: implements
+    from: SYM-receipts-without-receipts
+    to: REQ-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:46.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69ba586ebce2
+  - type: covered_by
+    from: SYM-receipts-without-receipts
+    to: TEST-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:46.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-59193733a4aa

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-lands-assembled-head",
+  "sourceFile": "actions/merge-train/receipts.mts",
+  "symbol": "withReceiptsOf",
+  "verdict": "not_applicable",
+  "note": "This is a pure text function over one test file's versions; it does not decide when an open train is merged.",
+  "statementHash": "sha256:d9ad9099f6c4c46f535ed4e4328cf31ae91f60ea2e44d11235b2482ab8b4f9cd",
+  "codeHash": "sha256:b0f4e30f8472acd4916b992094fd82839cbe0cccde980f6be1c9185e3753e43f",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

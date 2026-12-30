@@ -37,6 +37,161 @@ const step = (name: string) => {
   return found as Step;
 };
 
+describe("the receipt refresh workflow for one pull request", () => {
+  const inputs = workflow.on.workflow_dispatch as {
+    inputs: Record<string, { required: boolean; type: string }>;
+  };
+  const publish = workflow.jobs.publish as Job;
+  const report = workflow.jobs.report as Job;
+  const named = (job: Job, name: string) => {
+    const found = job.steps?.find((candidate) => candidate.name === name);
+    expect(found, name).toBeDefined();
+    return found as Step;
+  };
+
+  test("takes an optional pull request and head, with a concurrency group each", () => {
+    expect(Object.keys(inputs.inputs)).toStrictEqual(["pull", "head"]);
+    for (const input of Object.values(inputs.inputs))
+      expect(input).toMatchObject({ required: false, type: "string" });
+    expect(text).toContain(
+      "group: kibi-receipt-refresh-${{ inputs.pull || 'develop' }}",
+    );
+  });
+
+  test("goes on only for an open, labelled pull request at that head, asked with a read token", () => {
+    const preflight = workflow.jobs.preflight as Job & {
+      outputs: Record<string, string>;
+    };
+    expect(preflight.permissions).toStrictEqual({
+      contents: "read",
+      "pull-requests": "read",
+    });
+    const check = named(
+      preflight,
+      "Check that the pull request may be re-proved",
+    );
+    expect(check.if).toBe("${{ inputs.pull }}");
+    expect(check.run).toBe("bun scripts/receipt-refresh.ts eligible");
+    expect(check.env).toStrictEqual({
+      GH_TOKEN: "${{ github.token }}",
+      GH_REPO: "${{ github.repository }}",
+      PULL: "${{ inputs.pull }}",
+      HEAD_SHA: "${{ inputs.head }}",
+    });
+    expect(preflight.outputs.proceed).toBe(
+      "${{ inputs.pull && steps.eligible.outputs.eligible == 'true' || !inputs.pull && steps.pending.outputs.exists == 'false' }}",
+    );
+    // Everything else hangs off that answer.
+    expect(workflow.jobs["swipl-bundle"]?.if).toBe(
+      "${{ needs.preflight.outputs.proceed == 'true' }}",
+    );
+    expect(refresh.needs).toContain("swipl-bundle");
+    expect(
+      (workflow.jobs["swipl-bundle"] as { with?: unknown }).with,
+    ).toStrictEqual({ "save-cache": "${{ inputs.pull == '' }}" });
+  });
+
+  test("runs develop's copy of the local action and saves no cache for a pull request", () => {
+    expect(step("Checkout develop's actions").with).toMatchObject({
+      ref: "develop",
+      path: ".develop-actions",
+      "sparse-checkout": ".github/actions",
+      "persist-credentials": false,
+    });
+    expect(step("Keep develop's actions out of the snapshot").run).toBe(
+      "echo '/.develop-actions/' >> .git/info/exclude",
+    );
+    // A step with a local action from the proven tree never runs for a pull request.
+    for (const candidate of steps)
+      if (candidate.uses?.startsWith("./.github/"))
+        expect(candidate.if).toBe("${{ !inputs.pull }}");
+    expect(step("Install SWI-Prolog with develop's action").uses).toBe(
+      "./.develop-actions/.github/actions/use-bundled-swipl",
+    );
+    for (const job of Object.values(workflow.jobs))
+      for (const candidate of job.steps ?? []) {
+        expect(candidate.uses ?? "").not.toStartWith("actions/cache");
+        if (candidate.uses?.startsWith("oven-sh/setup-bun@"))
+          expect(["${{ inputs.pull != '' }}", true]).toContain(
+            candidate.with?.["no-cache"] as string | boolean,
+          );
+        if (candidate.uses?.startsWith("actions/setup-node@"))
+          expect(candidate.with?.["package-manager-cache"]).toBe(
+            "${{ inputs.pull == '' }}",
+          );
+      }
+  });
+
+  test("proves the pull request's head without a write credential", () => {
+    const checkout = step("Checkout the pull request head");
+    expect(checkout.if).toBe("${{ inputs.pull }}");
+    expect(checkout.with).toStrictEqual({
+      ref: "${{ inputs.head }}",
+      "fetch-depth": 1,
+      "persist-credentials": false,
+    });
+    expect(step("Checkout").if).toBe("${{ !inputs.pull }}");
+    expect(
+      step("Prove the pull request's tests without a current receipt").run,
+    ).toBe("bun packages/cli/bin/kibi prove --all --stale");
+    // Every step that can run for a pull request names no secret.
+    for (const candidate of steps)
+      if (!candidate.if?.includes("!inputs.pull"))
+        expect(JSON.stringify(candidate)).not.toContain("secrets.");
+    expect(refresh.permissions).toStrictEqual({ contents: "read" });
+  });
+
+  test("pushes receipts from a job that runs develop's code only", () => {
+    expect(publish.needs).toStrictEqual(["refresh"]);
+    expect(publish.if).toContain("inputs.pull");
+    expect(publish.if).toContain("needs.refresh.outputs.changed == 'true'");
+    expect(named(publish, "Checkout develop").with).toMatchObject({
+      ref: "develop",
+      "persist-credentials": false,
+    });
+    expect(named(publish, "Checkout the pull request head").with).toMatchObject(
+      {
+        ref: "${{ inputs.head }}",
+        path: "pull-request",
+      },
+    );
+    const push = named(
+      publish,
+      "Commit the receipts and push them to the pull request",
+    );
+    const lines = (push.run as string).split("\n");
+    // Bun only ever runs from develop's checkout, on develop's script, and git
+    // runs no hook in the pull request's.
+    for (const line of lines.filter((l) => l.startsWith("bun ")))
+      expect(line).toStartWith("bun scripts/receipt-refresh.ts ");
+    expect(push.run).not.toMatch(/\bcd |bun (run|install|x)/);
+    expect(push.run).toContain("receipt-refresh.ts apply");
+    expect(push.run).toContain("core.hooksPath=/dev/null push");
+    expect(push.run).toContain(
+      '--force-with-lease="refs/heads/$BRANCH:$HEAD_SHA"',
+    );
+    expect(push.run).not.toMatch(/--force(?!-with-lease)/);
+    // No input is pasted into a script.
+    for (const job of [publish, report])
+      for (const candidate of job.steps ?? [])
+        expect(candidate.run ?? "").not.toContain("${{");
+  });
+
+  test("tells the pull request and takes its train label off when anything failed", () => {
+    expect(report.needs).toStrictEqual([
+      "preflight",
+      "swipl-bundle",
+      "refresh",
+      "publish",
+    ]);
+    expect(report.if).toBe("${{ failure() && inputs.pull }}");
+    const run = named(report, "Comment and remove the train label").run;
+    expect(run).toContain('gh pr comment "$PULL"');
+    expect(run).toContain("$RUN_URL");
+    expect(run).toContain("--remove-label train");
+  });
+});
+
 describe("the receipt refresh workflow", () => {
   test("runs daily and on demand, with read-only permissions", () => {
     expect(workflow.on.schedule).toHaveLength(1);
@@ -54,7 +209,7 @@ describe("the receipt refresh workflow", () => {
   test("ends before proving when a refresh pull request is open", () => {
     expect(workflow.jobs["swipl-bundle"]?.needs).toStrictEqual(["preflight"]);
     expect(workflow.jobs["swipl-bundle"]?.if).toContain(
-      "needs.preflight.outputs.exists == 'false'",
+      "needs.preflight.outputs.proceed == 'true'",
     );
     expect(refresh.needs).toContain("swipl-bundle");
   });
@@ -89,7 +244,9 @@ describe("the receipt refresh workflow", () => {
       .split("\n")
       .filter((line) => !line.trim().startsWith("#"))
       .join("\n");
-    expect(code).not.toMatch(/GITHUB_TOKEN|github\.token/);
+    // The one default token is the preflight's, which only reads.
+    expect(code.match(/github\.token/g)).toHaveLength(1);
+    expect(code).not.toMatch(/GITHUB_TOKEN/);
     expect(publish.env?.BRANCH).toBe("receipt-refresh/${{ github.run_id }}");
     expect(publish.run).toContain("--add-label train");
     expect(publish.run).toContain("bun scripts/receipt-refresh.ts identity");
