@@ -21,17 +21,14 @@ import * as path from "node:path";
 import type {
   ClassDeclaration,
   ClassExpression,
-  Node,
   Project,
   SourceFile,
 } from "ts-morph";
+import { findIndexedDeclaration } from "./ts-morph-index.js";
 import { createSyntacticProject, tsMorph } from "./ts-morph-runtime.js";
 import {
   SUPPORTED_SOURCE_EXTENSIONS,
-  declarationStart,
   isPrivateClassMember,
-  onlyCandidate,
-  variableDeclarationStart,
 } from "./ts-morph-shared.js";
 import { resolveWorkspaceSourceAbsolute } from "./workspace-path.js";
 
@@ -61,11 +58,6 @@ export interface ManifestSymbolEntry {
    */
   coordinateRefreshFailure?: string;
   [key: string]: unknown;
-}
-
-interface NamedDeclarationMatch {
-  readonly node: Node;
-  readonly nameNode: Node;
 }
 
 type ResolvedEntry =
@@ -131,7 +123,7 @@ export async function enrichSymbolCoordinatesWithTsMorph(
         continue;
       }
 
-      const match = findNamedDeclaration(sourceFile, entry.title);
+      const match = findIndexedDeclaration(sourceFile, entry.title);
       if (!match) {
         enriched.push(
           namesPrivateClassMember(sourceFile, entry.title)
@@ -147,9 +139,7 @@ export async function enrichSymbolCoordinatesWithTsMorph(
       }
 
       // ts-morph columns are 1-based; manifest columns are 0-based.
-      const startLc = sourceFile.getLineAndColumnAtPos(
-        startOf(match.node, match.nameNode),
-      );
+      const startLc = sourceFile.getLineAndColumnAtPos(match.startOffset());
       const endLc = sourceFile.getLineAndColumnAtPos(match.node.getEnd());
 
       const coordinates: SymbolCoordinates = {
@@ -248,40 +238,10 @@ async function enrichWithTextFallback(
   }
 }
 
-/** Where the span of a matched declaration begins (see `declarationStart`). */
-function startOf(node: Node, nameNode: Node): number {
-  return tsMorph().Node.isVariableDeclaration(node)
-    ? variableDeclarationStart(node)
-    : declarationStart(node, nameNode);
-}
-
 type ClassLike = ClassDeclaration | ClassExpression;
 type ClassMember = ReturnType<ClassLike["getMembers"]>[number] & {
   getName(): string;
-  getNameNode(): Node;
 };
-
-/** Class expressions bound by exported `const X = class {}` declarations. */
-function exportedClassExpressions(
-  sourceFile: SourceFile,
-): Array<{ readonly name: string; readonly declaration: ClassExpression }> {
-  return sourceFile
-    .getVariableStatements()
-    .filter((statement) => statement.isExported())
-    .flatMap((statement) => statement.getDeclarations())
-    .flatMap((variable) => {
-      const declaration = variable.getInitializerIfKind(
-        tsMorph().SyntaxKind.ClassExpression,
-      );
-      return declaration ? [{ name: variable.getName(), declaration }] : [];
-    });
-}
-
-function namedMatch(
-  node: Node & { getNameNode(): Node },
-): NamedDeclarationMatch {
-  return { node, nameNode: node.getNameNode() };
-}
 
 function methodsOf(declaration: ClassLike): ClassMember[] {
   return declaration.getMethods();
@@ -293,104 +253,6 @@ function propertiesAndAccessorsOf(declaration: ClassLike): ClassMember[] {
     ...declaration.getGetAccessors(),
     ...declaration.getSetAccessors(),
   ];
-}
-
-function findNamedDeclaration(
-  sourceFile: SourceFile,
-  title: string,
-): NamedDeclarationMatch | undefined {
-  const qualifiedMethod = parseQualifiedMethodTitle(title);
-  if (qualifiedMethod) {
-    const owners = [
-      ...sourceFile
-        .getClasses()
-        .map((declaration) => ({ name: declaration.getName(), declaration })),
-      ...exportedClassExpressions(sourceFile),
-    ];
-    for (const { name, declaration } of owners) {
-      if (name !== qualifiedMethod.className) continue;
-      const match = findClassMember(declaration, qualifiedMethod.methodName);
-      if (match) return match;
-    }
-    return undefined;
-  }
-
-  // A named (non-default) declaration always has a name node.
-  const exported = [
-    ...sourceFile.getFunctions(),
-    ...sourceFile.getClasses(),
-    ...sourceFile.getInterfaces(),
-    ...sourceFile.getTypeAliases(),
-    ...sourceFile.getEnums(),
-  ]
-    .filter((decl) => decl.isExported() && decl.getName() === title)
-    .map((decl) => namedMatch(decl as Node & { getNameNode(): Node }));
-  for (const statement of sourceFile.getVariableStatements()) {
-    if (!statement.isExported()) continue;
-    for (const declaration of statement.getDeclarations()) {
-      if (declaration.getName() === title) {
-        exported.push(namedMatch(declaration));
-      }
-    }
-  }
-  if (exported.length > 0) {
-    // The earliest declaration of the name wins.
-    const earliest = Math.min(
-      ...exported.map((candidate) => candidate.nameNode.getStart()),
-    );
-    return exported.find(
-      (candidate) => candidate.nameNode.getStart() === earliest,
-    );
-  }
-
-  const internalFunction = onlyCandidate(
-    sourceFile
-      .getFunctions()
-      .filter((decl) => !decl.isExported() && decl.getName() === title),
-  );
-  if (internalFunction) {
-    return namedMatch(internalFunction as Node & { getNameNode(): Node });
-  }
-
-  const classes: ClassLike[] = [
-    ...sourceFile.getClasses(),
-    ...exportedClassExpressions(sourceFile).map(
-      ({ declaration }) => declaration,
-    ),
-  ];
-  const uniquePublicMember = (
-    membersOf: (declaration: ClassLike) => ClassMember[],
-  ): ClassMember | undefined =>
-    onlyCandidate(
-      classes
-        .flatMap(membersOf)
-        .filter(
-          (member) =>
-            !isPrivateClassMember(member) && member.getName() === title,
-        ),
-    );
-  const member =
-    uniquePublicMember(methodsOf) ??
-    uniquePublicMember(propertiesAndAccessorsOf);
-  return member ? namedMatch(member) : undefined;
-}
-
-/**
- * Public members only: the symbol extractor skips private class members, so
- * a coordinate refresh must not bind a span to one either.
- */
-function findClassMember(
-  declaration: ClassLike,
-  name: string,
-): NamedDeclarationMatch | undefined {
-  const member = [
-    ...methodsOf(declaration),
-    ...propertiesAndAccessorsOf(declaration),
-  ].find(
-    (candidate) =>
-      candidate.getName() === name && !isPrivateClassMember(candidate),
-  );
-  return member ? namedMatch(member) : undefined;
 }
 
 /**

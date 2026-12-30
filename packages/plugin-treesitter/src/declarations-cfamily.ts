@@ -10,7 +10,7 @@ import { OBJC_NODES, objcDeclarations } from "./declarations-objc.js";
 import { readSource } from "./preprocessor-idioms.js";
 import { namedChildren, normalizeTypeText } from "./syntax.js";
 
-type CFamilyLanguage = "c" | "cpp" | "csharp" | "objc";
+type CFamilyLanguage = "c" | "cpp" | "csharp" | "objc" | "objcpp";
 
 export interface CFamilyDeclaration {
   /** `callable` is a function or a method, as its scopes decide. */

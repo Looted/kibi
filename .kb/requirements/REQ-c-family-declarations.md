@@ -45,7 +45,6 @@ Objective-C files are read as C is: `.m` files, and `.h` headers that declare a 
 
 Not covered yet:
 
-- Objective-C++ (`.mm`) files, which are not read.
 - Vouching for every `#if` branch. A C or C++ file with conditional compilation is reported as partly analyzed, except for include guards, C++ `extern "C"` guards, `#if 0` blocks with no `#else` or `#elif` that read as code and, in a file read several times, conditionals whose branches hold only words that are in no locator. A C# file is reported as partly analyzed when two declarations get the same locator, when a `#if false` branch cannot be read, when conditions cannot be tied, when a combination of branches does not parse, when a branch is in no reading, when a limit stopped the readings or when it has a syntax error. In any of the three languages a file that needs more readings than one analysis makes, or in which a branch parses in no reading, can miss declarations; it can list one of no build where the build ties conditions that are read as independent.
 - C# `@"..."` and `"""` strings: the reader of directives takes a line of one that starts with `#` for a directive, and a `/*` in one hides the directives after it.
 - Declarations that only a macro's expansion makes.

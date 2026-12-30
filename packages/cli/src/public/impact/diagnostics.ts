@@ -97,6 +97,7 @@ export function createBehavioralUnitProbe(
 }
 
 function getGranularSymbolsForSourceFile(
+  title: string,
   sourceFile: string,
   options: SymbolGranularityDiagnosticsOptions,
 ): {
@@ -110,8 +111,17 @@ function getGranularSymbolsForSourceFile(
         options.sourceContentByFile,
         options.workspaceRoot ?? process.cwd(),
       );
-  const candidateSymbols =
-    options.symbolsByFile.get(sourceFile) ?? sourceSymbols;
+  // Only a link on an exported declaration is judged on the changed symbols.
+  // A title that is internal, or names no declaration (a whole-file link), is
+  // judged against the whole file, as kibi check and kb_upsert judge it.
+  const wholeFile =
+    sourceSymbols.length > 0 &&
+    !sourceSymbols.some(
+      (symbol) => symbol.name === title && symbol.exported !== false,
+    );
+  const candidateSymbols = wholeFile
+    ? sourceSymbols
+    : (options.symbolsByFile.get(sourceFile) ?? sourceSymbols);
 
   return {
     candidateSymbols,
@@ -164,6 +174,7 @@ export function createSymbolGranularityDiagnostics(
     if (hasValidGranularityReason(result)) continue;
 
     const { candidateSymbols, sourceSymbols } = getGranularSymbolsForSourceFile(
+      result.entity.title,
       result.sourceFile,
       options,
     );

@@ -26,15 +26,15 @@ id: TEST-proof-github-badge-alt
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-7e7608783a5176e40a803d60
+    receipt_id: PR-9b1a55e4e45622d080c9c226
     test_id: TEST-proof-github-badge-alt
     scope: unit
     outcome: passed
-    code_snapshot: 25cfb7aa28100bdcb05bfad58cec9d8a120dfa710b7bf950cd632a8a7eb02c28
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T10:51:29.523Z'
-    finished_at: '2026-12-30T11:33:27.949Z'
-    artifact_digest: 249ad9572cce13b736ac2254a29a019170a02ab0a4e2f29e92005e17d6477588
+    started_at: '2026-12-30T07:34:16.761Z'
+    finished_at: '2026-12-30T08:01:23.715Z'
+    artifact_digest: ab85054c1f7b3f549d8d61e065e711a1ae5bc6826e8cde1f6acdc9c00f499ce3
     contract_hash: 90392bc9993abc793e7baee144a571bd182a6caed489f3f40741973fc246c61e
     binding_hash: c689256c7183396f877c98ee3f005901ebee93f124137e43afc52ef68553d266
     fingerprint: 4f12c9a506afd64ed23dd9a6826d09f2560dcd2d434478559f8ebd95fe9502da

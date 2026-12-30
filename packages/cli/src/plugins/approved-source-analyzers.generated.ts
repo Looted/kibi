@@ -8,7 +8,7 @@ export const qualifiedSourceAnalyzers = [
       "SBOM.spdx.json":
         "e7be13da23aae0d35c36bc93b401c5e162e8ae08e2da8c2c375e733301bf8230",
       "THIRD_PARTY_NOTICES.md":
-        "338b109fb668287ce522fbd0c0dce613ce2424b182b0ad1f5ae023db0822fe9a",
+        "89fb8d9f75ce15e876d9678ae8cbbd19ca1329cb2b7cca5e869e1395b6adbda9",
       "assets/queries/bash.scm":
         "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
       "assets/queries/c.scm":
@@ -41,6 +41,8 @@ export const qualifiedSourceAnalyzers = [
         "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c",
       "assets/queries/objc.scm":
         "774ca67cfe23b0e0d1d3a4f01788049a822beb1311feee72b20a595a37be1e28",
+      "assets/queries/objcpp.scm":
+        "029731ca946e32f919491d9f76c85a50e5deb5ad1934e37fd6849312c0d4a705",
       "assets/queries/php.scm":
         "4ac5e30f99f3abe5417dcb42219e0790c66f9b4bb3be071bc60160dd012f3cd8",
       "assets/queries/powershell.scm":
@@ -64,11 +66,11 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/zig.scm":
         "28a2a6e45c210fd089093548c4fd4ec86cdf8e163ee328fc9087bfaacce9c0e7",
       "catalog.json":
-        "fa8e37d2a409ad8da7611a1a62ee842efe48af69f08d254daed90b3351fb4920",
+        "5d76d54e51798b2065b252cdd924dccb52f5fb226bc656c0dd3eaa136d00cb47",
       "dist/analysis-worker.js":
-        "968fa3588ca8a7b5b870769b17fce95d80320fc47cb36f38fbfb450f83b176f5",
+        "a63874044d6df84dea4867149ccab68b20e8524be32b07691498f451c1fdabd3",
       "dist/catalog.js":
-        "5e6073cec413c23eafb5353f3eb6f4e50f32da13e9f35a79f1cd4b783742bcc0",
+        "b718f89ef71372bcc16c84cdacf11a75794d2c989b9b1ebba065233845bc7676",
       "dist/declarations-cfamily.js":
         "4a0a468d95290d78bc104c48ba25065919fc4382e5319b817a21e230794dda22",
       "dist/declarations-elixir.js":
@@ -82,11 +84,11 @@ export const qualifiedSourceAnalyzers = [
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "00c742caa111e18184510987dd04e2998eb5889147b2acc5720a92a9fd272bfe",
+        "84f82870c4dbd4e13a6088bda72a3495de0123bd39a28b5feaab6fe562d21220",
       "dist/macro-reading.js":
         "b376700fe1fa5330b5debe3383037ee1a2dc93830b9c51c5107149f1be50bf37",
       "dist/objc-reading.js":
-        "ec6c13d7f013fe7bbb4e26a3fe5e069680c703a54f918af090bc0cbd5ccbd95c",
+        "8538171ec2c10724208772eeff19a4220b748e566fde34ae62323e3c492df931",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
@@ -108,11 +110,11 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917",
       "integrity.json":
-        "58f731c12dfcac0a6734661ea86dec0a5067d2885c438e89ca5436e912388797",
+        "a73912ead96921f6cc6456efb8983cc63192f586e9cb1df2610cbcecdee965b5",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "0e2ec95f8cdf574909740eb8c0e9c7cc8ee13fe1043439ba3d130911768ab9f3",
+        "a2db17001ae0b50dd2ecd05e660ceb19c2f113612bd4c12ffaea2f45f022231b",
     },
     dependencies: [
       {

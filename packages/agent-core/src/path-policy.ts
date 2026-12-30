@@ -55,6 +55,7 @@ const codeExtensions = new Set([
   ".svelte",
   ".zig",
   ".m",
+  ".mm",
 ]);
 
 /** Directories whose contents are generated, vendored, or tool state. */

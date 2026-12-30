@@ -111,6 +111,12 @@ describe("snapshot symbols for granularity", () => {
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
     ]);
+    // Both reads list the declarations the file does not export too.
+    expect(
+      h.calls.extractSymbolsFromStagedFileAsync
+        ?.slice(1)
+        .map((call) => (call[2] as { includeInternal?: true }).includeInternal),
+    ).toEqual([true, true]);
     expect(
       gitCalls.filter(
         (args) =>

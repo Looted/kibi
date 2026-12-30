@@ -66,6 +66,7 @@ import {
 import { configurationOnlyNote } from "./config-links.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { reasonFieldsMisplacedRefusal } from "./reason-placement.js";
+import { BUILT_IN_SOURCE } from "./symbol-granularity.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,
@@ -607,9 +608,6 @@ export type ImplementedByDeps = Readonly<{
   /** Declarations of a non-TypeScript file, read by the project's plugin. */
   pluginDeclarations: typeof pluginDeclarations;
 }>;
-
-/** Files the built-in TypeScript extractor reads. */
-const BUILT_IN_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
 
 export type PluginDeclarations = Readonly<{
   candidates: readonly GranularSymbolCandidate[];

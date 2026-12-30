@@ -123,13 +123,13 @@
       "source": ".kb/symbols.yaml",
       "files": [".kb/symbols.yaml", "src/store.ts"],
       "docs": ["docs/symbol-traceability-taxonomy.md"],
-      "message": "Symbol SYM-vanished names 'vanished', which the source extractor does not produce for src/store.ts (private class members and removed or renamed declarations are not tracked), so it links src/store.ts coarsely while granular symbols are available (behavioral only): Store.save",
-      "suggestion": "Re-point this symbol's relationships to the public declaration that owns the behavior (one of: Store.save) or remove the symbol; add granularity_reason with config-artifact, module-level-behavior, extractor-miss, legacy-link, or test-suite only when coarse ownership is intentional.",
+      "message": "Symbol SYM-vanished names 'vanished', which the source extractor does not produce for src/store.ts (private class members and removed or renamed declarations are not tracked), so it links src/store.ts coarsely while granular symbols are available (behavioral only): Store, Store.load, Store.save",
+      "suggestion": "Re-point this symbol's relationships to the public declaration that owns the behavior (one of: Store, Store.load, Store.save) or remove the symbol; add granularity_reason with config-artifact, module-level-behavior, extractor-miss, legacy-link, or test-suite only when coarse ownership is intentional.",
       "evidence": {
         "sourceFile": "src/store.ts",
         "title": "vanished",
         "titleExtracted": false,
-        "granularSymbols": ["Store.save"]
+        "granularSymbols": ["Store", "Store.load", "Store.save"]
       }
     },
     {
