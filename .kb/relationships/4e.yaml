@@ -454,13 +454,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98e7e8007e04
-  - type: implements
-    from: SYM-bands-band-of
-    to: REQ-search-confidence-advisory
-    created_at: 2026-12-30T10:34:58.839Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7d3755f188b5
   - type: covered_by
     from: SYM-bands-band-of
     to: TEST-search-rerank-order
@@ -468,3 +461,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ffe5e1ba4883
+  - type: implements
+    from: SYM-bands-band-of
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-30T18:10:24.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ade014079458

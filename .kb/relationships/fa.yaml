@@ -545,3 +545,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef8bd6fd1b61
+  - type: verified_by
+    from: SCEN-search-rerank-download-once
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T18:18:54.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fb289fb865c
+  - type: verified_by
+    from: SCEN-search-rerank-download-once
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:18:54.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-539e85bc608e
+  - type: assumes
+    from: SCEN-search-rerank-download-once
+    to: FACT-search-rerank-download-once
+    created_at: 2026-12-30T18:18:54.562Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8f62e3254a8

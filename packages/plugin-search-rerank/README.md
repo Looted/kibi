@@ -5,10 +5,17 @@ This package provides the `kibi.search-rerank.v1` capability. After `kb_search` 
 It ships with Kibi and is on by default. It acts only where all of these hold, and otherwise the search answers as it did without it:
 
 - the meaning ranking of a search hints provider was fused in (a search with `hints: false`, or a project that declined the hints plugin, ranks by words alone);
-- the optional dependency `onnxruntime-node` loads (version 1.31.1 has no build for Intel Macs);
-- the model is in the user's cache.
+- the ONNX runtime has a build for the platform: Linux and Windows on x64 and arm64, macOS on arm64 (version 1.31.1 has none for Intel Macs);
+- the runtime and the model are in the user's cache.
 
-The first search starts the download (about 96 MB) in a background process and answers without it. The files go to `$XDG_CACHE_HOME/kibi/models` or `~/.cache/kibi/models`, pinned to one revision and verified by SHA-256. A failed download is tried again after six hours. CI runs and test runs never start one. `kibi doctor` says which of these states applies.
+Installing Kibi installs neither. The first search downloads both in a background process and answers without them; a search never waits for a download. They go to `$XDG_CACHE_HOME/kibi` or `~/.cache/kibi`:
+
+| What | From | Verified by | Downloaded | Kept |
+| --- | --- | --- | --- | --- |
+| Model and tokenizer | Hugging Face, one revision | SHA-256 per file | about 96 MB | about 96 MB |
+| `onnxruntime-node` and `onnxruntime-common` 1.31.1 | `registry.npmjs.org` | sha512 per tarball | about 115 MB | 26 to 48 MB |
+
+Both tarballs are verified before anything is unpacked, only the JavaScript and this platform's CPU binaries are written, and no install script runs, so no CUDA library is fetched. The package manager's registry setting does not apply to this download. A failed download is tried again after six hours. CI runs and test runs never start one. `kibi doctor` says which of these states applies.
 
 Turn it off with `KIBI_SEARCH_RERANK=0` in the environment or in `~/.config/kibi/env` (a project's `.env.kibi` cannot set it), or per project:
 

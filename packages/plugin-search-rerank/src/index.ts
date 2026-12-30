@@ -19,8 +19,8 @@
 /**
  * kibi.search-rerank.v1 — a cross-encoder reorders the leading decision cards
  * of kb_search when the first stage is not clear. It is on wherever the native
- * ONNX runtime loads and the model is in the user's cache; the first search
- * starts the download in the background and answers as before.
+ * ONNX runtime has a build; the first search starts the download of that runtime
+ * and the model into the user's cache and answers as before.
  */
 
 import { spawn } from "node:child_process";
@@ -40,15 +40,13 @@ import { fileURLToPath } from "node:url";
 
 import {
   CI_ENV_KEYS,
-  TEST_ENV_KEYS,
-} from "@getkibi/agent-core/usage-telemetry";
-import {
   KIBI_PLUGIN_API_VERSION,
   type SearchRerankCandidate,
   type SearchRerankInput,
   type SearchRerankResult,
   type SearchRerankStatus,
   type SearchRerankV1,
+  TEST_ENV_KEYS,
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
@@ -66,7 +64,18 @@ import {
   RERANK_TOP_K,
 } from "./config.js";
 import { bandScores, isClear, rerankOrder } from "./policy.js";
-import { type Scorer, createScorer, loadOrt } from "./runtime.js";
+import {
+  HOST_PLATFORM,
+  isRuntimePresent,
+  runtimeDirectory,
+  unsupportedPlatform,
+} from "./runtime-store.js";
+import {
+  type OrtModule,
+  type Scorer,
+  createScorer,
+  loadOrt,
+} from "./runtime.js";
 import {
   DOWNLOAD_LOCK,
   acquireLock,
@@ -80,6 +89,7 @@ import type { NullJob } from "./worker.js";
 export * from "./bands.js";
 export * from "./config.js";
 export * from "./policy.js";
+export * from "./runtime-store.js";
 export * from "./runtime.js";
 export * from "./store.js";
 
@@ -107,8 +117,12 @@ export type SearchRerankOptions = Readonly<{
   /** The files a complete model has. */
   modelPresent?: (directory: string) => boolean;
   scorer?: (directory: string) => Promise<Scorer>;
-  /** Loads the native runtime, to report why it cannot. */
-  runtime?: () => Promise<unknown>;
+  /** The files an installed runtime has. */
+  runtimePresent?: (directory: string) => boolean;
+  /** Loads the native runtime from its directory. */
+  runtime?: (directory: string) => unknown;
+  /** Such as `linux-x64`. */
+  platform?: string;
   /** Starts the detached worker. */
   start?: (args: readonly string[]) => void;
 }>;
@@ -200,6 +214,12 @@ export function createSearchRerank(
 ): SearchRerankV1 {
   const env = options.env ?? process.env;
   const present = options.modelPresent ?? isModelPresent;
+  const platform = options.platform ?? HOST_PLATFORM;
+  const installed =
+    options.runtimePresent ??
+    ((directory: string) => isRuntimePresent(directory, platform));
+  const runtime = runtimeDirectory(env, platform);
+  const load = options.runtime ?? loadOrt;
   const start =
     options.start ?? ((args: readonly string[]) => startWorker(env, args));
   const bands =
@@ -211,7 +231,11 @@ export function createSearchRerank(
   const scorerFor = (directory: string) => {
     let scorer = scorers.get(directory);
     if (scorer === undefined) {
-      scorer = (options.scorer ?? createScorer)(directory);
+      scorer = options.scorer
+        ? options.scorer(directory)
+        : createScorer(directory, {
+            ort: async () => load(runtime) as OrtModule,
+          });
       scorers.set(directory, scorer);
     }
     return scorer;
@@ -269,15 +293,23 @@ export function createSearchRerank(
     async rerank(input: SearchRerankInput): Promise<SearchRerankResult> {
       const off = rerankOffReason(env);
       if (off !== undefined) return { state: "unavailable", reason: off };
+      const unsupported = unsupportedPlatform(platform);
+      if (unsupported !== undefined)
+        return { state: "unavailable", reason: unsupported };
       const directory = modelDirectory(env);
-      if (!present(directory)) {
+      const hasRuntime = installed(runtime);
+      if (!hasRuntime || !present(directory)) {
         if (
           mayDownload(env) &&
           recentFailure(directory) === undefined &&
           !isLocked(path.join(directory, DOWNLOAD_LOCK))
         )
-          start(["download", directory]);
-        return { state: "unavailable", reason: "the model is not downloaded" };
+          start(["download", directory, runtime]);
+        const missing = hasRuntime ? "model" : "ONNX runtime";
+        return {
+          state: "unavailable",
+          reason: `the ${missing} is not downloaded`,
+        };
       }
       const candidates = input.candidates;
       const clear = isClear(candidates);
@@ -313,19 +345,24 @@ export function createSearchRerank(
     async status(): Promise<SearchRerankStatus> {
       const off = rerankOffReason(env);
       if (off !== undefined) return { state: "disabled", detail: off };
-      try {
-        await (options.runtime ?? loadOrt)();
-      } catch (error) {
-        return { state: "runtime-unavailable", detail: String(error) };
-      }
+      const unsupported = unsupportedPlatform(platform);
+      if (unsupported !== undefined)
+        return { state: "runtime-unavailable", detail: unsupported };
       const directory = modelDirectory(env);
-      if (present(directory)) return { state: "ready", detail: directory };
+      const hasRuntime = installed(runtime);
+      if (hasRuntime) {
+        try {
+          load(runtime);
+        } catch (error) {
+          return { state: "runtime-unavailable", detail: String(error) };
+        }
+        if (present(directory)) return { state: "ready", detail: directory };
+      }
       if (isLocked(path.join(directory, DOWNLOAD_LOCK)))
         return { state: "downloading", detail: directory };
-      const failure = recentFailure(directory);
       return {
-        state: "model-missing",
-        detail: failure ?? "the first search downloads it",
+        state: hasRuntime ? "model-missing" : "runtime-missing",
+        detail: recentFailure(directory) ?? "the first search downloads it",
       };
     },
   };

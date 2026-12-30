@@ -59,6 +59,7 @@ export interface SearchRerankStatus {
   readonly state:
     | "ready"
     | "model-missing"
+    | "runtime-missing"
     | "downloading"
     | "runtime-unavailable"
     | "disabled";

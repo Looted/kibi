@@ -13,6 +13,7 @@ export interface Tarballs {
   "plugin-jev": string;
   "plugin-ui": string;
   "plugin-search-hints": string;
+  "plugin-search-rerank": string;
   "plugin-local-semantic": string;
   "plugin-onboarding": string;
   "plugin-sql": string;

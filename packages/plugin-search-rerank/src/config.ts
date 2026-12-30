@@ -56,6 +56,78 @@ export function modelFileUrl(file: ModelFile): string {
   return `https://huggingface.co/${MODEL_ID}/resolve/${MODEL_REVISION}/${file.path}`;
 }
 
+/**
+ * The native ONNX runtime, fetched like the model so that no install carries
+ * it. The integrity values are the registry's `dist.integrity` of each tarball.
+ */
+export const RUNTIME_VERSION = "1.31.1";
+
+export type RuntimePackage = Readonly<{
+  name: string;
+  size: number;
+  /** `sha512-` and the base64 digest of the tarball. */
+  integrity: string;
+  /** The entries the platform, such as `linux-x64`, needs from the tarball. */
+  wanted(entry: string, platform: string): boolean;
+}>;
+
+/** The CPU binaries of each platform the runtime has a build for, by size. */
+export const RUNTIME_BINARIES: Readonly<
+  Record<string, Readonly<Record<string, number>>>
+> = {
+  "linux-x64": {
+    "libonnxruntime.so.1": 47_552_704,
+    "onnxruntime_binding.node": 519_712,
+  },
+  "linux-arm64": {
+    "libonnxruntime.so.1": 25_266_408,
+    "onnxruntime_binding.node": 551_752,
+  },
+  "win32-x64": {
+    "onnxruntime.dll": 31_736_672,
+    "onnxruntime_binding.node": 358_200,
+  },
+  "win32-arm64": {
+    "onnxruntime.dll": 32_835_936,
+    "onnxruntime_binding.node": 504_160,
+  },
+  "darwin-arm64": {
+    "libonnxruntime.1.dylib": 45_331_560,
+    "onnxruntime_binding.node": 323_512,
+  },
+};
+
+/** Where a platform's binaries are inside the onnxruntime-node package. */
+export function binaryPath(platform: string, name: string): string {
+  return `bin/napi-v6/${platform.replace("-", "/")}/${name}`;
+}
+
+export const RUNTIME_PACKAGES: readonly RuntimePackage[] = [
+  {
+    name: "onnxruntime-node",
+    size: 115_391_311,
+    integrity:
+      "sha512-ijnSghbDHVWaQ2nDPmVccPlCHI8kH1Mx1aJ4a/qzRP16bBcVs4E3EqZQKZCkhWnbqN1tuQWxagimFtDpbPYYQw==",
+    wanted: (entry, platform) =>
+      /^package\/(package\.json|dist\/[^/]+\.js)$/.test(entry) ||
+      Object.keys(RUNTIME_BINARIES[platform] ?? {}).some(
+        (name) => entry === `package/${binaryPath(platform, name)}`,
+      ),
+  },
+  {
+    name: "onnxruntime-common",
+    size: 72_322,
+    integrity:
+      "sha512-F+nnYNiQtmNJ95V6R/isBJqiVpdANCrsMEg1OaF+Bkbl3GAtzWLR7Ng17Ld0QtYtYJyotOHPJzOQn1Y6PLZjpg==",
+    wanted: (entry) =>
+      /^package\/(package\.json|dist\/cjs\/[^/]+\.(js|json))$/.test(entry),
+  },
+];
+
+export function runtimeTarballUrl(name: string): string {
+  return `https://registry.npmjs.org/${name}/-/${name}-${RUNTIME_VERSION}.tgz`;
+}
+
 /** Most tokens of one question and candidate pair. */
 export const MAX_LENGTH = 160;
 /** Leading first-stage candidates the model scores. */

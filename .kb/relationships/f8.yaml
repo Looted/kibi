@@ -825,3 +825,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-13859c3005a9
+  - type: implements
+    from: SYM-config-binary-path
+    to: REQ-search-rerank-plugin-unpack-onnx-runtime
+    created_at: 2026-12-30T18:14:16.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-322ef872a7ba
+  - type: covered_by
+    from: SYM-config-binary-path
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:14:16.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a9a75bb2570

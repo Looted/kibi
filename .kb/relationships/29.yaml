@@ -524,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62285c3ead43
+  - type: implements
+    from: SYM-runtime-store-unsupported-platform
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:09:53.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4af7d384784d
+  - type: covered_by
+    from: SYM-runtime-store-unsupported-platform
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:09:53.125Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1e992bf9453

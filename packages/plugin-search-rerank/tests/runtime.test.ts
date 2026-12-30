@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { runtimeDirectory } from "../src/runtime-store.js";
 import {
   type Encoder,
   type OrtModule,
@@ -10,6 +11,7 @@ import {
   encodePairs,
   loadOrt,
 } from "../src/runtime.js";
+import { installFake } from "./fake-runtime.js";
 
 const tokenizer: Encoder = {
   encode: (query, { text_pair }) => {
@@ -111,17 +113,6 @@ describe("scoring", () => {
     }
   });
 
-  test("accepts a runtime exported as a default and reports one that fails", async () => {
-    const { ort } = fakeOrt(1);
-    expect(await loadOrt(async () => ({ default: ort }))).toBe(ort);
-    expect(await loadOrt(async () => ort)).toBe(ort);
-    expect(
-      loadOrt(async () => {
-        throw new Error("no binding for this platform");
-      }),
-    ).rejects.toThrow("no binding");
-  });
-
   test("reads the tokenizer from the model directory", async () => {
     const directory = mkdtempSync(path.join(os.tmpdir(), "rerank-tok-"));
     writeFileSync(
@@ -153,8 +144,27 @@ describe("scoring", () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  test("loads the installed native runtime by default", async () => {
-    expect((await loadOrt()).InferenceSession).toBeDefined();
-    await expect(createScorer("/no/model")).rejects.toThrow();
+  test("loads the runtime from the user's cache by default", async () => {
+    const cache = mkdtempSync(path.join(os.tmpdir(), "rerank-ort-"));
+    const before = process.env.XDG_CACHE_HOME;
+    process.env.XDG_CACHE_HOME = cache;
+    try {
+      await expect(createScorer("/no/model")).rejects.toThrow("Cannot find");
+      const directory = runtimeDirectory(process.env);
+      installFake(
+        directory,
+        undefined,
+        "exports.InferenceSession = { create: async (file) => { throw new Error(`cached ${file}`); } };",
+      );
+      expect(loadOrt(directory).InferenceSession).toBeDefined();
+      await expect(
+        createScorer("/model", { tokenizer: async () => tokenizer }),
+      ).rejects.toThrow("cached /model/onnx/model_quantized.onnx");
+    } finally {
+      if (before === undefined)
+        Reflect.deleteProperty(process.env, "XDG_CACHE_HOME");
+      else process.env.XDG_CACHE_HOME = before;
+      rmSync(cache, { recursive: true, force: true });
+    }
   });
 });

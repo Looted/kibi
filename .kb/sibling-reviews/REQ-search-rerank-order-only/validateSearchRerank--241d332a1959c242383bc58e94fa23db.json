@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-order-only",
+  "sourceFile": "packages/plugin-sdk/src/validate-search-rerank.ts",
+  "symbol": "validateSearchRerank",
+  "verdict": "not_applicable",
+  "note": "It chooses a provider or computes scores; it neither adds nor drops a card, and the callers keep the search's order.",
+  "statementHash": "sha256:7e040d36bbd70f6a0143aa0c361beb58d78c9759bc7ccafd1f514d950056e235",
+  "codeHash": "sha256:1d9e188f8c4eebc0f99e15cc7bdb5c1a345dd290060685d18249f2d8ab663d8d",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

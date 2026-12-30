@@ -706,13 +706,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32f3429cf6cf
-  - type: implements
-    from: SYM-runtime-load-ort
-    to: REQ-search-rerank-order-only
-    created_at: 2026-12-30T10:33:50.769Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5d0e4e312bde
   - type: covered_by
     from: SYM-runtime-load-ort
     to: TEST-search-rerank-order
@@ -727,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-15ba97547f1a
+  - type: implements
+    from: SYM-runtime-load-ort
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:06:23.749Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e92e3317dbc
+  - type: covered_by
+    from: SYM-runtime-load-ort
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:06:23.770Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-004b0042e391

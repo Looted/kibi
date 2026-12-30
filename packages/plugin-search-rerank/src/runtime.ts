@@ -17,14 +17,16 @@
 */
 
 /**
- * Scoring with the model: the native ONNX runtime and the tokenizer, both
- * loaded only when a search needs them.
+ * Scoring with the model: the native ONNX runtime, loaded from the user's
+ * cache, and the tokenizer, both only when a search needs them.
  */
 
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import { MAX_LENGTH, MODEL_FILES } from "./config.js";
+import { runtimeDirectory, runtimeEntry } from "./runtime-store.js";
 
 /** Scores each document against the query; one logit per document. */
 export type Scorer = (
@@ -94,12 +96,9 @@ export function encodePairs(
   };
 }
 
-/** The native runtime, or an error that says why it cannot load here. */
-export async function loadOrt(
-  load: () => Promise<unknown> = () => import("onnxruntime-node" as string),
-): Promise<OrtModule> {
-  const loaded = (await load()) as OrtModule & { default?: OrtModule };
-  return loaded.InferenceSession ? loaded : (loaded.default as OrtModule);
+/** The installed native runtime, or an error that says why it cannot load. */
+export function loadOrt(directory: string): OrtModule {
+  return createRequire(import.meta.url)(runtimeEntry(directory)) as OrtModule;
 }
 
 async function loadTokenizer(directory: string): Promise<Encoder> {
@@ -119,7 +118,9 @@ export async function createScorer(
     tokenizer?: (directory: string) => Promise<Encoder>;
   }> = {},
 ): Promise<Scorer> {
-  const ort = await (parts.ort ?? loadOrt)();
+  const ort = parts.ort
+    ? await parts.ort()
+    : loadOrt(runtimeDirectory(process.env));
   const tokenizer = await (parts.tokenizer ?? loadTokenizer)(directory);
   const session = await ort.InferenceSession.create(
     path.join(directory, (MODEL_FILES[0] as { path: string }).path),

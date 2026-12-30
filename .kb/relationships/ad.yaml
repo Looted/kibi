@@ -556,3 +556,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a259df17b5f
+  - type: executable_for
+    from: SYM-test-fake-runtime-sized
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:36:41.399Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-039917aacc03

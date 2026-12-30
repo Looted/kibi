@@ -692,13 +692,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-64760107c1b7
-  - type: implements
-    from: SYM-store-acquire-lock
-    to: REQ-search-rerank-model-pin
-    created_at: 2026-12-30T10:34:11.396Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-445eafb8b665
   - type: covered_by
     from: SYM-store-acquire-lock
     to: TEST-search-rerank-download
@@ -713,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9ce782ce2b02
+  - type: implements
+    from: SYM-store-acquire-lock
+    to: REQ-search-rerank-plugin-start-no-new
+    created_at: 2026-12-30T18:13:14.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ffa297c8143

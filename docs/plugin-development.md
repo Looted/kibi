@@ -458,14 +458,24 @@ ten leading cards and reorders them, unless the first stage already leads
 clearly. `queryAnalysis.rerank` carries the provider stamp, `applied` and any
 diagnostics.
 
-The model (about 96 MB with its tokenizer) is not part of the package. The first
-search downloads it in a background process, pinned to one revision and verified
-by SHA-256, into `$XDG_CACHE_HOME/kibi/models` or `~/.cache/kibi/models`, and
-answers without it. CI and test runs start no download. The optional dependency
-`onnxruntime-node` runs the model; where it does not load (version 1.31.1 has no
-Intel Mac build), search answers as before and `kibi doctor` says why. On
-Linux x64 its own install script also fetches CUDA libraries by default, which
-the plugin does not use.
+Neither the model (about 96 MB with its tokenizer) nor the ONNX runtime is part
+of the install. The first search downloads both in a background process into the
+user's cache (`$XDG_CACHE_HOME/kibi` or `~/.cache/kibi`) and answers without
+them. CI and test runs start no download.
+
+- The model is pinned to one revision and each file verified by SHA-256.
+- The runtime is `onnxruntime-node` 1.31.1 and `onnxruntime-common` 1.31.1 from
+  the npm registry (`registry.npmjs.org`, whatever registry the package manager
+  is configured with), each tarball verified against its pinned sha512 before
+  anything is unpacked. Only the JavaScript and this platform's CPU binaries are
+  written, and no install script runs. The download is about 115 MB; what stays
+  is about 46 MB (macOS arm64), 48 MB (Linux x64), 26 MB (Linux arm64) or 33 MB
+  (Windows).
+
+The runtime has builds for Linux and Windows on x64 and arm64 and for macOS on
+arm64. Elsewhere (Intel Macs) nothing is downloaded and search answers as before.
+`kibi doctor` reports `runtime-missing`, `model-missing`, `downloading`,
+`ready`, `runtime-unavailable` or `disabled`.
 
 Turn it off with `KIBI_SEARCH_RERANK=0`, or per project:
 

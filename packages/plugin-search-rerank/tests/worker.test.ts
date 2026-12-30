@@ -15,6 +15,7 @@ import path from "node:path";
 import { MODEL_FILES } from "../src/config.js";
 import { DOWNLOAD_LOCK } from "../src/store.js";
 import { runWorker, scoreNullJob } from "../src/worker.js";
+import { installFake } from "./fake-runtime.js";
 
 let directory: string;
 beforeEach(() => {
@@ -103,10 +104,35 @@ describe("the worker", () => {
     return failure;
   };
 
+  const installed = () => {
+    const runtime = path.join(directory, "runtime");
+    installFake(runtime);
+    return runtime;
+  };
+
   test("runs the download command", async () => {
     const failure = completeCache();
-    await runWorker(["download", directory]);
+    await runWorker(["download", directory, installed()]);
     expect(existsSync(failure)).toBe(false);
+  });
+
+  test("fetches the runtime into the directory it is given", async () => {
+    const failure = completeCache();
+    const asked: string[] = [];
+    const before = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      asked.push(url);
+      return new Response("no", { status: 503 });
+    }) as unknown as typeof fetch;
+    try {
+      await runWorker(["download", directory, path.join(directory, "runtime")]);
+    } finally {
+      globalThis.fetch = before;
+    }
+    expect(asked).toEqual([
+      "https://registry.npmjs.org/onnxruntime-node/-/onnxruntime-node-1.31.1.tgz",
+    ]);
+    expect(readFileSync(failure, "utf8")).toContain("onnxruntime-node: HTTP");
   });
 
   test("runs as a process of its own", () => {
@@ -116,6 +142,7 @@ describe("the worker", () => {
       path.join(import.meta.dir, "../src/worker.ts"),
       "download",
       directory,
+      installed(),
     ]);
     expect(run.exitCode).toBe(0);
     expect(existsSync(failure)).toBe(false);

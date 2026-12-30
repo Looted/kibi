@@ -113,6 +113,7 @@ describe("the model cache", () => {
     expect(acquireLock(lock)).toBe(true);
     expect(isLocked(lock)).toBe(true);
     expect(acquireLock(lock)).toBe(false);
+    expect(await downloadModel(directory)).toBe(false);
     const { asked, fetcher } = serve();
     expect(
       await downloadModel(directory, { fetch: fetcher, files: FILES }),
@@ -123,6 +124,24 @@ describe("the model cache", () => {
     expect(isLocked(lock)).toBe(false);
     expect(acquireLock(lock)).toBe(true);
     expect(readFileSync(lock, "utf8")).toBe(String(process.pid));
+  });
+
+  test("prepares first, and records a preparation that fails", async () => {
+    const { asked, fetcher } = serve();
+    const seen: unknown[] = [];
+    expect(
+      await downloadModel(directory, {
+        fetch: fetcher,
+        files: FILES,
+        prepare: async (given) => {
+          seen.push(given, asked.length);
+          throw new Error("no runtime");
+        },
+      }),
+    ).toBe(false);
+    expect(seen).toEqual([fetcher, 0]);
+    expect(asked).toEqual([]);
+    expect(recentFailure(directory)).toBe("Error: no runtime");
   });
 
   test("takes no lock where the cache cannot be written", () => {

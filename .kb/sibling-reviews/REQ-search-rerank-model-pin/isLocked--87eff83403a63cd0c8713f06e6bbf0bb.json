@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-model-pin",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "isLocked",
+  "verdict": "not_applicable",
+  "note": "It only decides whether another download may run; it starts and installs no file and reads no CI setting.",
+  "statementHash": "sha256:f44c4b309d1271076bef90a8676644db1714c6bc9873b8a2fd83dea3166606de",
+  "codeHash": "sha256:816471ca94524f3113e63484e5ef625e2c0fe949f6bc54349d5ebf12298d0bb5",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

@@ -713,13 +713,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1a9bbe8d0c4
-  - type: implements
-    from: SYM-bands-percentile
-    to: REQ-search-confidence-advisory
-    created_at: 2026-12-30T10:34:47.258Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-972f2eaaac86
   - type: covered_by
     from: SYM-bands-percentile
     to: TEST-search-rerank-order
@@ -727,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9c6a997ce0f
+  - type: implements
+    from: SYM-bands-percentile
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-30T18:10:12.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5bc3f11f38fb

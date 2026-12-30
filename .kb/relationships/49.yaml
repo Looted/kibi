@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-35786f80d345
+  - type: implements
+    from: SYM-runtime-store-runtime-entry
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:09:56.248Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3822bc5b5d1d
+  - type: covered_by
+    from: SYM-runtime-store-runtime-entry
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:09:56.260Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91f18e687e93

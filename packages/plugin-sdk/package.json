@@ -18,6 +18,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./automation-env": {
+      "types": "./dist/automation-env.d.ts",
+      "default": "./dist/automation-env.js"
     }
   },
   "files": ["dist", "CHANGELOG.md", "!dist/**/*.tsbuildinfo"],

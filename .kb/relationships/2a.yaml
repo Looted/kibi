@@ -321,3 +321,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e6ac1bf5e46f
+  - type: assumes
+    from: SCEN-NEG-search-rerank-runtime-pin
+    to: FACT-NEG-search-rerank-runtime-pin-c01
+    created_at: 2026-12-30T18:16:52.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16f7d013a5b7
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-runtime-pin
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:19:06.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-857559862ba8

@@ -17,8 +17,8 @@
 */
 
 /**
- * The detached process of the reranker: the model download and the null probe
- * scoring, so that no search waits for either.
+ * The detached process of the reranker: the runtime and model download and the
+ * null probe scoring, so that no search waits for either.
  */
 
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -26,6 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { bandScores } from "./policy.js";
+import { installRuntime } from "./runtime-store.js";
 import { type Scorer, createScorer } from "./runtime.js";
 import { downloadModel } from "./store.js";
 
@@ -63,8 +64,12 @@ export async function scoreNullJob(
 }
 
 export async function runWorker(argv: readonly string[]): Promise<void> {
-  const [command, target] = argv;
-  if (command === "download") await downloadModel(target as string);
+  const [command, target, runtime] = argv;
+  if (command === "download")
+    await downloadModel(target as string, {
+      prepare: (fetcher) =>
+        installRuntime(runtime as string, { fetch: fetcher }),
+    });
   else if (command === "nulls") await scoreNullJob(target as string);
 }
 

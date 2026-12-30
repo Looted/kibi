@@ -811,3 +811,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3c4725419a96
+  - type: verified_by
+    from: REQ-search-rerank-plugin-start-no-new
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T18:13:09.173Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b912077bfe8b
+  - type: constrains
+    from: REQ-search-rerank-plugin-start-no-new
+    to: FACT-search-rerank-model-subject
+    created_at: 2026-12-30T18:16:38.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2664c3862a4c
+  - type: requires_property
+    from: REQ-search-rerank-plugin-start-no-new
+    to: FACT-search-rerank-download-once
+    created_at: 2026-12-30T18:16:38.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-abefc65cf689
+  - type: specified_by
+    from: REQ-search-rerank-plugin-start-no-new
+    to: SCEN-search-rerank-download-once
+    created_at: 2026-12-30T18:16:38.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37548d7804bf
+  - type: specified_by
+    from: REQ-search-rerank-plugin-start-no-new
+    to: SCEN-NEG-search-rerank-download-once
+    created_at: 2026-12-30T18:16:38.195Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-786ecd4a2063
+  - type: verified_by
+    from: REQ-search-rerank-plugin-start-no-new
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:18:58.862Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d1c91afd354

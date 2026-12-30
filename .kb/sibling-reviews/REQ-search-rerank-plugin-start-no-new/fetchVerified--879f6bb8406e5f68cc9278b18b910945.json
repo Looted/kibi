@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-plugin-start-no-new",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "fetchVerified",
+  "verdict": "not_applicable",
+  "note": "It verifies one file it is told to fetch; the caller holds the lock and checks recent failures.",
+  "statementHash": "sha256:c2811cd37f0e03936813d2c9810c3fd7803696e8f885248bf8c456fc2eddb25a",
+  "codeHash": "sha256:1725c353f377046789ca40b4e6d9256c9a8b23e10696247142b27d539dea1e23",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

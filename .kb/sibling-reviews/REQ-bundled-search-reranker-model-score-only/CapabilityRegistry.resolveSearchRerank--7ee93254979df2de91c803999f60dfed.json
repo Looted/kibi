@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-model-score-only",
+  "sourceFile": "packages/cli/src/plugins/registry.ts",
+  "symbol": "CapabilityRegistry.resolveSearchRerank",
+  "verdict": "not_applicable",
+  "note": "It chooses or checks the provider and never decides which cards a model scores.",
+  "statementHash": "sha256:4a665227da06d13871bd85eefd0e837e2ace077581e1651ad97f93e75a3f2686",
+  "codeHash": "sha256:df0fce855ec4763d0022436a15a5448fd19ccc465846a3ed4fa99e9eae732c3b",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

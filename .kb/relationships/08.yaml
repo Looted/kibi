@@ -664,3 +664,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7230a41280d4
+  - type: verified_by
+    from: REQ-kibi-s-install-not-carry-onnx
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:06:16.244Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2d35f8591c7
+  - type: constrains
+    from: REQ-kibi-s-install-not-carry-onnx
+    to: FACT-search-rerank-onnx-runtime-subject
+    created_at: 2026-12-30T18:07:42.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-380e6b99741f
+  - type: requires_property
+    from: REQ-kibi-s-install-not-carry-onnx
+    to: FACT-search-rerank-onnx-runtime-not-installed
+    created_at: 2026-12-30T18:07:42.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc56145cad43
+  - type: requires_property
+    from: REQ-kibi-s-install-not-carry-onnx
+    to: FACT-search-rerank-onnx-runtime-first-use-download
+    created_at: 2026-12-30T18:07:42.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65aac83c804d
+  - type: specified_by
+    from: REQ-kibi-s-install-not-carry-onnx
+    to: SCEN-search-rerank-onnx-runtime-first-use
+    created_at: 2026-12-30T18:07:42.537Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1a0079a70f4
+  - type: specified_by
+    from: REQ-kibi-s-install-not-carry-onnx
+    to: SCEN-NEG-search-rerank-onnx-runtime-in-install
+    created_at: 2026-12-30T18:07:42.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a687d0c1d797

@@ -19,7 +19,7 @@
 /**
  * The model in the user's cache: where it lives, whether it is there, and the
  * verified download. A file is only ever renamed into place after its size and
- * SHA-256 match the pinned ones.
+ * digest match the pinned ones.
  */
 
 import { createHash } from "node:crypto";
@@ -54,13 +54,17 @@ export const FAILURE_RETRY_MS = 6 * 60 * 60 * 1000;
 const FAILURE_FILE = "download-failed.json";
 export const DOWNLOAD_LOCK = "download.lock";
 
-/** `$XDG_CACHE_HOME/kibi/models/...`, else `~/.cache/kibi/models/...`. */
-export function modelDirectory(env: Env): string {
+/** `$XDG_CACHE_HOME/kibi`, else `~/.cache/kibi`. */
+export function cacheDirectory(env: Env): string {
   const cache =
     env["XDG_CACHE_HOME"]?.trim() || path.join(os.homedir(), ".cache");
+  return path.join(cache, "kibi");
+}
+
+/** `.../kibi/models/...` in the user's cache. */
+export function modelDirectory(env: Env): string {
   return path.join(
-    cache,
-    "kibi",
+    cacheDirectory(env),
     "models",
     `mxbai-rerank-xsmall-v1-${MODEL_REVISION.slice(0, 12)}`,
   );
@@ -119,18 +123,28 @@ export function recentFailure(
   return undefined;
 }
 
-async function downloadFile(
-  directory: string,
-  file: ModelFile,
+export type Pinned = Readonly<{
+  url: string;
+  /** What an error names. */
+  name: string;
+  size: number;
+  algorithm: "sha256" | "sha512";
+  encoding: "hex" | "base64";
+  digest: string;
+}>;
+
+/** Rename a body into place only when its size and digest are the pinned ones. */
+export async function fetchVerified(
+  target: string,
+  pinned: Pinned,
   fetcher: typeof fetch,
 ): Promise<void> {
-  const target = path.join(directory, file.path);
   const partial = `${target}.${process.pid}.part`;
   mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
-  const response = await fetcher(modelFileUrl(file));
+  const response = await fetcher(pinned.url);
   if (!response.ok || response.body === null)
-    throw new Error(`${file.path}: HTTP ${response.status}`);
-  const hash = createHash("sha256");
+    throw new Error(`${pinned.name}: HTTP ${response.status}`);
+  const hash = createHash(pinned.algorithm);
   let size = 0;
   // rationale: a descriptor left open cannot be seen from a test on every
   // platform; the digest and size tests cover what the block writes.
@@ -140,7 +154,7 @@ async function downloadFile(
     for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
       size += chunk.length;
       // Stop a body that runs past the pinned size before it fills the disk.
-      if (size > file.size) break;
+      if (size > pinned.size) break;
       hash.update(chunk);
       writeSync(handle, chunk);
     }
@@ -148,34 +162,49 @@ async function downloadFile(
     closeSync(handle);
   }
   // Stryker restore BlockStatement,CallExpression
-  if (size !== file.size || hash.digest("hex") !== file.sha256) {
+  if (size !== pinned.size || hash.digest(pinned.encoding) !== pinned.digest) {
     // rationale: the partial file was just written, so force changes nothing.
     // Stryker disable next-line BooleanLiteral,ObjectLiteral
     rmSync(partial, { force: true });
     throw new Error(
-      `${file.path}: the download does not match the pinned digest`,
+      `${pinned.name}: the download does not match the pinned digest`,
     );
   }
   renameSync(partial, target);
 }
 
 /**
- * Fetch the missing model files. A failure is recorded so that searches do
- * not start another download at once.
+ * Fetch what is missing: first whatever `prepare` installs, then the model
+ * files. A failure is recorded so that searches do not start another download
+ * at once.
  */
 export async function downloadModel(
   directory: string,
   options: Readonly<{
     fetch?: typeof fetch;
     files?: readonly ModelFile[];
+    prepare?: (fetcher: typeof fetch) => Promise<void>;
   }> = {},
 ): Promise<boolean> {
   const lock = path.join(directory, DOWNLOAD_LOCK);
   if (!acquireLock(lock)) return false;
   try {
+    const fetcher = options.fetch ?? fetch;
+    await options.prepare?.(fetcher);
     for (const file of options.files ?? MODEL_FILES)
       if (!isModelPresent(directory, [file]))
-        await downloadFile(directory, file, options.fetch ?? fetch);
+        await fetchVerified(
+          path.join(directory, file.path),
+          {
+            url: modelFileUrl(file),
+            name: file.path,
+            size: file.size,
+            algorithm: "sha256",
+            encoding: "hex",
+            digest: file.sha256,
+          },
+          fetcher,
+        );
     rmSync(path.join(directory, FAILURE_FILE), { force: true });
     return true;
   } catch (error) {

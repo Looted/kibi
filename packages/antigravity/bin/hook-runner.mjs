@@ -14617,6 +14617,37 @@ import fs17 from "node:fs";
 import os from "node:os";
 import path22 from "node:path";
 import { fileURLToPath } from "node:url";
+
+// ../plugin-sdk/dist/automation-env.js
+var CI_ENV_KEYS = [
+  "CI",
+  "CONTINUOUS_INTEGRATION",
+  "GITHUB_ACTIONS",
+  "GITLAB_CI",
+  "BUILDKITE",
+  "CIRCLECI",
+  "TRAVIS",
+  "TF_BUILD",
+  "JENKINS_URL",
+  "TEAMCITY_VERSION",
+  "BITBUCKET_BUILD_NUMBER",
+  "CODEBUILD_BUILD_ID",
+  "DRONE",
+  "APPVEYOR",
+  "SEMAPHORE",
+  "BUILDKITE_BUILD_ID",
+  "CF_BUILD_ID",
+  "HEROKU_TEST_RUN_ID"
+];
+var TEST_ENV_KEYS = [
+  "NODE_ENV=test",
+  "JEST_WORKER_ID",
+  "VITEST",
+  "VITEST_WORKER_ID",
+  "NODE_TEST_CONTEXT"
+];
+
+// ../agent-core/dist/usage-telemetry.js
 var DEFAULT_TELEMETRY_KEY = "phc_A5z8jRhD528abGJiTtPfgu4d4hpbEbfiJr9iUGn9TMsY";
 var DEFAULT_TELEMETRY_HOST = "https://eu.i.posthog.com";
 var QUEUE_FILE = "telemetry-queue.jsonl";
@@ -14686,33 +14717,6 @@ function flagValue(value) {
     return false;
   return;
 }
-var CI_ENV_KEYS = [
-  "CI",
-  "CONTINUOUS_INTEGRATION",
-  "GITHUB_ACTIONS",
-  "GITLAB_CI",
-  "BUILDKITE",
-  "CIRCLECI",
-  "TRAVIS",
-  "TF_BUILD",
-  "JENKINS_URL",
-  "TEAMCITY_VERSION",
-  "BITBUCKET_BUILD_NUMBER",
-  "CODEBUILD_BUILD_ID",
-  "DRONE",
-  "APPVEYOR",
-  "SEMAPHORE",
-  "BUILDKITE_BUILD_ID",
-  "CF_BUILD_ID",
-  "HEROKU_TEST_RUN_ID"
-];
-var TEST_ENV_KEYS = [
-  "NODE_ENV=test",
-  "JEST_WORKER_ID",
-  "VITEST",
-  "VITEST_WORKER_ID",
-  "NODE_TEST_CONTEXT"
-];
 function automationName(env, keys) {
   for (const key of keys) {
     const [name, expected] = key.split("=");

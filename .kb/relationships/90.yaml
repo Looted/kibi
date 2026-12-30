@@ -902,13 +902,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd49ce5583f4
-  - type: implements
-    from: SYM-external-allowlist-allows-external-search-rerank
-    to: REQ-search-rerank-order-only
-    created_at: 2026-12-30T10:33:16.956Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-304d34522c61
   - type: covered_by
     from: SYM-external-allowlist-allows-external-search-rerank
     to: TEST-search-rerank-order
@@ -923,3 +916,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fb981439d9f2
+  - type: implements
+    from: SYM-external-allowlist-allows-external-search-rerank
+    to: REQ-search-rerank-provider-consulted-only-bundled
+    created_at: 2026-12-30T18:12:25.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a5ddb11a1eb

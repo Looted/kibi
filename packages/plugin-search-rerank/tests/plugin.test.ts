@@ -30,10 +30,12 @@ import {
   mayDownload,
   modelDirectory,
   rerankOffReason,
+  runtimeDirectory,
   startWorker,
 } from "../src/index.js";
 import { DOWNLOAD_LOCK } from "../src/store.js";
 import { scoreNullJob } from "../src/worker.js";
+import { installFake } from "./fake-runtime.js";
 
 const candidate = (id: string, score = 0.03): SearchRerankCandidate => ({
   id,
@@ -84,11 +86,12 @@ function setup(options: SearchRerankOptions = {}) {
     env: { XDG_CACHE_HOME: cache },
     bands: null,
     modelPresent: () => true,
+    runtimePresent: () => true,
     scorer: async () => async (_, documents) => {
       scored.push([...documents]);
       return documents.map((document) => (document === "b" ? 5 : -5));
     },
-    runtime: async () => ({}),
+    runtime: () => ({}),
     start: (args) => started.push([...args]),
     ...options,
   });
@@ -119,12 +122,13 @@ describe("where the reranker runs", () => {
 
   test("answers as before while the model is missing and starts one download", async () => {
     const directory = modelDirectory({ XDG_CACHE_HOME: cache });
+    const runtime = runtimeDirectory({ XDG_CACHE_HOME: cache });
     const { plugin, started, scored } = setup({ modelPresent: () => false });
     expect(await plugin.rerank(input())).toEqual({
       state: "unavailable",
       reason: "the model is not downloaded",
     });
-    expect(started).toEqual([["download", directory]]);
+    expect(started).toEqual([["download", directory, runtime]]);
     expect(scored).toEqual([]);
 
     mkdirSync(directory, { recursive: true });
@@ -170,7 +174,7 @@ describe("where the reranker runs", () => {
         loads += 1;
         throw new Error("no binding");
       },
-      runtime: async () => {
+      runtime: () => {
         throw new Error("no binding");
       },
     });
@@ -184,6 +188,83 @@ describe("where the reranker runs", () => {
       state: "runtime-unavailable",
       detail: "Error: no binding",
     });
+  });
+
+  test("scores with the runtime loaded from its cache directory", async () => {
+    const asked: string[] = [];
+    const directory = modelDirectory({ XDG_CACHE_HOME: cache });
+    const plugin = createSearchRerank({
+      env: { XDG_CACHE_HOME: cache },
+      platform: "linux-arm64",
+      bands: null,
+      modelPresent: () => true,
+      runtimePresent: () => true,
+      runtime: (from) => {
+        asked.push(from);
+        throw new Error("from the cache");
+      },
+      start: () => {},
+    });
+    mkdirSync(directory, { recursive: true });
+    expect(await plugin.rerank(input())).toEqual({
+      state: "unavailable",
+      reason: "Error: from the cache",
+    });
+    expect(asked).toEqual([
+      runtimeDirectory({ XDG_CACHE_HOME: cache }, "linux-arm64"),
+    ]);
+  });
+
+  test("downloads a missing runtime and uses it once installed", async () => {
+    const env = { XDG_CACHE_HOME: cache };
+    const runtime = runtimeDirectory(env, "linux-arm64");
+    const started: string[][] = [];
+    const plugin = createSearchRerank({
+      env,
+      platform: "linux-arm64",
+      bands: null,
+      modelPresent: () => true,
+      scorer: async () => async (_, documents) => documents.map(() => 0),
+      start: (args) => started.push([...args]),
+    });
+    expect(await plugin.rerank(input())).toEqual({
+      state: "unavailable",
+      reason: "the ONNX runtime is not downloaded",
+    });
+    expect(started).toEqual([["download", modelDirectory(env), runtime]]);
+    expect(await plugin.status()).toEqual({
+      state: "runtime-missing",
+      detail: "the first search downloads it",
+    });
+    mkdirSync(modelDirectory(env), { recursive: true });
+    const lock = path.join(modelDirectory(env), DOWNLOAD_LOCK);
+    writeFileSync(lock, "1");
+    expect((await plugin.status()).state).toBe("downloading");
+    rmSync(lock);
+    installFake(runtime, "linux-arm64");
+    expect((await plugin.rerank(input())).state).toBe("reranked");
+    expect(await plugin.status()).toEqual({
+      state: "ready",
+      detail: modelDirectory(env),
+    });
+  });
+
+  test("neither downloads nor loads on a platform without a build", async () => {
+    const { plugin, started, scored } = setup({
+      platform: "darwin-x64",
+      modelPresent: () => false,
+    });
+    const reason = "onnxruntime-node 1.31.1 has no build for darwin-x64";
+    expect(await plugin.rerank(input())).toEqual({
+      state: "unavailable",
+      reason,
+    });
+    expect(await plugin.status()).toEqual({
+      state: "runtime-unavailable",
+      detail: reason,
+    });
+    expect(started).toEqual([]);
+    expect(scored).toEqual([]);
   });
 
   test("reports ready with the model and runtime present", async () => {
@@ -342,6 +423,7 @@ describe("the plugin's details", () => {
     const plugin = createSearchRerank({
       env: { XDG_CACHE_HOME: cache },
       modelPresent: () => true,
+      runtimePresent: () => true,
       scorer: async () => async (_, documents) => documents.map(() => 0),
       start: (args) => started.push([...args]),
     });
@@ -354,6 +436,7 @@ describe("the plugin's details", () => {
       env: { XDG_CACHE_HOME: cache },
       bands: PARAMS,
       modelPresent: () => true,
+      runtimePresent: () => true,
       scorer: async () => async (_, documents) => documents.map(() => 0),
     });
     await plugin.rerank(input());

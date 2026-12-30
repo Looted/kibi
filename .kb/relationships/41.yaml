@@ -664,3 +664,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d527b049fb65
+  - type: implements
+    from: SYM-config-runtime-tarball-url
+    to: REQ-search-rerank-plugin-unpack-onnx-runtime
+    created_at: 2026-12-30T18:14:12.746Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e380f9ff931
+  - type: covered_by
+    from: SYM-config-runtime-tarball-url
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:14:12.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57fd1110801f

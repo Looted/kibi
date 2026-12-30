@@ -699,13 +699,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-41aaa4615006
-  - type: implements
-    from: SYM-policy-leading
-    to: REQ-search-rerank-order-only
-    created_at: 2026-12-30T10:33:32.676Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4376a807d241
   - type: covered_by
     from: SYM-policy-leading
     to: TEST-search-rerank-order
@@ -720,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a9db7ee1cffc
+  - type: implements
+    from: SYM-policy-leading
+    to: REQ-bundled-search-reranker-model-score-only
+    created_at: 2026-12-30T18:11:08.275Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f83381812f95

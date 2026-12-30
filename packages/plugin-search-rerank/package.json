@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/plugin-search-rerank",
   "version": "0.1.0",
-  "description": "Cross-encoder reranking of Kibi decision search, with a model downloaded on first use",
+  "description": "Cross-encoder reranking of Kibi decision search, with a model and ONNX runtime downloaded on first use",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -44,11 +44,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@getkibi/agent-core": "^0.18.1",
     "@huggingface/tokenizers": "0.3.0"
-  },
-  "optionalDependencies": {
-    "onnxruntime-node": "1.31.1"
   },
   "devDependencies": {
     "@getkibi/plugin-sdk": "^0.10.0",

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { CI_ENV_KEYS, TEST_ENV_KEYS } from "@getkibi/plugin-sdk/automation-env";
 
 import {
   type OperationSignals,
@@ -289,36 +290,7 @@ function flagValue(value: string | undefined): boolean | undefined {
   return undefined;
 }
 
-/** Variables CI providers set; any non-false value marks a CI run. */
-export const CI_ENV_KEYS = [
-  "CI",
-  "CONTINUOUS_INTEGRATION",
-  "GITHUB_ACTIONS",
-  "GITLAB_CI",
-  "BUILDKITE",
-  "CIRCLECI",
-  "TRAVIS",
-  "TF_BUILD",
-  "JENKINS_URL",
-  "TEAMCITY_VERSION",
-  "BITBUCKET_BUILD_NUMBER",
-  "CODEBUILD_BUILD_ID",
-  "DRONE",
-  "APPVEYOR",
-  "SEMAPHORE",
-  "BUILDKITE_BUILD_ID",
-  "CF_BUILD_ID",
-  "HEROKU_TEST_RUN_ID",
-] as const;
-
-/** Variables test runners set for the code under test (`NAME=value` must match). */
-export const TEST_ENV_KEYS = [
-  "NODE_ENV=test",
-  "JEST_WORKER_ID",
-  "VITEST",
-  "VITEST_WORKER_ID",
-  "NODE_TEST_CONTEXT",
-] as const;
+export { CI_ENV_KEYS, TEST_ENV_KEYS };
 
 function automationName(env: Env, keys: readonly string[]): string | undefined {
   for (const key of keys) {
