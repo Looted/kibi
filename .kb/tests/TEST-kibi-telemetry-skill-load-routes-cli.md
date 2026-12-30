@@ -30,17 +30,17 @@ id: TEST-kibi-telemetry-skill-load-routes-cli
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8d9f01ed8a616f814105efd2
+    receipt_id: PR-d0daaaa37316253741d1329a
     test_id: TEST-kibi-telemetry-skill-load-routes-cli
     scope: end_to_end
     outcome: passed
-    code_snapshot: aaf6a18723e55255822b83c36816eeb832d5029bf6c21d189895f2bbefdab708
+    code_snapshot: 44386316e3e6e4c0a76ad81d7d24cc85c07c815d4300b2a751b7fc4eb4018669
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T14:32:40.226Z'
-    finished_at: '2026-12-29T14:32:52.841Z'
-    artifact_digest: cd845b12cc029b3a79bbfe5d0cadedbc833ddc3aea32e44efd4932a008278928
+    started_at: '2026-12-30T13:39:47.365Z'
+    finished_at: '2026-12-30T13:40:00.172Z'
+    artifact_digest: d43af35726777ead12f63856e9cd37a37ea63132319038aa0306e3bbef291100
     contract_hash: f60e6a5423f0b2f6f65a5f5cdfdf5a4444133304a6594f17d54e55ec8b79cdd1
-    binding_hash: e5359bd20d4e7629b40a89e1db1ee14a95ee6ebd00ab916cf0bd2cf7bf396244
+    binding_hash: 68ab495540af762e18881cc085c03f6c1d5e7b37edd17ab244f3ab6671bb86b1
     fingerprint: cec4636da50e859913822a41f7d0deed0a14a6e4c9275fd21fe65352079a0f7e
     fingerprint_components:
       contract: f60e6a5423f0b2f6f65a5f5cdfdf5a4444133304a6594f17d54e55ec8b79cdd1
