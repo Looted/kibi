@@ -21,32 +21,16 @@ import type {
   SourceAnalysisProvider,
   SourceAnalysisResult,
   SourceAnalysisResultV2,
-  SourceSymbolAnalysis,
-  SourceSymbolAnalysisV2,
-  SourceSymbolKind,
   SymbolExtractorV1,
   SymbolExtractorV2,
 } from "@getkibi/plugin-sdk";
 import { toSourceAnalysisProvider } from "@getkibi/plugin-sdk";
-import type {
-  CallExpression,
-  ClassDeclaration,
-  ClassExpression,
-  Node,
-  ParenthesizedExpression,
-  Project,
-  ScriptKind,
-  SourceFile,
-  VariableDeclaration,
-} from "ts-morph";
+import type { Project, ScriptKind, SourceFile } from "ts-morph";
+import { collectTsMorphIndex, sourceRangeAtOffsets } from "./ts-morph-index.js";
 import { createTextProject, tsMorph } from "./ts-morph-runtime.js";
 import {
   SUPPORTED_SOURCE_EXTENSIONS,
   chooseScriptKind,
-  declarationStart,
-  formatMethodSymbolName,
-  isPrivateClassMember,
-  variableDeclarationStart,
 } from "./ts-morph-shared.js";
 
 const EXTRACTOR_ID = "kibi-plugin-builtin.ts-morph";
@@ -130,7 +114,11 @@ export function createBuiltinTsMorphSymbolExtractor(): SymbolExtractorV1 {
             language: inferSourceLanguage(input.path),
             analysisMode: "parser",
           },
-          symbols: collectSourceSymbols(sourceFile),
+          symbols: collectTsMorphIndex(sourceFile, {
+            exportedOnly: true,
+            includeV2Fields: false,
+            strict: false,
+          }).map((entry) => entry.symbol),
         };
       } finally {
         // Analysis is per file and purely syntactic; keeping files would grow
@@ -219,7 +207,11 @@ export function createBuiltinTsMorphSymbolExtractorV2(): SymbolExtractorV2 {
           sourceFile: input.path,
           language,
           module,
-          symbols: collectSourceSymbols(analyzed, true),
+          symbols: collectTsMorphIndex(analyzed, {
+            exportedOnly: false,
+            includeV2Fields: true,
+            strict: true,
+          }).map((entry) => entry.symbol),
           diagnostics,
           uncoveredRanges: diagnostics.map(({ range, code }) => ({
             ...range,
@@ -253,365 +245,8 @@ export function createBuiltinTsMorphSymbolExtractorV2(): SymbolExtractorV2 {
   };
 }
 
-type SourceRange = NonNullable<
-  SourceAnalysisResultV2["diagnostics"][number]["range"]
->;
-
-// ts-morph columns are 1-based; Kibi ranges use 0-based columns.
-function sourceRangeAtOffsets(
-  sourceFile: SourceFile,
-  startOffset: number,
-  endOffset: number,
-): SourceRange {
-  const start = sourceFile.getLineAndColumnAtPos(startOffset);
-  const end = sourceFile.getLineAndColumnAtPos(endOffset);
-  return {
-    startLine: start.line,
-    startColumn: start.column - 1,
-    endLine: end.line,
-    endColumn: end.column - 1,
-  };
-}
-
 export function createBuiltinTsMorphSourceAnalysisProvider(): SourceAnalysisProvider {
   return toSourceAnalysisProvider(createBuiltinTsMorphSymbolExtractor());
-}
-
-function collectSourceSymbols(
-  sourceFile: SourceFile,
-  includeV2Fields = false,
-): SourceSymbolAnalysisV2[] {
-  const symbols: SourceSymbolAnalysisV2[] = [];
-
-  for (const decl of sourceFile.getFunctions()) {
-    if (!decl.isExported()) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        decl.getName() ?? "<anonymous>",
-        "function",
-        decl.getNameNode() ?? decl,
-        decl,
-        includeV2Fields,
-      ),
-    );
-  }
-
-  for (const decl of sourceFile.getClasses()) {
-    if (!decl.isExported()) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        decl.getName() ?? "<anonymous>",
-        "class",
-        decl.getNameNode() ?? decl,
-        decl,
-        includeV2Fields,
-      ),
-    );
-    // v1 skips malformed class member walks and keeps the class symbol;
-    // v2 must expose the failure.
-    attempt(includeV2Fields, () =>
-      appendClassMembers(
-        sourceFile,
-        decl,
-        decl.getName(),
-        symbols,
-        includeV2Fields,
-      ),
-    );
-  }
-
-  for (const decl of sourceFile.getInterfaces()) {
-    if (!decl.isExported()) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        decl.getName(),
-        "interface",
-        decl.getNameNode(),
-        decl,
-        includeV2Fields,
-      ),
-    );
-  }
-
-  for (const decl of sourceFile.getTypeAliases()) {
-    if (!decl.isExported()) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        decl.getName(),
-        "type",
-        decl.getNameNode(),
-        decl,
-        includeV2Fields,
-      ),
-    );
-  }
-
-  for (const decl of sourceFile.getEnums()) {
-    if (!decl.isExported()) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        decl.getName(),
-        "enum",
-        decl.getNameNode(),
-        decl,
-        includeV2Fields,
-      ),
-    );
-  }
-
-  for (const statement of sourceFile.getVariableStatements()) {
-    if (!statement.isExported()) continue;
-
-    for (const declaration of statement.getDeclarations()) {
-      pushSymbol(symbols, includeV2Fields, () => {
-        const analysis = toSourceSymbolAnalysis(
-          sourceFile,
-          declaration.getName(),
-          "variable",
-          declaration.getNameNode(),
-          declaration,
-          includeV2Fields,
-          undefined,
-          () => variableDeclarationStart(declaration),
-        );
-        return includeV2Fields && hasCallableInitializer(declaration)
-          ? { ...analysis, callable: true }
-          : analysis;
-      });
-      attempt(includeV2Fields, () => {
-        // Characterization doubles may omit AST accessors; treat a missing
-        // one as "nothing there".
-        const classExpression = declaration.getInitializerIfKind?.(
-          tsMorph().SyntaxKind.ClassExpression,
-        );
-        if (classExpression) {
-          appendClassMembers(
-            sourceFile,
-            classExpression,
-            declaration.getName(),
-            symbols,
-            includeV2Fields,
-          );
-        }
-      });
-    }
-  }
-
-  return symbols;
-}
-
-/**
- * Whether a variable declaration holds behavior: `const f = () => {}`,
- * `const f = function () {}` (also through parentheses, `as`, `satisfies`
- * or `!`), or a call to a plain function name with an inline function
- * argument, such as `defineHandler(async (c) => {})`. Method chains such as
- * `z.string().refine((v) => v)` stay data.
- */
-function hasCallableInitializer(declaration: VariableDeclaration): boolean {
-  const initializer = declaration.getInitializer?.();
-  if (!initializer) return false;
-  const value = unwrapExpression(initializer);
-  if (isInlineFunction(value)) return true;
-  const { SyntaxKind } = tsMorph();
-  if (value.getKind() !== SyntaxKind.CallExpression) return false;
-  const call = value as CallExpression;
-  return (
-    call.getExpression().getKind() === SyntaxKind.Identifier &&
-    call
-      .getArguments()
-      .some((argument) => isInlineFunction(unwrapExpression(argument)))
-  );
-}
-
-function isInlineFunction(node: Node): boolean {
-  const { SyntaxKind } = tsMorph();
-  const kind = node.getKind();
-  return (
-    kind === SyntaxKind.ArrowFunction || kind === SyntaxKind.FunctionExpression
-  );
-}
-
-function unwrapExpression(node: Node): Node {
-  const { SyntaxKind } = tsMorph();
-  const wrappers = new Set([
-    SyntaxKind.ParenthesizedExpression,
-    SyntaxKind.AsExpression,
-    SyntaxKind.SatisfiesExpression,
-    SyntaxKind.TypeAssertionExpression,
-    SyntaxKind.NonNullExpression,
-  ]);
-  let current = node;
-  while (wrappers.has(current.getKind())) {
-    current = (current as ParenthesizedExpression).getExpression();
-  }
-  return current;
-}
-
-function appendClassMembers(
-  sourceFile: SourceFile,
-  declaration: ClassDeclaration | ClassExpression,
-  className: string | undefined,
-  symbols: SourceSymbolAnalysisV2[],
-  includeV2Fields: boolean,
-): void {
-  for (const method of declaration.getMethods?.() ?? []) {
-    if (isPrivateClassMember(method)) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        formatMethodSymbolName(className, method.getName()),
-        "method",
-        method.getNameNode(),
-        method,
-        includeV2Fields,
-        className,
-      ),
-    );
-  }
-
-  for (const property of declaration.getProperties?.() ?? []) {
-    if (isPrivateClassMember(property)) continue;
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        formatMethodSymbolName(className, property.getName()),
-        "property",
-        property.getNameNode(),
-        property,
-        includeV2Fields,
-        className,
-      ),
-    );
-  }
-
-  const accessors = [
-    ...(declaration.getGetAccessors?.() ?? []),
-    ...(declaration.getSetAccessors?.() ?? []),
-  ];
-  const pairedAccessors = new Set<Node>();
-  for (const accessor of accessors) {
-    if (isPrivateClassMember(accessor)) continue;
-    if (pairedAccessors.has(accessor)) continue;
-    if (includeV2Fields) {
-      const candidates = accessors.filter(
-        (candidate) =>
-          candidate.getName() === accessor.getName() &&
-          candidate.isStatic() === accessor.isStatic(),
-      );
-      const [one, two] = candidates as [typeof accessor, typeof accessor];
-      if (candidates.length === 2 && one.getKind() !== two.getKind()) {
-        // Class members in source order put the earlier accessor first.
-        const [first, last] = declaration
-          .getMembers()
-          .filter((member) => member === one || member === two) as [
-          typeof one,
-          typeof two,
-        ];
-        // A complementary getter/setter pair is one authored property. Keep
-        // both bodies in its span without assigning the same ID twice.
-        const symbol = toSourceSymbolAnalysis(
-          sourceFile,
-          formatMethodSymbolName(className, accessor.getName()),
-          "accessor",
-          first.getNameNode(),
-          last,
-          true,
-          className,
-          () => declarationStart(first, first.getNameNode()),
-        );
-        symbols.push({ ...symbol, nativeKind: "AccessorPair" });
-        // Only the later partner can still come up in this loop: `one` is
-        // either the current accessor or one already visited.
-        pairedAccessors.add(two);
-        continue;
-      }
-    }
-    pushSymbol(symbols, includeV2Fields, () =>
-      toSourceSymbolAnalysis(
-        sourceFile,
-        formatMethodSymbolName(className, accessor.getName()),
-        "accessor",
-        accessor.getNameNode(),
-        accessor,
-        includeV2Fields,
-        className,
-      ),
-    );
-  }
-}
-
-function pushSymbol(
-  symbols: SourceSymbolAnalysis[],
-  strict: boolean,
-  build: () => SourceSymbolAnalysis,
-): void {
-  attempt(strict, () => {
-    symbols.push(build());
-  });
-}
-
-/** Legacy v1 recovers from a failing step; v2 must expose the failure. */
-function attempt(strict: boolean, run: () => void): void {
-  try {
-    run();
-  } catch (error) {
-    if (strict) throw error;
-  }
-}
-
-function toSourceSymbolAnalysis(
-  sourceFile: SourceFile,
-  name: string,
-  kind: SourceSymbolKind,
-  startNode: Node,
-  endNode: Node,
-  includeV2Fields: boolean,
-  containerName?: string,
-  startOffset: () => number = () => declarationStart(endNode, startNode),
-): SourceSymbolAnalysisV2 {
-  // `startNode` is the name; the span itself begins with the declaration's
-  // decorators and JSDoc, not at its name.
-  const span = sourceRangeAtOffsets(
-    sourceFile,
-    startOffset(),
-    endNode.getEnd(),
-  );
-
-  const result: SourceSymbolAnalysis = {
-    name,
-    kind,
-    ...span,
-  };
-  if (!includeV2Fields) return result;
-
-  // Private identifiers never reach here (private members are skipped) and
-  // declaration names cannot be template literals.
-  const hasNameNode = [
-    "Identifier",
-    "StringLiteral",
-    "NumericLiteral",
-    "ComputedPropertyName",
-  ].includes(startNode.getKindName());
-  return {
-    ...result,
-    qualifiedName: name,
-    ...(containerName ? { containerName } : {}),
-    nativeKind: endNode.getKindName(),
-    ...(hasNameNode
-      ? {
-          nameRange: sourceRangeAtOffsets(
-            sourceFile,
-            startNode.getStart(),
-            startNode.getEnd(),
-          ),
-        }
-      : {}),
-  };
 }
 
 function inferSourceLanguage(filePath: string): string {
