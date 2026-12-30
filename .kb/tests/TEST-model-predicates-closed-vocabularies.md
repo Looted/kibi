@@ -22,15 +22,15 @@ id: TEST-model-predicates-closed-vocabularies
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-87d1786b14b53bfbd7dc77ed
+    receipt_id: PR-c95dc0ab1ec6383a159ac659
     test_id: TEST-model-predicates-closed-vocabularies
     scope: end_to_end
     outcome: passed
-    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
+    code_snapshot: fc4cb69a4101f572b605bdcb1351522b1a52e9b2cfbff5fa6620df974f6584fa
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T07:34:05.034Z'
-    finished_at: '2026-12-30T07:59:34.327Z'
-    artifact_digest: 0f047cd48409cbe85a88a6baa474b860b04678f546a83c2e5c1e94fcb809492f
+    started_at: '2026-12-30T17:34:41.261Z'
+    finished_at: '2026-12-30T18:05:55.610Z'
+    artifact_digest: d7d30f1dfb9a7c038dfab77cd9e38f0c839b955575c22c1d8e16613a0a92b951
     contract_hash: e3b53f982a857a54bf71e2f9b427973e83d9a51f31dcf4b0b905cd102550acde
     binding_hash: fa2fad6df26506c5afbf73d5ef543fc63e648f7b4848d2e3743047ffacb26603
     fingerprint: b625b31e12eead182713b23eeed20aa8628abe4d42fe53b69d25623526103004

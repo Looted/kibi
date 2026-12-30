@@ -17,15 +17,15 @@ id: TEST-cfamily-macro-reading
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b0f53841c79efc85c2bfd74d
+    receipt_id: PR-66e56ddc99273b608a477a76
     test_id: TEST-cfamily-macro-reading
     scope: unit
     outcome: passed
-    code_snapshot: 18b0080dd9df42234e6c5aa9b1adc0bd7dda1e3cebcf05304d9f1e52635ec15d
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T07:35:32.587Z'
-    finished_at: '2026-12-30T07:37:00.161Z'
-    artifact_digest: 234af7b1003cb17a378e520da8283c667fc68ea61a01cfa02abf3cf356375fff
+    code_snapshot: fc4cb69a4101f572b605bdcb1351522b1a52e9b2cfbff5fa6620df974f6584fa
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T17:34:41.891Z'
+    finished_at: '2026-12-30T18:06:34.685Z'
+    artifact_digest: 1d703c6f8cd08a3165ed09f8fd02c00f37b329f1e3714253e0e364a39324c11f
     contract_hash: 8d619ca457e147c8c36149ebd19e7df83932d096640f3c6c42b80c2718b763c9
     binding_hash: 89d8061e67f002bf1243310f61ef0f3e2bf91f48f6e758ef4f78aa9a185931b8
     fingerprint: c07cc4a078113ba3312d8a529df65ff3d1131940c05eb7e735283e2ba7d1234f
