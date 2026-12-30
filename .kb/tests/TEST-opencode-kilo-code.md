@@ -17,15 +17,15 @@ id: TEST-opencode-kilo-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b2a1a12a1a426e7641ab6b40
+    receipt_id: PR-6b3d49d95c1279361a56cc34
     test_id: TEST-opencode-kilo-code
     scope: end_to_end
     outcome: passed
-    code_snapshot: dfc212d35b01965675bde5db7ace3b86f81082b68edfb79e11282176a1650e55
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T05:17:43.261Z'
-    finished_at: '2026-12-25T05:17:43.426Z'
-    artifact_digest: 2fa37fff28370ce7d9d3df783360e4e62d3fa560a6a743ff1e31dcb9f96a62ce
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T07:34:16.761Z'
+    finished_at: '2026-12-30T08:01:23.715Z'
+    artifact_digest: ab85054c1f7b3f549d8d61e065e711a1ae5bc6826e8cde1f6acdc9c00f499ce3
     contract_hash: 9a026869e70f902d152af7cf5ef3b82071babce1f97fd54646447fb3d3c70beb
     binding_hash: 3d586c49e286596f479e62c9e3da78db77f460360a947ca481d50070973939d7
     fingerprint: 8bf7a6a5b65e57aca2c93fe6dcdfebbead4489c9253dba9222c1a8dc6dd137ef

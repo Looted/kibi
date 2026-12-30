@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/cli/src/traceability/symbol-extract.ts",
+  "symbol": "ExtractSymbolsOptions",
+  "verdict": "keeps",
+  "note": "Adds optional includeInternal flag for rename pairing; does not alter ts-morph extraction, Class.method naming, or private member skipping.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:5b9563c9b6208061c15d824c4d4fca44a27db8e1d635d19ad262dc7c866020d2",
+  "startLine": 274,
+  "endLine": 290,
+  "recordedAt": "2026-12-29T10:24:48.890Z"
+}

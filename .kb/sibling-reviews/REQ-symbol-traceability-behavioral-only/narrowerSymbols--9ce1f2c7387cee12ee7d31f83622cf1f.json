@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-symbol-traceability-behavioral-only",
+  "sourceFile": "packages/cli/src/public/symbol-granularity.ts",
+  "symbol": "narrowerSymbols",
+  "verdict": "not_applicable",
+  "note": "narrowerSymbols only determines narrower member candidates by name and kind; role-based behavioral filtering is handled separately by coarseLinkBehavioralNames and Prolog rules.",
+  "statementHash": "sha256:71ffdbf7450f42fa137a2a255fbed10be9b789ea661b3b3025f4b5f8e3d9552f",
+  "codeHash": "sha256:034d85b7dbabde783944c51278616e76deff47e1ee6c43938462512fd67a00f8",
+  "recordedAt": "2026-12-29T11:24:29.726Z"
+}

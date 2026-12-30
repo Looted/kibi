@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-symbols",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-enrichment.ts",
+  "symbol": "enrichSymbolCoordinatesWithTsMorph",
+  "verdict": "keeps",
+  "note": "Still resolves declaration spans with ts-morph, names class methods Class.method, and refuses private class members while delegating to the unified two-view index.",
+  "statementHash": "sha256:7af54592e92b459278076886e9e599dcb062a7eb23ff6a170a4159e01928d166",
+  "codeHash": "sha256:805a9cceb80f576d89ac33c342ad3ef465b8ecfba9bde6abb80ffe0d8ba3baec",
+  "startLine": 75,
+  "endLine": 173,
+  "codeLines": 90,
+  "recordedAt": "2026-12-29T10:21:59.932Z"
+}
