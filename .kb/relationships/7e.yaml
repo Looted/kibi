@@ -622,3 +622,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad7a0861c21b
+  - type: requires_property
+    from: REQ-cfamily-local-variables
+    to: FACT-PROP-cfamily-local-variables-c01
+    created_at: 2026-12-30T05:49:46.350Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae40969c33ce
+  - type: constrains
+    from: REQ-cfamily-local-variables
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-30T05:49:46.379Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a79baacf17b4
+  - type: relates_to
+    from: REQ-cfamily-local-variables
+    to: REQ-c-family-declarations
+    created_at: 2026-12-30T05:49:46.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4fcb83b42269
+  - type: assumes
+    from: SCEN-cfamily-local-variables-ask-no-record
+    to: FACT-PROP-cfamily-local-variables-c01
+    created_at: 2026-12-30T05:49:50.140Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-052f56219b3b
+  - type: specified_by
+    from: REQ-cfamily-local-variables
+    to: SCEN-cfamily-local-variables-ask-no-record
+    created_at: 2026-12-30T05:50:00.013Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58cd0c0565a7
+  - type: specified_by
+    from: REQ-cfamily-local-variables
+    to: SCEN-cfamily-local-variables-record-rejected
+    created_at: 2026-12-30T05:50:00.054Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8da6ed2c4ded
+  - type: verified_by
+    from: REQ-cfamily-local-variables
+    to: TEST-cfamily-local-variables-installed
+    created_at: 2026-12-30T05:50:00.089Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b20228481852
