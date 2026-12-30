@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "A VALIDATION_FAILED rejection now exits 2 as an InputError, which is never retryable; every other rejection keeps retryable !isKbRejection. Rejections stay retryable false.",
+  "note": "Only the printed message of the input-schema refusal loses copies of sent secrets; it stays an InputError, exit 2, retryable false.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:a151c01b90d2d7ab6b2d7721e5c664ea60f1bd9559a0a15094447e93678b7d79",
+  "codeHash": "sha256:eff3323a15789622e2350f15aafb15c390e8fb5c54a39339eda1625bc02823d9",
   "startLine": 200,
-  "endLine": 363,
-  "codeLines": 148,
-  "recordedAt": "2026-12-30T08:20:34.196Z"
+  "endLine": 365,
+  "codeLines": 149,
+  "recordedAt": "2026-12-30T15:27:25.323Z"
 }

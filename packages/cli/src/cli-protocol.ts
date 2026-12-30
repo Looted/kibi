@@ -225,11 +225,12 @@ export async function executeOperation(
       spec.inputRecovery,
     );
     if (!prepared.valid) {
+      const message = `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`;
       return errorResult(
         catalogName,
         new InputError(
           "VALIDATION_FAILED",
-          `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
+          message,
           prepared.retryInput === undefined
             ? undefined
             : retryAction(
@@ -242,7 +243,8 @@ export async function executeOperation(
         false,
         undefined,
         undefined,
-        undefined,
+        // A field the schema does not take is named as it was sent.
+        withoutCopies(message),
         context.workspaceRoot,
       );
     }

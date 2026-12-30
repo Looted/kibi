@@ -741,3 +741,52 @@ describe("messages of a refusal", () => {
     expect(answer.text).toContain("send no firm-edit review for this file");
   }, 600_000);
 });
+
+describe("an unknown field named after a secret", () => {
+  // Built from parts so that no scanner reads this file as holding a password.
+  const SECRET = ["Zq7Kd11e32100d2e7e2", "e341de50e6xP"].join("");
+  const sent = (extra: Json) => ({
+    type: "req",
+    id: "REQ-secret-case",
+    why: `DB_PASSWORD=${SECRET}`,
+    properties: { title: "Keys", status: "open" },
+    ...extra,
+  });
+
+  test.each([
+    ["kb_upsert", "upsert", "a copy", sent({ [SECRET]: 1 })],
+    ["kb_upsert", "upsert", "a glued copy", sent({ [`old${SECRET}value`]: 1 })],
+    [
+      "kb_upsert",
+      "upsert",
+      "a glued copy under document",
+      sent({ document: { body: "x", [`old${SECRET}value`]: "y" } }),
+    ],
+    [
+      "kb_record",
+      "record",
+      "a glued copy",
+      {
+        statement: "Keys expire.",
+        why: `DB_PASSWORD=${SECRET}`,
+        [`old${SECRET}value`]: 1,
+      },
+    ],
+  ])(
+    "%s (%s route) redacts %s in the refusal, as over MCP",
+    async (tool, route, _, input) => {
+      const overCli = cli(route, input);
+      const overMcp = await mcp(tool, input);
+      expect(JSON.stringify(overCli)).not.toContain(SECRET);
+      expect(overMcp.text + JSON.stringify(overMcp.envelope)).not.toContain(
+        SECRET,
+      );
+      expect(errorOf(overCli)).toContain("<redacted>");
+      // The CLI adds only where to read the input schema.
+      expect(errorOf(overCli)).toBe(
+        `${errorOf(overMcp.envelope)}. Run 'kibi ${route} --schema' to print the input fields and allowed values.`,
+      );
+    },
+    600_000,
+  );
+});
