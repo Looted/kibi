@@ -41,7 +41,7 @@ export interface SearchRerankInput {
 export const SEARCH_CONFIDENCE_BANDS = [
   "governing",
   "weak",
-  "no rule found",
+  "low confidence",
 ] as const;
 export type SearchConfidence = (typeof SEARCH_CONFIDENCE_BANDS)[number];
 

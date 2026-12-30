@@ -487,7 +487,7 @@ Turn it off with `KIBI_SEARCH_RERANK=0`, or per project:
 }
 ```
 
-The plugin also labels an answer `governing`, `weak` or `no rule found`. The
+The plugin also labels an answer `governing`, `weak` or `low confidence`. The
 label is advisory and hides nothing. It needs the knowledge base's scores for a
 fixed set of unrelated questions, computed in the background, so the first
 search of a changed knowledge base has none. See

@@ -10,4 +10,4 @@ origin:
 id: FACT-search-confidence-subject
 type: fact
 ---
-The advisory governing, weak or no rule found label on a kb_search answer. It is not proof status or a check verdict.
+The advisory governing, weak or low confidence label on a kb_search answer. It is not proof status or a check verdict.

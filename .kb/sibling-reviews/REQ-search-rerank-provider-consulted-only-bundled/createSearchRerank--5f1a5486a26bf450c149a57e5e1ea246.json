@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/plugin-search-rerank/src/index.ts",
+  "symbol": "createSearchRerank",
+  "verdict": "not_applicable",
+  "note": "It builds the bundled provider; who is consulted, and for which operation, is decided by the registry and the composition.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:0a78906fc25e2bdb6609e106759d4740bbc45645310a698902b51446bff6cf40",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

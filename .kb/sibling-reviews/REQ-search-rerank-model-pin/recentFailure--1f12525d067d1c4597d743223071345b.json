@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/store.ts",
   "symbol": "recentFailure",
   "verdict": "not_applicable",
-  "note": "It only decides whether another download may run; it starts and installs no file and reads no CI setting.",
-  "statementHash": "sha256:f44c4b309d1271076bef90a8676644db1714c6bc9873b8a2fd83dea3166606de",
+  "note": "It only reads a recorded failure; it can hold a download back and never starts or installs one.",
+  "statementHash": "sha256:ce3f1bc21a0410f1535aa5570cfb2ade135a1a5b188f700f7b6db95d8af55249",
   "codeHash": "sha256:8f8373d2d4b4ccb1b46ae82f87190300ded2e8d5c14e45d6d1170cfe048a702d",
-  "recordedAt": "2026-12-30T18:40:15.376Z"
+  "recordedAt": "2026-12-30T20:24:38.628Z"
 }

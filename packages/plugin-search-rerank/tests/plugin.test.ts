@@ -20,6 +20,8 @@ import type {
 } from "@getkibi/plugin-sdk";
 import { validateKibiPlugin } from "@getkibi/plugin-sdk";
 
+import * as agentCore from "../../agent-core/src/usage-telemetry.js";
+
 import {
   BAND_FEATURES,
   BAND_PARAMS_FILE,
@@ -111,6 +113,19 @@ describe("where the reranker runs", () => {
     expect(
       rerankOffReason({ NODE_ENV: "test", KIBI_SEARCH_RERANK: "1" }),
     ).toBeUndefined();
+  });
+
+  test("reads the CI and test-run variables that Kibi itself reads", () => {
+    const source = readFileSync(
+      new URL("../src/index.ts", import.meta.url),
+      "utf8",
+    );
+    const copied = (name: string) => {
+      const list = source.split(`const ${name} = [`)[1]?.split("] as const")[0];
+      return [...(list ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    };
+    expect(copied("CI_ENV_KEYS")).toEqual([...agentCore.CI_ENV_KEYS]);
+    expect(copied("TEST_ENV_KEYS")).toEqual([...agentCore.TEST_ENV_KEYS]);
   });
 
   test("never downloads in CI unless asked to", () => {
@@ -489,7 +504,7 @@ describe("the plugin's details", () => {
     await scoreNullJob(jobFile, async () => async () => [-3]);
     // The best score of "b" is far above the null scores.
     expect(await plugin.rerank(input())).toMatchObject({
-      confidence: "no rule found",
+      confidence: "low confidence",
     });
     scored.length = 0;
     expect(await plugin.rerank(input({ candidates: [] }))).toEqual({

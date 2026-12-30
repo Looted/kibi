@@ -171,5 +171,5 @@ export function bandOf(
 ): SearchConfidence {
   const absent = absentProbability(logits, stats, params);
   if (absent < params.thresholds.t_low) return "governing";
-  return absent >= params.thresholds.t_high ? "no rule found" : "weak";
+  return absent >= params.thresholds.t_high ? "low confidence" : "weak";
 }

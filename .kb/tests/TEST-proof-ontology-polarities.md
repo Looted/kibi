@@ -26,15 +26,15 @@ id: TEST-proof-ontology-polarities
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-87cd4edb5e38c9452d377396
+    receipt_id: PR-6f32b7f2a0dc28f1af482df8
     test_id: TEST-proof-ontology-polarities
     scope: unit
     outcome: passed
-    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T07:34:24.517Z'
-    finished_at: '2026-12-30T08:09:57.329Z'
-    artifact_digest: 3029a0cac5092dd9fda760fcd2b79d80fc9a575b95d34c293e592779c5ff3d5e
+    code_snapshot: 430d796303fa58ad89d82e63a1257241b4a2dfddba9d16a10a33efdb6bd16ac9
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-30T19:56:44.551Z'
+    finished_at: '2026-12-30T19:56:44.666Z'
+    artifact_digest: ccc9059eacc8c83528c70ae9894e7b13cf18243bd20fcaad053d4b3f942dd9b3
     contract_hash: cec33b25f955f43f804ab6ad7c04ef00ed19f95f0283933830d214f5302ed3e0
     binding_hash: b6435bf69732c7156a25a57f3f7c0327df8acbd3b75f7879aabbe87b624aaa10
     fingerprint: a7371013ad80ea4eadd077a893308b864904d3aa60ea4f7313464d35d1ed3466

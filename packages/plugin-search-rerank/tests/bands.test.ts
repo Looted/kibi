@@ -89,7 +89,7 @@ describe("confidence bands", () => {
     const p = absentProbability([1, 0], stats, PARAMS);
     expect(at(p + 0.01, 1)).toBe("governing");
     expect(at(p, p + 0.01)).toBe("weak");
-    expect(at(0, p)).toBe("no rule found");
+    expect(at(0, p)).toBe("low confidence");
   });
 
   test("gives no parameters for a placeholder or a malformed file", () => {

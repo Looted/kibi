@@ -273,8 +273,8 @@ describe("decision reranker report", () => {
 
   test("the text names the label only when there is one", () => {
     expect(searchConfidenceNote(undefined)).toBe("");
-    expect(searchConfidenceNote("no rule found")).toBe(
-      " Confidence (advisory): no rule found.",
+    expect(searchConfidenceNote("low confidence")).toBe(
+      " Confidence (advisory): low confidence.",
     );
   });
 });

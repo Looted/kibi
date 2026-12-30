@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/cli/src/plugins/compose-search-rerank.ts",
+  "symbol": "composeSearchRerank",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "It asks only the replace provider the registry resolved, and no provider for an operation other than kb_search.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:d40974548d165f4e5ca924d4074b81e0ec2dea37539a44afaa23bb363771da4d",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

@@ -35487,7 +35487,7 @@ symbols:
   - id: SYM-const-ci-env-keys
     status: active
     title: CI_ENV_KEYS
-    sourceFile: packages/plugin-sdk/src/automation-env.ts
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
     symbol_role: config
     origin:
       kind: agent
@@ -35516,7 +35516,7 @@ symbols:
   - id: SYM-const-test-env-keys
     status: active
     title: TEST_ENV_KEYS
-    sourceFile: packages/plugin-sdk/src/automation-env.ts
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
     symbol_role: config
     origin:
       kind: agent

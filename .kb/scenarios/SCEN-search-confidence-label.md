@@ -8,4 +8,4 @@ id: SCEN-search-confidence-label
 type: scenario
 expects: success
 ---
-Given fitted band parameters, when the label is no rule found, then the answer still shows every card it would show without the label.
+Given fitted band parameters, when the label is low confidence, then the answer still shows every card it would show without the label.

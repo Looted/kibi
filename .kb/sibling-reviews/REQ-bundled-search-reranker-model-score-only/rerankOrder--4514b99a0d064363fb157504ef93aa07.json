@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-model-score-only",
+  "sourceFile": "packages/plugin-search-rerank/src/policy.ts",
+  "symbol": "rerankOrder",
+  "verdict": "not_applicable",
+  "note": "It orders cards from scores it is given and never runs the model.",
+  "statementHash": "sha256:4a665227da06d13871bd85eefd0e837e2ace077581e1651ad97f93e75a3f2686",
+  "codeHash": "sha256:d91b8011d4a7bcfda827c206765d1f19d365276162770283b30905665e67d7b3",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

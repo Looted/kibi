@@ -860,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0838ef08338e
+  - type: verified_by
+    from: REQ-search-rerank-model-pin
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T19:31:03.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7634d83ac90e

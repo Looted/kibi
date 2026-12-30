@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/cli/src/search-rerank.ts",
+  "symbol": "providerDecisionReranker",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "It reaches a provider only through composeSearchRerank with the resolution it was given and the operation name kb_search.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:edb91fc6809db59a1db4ef17a03a2e67258dd3ec9d23153b769d7b853ff201a9",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

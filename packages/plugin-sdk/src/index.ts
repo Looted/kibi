@@ -1,4 +1,3 @@
-export * from "./automation-env.js";
 export * from "./protocol.js";
 export * from "./define-plugin.js";
 export * from "./validate.js";

@@ -17,17 +17,17 @@ id: TEST-search-rerank-order
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-020d826763072fe21b76ef97
+    receipt_id: PR-a7a8e1dbfc006527ad03fb04
     test_id: TEST-search-rerank-order
     scope: end_to_end
     outcome: passed
-    code_snapshot: 33ba9c68c94b05be8b7d6dc9e9fca3334296def1bdf15d04cc9267f9c52916a1
+    code_snapshot: 430d796303fa58ad89d82e63a1257241b4a2dfddba9d16a10a33efdb6bd16ac9
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T18:59:47.049Z'
-    finished_at: '2026-12-30T18:59:47.349Z'
-    artifact_digest: 31acf881991809dfe992ef6295f51c5f2e229a7363df9ad9b680276d4847937a
+    started_at: '2026-12-30T19:50:42.809Z'
+    finished_at: '2026-12-30T19:50:43.164Z'
+    artifact_digest: 43caeca791fad091018813f81ef519ca36647bcb20a1cad3f643635c11e7fdc6
     contract_hash: 47c403aca4a5ddbbae36337646abff18f5a3df8b5e1b631fbc127de04dbcf9e6
-    binding_hash: 1b2b52f71acb2ece769bef377ad3a2f0da79a613b2f8e3766bb71cc5a95f3ef5
+    binding_hash: 38c193bdbe1e2ff63319b7d41dd55630ed339ac147866c7c77e50b855fc212b7
     fingerprint: b707b3cc785271e638ca30b5d8d6719dd86be36d8fe276d591a65cd22a1b99ad
     fingerprint_components:
       contract: 47c403aca4a5ddbbae36337646abff18f5a3df8b5e1b631fbc127de04dbcf9e6
@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs kb_search's decision executor with a stand-in rerank provider: the cards follow its order, an unavailable or unloadable provider leaves the answer unchanged, an order that drops a card is refused and the advisory label hides nothing.
+Runs kb_search's decision executor with a stand-in rerank provider: the cards follow its order, an unavailable or unloadable provider leaves the answer unchanged, an order that drops a card is refused and the advisory label hides nothing. It also resolves the bundled reranker: on until declined, and saying in its stamp and README that it uses the network.

@@ -1,5 +1,5 @@
 ---
-title: The first search downloads the pinned model in the background
+title: The first search downloads the pinned model and runtime in the background
 status: active
 origin:
   kind: agent
@@ -8,4 +8,4 @@ id: SCEN-search-rerank-model-download
 type: scenario
 expects: success
 ---
-Given no model in the cache, when a search runs outside CI and test runs, then a background process downloads the pinned revision and the search answers without waiting for it.
+Given no model or runtime in the cache, when a search runs outside CI and test runs, then a background process downloads the pinned versions and the search answers without waiting for them.

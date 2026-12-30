@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-model-score-only",
+  "sourceFile": "packages/cli/src/search-rerank.ts",
+  "symbol": "providerDecisionReranker",
+  "verdict": "not_applicable",
+  "note": "It adapts the resolved provider to the search and reports what it did; it scores nothing.",
+  "statementHash": "sha256:4a665227da06d13871bd85eefd0e837e2ace077581e1651ad97f93e75a3f2686",
+  "codeHash": "sha256:edb91fc6809db59a1db4ef17a03a2e67258dd3ec9d23153b769d7b853ff201a9",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

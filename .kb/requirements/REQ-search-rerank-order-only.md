@@ -36,11 +36,20 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-30T10:24:31.566Z'
+  ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
+  approved_by: maintainer
 id: REQ-search-rerank-order-only
 type: req
+firmness: default
+approved_by: maintainer
+approval_ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
 ---
 A search rerank provider must not add or drop a decision card, and kb_search must keep its own order when no meaning ranking was fused or the provider is unavailable or fails.
 
 ## Context
 
 A second-stage model is there to order what the search already found; a search must never lose a result or depend on a download to answer.
+
+## Source
+
+> Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".

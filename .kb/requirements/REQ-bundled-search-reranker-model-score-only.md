@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-30T18:11:02.731Z'
+  ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
+  approved_by: maintainer
 rationale: Scoring costs time on every search, and a first stage that is already clear gains nothing from a second opinion.
 semantic_text: The bundled search reranker must model-score only the leading cards of an unclear first stage.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,9 +26,16 @@ logic_claims:
   - CLAIM-3849D67109FF2E80
 id: REQ-bundled-search-reranker-model-score-only
 type: req
+approved_by: maintainer
+approval_ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
+required_evidence: tested
 ---
 The bundled search reranker must model-score only the leading cards of an unclear first stage.
 
 ## Context
 
 Scoring costs time on every search, and a first stage that is already clear gains nothing from a second opinion.
+
+## Source
+
+> Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".

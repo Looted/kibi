@@ -7,6 +7,5 @@
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "noPropertyAccessFromIndexSignature": false
   },
-  "references": [{ "path": "../plugin-sdk" }],
   "include": ["src/**/*"]
 }

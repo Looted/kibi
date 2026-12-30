@@ -108,7 +108,7 @@
         0.6425266655
       ],
       "pAbsent": 0.799823918063,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb2",
@@ -162,7 +162,7 @@
         0.424463633946
       ],
       "pAbsent": 0.818216387052,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb3",
@@ -216,7 +216,7 @@
         0.535748700012
       ],
       "pAbsent": 0.793702475022,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb4",
@@ -270,7 +270,7 @@
         0.346920660499
       ],
       "pAbsent": 0.899390847106,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb5",
@@ -324,7 +324,7 @@
         0.487498423696
       ],
       "pAbsent": 0.84963463461,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb6",
@@ -375,7 +375,7 @@
         0.449199171124
       ],
       "pAbsent": 0.849585567934,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb7",
@@ -429,7 +429,7 @@
         0.396468322405
       ],
       "pAbsent": 0.875320591241,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb1",
@@ -455,7 +455,7 @@
       },
       "features": [7.427871852314, 4.566937, 1.0, 0.0, 0.0, 0.0, 0.0],
       "pAbsent": 0.919371026417,
-      "band": "no rule found"
+      "band": "low confidence"
     },
     {
       "kb": "kb1",

@@ -39,14 +39,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  CI_ENV_KEYS,
   KIBI_PLUGIN_API_VERSION,
   type SearchRerankCandidate,
   type SearchRerankInput,
   type SearchRerankResult,
   type SearchRerankStatus,
   type SearchRerankV1,
-  TEST_ENV_KEYS,
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
@@ -133,6 +131,39 @@ const flag = (value: string | undefined) =>
     .toLowerCase();
 const OFF = ["0", "false", "no", "off"];
 const ON = ["1", "true", "yes", "on"];
+
+// The lists @getkibi/agent-core reads. The plugin depends only on the plugin SDK
+// and agent-core on neither, so they are copied; a test fails if they differ.
+/** Variables CI providers set; any non-false value marks a CI run. */
+const CI_ENV_KEYS = [
+  "CI",
+  "CONTINUOUS_INTEGRATION",
+  "GITHUB_ACTIONS",
+  "GITLAB_CI",
+  "BUILDKITE",
+  "CIRCLECI",
+  "TRAVIS",
+  "TF_BUILD",
+  "JENKINS_URL",
+  "TEAMCITY_VERSION",
+  "BITBUCKET_BUILD_NUMBER",
+  "CODEBUILD_BUILD_ID",
+  "DRONE",
+  "APPVEYOR",
+  "SEMAPHORE",
+  "BUILDKITE_BUILD_ID",
+  "CF_BUILD_ID",
+  "HEROKU_TEST_RUN_ID",
+] as const;
+
+/** Variables test runners set for the code under test (`NAME=value` must match). */
+const TEST_ENV_KEYS = [
+  "NODE_ENV=test",
+  "JEST_WORKER_ID",
+  "VITEST",
+  "VITEST_WORKER_ID",
+  "NODE_TEST_CONTEXT",
+] as const;
 
 function isSet(env: Env, keys: readonly string[]): boolean {
   return keys.some((key) => {

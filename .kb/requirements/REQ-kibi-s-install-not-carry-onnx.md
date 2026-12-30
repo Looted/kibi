@@ -35,6 +35,7 @@ logic_claims:
   - CLAIM-1FB0F0684B113F7D
 id: REQ-kibi-s-install-not-carry-onnx
 type: req
+required_evidence: tested
 ---
 Kibi's install must not carry the ONNX runtime; the search rerank plugin downloads it on first use, like its model.
 

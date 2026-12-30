@@ -10,4 +10,4 @@ origin:
 id: FACT-search-rerank-model-subject
 type: fact
 ---
-The model and tokenizer files the bundled search rerank plugin downloads into the user's cache and runs. It is not the embedding the search hints plugin bundles.
+The files the bundled search rerank plugin downloads into the user's cache and runs: the reranking model, its tokenizer and the ONNX runtime. It is not the embedding the search hints plugin bundles.

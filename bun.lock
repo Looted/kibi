@@ -33,7 +33,6 @@
       "name": "@getkibi/agent-core",
       "version": "0.18.1",
       "dependencies": {
-        "@getkibi/plugin-sdk": "^0.10.1",
         "ignore": "^5.3.0",
         "yaml": "^2.9.1",
       },

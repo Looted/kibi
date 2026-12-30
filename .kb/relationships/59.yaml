@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b8a7bb832b30
+  - type: verified_by
+    from: SCEN-search-rerank-model-download
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T19:30:23.665Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c366b4c2daa

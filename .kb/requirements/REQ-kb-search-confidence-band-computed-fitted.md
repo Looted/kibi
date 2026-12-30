@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-30T18:10:01.652Z'
+  ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
+  approved_by: maintainer
 rationale: 'A best score means little alone: only against unrelated questions on the same knowledge base does it say whether a card stands out.'
 semantic_text: The kb_search confidence band must be computed from fitted band parameters and the null scores of the searched knowledge base.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,9 +26,16 @@ logic_claims:
   - CLAIM-83E0D9F905A957A2
 id: REQ-kb-search-confidence-band-computed-fitted
 type: req
+approved_by: maintainer
+approval_ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
+required_evidence: tested
 ---
 The kb_search confidence band must be computed from fitted band parameters and the null scores of the searched knowledge base.
 
 ## Context
 
 A best score means little alone: only against unrelated questions on the same knowledge base does it say whether a card stands out.
+
+## Source
+
+> Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".

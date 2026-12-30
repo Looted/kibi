@@ -8,4 +8,4 @@ origin:
 id: SCEN-NEG-search-confidence-abstains
 type: scenario
 ---
-Given a search labelled no rule found, when the answer is built, then an answer that leaves out a card because of the label is rejected.
+Given a search labelled low confidence, when the answer is built, then an answer that leaves out a card because of the label is rejected.

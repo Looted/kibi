@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/plugin-sdk/src/validate-search-rerank.ts",
+  "symbol": "validateSearchRerankResult",
+  "verdict": "not_applicable",
+  "note": "It checks an answer after the provider was consulted; choosing the provider happens elsewhere.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:d2fe81617d88dcabd47007f575cdc4b4dad17edd1f7b1a66288bed8f7775a199",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

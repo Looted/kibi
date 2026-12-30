@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-model-score-only",
+  "sourceFile": "packages/plugin-sdk/src/validate-search-rerank.ts",
+  "symbol": "validateSearchRerankResult",
+  "verdict": "not_applicable",
+  "note": "It checks the order and label a provider returned; it does not decide which cards a model scores.",
+  "statementHash": "sha256:4a665227da06d13871bd85eefd0e837e2ace077581e1651ad97f93e75a3f2686",
+  "codeHash": "sha256:d2fe81617d88dcabd47007f575cdc4b4dad17edd1f7b1a66288bed8f7775a199",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

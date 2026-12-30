@@ -8,4 +8,4 @@ origin:
 id: SCEN-NEG-search-rerank-bad-digest
 type: scenario
 ---
-Given a downloaded file whose SHA-256 differs from the pinned one, when the download finishes, then the file is not installed and the search keeps its own order.
+Given a downloaded file whose digest differs from the pinned one, when the download finishes, then the file is not installed and the search keeps its own order.

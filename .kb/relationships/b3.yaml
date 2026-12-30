@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4825986dd77d
+  - type: assumes
+    from: SCEN-capability-bundled-plugin-network-disclosed
+    to: FACT-capability-bundled-plugin-network-disclosed
+    created_at: 2026-12-30T19:32:10.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4687ebc466ba
+  - type: verified_by
+    from: SCEN-capability-bundled-plugin-network-disclosed
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T19:32:10.761Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-113f6e272e27
