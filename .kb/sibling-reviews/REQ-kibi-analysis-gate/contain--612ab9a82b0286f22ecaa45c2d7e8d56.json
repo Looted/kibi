@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "contain",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "Paired-macro ends only move statement splits; unreadable files still block whole. Shown by the test \"judges a pair of macros by its own two lines\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:cebacf7c9b1cc8f9aa378f270590f095383a475c3a2648d7ca067d397b3f80ad",
+  "recordedAt": "2026-12-29T12:56:27.584Z"
+}

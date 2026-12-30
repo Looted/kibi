@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-source-mutating-kibi-operation-wait-live",
+  "sourceFile": "packages/cli/src/operations/mutation/workspace-mutation-lock.ts",
+  "symbol": "claimLockReclaim",
+  "verdict": "holds",
+  "testId": "TEST-source-mutation-lock-dead-holder-reclaim",
+  "note": "A refused claim makes the waiter sleep and retry until the deadline, never ask for operator recovery.",
+  "statementHash": "sha256:f98dbd0bba9bce463bfd5fae14bd2fbb57bbf40d93d722d14ff54caae9aca67f",
+  "codeHash": "sha256:59c7cfbad64b00b03ecdea122b59b34d28019e5fd4c40cf5c688e6b4d587ba38",
+  "recordedAt": "2026-12-29T13:36:04.492Z"
+}

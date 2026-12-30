@@ -755,3 +755,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-33bdbdf91e67
+  - type: verified_by
+    from: REQ-cfamily-macro-calls
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:43:51.032Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4cab256dc89
+  - type: verified_by
+    from: REQ-cfamily-macro-calls
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:43:51.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5a43540ab74
+  - type: specified_by
+    from: REQ-cfamily-macro-calls
+    to: SCEN-cfamily-staged-judges-beside-macro-call
+    created_at: 2026-12-27T20:43:51.086Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e1c717190f7
+  - type: specified_by
+    from: REQ-cfamily-macro-calls
+    to: SCEN-cfamily-staged-blocks-macro-call
+    created_at: 2026-12-27T20:43:51.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dce590fd4a9
+  - type: requires_property
+    from: REQ-cfamily-macro-calls
+    to: FACT-PROP-cfamily-macro-calls-c01
+    created_at: 2026-12-27T20:43:51.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df01708b8c43
+  - type: constrains
+    from: REQ-cfamily-macro-calls
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-27T20:43:51.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c42f9dbf9b95
+  - type: relates_to
+    from: REQ-cfamily-macro-calls
+    to: REQ-c-family-declarations
+    created_at: 2026-12-27T20:43:51.155Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ea773e496b7
+  - type: relates_to
+    from: REQ-cfamily-macro-calls
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:43:51.168Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8222ab167c3a
+  - type: covered_by
+    from: SYM-macro-pair-paired-type
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-29T04:31:22.750Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa290a0a4b99
+  - type: covered_by
+    from: SYM-macro-pair-paired-type
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-29T04:31:22.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d566f9916580

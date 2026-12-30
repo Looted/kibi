@@ -475,3 +475,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad94673f10fe
+  - type: implements
+    from: SYM-secret-echo-is-malformed-key
+    to: REQ-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T06:09:57.843Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b00dd1d6977
+  - type: covered_by
+    from: SYM-secret-echo-is-malformed-key
+    to: TEST-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-29T06:09:57.887Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6975642aa23d
+  - type: verified_by
+    from: REQ-cfamily-macro-containment
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:43:45.432Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c426b70869a
+  - type: verified_by
+    from: REQ-cfamily-macro-containment
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:43:45.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c52ad8d26193
+  - type: specified_by
+    from: REQ-cfamily-macro-containment
+    to: SCEN-cfamily-staged-contains-macro-part
+    created_at: 2026-12-27T20:43:45.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ad0a8fbcfd8
+  - type: specified_by
+    from: REQ-cfamily-macro-containment
+    to: SCEN-cfamily-staged-blocks-macro-place
+    created_at: 2026-12-27T20:43:45.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c655a267febf
+  - type: requires_property
+    from: REQ-cfamily-macro-containment
+    to: FACT-PROP-cfamily-macro-containment-c01
+    created_at: 2026-12-27T20:43:45.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81b7d904e5b0
+  - type: constrains
+    from: REQ-cfamily-macro-containment
+    to: FACT-SUBJ-kibi-analysis-gate
+    created_at: 2026-12-27T20:43:45.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5077ccdc9928
+  - type: relates_to
+    from: REQ-cfamily-macro-containment
+    to: REQ-kibi-analysis-gate
+    created_at: 2026-12-27T20:43:45.523Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-601506e7332a
+  - type: relates_to
+    from: REQ-cfamily-macro-containment
+    to: REQ-c-family-declarations
+    created_at: 2026-12-27T20:43:45.533Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d8744ff6205
+  - type: specified_by
+    from: REQ-cfamily-macro-containment
+    to: SCEN-cfamily-staged-judges-macro-pair
+    created_at: 2026-12-29T03:59:07.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-edfc6413b65b

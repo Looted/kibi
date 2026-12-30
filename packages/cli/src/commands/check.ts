@@ -204,6 +204,10 @@ import {
   symbolProjection,
 } from "../traceability/temp-kb.js";
 import {
+  changedMacroPlaces,
+  describeMacroPlaces,
+} from "../traceability/unread-macro-places.js";
+import {
   formatCoverageViolations,
   formatViolations as formatStagedViolations,
   validateStagedSymbolCoverage,
@@ -697,6 +701,19 @@ export function clearResolvedImpactReviewAdvisories(
       plainTransportChange
     );
   });
+}
+
+/** An impact review, whose refusal also names the places `named` lists. */
+function evaluateNamingPlaces(
+  named: string,
+  ...args: Parameters<typeof evaluateImpactReview>
+): ReturnType<typeof evaluateImpactReview> {
+  try {
+    return evaluateImpactReview(...args);
+  } catch (error) {
+    if (error instanceof Error) error.message += named;
+    throw error;
+  }
 }
 
 export function noValidatedSymbolsMessage(
@@ -1222,10 +1239,19 @@ export async function checkCommand(
         // committed side never blocks, and an after-side local gap blocks only
         // where it overlaps the staged lines. With a policy, the impact review
         // evaluates the same obligations and accepts reviewed partial gaps.
+        // A change to what a macro keeps Kibi from reading blocks like a gap
+        // of the whole file, for that place only.
+        const macroPlaces = changedMacroPlaces(stagedInventory, sourceAnalysis);
         if (!impactPolicyEnabled) {
           assertSourceAnalysisGate(stagedInventory, sourceAnalysis);
+          if (macroPlaces.length > 0)
+            throw new Error(describeMacroPlaces(macroPlaces));
         } else {
-          const impactEvaluation = evaluateImpactReview(snapshot, {
+          const named =
+            macroPlaces.length > 0
+              ? `\n${describeMacroPlaces(macroPlaces)}`
+              : "";
+          const impactEvaluation = evaluateNamingPlaces(named, snapshot, {
             providerSetFingerprint: fingerprintMaintenanceSourceSet(
               process.cwd(),
               trustedSourceConfig,
@@ -1235,7 +1261,7 @@ export async function checkCommand(
           });
           if (!impactEvaluation.passed)
             throw new Error(
-              `Staged impact review failed:\n${impactEvaluation.diagnostics.map((item) => `${item.code}: ${item.message}`).join("\n")}`,
+              `Staged impact review failed:\n${impactEvaluation.diagnostics.map((item) => `${item.code}: ${item.message}`).join("\n")}${named}`,
             );
           clearResolvedImpactReviewAdvisories(stagedCoverage);
         }

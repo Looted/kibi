@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-regex-proofs",
+  "sourceFile": "packages/cli/src/operations/proof/code-models.ts",
+  "symbol": "evaluateRuleModel",
+  "verdict": "not_applicable",
+  "note": "It handles rule contracts only and never reads or accepts a regex.",
+  "statementHash": "sha256:11ca5576296ccb2f7ab0308efac6b908154c2616c16a9df49c3898345aca9296",
+  "codeHash": "sha256:b615b425799604c92cb46bfd2b1a4f0f4e7d8ab6f685aa2e0093d607230bf768",
+  "recordedAt": "2026-12-29T10:45:09.724Z"
+}

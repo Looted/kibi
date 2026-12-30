@@ -32,6 +32,7 @@ import * as requirementRules from "../../../src/traceability/staged-requirement-
 import * as symbolsManifest from "../../../src/traceability/staged-symbols-manifest.js";
 import * as symbolExtract from "../../../src/traceability/symbol-extract.js";
 import * as tempKb from "../../../src/traceability/temp-kb.js";
+import * as macroPlaces from "../../../src/traceability/unread-macro-places.js";
 import * as validate from "../../../src/traceability/validate.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: the stand-ins answer any shape.
@@ -121,6 +122,8 @@ export function stagedHarness() {
     analyzeSourceChanges: async () => world.analysis,
     assertSourceAnalysisGate: () => {},
     partialAnalysisReviews: () => [],
+    changedMacroPlaces: () => [],
+    describeMacroPlaces: (places: unknown[]) => `places ${places.length}`,
     hasValidBaseImpactPolicy: () => false,
     evaluateImpactReview: () => ({ passed: true, diagnostics: [] }),
     fingerprintImpactEvaluator: () => "EVAL",
@@ -221,6 +224,8 @@ export function stagedHarness() {
     [sourceChanges, "analyzeSourceChanges"],
     [sourceChanges, "assertSourceAnalysisGate"],
     [sourceChanges, "partialAnalysisReviews"],
+    [macroPlaces, "changedMacroPlaces"],
+    [macroPlaces, "describeMacroPlaces"],
     [impactEvaluator, "hasValidBaseImpactPolicy"],
     [impactEvaluator, "evaluateImpactReview"],
     [impactEvaluator, "fingerprintImpactEvaluator"],

@@ -8813,7 +8813,8 @@ function plainCommentLanguage(filePath) {
   const dot = name.lastIndexOf(".");
   if (dot <= 0)
     return;
-  return STRIP_LANGUAGE_BY_EXTENSION[name.slice(dot + 1).toLowerCase()];
+  const extension = name.slice(dot + 1).toLowerCase();
+  return Object.hasOwn(STRIP_LANGUAGE_BY_EXTENSION, extension) ? STRIP_LANGUAGE_BY_EXTENSION[extension] : undefined;
 }
 var memo = new Map;
 var MEMO_LIMIT = 8;
@@ -10475,7 +10476,7 @@ function manifestStateOf(text, recordCount) {
   return meaningful.length === 0 ? "empty" : "unreadable";
 }
 function buildKnowledgeIndex(records, coordinates = {}, options = {}, manifest = records.length > 0 ? "indexed" : "empty") {
-  const files = {};
+  const files = Object.create(null);
   let symbolCount = 0;
   const recordedFiles = new Set;
   const coordinateFiles = [];
@@ -10569,8 +10570,10 @@ function writeCacheAtomically(cachePath, payload) {
 function readCachedIndex(cachePath, signature) {
   try {
     const parsed = JSON.parse(String(fs6.readFileSync(cachePath)));
-    if (parsed.signature === signature && parsed.index)
-      return parsed.index;
+    if (parsed.signature === signature && parsed.index) {
+      const files = parsed.index.files && Object.assign(Object.create(null), parsed.index.files);
+      return { ...parsed.index, files };
+    }
   } catch {}
   return;
 }
@@ -13546,7 +13549,7 @@ function factClaimSentence(summary) {
     const subject = subjectPhrase(claim);
     if (!subject)
       return claim.claimText;
-    const verb = PROPERTY_VERBS[claim.propertyKey];
+    const verb = Object.hasOwn(PROPERTY_VERBS, claim.propertyKey) ? PROPERTY_VERBS[claim.propertyKey] : undefined;
     const verbal = verb ? {
       excludes: `must not ${verb} ${joinMembers(values, "or")}`,
       includes: `must ${verb} ${joinMembers(values, "and")}`,

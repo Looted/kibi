@@ -340,6 +340,10 @@ removes a lock whose holder is dead, or whose owner record is missing or
 unreadable once the lock is a minute old (younger, it may belong to a writer
 still publishing its owner record). A live holder, a `recovery-required.json`
 marker or an unfinished recovery journal keeps the lock.
+A writer reclaiming a dead holder's lock holds a
+`source-authoring.lock.reclaim` claim directory. While the claim is younger
+than 30 seconds the janitor reports it and sweeps nothing else of the lock; an
+older one was abandoned, and `--apply` removes it.
 
 ## `kibi storage status|compact|export`
 

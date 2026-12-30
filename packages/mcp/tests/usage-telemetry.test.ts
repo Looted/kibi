@@ -338,7 +338,14 @@ describe("MCP anonymous usage telemetry", () => {
       startedAt: new Date(),
       status: "success",
       args: { query: "secret question" },
-      result: { status: "success", data: { count: 7 } },
+      result: {
+        status: "success",
+        data: {
+          count: 7,
+          returned: 5,
+          answer: { governing: [{ id: "REQ-secret-1" }] },
+        },
+      },
     });
 
     const text = fs.readFileSync(
@@ -361,6 +368,8 @@ describe("MCP anonymous usage telemetry", () => {
     });
     expect(search).toMatchObject({
       result_count: "6-10",
+      returned_count_bucket: "2-5",
+      high_confidence_count_bucket: "1",
       abstained: false,
       search_repeat: false,
     });

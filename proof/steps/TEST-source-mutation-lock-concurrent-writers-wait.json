@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-source-mutation-lock-concurrent-writers-wait",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "90000",
+      "./packages/cli/tests/operations-mutation/mutation/workspace-mutation-lock.test.ts",
+      "./packages/cli/tests/commands/concurrent-source-lock.test.ts"
+    ]
+  ]
+}

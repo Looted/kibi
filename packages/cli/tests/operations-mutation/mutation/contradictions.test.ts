@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, KbRejection } from "../../../src/cli-errors.js";
 import {
   buildUpsertBatchCommitGoal,
   buildUpsertCommitGoal,
@@ -408,9 +408,25 @@ describe("store failures", () => {
       upsertFailure(
         "SCEN-x",
         undefined,
-        record({ code: "validation_error", role: "source", entityId: "X-1" }),
+        record({ code: "internal_error", role: "source", entityId: "X-1" }),
       ),
     ).not.toBeInstanceOf(KbRejection);
+    // Only the store's own refusal is invalid input.
+    expect(
+      upsertFailure("SCEN-x", undefined, record({ code: "internal_error" })),
+    ).not.toBeInstanceOf(InputError);
+  });
+
+  test("refuse a write the store's rules refuse as invalid input", () => {
+    const failure = upsertFailure("FACT-x", undefined, {
+      code: "validation_error",
+      message: "A subject fact needs a subject_key",
+    } as PrologErrorRecord);
+    expect(failure).toBeInstanceOf(InputError);
+    expect((failure as InputError).code).toBe("VALIDATION_FAILED");
+    expect(failure.message).toBe(
+      "Failed to upsert entity FACT-x: A subject fact needs a subject_key",
+    );
   });
 
   test("leave a missing entity outside a relationship an ordinary error", () => {

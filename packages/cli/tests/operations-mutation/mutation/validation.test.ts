@@ -2,13 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ErrorObject } from "ajv";
-import { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, KbRejection } from "../../../src/cli-errors.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
 import {
   MAX_ID_BYTES,
+  assertKeyShapes,
   isAllowedGranularityReason,
   isPartialSemanticInventory,
   isUpsertEntityProperty,
+  malformedKeyFields,
   reportedEntityErrors,
   validateUpsertInput,
 } from "../../../src/operations/mutation/validation.js";
@@ -714,5 +716,65 @@ describe("a number the store cannot hold", () => {
         `REQ-long,<redacted>,${"e".repeat(200)}`.slice(0, 40),
       )}...`,
     });
+  });
+});
+
+describe("fact keys", () => {
+  test("only a blank, control character, assignment or nothing is no key", () => {
+    for (const key of [
+      "",
+      "a b",
+      "a\nb",
+      "a\u0001b",
+      "a=b",
+      "a\u00a0b",
+      "a\u200bb",
+      "a\u202eb",
+    ]) {
+      expect(malformedKeyFields({ subject_key: key })).toEqual(["subject_key"]);
+    }
+    expect(
+      malformedKeyFields({
+        subject_key: "billing.invoice_retention",
+        property_key: "Retention-Days:max/2",
+      }),
+    ).toEqual([]);
+    expect(malformedKeyFields({ subject_key: 1, title: "a b" })).toEqual([]);
+    // A value that is no text is the schema's to refuse.
+    expect(malformedKeyFields({ subject_key: ["a b"] })).toEqual([]);
+  });
+
+  test("a refusal names each field and never the value", () => {
+    let thrown: unknown;
+    try {
+      assertKeyShapes(
+        { subject_key: "private words", property_key: "a=b" },
+        null,
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    const refused = thrown as InputError;
+    expect(refused).toBeInstanceOf(InputError);
+    expect(refused.code).toBe("VALIDATION_FAILED");
+    expect(refused.message).toStartWith(
+      "'properties.subject_key' and 'properties.property_key' must be a key",
+    );
+    expect(refused.message).not.toContain("private");
+  });
+
+  test("a key sent as it is stored is not judged again", () => {
+    const stored = { subject_key: "old words" };
+    expect(() => assertKeyShapes({ ...stored }, stored)).not.toThrow();
+    expect(() => assertKeyShapes({ subject_key: "new words" }, stored)).toThrow(
+      InputError,
+    );
+    expect(() =>
+      assertKeyShapes({ subject_key: "a.b" }, undefined),
+    ).not.toThrow();
+  });
+
+  test("a link-only upsert sends no key to judge", () => {
+    expect(malformedKeyFields()).toEqual([]);
   });
 });

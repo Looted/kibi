@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "macroCall",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "A name it takes for a macro call is reported at its place. Shown by the test \"is not listed, and its place is a finding\".",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:72fd2d4e44d994b8777c3eaf65e5eb643900470490438ae2bd792683093f7b10",
+  "recordedAt": "2026-12-29T04:13:40.627Z"
+}

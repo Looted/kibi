@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "kibi check --staged runs the same rules and exit codes; the contradiction finding now also names the commit behind the code.",
+  "note": "The staged check runs the same rules and exit codes; its contradiction finding also names the commit behind the code, beside the macro place refusal from the base branch.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:6ccabb44fab906139d14e1a67ae480f99ff169f5b894b3b4c74937ebce414acf",
-  "startLine": 1037,
-  "endLine": 2350,
-  "codeLines": 1227,
-  "recordedAt": "2026-12-29T11:29:58.600Z"
+  "codeHash": "sha256:d8ffccd3ecd8a6b4beb34d7bcd77ee3e59470e1a3dcfdb70feca3f4a9fd0d751",
+  "startLine": 1054,
+  "endLine": 2376,
+  "codeLines": 1234,
+  "recordedAt": "2026-12-30T03:50:03.354Z"
 }
