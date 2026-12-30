@@ -1089,3 +1089,92 @@ describe("a refused planned fact key", () => {
     });
   });
 });
+
+describe("the retry for a refused planned fact", () => {
+  const base = {
+    title: "Limit",
+    status: "active",
+    fact_kind: "property_value",
+    subject_key: "api.key",
+    property_key: "max_count",
+    operator: "lte",
+  };
+  const retryFor = (
+    issues: { rule: string; field?: string }[],
+    facts: Record<string, unknown>[],
+  ) =>
+    buildUpsertRetryForIssues(issues, {
+      input: {
+        type: "req",
+        id: "REQ-planned",
+        properties: { value_int: 30 },
+        plannedFacts: facts.map((properties, at) => ({
+          type: "fact",
+          id: `FACT-${at}`,
+          properties,
+        })),
+      } as unknown as UpsertInput,
+      context: EMPTY_CTX,
+      resolveFileDeclarations: async () => undefined,
+      symbolChoice: () => "",
+    });
+  const planned = (retry: Awaited<ReturnType<typeof retryFor>>) =>
+    (retry?.input.plannedFacts as { properties: unknown }[]).map(
+      (fact) => fact.properties,
+    );
+
+  test("leaves the payload alone and is marked not ready", async () => {
+    const sent = { ...base, value_type: "int", value_int: 30 };
+    const retry = await retryFor(
+      [{ rule: "fact_kind_shape", field: "plannedFacts[0].fact_kind" }],
+      [sent],
+    );
+    expect(retry?.input.properties).toEqual({ value_int: 30 });
+    expect(planned(retry)).toEqual([sent]);
+    expect(retry?.reason).toStartWith("Not ready to send");
+    expect(retry?.reason).toContain("plannedFacts[0]");
+    expect(retry?.reason).not.toContain("Not carried");
+  });
+
+  test("applies the typed value fixes to the refused fact", async () => {
+    const other = { ...base, value_int: 1 };
+    const retry = await retryFor(
+      [{ rule: "fact_kind_shape", field: "plannedFacts[1].fact_kind" }],
+      [other, { ...base, value_type: "int", value_int: 3, value_string: "x" }],
+    );
+    expect(planned(retry)).toEqual([
+      other,
+      { ...base, value_type: "int", value_int: 3 },
+    ]);
+    expect(retry?.reason).toContain("Not carried: value_string.");
+
+    const wrong = await retryFor(
+      [{ rule: "fact_kind_shape", field: "plannedFacts[0].fact_kind" }],
+      [{ ...base, value_int: "3" }],
+    );
+    expect(planned(wrong)).toEqual([
+      { ...base, value_type: "int", value_int: "3" },
+    ]);
+    expect(wrong?.reason).toContain("Correct value_int");
+  });
+
+  test("is not ready when no key can be derived for the refused fact", async () => {
+    // The fact sends a key without the claim_text the key follows from.
+    const unkeyed = { ...base, claim_key: "CLAIM-AAAAAAAAAAAAAAAA" };
+    const retry = await retryFor(
+      [{ rule: "claim_key_mismatch", field: "plannedFacts[1].claim_key" }],
+      [{ ...base, claim_text: "A limit.", claim_key: "CLAIM-B" }, unkeyed],
+    );
+    expect(retry?.reason).toStartWith("Not ready to send");
+    expect(planned(retry)[1]).toEqual(unkeyed);
+  });
+
+  test("offers nothing for a place the input does not have", async () => {
+    expect(
+      await retryFor(
+        [{ rule: "fact_kind_shape", field: "plannedFacts[3].fact_kind" }],
+        [base],
+      ),
+    ).toBeUndefined();
+  });
+});

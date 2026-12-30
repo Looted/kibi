@@ -128,6 +128,47 @@ describe("retries of refused upserts through the real CLI", () => {
     }
   }, 180_000);
 
+  test("a refused planned fact never gets a ready retry that keeps its problem, in the dry run and the write", () => {
+    const input = {
+      type: "fact",
+      id: "FACT-HOST",
+      properties: {
+        title: "host",
+        status: "active",
+        fact_kind: "property_value",
+        subject_key: "shop.cart",
+        property_key: "max_items",
+        operator: "lte",
+        value_int: 30,
+      },
+      plannedFacts: [
+        {
+          ...ttlFact("FACT-BAD-OPERATOR"),
+          properties: {
+            ...(ttlFact("FACT-BAD-OPERATOR").properties as Json),
+            operator: "matches",
+          },
+        },
+      ],
+    };
+    const preview = ws.json(["upsert"], { ...input, dryRun: true });
+    expect(preview.data).toMatchObject({
+      valid: false,
+      rejection: { issues: [{ field: "plannedFacts[0].fact_kind" }] },
+    });
+    const refused = ws.json(["upsert"], input);
+    expect(refused.status).toBe("error");
+    expect(messageOf(refused)).toContain("FACT-BAD-OPERATOR");
+    for (const result of [preview, refused]) {
+      const retry = retryOf(result);
+      // The payload's own typed value is not "fixed" in place of the fact.
+      expect(retry.input.properties).toEqual(input.properties);
+      expect(retry.input.plannedFacts).toEqual(input.plannedFacts);
+      expect(retry.reason).toStartWith("Not ready to send");
+      expect(retry.reason).toContain("plannedFacts[0]");
+    }
+  }, 180_000);
+
   test("keys filled on planned facts are listed in derivedFields, in the dry run and the write", () => {
     const input = {
       type: "req",

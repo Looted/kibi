@@ -411,7 +411,7 @@ describe("planned facts", () => {
     commitFailures["FACT-1"] = new KbRejection(
       "ENTITY_VALIDATION_FAILED",
       "bad shape",
-      [{ rule: "r", field: "f" }],
+      [{ rule: "r", field: "f" }, { rule: "s" }],
     );
     expect(
       await run(
@@ -422,7 +422,10 @@ describe("planned facts", () => {
       invalid("planned fact FACT-1 is invalid: bad shape", {
         rejection: {
           code: "ENTITY_VALIDATION_FAILED",
-          issues: [{ rule: "r", field: "f" }],
+          issues: [
+            { rule: "r", field: "plannedFacts[0].f" },
+            { rule: "s", field: "plannedFacts[0]" },
+          ],
         },
       }),
     );

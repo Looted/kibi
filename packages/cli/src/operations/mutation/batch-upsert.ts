@@ -148,22 +148,18 @@ export async function stagePlannedFacts(
   return { staged: { entities, relationships }, derived, steps };
 }
 
-/** The refusals of a planned fact whose key the retry can derive. */
-const KEY_RULES = new Set(["claim_key_mismatch", "canonical_key_mismatch"]);
-
 /**
- * The issues of a planned fact's refusal. A refused key is named by the fact's
- * place, so the retry replaces the key of that fact.
+ * The issues of a planned fact's refusal, each named by the fact's place, so a
+ * retry built for the payload's own field is never offered for it.
  */
 function atPlace(
   issues: KbRejection["issues"],
   index: number,
 ): KbRejection["issues"] {
-  return issues.map((issue) =>
-    KEY_RULES.has(issue.rule)
-      ? { ...issue, field: `plannedFacts[${index}].${issue.field}` }
-      : issue,
-  );
+  return issues.map((issue) => ({
+    ...issue,
+    field: `plannedFacts[${index}]${issue.field === undefined ? "" : `.${issue.field}`}`,
+  }));
 }
 
 function plannedFactUpsert(fact: PlannedFactInput): UpsertInput {

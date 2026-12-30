@@ -362,6 +362,63 @@ function typedValueReason(
     : `${RETRY_REASON} Not carried: ${strays.join(", ")}, because value_${String(properties.value_type)} already holds a value of the declared value_type.`;
 }
 
+/** The place atPlace gives each issue of a refused planned fact. */
+const PLANNED_PLACE = /^plannedFacts\[(\d+)\]/;
+
+/** The rules whose planned-fact retry can be ready: Kibi derives the key. */
+const DERIVABLE_KEY_RULES = new Set([
+  "claim_key_mismatch",
+  "canonical_key_mismatch",
+]);
+
+/** The rules whose payload handler rewrites typed value fields. */
+const TYPED_VALUE_RULES = new Set(["fact_kind_shape", "additionalProperties"]);
+
+/**
+ * The retry for a refused planned fact. The payload's handlers fix the
+ * payload's own fields, so only a key rule that replaces the key of this fact
+ * is ready. Any other refusal keeps what was sent, with the typed value fixes
+ * Kibi can make to this fact, and says it is not ready.
+ */
+async function plannedFactRetry(
+  ctx: UpsertRetryContext,
+  rule: string,
+  index: number,
+): Promise<UpsertRetryResult | undefined> {
+  const planned = ctx.input.plannedFacts ?? [];
+  const fact = planned[index];
+  if (fact === undefined) return undefined;
+  const handler = UPSERT_RETRY_HANDLERS[rule];
+  if (DERIVABLE_KEY_RULES.has(rule) && typeof handler === "function") {
+    const keyed = await handler(ctx);
+    const facts = keyed?.retry.plannedFacts as typeof planned | undefined;
+    if (facts !== undefined && facts[index] !== fact) return keyed;
+  }
+  const properties = (fact.properties ?? {}) as Record<string, unknown>;
+  const typed = TYPED_VALUE_RULES.has(rule);
+  const fixed = typed ? fixTypedValueProperties(properties) : undefined;
+  const strays = typed ? strayValueFields(properties) : [];
+  return {
+    retry: {
+      ...ctx.input,
+      ...(fixed === undefined
+        ? {}
+        : {
+            plannedFacts: planned.map((other, at) =>
+              at === index ? { ...other, properties: fixed } : other,
+            ),
+          }),
+    },
+    reason: [
+      `${NOT_READY_PREFIX} correct the planned fact at plannedFacts[${index}] as the message says, replace each <placeholder> and send it again.`,
+      typed ? typedValueCorrection(properties) : undefined,
+      strays.length > 0 ? `Not carried: ${strays.join(", ")}.` : undefined,
+    ]
+      .filter((part) => part !== undefined)
+      .join(" "),
+  };
+}
+
 /**
  * Exhaustive registry of `kb_upsert` refusal rules -> retry strategy.
  */
@@ -619,9 +676,14 @@ export async function buildUpsertRetryForIssues(
   ctx: UpsertRetryContext,
 ): Promise<RetryAction | undefined> {
   for (const issue of issues) {
+    const place = PLANNED_PLACE.exec(issue.field ?? "");
     const handler = UPSERT_RETRY_HANDLERS[issue.rule];
-    if (typeof handler !== "function") continue;
-    const built = await handler(ctx);
+    const built =
+      place !== null
+        ? await plannedFactRetry(ctx, issue.rule, Number(place[1]))
+        : typeof handler === "function"
+          ? await handler(ctx)
+          : undefined;
     if (built !== undefined) {
       return retryAction(
         "kb_upsert",
