@@ -21,17 +21,17 @@ id: TEST-shared-workspace-ownership-end-to-end
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d1c9e44707f658a422bb0cbf
+    receipt_id: PR-7991dc107a2f396fab43412b
     test_id: TEST-shared-workspace-ownership-end-to-end
     scope: end_to_end
     outcome: passed
-    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T07:34:16.761Z'
-    finished_at: '2026-12-30T08:01:23.715Z'
-    artifact_digest: ab85054c1f7b3f549d8d61e065e711a1ae5bc6826e8cde1f6acdc9c00f499ce3
+    code_snapshot: a96b04b4dec316e23e9ae05a5c382c2c2690e0f4246cba65514f268b219bd70a
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-30T20:44:55.846Z'
+    finished_at: '2026-12-30T20:44:56.335Z'
+    artifact_digest: 2ec673aea6c0c29c10e0a0d6a3542dc49f1036103e7078a0efee51ff87f69333
     contract_hash: 96d16c998c789cf6bec5b60357fdc4177a85d7d9dea147c06292fb8700c1203c
-    binding_hash: 6078edb09a37f5def71d730d1ffdcd301d29dffaf1dbce5661192ac2c2778316
+    binding_hash: 6de815454c42417045bd67f882fad06156c500a2194228ee8da7009093f9a1b4
     fingerprint: cf5379aa0d75b1ee5515e3f24e98faff57811589d1621d79c3612f66578be641
     fingerprint_components:
       contract: 96d16c998c789cf6bec5b60357fdc4177a85d7d9dea147c06292fb8700c1203c
