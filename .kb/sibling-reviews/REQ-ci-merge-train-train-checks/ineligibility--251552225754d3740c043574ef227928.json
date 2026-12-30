@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-train-checks",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "not_applicable",
+  "note": "This only decides whether a pull request may be re-proved; it does not decide the checks a train needs before it lands.",
+  "statementHash": "sha256:220941c4fd220067c0b0094dd8c93c2a192746a94809061ebeeae48ce254074a",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

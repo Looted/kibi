@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -44,6 +45,11 @@ import {
   settingsFromEnv,
   trainBody,
 } from "../../actions/merge-train/merge-train.mts";
+import {
+  resolveReceiptConflict,
+  withReceiptsOf,
+  withoutReceipts,
+} from "../../actions/merge-train/receipts.mts";
 
 /**
  * actions/merge-train: the planner's decisions as pure data, then the whole
@@ -571,6 +577,8 @@ class World {
   /** Calls made with the checks token. */
   checksCalls: string[] = [];
   comments: Array<[number, string]> = [];
+  /** Workflow dispatches: the workflow file and the request body. */
+  dispatches: Array<[string, Loose]> = [];
   /** What GitHub lists as comments of a pull request, oldest first. */
   thread = new Map<
     number,
@@ -857,6 +865,13 @@ class World {
         () => undefined,
       ],
       ["POST", /^repos\/o\/r\/actions\/runs\/\d+\/cancel$/, () => undefined],
+      [
+        "POST",
+        /^repos\/o\/r\/actions\/workflows\/([^/]+)\/dispatches$/,
+        (m, body) => {
+          this.dispatches.push([m[1] as string, body]);
+        },
+      ],
     ];
   }
 
@@ -907,6 +922,7 @@ class World {
       maxFiles: 0,
       sizeExclude: [],
       sizeLabel: "size-override",
+      reproveWorkflow: "",
       ...extra,
     };
   }
@@ -2101,7 +2117,416 @@ describe("boarding rules in a step", () => {
   });
 });
 
+/** A test entity file with one receipt per name in `receipts`. */
+function testDoc(receipts: string[], title = "A test"): string {
+  return [
+    "---",
+    `title: ${title}`,
+    "id: TEST-a",
+    "proof_receipts:",
+    ...receipts.map((id) => `  - receipt_id: ${id}\n    outcome: passed`),
+    "origin:",
+    "  kind: agent",
+    "---",
+    "Body.",
+    "",
+  ].join("\n");
+}
+
+const TEST_FILE = ".kb/tests/TEST-a.md";
+
+describe("receipt blocks", () => {
+  const bare =
+    "---\ntitle: A test\nid: TEST-a\norigin:\n  kind: agent\n---\nBody.\n";
+
+  test("withoutReceipts removes the block and nothing else", () => {
+    expect(withoutReceipts(testDoc(["r1", "r2"]))).toBe(bare);
+    // No block, no front matter, an unclosed one, or the key only in the body.
+    for (const text of [
+      bare,
+      "proof_receipts:\n  - a\n",
+      "---\nproof_receipts:\n  - a\n",
+      "---\nid: x\n---\nproof_receipts:\n  - a\n",
+    ])
+      expect(withoutReceipts(text)).toBe(text);
+    // The block ends at the closing line, with list items at column 0 and
+    // blank lines inside it.
+    expect(
+      withoutReceipts("---\nproof_receipts:\n- a\n\n  b: 1\n---\n- body\n"),
+    ).toBe("---\n---\n- body\n");
+  });
+
+  test("withReceiptsOf swaps, removes or adds the block", () => {
+    expect(withReceiptsOf(testDoc(["r1"]), testDoc(["r2", "r3"], "x"))).toBe(
+      testDoc(["r2", "r3"]),
+    );
+    expect(withReceiptsOf(testDoc(["r1"]), bare)).toBe(bare);
+    const added = withReceiptsOf(bare, testDoc(["r2"]));
+    expect(added).toContain("  kind: agent\nproof_receipts:\n");
+    expect(added.endsWith("outcome: passed\n---\nBody.\n")).toBe(true);
+    expect(withoutReceipts(added)).toBe(bare);
+    expect(withReceiptsOf("no front matter", testDoc(["r2"]))).toBe(
+      "no front matter",
+    );
+  });
+
+  test("a conflict resolves to the base branch's receipts only when receipts are all that clash", () => {
+    const base = testDoc(["r0"]);
+    const develop = testDoc(["dev"]);
+    // The pull request changed only receipts: take the base branch's file.
+    const developRetitled = testDoc(["dev"], "Develop's title");
+    expect(resolveReceiptConflict(base, testDoc(["pr"]), developRetitled)).toBe(
+      developRetitled,
+    );
+    // The base branch changed only receipts: keep the pull request's content.
+    expect(
+      resolveReceiptConflict(base, testDoc(["pr"], "New title"), develop),
+    ).toBe(testDoc(["dev"], "New title"));
+    // Both made the same change outside the receipts.
+    expect(
+      resolveReceiptConflict(
+        base,
+        testDoc(["pr"], "Same"),
+        testDoc(["dev"], "Same"),
+      ),
+    ).toBe(testDoc(["dev"], "Same"));
+    // Both changed it differently.
+    expect(
+      resolveReceiptConflict(
+        base,
+        testDoc(["pr"], "Mine"),
+        testDoc(["dev"], "Theirs"),
+      ),
+    ).toBeNull();
+    // New on both sides: equal content or nothing.
+    expect(resolveReceiptConflict(null, testDoc(["pr"]), develop)).toBe(
+      develop,
+    );
+    expect(
+      resolveReceiptConflict(null, testDoc(["pr"], "Mine"), develop),
+    ).toBeNull();
+  });
+});
+
+describe("proof receipt conflicts", () => {
+  const on = { reproveWorkflow: "reprove.yml" };
+
+  /**
+   * A test file on develop, pull request 1 with `files`, then develop changes
+   * the test's file to `develop`.
+   */
+  function conflicted(
+    files: Record<string, string>,
+    develop = testDoc(["dev"]),
+  ): { w: World; pr: FakePull; developTip: string } {
+    const w = new World();
+    w.commit("develop", { [TEST_FILE]: testDoc(["r0"]) });
+    const pr = w.open(1, files);
+    const developTip = w.commit("develop", { [TEST_FILE]: develop });
+    return { w, pr, developTip };
+  }
+
+  function opened(w: World): boolean {
+    return w.calls.includes("POST repos/o/r/pulls");
+  }
+
+  function show(w: World, spec: string): string {
+    const result = spawnSync("git", ["show", spec], {
+      cwd: w.remote,
+      encoding: "utf8",
+    });
+    return result.stdout;
+  }
+
+  function ejected(w: World, pr: FakePull, why: string): void {
+    expect(pr.labels).toEqual([]);
+    expect(w.comments).toEqual([
+      [
+        pr.number,
+        expect.stringContaining(`Removed from the merge train: ${why}`),
+      ],
+    ]);
+    expect(w.dispatches).toEqual([]);
+    expect(w.tip(pr.head.ref)).toBe(pr.head.sha);
+  }
+
+  test("a conflict with the base only in receipts merges the base into the branch and has it re-proved", () => {
+    const { w, pr, developTip } = conflicted({
+      [TEST_FILE]: testDoc(["pr"], "The pull request's title"),
+      "one.txt": "1\n",
+    });
+    // The fake sync exits non-zero when it sees a token, and the merged tree
+    // holds pull request content.
+    const token = process.env.GH_TOKEN;
+    process.env.GH_TOKEN = "secret";
+    let train: MergeTrain;
+    try {
+      train = w.step(on).train;
+    } finally {
+      if (token === undefined) Reflect.deleteProperty(process.env, "GH_TOKEN");
+      else process.env.GH_TOKEN = token;
+    }
+
+    const tip = w.tip("feature/1");
+    // The branch's head first, then the base tip: an ordinary "merge develop".
+    expect(git(w.remote, "rev-list", "--parents", "-n1", tip)).toBe(
+      `${tip} ${pr.head.sha} ${developTip}`,
+    );
+    expect(git(w.remote, "log", "-1", "--format=%s|%cn", tip)).toBe(
+      "Merge branch 'develop' into feature/1|bot",
+    );
+    expect(show(w, `${tip}:${TEST_FILE}`)).toBe(
+      testDoc(["dev"], "The pull request's title"),
+    );
+    expect(show(w, `${tip}:one.txt`)).toBe("1\n");
+    // The merge was synced and checked like a train merge.
+    expect(readFileSync(w.log, "utf8")).toBe("sync feature/1\n");
+    expect(w.dispatches).toEqual([
+      ["reprove.yml", { ref: "develop", inputs: { pull: "1", head: tip } }],
+    ]);
+    expect(w.comments).toEqual([
+      [
+        1,
+        `Merged \`develop\` into this branch, keeping \`develop\`'s proof receipts in \`${TEST_FILE}\`; the stale tests are being re-proved. The merge train boards it again once its checks pass.`,
+      ],
+    ]);
+    expect(pr.labels).toEqual([{ name: "train" }]);
+    expect(opened(w)).toBe(false);
+    expect(train.summary.join("\n")).toContain(
+      "#1: merged develop into feature/1 keeping develop's proof receipts",
+    );
+    // No scratch worktree is left behind.
+    expect(git(w.ws, "worktree", "list").split("\n")).toHaveLength(1);
+  });
+
+  test("a test file new on both sides takes the base branch's receipts", () => {
+    const w = new World();
+    const pr = w.open(1, { [TEST_FILE]: testDoc(["pr"]) });
+    w.commit("develop", { [TEST_FILE]: testDoc(["dev"]) });
+    w.step(on);
+    expect(w.dispatches).toHaveLength(1);
+    expect(show(w, `${w.tip("feature/1")}:${TEST_FILE}`)).toBe(
+      testDoc(["dev"]),
+    );
+    expect(pr.labels).toEqual([{ name: "train" }]);
+  });
+
+  test("a conflict outside the receipts still ejects", () => {
+    const { w, pr } = conflicted({
+      [TEST_FILE]: testDoc(["pr"]),
+      "README.md": "mine\n",
+    });
+    w.commit("develop", { "README.md": "theirs\n" });
+    w.step(on);
+    ejected(
+      w,
+      pr,
+      `it conflicts with develop or an earlier pull request in the train (${TEST_FILE}, README.md)`,
+    );
+  });
+
+  test("a test file both sides changed outside the receipts, or one side deleted or linked, ejects", () => {
+    const retitled = conflicted(
+      { [TEST_FILE]: testDoc(["pr"], "Mine") },
+      testDoc(["dev"], "Theirs"),
+    );
+    retitled.w.step(on);
+    ejected(retitled.w, retitled.pr, "it conflicts with develop");
+
+    const w = new World();
+    w.commit("develop", { [TEST_FILE]: testDoc(["r0"]) });
+    const pr = w.open(1, { "one.txt": "1\n" });
+    git(w.seed, "checkout", "-q", pr.head.ref);
+    git(w.seed, "rm", "-q", TEST_FILE);
+    git(w.seed, "commit", "-q", "-m", "delete the test");
+    git(w.seed, "push", "-q", "origin", `HEAD:refs/heads/${pr.head.ref}`);
+    pr.head.sha = git(w.seed, "rev-parse", "HEAD");
+    w.pass(pr.head.sha);
+    w.commit("develop", { [TEST_FILE]: testDoc(["dev"]) });
+    w.step(on);
+    ejected(w, pr, "it conflicts with develop");
+
+    // A symlink is never written through.
+    const linked = new World();
+    linked.commit("develop", { [TEST_FILE]: testDoc(["r0"]) });
+    const link = linked.open(1, { "one.txt": "1\n" });
+    git(linked.seed, "checkout", "-q", link.head.ref);
+    rmSync(path.join(linked.seed, TEST_FILE));
+    symlinkSync("../../one.txt", path.join(linked.seed, TEST_FILE));
+    git(linked.seed, "commit", "-q", "-a", "-m", "link the test");
+    git(
+      linked.seed,
+      "push",
+      "-q",
+      "origin",
+      `HEAD:refs/heads/${link.head.ref}`,
+    );
+    link.head.sha = git(linked.seed, "rev-parse", "HEAD");
+    linked.pass(link.head.sha);
+    linked.commit("develop", { [TEST_FILE]: testDoc(["dev"]) });
+    linked.step(on);
+    expect(link.labels).toEqual([]);
+    expect(linked.tip(link.head.ref)).toBe(link.head.sha);
+  });
+
+  test("a receipt conflict with an earlier pull request only waits for the next train", () => {
+    const w = new World();
+    w.commit("develop", { [TEST_FILE]: testDoc(["r0"]) });
+    w.open(1, { [TEST_FILE]: testDoc(["one"]) });
+    const second = w.open(2, { [TEST_FILE]: testDoc(["two"]) });
+    const { train } = w.step(on);
+    expect(readMeta(w.trainPull().body)?.prs).toEqual([1]);
+    expect(second.labels).toEqual([{ name: "train" }]);
+    expect(w.comments).toEqual([]);
+    expect(w.dispatches).toEqual([]);
+    expect(w.tip("feature/2")).toBe(second.head.sha);
+    expect(train.summary).toContain(
+      "#2: left for the next train: its proof receipts conflict with an earlier pull request in this train",
+    );
+  });
+
+  test("any other conflict with an earlier pull request ejects", () => {
+    const w = new World();
+    w.open(1, { "README.md": "one\n" });
+    const second = w.open(2, { "README.md": "two\n" });
+    w.step(on);
+    ejected(w, second, "it conflicts with develop or an earlier pull request");
+    expect(readMeta(w.trainPull().body)?.prs).toEqual([1]);
+  });
+
+  test("another conflict with an earlier pull request ejects although the base clashes only in receipts", () => {
+    const w = new World();
+    w.commit("develop", { [TEST_FILE]: testDoc(["r0"]) });
+    w.open(1, { "README.md": "one\n" });
+    const second = w.open(2, {
+      "README.md": "two\n",
+      [TEST_FILE]: testDoc(["pr"]),
+    });
+    w.commit("develop", { [TEST_FILE]: testDoc(["dev"]) });
+    w.step(on);
+    ejected(w, second, "it conflicts with develop or an earlier pull request");
+  });
+
+  test("a push refused for any other reason ejects and names the error", () => {
+    const { w, pr } = conflicted({ [TEST_FILE]: testDoc(["pr"]) });
+    const runner = w.runner();
+    new MergeTrain(w.settings(on), {
+      ...runner,
+      exec(command, args, options) {
+        if (args.includes("push") && args.join(" ").includes("feature/1"))
+          return {
+            status: 1,
+            stdout: "",
+            stderr:
+              "To https://bot:s3cret@example.com/o/r\n ! [remote rejected] x -> feature/1 (protected branch hook declined)\n",
+          };
+        return runner.exec(command, args, options);
+      },
+    }).step();
+    ejected(
+      w,
+      pr,
+      "pushing the merge of develop into feature/1 failed (To https://example.com/o/r ! [remote rejected] x -> feature/1 (protected branch hook declined))",
+    );
+    expect(w.comments[0]?.[1]).not.toContain("s3cret");
+  });
+
+  test("without a re-prove workflow a receipt conflict ejects as before", () => {
+    const { w, pr } = conflicted({ [TEST_FILE]: testDoc(["pr"]) });
+    w.step();
+    ejected(w, pr, "it conflicts with develop");
+  });
+
+  test("a merge that fails the check ejects and pushes nothing", () => {
+    const { w, pr } = conflicted({
+      [TEST_FILE]: testDoc(["pr"]),
+      CHECK_FAILS: "x\n",
+    });
+    w.step(on);
+    ejected(w, pr, "the check failed after merging develop into it");
+  });
+
+  test("a branch that moved while the base was merged is left alone, without ejecting", () => {
+    const { w, pr } = conflicted({ [TEST_FILE]: testDoc(["pr"]) });
+    const runner = w.runner();
+    let moved = "";
+    const train = new MergeTrain(w.settings(on), {
+      ...runner,
+      exec(command, args, options) {
+        if (args.includes("push"))
+          moved = w.commit("feature/1", { "late.txt": "late\n" });
+        return runner.exec(command, args, options);
+      },
+    });
+    train.step();
+    expect(w.tip("feature/1")).toBe(moved);
+    expect(pr.labels).toEqual([{ name: "train" }]);
+    expect(w.comments).toEqual([]);
+    expect(w.dispatches).toEqual([]);
+    expect(train.summary.join("\n")).toContain(
+      "#1: not updated, feature/1 moved while develop was being merged into it",
+    );
+  });
+
+  test("a re-prove workflow that cannot be started is said on the pull request", () => {
+    const { w, pr } = conflicted({ [TEST_FILE]: testDoc(["pr"]) });
+    const runner = w.runner();
+    new MergeTrain(w.settings(on), {
+      ...runner,
+      gh(args, input, as) {
+        if (args.some((arg) => arg.endsWith("/dispatches")))
+          throw new Error("HTTP 422");
+        return runner.gh(args, input, as);
+      },
+    }).step();
+    expect(w.comments[0]?.[1]).toContain(
+      "the re-prove workflow reprove.yml could not be started (HTTP 422)",
+    );
+    expect(pr.labels).toEqual([{ name: "train" }]);
+    expect(w.tip("feature/1")).not.toBe(pr.head.sha);
+  });
+});
+
 describe("merge train workflow and action", () => {
+  test("the re-prove workflow is off by default, wired to the action and set by Kibi's own train", () => {
+    const env = {
+      MERGE_TRAIN_BASE: "develop",
+      GH_REPO: "o/r",
+      MERGE_TRAIN_CHECKS: "all",
+    };
+    expect(settingsFromEnv(env).reproveWorkflow).toBe("");
+    expect(
+      settingsFromEnv({
+        ...env,
+        MERGE_TRAIN_REPROVE_WORKFLOW: " receipt-refresh.yml ",
+      }).reproveWorkflow,
+    ).toBe("receipt-refresh.yml");
+    const parse = (...parts: string[]) =>
+      Bun.YAML.parse(
+        readFileSync(path.join(import.meta.dir, "..", "..", ...parts), "utf8"),
+      ) as Loose;
+    const action = parse("actions", "merge-train", "action.yml");
+    expect(action.inputs["reprove-workflow"].default).toBe("");
+    expect(action.runs.steps[0].env.MERGE_TRAIN_REPROVE_WORKFLOW).toBe(
+      "${{ inputs.reprove-workflow }}",
+    );
+    const step = parse(
+      ".github",
+      "workflows",
+      "merge-train.yml",
+    ).jobs.train.steps.find(
+      (s: { uses?: string }) => s.uses === "./actions/merge-train",
+    );
+    expect(step.with["reprove-workflow"]).toBe("receipt-refresh.yml");
+    // The named workflow takes the inputs the train dispatches.
+    expect(
+      Object.keys(
+        parse(".github", "workflows", step.with["reprove-workflow"]).on
+          .workflow_dispatch.inputs,
+      ),
+    ).toEqual(["pull", "head"]);
+  });
+
   const root = path.join(import.meta.dir, "..", "..");
   const yaml = (...parts: string[]) =>
     Bun.YAML.parse(readFileSync(path.join(root, ...parts), "utf8")) as Loose;

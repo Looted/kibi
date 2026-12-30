@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-merge-train-kb-merge-actions-run",
+  "sourceFile": "actions/merge-train/action.yml",
+  "symbol": "Kibi merge train action inputs (actions/merge-train/action.yml)",
+  "verdict": "not_applicable",
+  "note": "This input only names the workflow that re-proves receipts; it does not decide tokens in the environment of commands the actions run in a merged tree.",
+  "statementHash": "sha256:9f006fdb976d34d314eaa51328b34b49fac8cac5c0f0442edd9451d9a138ab7e",
+  "codeHash": "sha256:0670a47e366c1a4d964a39654bc4131a9c4500481679966654f8abad5fa08d28",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

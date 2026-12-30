@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-develop-push-reuse-passing-pull-request",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "not_applicable",
+  "note": "This only decides whether a pull request may be re-proved; it does not decide CI run reuse on the develop push.",
+  "statementHash": "sha256:3fad1e0ee7e27ef80b664c807123b4a8093d56c2624a8c54f9114b2748041550",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}
