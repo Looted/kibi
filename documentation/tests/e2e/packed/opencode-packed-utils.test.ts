@@ -178,7 +178,7 @@ describe("opencode packed utility helpers", () => {
       });
       assert.equal(
         Object.keys(completePackageJson.dependencies).length,
-        21 + languagePackDirs.length,
+        22 + languagePackDirs.length,
       );
     } finally {
       rmSync(prefix, { recursive: true, force: true });
