@@ -1,6 +1,6 @@
 ---
 title: The merge train re-proves a receipt-only conflict and ejects any other
-status: active
+status: passing
 priority: should
 tags:
   - ci
@@ -21,17 +21,17 @@ id: TEST-ci-merge-train-receipt-conflict-refresh
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c1fc0e5c0e5def51730014bd
+    receipt_id: PR-fee704f3b18cf1d2268e1e00
     test_id: TEST-ci-merge-train-receipt-conflict-refresh
     scope: end_to_end
     outcome: passed
-    code_snapshot: be94135137852ddc91a8ec2357c6613a0f8ff481cc372f50bbac7b4f8aed58c9
+    code_snapshot: 54d26653de4fe9505fc04426fd1bbbf35ef9766d07beea053d99e63159a2f177
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-30T15:05:17.404Z'
-    finished_at: '2026-12-30T15:06:07.265Z'
-    artifact_digest: 145b150013391a1e33f1fcbe908a86a2394ac3873105ff02ab06e5b6e9846a21
+    started_at: '2026-12-30T15:32:18.748Z'
+    finished_at: '2026-12-30T15:33:14.017Z'
+    artifact_digest: d74d62a0965849378a714c2d065649eb8b8d861977a483817bb7143800bacf9e
     contract_hash: a5bb3f83bfa0c5037d72ea174ab2224fbee26f9c08a7d8b1decf49f5ad9f87e2
-    binding_hash: eddb30da9c954faf714e13a648696995e6a553a0a99dc7e442316d81c9b3da1b
+    binding_hash: 60d109426f4dad4e944eb32338d40e82f7d019148dc79ab201996e9b94c59acc
     fingerprint: e32f20162bbb1688f7482c937afca832269393985d27707a33652c9308b28ad6
     fingerprint_components:
       contract: a5bb3f83bfa0c5037d72ea174ab2224fbee26f9c08a7d8b1decf49f5ad9f87e2

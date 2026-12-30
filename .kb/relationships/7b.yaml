@@ -636,17 +636,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d6e95d54f94d
-  - type: implements
-    from: SYM-merge-train-action
-    to: REQ-ci-merge-train-receipt-conflict-refresh
-    created_at: 2026-12-30T14:49:25.840Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b6241800f4b2
-  - type: covered_by
-    from: SYM-merge-train-action
-    to: TEST-ci-merge-train-receipt-conflict-refresh
-    created_at: 2026-12-30T14:49:25.860Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4830410db7a1

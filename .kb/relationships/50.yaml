@@ -580,17 +580,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-27fc598271dc
-  - type: implements
-    from: SYM-merge-train-settings-from-env
-    to: REQ-ci-merge-train-receipt-conflict-refresh
-    created_at: 2026-12-30T14:48:59.027Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-48464f785c66
-  - type: covered_by
-    from: SYM-merge-train-settings-from-env
-    to: TEST-ci-merge-train-receipt-conflict-refresh
-    created_at: 2026-12-30T14:48:59.041Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-201c38804425

@@ -45425,12 +45425,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
-      - type: covered_by
-        target: TEST-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-ci-merge-train-direct-merge
-      - type: implements
-        target: REQ-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-read
@@ -45489,14 +45485,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
-      - type: covered_by
-        target: TEST-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-ci-merge-train-checks-token
       - type: implements
         target: REQ-ci-merge-train-direct-merge
-      - type: implements
-        target: REQ-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-ci-proof-reuse-tree-precheck
@@ -54839,11 +54831,7 @@ symbols:
       recorded_at: 2026-12-09T13:54:44.274Z
     relationships:
       - type: covered_by
-        target: TEST-ci-merge-train-receipt-conflict-refresh
-      - type: covered_by
         target: TEST-receipt-refresh-workflow
-      - type: implements
-        target: REQ-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-receipt-refresh-workflow-re-prove-develop
   - id: SYM-prove-command-options
