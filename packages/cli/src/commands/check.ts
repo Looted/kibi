@@ -1861,7 +1861,7 @@ export async function checkCommand(
                   hunkRanges: [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
                 },
                 manifestLookup,
-                { analyzeText: async () => existing },
+                { analyzeText: async () => existing, includeInternal: true },
               ),
             );
             continue;
@@ -1894,6 +1894,7 @@ export async function checkCommand(
               {
                 analyzeText: (name, text) =>
                   sourceService.analyzeTextV2(name, text),
+                includeInternal: true,
               },
             ),
           );

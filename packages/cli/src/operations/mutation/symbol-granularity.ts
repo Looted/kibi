@@ -15,6 +15,9 @@ import {
 import { resolveWorkspaceSourceAbsolute } from "../../utils/repo-relative-path.js";
 import type { RelationshipInput } from "./types.js";
 
+/** Files the built-in TypeScript extractor reads. */
+export const BUILT_IN_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
+
 /**
  * Granularity candidates must include bare unique method names (parity with
  * the pre-plugin `collectGranularityCandidates` behavior). The extractor
@@ -26,9 +29,14 @@ function candidates(
   filePath: string,
   content: string,
 ): GranularSymbolCandidate[] {
-  return collectGranularityCandidates(
-    filePath,
-    content,
+  const found = collectGranularityCandidates(filePath, content);
+  // In another language the built-in parser reads lines such as Python's
+  // `class Box:` as declarations a file does not export, so only what such a
+  // file exports counts.
+  return (
+    BUILT_IN_SOURCE.test(filePath)
+      ? found
+      : found.filter((candidate) => candidate.exported !== false)
   ) as GranularSymbolCandidate[];
 }
 

@@ -119,6 +119,32 @@ describe("manifestRecordSourcePath", () => {
 });
 
 describe("assessStagedSymbolsManifest", () => {
+  test("requires a record of an internal declaration only when the manifest has one", () => {
+    const internal = (name: string, line: number, extra: object = {}) =>
+      sym(name, line, { exported: false, ...extra });
+    const result = assess(
+      [staged("src/a.ts", "code")],
+      {
+        "src/a.ts": [
+          sym("shown", 1),
+          internal("named", 3),
+          internal("short", 5, { qualifiedName: "Store.short" }),
+          internal("unrecorded", 7),
+          internal("hidden", 9, { qualifiedName: "Store.hidden" }),
+        ],
+      },
+      manifest(rec("named", "src/a.ts"), rec("Store.short", "src/a.ts")),
+    );
+    expect(result.fileDetails).toMatchObject([
+      {
+        expectedCount: 3,
+        coveredCount: 2,
+        missing: [{ title: "shown" }],
+        extra: [],
+      },
+    ]);
+  });
+
   test("is fresh when every extracted title has a granular record", () => {
     const source = staged("src/a.ts", "code");
     const { analyze, calls } = analyzer({

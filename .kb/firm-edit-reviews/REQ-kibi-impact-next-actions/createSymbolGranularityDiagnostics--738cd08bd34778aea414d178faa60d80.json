@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/diagnostics.ts",
   "symbol": "createSymbolGranularityDiagnostics",
   "verdict": "keeps",
-  "note": "Linked entities are still listed and every blocking granularity diagnostic keeps its suggestion; a pending symbol no longer gets this diagnostic at all.",
+  "note": "Every blocking granularity diagnostic keeps its suggestion. A link on an unexported declaration is judged against the whole file, and a pending symbol gets no granularity diagnostic until it is promoted.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:e3e5539993b86ea6d15477144091d509b7208edd84623e2da2f5c6c770e6d6b7",
-  "startLine": 150,
-  "endLine": 221,
-  "codeLines": 68,
-  "recordedAt": "2026-12-30T10:33:23.573Z"
+  "codeHash": "sha256:456c0efbdb06f8d3a521bec5ea3f518291def8fcfe5f641dc797929cb69ac540",
+  "startLine": 160,
+  "endLine": 232,
+  "codeLines": 69,
+  "recordedAt": "2026-12-30T14:05:38.375Z"
 }

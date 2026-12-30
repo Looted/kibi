@@ -76717,6 +76717,75 @@ symbols:
         target: TEST-kibi-staged-check-blocks-pending-symbol
       - type: implements
         target: REQ-kibi-staged-check-blocks-pending-symbol
+  - id: SYM-ts-morph-index-source-range-at-offsets
+    title: sourceRangeAtOffsets
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T12:56:35.007Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
+  - id: SYM-ts-morph-index-collect-ts-morph-index
+    title: collectTsMorphIndex
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:21:45.451Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
+  - id: SYM-ts-morph-index-find-indexed-declaration
+    title: findIndexedDeclaration
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:21:51.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
+  - id: SYM-symbol-extract-extract-symbols-options
+    title: ExtractSymbolsOptions
+    status: active
+    sourceFile: packages/cli/src/traceability/symbol-extract.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:22:42.745Z
+    relationships: []
+  - id: SYM-ts-morph-granularity-granularity-symbol-candidate
+    title: GranularitySymbolCandidate
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-granularity.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T12:56:41.867Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-ts-declaration-index-views
   - id: SYM-test-kibi-write-refuse-malformed-fact-key
     title: call
     status: active
@@ -76899,6 +76968,21 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-symbol-granularity-narrower-symbols
+    title: narrowerSymbols
+    status: active
+    sourceFile: packages/cli/src/public/symbol-granularity.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:23:10.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-ts-declaration-views-consumer
+      - type: covered_by
+        target: TEST-ts-two-view-symbol-index
+      - type: implements
+        target: REQ-granularity-nested-function-not-narrower
   - id: SYM-git-change-snapshot-merge-sides
     title: MergeSides
     status: active
@@ -77210,6 +77294,26 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-staged-check-blocks-pending-symbol
+  - id: SYM-ts-declaration-views-consumer-tests
+    title: ts-declaration-views
+    status: active
+    sourceFile: packages/cli/tests/consumer/ts-declaration-views.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:38:30.557Z
+    relationships:
+      - type: executable_for
+        target: TEST-ts-declaration-views-consumer
+  - id: SYM-symbol-granularity-built-in-source
+    title: BUILT_IN_SOURCE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/symbol-granularity.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T17:19:02.557Z
   - id: SYM-cfamily-macro-reading-tests
     title: C family macro reading suite
     status: active
