@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-branch-copies-one-symbol",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "contained",
+  "verdict": "not_applicable",
+  "note": "Chooses parts to leave out around parse errors and does not join declarations from branches.",
+  "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
+  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
+  "recordedAt": "2026-12-30T00:26:27.091Z"
+}

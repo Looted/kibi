@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "macroCall",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "A name that could be a declaration is still listed, in whichever branch it stands.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:72fd2d4e44d994b8777c3eaf65e5eb643900470490438ae2bd792683093f7b10",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

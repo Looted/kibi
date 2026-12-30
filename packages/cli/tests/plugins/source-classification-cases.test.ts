@@ -93,6 +93,7 @@ describe("extension catalog", () => {
     [".sc", lang("scala", "extension")],
     [".scala", lang("scala", "extension")],
     [".zig", lang("zig", "extension")],
+    [".m", lang("objc", "extension")],
     [".kt", lang("kotlin", "extension")],
     [".mjs", lang("javascript", "extension")],
     [".mts", lang("typescript", "extension")],
@@ -640,6 +641,99 @@ describe("ambiguous extensions", () => {
     ];
     for (const [content, expected] of cases)
       expect([content, pl(content)]).toStrictEqual([content, expected]);
+  });
+
+  test("take the language a header is said to be in, Objective-C included", () => {
+    for (const language of ["c", "cpp", "objc"])
+      expect(classifySource("include/a.h", "", language)).toStrictEqual(
+        lang(language, "explicit"),
+      );
+  });
+
+  test("read an Objective-C header from its classes, and leave C and C++ as they were", () => {
+    const cases: [string, "c" | "cpp" | "objc"][] = [
+      ["@interface A : NSObject\n@end", "objc"],
+      ["#import <F/F.h>\n  @protocol P <NSObject>\n@end", "objc"],
+      ["@implementation A", "objc"],
+      ["@class A;\n@protocol P;\n@protocol Q, R;\nvoid f(void);", "c"],
+      ["#ifdef __OBJC__\n@interface A\n@end\n#endif", "c"],
+      ["/*\n@interface A\n*/\n// @protocol P\nint x;", "c"],
+      ['#import "x.tlb"\nint x;', "c"],
+      ["@interface A\n@end\nnamespace n {}", "cpp"],
+      ["#define A_CLASS(n) @interface n\nint x;", "c"],
+      ['const char *s = R"(\n@interface Foo\n)";', "c"],
+      ['const char *s = u8R"x(\n)"\n@interface Foo\n)x";', "c"],
+      ["#define DECL \\\n@interface A \\\n@end\nint x;", "c"],
+      ["#define DECL /* a\n@interface A */\nint x;", "c"],
+      ["// a \\\n@interface A\nint x;", "c"],
+      ["char c = '\"';\n@interface A\n@end\n// \"", "objc"],
+      [`int x;\n/** ${"a".repeat(70_000)}\n@interface W\n */`, "c"],
+      [`int x;\n/**\n@interface W\n${"a".repeat(70_000)}\n */`, "c"],
+      ['#define A "/*"\n@interface A\n@end', "objc"],
+    ];
+    for (const [content, language] of cases)
+      expect([content, h(content)]).toStrictEqual([
+        content,
+        lang(language, "content"),
+      ]);
+  });
+
+  test("count an Objective-C class only where the header's code declares it", () => {
+    const cases: [string, "c" | "objc"][] = [
+      ["// @\n@interface A\n", "objc"],
+      ["// a\\\n@interface A\n", "c"],
+      ["// a\\\r\n@interface A\n", "c"],
+      ["//\\x\n@interface A\n", "objc"],
+      ["/*\n@interface A\n*/", "c"],
+      ["/*\n@interface A\n", "c"],
+      ["/* a */\n@interface A\n/* b */", "objc"],
+      ['R"(\n@interface A\n)";', "c"],
+      ['R"x(\n)"\n@interface A\n)x";', "c"],
+      ['R"ab(\n)a"\n@interface A\n)ab";', "c"],
+      ['R"(a)";\n@interface A\nx = R"(b)";', "objc"],
+      ['R"(\n@interface A\n', "c"],
+      ['R"abcdefghijklmnop(\n)"\n@interface A\n)abcdefghijklmnop";', "c"],
+      ['R" (\n@interface A\n) ";', "objc"],
+      ['"a \\"\n@interface A\n', "objc"],
+      ['"/*"\n@interface A\n', "objc"],
+      ['"\\"/*"\n@interface A\n', "objc"],
+      ['"a\\\n@interface A";', "c"],
+      ['"\n@interface A\n"', "objc"],
+      ["'\"'\n@interface A\n\"", "objc"],
+      ["'\\''/*'\n@interface A\n", "c"],
+      ["'\\'' \"\n@interface A\n", "objc"],
+      ["'\\\\' \"/*\"\n@interface A\n", "objc"],
+      ["it's\n@interface A\n'", "objc"],
+      ["#define D \\\n@interface A\n", "c"],
+      ["#define D \\\r\n@interface A\n", "c"],
+      ["  #define D \\\n@interface A\n", "c"],
+      ["x # \\\n@interface A\n", "objc"],
+      ['#define A "/*"\n@interface A\n', "objc"],
+      ['#define A "\\"/*"\n@interface A\n', "objc"],
+      ["#define A /*\n*/ \\\n@interface A\n", "c"],
+      ["#define A /*\n@interface A\n*/", "c"],
+      ["#define A /*\n@interface A\n", "c"],
+      ["#define A /* x */\n@interface A\n/* y */", "objc"],
+      ['#define A "\n@interface A\n', "objc"],
+      ["#define A \\x\n@interface A\n", "objc"],
+      ['R"(a b\n@interface A\n)";', "c"],
+      ["'a/*'\n@interface A\n", "objc"],
+      ["#define A /*\nx\n@interface A\n*/", "c"],
+      ['"\\ /*"\n@interface A\n', "objc"],
+      ['"\\x /*"\n@interface A\n', "objc"],
+      ["x = 1; @interface A\n", "c"],
+      ["@interface/**/A\n@end", "objc"],
+      // A digit separator opens no character.
+      ["int a = 1'0; /* '\n@interface A\n*/", "c"],
+      ["int a = 10'000'000; /* '\n@interface A\n*/", "c"],
+      ["int a = 0x1'F; /* '\n@interface A\n*/", "c"],
+      ["u8'\"'\n@interface A\n\"", "objc"],
+    ];
+    for (const [content, language] of cases)
+      expect([content, h(content)]).toStrictEqual([
+        content,
+        lang(language, "content"),
+      ]);
   });
 
   test("read Perl from its pragmas, packages, subs and markers", () => {

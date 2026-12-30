@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-class-heads",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "contained",
+  "verdict": "not_applicable",
+  "note": "Receives the text after class heads were already read and removes no annotation macro itself.",
+  "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
+  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
+  "recordedAt": "2026-12-30T00:26:27.091Z"
+}

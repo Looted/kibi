@@ -1075,3 +1075,43 @@ describe("envelope field order", () => {
     expect(keys([action(false), action(true)])).toStrictEqual(after);
   });
 });
+
+describe("the files a next action names", () => {
+  const spec = { name: "kb_record", effects: [] as const };
+  const step = (file: string) => ({
+    operation: "kb_upsert",
+    input: { document: { path: file } },
+    reason: "r",
+    required: false,
+  });
+
+  test("are written relative to the workspace, and only those that need it", () => {
+    const kept = step("docs/b.md");
+    const data = { nextActions: [step("/ws/docs/a.md"), kept, null] };
+    const result = toKibiResult(spec, data, { workspaceRoot: "/ws" });
+    const offered = result.data as unknown as { nextActions: unknown[] };
+    expect(offered.nextActions).toStrictEqual([step("docs/a.md"), kept, null]);
+    expect(offered.nextActions[1]).toBe(kept);
+  });
+
+  test("leave a payload that needs no rewrite as the same object", () => {
+    for (const data of [
+      { nextActions: [step("docs/b.md"), step("/elsewhere/a.md")] },
+      { nextActions: "none" },
+      { id: "REQ-x" },
+      null,
+    ])
+      expect(toKibiResult(spec, data, { workspaceRoot: "/ws" }).data).toBe(
+        data,
+      );
+  });
+
+  test("stay as given when the workspace is not known", () => {
+    const data = { nextActions: [step("/ws/docs/a.md")] };
+    expect(toKibiResult(spec, data).data).toBe(data);
+    expect(
+      toKibiResult(spec, null, { nextActions: [step("/ws/docs/a.md")] })
+        .nextActions,
+    ).toStrictEqual([step("/ws/docs/a.md")]);
+  });
+});

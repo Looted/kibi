@@ -706,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e2e0971f50b6
+  - type: assumes
+    from: SCEN-cfamily-staged-contains-macro-part
+    to: FACT-PROP-cfamily-macro-containment-c01
+    created_at: 2026-12-29T09:12:02.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9491a2936ae8

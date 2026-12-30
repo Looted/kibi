@@ -105,6 +105,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/utils/canonical-path.ts": [
     "packages/cli/tests/utils/canonical-path.test.ts",
   ],
+  "packages/cli/src/utils/symbols-manifest-canonical.ts": [
+    "packages/cli/tests/utils/symbols-manifest-canonical.test.ts",
+  ],
   "packages/cli/src/utils/symbol-manifest-layout.ts": [
     "packages/cli/tests/utils/symbol-manifest-layout.test.ts",
   ],
@@ -287,6 +290,15 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/traceability/snapshot-knowledge.ts": [
     "packages/cli/tests/traceability/snapshot-knowledge-reader.test.ts",
+  ],
+  "packages/cli/src/traceability/merge-dropped-links.ts": [
+    "packages/cli/tests/traceability/merge-dropped-links.test.ts",
+  ],
+  "packages/cli/src/traceability/staged-dangling.ts": [
+    "packages/cli/tests/traceability/staged-dangling.test.ts",
+  ],
+  "packages/cli/src/traceability/staged-manifest-layout.ts": [
+    "packages/cli/tests/traceability/staged-manifest-layout.test.ts",
   ],
   "packages/cli/src/traceability/impact-pr-diff.ts": [
     "packages/cli/tests/traceability/impact-pr-diff.test.ts",
@@ -1577,6 +1589,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-gate-edges.test.ts",
     "packages/cli/tests/commands/check-projection-cache-directory.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-secrets.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-merge.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
     "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
   ],

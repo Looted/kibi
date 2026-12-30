@@ -1,22 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { before, describe, it } from "node:test";
-import {
-  type Tarballs,
-  checkPrologAvailable,
-  createInventoriedRequirement,
-  createSandbox,
-  kibi,
-  languagePackSpecs,
-  packAll,
-  run,
-  stageSourceFile,
-} from "./helpers.js";
+import { type Tarballs, checkPrologAvailable, packAll } from "./helpers.js";
+import { assertStagedNames } from "./staged-names.js";
 
 const RUN_NODE_TEST_SUITE =
   typeof (globalThis as { Bun?: unknown }).Bun === "undefined";
-const COMMAND_TIMEOUT_MS = 120_000;
 
 /** Declarations an installed analyzer has to report, one file per language. */
 const fixtures = [
@@ -69,140 +57,26 @@ const fixtures = [
     source: "extern template Box<int>::operator const char*() const;\n",
     names: [],
   },
+  {
+    path: "src/sample.m",
+    source:
+      "typedef NS_ENUM(NSInteger, Kind) { KindA };\n@implementation Module\n- (void)add:(int)x to:(id)y {}\n@end\n",
+    names: ["enum.Kind", "Module", "Module.add:to:"],
+  },
+  {
+    // A header that declares a class is read as Objective-C by its content.
+    path: "src/Widget.h",
+    source:
+      "@interface Widget : NSObject\n#ifdef W\n- (void)draw;\n#endif\n@end\n",
+    names: ["Widget", "Widget.draw"],
+  },
 ] as const;
-
-async function runCFamilyDeclarationWorkflow(
-  tarballs: Tarballs,
-): Promise<void> {
-  const sandbox = createSandbox();
-  try {
-    await sandbox.install(tarballs);
-    await sandbox.initGitRepo();
-    const commit = (message: string) =>
-      run("git", ["commit", "--allow-empty", "-m", message], {
-        cwd: sandbox.repoDir,
-        env: sandbox.env,
-      });
-    assert.equal((await commit("initial")).exitCode, 0);
-    assert.equal((await kibi(sandbox, ["init"])).exitCode, 0);
-
-    const packagePath = join(sandbox.repoDir, "package.json");
-    const packageConfig = {
-      name: "cfamily-source-analysis",
-      private: true,
-      dependencies: { "@getkibi/plugin-treesitter": "*" },
-      kibi: {
-        plugins: [
-          {
-            package: "@getkibi/plugin-treesitter",
-            capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
-          },
-        ],
-      },
-    };
-    const writePackage = () =>
-      writeFileSync(packagePath, `${JSON.stringify(packageConfig, null, 2)}\n`);
-    writePackage();
-    const install = await run(
-      "npm",
-      [
-        "install",
-        "--prefix",
-        sandbox.repoDir,
-        "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
-        "--no-save",
-        "--package-lock=false",
-        `file:${tarballs["plugin-sdk"]}`,
-        `file:${tarballs["plugin-treesitter"]}`,
-        ...languagePackSpecs(tarballs),
-      ],
-      {
-        cwd: sandbox.repoDir,
-        env: sandbox.env,
-        timeoutMs: COMMAND_TIMEOUT_MS,
-      },
-    );
-    assert.equal(install.exitCode, 0, install.stderr);
-    const installed = JSON.parse(
-      readFileSync(
-        join(
-          sandbox.repoDir,
-          "node_modules/@getkibi/plugin-treesitter/package.json",
-        ),
-        "utf8",
-      ),
-    ) as { version: string };
-    packageConfig.dependencies["@getkibi/plugin-treesitter"] =
-      installed.version;
-    writePackage();
-
-    // The staged check judges declaration ownership once requirements exist.
-    await createInventoriedRequirement(
-      sandbox,
-      ".kb/requirements/REQ-native-declarations.md",
-      {
-        id: "REQ-native-declarations",
-        title: "Native declarations have ownership",
-        status: "active",
-        firmness: "default",
-        created_at: "2026-09-26T00:00:00Z",
-        updated_at: "2026-09-26T00:00:00Z",
-        source: ".kb/requirements/REQ-native-declarations.md",
-      },
-      "Every changed C, C++ and C# declaration receives authored requirement ownership.\n\n## Context\n\nFixture requirement of this workflow: it makes the staged check judge who owns each declaration that the three fixture files add.",
-    );
-
-    mkdirSync(join(sandbox.repoDir, "src"), { recursive: true });
-    // The plugin selection is trusted once it is committed.
-    stageSourceFile(sandbox, "package.json");
-    writeFileSync(join(sandbox.repoDir, ".kb/symbols.yaml"), "symbols: []\n");
-    stageSourceFile(sandbox, ".kb/symbols.yaml");
-    assert.equal((await kibi(sandbox, ["sync"])).exitCode, 0);
-    const selected = await commit("select the analyzer");
-    assert.equal(
-      selected.exitCode,
-      0,
-      `${selected.stdout}\n${selected.stderr}`,
-    );
-    for (const fixture of fixtures) {
-      writeFileSync(join(sandbox.repoDir, fixture.path), fixture.source);
-      stageSourceFile(sandbox, fixture.path);
-    }
-    const check = await kibi(
-      sandbox,
-      ["check", "--staged", "--format", "json"],
-      { timeoutMs: COMMAND_TIMEOUT_MS },
-    );
-    const output = `${check.stdout}\n${check.stderr}`;
-    assert.equal(check.exitCode, 1, output);
-    // None of them has a symbol record, so the check names each one.
-    const { violations } = (
-      JSON.parse(check.stdout) as {
-        structuredContent: { violations: { file: string; name: string }[] };
-      }
-    ).structuredContent;
-    for (const fixture of fixtures) {
-      assert.deepEqual(
-        violations
-          .filter((violation) => violation.file === fixture.path)
-          .map((violation) => violation.name)
-          .sort(),
-        [...fixture.names].sort(),
-        output,
-      );
-    }
-  } finally {
-    await sandbox.cleanup();
-  }
-}
 
 // executable_for TEST-cfamily-declarations-installed
 export async function runInstalledCFamilyDeclarations(
   tarballs: Tarballs,
 ): Promise<void> {
-  await runCFamilyDeclarationWorkflow(tarballs);
+  await assertStagedNames(tarballs, fixtures);
 }
 
 if (RUN_NODE_TEST_SUITE) {
@@ -218,7 +92,7 @@ if (RUN_NODE_TEST_SUITE) {
     );
 
     it(
-      "names the C, C++ and C# declarations that have no symbol record",
+      "names the C, C++, C# and Objective-C declarations that have no symbol record",
       { timeout: 600_000 },
       async () => runInstalledCFamilyDeclarations(tarballs),
     );

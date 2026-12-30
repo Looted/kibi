@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "split",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "A part is set apart only as a local gap judged by place; otherwise the whole file stays partly analyzed and blocks.",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:09b37c5a9b6a3dd80b7cfff724a5d69ee0ef202680ab71621c6dac7648791ab9",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

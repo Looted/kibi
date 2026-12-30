@@ -56,6 +56,7 @@ const CODE_EXTENSIONS = [
   ".vue",
   ".svelte",
   ".zig",
+  ".m",
 ];
 const IGNORED_SEGMENTS = [
   "node_modules",

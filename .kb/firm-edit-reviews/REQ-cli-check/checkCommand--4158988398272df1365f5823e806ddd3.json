@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Merge of develop: the Prolog timeout now comes from getPrologTimeoutMs (default unchanged at 120000 ms) alongside this branch's assumption and non-blocking report groups; check still validates the branch KB, can be restricted to rules or staged changes, and exits non-zero with violation logs on failure.",
+  "note": "Adds non-blocking warnings for code links a merge commit drops to the staged mode output, now read from one judgeMergeDroppedRecords call with the same text; rules, refusals and exit codes are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:84253ec765bc897fcb96a43a913d796fbf15856682e14ddc05050195c6cf0906",
-  "startLine": 1036,
-  "endLine": 2347,
-  "codeLines": 1225,
-  "recordedAt": "2026-12-29T02:08:48.235Z"
+  "codeHash": "sha256:cb732a6dd56c93532465bd682c86d86b7185f8fbe8202443943de96d705f24ea",
+  "startLine": 1064,
+  "endLine": 2446,
+  "codeLines": 1287,
+  "recordedAt": "2026-12-29T20:36:52.637Z"
 }

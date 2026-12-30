@@ -657,3 +657,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-204c90f29aeb
+  - type: verified_by
+    from: REQ-cfamily-left-out-keeps-names
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-27T20:43:55.997Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d533ab5798b
+  - type: verified_by
+    from: REQ-cfamily-left-out-keeps-names
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:43:56.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da022ddebd34
+  - type: specified_by
+    from: REQ-cfamily-left-out-keeps-names
+    to: SCEN-cfamily-staged-leaves-out-part-keeping-names
+    created_at: 2026-12-27T20:43:56.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d07e5dc292e
+  - type: specified_by
+    from: REQ-cfamily-left-out-keeps-names
+    to: SCEN-cfamily-staged-refuses-moving-part
+    created_at: 2026-12-27T20:43:56.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74db967d8286
+  - type: requires_property
+    from: REQ-cfamily-left-out-keeps-names
+    to: FACT-PROP-cfamily-left-out-keeps-names-c01
+    created_at: 2026-12-27T20:43:56.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cba12cefc17a
+  - type: constrains
+    from: REQ-cfamily-left-out-keeps-names
+    to: FACT-SUBJECT-kibi-plugin-cfamily-symbols
+    created_at: 2026-12-27T20:43:56.096Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17a6cfd8b886
+  - type: relates_to
+    from: REQ-cfamily-left-out-keeps-names
+    to: REQ-c-family-declarations
+    created_at: 2026-12-27T20:43:56.108Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9390ae653bb
+  - type: relates_to
+    from: REQ-cfamily-left-out-keeps-names
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:43:56.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32f3429cf6cf

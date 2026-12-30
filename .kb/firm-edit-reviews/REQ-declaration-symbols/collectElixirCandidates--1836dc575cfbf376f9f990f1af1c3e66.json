@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-treesitter/src/declarations-elixir.ts",
   "symbol": "collectElixirCandidates",
   "verdict": "keeps",
-  "note": "The same declarations are reported and locals left out; only the lines of a function's clauses are added.",
+  "note": "Only attributes the table itself names declare a type or callback; @constructor and the like declare nothing in Elixir.",
   "statementHash": "sha256:1bd1fe15e94e37c8b047a75f13d9cf2f8314ebe6d312326df5c8c5507b582c62",
-  "codeHash": "sha256:9ae3c7fd8ae4af4a24435bd13306e3f64c70e503c3bc59e38df1edcff6dd4533",
+  "codeHash": "sha256:c7536b8593ce7c3b31493dd69c6fdab4578b4be5e3153be0385381d16a77d4a0",
   "startLine": 260,
-  "endLine": 493,
-  "codeLines": 230,
-  "recordedAt": "2026-12-25T22:41:07.578Z"
+  "endLine": 496,
+  "codeLines": 233,
+  "recordedAt": "2026-12-29T10:45:18.153Z"
 }

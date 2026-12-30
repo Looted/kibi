@@ -548,7 +548,8 @@ export function buildKnowledgeIndex(
   options: KnowledgeIndexOptions = {},
   manifest: ManifestState = records.length > 0 ? "indexed" : "empty",
 ): KnowledgeIndex {
-  const files: Record<string, IndexedSymbol[]> = {};
+  // Keyed by source paths, a file named `constructor` among them.
+  const files: Record<string, IndexedSymbol[]> = Object.create(null);
   let symbolCount = 0;
   const recordedFiles = new Set<string>();
   const coordinateFiles: string[] = [];
@@ -673,7 +674,14 @@ function readCachedIndex(
       signature?: string;
       index?: KnowledgeIndex;
     };
-    if (parsed.signature === signature && parsed.index) return parsed.index;
+    if (parsed.signature === signature && parsed.index) {
+      // Parsed JSON inherits keys a file path can name. A damaged cache
+      // without files stays as it is, for its reader to refuse.
+      const files =
+        parsed.index.files &&
+        Object.assign(Object.create(null), parsed.index.files);
+      return { ...parsed.index, files };
+    }
   } catch {
     // Missing or corrupt cache: rebuild.
   }

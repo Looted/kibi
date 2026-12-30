@@ -353,11 +353,73 @@ describe("perContractTestBindings", () => {
     expect(await perContractTestBindings(ctx)).toBeNull();
   });
 
-  test("skips the store in strict mode and with no tests", async () => {
+  test("holds a test that reads the project to its binding in both modes", async () => {
+    const doc = "---\nid: T-1\nproof_contract: {}\n---\nBody.\n";
+    const runnable = { ...contract, integration: "bun" };
+    const reading = {
+      ...runnable,
+      kind: "source",
+      source: { reader: "json", file: "build/a.json" },
+    };
+    const rows: [string, Record<string, unknown>][] = [
+      ["T-1", { source: "tests/T-1.md", proof_contract: runnable }],
+      ["T-2", { source: "tests/T-2.md", proof_contract: reading }],
+      // Code read by symbol alone counts as reading the project too.
+      [
+        "T-3",
+        {
+          source: "tests/T-3.md",
+          proof_contract: {
+            ...runnable,
+            value_source: [{ symbol_id: "SYM-a" }],
+          },
+        },
+      ],
+    ];
+    const files = {
+      "tests/T-1.md": doc,
+      "tests/T-2.md": doc,
+      "tests/T-3.md": doc,
+      ".kb/proof/integrations.json": JSON.stringify({
+        version: "kibi.proof-integration.v1",
+        integrations: [{ id: "bun", producer: "bun", command: ["bun"] }],
+      }),
+    };
+    const hex = "'[0-9a-f]{64}'";
+    const reads = `'\\$source_reads': _\\{'T-2': ${hex}, 'T-3': ${hex}\\}`;
+    Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
+    const { ctx } = setup(rows, files);
+    const value = await perContractTestBindings(ctx);
+    expect(value).toMatch(
+      new RegExp(`^_\\{'T-1': ${hex}, 'T-2': ${hex}, 'T-3': ${hex}, `),
+    );
+    expect(value).toMatch(new RegExp(`${reads}\\}$`));
     process.env.KIBI_PROOF_BINDING_MODE = "strict-snapshot";
-    const strict = setup([]);
+    const strict = setup(rows, files);
+    const read: string[] = [];
+    const fs = strict.ctx.fs as NonNullable<OperationContext["fs"]>;
+    const readFile = fs.readFile;
+    fs.readFile = (file) => {
+      read.push(file.slice(-6));
+      return readFile(file);
+    };
+    // No fingerprints, and no ordinary test's document is read.
+    expect(await perContractTestBindings(strict.ctx)).toMatch(
+      new RegExp(`^_\\{${reads}\\}$`),
+    );
+    expect(read).toEqual(["T-2.md", "T-3.md"]);
+  });
+
+  test("binds nothing for ordinary tests in strict mode, or with no tests", async () => {
+    process.env.KIBI_PROOF_BINDING_MODE = "strict-snapshot";
+    const strict = setup([
+      ["T-1", { source: "tests/T-1.md", proof_contract: contract }],
+    ]);
     expect(await perContractTestBindings(strict.ctx)).toBeNull();
-    expect(strict.prolog.goals).toEqual([]);
+    // Without an engine the caller, not this query, reports what is missing.
+    expect(
+      await perContractTestBindings({ ...strict.ctx, prolog: undefined }),
+    ).toBeNull();
     Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
     const empty = setup([]);
     expect(await perContractTestBindings(empty.ctx)).toBeNull();
