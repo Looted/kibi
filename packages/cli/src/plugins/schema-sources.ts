@@ -483,7 +483,7 @@ function unaccountedProblem(
     unwritable.length === 0 &&
     new Set(only.files.map((file) => path.posix.dirname(file))).size === 1;
   const advice = ready
-    ? `If these are your migrations, add {"files":${JSON.stringify([only.pattern])},"dialect":"postgresql"} to package.json#kibi.schemas; if they never run, name them in an entry's "exclude".`
+    ? `If these are your migrations, add {"files":${JSON.stringify([only.pattern])},"dialect":"postgresql"} to package.json#kibi.schemas, with "sqlite" as the dialect of SQLite migrations; if they never run, name them in an entry's "exclude".`
     : `Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries.`;
   const narrow =
     new Set(wanted.map((file) => path.posix.dirname(file))).size > 1

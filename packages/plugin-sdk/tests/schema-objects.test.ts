@@ -288,7 +288,8 @@ describe("package.json kibi.schemas", () => {
       extensions: ["vector"],
       exclude: ["db/*.down.sql"],
     };
-    expect(read([schema, full])).toStrictEqual([schema, full]);
+    const sqlite = { ...schema, dialect: "sqlite" };
+    expect(read([schema, full, sqlite])).toStrictEqual([schema, full, sqlite]);
     expect(validateProjectKibiConfig({}).schemas).toBeUndefined();
     expect(
       validateProjectKibiConfig({ schemas: [schema], plugins: [] }).schemas,
@@ -336,11 +337,11 @@ describe("package.json kibi.schemas", () => {
       );
   });
 
-  test.each([undefined, "", "postgres", "mysql", "sqlite", 3])(
+  test.each([undefined, "", "postgres", "mysql", "SQLite", 3])(
     "refuses the dialect %p",
     (dialect) => {
       expect(reason(() => read([{ ...schema, dialect }]))).toBe(
-        'INVALID_PROJECT_CONFIG: kibi.schemas[0].dialect must be "postgresql", the only one Kibi reads; SQL proofs are refused on MySQL',
+        'INVALID_PROJECT_CONFIG: kibi.schemas[0].dialect must be "postgresql" or "sqlite", the ones Kibi reads; SQL proofs are refused on MySQL',
       );
     },
   );

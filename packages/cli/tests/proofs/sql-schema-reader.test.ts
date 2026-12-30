@@ -695,7 +695,7 @@ describe("each refusal and receipt row says exactly what it is about", () => {
       ],
     });
     expect(await refusal()).toBe(
-      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\` and add ${JSON.stringify(PLUGIN_ROW)} to package.json#kibi.plugins; no entry of package.json#kibi.schemas runs db/001.sql; format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": "db/*.sql" (1 file, such as db/001.sql). If these are your migrations, add {"files":["db/*.sql"],"dialect":"postgresql"} to package.json#kibi.schemas; if they never run, name them in an entry's "exclude".`,
+      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\` and add ${JSON.stringify(PLUGIN_ROW)} to package.json#kibi.plugins; no entry of package.json#kibi.schemas runs db/001.sql; format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": "db/*.sql" (1 file, such as db/001.sql). If these are your migrations, add {"files":["db/*.sql"],"dialect":"postgresql"} to package.json#kibi.schemas, with "sqlite" as the dialect of SQLite migrations; if they never run, name them in an entry's "exclude".`,
     );
     expect(await refusal({ files: ["a/*.sql", "b/*.sql"] })).toBe(
       "a/*.sql, b/*.sql matches no file",

@@ -141,27 +141,33 @@ export const qualifiedSchemaReaders = [
     version: "0.0.0",
     files: {
       "THIRD_PARTY_NOTICES.md":
-        "1d0a15c84b68875000e6f27e82889a2b0b6a1bec21c3c64abaeeffe4f8c7f889",
+        "ac74fe015a13fa1248bf66808ee754ace07c1a9e009208a799eddf375265e83a",
       "dist/catalog.js":
         "62d4d9484fad51ba564a1a99ca1fe8fe9afe7195fd80d48cb3ff1b1053db836f",
       "dist/extensions.js":
         "d4a364f636256d7938ce6d75577ae2cff9527289651c779a68aefce1dcb61eae",
       "dist/flyway.js":
-        "592ffb58057cf89bc85d3aa607f4e069112f9b9da3de378f3d373d635261e820",
+        "48157a01f998c08e500f6da6eee1c7037058d6d82d19d8f195e1f0b736053def",
       "dist/index.js":
         "6ad6d8e741fbe86490c0031b253ed58f15365afdd1eaf86c46b21ff289a7fa3e",
       "dist/order.js":
         "11debdc9e2e56c79e35bdba530996f48c511836060e16a94b23c4bd3c94ab08e",
+      "dist/prepare.js":
+        "8376908bb2b3726f7dae49a1f24eeb17fe54d725c97aed0f263ab158d3b49d46",
       "dist/run.js":
-        "d0d784e57058a4d93221d82ade8b1dbe51f38aa4f5ad4b2397b72396141dc3e3",
+        "0644709704fd4b0ffd920378f4726336b4b7c46eeedbdc9cbfe3682920d338e8",
+      "dist/split-sqlite.js":
+        "2d57ab37cb6018db4e078fdca440e99772388b8c6bc43755b7f2698e6fe73eb9",
       "dist/split.js":
         "295bb5d4f7bcc6034654dad00eef71c09e395842e763c7ffab1ecb6bd3768b06",
+      "dist/sqlite.js":
+        "c9f81e1205f6654c255f542f5d943fa7bb950cd6bac2e747aa9eb2a89577c63a",
       "dist/up-section.js":
-        "b9d25175ab0051ecc9358c5e842ca8452ebbef9418e9327ffe593e9c0699bf2b",
+        "a2c1bf377d4331bfd86a66da74c1daf6b10a97284e88255b65809a5408339a91",
       "dist/worker.js":
         "0440b5f23a8a29f0129dc12cb0b1c0e5370f0458014beb227f963928199ee890",
       "package.json":
-        "9de95f232fa22a3dccf3b526138c51fab6216056cd1d278bdcaa3c6b0764db86",
+        "c9411006ed5f5f15bbd774956170887c4a519d9f5f3729a6769b4eb0679992f7",
     },
     dependencies: [
       {
@@ -464,6 +470,28 @@ export const qualifiedSchemaReaders = [
             "2d1c6337d9605698c114065ffda772344c064a95847071ff3b0eaa4bf78ea7f6",
           "package.json":
             "1b0e6af9cd369892c42c0a9d77787be40271122e17dca9778408f33f4e6ec627",
+        },
+      },
+      {
+        packageName: "@sqlite.org/sqlite-wasm",
+        version: "3.55.0-build1",
+        files: {
+          "dist/index.mjs":
+            "adb72e72dc9548add1eeb660a14647574a28992ad5f81c2626097424ed484b18",
+          "dist/node.mjs":
+            "ad29a85a6a151aaf193592bb5788cb9e0541542562412173cb78195c696c92b9",
+          "dist/sqlite3-bundler-friendly-CKJF5XEn.mjs":
+            "95029f9310456109eb7bc51e62ff1321ec712b35cd992b5322d0f543e978edd9",
+          "dist/sqlite3-opfs-async-proxy.js":
+            "eb5538f9486db2560d141988cb7fc41dbe28e543059cb5930527763f1752bfa9",
+          "dist/sqlite3-worker1-promiser.mjs":
+            "884271839b88ae75bff3bdd4c79d87c7520c76a2dd076581e386062d89d1b4a1",
+          "dist/sqlite3-worker1.mjs":
+            "00757e461444d58803d64db95dcbd4d15aa839efd38418fab905a3edb969933b",
+          "dist/sqlite3.wasm":
+            "179b9ead9276152427a51ff88a9e670fb35a13ff432713f9fdf0a4788ecdb3b5",
+          "package.json":
+            "9c58da9995b3d911425666b88c95f9de793013975482b45d8e8fbf77389c8efc",
         },
       },
     ],

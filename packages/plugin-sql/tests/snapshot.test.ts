@@ -311,7 +311,7 @@ describe("a snapshot of Postgres migrations", () => {
       status: "unsupported",
       code: "dialect",
       message:
-        '@getkibi/plugin-sql reads dialect "postgresql" only, not "mysql"',
+        '@getkibi/plugin-sql reads dialects "postgresql" and "sqlite", not "mysql"',
     });
     expect(
       await runSnapshot(input([], { extensions: ["postgis"] })),
@@ -345,6 +345,7 @@ describe("the plugin", () => {
     });
     expect(Object.keys(manifest.dependencies)).toEqual([
       "@electric-sql/pglite",
+      "@sqlite.org/sqlite-wasm",
     ]);
     expect(DEFAULT_TIMEOUT_MS).toBe(180_000);
   });

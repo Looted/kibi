@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/plugin-sql",
   "version": "0.0.0",
-  "description": "Reads the objects Postgres SQL migrations leave behind (tables, constraints, policies, triggers, functions, views) so Kibi can link requirements to them",
+  "description": "Reads the objects Postgres and SQLite migrations leave behind (tables, constraints, policies, triggers, functions, views) so Kibi can link requirements to them",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -41,9 +41,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["kibi", "kibi-plugin", "sql", "postgres", "migrations"],
+  "keywords": ["kibi", "kibi-plugin", "sql", "postgres", "sqlite", "migrations"],
   "dependencies": {
-    "@electric-sql/pglite": "0.4.6"
+    "@electric-sql/pglite": "0.4.6",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1"
   },
   "devDependencies": {
     "@types/node": "latest",

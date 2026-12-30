@@ -147,6 +147,9 @@ describe("approved schema readers", () => {
     const database = Object.keys(reader.dependencies[0]?.files ?? {});
     expect(database).toContain("dist/pglite.wasm");
     expect(database).toContain("dist/vector.tar.gz");
+    expect(Object.keys(reader.dependencies[1]?.files ?? {})).toContain(
+      "dist/sqlite3.wasm",
+    );
   });
 
   test("refuses packages beside the approved files", () => {
