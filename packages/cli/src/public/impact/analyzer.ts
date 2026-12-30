@@ -150,7 +150,8 @@ export async function analyzeChangedFileImpact(
       manifestLookup,
       analyzer,
     );
-    // With no hunks every declaration of the file is kept.
+    // With no hunks every declaration of the file is kept, those it does not
+    // export too: a class is coarse through them.
     const allSymbols = await extractSymbolsFromStagedFileAsync(
       {
         path: change.file,
@@ -162,7 +163,7 @@ export async function analyzeChangedFileImpact(
         hunkRanges: [],
       },
       manifestLookup,
-      analyzer,
+      { ...analyzer, includeInternal: true },
     );
     sourceSymbolsByFile.set(change.file, allSymbols);
     symbolsByFile.set(

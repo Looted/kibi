@@ -136,7 +136,7 @@ describe("two-view TypeScript declaration index", () => {
     );
   });
 
-  test("unlinked internal symbols do not trigger coverage or steal enclosing line ownership, while explicitly linked ones are tracked", async () => {
+  test("unlinked internal symbols add nothing, and a linked nested one leaves its enclosing symbol edited", async () => {
     const v2 = await createBuiltinTsMorphSymbolExtractorV2().analyze({
       path: "src/routes.ts",
       content: ROUTES_SOURCE,
@@ -182,6 +182,33 @@ describe("two-view TypeScript declaration index", () => {
       "registerRoutes.getDeleted",
     ]);
     expect(withNestedLink[0]?.reqLinks).toEqual(["REQ-deleted-docs"]);
+
+    // With the enclosing function linked too, the same edit is also an edit
+    // of it: linking the helper takes nothing out of the outer rule.
+    const withBothLinks = await extractSymbolsFromStagedFileAsync(
+      stagedEditInsideNested,
+      new Map([
+        ...lookup,
+        [
+          "src/routes.ts:registerRoutes",
+          {
+            id: "SYM-register",
+            relationships: [{ type: "implements", to: "REQ-routes" }],
+          },
+        ],
+      ]),
+      { analyzeText: async () => v2 },
+    );
+    expect(
+      withBothLinks.map((s) => [s.name, s.reqLinks, s.hunkRanges]),
+    ).toEqual([
+      ["registerRoutes", ["REQ-routes"], [{ start: 3, end: 3 }]],
+      [
+        "registerRoutes.getDeleted",
+        ["REQ-deleted-docs"],
+        [{ start: 3, end: 3 }],
+      ],
+    ]);
 
     const stagedEditInsideUnexported = {
       path: "src/routes.ts",

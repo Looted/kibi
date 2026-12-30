@@ -97,6 +97,7 @@ export function createBehavioralUnitProbe(
 }
 
 function getGranularSymbolsForSourceFile(
+  title: string,
   sourceFile: string,
   options: SymbolGranularityDiagnosticsOptions,
 ): {
@@ -110,8 +111,14 @@ function getGranularSymbolsForSourceFile(
         options.sourceContentByFile,
         options.workspaceRoot ?? process.cwd(),
       );
-  const candidateSymbols =
-    options.symbolsByFile.get(sourceFile) ?? sourceSymbols;
+  // A link on a declaration the file does not export is judged against the
+  // whole file, whichever of its declarations the change edits.
+  const internal = sourceSymbols.some(
+    (symbol) => symbol.name === title && symbol.exported === false,
+  );
+  const candidateSymbols = internal
+    ? sourceSymbols
+    : (options.symbolsByFile.get(sourceFile) ?? sourceSymbols);
 
   return {
     candidateSymbols,
@@ -164,6 +171,7 @@ export function createSymbolGranularityDiagnostics(
     if (hasValidGranularityReason(result)) continue;
 
     const { candidateSymbols, sourceSymbols } = getGranularSymbolsForSourceFile(
+      result.entity.title,
       result.sourceFile,
       options,
     );

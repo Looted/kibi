@@ -54,6 +54,12 @@ export interface ExtractedSymbol {
   callable?: true;
   /** `false` for a declaration its file does not export. */
   exported?: false;
+  /**
+   * A change inside it is also a change inside a declaration around it that
+   * implements a requirement: it is linked to a requirement itself, or its
+   * file does not export it, so it is listed only because a record names it.
+   */
+  partOfEnclosing?: true;
   /** The lines of each clause, when the declaration is made of several. */
   clauses?: readonly LineRange[];
   /** The parts of a declaration written in two places of the file. */
@@ -479,6 +485,19 @@ function symbolsFromAnalysis(
   if (analysis.status !== undefined) {
     const kindsByLocator = new Map<string, string[]>();
     for (const symbol of activeSymbols) {
+      // A declaration the file does not export and no record names has no
+      // authored identity to assign, however many share its name.
+      if (
+        includeInternal &&
+        (symbol as { exported?: boolean }).exported === false &&
+        !isSymbolInManifest(
+          symbol,
+          analysis.symbols,
+          stagedFile.path,
+          manifestLookup,
+        )
+      )
+        continue;
       const locator =
         (symbol as { qualifiedName?: string }).qualifiedName ?? symbol.name;
       const kinds = kindsByLocator.get(locator) ?? [];
@@ -521,6 +540,8 @@ function symbolsFromAnalysis(
     });
   }
 
+  addNestedHunks(results, activeSymbols.map(declarationLines));
+
   // Filter to only include symbols that intersect with at least one hunk
   // (unless it's a new file or rename, in which case we include all)
   const shouldFilterByHunks =
@@ -534,6 +555,36 @@ function symbolsFromAnalysis(
 }
 
 export { isPrivateClassMember };
+
+/**
+ * A line belongs to the innermost declaration around it, but a change inside a
+ * linked or unexported declaration nested in one that implements a requirement
+ * is a change inside that one too: the outer one keeps those hunks as well, and
+ * the nested one is marked as part of it.
+ */
+function addNestedHunks(
+  results: ExtractedSymbol[],
+  holders: readonly LineHolder[],
+): void {
+  const owned = results.map((result) => result.hunkRanges);
+  for (const [index, result] of results.entries()) {
+    if (result.reqLinks.length === 0) continue;
+    const holder = holders[index] as LineHolder;
+    const hunks = new Set(result.hunkRanges);
+    for (const [at, nested] of results.entries()) {
+      if (at === index) continue;
+      if (nested.reqLinks.length === 0 && nested.exported !== false) continue;
+      const { startLine, endLine } = nested.location;
+      const inside = (holder.clauses ?? holder.spans).some(
+        (held) => held.startLine <= startLine && endLine <= held.endLine,
+      );
+      if (!inside) continue;
+      nested.partOfEnclosing = true;
+      for (const hunk of owned[at] as HunkRange[]) hunks.add(hunk);
+    }
+    result.hunkRanges = [...hunks];
+  }
+}
 
 /** The lines an analyzed declaration covers, for `lineOwnership`. */
 export function declarationLines(symbol: LineRange): LineHolder {
