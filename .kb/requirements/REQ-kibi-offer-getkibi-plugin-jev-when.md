@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  ref: 'Owner approval 2026-12-30 of the wording "Kibi must offer @getkibi/plugin-jev when the repository holds at least five prose documents and neither plugin is activated or declined.": "Jev - yes."'
+  approved_by: maintainer
   recorded_at: '2026-12-29T20:48:18.490Z'
 rationale: Jev is a hosted plugin that works where a project already holds a TypeSafe key; local semantics is no longer offered, so it is not an alternative to any offer. Projects that already hold a TypeSafe key can use the hosted classifier instead of the large local model. Without a key the hosted one cannot run, so the agent declines it rather than asking, and that decline is no statement about the offline plugin.
 semantic_text: Kibi must offer @getkibi/plugin-jev when the repository holds at least five prose documents and neither @getkibi/plugin-jev nor @getkibi/plugin-local-semantic is activated or declined, and the offer must say that the plugin calls the TypeSafe service, needs TYPESAFE_API_KEY, and is declined by the agent without asking when that key is not set.
