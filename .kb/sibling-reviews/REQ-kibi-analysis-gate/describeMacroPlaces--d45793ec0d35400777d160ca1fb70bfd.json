@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-analysis-gate",
+  "sourceFile": "packages/cli/src/traceability/unread-macro-places.ts",
+  "symbol": "describeMacroPlaces",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It only writes the message. Shown by the test \"lets an authored impact review of the place through\".",
+  "statementHash": "sha256:df2b670a98b9342c9f25e8ff2a07cf8d734e598e3306f0f7b69c4196613c53fe",
+  "codeHash": "sha256:65b320f553f76cfc4d1031cc4642068679bb72656f8eb2dd5c0ed7e1640e95d2",
+  "recordedAt": "2026-12-29T03:35:10.425Z"
+}

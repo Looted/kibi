@@ -270,6 +270,32 @@
       "packVersion": "1.1.0"
     },
     {
+      "id": "objc",
+      "extensions": [".m"],
+      "aliases": ["objc", "objective-c", "objectivec"],
+      "package": "tree-sitter-objc",
+      "version": "3.0.2",
+      "gitCommit": "18802acf31d0b5c1c1d50bdbc9eb0e1636cab9ed",
+      "sourceUrl": "https://github.com/tree-sitter-grammars/tree-sitter-objc/tree/18802acf31d0b5c1c1d50bdbc9eb0e1636cab9ed",
+      "npmTarball": "https://registry.npmjs.org/tree-sitter-objc/-/tree-sitter-objc-3.0.2.tgz",
+      "npmIntegrity": "sha512-Hs0ohmx1u5M+0K7efoW+dv/corhBsfjftfIYLtp7dSGeJ+Zj4c33tDIboBYLs6qijRlz6wtHFxa0YX+FibLulA==",
+      "license": "MIT",
+      "scanner": {
+        "present": false,
+        "license": "MIT"
+      },
+      "parserAbi": 14,
+      "asset": "tree-sitter-objc.wasm",
+      "assetBytes": 5317155,
+      "assetSha256": "155bf61fc94941fa9d07c86cd46895f14dfb2549fb7f646faeb83765af05c970",
+      "query": "assets/queries/objc.scm",
+      "querySource": "https://github.com/tree-sitter/tree-sitter-c/blob/7fa1be1b694b6e763686793d97da01f36a0e5c12/queries/tags.scm",
+      "queryBytes": 375,
+      "querySha256": "774ca67cfe23b0e0d1d3a4f01788049a822beb1311feee72b20a595a37be1e28",
+      "pack": "@getkibi/lang-objc",
+      "packVersion": "1.0.0"
+    },
+    {
       "id": "bash",
       "extensions": [".bash", ".sh"],
       "aliases": ["bash"],

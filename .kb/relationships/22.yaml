@@ -993,3 +993,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2ff0a75587c
+  - type: covered_by
+    from: SYM-macro-place-describe
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-27T20:43:22.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cfe4dbfd4397
+  - type: implements
+    from: SYM-macro-place-describe
+    to: REQ-cfamily-macro-containment
+    created_at: 2026-12-27T20:43:22.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87a893b09377
+  - type: covered_by
+    from: SYM-analysis-worker-readtrees
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-29T12:56:20.756Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9addb93d5076

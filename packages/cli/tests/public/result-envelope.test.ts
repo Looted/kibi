@@ -197,3 +197,35 @@ describe("result envelope key order", () => {
     }
   });
 });
+
+describe("result envelope next action paths", () => {
+  const upsert = {
+    operation: "kb_upsert",
+    input: { implementedBy: [{ sourceFile: "/work/app/src/a.ts" }] },
+    reason: "link it",
+    required: false,
+  };
+  const relative = { implementedBy: [{ sourceFile: "src/a.ts" }] };
+  const spec = { name: "kb_record", effects: ["kb-write"] as const };
+
+  test("names files relative to the workspace, in the data and the envelope", () => {
+    const envelope = toKibiResult(
+      spec,
+      { nextActions: [upsert, { operation: "kb_check", reason: "check" }] },
+      { workspaceRoot: "/work/app", appendNextActions: [upsert] },
+    );
+    const data = envelope.data as { nextActions: unknown[] };
+
+    expect(data.nextActions).toEqual([
+      { ...upsert, input: relative },
+      { operation: "kb_check", reason: "check" },
+    ]);
+    expect(envelope.nextActions).toEqual([{ ...upsert, input: relative }]);
+  });
+
+  test("leaves the next actions as given without a workspace", () => {
+    const envelope = toKibiResult(spec, null, { nextActions: [upsert] });
+
+    expect(envelope.nextActions).toEqual([upsert]);
+  });
+});

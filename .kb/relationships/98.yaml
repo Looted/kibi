@@ -566,6 +566,55 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bbf0f3c7d0e0
+  - type: requires_property
+    from: REQ-when-firm-requirement-not-doubt-file
+    to: FACT-PROP-firm-edit-history-not-in-doubt-c01
+    created_at: 2026-12-27T18:39:13.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b639ad7f520
+  - type: verified_by
+    from: SCEN-assumption-person-only
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-26T05:55:07.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28cfe5f72b39
+  - type: assumes
+    from: SCEN-assumption-person-only
+    to: FACT-assumption-person-only-kinds
+    created_at: 2026-12-26T05:58:00.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5c0fc8db310
+  - type: assumes
+    from: SCEN-assumption-person-only
+    to: FACT-assumption-person-only-no-approval
+    created_at: 2026-12-26T05:58:00.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3fee040fc1d
+  - type: assumes
+    from: SCEN-assumption-person-only
+    to: FACT-assumption-person-only-gates
+    created_at: 2026-12-26T05:58:00.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5c210696f37
+  - type: implements
+    from: SYM-workspace-path-with-workspace-relative-paths
+    to: REQ-offered-input-names-files-relative
+    created_at: 2026-12-29T19:00:35.170Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-335af5cb0fae
+  - type: covered_by
+    from: SYM-workspace-path-with-workspace-relative-paths
+    to: TEST-offered-input-names-files-relative
+    created_at: 2026-12-29T19:00:35.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-446cca5b5e49
   - type: specified_by
     from: REQ-when-firm-requirement-not-doubt-file
     to: SCEN-firm-edit-history-not-in-doubt
@@ -783,38 +832,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3fdb52ca338a
-  - type: requires_property
-    from: REQ-when-firm-requirement-not-doubt-file
-    to: FACT-PROP-firm-edit-history-not-in-doubt-c01
-    created_at: 2026-12-27T18:39:13.357Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2b639ad7f520
-  - type: verified_by
-    from: SCEN-assumption-person-only
-    to: TEST-assumption-waits-before-merge
-    created_at: 2026-12-26T05:55:07.528Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-28cfe5f72b39
   - type: assumes
-    from: SCEN-assumption-person-only
-    to: FACT-assumption-person-only-kinds
-    created_at: 2026-12-26T05:58:00.835Z
+    from: SCEN-cfamily-staged-contains-objc-macro
+    to: FACT-PROP-cfamily-macro-containment-c01
+    created_at: 2026-12-29T14:54:28.843Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-d5c0fc8db310
-  - type: assumes
-    from: SCEN-assumption-person-only
-    to: FACT-assumption-person-only-no-approval
-    created_at: 2026-12-26T05:58:00.891Z
+    id: rel-c4bbccefd9ae
+  - type: validates
+    from: TEST-kibi-source-receipt-ignored-files
+    to: SCEN-kibi-source-proof-kinds
+    created_at: 2026-12-30T15:41:33.812Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-c3fee040fc1d
-  - type: assumes
-    from: SCEN-assumption-person-only
-    to: FACT-assumption-person-only-gates
-    created_at: 2026-12-26T05:58:00.949Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d5c210696f37
+    id: rel-97d532731692

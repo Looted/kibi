@@ -224,6 +224,10 @@
       "name": "@getkibi/lang-lua",
       "version": "1.0.0",
     },
+    "packages/lang-objc": {
+      "name": "@getkibi/lang-objc",
+      "version": "1.0.0",
+    },
     "packages/lang-php": {
       "name": "@getkibi/lang-php",
       "version": "1.1.0",
@@ -442,6 +446,7 @@
         "@getkibi/lang-java": "1.1.0",
         "@getkibi/lang-kotlin": "1.0.0",
         "@getkibi/lang-lua": "1.0.0",
+        "@getkibi/lang-objc": "1.0.0",
         "@getkibi/lang-php": "1.1.0",
         "@getkibi/lang-powershell": "1.0.0",
         "@getkibi/lang-prolog": "1.2.0",
@@ -468,6 +473,7 @@
         "@getkibi/lang-java": "^1.0.0",
         "@getkibi/lang-kotlin": "^1.0.0",
         "@getkibi/lang-lua": "^1.0.0",
+        "@getkibi/lang-objc": "^1.0.0",
         "@getkibi/lang-php": "^1.0.0",
         "@getkibi/lang-powershell": "^1.0.0",
         "@getkibi/lang-prolog": "^1.0.0",
@@ -492,6 +498,7 @@
         "@getkibi/lang-java",
         "@getkibi/lang-kotlin",
         "@getkibi/lang-lua",
+        "@getkibi/lang-objc",
         "@getkibi/lang-php",
         "@getkibi/lang-powershell",
         "@getkibi/lang-prolog",
@@ -976,6 +983,8 @@
     "@getkibi/lang-kotlin": ["@getkibi/lang-kotlin@workspace:packages/lang-kotlin"],
 
     "@getkibi/lang-lua": ["@getkibi/lang-lua@workspace:packages/lang-lua"],
+
+    "@getkibi/lang-objc": ["@getkibi/lang-objc@workspace:packages/lang-objc"],
 
     "@getkibi/lang-php": ["@getkibi/lang-php@workspace:packages/lang-php"],
 

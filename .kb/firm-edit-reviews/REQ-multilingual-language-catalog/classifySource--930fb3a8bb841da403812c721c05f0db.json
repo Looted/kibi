@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-multilingual-language-catalog",
+  "sourceFile": "packages/cli/src/plugins/source-classification.ts",
+  "symbol": "classifySource",
+  "verdict": "keeps",
+  "note": "A .h header is Objective-C only on an explicit class or protocol signal; C and C++ headers classify as before.",
+  "statementHash": "sha256:a0b94198349e78587c00a1c6a6c3a1b920a559314e8254e944d149afc48aac02",
+  "codeHash": "sha256:df7869ad07ed528ff6210221fbbb171a8814b6789ec93736842350177ec60060",
+  "startLine": 510,
+  "endLine": 671,
+  "codeLines": 161,
+  "recordedAt": "2026-12-29T20:07:55.061Z"
+}

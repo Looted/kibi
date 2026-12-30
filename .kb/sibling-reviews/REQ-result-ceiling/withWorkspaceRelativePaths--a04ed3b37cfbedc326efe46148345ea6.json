@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/workspace-path.ts",
+  "symbol": "withWorkspaceRelativePaths",
+  "verdict": "not_applicable",
+  "note": "It neither measures nor refuses a read result; it only respells offered paths.",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:202c710b0c0255529a3846b9af67f63cd52153485848b42ec94e3549b3d6ffff",
+  "recordedAt": "2026-12-29T22:28:49.591Z"
+}

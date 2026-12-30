@@ -17,6 +17,7 @@ import * as commitAmend from "../../../src/traceability/commit-amend.js";
 import * as snapshotModule from "../../../src/traceability/git-change-snapshot.js";
 import * as impactEvaluator from "../../../src/traceability/impact-evaluator.js";
 import * as markdownValidate from "../../../src/traceability/markdown-validate.js";
+import * as mergeDropped from "../../../src/traceability/merge-dropped-links.js";
 import * as ownerFindings from "../../../src/traceability/owner-findings.js";
 import * as snapshotKnowledge from "../../../src/traceability/snapshot-knowledge.js";
 import * as consistency from "../../../src/traceability/staged-consistency.js";
@@ -32,6 +33,7 @@ import * as requirementRules from "../../../src/traceability/staged-requirement-
 import * as symbolsManifest from "../../../src/traceability/staged-symbols-manifest.js";
 import * as symbolExtract from "../../../src/traceability/symbol-extract.js";
 import * as tempKb from "../../../src/traceability/temp-kb.js";
+import * as macroPlaces from "../../../src/traceability/unread-macro-places.js";
 import * as validate from "../../../src/traceability/validate.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: the stand-ins answer any shape.
@@ -121,6 +123,8 @@ export function stagedHarness() {
     analyzeSourceChanges: async () => world.analysis,
     assertSourceAnalysisGate: () => {},
     partialAnalysisReviews: () => [],
+    changedMacroPlaces: () => [],
+    describeMacroPlaces: (places: unknown[]) => `places ${places.length}`,
     hasValidBaseImpactPolicy: () => false,
     evaluateImpactReview: () => ({ passed: true, diagnostics: [] }),
     fingerprintImpactEvaluator: () => "EVAL",
@@ -134,7 +138,10 @@ export function stagedHarness() {
     }),
     validateStagedMarkdown: () => ({ errors: [] }),
     readSnapshotKnowledge: () => world.entities,
+    readBaseSnapshotKnowledge: () => world.entities,
     stagesKnowledge: () => false,
+    mergeDroppedSymbolRecords: () => [],
+    judgeMergeDroppedRecords: () => ({ coverageIds: [], warnings: [] }),
     collectIntroducedConsistencyViolations: async () => [],
     formatConsistencyViolations: (violations: unknown[], label?: string) => [
       `consistency ${label ?? "-"} ${violations.length}`,
@@ -221,6 +228,8 @@ export function stagedHarness() {
     [sourceChanges, "analyzeSourceChanges"],
     [sourceChanges, "assertSourceAnalysisGate"],
     [sourceChanges, "partialAnalysisReviews"],
+    [macroPlaces, "changedMacroPlaces"],
+    [macroPlaces, "describeMacroPlaces"],
     [impactEvaluator, "hasValidBaseImpactPolicy"],
     [impactEvaluator, "evaluateImpactReview"],
     [impactEvaluator, "fingerprintImpactEvaluator"],
@@ -230,7 +239,10 @@ export function stagedHarness() {
     [fileCoverage, "analyzeStagedFileCoverage"],
     [markdownValidate, "validateStagedMarkdown"],
     [snapshotKnowledge, "readSnapshotKnowledge"],
+    [snapshotKnowledge, "readBaseSnapshotKnowledge"],
     [consistency, "stagesKnowledge"],
+    [mergeDropped, "mergeDroppedSymbolRecords"],
+    [mergeDropped, "judgeMergeDroppedRecords"],
     [consistency, "collectIntroducedConsistencyViolations"],
     [consistency, "formatConsistencyViolations"],
     [requirementRules, "stagedRequirementRules"],

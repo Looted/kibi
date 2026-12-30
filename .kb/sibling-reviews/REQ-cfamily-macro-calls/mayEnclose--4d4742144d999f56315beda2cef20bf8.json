@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "mayEnclose",
+  "verdict": "not_applicable",
+  "note": "It takes no name for a macro call; it guards which parts may be left out.",
+  "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
+  "codeHash": "sha256:d8ad47a297a2066b502e67667a91e55d49322df21570c1b67c3988a15af709d5",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

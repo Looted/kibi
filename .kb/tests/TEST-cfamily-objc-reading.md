@@ -1,0 +1,57 @@
+---
+title: Objective-C files are read with the locators of their declarations and unread macros at their own lines
+status: passing
+verification_scope: unit
+verification_perspective: internal
+proof_contract:
+  version: kibi.proof-contract.v1
+  integration: self-proof
+  required_proofs:
+    - symbol_id: SYM-cfamily-objc-tests
+      target: default
+  success_policy: all_required_first_attempt
+origin:
+  kind: agent
+  recorded_at: '2026-12-29T06:39:48.977Z'
+id: TEST-cfamily-objc-reading
+type: test
+proof_receipts:
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-ffa8978c4907d3fb77e03604
+    test_id: TEST-cfamily-objc-reading
+    scope: unit
+    outcome: passed
+    code_snapshot: 7f46a436c42e298450c038711d54a682958e6c167a18ce09426389a378fa20e5
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T01:59:18.585Z'
+    finished_at: '2026-12-30T01:59:21.014Z'
+    artifact_digest: 5f530c4c02a3f31e45b317a83f56468b3d370286681c01812344961a6e5b1abc
+    contract_hash: 3252ed003bfb746563d6fd00dad99afe3ccbdaff2a2c5790da914c8aaa51e308
+    binding_hash: fa0342f4f06b6409ce1d387a64dea8742c5069dbe61f8541cd850a72ff09ca30
+    fingerprint: 362e0744ca98fb651578910634dbcf50c0c4ad8313a669e9ca460c1c1afb36ce
+    fingerprint_components:
+      contract: 3252ed003bfb746563d6fd00dad99afe3ccbdaff2a2c5790da914c8aaa51e308
+      integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
+      command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
+      bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      producer: 3f1ef45ea6f7a150dff44ba43ea098e729d8dcd4e35f67bb455191a7f38609be
+    integration_id: self-proof
+    producer:
+      name: kibi-command-producer
+    command_argv:
+      - node
+      - scripts/run-proof-producer.mjs
+    run_outcome: passed
+    proof_results:
+      - symbol_id: SYM-cfamily-objc-tests
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+    kind: e2e
+    evidence_level: tested
+---
+## Context
+
+Reads Objective-C declarations, conditional branches, forward declarations, the Apple macros Kibi knows and macros it cannot read.

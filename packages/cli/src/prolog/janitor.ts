@@ -24,8 +24,13 @@ import {
   rmSync,
   statSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
-import { findUnfinishedRecoveryJournals } from "../operations/mutation/workspace-mutation-lock.js";
+import { dirname, join, resolve } from "node:path";
+import {
+  RECLAIM_CLAIM_SUFFIX,
+  STALE_RECLAIM_CLAIM_MS,
+  claimLockReclaim,
+  findUnfinishedRecoveryJournals,
+} from "../operations/mutation/workspace-mutation-lock.js";
 import {
   DETACHED_SNAPSHOT_KB_BRANCH,
   resolveActiveBranch,
@@ -88,9 +93,10 @@ export interface TakeoverRecordFinding {
 }
 
 /**
- * A `.kb/recovery/source-authoring.lock` (or leftover `.reclaimed-*` tombstone)
- * left behind by a crashed or interrupted source mutation. Cleaned only when
- * no live process holds it and no unfinished recovery journal exists.
+ * A `.kb/recovery/source-authoring.lock` (or leftover `.reclaimed-*` tombstone
+ * or `.reclaim` claim) left behind by a crashed or interrupted source mutation.
+ * A lock is cleaned only when no live process holds it and no unfinished
+ * recovery journal exists; a claim only once it is abandoned.
  */
 export interface SourceMutationLockFinding {
   readonly kind: "source-mutation-lock";
@@ -101,7 +107,9 @@ export interface SourceMutationLockFinding {
     | "missing-owner"
     | "corrupt"
     | "tombstone"
-    | "recovery-required";
+    | "recovery-required"
+    | "reclaim-in-progress"
+    | "abandoned-reclaim-claim";
   readonly unfinishedJournals: readonly string[];
   readonly action: "clean" | "keep";
 }
@@ -123,6 +131,8 @@ export interface JanitorOptions {
   readonly apply?: boolean;
   /** Clock for the takeover-record age; defaults to the current time. */
   readonly now?: Date;
+  /** How the source-lock sweep claims the lock; a test replaces it. */
+  readonly claimLockReclaim?: typeof claimLockReclaim;
 }
 
 /** Scan one branch store's ownership journal and clean stale artifacts. */
@@ -379,16 +389,66 @@ function unownedLockAgeMs(
  * older than {@link UNOWNED_SOURCE_LOCK_GRACE_MS}: a writer that has just
  * created the lock directory, and not yet published its owner record, holds a
  * live lock in exactly that state.
+ *
+ * A `.reclaim` claim younger than {@link STALE_RECLAIM_CLAIM_MS} belongs to a
+ * writer that is reclaiming the lock, so nothing else of the lock is swept. On
+ * apply the janitor holds that claim itself while it removes anything.
  */
 export function sweepSourceMutationLock(
   options: JanitorOptions,
 ): SourceMutationLockFinding[] {
   const recoveryDir = join(options.workspaceRoot, ".kb", "recovery");
   if (!existsSync(recoveryDir)) return [];
-  const findings: SourceMutationLockFinding[] = [];
   const unfinishedJournals = findUnfinishedRecoveryJournals(
     options.workspaceRoot,
   );
+  const lockPath = join(recoveryDir, "source-authoring.lock");
+  const claimPath = `${lockPath}${RECLAIM_CLAIM_SUFFIX}`;
+  const now = (options.now ?? new Date()).getTime();
+  const findings: SourceMutationLockFinding[] = [];
+  const claimFinding = (abandoned: boolean): SourceMutationLockFinding => ({
+    kind: "source-mutation-lock",
+    lockPath: claimPath,
+    holderState: abandoned ? "abandoned-reclaim-claim" : "reclaim-in-progress",
+    unfinishedJournals,
+    action: abandoned ? "clean" : "keep",
+  });
+
+  const claim = statSync(claimPath, { throwIfNoEntry: false });
+  const takeClaim = options.claimLockReclaim ?? claimLockReclaim;
+  if (claim !== undefined) {
+    const abandoned = now - claim.mtimeMs > STALE_RECLAIM_CLAIM_MS;
+    findings.push(claimFinding(abandoned));
+    if (!abandoned) return findings;
+    // A refused claim removes the abandoned one.
+    if (options.apply === true) {
+      takeClaim(lockPath, undefined, () => now);
+    }
+  }
+  const sweep = () => [
+    ...findings,
+    ...sweepLockEntries(options, lockPath, now, unfinishedJournals),
+  ];
+  if (options.apply !== true) return sweep();
+  const release = takeClaim(lockPath);
+  // A writer claimed the reclaim after the check above.
+  if (release === undefined) return [...findings, claimFinding(false)];
+  try {
+    return sweep();
+  } finally {
+    release();
+  }
+}
+
+/** The tombstones and the lock itself; on apply the caller holds the claim. */
+function sweepLockEntries(
+  options: JanitorOptions,
+  lockPath: string,
+  now: number,
+  unfinishedJournals: readonly string[],
+): SourceMutationLockFinding[] {
+  const recoveryDir = dirname(lockPath);
+  const findings: SourceMutationLockFinding[] = [];
 
   for (const entry of readdirSync(recoveryDir)) {
     if (entry.startsWith("source-authoring.lock.reclaimed-")) {
@@ -409,7 +469,6 @@ export function sweepSourceMutationLock(
     }
   }
 
-  const lockPath = join(recoveryDir, "source-authoring.lock");
   if (!existsSync(lockPath)) return findings;
 
   const ownerPath = join(lockPath, "owner.json");
@@ -447,11 +506,7 @@ export function sweepSourceMutationLock(
   const unowned = holderState === "missing-owner" || holderState === "corrupt";
   const settled =
     !unowned ||
-    unownedLockAgeMs(
-      lockPath,
-      ownerPath,
-      (options.now ?? new Date()).getTime(),
-    ) >= UNOWNED_SOURCE_LOCK_GRACE_MS;
+    unownedLockAgeMs(lockPath, ownerPath, now) >= UNOWNED_SOURCE_LOCK_GRACE_MS;
   const cleanable =
     (holderState === "dead" || unowned) &&
     settled &&

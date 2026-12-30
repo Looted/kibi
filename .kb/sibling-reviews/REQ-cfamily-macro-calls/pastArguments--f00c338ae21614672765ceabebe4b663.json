@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastArguments",
+  "verdict": "not_applicable",
+  "note": "It only measures brackets after a word and takes no name for a macro call.",
+  "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
+  "codeHash": "sha256:8d886d369a2d939e3e18544a1bb184432ead48b7586f0ecbe335a2dd8ca480e4",
+  "recordedAt": "2026-12-29T20:07:11.690Z"
+}

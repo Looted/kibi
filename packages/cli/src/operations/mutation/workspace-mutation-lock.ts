@@ -4,7 +4,9 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
+  rmSync,
   rmdirSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -27,8 +29,14 @@ const RECOVERY_REQUIRED_MARKER = "recovery-required.json";
 const DEFAULT_TIMEOUT_MS = 15_000;
 const RETRY_INTERVAL_MS = 25;
 const MAX_RELEASE_FILESYSTEM_ATTEMPTS = 3;
-/** Bounded rereads for the transient mkdir->owner and unlink->rmdir windows. */
-const MAX_MISSING_OWNER_REREADS = 4;
+/** The claim directory a waiter holds while it reclaims a dead lock. */
+export const RECLAIM_CLAIM_SUFFIX = ".reclaim";
+/**
+ * A claim directory older than this was abandoned by a claimer that died. A
+ * live claimer cannot be that old: it holds the claim for a few filesystem
+ * calls on the lock, which take milliseconds.
+ */
+export const STALE_RECLAIM_CLAIM_MS = 30_000;
 
 export interface WorkspaceMutationLockFileSystem {
   readonly mkdirSync: (
@@ -45,6 +53,10 @@ export interface WorkspaceMutationLockFileSystem {
   readonly rmdirSync: (target: string) => void;
   /** Atomic rename; required to reclaim a lock from a dead holder. */
   readonly renameSync?: (from: string, to: string) => void;
+  /** Modification time; without it no reclaim claim is taken as abandoned. */
+  readonly mtimeMs?: (target: string) => number;
+  /** Removes an abandoned reclaim claim that is not empty. */
+  readonly removeTreeSync?: (target: string) => void;
 }
 
 const NODE_FILE_SYSTEM: WorkspaceMutationLockFileSystem = {
@@ -58,6 +70,8 @@ const NODE_FILE_SYSTEM: WorkspaceMutationLockFileSystem = {
   unlinkSync: (target) => unlinkSync(target),
   rmdirSync: (target) => rmdirSync(target),
   renameSync: (from, to) => renameSync(from, to),
+  mtimeMs: (target) => statSync(target).mtimeMs,
+  removeTreeSync: (target) => rmSync(target, { recursive: true }),
 };
 
 export interface WorkspaceMutationLockOptions {
@@ -176,7 +190,7 @@ function manualCleanupGuidance(target: string, ownerPath: string): string {
   return `To clean it safely, verify no operation is active, inspect ${ownerPath}, then run \`kibi engine janitor --apply\` (or remove ${target})`;
 }
 
-const SETTLED_RECOVERY_JOURNAL_STATES = new Set([
+const SETTLED_RECOVERY_JOURNAL_STATES = new Set<unknown>([
   "committed",
   "rolled_back",
   "rejected",
@@ -212,15 +226,11 @@ export function findUnfinishedRecoveryJournals(
     }
     const fullPath = path.join(recoveryDir, entry);
     try {
-      const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as {
+      // A journal that is not an object with a state throws or is not settled.
+      const { state } = JSON.parse(readFileSync(fullPath, "utf8")) as {
         state?: unknown;
       };
-      if (
-        typeof parsed?.state === "string" &&
-        SETTLED_RECOVERY_JOURNAL_STATES.has(parsed.state)
-      ) {
-        continue;
-      }
+      if (SETTLED_RECOVERY_JOURNAL_STATES.has(state)) continue;
     } catch {
       // Unreadable or corrupt journal: treat as unfinished (fail closed).
     }
@@ -307,7 +317,13 @@ function observeExistingLock(
   let record: LockRecord | null = null;
   let source = "lock owner metadata";
   try {
-    record = readLockRecord(fileSystem.readFileSync(ownerPath));
+    const content = fileSystem.readFileSync(ownerPath);
+    // An owner file that exists but holds nothing yet is a write in progress
+    // (a writer without an atomic rename), not corrupt metadata.
+    if (content.trim() === "") {
+      return { kind: "missing", description: "lock owner metadata is empty" };
+    }
+    record = readLockRecord(content);
   } catch (ownerError) {
     const ownerMissing = errorCode(ownerError) === "ENOENT";
     try {
@@ -316,7 +332,7 @@ function observeExistingLock(
     } catch {
       // A lock directory without readable owner metadata is the normal
       // mkdir->owner-publish window (and the unlink->rmdir release window):
-      // callers reread it a bounded number of times before failing closed.
+      // callers reread it for a bounded time before failing closed.
       // Any other owner read failure is not a creation gap.
       if (ownerMissing) {
         return {
@@ -350,9 +366,8 @@ function observeExistingLock(
       const parsed = JSON.parse(readFileSync(markerPath, "utf8")) as {
         reason?: unknown;
       };
-      if (typeof parsed.reason === "string" && parsed.reason.trim().length > 0) {
-        markerReason = parsed.reason.trim();
-      }
+      // A reason that is not a string throws here, like a malformed marker.
+      markerReason = (parsed.reason as string).trim() || markerReason;
     } catch {
       // Malformed marker stays fail-closed.
     }
@@ -369,13 +384,82 @@ function observeExistingLock(
 }
 
 /**
- * Move a dead holder's lock directory aside atomically, confirm the moved
- * owner is still that dead holder, then delete it. A concurrent reclaimer
- * loses the rename and simply retries acquisition. If another writer replaced
- * the lock between observation and rename, the lock is put back and the
- * acquisition fails closed.
+ * Whether the owner record still names this token. A holder that released and
+ * exited between the owner read and the liveness probe no longer does.
  */
-function reclaimDeadLock(
+function isStillOwnedBy(
+  fileSystem: WorkspaceMutationLockFileSystem,
+  ownerPath: string,
+  token: string,
+): boolean {
+  let record: LockRecord | null = null;
+  try {
+    record = readLockRecord(fileSystem.readFileSync(ownerPath));
+  } catch {
+    // An owner record that cannot be read proves nothing about the holder.
+  }
+  return record?.token === token;
+}
+
+/** Remove a claim its claimer left behind. Best effort: a later try repeats it. */
+function removeAbandonedClaim(
+  fileSystem: WorkspaceMutationLockFileSystem,
+  claim: string,
+  now: () => number,
+): void {
+  try {
+    const age = now() - (fileSystem.mtimeMs?.(claim) as number);
+    // An unknown age is not a number and never passes the bound.
+    if (!(age > STALE_RECLAIM_CLAIM_MS)) return;
+    try {
+      fileSystem.rmdirSync(claim);
+    } catch {
+      // Without it the claim stays, like any claim that cannot be removed.
+      (fileSystem.removeTreeSync as (target: string) => void)(claim);
+    }
+  } catch {
+    // Released or removed by another writer meanwhile.
+  }
+}
+
+/**
+ * Take the exclusive claim to reclaim or clean the lock at `target`. Creating
+ * the claim directory is the sole authority. A claim another writer holds is
+ * refused; an abandoned one is removed for the next try.
+ */
+export function claimLockReclaim(
+  target: string,
+  fileSystem: WorkspaceMutationLockFileSystem = NODE_FILE_SYSTEM,
+  now: () => number = Date.now,
+): (() => void) | undefined {
+  const claim = `${target}${RECLAIM_CLAIM_SUFFIX}`;
+  const result = retryTransientFilesystemOperation(() =>
+    fileSystem.mkdirSync(claim),
+  );
+  if (!result.ok) {
+    if (errorCode(result.error) !== "EEXIST") {
+      throw new WorkspaceMutationLockError(
+        `failed to claim the reclaim of the workspace mutation lock at ${claim}: ${errorDetail(result.error)}`,
+      );
+    }
+    removeAbandonedClaim(fileSystem, claim, now);
+    return undefined;
+  }
+  return () => {
+    // A claim that cannot be removed is abandoned and ages out.
+    retryTransientFilesystemOperation(() => fileSystem.rmdirSync(claim));
+  };
+}
+
+/**
+ * Move a dead holder's lock directory aside atomically, confirm the moved
+ * owner is still that dead holder, then delete it. The caller holds the
+ * reclaim claim and has just read the dead holder's record under it, so no
+ * other lock can be at the path: writers cannot create an existing directory,
+ * the dead holder cannot act, and other reclaimers wait for the claim. A moved
+ * record that differs is therefore an anomaly and fails closed.
+ */
+function moveAndRemoveDeadLock(
   fileSystem: WorkspaceMutationLockFileSystem,
   target: string,
   holder: LockRecord,
@@ -397,18 +481,7 @@ function reclaimDeadLock(
     );
   }
   const tombstoneOwner = path.join(tombstone, OWNER_FILE);
-  let moved: LockRecord | null = null;
-  try {
-    moved = readLockRecord(fileSystem.readFileSync(tombstoneOwner));
-  } catch {
-    // An unreadable moved owner stays unverified.
-  }
-  if (moved === null || moved.token !== holder.token) {
-    try {
-      rename(tombstone, target);
-    } catch {
-      // The original path was taken again; the tombstone stays for an operator.
-    }
+  if (!isStillOwnedBy(fileSystem, tombstoneOwner, holder.token)) {
     throw new OperationError(
       "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
       `workspace mutation lock at ${target} changed owner while it was reclaimed from dead pid ${holder.pid}. Quiesce all Kibi and source-mutating writers, then verify ${target} and ${tombstone} before removing either`,
@@ -420,15 +493,80 @@ function reclaimDeadLock(
   return true;
 }
 
+/**
+ * Reclaim a dead holder's lock under the exclusive claim. False when another
+ * writer holds the claim or the lock no longer names that holder; the caller
+ * then waits and observes the lock again.
+ */
+function reclaimDeadLock(
+  fileSystem: WorkspaceMutationLockFileSystem,
+  target: string,
+  holder: LockRecord,
+  token: string,
+  now: () => number,
+): boolean {
+  const release = claimLockReclaim(target, fileSystem, now);
+  if (release === undefined) return false;
+  try {
+    const ownerPath = path.join(target, OWNER_FILE);
+    return (
+      isStillOwnedBy(fileSystem, ownerPath, holder.token) &&
+      moveAndRemoveDeadLock(fileSystem, target, holder, token)
+    );
+  } finally {
+    release();
+  }
+}
+
 function defaultIsProcessAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    // process.kill throws only errno errors; only ESRCH proves the pid gone.
-    if ((error as NodeJS.ErrnoException).code === "ESRCH") return false;
+    // process.kill throws only errno errors; only ESRCH proves the pid gone,
+    // and EPERM proves it exists under another user.
+    const { code } = error as NodeJS.ErrnoException;
+    if (code === "ESRCH") return false;
+    if (code === "EPERM") return true;
     throw error;
   }
+}
+
+/**
+ * Write the owner record into the lock directory this writer just created.
+ * With a rename, the record is written aside and moved into place, so another
+ * writer never reads a half-written owner file.
+ */
+function publishLockOwner(
+  fileSystem: WorkspaceMutationLockFileSystem,
+  ownerPath: string,
+  stagedPath: string,
+  payload: string,
+): void {
+  const rename = fileSystem.renameSync;
+  const written = rename === undefined ? ownerPath : stagedPath;
+  const writeResult = retryTransientFilesystemOperation(
+    () =>
+      fileSystem.writeFileSync(written, payload, {
+        encoding: "utf8",
+        flag: "wx",
+      }),
+    () => {
+      try {
+        fileSystem.readFileSync(written);
+        return false;
+      } catch (probeError) {
+        return errorCode(probeError) === "ENOENT";
+      }
+    },
+  );
+  if (!writeResult.ok) throw writeResult.error;
+  if (rename === undefined) return;
+
+  const renameResult = retryTransientFilesystemOperation(() =>
+    rename(stagedPath, ownerPath),
+  );
+  if (!renameResult.ok) throw renameResult.error;
 }
 
 async function defaultSleep(ms: number): Promise<void> {
@@ -463,7 +601,7 @@ export function markWorkspaceMutationLockRecoveryRequired(
     writeFileSync(
       path.join(target, RECOVERY_REQUIRED_MARKER),
       `${JSON.stringify({ pid: process.pid, reason, markedAt: Date.now() })}\n`,
-      { encoding: "utf8", flag: "wx" },
+      { flag: "wx" },
     );
   } catch {
     // Best effort: the lock directory remains unreleased regardless.
@@ -554,9 +692,9 @@ export async function acquireWorkspaceMutationLock(
 
   let acquired = false;
   const reclaimed: WorkspaceMutationLockReclaim[] = [];
-  let lastBlocker = "unknown";
-  let lastObservationMissing = false;
-  let missingOwnerRereads = 0;
+  // The last observation of an owned lock, and of a missing owner.
+  let lastBlocker: string | undefined;
+  let lastMissing: string | undefined;
   while (now() < deadline) {
     const targetResult = retryTransientFilesystemOperation(() => {
       // Directory creation is the sole atomic lock authority.
@@ -577,30 +715,34 @@ export async function acquireWorkspaceMutationLock(
       ownerPath,
       isProcessAlive,
     );
-    lastBlocker = observation.description;
-    lastObservationMissing = observation.kind === "missing";
     if (observation.kind === "missing") {
-      // A missing owner is usually another holder's transient
-      // mkdir->owner-publish or unlink->rmdir window. Reread a bounded number
-      // of times; never reclaim the lock automatically.
-      if (missingOwnerRereads < MAX_MISSING_OWNER_REREADS) {
-        missingOwnerRereads += 1;
-        await sleep(RETRY_INTERVAL_MS);
-        continue;
-      }
-      throw new OperationError(
-        "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
-        `workspace mutation lock at ${target} requires operator recovery: ${observation.description} after ${missingOwnerRereads} reread(s). Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
-        false,
-      );
+      lastMissing = observation.description;
+      // A missing owner is usually another holder's mkdir->owner-publish or
+      // unlink->rmdir window, however slow its filesystem. Wait for it until
+      // the deadline; never reclaim the lock automatically.
+      await sleep(RETRY_INTERVAL_MS);
+      continue;
     }
-    if (
-      observation.deadHolder !== undefined &&
+    lastBlocker = observation.description;
+    const holder = observation.deadHolder;
+    const reclaimable =
+      holder !== undefined &&
       fileSystem.renameSync !== undefined &&
-      options.reclaimDeadHolder?.(observation.deadHolder) === true
+      options.reclaimDeadHolder?.(holder) === true;
+    // A dead pid proves a dead holder only if the lock still names it: it may
+    // have released and exited, and another writer may hold the lock now. This
+    // reread stays last before the reclaim or refusal.
+    if (
+      holder !== undefined &&
+      !isStillOwnedBy(fileSystem, ownerPath, holder.token)
     ) {
-      const holder = observation.deadHolder;
-      if (reclaimDeadLock(fileSystem, target, holder, token)) {
+      lastBlocker = "held by a later writer";
+      await sleep(RETRY_INTERVAL_MS);
+      continue;
+    }
+    if (reclaimable) {
+      lastBlocker = `left by dead pid ${holder.pid} and not yet reclaimed`;
+      if (reclaimDeadLock(fileSystem, target, holder, token, now)) {
         reclaimed.push({
           pid: holder.pid,
           token: holder.token,
@@ -615,9 +757,7 @@ export async function acquireWorkspaceMutationLock(
     }
     if (observation.kind !== "live") {
       const refusalDetail =
-        observation.deadHolder !== undefined
-          ? options.deadHolderRefusalDetail?.()
-          : undefined;
+        holder !== undefined ? options.deadHolderRefusalDetail?.() : undefined;
       const guidance =
         observation.guidance ??
         refusalDetail ??
@@ -632,18 +772,18 @@ export async function acquireWorkspaceMutationLock(
   }
 
   if (!acquired) {
-    if (lastObservationMissing) {
-      // The deadline expired inside a sustained missing-owner window: that is
-      // a fail-closed recovery state, not a busy holder.
+    if (lastBlocker === undefined && lastMissing !== undefined) {
+      // No owner showed up before the deadline: that is a fail-closed
+      // recovery state, not a busy holder.
       throw new OperationError(
         "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
-        `workspace mutation lock at ${target} requires operator recovery: ${lastBlocker} for the whole acquisition window. Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
+        `workspace mutation lock at ${target} requires operator recovery: ${lastMissing} for the whole acquisition window. Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
         false,
       );
     }
     throw new OperationError(
       "SOURCE_MUTATION_LOCK_TIMEOUT",
-      `workspace mutation lock is ${lastBlocker}; acquisition timed out after ${timeoutMs}ms while the live owner remained in place; retry after the owner releases the lock to avoid a lost update`,
+      `workspace mutation lock is ${lastBlocker ?? "unknown"}; acquisition timed out after ${timeoutMs}ms before this writer could take it; retry once the lock is free to avoid a lost update`,
       true,
     );
   }
@@ -654,25 +794,20 @@ export async function acquireWorkspaceMutationLock(
     acquiredAt: now(),
   } satisfies LockRecord)}\n`;
 
+  const stagedOwnerPath = `${ownerPath}.${token}.tmp`;
   try {
-    const ownerResult = retryTransientFilesystemOperation(
-      () =>
-        fileSystem.writeFileSync(ownerPath, payload, {
-          encoding: "utf8",
-          flag: "wx",
-        }),
-      () => {
-        try {
-          fileSystem.readFileSync(ownerPath);
-          return false;
-        } catch (probeError) {
-          return errorCode(probeError) === "ENOENT";
-        }
-      },
-    );
-    if (!ownerResult.ok) throw ownerResult.error;
+    publishLockOwner(fileSystem, ownerPath, stagedOwnerPath, payload);
   } catch (error) {
     const cleanupFailures: string[] = [];
+    if (fileSystem.renameSync !== undefined) {
+      try {
+        removeLockOwner(fileSystem, target, stagedOwnerPath, true);
+      } catch (cleanupError) {
+        cleanupFailures.push(
+          `staged owner cleanup: ${errorDetail(cleanupError)}`,
+        );
+      }
+    }
     try {
       removeLockOwner(fileSystem, target, ownerPath, true);
     } catch (cleanupError) {

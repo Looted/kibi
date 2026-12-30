@@ -294,14 +294,11 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("evidence_level: proved");
     expect(stale(ws)).toEqual([]);
 
-    // A Git-ignored one ages nothing until something else changes.
+    // A Git-ignored one ages the receipt too.
     ws.write(".git/info/exclude", "build/\n");
     ws.write("build/out.sql", "SELECT 1;\n");
     expect(ws.git("check-ignore", "build/out.sql")).toBe("build/out.sql");
-    expect([proved(ws), stale(ws)]).toEqual([1, []]);
-    ws.write("notes.txt", "another change\n");
-    expect(proved(ws)).toBe(0);
-    rmSync(path.join(ws.root, "notes.txt"));
+    expect([proved(ws), stale(ws)]).toEqual([0, ["TEST-tables"]]);
     expect(prove(ws)).toContain("build/*.sql");
     rmSync(path.join(ws.root, "build"), { recursive: true });
     expect(prove(ws)).toContain("evidence_level: proved");
@@ -420,7 +417,7 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("rejected: users");
   }, 600_000);
 
-  test("kibi prove refuses a changed plugin, and the coverage notices it with the next change", () => {
+  test("kibi prove refuses a changed plugin, and its receipt goes stale at once", () => {
     const ws = createConsumerWorkspace("kibi-sql-source-");
     workspace = ws;
     ws.write(
@@ -433,10 +430,8 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("evidence_level: proved");
     expect(stale(ws)).toEqual([]);
 
-    // Alone, the edit goes unseen: node_modules is not part of the workspace.
+    // The snapshot leaves node_modules out; the receipt's binding does not.
     appendFileSync(path.join(installed, "dist/index.js"), "\n// edited\n");
-    expect(proved(ws)).toBe(1);
-    ws.write("notes.txt", "something else changed\n");
     expect(proved(ws)).toBe(0);
     expect(stale(ws)).toEqual(["TEST-tables"]);
     const said = prove(ws);
