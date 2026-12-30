@@ -313,6 +313,18 @@ test("the launcher it loads is the copy beside the script", async () => {
   }
 });
 
+/**
+ * A bare PATH for the launcher: the folder of the node it spawns and the
+ * folder of the running bun, which differ when they come from separate
+ * installs (Homebrew, ~/.bun, mise, a package-manager wrapper).
+ */
+const launcherPath = [
+  ...new Set([
+    path.dirname(Bun.which("node") ?? process.execPath),
+    path.dirname(process.execPath),
+  ]),
+].join(path.delimiter);
+
 const mcpJson = buildAgentPluginMcpJson() as {
   mcpServers: { kibi: { command: string; args: string[] } };
 };
@@ -333,7 +345,7 @@ function initialize(
     {
       cwd: plugin,
       env: {
-        PATH: path.dirname(process.execPath),
+        PATH: launcherPath,
         PLUGIN_ROOT: plugin,
         ...env,
       },
@@ -368,7 +380,7 @@ function rootsRequest(
     [path.join(plugin, "bin", "mcp-launcher.mjs")],
     {
       cwd: plugin,
-      env: { PATH: path.dirname(process.execPath), ...env },
+      env: { PATH: launcherPath, ...env },
       stdio: ["pipe", "pipe", "inherit"],
     },
   );

@@ -230,7 +230,7 @@ Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the 
 
 ```bash
 npm install -g @getkibi/cli @getkibi/mcp
-openclaw plugins install npm:@getkibi/openclaw
+openclaw plugins install --accept-capabilities npm:@getkibi/openclaw
 ```
 
 </details>

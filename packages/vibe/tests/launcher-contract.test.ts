@@ -77,9 +77,14 @@ const EXPECTED_KB_TOOLS: string[] = (
   }
 ).tools.map((tool) => tool.name);
 
-function rpcSpawn(args: readonly string[], cwd: string) {
+function rpcSpawn(
+  args: readonly string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv = {},
+) {
   return spawn(process.execPath, args, {
     cwd,
+    env: { ...process.env, ...env },
     stdio: ["pipe", "pipe", "pipe"],
   });
 }
@@ -169,9 +174,10 @@ function runHook(
   payload: Record<string, unknown>,
   cwd: string = PLUGIN_ROOT,
   timeoutMs = 180_000,
+  env: NodeJS.ProcessEnv = {},
 ): Promise<HookProcessResult> {
   return new Promise<HookProcessResult>((resolvePromise, rejectPromise) => {
-    const child = rpcSpawn([script], cwd);
+    const child = rpcSpawn([script], cwd, env);
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
@@ -367,9 +373,15 @@ test(
       tool_status: "success",
       tool_output: { content: "// ..." },
     };
+    // Hooks never compile the KB store on their own (KIBI_AUTO_SYNC defaults
+    // to 0 there), and a fresh clone has none yet, so the query behind the
+    // entity list would find nothing. Allow the compile for this run.
     const { code, stdout, stderr } = await runHook(
       join(HOOKS, "kibi-file-context.mjs"),
       payload,
+      PLUGIN_ROOT,
+      180_000,
+      { KIBI_AUTO_SYNC: "1" },
     );
     assert.equal(code, 0, `hook exited ${code}`);
     assert.equal(stderr, "", "a hook never prints to stderr");
