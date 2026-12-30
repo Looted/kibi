@@ -36,9 +36,9 @@ function postgrator(path: string) {
 export type ToolFile = SchemaFileV1 & Readonly<{ tool?: string | undefined }>;
 
 /**
- * Why the files of goose, sql-migrate, golang-migrate or postgrator would not
- * run as given: a down migration among them, or a numeric order that is not
- * the given one.
+ * Why the files of goose, sql-migrate, dbmate, golang-migrate or postgrator
+ * would not run as given: a down migration among them, or an order of the tool
+ * that is not the given one.
  */
 export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
   const paths = new Set(files.map((file) => file.path));
@@ -48,6 +48,7 @@ export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
     if (found?.action === "do") done.add(found.key);
   }
   const latest = new Map<string, { version: bigint; name: string }>();
+  const named = new Map<string, string>();
   for (const { path, tool } of files) {
     const up = path.replace(/\.down\.sql$/, ".up.sql");
     if (up !== path && paths.has(up))
@@ -73,6 +74,19 @@ export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
             : undefined;
     const at = path.lastIndexOf("/") + 1;
     const name = path.slice(at);
+    // dbmate runs the files of a folder in the order of their names.
+    if (tool === "dbmate") {
+      const folder = path.slice(0, at);
+      const last = named.get(folder) ?? "";
+      // rationale: equivalent, a path is passed once, so no two names match.
+      // Stryker disable next-line EqualityOperator
+      if (name < last)
+        return {
+          path,
+          message: `dbmate runs ${name} before ${last}, but here it runs after it; pad the numbers to one width`,
+        };
+      named.set(folder, name);
+    }
     const digits = /^\d+/.exec(name)?.[0];
     if (kind === undefined || digits === undefined) continue;
     const version = BigInt(digits);

@@ -278,9 +278,10 @@ describe("the listed patterns are followed either way", () => {
     installPlugin();
     entries(sql("m/*.sql"));
     const reason = await refused("m/1.sql");
-    const patterns = /replace it with (\[.*?\]), in that order/.exec(
-      reason,
-    )?.[1];
+    const patterns =
+      /replace the entry's "files" with (\[.*?\]), in that order/.exec(
+        reason,
+      )?.[1];
     expect(patterns).toBe('["m/[0-9].sql","m/[0-9][0-9].sql"]');
     entries(sql(...(JSON.parse(patterns as string) as string[])));
     expect(await required("m/1.sql")).toEqual(["users.id"]);
@@ -298,9 +299,9 @@ describe("the listed patterns are followed either way", () => {
       write(`t/${second}`, OPTIONAL);
       entries(sql(`t/${first}`, `t/${second}`));
       expect(await refused(`t/${first}`)).toContain("here it runs after it");
-      // The given order is held to the tool's too.
+      // Listed against the numbers, the order is refused before it is run.
       entries(sql(`t/${second}`, `t/${first}`));
-      expect(await refused(`t/${first}`)).toContain("here it runs after it");
+      expect(await refused(`t/${first}`)).toContain("has to run first");
       rmSync(path.join(root, "t"), { recursive: true });
     }
   }, 120_000);
