@@ -1240,4 +1240,54 @@ pigeon(Pigeon, Hole, Literals) :-
               ( Other == Pigeon -> Sign = pos ; Sign = neg ) ),
             Literals).
 
+% A group of alternatives with a variable of its own is settled once: failing
+% a later condition does not retry every choice made for the groups before it,
+% which used to pass the search bound and leave the witness unanswered.
+test(independent_alternative_groups_are_settled_once) :-
+    findall(any([ lit(pos, atom(app, p, [var(Name, t)])),
+                  lit(pos, atom(app, q, [var(Name, t)])) ]),
+            ( between(1, 12, I), format(atom(Name), 'x~w', [I]) ),
+            Groups),
+    append(Groups, [lit(pos, atom(app, z, [var(last, t)]))], Vector),
+    findall(holds(app, Predicate, [Value], assert),
+            ( member(Predicate, [p, q]), member(Value, [a, b, c]) ),
+            Facts),
+    test_obligations:bounded(
+        test_obligations:exercises(Facts, witness(Vector, []), _), Unmet),
+    assertion(Unmet == none),
+    test_obligations:bounded(
+        test_obligations:exercises([holds(app, z, [a], assert)|Facts],
+                                   witness(Vector, []), _), Met),
+    assertion(Met == found).
+
+% Conditions a variable links, directly or through another, are still settled
+% together.
+test(conditions_that_share_a_variable_are_settled_together) :-
+    P = lit(pos, atom(app, p, [var(x, t)])),
+    Q = lit(pos, atom(app, q, [var(y, t)])),
+    Link = lit(pos, atom(app, r, [var(x, t), var(y, t)])),
+    test_obligations:independent_groups([P, Q, Link], _, Groups),
+    assertion(Groups == [[P, Q, Link]]),
+    Facts = [ holds(app, p, [a], assert), holds(app, p, [b], assert),
+              holds(app, q, [c], assert), holds(app, r, [b, c], assert) ],
+    assertion(test_obligations:exercises(Facts, witness([P, Q, Link], []), _)),
+    assertion(\+ test_obligations:exercises(
+        [ holds(app, p, [a], assert), holds(app, q, [c], assert),
+          holds(app, r, [b, c], assert) ],
+        witness([P, Q, Link], []), _)).
+
+% Whether another rule applies is decided by the same search, so independent
+% groups no longer leave it undecided.
+test(independent_alternative_groups_decide_whether_a_rule_applies) :-
+    findall(any([ lit(pos, atom(app, p, [var(Name, t)])),
+                  lit(pos, atom(app, q, [var(Name, t)])) ]),
+            ( between(1, 12, I), format(atom(Name), 'x~w', [I]) ),
+            Groups),
+    append(Groups, [lit(pos, atom(app, z, [var(last, t)]))], Items),
+    findall(holds(app, Predicate, [Value], assert),
+            ( member(Predicate, [p, q]), member(Value, [a, b, c]) ),
+            Facts),
+    test_obligations:applies(all(Items), Facts, [], Applies),
+    assertion(Applies == no).
+
 :- end_tests(test_obligations).

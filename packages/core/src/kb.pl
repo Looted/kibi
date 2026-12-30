@@ -242,9 +242,54 @@ kb_attach_journaled(Directory) :-
 % clean snapshot, says so on stderr and records it in .kibi-store-repair.json
 % for kb_status and kibi doctor. A repair that fails leaves the store as it
 % loaded.
+%
+% Comparing every triple costs more than loading them on a large store, and
+% only loading a snapshot can double a triple, so the check runs once for each
+% snapshot: a clean one is recorded by the name, size and time of its files.
 kb_repair_duplicate_triples(Directory, GraphURI) :-
-    catch(repair_duplicate_triples(Directory, GraphURI), Error,
+    catch(check_snapshot_duplicates(Directory, GraphURI), Error,
           print_message(warning, Error)).
+
+check_snapshot_duplicates(Directory, GraphURI) :-
+    snapshot_stamp(Directory, Stamp),
+    (   checked_snapshot(Directory, Stamp),
+        \+ pending_store_repair(Directory, _)
+    ->  true
+    ;   repair_duplicate_triples(Directory, GraphURI)
+    ).
+
+% The snapshot files of the store, as text that changes when one is rewritten.
+snapshot_stamp(Directory, Stamp) :-
+    atom_concat(Directory, '/rdf', PersistencyDirectory),
+    findall(File-Size-Time,
+            ( directory_member(PersistencyDirectory, File,
+                               [recursive(true), extensions([trp])]),
+              size_file(File, Size),
+              time_file(File, Time) ),
+            Files0),
+    msort(Files0, Files),
+    format(string(Stamp), '~q', [Files]).
+
+checked_snapshot_path(Directory, Path) :-
+    atom_concat(Directory, '/.kibi-snapshot-checked', Path).
+
+checked_snapshot(Directory, Stamp) :-
+    checked_snapshot_path(Directory, Path),
+    exists_file(Path),
+    read_file_to_string(Path, Stamp, []).
+
+% A record that cannot be written only means the next attach checks again.
+record_checked_snapshot(Directory) :-
+    snapshot_stamp(Directory, Stamp),
+    checked_snapshot_path(Directory, Path),
+    (   Stamp == "[]"
+    ->  true
+    ;   catch(setup_call_cleanup(open(Path, write, Stream),
+                                 write(Stream, Stamp),
+                                 close(Stream)),
+              error(_, _),
+              true)
+    ).
 
 % It compares the graph's own triples, which rdf/4 answers copy by copy.
 % rdf/3 cannot tell: once rdf_db has built its duplicate administration,
@@ -255,19 +300,76 @@ repair_duplicate_triples(Directory, GraphURI) :-
     msort(Triples, Sorted),
     duplicated_triples(Sorted, Duplicated, 0, Extra),
     (   Duplicated == []
-    ->  true
+    ->  (   pending_store_repair(Directory, Pending)
+        ->  finish_store_repair(Directory, Pending)
+        ;   record_checked_snapshot(Directory)
+        )
     ;   length(Triples, Loaded),
         length(Duplicated, Repaired),
+        % Written before the change, so an attach that follows a crash
+        % between the change and the snapshot still writes both.
+        write_pending_store_repair(Directory, Loaded, Repaired, Extra),
         rdf_transaction(
             forall(member(S-P-O, Duplicated),
                    ( rdf_retractall(S, P, O, GraphURI),
                      rdf_assert(S, P, O, GraphURI) ))),
-        kb_flush_journals([]),
-        format(user_error,
-               'kibi: repaired branch store ~w: removed ~D duplicate copies of ~D triples (~D loaded)~n',
-               [Directory, Extra, Repaired, Loaded]),
-        write_store_repair(Directory, Loaded, Repaired, Extra)
+        pending_store_repair(Directory, Written),
+        finish_store_repair(Directory, Written)
     ).
+
+% Writes the clean snapshot of a repair that is already in the journal, then
+% reports it. A flush may keep the journal instead of writing a snapshot: the
+% snapshot on disk then still holds the copies, so the pending record stays,
+% and every attach tries again until the journal has gone into a snapshot.
+% The repair is reported once: the retries only write.
+finish_store_repair(Directory, Repair) :-
+    kb_flush_journals([]),
+    (   get_dict(reported, Repair, true)
+    ->  true
+    ;   report_store_repair(Directory, Repair)
+    ),
+    pending_store_repair_path(Directory, Pending),
+    (   store_journal_left(Directory)
+    ->  write_json_replacing(Pending, Repair.put(reported, true))
+    ;   delete_file(Pending)
+    ).
+
+report_store_repair(Directory, Repair) :-
+    format(user_error,
+           'kibi: repaired branch store ~w: removed ~D duplicate copies of ~D triples (~D loaded)~n',
+           [Directory, Repair.removedCopies, Repair.duplicatedTriples,
+            Repair.loadedTriples]),
+    write_store_repair(Directory, Repair).
+
+store_journal_left(Directory) :-
+    atom_concat(Directory, '/rdf', PersistencyDirectory),
+    directory_member(PersistencyDirectory, _,
+                     [recursive(true), extensions([jrn])]),
+    !.
+
+pending_store_repair_path(Directory, Path) :-
+    atom_concat(Directory, '/.kibi-store-repair.pending.json', Path).
+
+% The repair a crash left unreported; a record that cannot be read is none.
+pending_store_repair(Directory, Repair) :-
+    pending_store_repair_path(Directory, Path),
+    exists_file(Path),
+    catch(setup_call_cleanup(open(Path, read, Stream),
+                             json_read_dict(Stream, Repair),
+                             close(Stream)),
+          error(_, _),
+          fail),
+    is_dict(Repair),
+    get_dict(loadedTriples, Repair, _),
+    get_dict(duplicatedTriples, Repair, _),
+    get_dict(removedCopies, Repair, _).
+
+write_pending_store_repair(Directory, Loaded, Repaired, Extra) :-
+    pending_store_repair_path(Directory, Path),
+    write_json_replacing(Path,
+                         _{loadedTriples:Loaded,
+                           duplicatedTriples:Repaired,
+                           removedCopies:Extra}).
 
 % duplicated_triples(+Sorted, -Duplicated, +Extra0, -Extra): the triples that
 % occur more than once in Sorted, each once, and the number of extra copies.
@@ -291,20 +393,18 @@ skip_copies(_, Rest, Rest, Extra0, Extra) :-
 kb_store_repair_path(Directory, Path) :-
     atom_concat(Directory, '/.kibi-store-repair.json', Path).
 
-write_store_repair(Directory, Loaded, Repaired, Extra) :-
+write_store_repair(Directory, Repair) :-
     kb_store_repair_path(Directory, Path),
     get_time(Now),
     stamp_date_time(Now, NowUTC, 'UTC'),
     format_time(atom(At), '%FT%TZ', NowUTC),
+    write_json_replacing(Path, Repair.put(at, At)).
+
+write_json_replacing(Path, Dict) :-
     atom_concat(Path, '.tmp', TmpPath),
     setup_call_cleanup(
         open(TmpPath, write, Stream),
-        json_write_dict(Stream,
-                        _{at:At,
-                          loadedTriples:Loaded,
-                          duplicatedTriples:Repaired,
-                          removedCopies:Extra},
-                        []),
+        json_write_dict(Stream, Dict, []),
         (close(Stream), rename_file(TmpPath, Path))).
 
 % rdf_persistency names a graph's journal and snapshot files after the graph
