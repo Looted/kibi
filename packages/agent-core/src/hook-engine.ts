@@ -297,7 +297,7 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
       return guarded(() => {
         const cwd = event.cwd ?? sessionCwd;
         const kbPaths = writtenPaths(event, cwd, (command) =>
-          commandCreatedPaths(command, cwd),
+          commandCreatedPaths(command, cwd, event.alreadyRan),
         ).filter((relative) => classifyPath(relative) === "kb");
         rememberDeletedBefore(event, cwd);
         return kbPaths.length === 0

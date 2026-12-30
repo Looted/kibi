@@ -7605,7 +7605,7 @@ function shellScript(words) {
   const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
   return flag === -1 ? undefined : args[flag + 1];
 }
-var COMMENT_OPENS_AFTER = /[\s;&|()<>]/;
+var COMMENT_OPENS_AFTER = /[\s;&|(]/;
 function maskQuoted(command) {
   let masked = "";
   let quote = null;
@@ -7941,7 +7941,7 @@ function namesOf(steps, without) {
 function removesNothing(absolute) {
   return !/[*?[]/.test(absolute) && !fs2.existsSync(absolute);
 }
-function harmlessKbNames(steps, patched, wanted) {
+function harmlessKbNames(steps, patched, wanted, alreadyRan = false) {
   const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
   const writing = new Set([...namesOf(steps, "remove"), ...patched]);
   const harmless = new Set;
@@ -7951,7 +7951,7 @@ function harmlessKbNames(steps, patched, wanted) {
       continue;
     if (!restoring.has(absolute))
       harmless.add(absolute);
-    else if (!writing.has(absolute) && removesNothing(absolute) && deletedTracked(absolute.slice(0, at), [absolute]).length === 0)
+    else if (!alreadyRan && !writing.has(absolute) && removesNothing(absolute) && deletedTracked(absolute.slice(0, at), [absolute]).length === 0)
       harmless.add(absolute);
   }
   return harmless;
@@ -7976,14 +7976,14 @@ function deletedTracked(root, names) {
     return [];
   return listed.stdout.split("\x00").filter((name) => name !== "").map((name) => path3.join(top, name));
 }
-function commandCreatedPaths(command, cwd) {
+function commandCreatedPaths(command, cwd, alreadyRan = false) {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
   const steps = writeSteps(scanned, cwd);
   const bodies = heredocBodies(scanned, maskQuoted(scanned));
   const commands = steps.filter(({ simple }) => !inBody(bodies, simple.start));
   const patched = patchedPaths(scanned, steps);
   const written = new Set([...namesOf(commands), ...patched]);
-  for (const harmless of harmlessKbNames(commands, patched, written))
+  for (const harmless of harmlessKbNames(commands, patched, written, alreadyRan))
     written.delete(harmless);
   return [...written];
 }
@@ -14554,7 +14554,7 @@ function createHookEngine(options = {}) {
     onPreToolUse(event) {
       return guarded(() => {
         const cwd = event.cwd ?? sessionCwd;
-        const kbPaths = writtenPaths(event, cwd, (command) => commandCreatedPaths(command, cwd)).filter((relative) => classifyPath(relative) === "kb");
+        const kbPaths = writtenPaths(event, cwd, (command) => commandCreatedPaths(command, cwd, event.alreadyRan)).filter((relative) => classifyPath(relative) === "kb");
         rememberDeletedBefore(event, cwd);
         return kbPaths.length === 0 ? ALLOW : advise(`Kibi: ${kbPaths.join(", ")} is Kibi-managed knowledge. Write it with kb_upsert, kb_record or kb_delete: a direct edit bypasses validation.`);
       });

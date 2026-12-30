@@ -98,6 +98,21 @@ function guardedWorkspace() {
 }
 
 describe("Claude level and evidence confirmations by tool", () => {
+  test.each(["echo $(date)#x; ", "cat <(date)#x; "])(
+    "a # inside a word hides nothing after it: %s",
+    async (prefix) => {
+      const { pre } = session(guardedWorkspace(), "hash");
+      const change = await pre("Bash", {
+        command: `${prefix}sed -i s/test/remember/ package.json`,
+      });
+      expect(textOf(change)).toContain("changes the Kibi level");
+      const write = await pre("Bash", {
+        command: `${prefix}rm .kb/requirements/REQ-floor.md`,
+      });
+      expect(textOf(write)).toContain("lowers the evidence REQ-floor must reach");
+    },
+  );
+
   test("each kind of change is told apart in the decision's action, and a floor names its requirement", async () => {
     const fixture = guardedWorkspace();
     const { pre } = session(fixture, "ask", {

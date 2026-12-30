@@ -160,8 +160,9 @@ function shellScript(words: readonly string[]): string | undefined {
   return flag === -1 ? undefined : args[flag + 1];
 }
 
-// A `#` starts a comment only where a word may start.
-const COMMENT_OPENS_AFTER = /[\s;&|()<>]/;
+// A `#` starts a comment only where a word starts. A `)` is left out: the one
+// that closes `$(…)` or `<(…)` leaves the `#` inside the word, where it runs.
+const COMMENT_OPENS_AFTER = /[\s;&|(]/;
 
 /**
  * The command with every quoted or backslash-escaped character replaced by
@@ -638,12 +639,14 @@ function removesNothing(absolute: string): boolean {
 /**
  * The `.kb/` names among `wanted` that are no direct write of Kibi's
  * knowledge: files a plain Git restore only puts back as Git holds them, and
- * removals of files that are neither there nor a tracked deletion.
+ * removals of files that are neither there nor a tracked deletion. After the
+ * command ran, a missing file may be its own removal, so only restores count.
  */
 function harmlessKbNames(
   steps: readonly WriteStep[],
   patched: readonly string[],
   wanted: Iterable<string>,
+  alreadyRan = false,
 ): Set<string> {
   const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
   const writing = new Set([...namesOf(steps, "remove"), ...patched]);
@@ -653,6 +656,7 @@ function harmlessKbNames(
     if (at === -1) continue;
     if (!restoring.has(absolute)) harmless.add(absolute);
     else if (
+      !alreadyRan &&
       !writing.has(absolute) &&
       removesNothing(absolute) &&
       deletedTracked(absolute.slice(0, at), [absolute]).length === 0
@@ -694,16 +698,26 @@ function deletedTracked(root: string, names: readonly string[]): string[] {
 
 /**
  * Absolute paths a command writes, whether or not the files exist yet. Text in
- * a here-document body is not a command.
+ * a here-document body is not a command. Say `alreadyRan` when the files on
+ * disk are those the command left.
  */
-export function commandCreatedPaths(command: string, cwd: string): string[] {
+export function commandCreatedPaths(
+  command: string,
+  cwd: string,
+  alreadyRan = false,
+): string[] {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
   const steps = writeSteps(scanned, cwd);
   const bodies = heredocBodies(scanned, maskQuoted(scanned));
   const commands = steps.filter(({ simple }) => !inBody(bodies, simple.start));
   const patched = patchedPaths(scanned, steps);
   const written = new Set([...namesOf(commands), ...patched]);
-  for (const harmless of harmlessKbNames(commands, patched, written))
+  for (const harmless of harmlessKbNames(
+    commands,
+    patched,
+    written,
+    alreadyRan,
+  ))
     written.delete(harmless);
   return [...written];
 }

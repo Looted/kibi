@@ -40,11 +40,20 @@ describe("a command named only in a shell comment", () => {
     "echo a#b ; kibi check",
     "echo ${#HOME} $# ; kibi check",
     "# first\nkibi check",
+    "echo $(date)#x; kibi check",
+    "diff <(sort a)#x b; kibi check",
     "kibi check # of the change",
   ])("leaves a # that opens no comment alone: %s", (command) => {
     expect(shellKibiChecks(command)).toHaveLength(1);
     expect(kibiCliOperation(command)).toBe("kb_check");
   });
+
+  test.each(["(true); # kibi check", "true |# kibi check", "(# kibi check"])(
+    "opens after a separator or an opening parenthesis: %s",
+    (command) => {
+      expect(shellKibiChecks(command)).toEqual([]);
+    },
+  );
 
   test("neither writes, opens a pull request nor narrows a check", () => {
     expect(kibiCliEffect("echo done # kibi upsert")).toBe("read");

@@ -7645,7 +7645,7 @@ function shellScript(words) {
   const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
   return flag === -1 ? undefined : args[flag + 1];
 }
-var COMMENT_OPENS_AFTER = /[\s;&|()<>]/;
+var COMMENT_OPENS_AFTER = /[\s;&|(]/;
 function maskQuoted(command) {
   let masked = "";
   let quote = null;
@@ -7977,7 +7977,7 @@ function namesOf(steps, without) {
 function removesNothing(absolute) {
   return !/[*?[]/.test(absolute) && !fs2.existsSync(absolute);
 }
-function harmlessKbNames(steps, patched, wanted) {
+function harmlessKbNames(steps, patched, wanted, alreadyRan = false) {
   const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
   const writing = new Set([...namesOf(steps, "remove"), ...patched]);
   const harmless = new Set;
@@ -7987,7 +7987,7 @@ function harmlessKbNames(steps, patched, wanted) {
       continue;
     if (!restoring.has(absolute))
       harmless.add(absolute);
-    else if (!writing.has(absolute) && removesNothing(absolute) && deletedTracked(absolute.slice(0, at), [absolute]).length === 0)
+    else if (!alreadyRan && !writing.has(absolute) && removesNothing(absolute) && deletedTracked(absolute.slice(0, at), [absolute]).length === 0)
       harmless.add(absolute);
   }
   return harmless;
