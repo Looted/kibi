@@ -706,36 +706,36 @@ Details that decide what a reader sees:
   ```
 
   The whole `kibi.schemas` entry that lists the claim's `files` is run, with
-  its `extensions` and without its `exclude`d files; one entry has to list
-  them all. The files run in the order of the patterns in `files`, each
-  pattern's matches in path order, a file at its first place. Path order within
-  one pattern that runs `10` before `2` is refused, with patterns that set the
-  order (`"m/[0-9].sql", "m/[0-9][0-9].sql"`) or a note to pad the numbers. The
-  plugin holds a migration tool's numbers to path order whatever `files` says.
+  its `extensions` and without its `exclude`d files; one entry has to list them
+  all. The files run in the order of the patterns in `files`, each pattern's
+  matches in path order. Where paths first differ in a number, an order that
+  runs the larger first (`10` before `2`, `v10/` before `v2/`) is refused. The
+  plugin also holds a migration tool's names to that tool's order.
 
   Every `.sql` file of the workspace has to be run by some entry or named in
   some entry's `exclude`, also queries, seeds and test data far from the
   migrations; `node_modules`, `.git` and `.kb` do not count, but Git-ignored
-  files do: exclude a build folder that holds `.sql` files. While one is
-  neither, every SQL proof is refused: Kibi cannot tell migrations from other
-  SQL, and a schema built without a migration is another schema. The refusal
-  lists such files as patterns, with how many files each matches and one of
-  them. Look at the files and choose: each pattern goes in `files` of the entry
-  for its database, or in an `exclude` if those files never run, as down
-  migrations (`"**/*.down.sql"`). An entry is one database. A folder per
-  migration is written `"prisma/migrations/*/*.sql"`. A pattern of the entry
-  that matches no file, and a linked folder or a dangling link that a pattern
-  meets, refuse the read; so does a dangling `.sql` link that no `exclude`
-  names. A linked folder with no migration behind it is named in `exclude`.
-  A table outside `public` is named with its schema (`auth.users`,
-  `auth.users.email`), and a name that holds a dot, space, comma, parenthesis,
-  quote or `->` is written in quotes. Without the plugin, or with one whose installed
-  files are not the ones this Kibi release qualified, the read is refused and
-  nothing is imported. MySQL is refused. So is a set of migrations that does
-  not run, that takes longer than 300 seconds, or that leaves no table. A
+  files do: exclude a build folder that holds `.sql` files. A new Git-ignored
+  `.sql` file leaves receipts current but refuses the next proof. An `exclude`
+  in one entry accounts for files anywhere, so keep it narrow. Only files
+  ending in `.sql` (any letter case) are seen. While one is neither, every SQL
+  proof is refused: Kibi cannot tell migrations from other SQL, and a schema
+  built without a migration is another schema. The refusal lists such files as
+  patterns, with how many files each matches and one of them. Look at the
+  files: each pattern goes in `files` of the entry for its database, or in an
+  `exclude` if those files never run, as down migrations (`"**/*.down.sql"`).
+  An entry is one database. A folder per migration is written
+  `"prisma/migrations/*/*.sql"`. A pattern of the entry that matches no file,
+  and a linked folder or a dangling link that a pattern meets, refuse the read;
+  so does a dangling `.sql` link that no `exclude` names. A linked folder with
+  no migration behind it is named in `exclude`. A table outside `public` is
+  named with its schema (`auth.users`, `auth.users.email`), and a name that
+  holds a dot, space, comma, parenthesis, quote or `->` is written in quotes.
+  Without the plugin, or with plugin files this Kibi release did not qualify,
+  the read is refused and nothing is imported. MySQL is refused. So are
+  migrations that do not run, take over 300 seconds or leave no table. A
   receipt goes stale when a migration or the entry changes. A changed plugin is
-  refused at the next read, and coverage notices it once something else in the
-  workspace changes.
+  refused at the next read; coverage notices it once something else changes.
 
   What the members mean: a column is `nullable` when neither it nor its domain
   is declared `NOT NULL` (a primary key and an identity column are), so a

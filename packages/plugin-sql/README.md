@@ -44,14 +44,18 @@ database.
 
 Kibi runs files in the order of the entry's `files` patterns, each pattern's
 matches in path order (the plain string order of their paths), a file at its
-first place. A path passed twice to the plugin is refused. Where the files show
-their tool, a path order the tool would not follow is refused whatever the
-patterns say, as is a given order it would not follow:
+first place. It refuses that order where it runs a larger number before a
+smaller one at the first place two paths differ in a number, such as `10_`
+before `2_` or `v10/` before `v2/`. A path passed twice to the plugin is
+refused. Where the files show their tool, a path order the tool would not
+follow is refused whatever the patterns say, as is a given order it would not
+follow:
 
 - goose and sql-migrate files, golang-migrate `.up.sql` files and postgrator
   `.do.` files, whose numbers run in another order within one directory, such
   as `10_` before `2_`. goose and golang-migrate also reject one number used
   twice.
+- dbmate files of one directory given in another order than their names'.
 - A `.down.sql` file beside its `.up.sql` file, and postgrator's `.undo.` file
   beside its `.do.` file. Leave them out with `exclude`. Up and down, or do and
   undo, files in separate folders are not paired: leave the down or undo folder

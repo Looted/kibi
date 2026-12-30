@@ -1,11 +1,11 @@
 ---
-title: SQL source proof reader tests
+title: SQL schema reading module tests
 status: active
 sourceFile: packages/cli/tests/proofs/sql-schema-reader.test.ts
 origin:
   kind: agent
-  recorded_at: '2026-12-29T05:06:21.929Z'
-verification_scope: integration
+  recorded_at: '2026-12-27T18:47:12.007Z'
+verification_scope: end_to_end
 id: TEST-kibi-sql-source-proofs
 type: test
 proof_contract:
@@ -17,17 +17,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-800c3af6b172aeb1101b0a9a
+    receipt_id: PR-9e786c5ad4870b7b9ed028ee
     test_id: TEST-kibi-sql-source-proofs
-    scope: integration
+    scope: end_to_end
     outcome: passed
-    code_snapshot: 0b185cca531172e19438e128263cfc7dda3e8b72a0ec4962350e21b6febb0b6b
+    code_snapshot: adfa48e4a90e5a8935cb43de1a3611633f8afc68b52158a7133454e8a888f931
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T21:16:17.324Z'
-    finished_at: '2026-12-29T21:16:18.169Z'
-    artifact_digest: ad38428294f9a8d971286da1186ad5e3e2471f90cf9a01362bc54b10c18c3b15
+    started_at: '2026-12-30T04:42:28.535Z'
+    finished_at: '2026-12-30T04:42:29.251Z'
+    artifact_digest: 04b54461a96b624d24bc1ebc2de064411a6d86054671ad12622963d174bbea1d
     contract_hash: 028f903fbe2eabaf844126af1d0cb4beae5b0a8b3cad07322ed9d8a55b9f5cc5
-    binding_hash: 35a3c2c967f7699a4d892a11a21f788b96db1fd68f88ebf02c6df62df34aa40d
+    binding_hash: 1a8f7cf79380d193422daa797348e03df7de965a020ff6c01cf9ecf6ab56bdfe
     fingerprint: dc172b39aa6151cf93631c6a034ff71a993d9d0c98f8c7641ccdd2954f7f9b4e
     fingerprint_components:
       contract: 028f903fbe2eabaf844126af1d0cb4beae5b0a8b3cad07322ed9d8a55b9f5cc5
@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Reads SQL sources through a stub schema plugin and checks what is read and what is refused.
+Reads a SQL schema through a stub schema plugin and checks what is read, what is refused and what a read depends on.
