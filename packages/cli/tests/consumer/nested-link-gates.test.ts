@@ -6,10 +6,19 @@ import {
   doc,
 } from "./workspace.js";
 
+const SCRIPT = `function helper(n: number): number {
+  return n * 2;
+}
+function main(): void {
+  console.log(helper(2));
+}
+main();
+`;
+
 /**
  * What linking a nested or unexported declaration must not switch off: the
  * firm-edit gate of the function around it, and the coarse-link finding of a
- * class whose behaviour is in its methods.
+ * class or file whose behaviour is in declarations that can now be linked.
  */
 
 let ws: ConsumerWorkspace | undefined;
@@ -201,5 +210,89 @@ describe("a link on an unexported class whose behaviour is in its methods", () =
       expect(output, from).toContain("symbol_granularity_violation");
       expect(output, from).toContain("Svc.run");
     }
+  }, 300_000);
+});
+
+describe("a link on a whole file whose behaviour is in its functions", () => {
+  test("on unexported functions is refused by upsert and flagged by both checks", () => {
+    ws = workspaceWith("kibi-whole-file-", "src/script.ts", SCRIPT);
+    const refused = link(
+      ws,
+      "SYM-script",
+      "script",
+      "src/script.ts",
+      "REQ-inner",
+    );
+    expect(JSON.stringify(refused)).toContain("SYMBOL_GRANULARITY_VIOLATION");
+    expect(JSON.stringify(refused)).toContain("helper, main");
+    // Accepted with a reason, which is then taken back by hand.
+    const linked = link(
+      ws,
+      "SYM-script",
+      "script",
+      "src/script.ts",
+      "REQ-inner",
+      { granularity_reason: "module-level-behavior" },
+    );
+    expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+    ws.write(
+      ".kb/symbols.yaml",
+      ws.read(".kb/symbols.yaml").replace(/^ *granularity_reason:.*\n/m, ""),
+    );
+    ws.git("add", "-A");
+    ws.text(["sync"]);
+
+    const full = ws.kibi(["check", "--rules", "symbol-granularity"]);
+    expect(full.stdout + full.stderr).toContain("helper, main");
+
+    ws.git("commit", "-qm", "rules");
+    // An edit inside a function, and one of the call outside every function.
+    for (const [from, to] of [
+      ["n * 2", "n * 3"],
+      ["\nmain();", "\nvoid main();"],
+    ] as const) {
+      ws.write("src/script.ts", SCRIPT.replace(from, to));
+      ws.git("add", "-A");
+      const staged = ws.kibi(["check", "--staged"]);
+      const output = staged.stdout + staged.stderr;
+      expect(staged.status, output).not.toBe(0);
+      expect(output, from).toContain("symbol_granularity_violation");
+      expect(output, from).toContain("helper, main");
+    }
+  }, 300_000);
+
+  test("judges a whole-file link against every declaration whatever the commit changes", () => {
+    const source = `export const LIMIT = 1;
+export function alpha(): number {
+  return LIMIT;
+}
+export function beta(): number {
+  return 2;
+}
+`;
+    ws = workspaceWith("kibi-whole-exports-", "src/limit.ts", source);
+    const linked = link(
+      ws,
+      "SYM-limit",
+      "limit",
+      "src/limit.ts",
+      "REQ-inner",
+      { granularity_reason: "module-level-behavior" },
+    );
+    expect(linked.status, JSON.stringify(linked.error)).toBe("success");
+    ws.write(
+      ".kb/symbols.yaml",
+      ws.read(".kb/symbols.yaml").replace(/^ *granularity_reason:.*\n/m, ""),
+    );
+    commit(ws);
+    ws.write("src/limit.ts", source.replace("LIMIT = 1", "LIMIT = 3"));
+    ws.git("add", "-A");
+
+    const staged = ws.kibi(["check", "--staged"]);
+
+    const output = staged.stdout + staged.stderr;
+    expect(staged.status, output).not.toBe(0);
+    expect(output).toContain("symbol_granularity_violation");
+    expect(output).toContain("alpha, beta");
   }, 300_000);
 });

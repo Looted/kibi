@@ -111,12 +111,15 @@ function getGranularSymbolsForSourceFile(
         options.sourceContentByFile,
         options.workspaceRoot ?? process.cwd(),
       );
-  // A link on a declaration the file does not export is judged against the
-  // whole file, whichever of its declarations the change edits.
-  const internal = sourceSymbols.some(
-    (symbol) => symbol.name === title && symbol.exported === false,
-  );
-  const candidateSymbols = internal
+  // Only a link on an exported declaration is judged on the changed symbols.
+  // A title that is internal, or names no declaration (a whole-file link), is
+  // judged against the whole file, as kibi check and kb_upsert judge it.
+  const wholeFile =
+    sourceSymbols.length > 0 &&
+    !sourceSymbols.some(
+      (symbol) => symbol.name === title && symbol.exported !== false,
+    );
+  const candidateSymbols = wholeFile
     ? sourceSymbols
     : (options.symbolsByFile.get(sourceFile) ?? sourceSymbols);
 
