@@ -853,3 +853,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a42bad9c53b
+  - type: assumes
+    from: SCEN-NEG-search-rerank-bad-digest
+    to: FACT-NEG-search-rerank-model-pinned-download-c01
+    created_at: 2026-12-30T17:50:09.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d845e2f0fac2
+  - type: assumes
+    from: SCEN-NEG-search-rerank-bad-digest
+    to: FACT-NEG-search-rerank-model-digest-verified-c01
+    created_at: 2026-12-30T17:50:14.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c952a49073a2

@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1e8ab5cce005
+  - type: assumes
+    from: SCEN-NEG-search-rerank-drops-card
+    to: FACT-NEG-search-rerank-keeps-every-card-c01
+    created_at: 2026-12-30T17:49:52.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5fe00366bb4
+  - type: assumes
+    from: SCEN-NEG-search-rerank-drops-card
+    to: FACT-NEG-search-rerank-keeps-own-order-c01
+    created_at: 2026-12-30T17:49:58.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ee68cd631ae

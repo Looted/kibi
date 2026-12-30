@@ -12,5 +12,7 @@ origin:
   recorded_at: '2026-12-30T10:27:30.496Z'
 id: FACT-search-rerank-keeps-every-card
 type: fact
+claim_key: CLAIM-1D6494D9C3AA1055
+claim_text: A search rerank provider must not add or drop a decision card
 ---
 Reranking keeps every card.

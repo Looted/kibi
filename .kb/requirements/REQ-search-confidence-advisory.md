@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-FE92F0D69E64FDB4
     claim_text: A kb_search confidence label must not hide or drop any result
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 61

@@ -839,3 +839,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d52771596c5d
+  - type: constrains
+    from: REQ-search-rerank-model-pin
+    to: FACT-search-rerank-model-subject
+    created_at: 2026-12-30T17:46:06.596Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e42c28df383c
+  - type: requires_property
+    from: REQ-search-rerank-model-pin
+    to: FACT-search-rerank-model-pinned-background-download
+    created_at: 2026-12-30T17:46:06.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e50dcaba6dad
+  - type: requires_property
+    from: REQ-search-rerank-model-pin
+    to: FACT-search-rerank-model-digest-verified
+    created_at: 2026-12-30T17:46:06.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0838ef08338e

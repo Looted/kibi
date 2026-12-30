@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-767B2A632CC0EABE
     claim_text: The search rerank plugin must download its model files in a background process from one pinned revision
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 103
@@ -24,7 +24,7 @@ semantic_inventory:
   - claim_key: CLAIM-81D1777002AEE3D4
     claim_text: install a file only when its SHA-256 matches, and must start no download in a CI or test run or when KIBI_SEARCH_RERANK is off
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 108
       end: 234

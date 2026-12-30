@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d382a0df2a61
+  - type: constrains
+    from: REQ-search-rerank-order-only
+    to: FACT-search-rerank-subject
+    created_at: 2026-12-30T17:45:44.104Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8327f43a30dc
+  - type: requires_property
+    from: REQ-search-rerank-order-only
+    to: FACT-search-rerank-keeps-every-card
+    created_at: 2026-12-30T17:45:44.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f7559e1cf55
+  - type: requires_property
+    from: REQ-search-rerank-order-only
+    to: FACT-search-rerank-keeps-order-unfused-or-failed
+    created_at: 2026-12-30T17:45:44.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a170ab3e8ed

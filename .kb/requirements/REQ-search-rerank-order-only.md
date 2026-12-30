@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-1D6494D9C3AA1055
     claim_text: A search rerank provider must not add or drop a decision card
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 61
@@ -24,7 +24,7 @@ semantic_inventory:
   - claim_key: CLAIM-209874CABC3347DA
     claim_text: kb_search must keep its own order when no meaning ranking was fused or the provider is unavailable or fails
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 67
       end: 174

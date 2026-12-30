@@ -902,3 +902,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86edb685dad2
+  - type: assumes
+    from: SCEN-NEG-search-confidence-abstains
+    to: FACT-NEG-search-confidence-keeps-every-result-c01
+    created_at: 2026-12-30T17:50:03.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-95895a258a51
