@@ -78821,9 +78821,11 @@ symbols:
       recorded_at: 2026-12-31T10:09:50.172Z
     relationships:
       - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kb-record-code-needs-symbol
   - id: SYM-schema-sources-is-schema-migration
     title: isSchemaMigration
     sourceFile: packages/cli/src/plugins/schema-sources.ts
