@@ -6,7 +6,7 @@
 
 **Typed claims from bounded values, units and exact identifiers.** A typed claim from `kb_model_requirement` is the one the semantic advisor suggests for the same sentence, except that the modeler takes no generic `count` or cap claim, such as the one for `at most 3 sessions`. Neither gives a typed claim for an ambiguous data size such as `KB` or `Mb`, and `upsert` can now refuse a requirement whose typed bound contradicts a stored one, also across units such as seconds and ms. <!-- test: packages/cli/tests/commands/semantic-advisor.test.ts::upsert refuses a time bound that contradicts one in another unit -->
 
-A conditional or scoped sentence, such as `In tests, …` or `… when offline`, no longer gives a typed claim in either, including the latency, comparative and quoted-value shapes. A waypoint sentence that names its machine with `In the billing flow, …` is one of them. <!-- test: packages/cli/tests/commands/semantic-advisor.test.ts::states no typed claim for a condition, a description or a trailing zero -->
+A conditional or scoped sentence, such as `In tests, …` or `… when offline`, no longer gives a typed claim in either, including the latency, comparative and quoted-value shapes. A waypoint sentence that names its machine with `In the billing flow, …` keeps its claim. <!-- test: packages/cli/tests/commands/semantic-advisor.test.ts::states no typed claim for a condition, a description or a trailing zero -->
 
 ### Technical summary
 

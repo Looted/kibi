@@ -68,6 +68,16 @@ const NEVER_VERBS: Readonly<Record<string, string>> = {
   throw: "throws",
 };
 
+const WAYPOINT_STATEMENT =
+  /^(?:in\s+(?:the\s|an?\s)?(?<base>.+?),\s*)?(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i;
+
+// "In the billing flow, every path …" names the machine rather than a case, so
+// only the name is read for a condition.
+function isScopedStatement(statement: string): boolean {
+  const base = groupsOf<"base">(statement, WAYPOINT_STATEMENT)?.base;
+  return isScopedOrConditional(base ?? statement);
+}
+
 /**
  * Set claims a source or state_machine proof decides: a machine state that
  * can never reach another, a state every path passes through, middleware
@@ -79,7 +89,7 @@ export function detectSourceShape(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
-  if (isScopedOrConditional(statement)) return null;
+  if (isScopedStatement(statement)) return null;
 
   // The article is not a state: "A member can never become owner" is about
   // the member state, with no machine named.
@@ -102,16 +112,16 @@ export function detectSourceShape(
       0.86,
     );
 
-  const waypoint = groupsOf<"from" | "to" | "via">(
+  const waypoint = groupsOf<"base" | "from" | "to" | "via">(
     statement,
-    /^(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i,
+    WAYPOINT_STATEMENT,
   );
   if (waypoint)
     return suggestion(
       payload,
       `path from ${waypoint.from} to ${waypoint.to} ... through ${waypoint.via}`,
       {
-        subject_key: normalizeSubjectKey("workflow"),
+        subject_key: normalizeSubjectKey(waypoint.base ?? "workflow"),
         property_key: "required_waypoints",
         operator: "includes",
         value_type: "set",
@@ -346,7 +356,7 @@ export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
-  if (isScopedOrConditional(statement)) return null;
+  if (isScopedStatement(statement)) return null;
   const found = detectStrictShape(payload, statement);
   // A subject with no Latin letters or digits normalizes to no key.
   return found?.kind === "strict_property" &&

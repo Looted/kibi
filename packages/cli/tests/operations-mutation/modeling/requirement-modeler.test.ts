@@ -748,6 +748,14 @@ describe("a bounded size or duration keeps its verb", () => {
   });
 });
 
+test("keeps the machine a waypoint sentence names", () => {
+  expect(
+    advised(
+      "In the billing flow, every path from draft to paid must pass through approved.",
+    ).keys,
+  ).toStartWith("billing.flow required_waypoints includes");
+});
+
 describe("a conditional or scoped sentence states no typed claim", () => {
   test.each([
     "If the cache is cold, the API must return within 500 ms.",
@@ -770,7 +778,6 @@ describe("a conditional or scoped sentence states no typed claim", () => {
     "The timeout must be `5s` when offline.",
     "Every table except logs must have id.",
     "A job where possible can never become done.",
-    "In the billing flow, every path from draft to paid must pass through approved.",
   ])("%s", expectNoTypedClaim);
 
   test.each([
