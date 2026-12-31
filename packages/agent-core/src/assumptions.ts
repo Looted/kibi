@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  COMMIT_ID,
   recordedCommits,
   undoWork,
   workCommits,
@@ -95,6 +96,11 @@ export type Assumption = {
   rollback: string[];
   /** HEAD when it was first recorded: the work's commits come after it. */
   recordedHead?: string;
+  /**
+   * The blob of the file as it was when recorded about code no commit holds, so
+   * undoing it keeps what was in the work tree before.
+   */
+  snapshotBlob?: string;
   /** How to undo the work, as `openAssumptions` reads it; never written. */
   undo?: string;
   recordedAt: string;
@@ -215,6 +221,13 @@ export function parseAssumption(
       (record.side !== "keep_code" && record.side !== "make_change"))
   )
     return undefined;
+  // These reach Git as revisions: anything but an id is dropped. The record
+  // itself stays, so it still holds the pull request back.
+  for (const key of ["recordedHead", "behaviourCommit", "snapshotBlob"]) {
+    const id = record[key];
+    if (id !== undefined && !(isText(id) && COMMIT_ID.test(id)))
+      delete record[key];
+  }
   return record as Assumption;
 }
 
@@ -439,6 +452,7 @@ export function withRollback(
       "log",
       "--diff-filter=A",
       "--format=%h",
+      "--end-of-options",
       tip,
       "--",
       file,
@@ -464,7 +478,13 @@ export function withRollback(
   return {
     ...record,
     rollback,
-    undo: undoWork(workspaceRoot, record.sourceFile, rollback, unclear),
+    undo: undoWork(
+      workspaceRoot,
+      record.sourceFile,
+      rollback,
+      unclear,
+      record.snapshotBlob,
+    ),
   };
 }
 

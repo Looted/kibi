@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import path from "node:path";
 import { openAssumptions } from "@getkibi/agent-core/assumptions";
+import { codeContradictionPath } from "@getkibi/agent-core/code-contradictions";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
 import {
   type ConsumerWorkspace,
@@ -263,6 +265,55 @@ describe("a rule the person has just stated", () => {
       fresh.git("commit", "-q", "-m", "docs(kb): the rule");
       fresh.sync();
       expect(contradict().status).toBe("success");
+    } finally {
+      fresh.cleanup();
+    }
+  }, 300_000);
+});
+
+describe("code no commit holds, assumed about", () => {
+  test("is not assumed about again once nothing contradicts it", () => {
+    const fresh = createConsumerWorkspace("kibi-assumption-closed-");
+    try {
+      fresh.write("README.md", "client\n");
+      fresh.git("add", "README.md");
+      fresh.git("commit", "-q", "-m", "docs: readme");
+      fresh.write(FILE, CLIENT("manual"));
+      fresh.sync();
+      const rule = record(fresh);
+      fresh.git("add", ".kb");
+      fresh.git("commit", "-q", "-m", "docs(kb): the rule");
+      fresh.sync();
+      const reviewed = (extra: Json): Json =>
+        fresh.json(["review-firm-edit"], {
+          reviews: [
+            {
+              requirementId: rule,
+              sourceFile: FILE,
+              symbol: "createClient",
+              note: "It does not follow redirects.",
+              statementVersion: firmEditStatementVersion(STATEMENT),
+              ...extra,
+            },
+          ],
+        }) as Json;
+      const assumed = {
+        verdict: "assumption",
+        side: "keep_code",
+        conflictQuestion: "Should the client follow redirects?",
+      };
+      expect(reviewed({ verdict: "contradicted" }).status).toBe("success");
+      expect(reviewed(assumed).status).toBe("success");
+      expect(openAssumptions(fresh.root)[0]?.snapshotBlob).toBeDefined();
+      rmSync(
+        path.join(
+          fresh.root,
+          codeContradictionPath(rule, FILE, "createClient") as string,
+        ),
+      );
+      const refused = reviewed(assumed);
+      expect(refused.status, JSON.stringify(refused)).toBe("error");
+      expect(JSON.stringify(refused)).toContain("Nothing sets");
     } finally {
       fresh.cleanup();
     }

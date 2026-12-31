@@ -4,10 +4,11 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
   "verdict": "keeps",
-  "note": "The record names the commit behind the code wherever there is one; code that no commit holds has none to name, and every other part is still required.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:d483daf52436557233a774f210d2c21656c1f8b35d9df9bb8f519f7ce233a9a3",
-  "startLine": 180,
-  "endLine": 219,
-  "recordedAt": "2026-12-31T10:03:52.360Z"
+  "note": "The record names the commit behind the code when a commit holds it, and every other part is still required; a value that is no Git id is dropped.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:28291ededb03605994f91400c1977ffb12a594f92a1340abe577677d6bd44173",
+  "startLine": 186,
+  "endLine": 232,
+  "codeLines": 46,
+  "recordedAt": "2026-12-31T17:37:19.492Z"
 }

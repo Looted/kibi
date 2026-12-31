@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -19,6 +23,7 @@ import {
 import {
   type Assumption,
   assumptionRollbackText,
+  parseAssumption,
   withRollback,
 } from "../src/assumptions.js";
 
@@ -604,5 +609,328 @@ describe("how the work is undone", () => {
     } finally {
       rmSync(outside, { recursive: true, force: true });
     }
+  });
+});
+
+describe("an id a committed record carries", () => {
+  const record = (fields: Record<string, unknown>) =>
+    parseAssumption(
+      JSON.stringify({
+        version: 1,
+        kind: "code_contradiction",
+        requirementId: "REQ-a",
+        statementHash: "sha256:x",
+        question: "which?",
+        recommendation: "keep",
+        rollback: [],
+        recordedAt: "2026-01-01T00:00:00.000Z",
+        sourceFile: FILE,
+        symbol: "send",
+        side: "keep_code",
+        ...fields,
+      }),
+    ) as Assumption;
+
+  test("is dropped unless it is an id, and the record stays", () => {
+    for (const bad of ["--output=x", "HEAD", "abc", 7])
+      for (const key of ["recordedHead", "snapshotBlob"]) {
+        const read = record({ [key]: bad });
+        expect(read.question).toBe("which?");
+        expect(key in read).toBe(false);
+      }
+    expect("behaviourCommit" in record({ behaviourCommit: "--all" })).toBe(
+      false,
+    );
+    for (const id of [start, "a".repeat(40), "b".repeat(64)])
+      expect(
+        record({ recordedHead: id, behaviourCommit: id, snapshotBlob: id }),
+      ).toMatchObject({
+        recordedHead: id,
+        behaviourCommit: id,
+        snapshotBlob: id,
+      });
+  });
+
+  test("is never read by Git as an option, so nothing is written", () => {
+    const out = mkdtempSync(path.join(tmpdir(), "kibi-injected-"));
+    try {
+      commit("feat: follow");
+      const bad = `--output=${out}/x`;
+      const work = {
+        rollback: [bad],
+        recordedHead: bad,
+        behaviourCommit: bad,
+        snapshotBlob: bad,
+        sourceFile: FILE,
+      };
+      write(FILE, "more\n");
+      workCommits(root, work, RECORD);
+      recordedCommits(root, work, RECORD);
+      workCommits(root, work, RECORD, bad);
+      expect(rollbackRefusal(root, [start], bad, bad)).toBeDefined();
+      undoWork(root, FILE, [], false, bad);
+      workReverted(root, { named: [bad], found: [] }, [bad]);
+      withRollback(root, {
+        ...work,
+        kind: "level",
+      } as unknown as Assumption);
+      expect(readdirSync(out)).toEqual([]);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a change another branch already has", () => {
+  const rolled = () => ({
+    rollback: [] as string[],
+    recordedHead: start,
+    sourceFile: FILE,
+  });
+  const borrowedWords = "holds a change another branch already has";
+  const defaultBranch = (at: string) => {
+    git("update-ref", "refs/remotes/origin/main", at);
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  };
+  /** A teammate's commit on the remote-tracking branch `origin/mate`. */
+  const mate = (text = "theirs\n") => {
+    const theirs = teammate(text);
+    git("update-ref", "refs/remotes/origin/mate", "develop");
+    git("branch", "-q", "-D", "develop");
+    return theirs;
+  };
+  const refused = (mine: string) => {
+    expect(workCommits(root, rolled(), RECORD)).toEqual({
+      named: [],
+      found: [],
+      unclear: true,
+    });
+    expect(
+      workCommits(root, { ...rolled(), rollback: [mine] }, RECORD).named,
+    ).toEqual([]);
+    expect(rollbackRefusal(root, [mine], undefined, start)).toContain(
+      "Kibi cannot tell",
+    );
+  };
+
+  test("is not this work's when it was cherry-picked", () => {
+    const theirs = mate();
+    defaultBranch("refs/remotes/origin/mate");
+    commit("docs: meanwhile", "README.md", "meanwhile\n");
+    const before = git("rev-parse", "HEAD");
+    git("cherry-pick", theirs);
+    const picked = git("rev-parse", "--short", "HEAD");
+    expect(found(before)).toEqual([]);
+    expect(rollbackRefusal(root, [picked], undefined, before)).toContain(
+      "was not made in this checkout",
+    );
+    // Rewording it is a commit made here, with the same patch.
+    git("commit", "-q", "--amend", "-m", "fix: mine now");
+    const amended = git("rev-parse", "--short", "HEAD");
+    expect(found(before)).toEqual([]);
+    expect(rollbackRefusal(root, [amended], undefined, before)).toContain(
+      borrowedWords,
+    );
+    // Merging its source afterwards changes nothing about whose it was.
+    git("merge", "-q", "--no-ff", "--no-edit", "origin/mate");
+    expect(found(before)).toEqual([]);
+  });
+
+  test("is not this work's when a conflicted cherry-pick was finished", () => {
+    const theirs = mate();
+    commit("feat: mine first");
+    const before = git("rev-parse", "HEAD");
+    expect(() => git("cherry-pick", theirs)).toThrow();
+    write(FILE, "resolved\n");
+    git("add", "-A");
+    git("-c", "core.editor=true", "cherry-pick", "--continue");
+    expect(found(before)).toEqual([]);
+  });
+
+  test("is not this work's when it was squash merged", () => {
+    mate("one\n");
+    git("checkout", "-q", "-b", "mate", "origin/mate");
+    commit("feat: their second file", "src/more.ts", "two\n");
+    git("update-ref", "refs/remotes/origin/mate", "HEAD");
+    git("checkout", "-q", "main");
+    git("branch", "-q", "-D", "mate");
+    // Read as another checkout's: the reflog names only what was made here.
+    git("reflog", "expire", "--expire=now", "--all");
+    git("merge", "-q", "--squash", "origin/mate");
+    git("commit", "-q", "-m", "feat: all of it");
+    refused(git("rev-parse", "--short", "HEAD"));
+  });
+
+  test("is not this work's when a branch with no common history has it", () => {
+    git("checkout", "-q", "--orphan", "alone");
+    git("rm", "-q", "-r", "--cached", ".");
+    write(FILE, "follow\n");
+    git("add", FILE);
+    git("commit", "-q", "-m", "feat: apart");
+    git("update-ref", "refs/remotes/origin/alone", "HEAD");
+    git("checkout", "-q", "-f", "main");
+    git("reflog", "expire", "--expire=now", "--all");
+    refused(commit("feat: follow", FILE, "follow\n"));
+  });
+
+  test("is this work's when only its own pushed copy has it", () => {
+    commit("feat: follow");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("update-ref", "-d", "refs/remotes/origin/main");
+    git("update-ref", "refs/remotes/origin/mine", "HEAD");
+    git("branch", "backup");
+    git("commit", "-q", "--amend", "-m", "feat: follow redirects");
+    expect(found(start)).toEqual([git("rev-parse", "--short", "HEAD")]);
+  });
+
+  test("is this work's when another branch holds only part of it", () => {
+    mate("same\n");
+    write(FILE, "same\n");
+    write("src/extra.ts", "x\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", "feat: more than theirs");
+    expect(found(start)).toEqual([git("rev-parse", "--short", "HEAD")]);
+  });
+
+  test("is this work's when a branch merely lacks what it deletes", () => {
+    git("update-ref", "refs/remotes/origin/old", `${start}~2`);
+    const made = commit("feat: new file", "src/new.ts", "x\n");
+    git("rm", "-q", "src/new.ts");
+    git("commit", "-q", "-m", "feat: drop it");
+    git("reflog", "show", "HEAD");
+    expect(
+      workCommits(root, { ...rolled(), sourceFile: "src/new.ts" }, RECORD)
+        .found,
+    ).toContain(made);
+  });
+
+  test("cannot be told when Git cannot compare", () => {
+    const work = commit("feat: follow");
+    expect(rollbackRefusal(root, [work], undefined, "deadbeef")).toContain(
+      borrowedWords,
+    );
+  });
+});
+
+describe("a rename the index does not hold", () => {
+  for (const [name, text] of [
+    ["as it was", undefined],
+    ["and edited", "feat: client\nfix: block redirects\nmore\n"],
+  ] as const)
+    test(`is undone whole, moved ${name}`, () => {
+      commit("feat: long", FILE, "a\nb\nc\nd\ne\nf\n");
+      renameSync(path.join(root, FILE), path.join(root, "src/c2.ts"));
+      if (text !== undefined) write("src/c2.ts", "a\nb\nc\nd\ne\nf\ng\n");
+      const index = readFileSync(path.join(root, ".git/index"));
+      for (const file of [FILE, "src/c2.ts"])
+        expect(undoWork(root, file, [])).toBe(
+          `undo the rename of ${FILE} to src/c2.ts: bring ${FILE} back with git restore --source=HEAD --staged --worktree -- ${FILE} and delete src/c2.ts with rm -- src/c2.ts (it drops every uncommitted change to those files)`,
+        );
+      // Reading it left the index alone.
+      expect(readFileSync(path.join(root, ".git/index"))).toEqual(index);
+      git("restore", "--source=HEAD", "--staged", "--worktree", "--", FILE);
+      rmSync(path.join(root, "src/c2.ts"));
+      expect(git("status", "--porcelain")).toBe("");
+    });
+
+  test("is told below the repository's root", () => {
+    const member = path.join(root, "src");
+    renameSync(path.join(root, FILE), path.join(root, "src/c2.ts"));
+    expect(undoWork(member, "c2.ts", [])).toContain(
+      "undo the rename of client.ts to c2.ts",
+    );
+  });
+
+  test("is not guessed in a repository with no index yet", () => {
+    const fresh = mkdtempSync(path.join(tmpdir(), "kibi-fresh-"));
+    try {
+      execFileSync("git", ["init", "-q", fresh]);
+      writeFileSync(path.join(fresh, "a.ts"), "x\n");
+      expect(undoWork(fresh, "a.ts", [])).toBe(
+        "delete a.ts, which no commit holds yet",
+      );
+    } finally {
+      rmSync(fresh, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("undoing code no commit holds", () => {
+  const snap = () => git("hash-object", "-w", "--no-filters", "--", FILE);
+  const run = (command: string) => {
+    for (const part of command.match(
+      /git cat-file blob \S+ > \S+?(?=[, ]|$)|git restore --staged -- [^(]*(?= \()/g,
+    ) as string[])
+      execFileSync("sh", ["-c", part], { cwd: root });
+  };
+
+  test("keeps what the file held when it was recorded", () => {
+    write(FILE, "the person's edit\n");
+    const blob = snap();
+    write(FILE, "the person's edit\nthe work\n");
+    const command = undoWork(root, FILE, [], false, blob);
+    expect(command).toBe(
+      `put ${FILE} back as it was when the assumption was recorded with git cat-file blob ${blob} > ${FILE} (it drops what changed in that file since; what it already held then stays)`,
+    );
+    run(command);
+    expect(readFileSync(path.join(root, FILE), "utf8")).toBe(
+      "the person's edit\n",
+    );
+    expect(undoWork(root, FILE, [], false, blob)).toBe(
+      `${FILE} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it`,
+    );
+  });
+
+  test("unstages what was staged since", () => {
+    write(FILE, "the person's edit\n");
+    const blob = snap();
+    write(FILE, "the work\n");
+    git("add", "-A");
+    const command = undoWork(root, FILE, [], false, blob);
+    expect(command).toContain(
+      `then unstage it with git restore --staged -- ${FILE} (`,
+    );
+    run(command);
+    expect(git("diff", "--cached", "--name-only")).toBe("");
+    expect(readFileSync(path.join(root, FILE), "utf8")).toBe(
+      "the person's edit\n",
+    );
+  });
+
+  test("puts it under its old name after a rename", () => {
+    commit("feat: long", FILE, "a\nb\nc\nd\ne\nf\n");
+    write(FILE, "a\nb\nc\nd\ne\nf\ng\n");
+    const blob = snap();
+    renameSync(path.join(root, FILE), path.join(root, "src/c2.ts"));
+    git("add", "-A");
+    for (const file of [FILE, "src/c2.ts"])
+      expect(undoWork(root, file, [], false, blob)).toContain(
+        `git cat-file blob ${blob} > ${FILE}, and delete src/c2.ts, its new name, then unstage it with git restore --staged -- ${FILE} src/c2.ts`,
+      );
+    expect(existsSync(path.join(root, "src/c2.ts"))).toBe(true);
+  });
+
+  test("falls back to HEAD without the blob, and reverts commits as before", () => {
+    write(FILE, "follow\n");
+    const gone = "0123456789012345678901234567890123456789";
+    expect(undoWork(root, FILE, [], false, gone)).toContain(
+      `git restore --source=HEAD --staged --worktree -- ${FILE}`,
+    );
+    const blob = snap();
+    const work = commit("feat: follow");
+    expect(undoWork(root, FILE, [work], false, blob)).toBe(
+      `git revert ${work}`,
+    );
+    const record = {
+      rollback: [],
+      requirementId: "REQ-a",
+      kind: "level",
+      sourceFile: FILE,
+      snapshotBlob: blob,
+    } as unknown as Assumption;
+    write(FILE, "again\n");
+    expect(withRollback(root, record).undo).toContain(
+      `git cat-file blob ${blob}`,
+    );
   });
 });

@@ -1216,25 +1216,39 @@ describe("contradicted code that no commit holds yet", () => {
     expect(await review(assumed)).not.toContain("refused");
     const [open] = openAssumptions(root);
     expect(open?.behaviourCommit).toBeUndefined();
-    expect(open?.undo).toContain("src/new.ts, which no commit holds yet");
+    // The file as it is now is kept, so undoing drops only what comes later.
+    const blob = open?.snapshotBlob as string;
+    expect(git("cat-file", "blob", blob)).toBe(SERVE("attachment").trim());
+    expect(open?.baseFileHash).toBe(assumptionFileHash(SERVE("attachment")));
+    expect(open?.undo).toBe(
+      "src/new.ts is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it",
+    );
+    write("src/new.ts", SERVE("inline"));
+    expect(openAssumptions(root)[0]?.undo).toContain(
+      `git cat-file blob ${blob} > src/new.ts`,
+    );
+    write("src/new.ts", SERVE("attachment"));
     const passed = await staged();
     // The finding now only warns; what else blocks here is not about it.
     expect(passed.said).toContain("[WARNING firm_requirement_contradicted]");
     expect(passed.said).not.toContain("[ERROR firm_requirement_contradicted]");
 
     const work = commit("feat: send new documents as attachments");
-    // Recorded again, it still names no commit behind the code, also where
-    // the contradiction record is gone and only the assumption remembers it.
+    // Recorded again, it still names no commit behind the code and keeps the
+    // first copy of the file.
+    expect(await review(assumed)).not.toContain("refused");
+    const [committed] = openAssumptions(root);
+    expect(committed?.behaviourCommit).toBeUndefined();
+    expect(committed?.behaviourSubject).toBeUndefined();
+    expect(committed?.snapshotBlob).toBe(blob);
+    expect(committed?.undo).toBe(`git revert ${work}`);
+    // Once nothing contradicts the code, it cannot be recorded again.
     rmSync(
       path.join(
         root,
         codeContradictionPath(ID, "src/new.ts", "serveDocument") as string,
       ),
     );
-    expect(await review(assumed)).not.toContain("refused");
-    const [committed] = openAssumptions(root);
-    expect(committed?.behaviourCommit).toBeUndefined();
-    expect(committed?.behaviourSubject).toBeUndefined();
-    expect(committed?.undo).toBe(`git revert ${work}`);
+    expect(await review(assumed)).toContain("Nothing sets");
   }, 240_000);
 });

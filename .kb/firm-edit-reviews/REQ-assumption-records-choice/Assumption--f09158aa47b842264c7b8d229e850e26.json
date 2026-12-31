@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "Assumption",
   "verdict": "keeps",
-  "note": "The record still names requirement, symbol, commit behind the code, side, question and the work's commits; how to undo is read, never stored.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:9e05910183d31cae5ea95def44edcc420d7b1ec7feccc4a059c74b16fd5a457d",
-  "startLine": 80,
-  "endLine": 115,
-  "recordedAt": "2026-12-30T07:50:25.085Z"
+  "note": "The record names requirement, symbol, commit behind the code when one holds it, side, question and the work's commits; how to undo is read, never stored.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:0a59b52fb97e3f7cd6f11ce486bb5cd14ed7acca046118fbe84abd4cc9558376",
+  "startLine": 82,
+  "endLine": 122,
+  "recordedAt": "2026-12-31T17:37:19.492Z"
 }

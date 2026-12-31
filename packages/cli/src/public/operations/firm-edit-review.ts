@@ -1124,6 +1124,28 @@ function recordedHead(
 }
 
 /**
+ * The blob of the file as the work tree holds it, written to the repository so
+ * it can be put back; undefined when HEAD already holds it so.
+ */
+function uncommittedSnapshot(
+  workspaceRoot: string,
+  sourceFile: string,
+  head: string | undefined,
+  content: string | undefined,
+): string | undefined {
+  if (content === undefined || content === head) return undefined;
+  return (
+    gitText(workspaceRoot, [
+      "hash-object",
+      "-w",
+      "--no-filters",
+      "--",
+      sourceFile,
+    ]) || undefined
+  );
+}
+
+/**
  * The assumption a review records: the side taken on a conflict between a
  * firm requirement and the code, with the commit behind the code.
  */
@@ -1184,19 +1206,27 @@ async function planAssumption(input: {
             subject: existing.behaviourSubject ?? "",
           });
   // Contradicted code in no commit has no commit behind it, so the record
-  // names none and its roll back is the work tree.
-  if (
-    origin === undefined &&
-    existing === undefined &&
-    contradiction === undefined
-  )
+  // names none and its roll back is the work tree. Recording it again needs the
+  // contradiction still open, as the first time did.
+  if (origin === undefined && contradiction === undefined)
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
     );
   const head = input.deps.readHead(workspaceRoot, sourceFile);
+  const snapshot =
+    existing === undefined
+      ? origin === undefined
+        ? uncommittedSnapshot(workspaceRoot, sourceFile, head, input.content)
+        : undefined
+      : existing.snapshotBlob;
+  // With a snapshot, that is the file the work is undone to.
   const base =
     existing?.baseFileHash ??
-    (head === undefined ? undefined : assumptionFileHash(head));
+    (snapshot !== undefined && input.content !== undefined
+      ? assumptionFileHash(input.content)
+      : head === undefined
+        ? undefined
+        : assumptionFileHash(head));
   return {
     // A requirement id always yields a path.
     path: assumptionPath(
@@ -1233,6 +1263,7 @@ async function planAssumption(input: {
             behaviourSubject: origin.subject,
           }),
       side,
+      ...(snapshot === undefined ? {} : { snapshotBlob: snapshot }),
       ...(base === undefined ? {} : { baseFileHash: base }),
       ...(input.content === undefined
         ? {}

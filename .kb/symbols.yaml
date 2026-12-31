@@ -78782,3 +78782,11 @@ symbols:
         target: TEST-assumption-rollback-own-work
       - type: implements
         target: REQ-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-commit-id
+    title: COMMIT_ID
+    status: active
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T17:33:34.666Z

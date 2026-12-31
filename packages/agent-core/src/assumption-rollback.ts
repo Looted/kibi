@@ -20,11 +20,16 @@
  * How the work of an assumption is undone. A command names only commits this
  * checkout made on the branch's own line since the assumption was recorded,
  * never one from a merged side, a fast-forward, or origin's default branch.
- * Work that no commit holds yet is undone in the work tree; where the commits
- * cannot be told apart, Kibi says so and names none.
+ * Nor does it name a commit whose change another branch already holds, such as
+ * a cherry-pick or a squash merge. Work that no commit holds yet is undone in
+ * the work tree; where the commits cannot be told apart, Kibi says so and names
+ * none. Ids read from a record are checked and never read as options.
  */
 
 import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { recordedDefaultBranch } from "./code-drift.js";
 
 /** What of a record says which commits are its own. */
@@ -34,21 +39,34 @@ export type RolledWork = Readonly<{
   /** HEAD when the assumption was first recorded. */
   recordedHead?: string | undefined;
   sourceFile?: string | undefined;
+  /** The blob of the file as it was when recorded about uncommitted code. */
+  snapshotBlob?: string | undefined;
 }>;
 
-const COMMIT_ID = /^[0-9a-f]{7,40}$/i;
+/** A commit or blob id, short or full, of either of Git's hash lengths. */
+export const COMMIT_ID = /^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$/i;
+
+/** `value` when it is a commit id, or a commit id's parent as `id^`. */
+function revision(value: string | undefined): string | undefined {
+  return value !== undefined && COMMIT_ID.test(value.replace(/\^$/, ""))
+    ? value
+    : undefined;
+}
 
 function git(
   workspaceRoot: string,
   args: readonly string[],
+  options: Readonly<{ input?: string; env?: NodeJS.ProcessEnv }> = {},
 ): string | undefined {
   const result = spawnSync("git", args as string[], {
     cwd: workspaceRoot,
     encoding: "utf8",
     // rationale: only silences git's stderr.
     // Stryker disable next-line ArrayDeclaration
-    stdio: ["ignore", "pipe", "ignore"],
-    maxBuffer: 4 * 1024 * 1024,
+    stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "ignore"],
+    ...(options.input === undefined ? {} : { input: options.input }),
+    ...(options.env === undefined ? {} : { env: options.env }),
+    maxBuffer: 64 * 1024 * 1024,
   });
   return result.status === 0 ? result.stdout : undefined;
 }
@@ -70,8 +88,13 @@ function isAncestor(
   of: string,
 ): boolean {
   return (
-    git(workspaceRoot, ["merge-base", "--is-ancestor", commit, of]) !==
-    undefined
+    git(workspaceRoot, [
+      "merge-base",
+      "--is-ancestor",
+      "--end-of-options",
+      commit,
+      of,
+    ]) !== undefined
   );
 }
 
@@ -87,6 +110,7 @@ function neverWork(
   // rationale: Git finds no commit named undefined.
   // Stryker disable next-line ConditionalExpression
   return behaviourCommit !== undefined &&
+    COMMIT_ID.test(behaviourCommit) &&
     isAncestor(workspaceRoot, full, behaviourCommit)
     ? `is ${behaviourCommit}, the commit whose behaviour this record is about, or older: reverting it would undo code that was there before the work`
     : undefined;
@@ -94,7 +118,8 @@ function neverWork(
 
 /**
  * The commits this checkout made itself, as HEAD's reflog tells them. A commit
- * that arrived by a fetch, a merge, a fast-forward or a rebase is not one.
+ * that arrived by a fetch, a merge, a fast-forward, a rebase or a cherry-pick
+ * is not one.
  */
 function madeHere(workspaceRoot: string): Set<string> {
   const log = String(
@@ -105,7 +130,7 @@ function madeHere(workspaceRoot: string): Set<string> {
       .split("\n")
       .map((line) => line.split("\x1f"))
       .filter(([, how]) =>
-        /^(commit|cherry-pick)( \([^)]*\))?:/.test(how as string),
+        /^commit( \((?!cherry-pick)[^)]*\))?:/.test(how as string),
       )
       .map(([full]) => full as string),
   );
@@ -131,6 +156,7 @@ function lineSinceRecorded(
       "--no-merges",
       "--full-history",
       "--format=%h%x1f%H%x1f%B%x1e",
+      "--end-of-options",
       `${recordedHead}..${tip}`,
       ...(branch === undefined ? [] : [`^${branch}`]),
       "--",
@@ -144,6 +170,190 @@ function lineSinceRecorded(
       ([, , body]) => !/This reverts commit [0-9a-f]{40}/.test(body as string),
     )
     .map(([short, full]) => ({ short: short as string, full: full as string }));
+}
+
+/** The paths `commit` changes, each with the blob it writes (zeros: deleted). */
+function written(
+  workspaceRoot: string,
+  commit: string,
+): { file: string; blob: string }[] {
+  const fields = String(
+    git(workspaceRoot, [
+      "diff-tree",
+      "-r",
+      "--root",
+      "--no-commit-id",
+      "--no-renames",
+      "-z",
+      "--end-of-options",
+      commit,
+    ]),
+  ).split("\0");
+  const changes: { file: string; blob: string }[] = [];
+  for (let index = 0; index + 1 < fields.length; index += 2)
+    changes.push({
+      file: fields[index + 1] as string,
+      blob: (fields[index] as string).split(" ")[3] as string,
+    });
+  return changes;
+}
+
+/** The patch id of every commit `git log` lists with `args`, by commit. */
+function patchIds(
+  workspaceRoot: string,
+  args: readonly string[],
+): Map<string, string> | undefined {
+  const patches = git(workspaceRoot, [
+    "log",
+    "-p",
+    "--pretty=medium",
+    "--no-merges",
+    "--no-renames",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    ...args,
+  ]);
+  const ids =
+    patches === undefined
+      ? undefined
+      : git(workspaceRoot, ["patch-id", "--stable"], { input: patches });
+  if (ids === undefined) return undefined;
+  return new Map(
+    ids
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.split(" "))
+      .map(([patch, commit]) => [commit as string, patch as string]),
+  );
+}
+
+/** The blob at each `ref:path` of `names`; zeros where there is none. */
+function blobsAt(workspaceRoot: string, names: readonly string[]): string[] {
+  return String(
+    git(workspaceRoot, ["cat-file", "--batch-check"], {
+      input: `${names.join("\n")}\n`,
+    }),
+  )
+    .split("\n")
+    .slice(0, names.length)
+    .map((line) =>
+      line.endsWith(" missing")
+        ? "0".repeat(40)
+        : (line.split(" ")[0] as string),
+    );
+}
+
+/**
+ * True when a remote branch made the whole change of `commit` itself: every
+ * file it touches has there the blob it wrote, and had another one where the
+ * two parted. A squash merge leaves no commit with the same patch to find.
+ */
+function heldByRemote(
+  workspaceRoot: string,
+  commit: string,
+  start: string,
+  ownTip: (tip: string) => boolean,
+): boolean {
+  const changes = written(workspaceRoot, commit);
+  const tips = new Set(
+    String(
+      git(workspaceRoot, [
+        "for-each-ref",
+        "--format=%(objectname)",
+        `--no-merged=${start}`,
+        `--no-contains=${commit}`,
+        "refs/remotes",
+      ]),
+    )
+      .split("\n")
+      .filter(Boolean),
+  );
+  const others = [...tips].filter((tip) => !ownTip(tip));
+  if (changes.length === 0 || others.length === 0) return false;
+  const there = blobsAt(
+    workspaceRoot,
+    others.flatMap((tip) => changes.map(({ file }) => `${tip}:${file}`)),
+  );
+  return others.some((tip, at) => {
+    const from = at * changes.length;
+    if (!changes.every(({ blob }, index) => there[from + index] === blob))
+      return false;
+    const base = git(workspaceRoot, [
+      "merge-base",
+      "--end-of-options",
+      tip,
+      commit,
+    ])?.trim();
+    // Histories with nothing in common: the branch made all it holds.
+    if (base === undefined) return true;
+    const before = blobsAt(
+      workspaceRoot,
+      changes.map(({ file }) => `${base}:${file}`),
+    );
+    return changes.every(({ blob }, index) => before[index] !== blob);
+  });
+}
+
+/**
+ * The commits among `commits` whose change is not this work's alone: the
+ * default branch or another branch holds the same patch in a commit this
+ * checkout did not make, or a remote branch holds everything it wrote. All of
+ * them when Git cannot compare.
+ */
+function borrowed(
+  workspaceRoot: string,
+  commits: readonly string[],
+  start: string,
+  tip: string,
+  mine: ReadonlySet<string>,
+): Set<string> {
+  if (commits.length === 0) return new Set();
+  const branch = recordedDefaultBranch(workspaceRoot);
+  const shared = (commit: string) =>
+    branch !== undefined && isAncestor(workspaceRoot, commit, branch);
+  const own = patchIds(workspaceRoot, [
+    "--no-walk",
+    "--end-of-options",
+    ...commits,
+  ]);
+  const files = commits.flatMap((commit) =>
+    written(workspaceRoot, commit).map(({ file }) => file),
+  );
+  const others = patchIds(workspaceRoot, [
+    "--full-history",
+    "--full-diff",
+    "--branches",
+    "--remotes",
+    "--end-of-options",
+    tip,
+    ...(branch === undefined ? [] : [branch]),
+    `^${start}`,
+    "--",
+    // Only commits that touch these files can hold the same patch.
+    ...new Set(files.map((file) => `:(top,literal)${file}`)),
+  ]);
+  if (own === undefined || others === undefined) return new Set(commits);
+  return new Set(
+    commits.filter((commit) => {
+      const patch = own.get(commit);
+      return (
+        (patch !== undefined &&
+          [...others].some(
+            ([other, its]) =>
+              its === patch &&
+              other !== commit &&
+              (!mine.has(other) || shared(other)),
+          )) ||
+        heldByRemote(
+          workspaceRoot,
+          commit,
+          start,
+          (head) => mine.has(head) && !shared(head),
+        )
+      );
+    }),
+  );
 }
 
 /**
@@ -169,9 +379,13 @@ function foreignCommit(
   // Stryker disable next-line ConditionalExpression
   if (branch !== undefined && isAncestor(workspaceRoot, entry, branch))
     return "is already on the default branch, so it is not this work's";
-  return madeHere(workspaceRoot).has(fullCommit(workspaceRoot, entry) as string)
-    ? undefined
-    : "was not made in this checkout, so Kibi cannot tell that it is this work's";
+  const full = fullCommit(workspaceRoot, entry) as string;
+  const mine = madeHere(workspaceRoot);
+  if (!mine.has(full))
+    return "was not made in this checkout, so Kibi cannot tell that it is this work's";
+  return borrowed(workspaceRoot, [full], recordedHead, "HEAD", mine).has(full)
+    ? "holds a change another branch already has, such as a cherry-pick or a squash merge, so Kibi cannot tell that it is this work's"
+    : undefined;
 }
 
 /**
@@ -214,7 +428,8 @@ function touchingWork(
   recordFile: string,
   tip: string,
 ): { short: string; full: string }[] {
-  const { recordedHead, sourceFile } = work;
+  const { sourceFile } = work;
+  const recordedHead = revision(work.recordedHead);
   // rationale: without either, the git calls below find nothing.
   // Stryker disable next-line ConditionalExpression,LogicalOperator
   if (recordedHead === undefined || sourceFile === undefined) return [];
@@ -225,6 +440,7 @@ function touchingWork(
     "--full-history",
     "--diff-filter=A",
     "--format=%H",
+    "--end-of-options",
     `${recordedHead}..${tip}`,
     "--",
     recordFile,
@@ -271,13 +487,23 @@ export function workCommits(
   recordFile: string,
   tip = "HEAD",
 ): { named: string[]; found: string[]; unclear: boolean } {
-  const { recordedHead } = work;
+  const recordedHead = revision(work.recordedHead);
   const mine = madeHere(workspaceRoot);
-  // With no starting point, `tip..tip` holds no commit.
-  const since = lineSinceRecorded(workspaceRoot, recordedHead ?? tip, tip).map(
-    (commit) => commit.full,
+  // With no starting point the branch holds, there is no commit to name.
+  const since =
+    recordedHead !== undefined && isAncestor(workspaceRoot, recordedHead, tip)
+      ? lineSinceRecorded(workspaceRoot, recordedHead, tip)
+          .map((commit) => commit.full)
+          .filter((full) => mine.has(full))
+      : [];
+  const theirs = borrowed(
+    workspaceRoot,
+    since,
+    recordedHead as string,
+    tip,
+    mine,
   );
-  const own = new Set(since.filter((full) => mine.has(full)));
+  const own = new Set(since.filter((full) => !theirs.has(full)));
   const named = work.rollback.filter(
     (entry) =>
       neverWork(workspaceRoot, entry, work.behaviourCommit) === undefined &&
@@ -318,6 +544,7 @@ export function workReverted(
           "-1",
           "--format=%H",
           `--grep=This reverts commit ${full}`,
+          "--end-of-options",
           ...refs,
         ]),
       );
@@ -330,21 +557,12 @@ function shellWord(file: string): string {
   return /^[\w./@-]+$/.test(file) ? file : `'${file.replaceAll("'", "'\\''")}'`;
 }
 
-/** The paths a staged rename joins to `file`: the old name, then the new. */
-function stagedRename(
-  workspaceRoot: string,
+/** The paths a rename in `git diff`'s answer joins to `file`: old, then new. */
+function renameIn(
+  diff: string | undefined,
   file: string,
 ): string[] | undefined {
-  const fields = String(
-    git(workspaceRoot, [
-      "diff",
-      "--cached",
-      "--name-status",
-      "-M",
-      "-z",
-      "HEAD",
-    ]),
-  ).split("\0");
+  const fields = String(diff).split("\0");
   // A status, then its path, or both paths of a rename; a NUL ends the last.
   // rationale: the empty field after the last NUL is no rename.
   // Stryker disable next-line EqualityOperator
@@ -356,17 +574,115 @@ function stagedRename(
   return undefined;
 }
 
+const RENAMES = [
+  "diff",
+  "--name-status",
+  "-M",
+  "-z",
+  "--relative",
+  "HEAD",
+] as const;
+
+/**
+ * The rename of `file` that the work tree holds and the index does not, as
+ * after a plain `mv`. Git pairs the two only once the new file is known to it,
+ * so it is told in a copy of the index, which is thrown away.
+ */
+function unstagedRename(
+  workspaceRoot: string,
+  file: string,
+): string[] | undefined {
+  const index = git(workspaceRoot, ["rev-parse", "--git-path", "index"]);
+  if (index === undefined) return undefined;
+  const scratch = mkdtempSync(path.join(tmpdir(), "kibi-index-"));
+  try {
+    const copy = path.join(scratch, "index");
+    copyFileSync(path.resolve(workspaceRoot, index.trim()), copy);
+    const env = { ...process.env, GIT_INDEX_FILE: copy };
+    git(
+      workspaceRoot,
+      ["add", "--intent-to-add", "--ignore-removal", "--", "."],
+      { env },
+    );
+    return renameIn(git(workspaceRoot, RENAMES, { env }), file);
+  } catch {
+    // No index to copy: nothing was ever staged or committed.
+    return undefined;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/**
+ * How to put `file` back as `snapshot` holds it, the blob of the file when the
+ * assumption was recorded; undefined when the repository no longer has it.
+ */
+function restoreSnapshot(
+  workspaceRoot: string,
+  file: string,
+  snapshot: string,
+  renamedTo: string | undefined,
+  staged: boolean,
+): string | undefined {
+  if (
+    git(workspaceRoot, ["cat-file", "-e", `${snapshot}^{blob}`]) === undefined
+  )
+    return undefined;
+  const now = git(workspaceRoot, [
+    "hash-object",
+    "--no-filters",
+    "--",
+    file,
+  ])?.trim();
+  if (now === snapshot && renamedTo === undefined)
+    return `${file} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it`;
+  const aside =
+    renamedTo === undefined ? "" : `, and delete ${renamedTo}, its new name`;
+  const unstage = staged
+    ? `, then unstage it with git restore --staged -- ${[file, ...(renamedTo === undefined ? [] : [renamedTo])].map(shellWord).join(" ")}`
+    : "";
+  return `put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}${aside}${unstage} (it drops what changed in that file since; what it already held then stays)`;
+}
+
 /** How to drop what no commit holds yet of `file`; undefined when nothing. */
 function dropUncommitted(
   workspaceRoot: string,
   file: string,
   status: string,
+  snapshot: string | undefined,
 ): string | undefined {
-  const renamed = stagedRename(workspaceRoot, file);
-  if (renamed !== undefined)
-    return `undo the staged rename of ${renamed[0]} to ${renamed[1]} with git restore --source=HEAD --staged --worktree -- ${renamed.map(shellWord).join(" ")} (it drops every uncommitted change to those files)`;
+  const staged = renameIn(
+    git(workspaceRoot, [
+      ...RENAMES.slice(0, 1),
+      "--cached",
+      ...RENAMES.slice(1),
+    ]),
+    file,
+  );
+  const renamed =
+    staged ??
+    (/^(\?\?| D)/.test(status)
+      ? unstagedRename(workspaceRoot, file)
+      : undefined);
+  if (snapshot !== undefined) {
+    const from = renamed?.[0];
+    const kept = restoreSnapshot(
+      workspaceRoot,
+      from ?? file,
+      snapshot,
+      renamed?.[1],
+      staged !== undefined || /^[MADR]/.test(status),
+    );
+    if (kept !== undefined) return kept;
+  }
+  if (staged !== undefined)
+    return `undo the staged rename of ${staged[0]} to ${staged[1]} with git restore --source=HEAD --staged --worktree -- ${staged.map(shellWord).join(" ")} (it drops every uncommitted change to those files)`;
+  if (renamed !== undefined) {
+    const [from, to] = renamed as [string, string];
+    return `undo the rename of ${from} to ${to}: bring ${from} back with git restore --source=HEAD --staged --worktree -- ${shellWord(from)} and delete ${to} with rm -- ${shellWord(to)} (it drops every uncommitted change to those files)`;
+  }
   if (status === "") return undefined;
-  if (git(workspaceRoot, ["cat-file", "-e", `HEAD:${file}`]) !== undefined)
+  if (git(workspaceRoot, ["cat-file", "-e", `HEAD:./${file}`]) !== undefined)
     return `discard the uncommitted changes to ${file} with git restore --source=HEAD --staged --worktree -- ${shellWord(file)} (it drops every uncommitted change to that file)`;
   return status.startsWith("??")
     ? `delete ${file}, which no commit holds yet`
@@ -383,6 +699,7 @@ export function undoWork(
   sourceFile: string | undefined,
   commits: readonly string[],
   unclear = false,
+  snapshotBlob?: string,
 ): string {
   // Newest first, so each revert applies over the one before.
   const ordered = [...commits].sort((left, right) =>
@@ -401,7 +718,14 @@ export function undoWork(
     sourceFile,
   ]);
   if (status === undefined) return unknown;
-  const uncommitted = dropUncommitted(workspaceRoot, sourceFile, status);
+  // The snapshot stands for the file before any commit of the work; once there
+  // are commits, they are reverted from what HEAD holds.
+  const uncommitted = dropUncommitted(
+    workspaceRoot,
+    sourceFile,
+    status,
+    revert === undefined ? revision(snapshotBlob) : undefined,
+  );
   if (revert !== undefined)
     return uncommitted === undefined
       ? revert
