@@ -302,6 +302,8 @@ repair_duplicate_triples(Directory, GraphURI) :-
     (   Duplicated == []
     ->  (   pending_store_repair(Directory, Pending)
         ->  finish_store_repair(Directory, Pending)
+        ;   retry_given_up_repair(Directory)
+        ->  true
         ;   record_checked_snapshot(Directory)
         )
     ;   length(Triples, Loaded),
@@ -344,7 +346,8 @@ finish_store_repair(Directory, Repair) :-
     ;   report_store_repair(Directory, Repair)
     ),
     (   \+ store_journal_left(Directory)
-    ->  delete_file(Pending)
+    ->  delete_file(Pending),
+        forget_given_up_repair(Directory)
     ;   store_repair_attempts(Limit),
         Attempt < Limit
     ->  write_json_replacing(Pending,
@@ -361,15 +364,20 @@ repair_attempts(Repair, Made) :-
     ).
 
 % The snapshot stamp tells a later attach whether the files were rewritten.
+% Once the journal is replayed the graph holds every triple once, so only a
+% second copy of the record, kept beside the pending one, still says that the
+% snapshot on disk holds the copies after someone deletes the pending record.
 give_up_store_repair(Directory, Repair) :-
     snapshot_stamp(Directory, Stamp),
     pending_store_repair_path(Directory, Pending),
     get_time(Now),
     stamp_date_time(Now, NowUTC, 'UTC'),
     format_time(atom(At), '%FT%TZ', NowUTC),
-    write_json_replacing(Pending,
-                         Repair.put(_{reported:true, gaveUp:true,
-                                      snapshot:Stamp, at:At})),
+    GivenUp = Repair.put(_{reported:true, gaveUp:true,
+                           snapshot:Stamp, at:At}),
+    given_up_repair_path(Directory, Kept),
+    write_json_replacing(Kept, GivenUp),
+    write_json_replacing(Pending, GivenUp),
     format(user_error,
            'kibi: gave up rewriting the snapshot of branch store ~w after ~d attempts; its journal keeps the repair. Check the free space and permissions of the store, then delete ~w to try again.~n',
            [Directory, Repair.attempts, Pending]).
@@ -380,8 +388,34 @@ forget_rewritten_store_repair(Directory, Repair) :-
     (   get_dict(snapshot, Repair, Stamp)
     ->  true
     ;   pending_store_repair_path(Directory, Pending),
-        delete_file(Pending)
+        delete_file(Pending),
+        forget_given_up_repair(Directory)
     ).
+
+% Someone deleted the pending record of a repair Kibi gave up on, to have it
+% tried again: while the snapshot it gave up on is still the one on disk, the
+% repair is pending again, with its attempts counted afresh. Fails when there
+% is nothing to retry.
+retry_given_up_repair(Directory) :-
+    given_up_repair_path(Directory, Kept),
+    read_repair_record(Kept, Repair),
+    snapshot_stamp(Directory, Stamp),
+    get_dict(snapshot, Repair, Stamp),
+    del_dict(gaveUp, Repair, _, Retried),
+    pending_store_repair_path(Directory, Pending),
+    write_json_replacing(Pending, Retried.put(attempts, 0)),
+    pending_store_repair(Directory, Written),
+    finish_store_repair(Directory, Written).
+
+forget_given_up_repair(Directory) :-
+    given_up_repair_path(Directory, Kept),
+    (   exists_file(Kept)
+    ->  delete_file(Kept)
+    ;   true
+    ).
+
+given_up_repair_path(Directory, Path) :-
+    atom_concat(Directory, '/.kibi-store-repair.given-up.json', Path).
 
 report_store_repair(Directory, Repair) :-
     format(user_error,
@@ -402,6 +436,9 @@ pending_store_repair_path(Directory, Path) :-
 % The repair a crash left unreported; a record that cannot be read is none.
 pending_store_repair(Directory, Repair) :-
     pending_store_repair_path(Directory, Path),
+    read_repair_record(Path, Repair).
+
+read_repair_record(Path, Repair) :-
     exists_file(Path),
     catch(setup_call_cleanup(open(Path, read, Stream),
                              json_read_dict(Stream, Repair),

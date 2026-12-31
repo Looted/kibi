@@ -929,14 +929,109 @@ export function analyzeTestOracleStrength(
     return values.length > 0 ? values.join(" | ") : "<dynamic title>";
   };
 
+  // The parameter of `fn` that the argument at `index` arrives in.
+  const parameterFor = (
+    fn: TS.FunctionLikeDeclaration,
+    index: number,
+  ): string | undefined => {
+    const parameter =
+      fn.parameters[index] ??
+      fn.parameters.find((each) => each.dotDotDotToken !== undefined);
+    return parameter && ts.isIdentifier(parameter.name)
+      ? parameter.name.text
+      : undefined;
+  };
+
+  // Whether `node` hands `name` on rather than only calling it here: a call of
+  // it inside a function that is handed on runs later, so that counts too.
+  const hands = (node: TS.Node, name: string, deferred = false): boolean => {
+    if (ts.isIdentifier(node)) return node.text === name;
+    if (ts.isPropertyAccessExpression(node)) {
+      return hands(node.expression, name, deferred);
+    }
+    if (
+      !deferred &&
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === name
+    ) {
+      return node.arguments.some((arg) => hands(arg, name));
+    }
+    const later = deferred || ts.isFunctionLike(node);
+    return (
+      ts.forEachChild(
+        node,
+        (child) => hands(child, name, later) || undefined,
+      ) ?? false
+    );
+  };
+
+  // Whether a local function may declare a test with the function it is given at
+  // `index`: it hands it to a call this file does not define, or to a local one
+  // that does.
+  const passesOn = (
+    fn: TS.FunctionLikeDeclaration,
+    index: number,
+    seen: Set<TS.Node> = new Set(),
+  ): boolean => {
+    const name = parameterFor(fn, index);
+    if (name === undefined || seen.has(fn)) return false;
+    seen.add(fn);
+    const inside = (node: TS.Node): boolean => {
+      if (ts.isCallExpression(node)) {
+        const local = ts.isIdentifier(node.expression)
+          ? functionOf(node.expression.text, node)
+          : undefined;
+        const passed = node.arguments.some((arg, at) =>
+          local
+            ? hands(arg, name) && passesOn(local, at, seen)
+            : hands(arg, name),
+        );
+        if (passed) return true;
+      }
+      return (
+        ts.forEachChild(node, (child) => inside(child) || undefined) ?? false
+      );
+    };
+    return fn.body !== undefined && inside(fn.body);
+  };
+
+  // `function scenario(name, run) { test(name, run); }`: which arguments of a
+  // call of it are the test's title and body.
+  const declaredBy = (
+    fn: TS.FunctionLikeDeclaration,
+  ): { title: number; body: number } | undefined => {
+    const position = (node: TS.Expression | undefined): number =>
+      node && ts.isIdentifier(node)
+        ? fn.parameters.findIndex(
+            (each) =>
+              ts.isIdentifier(each.name) && each.name.text === node.text,
+          )
+        : -1;
+    const inside = (
+      node: TS.Node,
+    ): { title: number; body: number } | undefined => {
+      if (ts.isCallExpression(node) && isTestReference(node.expression)) {
+        const [title, callback] = node.arguments;
+        const body = position(callback);
+        if (body >= 0) return { title: Math.max(position(title), 0), body };
+      }
+      return ts.forEachChild(node, inside);
+    };
+    return fn.body && inside(fn.body);
+  };
+
   // A call with a title and a function, or one named like a test, that may
   // declare a test under a name this analyzer does not know.
   const looksLikeTest = (call: TS.CallExpression): boolean => {
     const names = chain(call.expression);
     const [title, ...rest] = call.arguments;
     if (names.some((name) => NOT_TEST_CALLS.has(name))) return false;
-    // A function the file declares itself declares no test on its own.
-    if (names[0] !== undefined && functionOf(names[0], call)) return false;
+    // A function the file declares itself declares a test only if it hands the
+    // function it is given on.
+    const local =
+      names[0] !== undefined ? functionOf(names[0], call) : undefined;
+    if (local && !rest.some((_, at) => passesOn(local, at + 1))) return false;
     if (!title || rest.length === 0) return false;
     if (!ts.isStringLiteralLike(title) && !ts.isTemplateExpression(title)) {
       return false;
@@ -971,6 +1066,24 @@ export function analyzeTestOracleStrength(
           ? functionOf(callback.text, callback)
           : callback;
         if (body) judge(title, lineOf(node), body);
+      }
+      // A call of a local function that passes its arguments to `test`.
+      const wrapper = ts.isIdentifier(node.expression)
+        ? functionOf(node.expression.text, node)
+        : undefined;
+      const slot = wrapper && declaredBy(wrapper);
+      const given = slot && node.arguments[slot.body];
+      if (slot && given) {
+        const body = ts.isIdentifier(given)
+          ? functionOf(given.text, given)
+          : ts.isArrowFunction(given) || ts.isFunctionExpression(given)
+            ? given
+            : undefined;
+        if (body) {
+          testCount++;
+          const title = titleOf(node.arguments[slot.title] as TS.Expression);
+          judge(title, lineOf(node), body);
+        }
       }
     }
     ts.forEachChild(node, visit);

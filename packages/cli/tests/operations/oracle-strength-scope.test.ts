@@ -298,4 +298,49 @@ describe("a script that only calls its own helpers declares no test", () => {
     );
     expect(report.findings).toEqual([]);
   });
+
+  test.each([
+    [
+      "hands its callback to an imported function",
+      `import { myTest } from "./harness";
+       function scenario(t, fn) { myTest(t, fn); }`,
+    ],
+    [
+      "calls its callback inside one it hands on",
+      `import { myTest } from "./harness";
+       const scenario = (t, fn) => myTest(t, () => fn());`,
+    ],
+    [
+      "hands its arguments on through another local function",
+      `import { myTest } from "./harness";
+       function inner(...args) { myTest(...args); }
+       function scenario(t, fn) { inner(t, fn); }`,
+    ],
+  ])("still reports a file whose local wrapper %s", (_, wrapper) => {
+    expect(
+      findings(`${wrapper}
+        scenario("does x", () => { doX(); });`),
+    ).toEqual(["no_test_read undefined"]);
+  });
+
+  test("judges the body a local wrapper passes to test", () => {
+    const source = (body: string) => `
+      function scenario(name, run) { test(name, run); }
+      scenario("does x", () => { ${body} });`;
+    expect(findings(source("doX();"))).toEqual(zero("does x"));
+    expect(findings(source("expect(doX()).toBe(1);"))).toEqual([]);
+  });
+
+  test.each([
+    ["only calls it", "function run(t, fn) { fn(); }"],
+    ["calls it for an argument", "function run(t, fn) { write(t, fn()); }"],
+    [
+      "hands it to a local function that only calls it",
+      `function call(fn) { fn(); }
+       function run(t, fn) { call(fn); }`,
+    ],
+    ["calls itself", "function run(t, fn) { run(t, fn); }"],
+  ])("does not take a local function that %s for one", (_, helper) => {
+    expect(findings(`${helper} run("does x", () => { doX(); });`)).toEqual([]);
+  });
 });

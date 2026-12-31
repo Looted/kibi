@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "The only kb.pl change is inside the duplicate-triple repair (repair_duplicate_triples, finish_store_repair and new helpers that cap the snapshot retry at 5 attempts and report giving up); no clause of this predicate changed, and the attach, commit, save and migration paths are untouched.",
+  "note": "Only the store-repair helpers inside this symbol's range changed (a kept given-up record lets a deleted pending record retry the duplicate repair once); commit, save, journal and migration paths are unchanged.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:5d5d98f0f1e41e784ebd9fd0434021a9f48db60412b4846de0a8d115333079d5",
+  "codeHash": "sha256:b87d14c5d35c9b4f8617ceebd456c79285d0bec27336f9e21d85e81323e0c93a",
   "startLine": 1,
-  "endLine": 4383,
-  "stripFrom": 4383,
-  "recordedAt": "2026-12-30T23:32:00.010Z"
+  "endLine": 4420,
+  "stripFrom": 4420,
+  "recordedAt": "2026-12-31T10:53:45.588Z"
 }
