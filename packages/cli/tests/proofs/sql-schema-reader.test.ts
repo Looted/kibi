@@ -2056,6 +2056,66 @@ describe("the schema a migration belongs to, for a link", () => {
     });
   });
 
+  test("tells by its patterns alone whether a gone path was its migration", async () => {
+    write("db/001.sql", rows("table a"));
+    write("prisma/1/m.sql", rows("table p"));
+    write("more/001.sql", rows("table b"));
+    write("shared/0.sql", rows("enum e"));
+    ready([
+      {
+        files: [
+          "shared/0.sql",
+          "db/*.sql",
+          "prisma/*/*.sql",
+          "{gone,old}/**/*.sql",
+          "deep/**",
+        ],
+        exclude: ["db/*.down.sql"],
+        dialect: "postgresql",
+      },
+      {
+        files: ["shared/*.sql", "more/*.sql", "old/b/*.sql"],
+        dialect: "postgresql",
+      },
+    ]);
+    // A pattern that matches no file refuses the read, so give each one.
+    write("gone/1.sql", rows("table g"));
+    write("deep/a/1.sql", rows("table d"));
+    write("old/b/1.sql", rows("table o"));
+    const read = await migration("db/001.sql");
+    if (read === undefined || !read.ok) throw new Error(JSON.stringify(read));
+    const held = (...files: string[]) =>
+      files.filter((file) => read.held(file));
+    expect(
+      held(
+        "db/000.sql",
+        "prisma/0_init/m.sql",
+        "gone/x/y/0.sql",
+        "old/a/0.sql",
+        "deep/x/0.sql",
+        "deep/.hidden/0.sql",
+      ),
+    ).toEqual([
+      "db/000.sql",
+      "prisma/0_init/m.sql",
+      "gone/x/y/0.sql",
+      "old/a/0.sql",
+      "deep/x/0.sql",
+      "deep/.hidden/0.sql",
+    ]);
+    expect(
+      held(
+        "other/000.sql",
+        "db/sub/000.sql",
+        "db/000.down.sql",
+        // Another entry's alone, or both entries'.
+        "more/000.sql",
+        "shared/1.sql",
+        "old/b/0.sql",
+      ),
+    ).toEqual([]);
+  });
+
   test("says why it cannot be read, in the words of a link", async () => {
     write("db/001.sql", rows("table a"));
     write("loose.sql", "");

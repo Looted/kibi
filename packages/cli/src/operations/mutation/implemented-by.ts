@@ -79,6 +79,7 @@ import {
   lookupObject,
   objectNames,
   recordsSchemaFile,
+  withoutSchemaPlanned,
   workspaceSchema,
 } from "./schema-links.js";
 import {
@@ -211,8 +212,8 @@ type Resolved = Readonly<{
   candidate?: GranularSymbolCandidate;
   coveredBy: readonly string[];
   pending: boolean;
-  /** For a schema object, the migrations of its schema. */
-  schemaFiles?: ReadonlySet<string>;
+  /** For a schema object, the schema it is in. */
+  schema?: SchemaFile["schema"];
 }>;
 
 type SchemaFile = Readonly<{
@@ -273,7 +274,7 @@ function resolveSchemaObject(
     names: new Set([name]),
     coveredBy: entry.coveredBy ?? [],
     pending: false,
-    schemaFiles: schema.files,
+    schema,
   };
 }
 
@@ -570,12 +571,11 @@ function sameDeclarationFile(
   workspaceRoot: string,
 ): boolean {
   const file = normalizeRepoRelativePath(workspaceRoot, stored);
-  return entry.schemaFiles === undefined
+  return entry.schema === undefined
     ? file === entry.sourceFile
     : // rationale: equivalent, a path outside the workspace records nothing.
       // Stryker disable next-line ConditionalExpression
-      file !== null &&
-        recordsSchemaFile(workspaceRoot, file, entry.schemaFiles);
+      file !== null && recordsSchemaFile(workspaceRoot, file, entry.schema);
 }
 
 /**
@@ -617,20 +617,17 @@ async function symbolSteps(
         entry.pending &&
         !isAllowedGranularityReason(existing.granularity_reason);
       const status = awaits ? "pending" : existing.status;
-      // A schema object's record keeps its migration while the schema does.
+      // A schema object's record follows the object to the migration that
+      // last changed it, so its file does not tell when it was linked.
+      // A code record is only found in the file its entry names.
       const moved =
-        entry.schemaFiles?.has(
-          normalizeRepoRelativePath(
-            context.workspaceRoot,
-            existing.sourceFile as string,
-          ) as string,
-        ) === false;
+        normalizeRepoRelativePath(
+          context.workspaceRoot,
+          existing.sourceFile as string,
+        ) !== entry.sourceFile;
       steps.push({
         link: {
-          sourceFile:
-            entry.schemaFiles === undefined || moved
-              ? entry.sourceFile
-              : String(existing.sourceFile),
+          sourceFile: entry.sourceFile,
           symbol: entry.symbol,
           symbolId: id,
           created: false,
@@ -891,12 +888,21 @@ async function retryForIssues(
       }),
     );
     // A refusal that no symbol explains (the wrong entity type) has no fix.
-    if (fixed.some((entry, index) => entry !== wanted[index]))
-      retry = { ...input, implementedBy: fixed };
+    // A planned schema object whose name is known only needs "planned" gone.
+    const named = { ...input, implementedBy: fixed };
+    if (
+      fixed.some((entry, index) => entry !== wanted[index]) ||
+      withoutSchemaPlanned(named, context.workspaceRoot) !== named
+    )
+      retry = named;
   }
   return retry === undefined
     ? undefined
-    : retryAction("kb_upsert", retry, RETRY_REASON);
+    : retryAction(
+        "kb_upsert",
+        withoutSchemaPlanned(retry, context.workspaceRoot),
+        RETRY_REASON,
+      );
 }
 
 /**
@@ -1283,15 +1289,25 @@ async function executeLinkedUpsert(
   const wanted = entries(input);
   const { implementedBy: _implementedBy, ...requirement } = input;
   const resolved: Resolved[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   for (const entry of wanted) {
     const declaration = await resolveEntry(entry, input.id, context, deps);
     // Two entries naming one declaration (another spelling of the path or
-    // of a method name) record one link.
-    const key = `${declaration.sourceFile}\0${declaration.symbol}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    resolved.push(declaration);
+    // of a method name) record one link. A schema object is one declaration
+    // of its entry, whichever of its migrations was named.
+    const key =
+      declaration.schema === undefined
+        ? `${declaration.sourceFile}\0${declaration.symbol}`
+        : JSON.stringify([declaration.schema.entry, declaration.symbol]);
+    const at = seen.get(key);
+    if (at === undefined) {
+      seen.set(key, resolved.length);
+      resolved.push(declaration);
+    } else if (declaration.schema !== undefined) {
+      const first = resolved[at] as Resolved;
+      const coveredBy = [...first.coveredBy, ...declaration.coveredBy];
+      resolved[at] = { ...first, coveredBy: [...new Set(coveredBy)] };
+    }
   }
   const steps = await symbolSteps(input.id, resolved, context, deps);
 

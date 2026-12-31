@@ -3027,6 +3027,8 @@ describe("implementedBy names an object of a SQL schema", () => {
     ],
     files: new Set(["db/001.sql", "db/002.sql", "db/shared.sql"]),
     shared: new Set(["db/shared.sql"]),
+    entry: "db",
+    held: (file: string) => file === "db/000.sql",
   };
   const entry = (symbol: string, extra: Record<string, unknown> = {}) =>
     req([{ sourceFile: "db/001.sql", symbol, ...extra }]);
@@ -3076,7 +3078,7 @@ describe("implementedBy names an object of a SQL schema", () => {
     ]);
   });
 
-  test("finds the stored record under any migration of the schema and keeps its file", async () => {
+  test("finds the stored record under any migration and moves it to the one that last changed the object", async () => {
     const stored = [
       { id: "SYM-old", title: "table docs", sourceFile: "db/002.sql" },
       { id: "SYM-other", title: "table docs", sourceFile: "other/001.sql" },
@@ -3084,7 +3086,7 @@ describe("implementedBy names an object of a SQL schema", () => {
     const using = deps({ schema, stored });
     expect(await link(entry("table docs"), using)).toEqual([
       {
-        sourceFile: "db/002.sql",
+        sourceFile: "db/001.sql",
         symbol: "table docs",
         symbolId: "SYM-old",
         created: false,
@@ -3092,21 +3094,132 @@ describe("implementedBy names an object of a SQL schema", () => {
     ]);
     expect(using.calls.executed[1]?.properties).toEqual({
       title: "table docs",
+      sourceFile: "db/001.sql",
     });
   });
 
-  test("moves a record whose migration is gone to the one linked now", async () => {
+  test("leaves the file of a record that is already on that migration, however it is written", async () => {
     const stored = [
-      { id: "SYM-old", title: "table docs", sourceFile: "db/000.sql" },
+      { id: "SYM-old", title: "table docs", sourceFile: "./db/001.sql" },
     ];
     const using = deps({ schema, stored });
-    expect(await link(entry("table docs"), using)).toMatchObject([
-      { sourceFile: "db/001.sql", symbolId: "SYM-old", created: false },
-    ]);
+    await link(entry("table docs"), using);
     expect(using.calls.executed[1]?.properties).toEqual({
       title: "table docs",
-      sourceFile: "db/001.sql",
     });
+  });
+
+  test("moves the record of a gone migration only when this entry alone ran it", async () => {
+    const record = (sourceFile: string) =>
+      deps({
+        schema,
+        stored: [{ id: "SYM-old", title: "table docs", sourceFile }],
+      });
+    expect(await link(entry("table docs"), record("db/000.sql"))).toMatchObject(
+      [{ symbolId: "SYM-old", created: false }],
+    );
+    expect(
+      await link(entry("table docs"), record("lite/000.sql")),
+    ).toMatchObject([{ symbolId: "SYM-001-table-docs", created: true }]);
+  });
+
+  test("makes one record of two names for one object, with the tests of both", async () => {
+    const using = deps({ schema });
+    const both = req([
+      { sourceFile: "db/001.sql", symbol: "table docs", coveredBy: ["TEST-a"] },
+      { sourceFile: "db/002.sql", symbol: "docs.shared" },
+      {
+        sourceFile: "db/001.sql",
+        symbol: "docs",
+        coveredBy: ["TEST-a", "TEST-b"],
+      },
+    ]);
+    expect(await link(both, using)).toMatchObject([
+      { symbol: "table docs" },
+      { symbol: "policy docs.shared" },
+    ]);
+    expect(
+      using.calls.executed[1]?.relationships?.map((row) => row.to),
+    ).toEqual(["REQ-key-expiry", "TEST-a", "TEST-b"]);
+  });
+
+  test("keeps only the first entry's tests when a code declaration is named twice", async () => {
+    const using = deps();
+    await executeUpsertRequest(
+      req([
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          coveredBy: ["TEST-a"],
+        },
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          coveredBy: ["TEST-b"],
+        },
+      ]),
+      CONTEXT,
+      using,
+    );
+    expect(
+      using.calls.executed[1]?.relationships?.map((row) => row.to),
+    ).toEqual(["REQ-key-expiry", "TEST-a"]);
+  });
+
+  test("keeps the same name in two schemas as two records", async () => {
+    const using: ImplementedByDeps & { calls: Recorded } = {
+      ...deps(),
+      schemaObjects: async (_root: string, file: string) => ({
+        ...schema,
+        entry: file,
+      }),
+    };
+    expect(
+      await link(
+        req([
+          { sourceFile: "db/001.sql", symbol: "table docs" },
+          { sourceFile: "db/002.sql", symbol: "table docs" },
+        ]),
+        using,
+      ),
+    ).toHaveLength(2);
+  });
+
+  test("offers a planned object's retry without planned, for a known name and an unknown one", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-planned-sql-"));
+    mkdirSync(path.join(root, "db"));
+    writeFileSync(path.join(root, "db/001.sql"), "");
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        kibi: { schemas: [{ files: ["db/*.sql"], dialect: "postgresql" }] },
+      }),
+    );
+    const context = { ...SQL_CONTEXT, workspaceRoot: root };
+    const using = deps({ schema });
+    const retried = async (symbol: string) => {
+      const input = entry(symbol, { planned: true, coveredBy: ["TEST-a"] });
+      const refused = await rejection(
+        executeUpsertRequest(
+          { ...input, dryRun: false } as UpsertInput,
+          context,
+          using,
+        ),
+      );
+      return (await upsertRetry(refused, input, context, using))?.input
+        .implementedBy;
+    };
+    expect(await retried("docs")).toStrictEqual([
+      { sourceFile: "db/001.sql", symbol: "docs", coveredBy: ["TEST-a"] },
+    ]);
+    expect(await retried("table dosc")).toStrictEqual([
+      {
+        sourceFile: "db/001.sql",
+        symbol: expect.stringContaining("one of table docs"),
+        coveredBy: ["TEST-a"],
+      },
+    ]);
+    rmSync(root, { recursive: true, force: true });
   });
 
   test("refuses an unknown name, a name of several objects and a planned object", async () => {

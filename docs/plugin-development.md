@@ -436,14 +436,21 @@ object itself:
 - `sourceFile` is any migration of the entry, and says which entry is meant.
 - The symbol record holds the full name and the migration that last changed the
   object. When another entry runs that migration too, the record keeps the one
-  you named.
+  you named. Every new link of the object brings the record up to that
+  migration; the record keeps its id.
 - The object must be in the schema as the whole entry leaves it. An unknown name
   is refused with the nearest names, a name of several objects with each full
   name, and a schema that cannot be read with the reason. `planned: true` is not
   accepted for a schema object.
 - When the record's migration is deleted, as after a squash, `kibi check` lists
   it as a missing source like any deleted code file. Link the object again, with
-  a current migration, and the same record moves to it.
+  a current migration, and the same record moves to it when the deleted path
+  matches the `files` (less `exclude`) of this entry and of no other. A glob
+  such as `db/migrations/*.sql` or `prisma/migrations/*/*.sql` still matches the
+  deleted path. A new record is made instead, and the old one is left as it is,
+  when nothing tells whose the deleted path was: `files` lists the migrations
+  one by one, the folder was renamed along with its pattern, or two entries'
+  patterns take the path. Remove the old record's links then.
 
 Kibi does not yet watch a linked object: a migration that changes or drops it
 raises nothing by itself.

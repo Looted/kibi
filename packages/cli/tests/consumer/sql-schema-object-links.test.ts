@@ -85,6 +85,14 @@ function refusal(result: Json): string {
   return String((result.error as Json).message);
 }
 
+/** The input of the call a refusal offers to send again. */
+function retryInput(result: Json): Json {
+  expect(result.status, JSON.stringify(result)).toBe("error");
+  const [next] = (result.nextActions ?? []) as { input: Json }[];
+  expect(next, JSON.stringify(result)).toBeDefined();
+  return structuredClone((next as { input: Json }).input);
+}
+
 type Linked = { sourceFile: string; symbolId: string; created: boolean };
 
 function linked(result: Json): Linked {
@@ -198,23 +206,154 @@ describe("schema objects as link targets through the real CLI", () => {
     expect(report).not.toContain(first.symbolId);
   }, 180_000);
 
-  test("a later migration gives the record its place, and it stays one record", () => {
-    linked(link("table documents"));
+  test("linking again moves the one record to the migration that last changed the object", () => {
+    const before = linked(link("policy documents.tenant_isolation"));
     ws.write(
-      "migrations/002_body.sql",
-      "alter table documents alter column body set not null;\n",
+      "migrations/002_policy.sql",
+      "drop policy tenant_isolation on documents;\ncreate policy tenant_isolation on documents using (true);\n",
     );
     ws.git("add", "-A");
-    expect(linked(link("column documents.body"))).toMatchObject({
-      sourceFile: "migrations/002_body.sql",
-      created: true,
-    });
-    // The record already filed under the first migration is found again.
-    const again = linked(link("table documents", "migrations/002_body.sql"));
-    expect(again).toMatchObject({
-      sourceFile: "migrations/001_init.sql",
+    // Named through the old migration: the record follows the object anyway.
+    expect(linked(link("policy documents.tenant_isolation"))).toEqual({
+      ...before,
       created: false,
+      sourceFile: "migrations/002_policy.sql",
     });
+    expect(
+      ws.read(".kb/symbols.yaml").split("title: policy documents.tenant_"),
+    ).toHaveLength(2);
+    expect(ws.read(".kb/symbols.yaml")).not.toContain("001_init.sql");
+  }, 180_000);
+
+  test("two names of one object in one call make one record", () => {
+    const result = ws.json(["upsert"], {
+      type: "req",
+      id: "REQ-tenant-isolation",
+      properties: {
+        title: "Documents are isolated by tenant",
+        status: "open",
+        semantic_text: STATEMENT,
+      },
+      implementedBy: ["table documents", "documents"].map((symbol) => ({
+        sourceFile: "migrations/001_init.sql",
+        symbol,
+      })),
+    });
+    expect(result.status, JSON.stringify(result.error)).toBe("success");
+    expect((result.data as Json).implementedBy).toHaveLength(1);
+    expect(
+      ws.read(".kb/symbols.yaml").split("title: table documents"),
+    ).toHaveLength(2);
+  }, 120_000);
+
+  test("a squash of one database never takes the record of another", () => {
+    const users = "create table users(id int primary key);\n";
+    rmSync(path.join(ws.root, "migrations/001_init.sql"));
+    ws.write("migrations/pg_1.sql", users);
+    ws.write("migrations/lite_1.sql", users);
+    ws.write(
+      "package.json",
+      manifest({
+        schemas: ["pg", "lite"].map((database) => ({
+          files: [`migrations/${database}_*.sql`],
+          dialect: "postgresql",
+        })),
+        plugins: PLUGINS,
+      }),
+    );
+    ws.git("add", "-A");
+    ws.sync();
+    const lite = linked(link("table users", "migrations/lite_1.sql"));
+    rmSync(path.join(ws.root, "migrations/lite_1.sql"));
+    ws.write("migrations/lite_9.sql", users);
+    ws.git("add", "-A");
+    ws.sync();
+
+    const pg = linked(link("table users", "migrations/pg_1.sql"));
+    expect(pg.created).toBe(true);
+    expect(pg.symbolId).not.toBe(lite.symbolId);
+    expect(linked(link("table users", "migrations/lite_9.sql"))).toEqual({
+      ...lite,
+      created: false,
+      sourceFile: "migrations/lite_9.sql",
+    });
+  }, 180_000);
+
+  test("a squash of migrations in folders of their own moves the record", () => {
+    const users = "create table users(id int primary key);\n";
+    rmSync(path.join(ws.root, "migrations"), { recursive: true });
+    ws.write("prisma/2020_init/migration.sql", users);
+    ws.write(
+      "package.json",
+      manifest({
+        schemas: [{ files: ["prisma/*/*.sql"], dialect: "postgresql" }],
+        plugins: PLUGINS,
+      }),
+    );
+    ws.git("add", "-A");
+    ws.sync();
+    const before = linked(
+      link("table users", "prisma/2020_init/migration.sql"),
+    );
+    rmSync(path.join(ws.root, "prisma"), { recursive: true });
+    ws.write("prisma/2022_squash/migration.sql", users);
+    ws.git("add", "-A");
+    ws.sync();
+    expect(
+      linked(link("table users", "prisma/2022_squash/migration.sql")),
+    ).toEqual({
+      ...before,
+      created: false,
+      sourceFile: "prisma/2022_squash/migration.sql",
+    });
+  }, 180_000);
+
+  test("the retry kb_record offers for a planned object is accepted", () => {
+    for (const symbol of ["table documents", "table nothing"]) {
+      const refused = ws.json(["record"], {
+        statement: "Document rows must keep row level security enabled.",
+        why: "Without it any tenant reads every document of the others.",
+        saidBy: "agent",
+        code: [{ file: "migrations/001_init.sql", symbol, planned: true }],
+      });
+      const retry = retryInput(refused);
+      const [entry] = retry.code as Json[];
+      expect(entry).not.toHaveProperty("planned");
+      if (symbol === "table nothing") {
+        expect(String(entry?.symbol)).toStartWith("<");
+        Object.assign(entry as Json, { symbol: "table documents" });
+      }
+      const again = ws.json(["record"], { ...retry, dryRun: true });
+      expect((again.data as Json | null)?.valid, JSON.stringify(again)).toBe(
+        true,
+      );
+    }
+  }, 180_000);
+
+  test("the retry kb_upsert offers for a planned object is accepted", () => {
+    for (const symbol of ["table documents", "table nothing"]) {
+      const refused = ws.json(["upsert"], {
+        type: "req",
+        id: "REQ-tenant-isolation",
+        properties: {
+          title: "Documents are isolated by tenant",
+          status: "open",
+          semantic_text: STATEMENT,
+        },
+        implementedBy: [
+          { sourceFile: "migrations/001_init.sql", symbol, planned: true },
+        ],
+      });
+      const retry = retryInput(refused);
+      const [entry] = retry.implementedBy as Json[];
+      expect(entry).not.toHaveProperty("planned");
+      if (symbol === "table nothing")
+        Object.assign(entry as Json, { symbol: "table documents" });
+      const again = ws.json(["upsert"], { ...retry, dryRun: true });
+      expect((again.data as Json | null)?.valid, JSON.stringify(again)).toBe(
+        true,
+      );
+    }
   }, 180_000);
 
   test("after a squash check names the gone file and linking moves the record", () => {

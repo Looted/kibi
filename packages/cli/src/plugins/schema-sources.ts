@@ -1238,8 +1238,62 @@ export type MigrationSchema =
       files: ReadonlySet<string>;
       /** Those that another entry runs too, which name no entry. */
       shared: ReadonlySet<string>;
+      /** The entry these are the migrations of, as one text. */
+      entry: string;
+      /**
+       * Whether a path that is gone was a migration of this entry and of no
+       * other, as far as the patterns tell.
+       */
+      held: (file: string) => boolean;
     }>
   | Readonly<{ ok: false; reason: string }>;
+
+/**
+ * Whether the patterns of `entry` would run a file at `file`, which need not
+ * be there: fast-glob matches them over a folder tree that holds that path
+ * alone, so no disk is read.
+ */
+function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
+  const root = path.resolve(sep);
+  const full = path.join(root, file);
+  const found = (at: string, name: string) => {
+    const here = path.resolve(at);
+    const isFile = here === full;
+    const isFolder = !isFile && full.startsWith(path.join(here, sep));
+    if (!isFile && !isFolder)
+      throw Object.assign(new Error(here), { code: "ENOENT" });
+    return {
+      name,
+      // rationale: equivalent, the match asks of no entry whether it is a
+      // file, and follows no link.
+      // Stryker disable next-line ArrowFunction
+      isFile: () => isFile,
+      isDirectory: () => isFolder,
+      // Stryker disable next-line ArrowFunction,BooleanLiteral
+      isSymbolicLink: () => false,
+    };
+  };
+  const stats = (at: string) => found(at, path.basename(at));
+  const readdirSync = (folder: string) => {
+    const [name] = path.relative(folder, full).split(sep) as [string];
+    return [found(path.join(folder, name), name)];
+  };
+  return fg
+    .sync([...entry.files], {
+      cwd: root,
+      // rationale: equivalent, no migration has the name a mutant adds.
+      // Stryker disable next-line ArrayDeclaration
+      ignore: [...DEFAULT_IGNORE, ...(entry.exclude ?? [])],
+      dot: true,
+      // rationale: equivalent, the tree holds one file and no link.
+      // Stryker disable next-line BooleanLiteral
+      onlyFiles: false,
+      // Stryker disable next-line BooleanLiteral
+      followSymbolicLinks: false,
+      fs: { lstatSync: stats, statSync: stats, readdirSync } as never,
+    })
+    .includes(file);
+}
 
 /**
  * The schema `file` is a migration of, for a link to one of its objects:
@@ -1265,6 +1319,13 @@ export async function readMigrationSchema(
   return {
     ok: true,
     objects: read.objects,
+    entry: own,
+    held: (gone) => {
+      const taking = schemas
+        .filter((entry) => takesPath(entry, gone))
+        .map((entry) => JSON.stringify(entry));
+      return taking.length === 1 && taking[0] === own;
+    },
     files: new Set(read.files),
     shared: new Set(
       schemas

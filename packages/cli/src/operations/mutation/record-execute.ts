@@ -60,6 +60,7 @@ import {
   recordUpsertPayload,
   statementKey,
 } from "./record.js";
+import { withoutSchemaPlanned } from "./schema-links.js";
 import {
   SUPERSEDE_REASON_ISSUE,
   carriedReason,
@@ -906,7 +907,16 @@ export async function executeRecord(
       // Only a KbRejection carries a retry, so only one is ever rewritten.
       const refused = error as KbRejection;
       const sent = { ...normalizedRaw.input, ...normalizedRaw.discarded };
-      const judged = leftOutOfRetry(sent, refused.retry, refused.message);
+      const offered = refused.retry && {
+        ...refused.retry,
+        input: withoutSchemaPlanned(refused.retry.input, context.workspaceRoot),
+      };
+      const unplanned = offered?.input !== refused.retry?.input;
+      const judged = leftOutOfRetry(
+        sent,
+        unplanned ? offered : refused.retry,
+        refused.message,
+      );
       if (judged.retry === refused.retry) throw error;
       throw new KbRejection(
         refused.code,

@@ -10,6 +10,7 @@ import {
   objectNameParts,
   objectNames,
   recordsSchemaFile,
+  withoutSchemaPlanned,
   workspaceSchema,
 } from "../../../src/operations/mutation/schema-links.js";
 
@@ -113,16 +114,49 @@ describe("symbol records of schema objects", () => {
     manifest([{ files: ["db/*.sql"], dialect: "postgresql" }]);
   });
 
-  test("belong to a schema by a migration of it, or a gone one beside them", () => {
-    const files = new Set(["db/001.sql"]);
-    expect(recordsSchemaFile(root, "db/001.sql", files)).toBe(true);
-    expect(recordsSchemaFile(root, "db/000.sql", files)).toBe(true);
-    expect(recordsSchemaFile(root, "elsewhere/000.sql", files)).toBe(false);
-    expect(recordsSchemaFile(root, "loose/001.sql", files)).toBe(false);
-    expect(recordsSchemaFile(root, "db/000.ts", files)).toBe(false);
-    expect(recordsSchemaFile(root, "db/000.sqlite", files)).toBe(false);
-    const two = new Set(["db/001.sql", "more/002.sql"]);
-    expect(recordsSchemaFile(root, "db/000.sql", two)).toBe(true);
+  test("belong to a schema by a migration of it, or a gone one its patterns held", () => {
+    const asked: string[] = [];
+    const held = {
+      files: new Set(["db/001.sql"]),
+      held: (file: string) => {
+        asked.push(file);
+        return !file.startsWith("lite/");
+      },
+    };
+    expect(recordsSchemaFile(root, "db/001.sql", held)).toBe(true);
+    expect(asked).toEqual([]);
+    expect(recordsSchemaFile(root, "db/000.SQL", held)).toBe(true);
+    expect(recordsSchemaFile(root, "lite/000.sql", held)).toBe(false);
+    // A file that is there belongs where it is run, and only .sql goes.
+    expect(recordsSchemaFile(root, "loose/001.sql", held)).toBe(false);
+    expect(recordsSchemaFile(root, "db/000.ts", held)).toBe(false);
+    expect(recordsSchemaFile(root, "db/000.sqlite", held)).toBe(false);
+    expect(asked).toEqual(["db/000.SQL", "lite/000.sql"]);
+  });
+
+  test("lose planned from a retry, and only there", () => {
+    const sent = {
+      implementedBy: [
+        { sourceFile: "./db/001.sql", symbol: "table a", planned: true },
+        { sourceFile: "src/a.ts", symbol: "a", planned: true },
+        { sourceFile: "db/001.sql", symbol: "table a", planned: false },
+        { symbol: "table a", planned: true },
+        null,
+      ],
+      code: [{ file: "db/001.sql", symbol: "table a", planned: true }],
+    };
+    expect(withoutSchemaPlanned<unknown>(sent, root)).toStrictEqual({
+      implementedBy: [
+        { sourceFile: "./db/001.sql", symbol: "table a" },
+        ...sent.implementedBy.slice(1),
+      ],
+      code: [{ file: "db/001.sql", symbol: "table a" }],
+    });
+    const plain = {
+      code: [{ file: "../db/001.sql", symbol: "table a", planned: true }],
+      implementedBy: "none",
+    };
+    expect(withoutSchemaPlanned(plain, root)).toBe(plain);
   });
 
   test("are placed over their whole migration without reading the schema", async () => {

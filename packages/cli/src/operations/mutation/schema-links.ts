@@ -12,6 +12,7 @@ import {
   readMigrationSchema,
 } from "../../plugins/schema-sources.js";
 import { matchWorkspaceFiles } from "../../public/proof-sources.js";
+import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 
 export type { MigrationSchema };
 
@@ -44,38 +45,76 @@ export function objectNameParts(name: string): { kind: string; bare: string } {
 }
 
 /**
- * Whether a symbol record stands for a schema object, read from its title and
- * the configuration alone, so no migration runs and no plugin is loaded.
+ * Whether `file` is a migration of a configured schema, read from the
+ * configuration alone, so no migration runs and no plugin is loaded.
  */
-export function isSchemaObjectRecord(
-  workspaceRoot: string,
-  sourceFile: string,
-  title: string,
-): boolean {
-  if (objectNameParts(title).kind === "") return false;
+export function isMigrationFile(workspaceRoot: string, file: string): boolean {
   try {
-    return isSchemaMigration(workspaceRoot, sourceFile, matcher(workspaceRoot));
+    return isSchemaMigration(workspaceRoot, file, matcher(workspaceRoot));
   } catch {
     // A configuration that cannot be read configures no schema here.
     return false;
   }
 }
 
+/** Whether a symbol record stands for a schema object. */
+export function isSchemaObjectRecord(
+  workspaceRoot: string,
+  sourceFile: string,
+  title: string,
+): boolean {
+  return (
+    objectNameParts(title).kind !== "" &&
+    isMigrationFile(workspaceRoot, sourceFile)
+  );
+}
+
 /**
  * Whether the stored record of a schema object is that of an object of this
  * schema: its file is one of the migrations, or is gone, as after a squash,
- * from a folder the migrations are in.
+ * and the patterns of this entry alone would have run it.
  */
 export function recordsSchemaFile(
   workspaceRoot: string,
   stored: string,
-  files: ReadonlySet<string>,
+  schema: Readonly<{
+    files: ReadonlySet<string>;
+    held: (file: string) => boolean;
+  }>,
 ): boolean {
-  if (files.has(stored)) return true;
-  if (!/\.sql$/i.test(stored) || existsSync(path.join(workspaceRoot, stored)))
-    return false;
-  const folder = path.posix.dirname(stored);
-  return [...files].some((file) => path.posix.dirname(file) === folder);
+  if (schema.files.has(stored)) return true;
+  return (
+    /\.sql$/i.test(stored) &&
+    !existsSync(path.join(workspaceRoot, stored)) &&
+    schema.held(stored)
+  );
+}
+
+/**
+ * A retry with "planned" left off every entry that names a migration: a schema
+ * object cannot be planned, so a retry that kept it would be refused again.
+ * The same input when no entry carries it.
+ */
+export function withoutSchemaPlanned<T>(input: T, workspaceRoot: string): T {
+  let out = input;
+  for (const [list, field] of [
+    ["implementedBy", "sourceFile"],
+    ["code", "file"],
+  ] as const) {
+    const sent = (out as Record<string, unknown>)[list];
+    if (!Array.isArray(sent)) continue;
+    const kept = sent.map((entry: unknown) => {
+      const { planned, ...rest } = (entry ?? {}) as Record<string, unknown>;
+      const file = rest[field];
+      if (planned !== true || typeof file !== "string") return entry;
+      const relative = normalizeRepoRelativePath(workspaceRoot, file);
+      // Outside the workspace there is no path, and "null" is no migration.
+      return isMigrationFile(workspaceRoot, String(relative)) ? rest : entry;
+    });
+    if (kept.some((entry, index) => entry !== sent[index]))
+      out = { ...out, [list]: kept };
+  }
+  return out;
 }
 
 /** What `asked` means among `objects`. */

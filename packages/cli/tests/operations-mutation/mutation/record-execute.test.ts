@@ -2248,4 +2248,60 @@ describe("kb_record over a SQL schema", () => {
       "one of column docs.tenant, policy docs.tenant",
     );
   });
+
+  test("a retry drops planned from a schema entry and keeps it for code", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-record-sql-"));
+    mkdirSync(path.join(root, "db"));
+    writeFileSync(path.join(root, "db/1.sql"), "");
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        kibi: { schemas: [{ files: ["db/*.sql"], dialect: "postgresql" }] },
+      }),
+    );
+    const { deps: using } = deps({
+      declarations: async (file) => ({
+        file,
+        names: ["table docs"],
+        resolves: () => true,
+      }),
+      exists: () => async () => false,
+      upsert: async () => {
+        throw new KbRejection("VALIDATION_FAILED", "cannot be planned", [
+          { rule: "implemented_by_unresolved", field: "implementedBy" },
+        ]);
+      },
+    });
+    const code = [
+      { file: "db/1.sql", symbol: "table docs", planned: true },
+      { file: "src/a.ts", symbol: "a", planned: true },
+    ];
+    const refused = (await executeRecord(
+      { ...INPUT, code },
+      { ...CONTEXT, workspaceRoot: root },
+      using,
+    ).catch((error: unknown) => error)) as KbRejection;
+    expect(refused.retry?.input.code).toStrictEqual([
+      { file: "db/1.sql", symbol: "table docs" },
+      code[1],
+    ]);
+    expect(refused.message).toStartWith("cannot be planned");
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("a refusal whose retry needs no change is the one thrown", async () => {
+    const input = { ...INPUT, test: "TEST-x" };
+    const refusal = new KbRejection(
+      "VALIDATION_FAILED",
+      "as it is",
+      [{ rule: "record_test_unknown", field: "test" }],
+      { operation: "kb_record", input: { ...input }, reason: "again" },
+    );
+    const { deps: using } = deps({
+      tests: async () => {
+        throw refusal;
+      },
+    });
+    await expect(executeRecord(input, CONTEXT, using)).rejects.toBe(refusal);
+  });
 });

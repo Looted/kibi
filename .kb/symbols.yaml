@@ -78503,3 +78503,42 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T11:40:56.322Z
+  - id: SYM-schema-links-is-migration-file
+    title: isMigrationFile
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:07.815Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-links-without-schema-planned
+    title: withoutSchemaPlanned
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:12.464Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-sources-takes-path
+    title: takesPath
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:16.466Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
