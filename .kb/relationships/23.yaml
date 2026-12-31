@@ -661,3 +661,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-93e8f8141a22
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: REQ-write-kb-upsert-kb-record-applied
+    created_at: 2026-12-31T21:55:03.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfdfcb582ede
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: REQ-requirement-write-list-up-three-current
+    created_at: 2026-12-31T21:55:03.066Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4ce64adc433

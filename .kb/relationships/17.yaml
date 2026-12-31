@@ -535,3 +535,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0d381a223be8
+  - type: executable_for
+    from: SYM-test-kibi-write-quality-warnings
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2026-12-31T21:55:33.666Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0a8e4e5e56c

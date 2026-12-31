@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_TITLE, deriveTitle } from "../../src/utils/derive-title.js";
+import {
+  MAX_TITLE,
+  countSentences,
+  deriveTitle,
+  isCutTitle,
+  isKeyShapedFactTitle,
+} from "../../src/utils/derive-title.js";
 
 const title = (statement: string) => deriveTitle(statement).title;
 const long =
@@ -104,5 +110,34 @@ describe("deriveTitle", () => {
     );
     expect(got).toBe("The loader must read the manifest of the workspace");
     expect(got.length).toBeLessThanOrEqual(MAX_TITLE);
+  });
+});
+
+describe("title shapes", () => {
+  test("sentences are counted, a trailing part included", () => {
+    expect(countSentences("")).toBe(0);
+    expect(countSentences("One. Two! Three?")).toBe(3);
+    expect(countSentences("One. And a tail")).toBe(2);
+    expect(countSentences("Use v1.2, e.g. here (a. b).")).toBe(1);
+  });
+
+  test("a cut title ends in an ellipsis", () => {
+    expect(isCutTitle("Keys must…")).toBe(true);
+    expect(isCutTitle("Keys must... ")).toBe(true);
+    expect(isCutTitle("Keys must rotate")).toBe(false);
+  });
+
+  test("a key-shaped fact title names a value or a numbered clause", () => {
+    for (const shaped of [
+      "Max Retry = 3",
+      "Flag != false",
+      "Count >= 2",
+      "Count <= 2",
+      "Mode == on",
+      "Manifest rule clause 4",
+    ])
+      expect(isKeyShapedFactTitle(shaped)).toBe(true);
+    expect(isKeyShapedFactTitle("A login is retried three times")).toBe(false);
+    expect(isKeyShapedFactTitle("The clause 4 limit holds")).toBe(false);
   });
 });

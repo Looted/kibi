@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7eac7d64ae01
+  - type: implements
+    from: SYM-upsert-similar-requirements
+    to: REQ-requirement-write-list-up-three-current
+    created_at: 2026-12-31T21:53:51.903Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14aeb854d390
+  - type: covered_by
+    from: SYM-upsert-similar-requirements
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2026-12-31T21:56:20.736Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cfa6fae74b94

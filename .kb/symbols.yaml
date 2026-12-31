@@ -78627,3 +78627,96 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T21:24:55.335Z
+  - id: SYM-quality-warnings-quality-warnings
+    title: qualityWarnings
+    sourceFile: packages/cli/src/operations/mutation/quality-warnings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:52:51.309Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-write-kb-upsert-kb-record-applied
+  - id: SYM-derive-title-count-sentences
+    title: countSentences
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:52:54.998Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-write-kb-upsert-kb-record-applied
+  - id: SYM-derive-title-is-cut-title
+    title: isCutTitle
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:52:58.367Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-write-kb-upsert-kb-record-applied
+  - id: SYM-derive-title-is-key-shaped-fact-title
+    title: isKeyShapedFactTitle
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:53:01.752Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-write-kb-upsert-kb-record-applied
+  - id: SYM-upsert-similar-requirements
+    title: similarRequirements
+    sourceFile: packages/cli/src/operations/mutation/upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:53:49.386Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-requirement-write-list-up-three-current
+  - id: SYM-test-kibi-write-quality-warnings
+    title: Write-time quality warnings consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/quality-warnings.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:55:31.665Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-write-quality-warnings
+  - id: SYM-quality-warnings-similar-search
+    title: SimilarSearch
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/quality-warnings.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:56:26.211Z
+  - id: SYM-quality-warnings-quality-warning-input
+    title: QualityWarningInput
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/quality-warnings.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:56:34.338Z

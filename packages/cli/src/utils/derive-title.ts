@@ -194,3 +194,30 @@ export function deriveTitle(statement: string): DerivedTitle {
     (sentence.split(" ")[0] as string);
   return { title, shortened: true };
 }
+
+/** How many sentences prose has; a trailing part without a stop counts. */
+export function countSentences(text: string): number {
+  const value = text.replace(/\s+/g, " ").trim();
+  const inside = nesting(value);
+  let count = 0;
+  let end = 0;
+  for (const match of value.matchAll(/[.!?]/g))
+    if (!inside[match.index] && closesSentence(value, match.index)) {
+      count += 1;
+      end = match.index + 1;
+    }
+  return value.slice(end).trim() === "" ? count : count + 1;
+}
+
+/** A title that was cut: it ends in an ellipsis. */
+export function isCutTitle(title: string): boolean {
+  return /(?:…|\.{3})\s*$/.test(title);
+}
+
+/**
+ * A fact title that names a key and its value, or a numbered clause, in place
+ * of what the fact claims.
+ */
+export function isKeyShapedFactTitle(title: string): boolean {
+  return /\s(?:=|==|!=|>=|<=)\s|\bclause\s+\d+\s*$/i.test(title);
+}

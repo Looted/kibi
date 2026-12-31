@@ -19,6 +19,7 @@ import {
 import { readManifestWithCoordinateOverlay } from "../../extractors/manifest.js";
 import { extractManifestSymbolRecords } from "../../extractors/manifest.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
+import { executeSearch } from "../../public/operations/discovery-executors.js";
 import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
@@ -88,6 +89,7 @@ import {
   withPlanRecoveryNotes,
 } from "./plan-apply-journal.js";
 import { assertPredicateArgumentVocabulary } from "./predicate-vocabulary-guard.js";
+import { qualityWarnings } from "./quality-warnings.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { reasonNotes } from "./reason-note.js";
 import { assertReasonFieldsPlaced } from "./reason-placement.js";
@@ -548,7 +550,10 @@ function carriedProperties(
     PATH_PROPERTIES.includes(key) &&
     stored !== undefined &&
     stored !== null &&
-    isDeepStrictEqual(sent.properties![key], stored[key]);
+    isDeepStrictEqual(
+      (sent.properties as Record<string, unknown>)[key],
+      stored[key],
+    );
   return new Set(
     Object.keys(input.properties ?? {}).filter(
       (key) => sent.properties?.[key] === undefined || unchanged(key),
@@ -1011,6 +1016,23 @@ export function refusedDryRun(
       skippedEffects: ["kb-write", "workspace-write"],
     } as unknown as UpsertPayload,
   };
+}
+
+/**
+ * The requirements kb_search puts closest to a statement, best first. More
+ * than are shown, since the write itself and replaced rules are left out.
+ */
+async function similarRequirements(
+  statement: string,
+  context: OperationContext,
+): Promise<string[]> {
+  const found = await executeSearch(
+    { query: statement, type: "req", limit: 8, answer: false },
+    context,
+  );
+  return (found.structuredContent?.results ?? []).map((row) =>
+    String((row as { entity?: { id?: unknown } }).entity?.id ?? ""),
+  );
 }
 
 export async function executeUpsert(
@@ -1625,6 +1647,16 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })
         : [];
+    const quality = await qualityWarnings({
+      type: input.type,
+      id: input.id,
+      before: created === 1 ? undefined : (priorEntity ?? writtenEntity),
+      after: writtenEntity,
+      body: input.document?.body,
+      relationships: input.relationships ?? [],
+      prolog: requireProlog(context),
+      similar: (statement) => similarRequirements(statement, context),
+    });
     // What the requirement rests on: carried over, left out, or recorded only
     // in its reason. Also in nextActions, for clients that drop warnings.
     const assumptionNotes = [
@@ -1718,6 +1750,7 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })),
         ...requirementReasonNotes,
+        ...quality,
         ...assumptionNotes,
         ...(exceptionFooting === undefined ? [] : [exceptionFooting.reason]),
         ...shardWarnings,

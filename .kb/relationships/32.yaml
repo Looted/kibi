@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-34deeb4e2467
+  - type: implements
+    from: SYM-quality-warnings-quality-warnings
+    to: REQ-write-kb-upsert-kb-record-applied
+    created_at: 2026-12-31T21:52:53.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6b154c41f91
+  - type: covered_by
+    from: SYM-quality-warnings-quality-warnings
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2026-12-31T21:55:48.697Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1c936c7b7ed
