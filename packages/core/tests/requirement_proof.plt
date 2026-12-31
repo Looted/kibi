@@ -2636,6 +2636,21 @@ test(snapshot_does_not_vouch_for_what_a_source_test_read) :-
                All == [Expected]
            )).
 
+% The same holds when the binding covers imports, read files or proof steps: an
+% earlier binding vouches only while the newest receipt is on a known one.
+test(snapshot_vouching_reads_a_binding_with_earlier_hashes) :-
+    Older = receipt{code_snapshot: s, binding_hash: old},
+    Newer = receipt{code_snapshot: s, binding_hash: other},
+    Read = _{current: [new], earlier: [old]},
+    forall(member(Receipts-Expected, [[Older]-[Older], [Older, Newer]-[]]),
+           (   findall(Current,
+                       requirement_proof:receipt_for_current_mode(
+                           'T', _{proofBindingMode: strict_snapshot, proofTestBindings: _{'$source_reads': _{'T': Read}}, proofSnapshot: s},
+                           Receipts, Current),
+                       All),
+               All == [Expected]
+           )).
+
 test(receipt_atoms_are_normalized_once) :-
     forall(member(Raw-Expected, ["text"-text, 'A b'-'A b', f(x)-'f(x)', 7-'7', ^^("t", type)-t]),
            (   findall(A, requirement_proof:normalize_receipt_atom(Raw, A), As),
@@ -2709,6 +2724,27 @@ test(receipts_follow_the_binding_mode) :-
     once(requirement_proof:receipt_for_binding([h0, h1], Bound)),
     \+ requirement_proof:receipt_for_binding([h0], Bound),
     once(requirement_proof:receipt_for_binding(h1, Bound)).
+
+% A binding that covers imports, read files or proof steps: a receipt written
+% before it did counts only while the newest receipt carries one of its hashes.
+test(a_receipt_on_an_earlier_binding_counts_only_while_nothing_it_covers_changed) :-
+    Before = _{binding_hash: h_before, code_snapshot: s1},
+    Now = _{binding_hash: h_now, code_snapshot: s2},
+    Other = _{binding_hash: h_other, code_snapshot: s1},
+    Plain = _{code_snapshot: s1},
+    Binding = _{current: [h_now], earlier: [h_before]},
+    requirement_proof:binding_receipts(Binding, [Before], [Only]), same(Only, Before),
+    requirement_proof:binding_receipts(Binding, [Before, Now], Both), length(Both, 2),
+    requirement_proof:binding_receipts(Binding, [Now, Before], AlsoBoth), length(AlsoBoth, 2),
+    requirement_proof:binding_receipts(Binding, [Before, Other], []),
+    requirement_proof:binding_receipts(Binding, [Now, Other], [Kept]), same(Kept, Now),
+    requirement_proof:binding_receipts(Binding, [], []),
+    % The snapshot leaves ignored files out, so it vouches for no receipt
+    % that carries a binding.
+    once(requirement_proof:receipt_for_current_mode('T-1',
+        _{proofBindingMode: per_contract, proofTestBindings: _{'T-1': Binding}, proofSnapshot: s1},
+        [Other, Plain], Fallback)),
+    Fallback = [F], same(F, Plain).
 
 test(receipts_report_fingerprint_drift) :-
     Same = _{contract: c, integration: i, command: m, bindings: b, producer: p},
@@ -3247,7 +3283,9 @@ test(an_unnamed_rejection_of_a_value_the_other_bound_refuses_is_no_contradiction
         rqp_range_stage([Zero], Stage),
         get_dict(contradictingWitnesses, Stage, []),
         rqp_range_witnessed(Stage, Witnessed),
-        Witnessed == ['F-GTE'-"lt 1"-['T-R']]
+        % 0 is within the upper bound, but the lower bound refuses it, so the
+        % upper bound's case of it expects the rejection too.
+        Witnessed == ['F-GTE'-"lt 1"-['T-R'], 'F-LTE'-"eq 0"-['T-R']]
     )).
 
 test(an_unnamed_success_every_bound_accepts_witnesses_the_cases_of_both_facts) :-

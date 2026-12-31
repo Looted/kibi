@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b8487cd88d7
+  - type: verified_by
+    from: SCEN-kibi-test-plan-outcomes
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:00.807Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6ebf818c785
+  - type: executable_for
+    from: SYM-test-kibi-receipt-stale-inputs
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-30T23:10:20.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32f025f714aa
