@@ -213,6 +213,16 @@ function scanSource(text: string, regexLiterals: boolean): Scan {
       index = end + 1;
       continue;
     }
+    // After `)` a `/` may divide or open a regex, as after `++` and `--`:
+    // where the two readings put the comments elsewhere, vouch for neither.
+    if (char === "/" && regexLiterals && /(?:\)|\+\+|--)$/.test(out)) {
+      const end = regexEnd(text, index);
+      if (
+        end !== undefined &&
+        (!out.endsWith(")") || /\/[/*]/.test(text.slice(index, end)))
+      )
+        clean = false;
+    }
     if (char === "/" && regexLiterals && regexStarts(out)) {
       const end = regexEnd(text, index);
       if (end !== undefined) {
@@ -261,7 +271,7 @@ export function normalizeDeclarationText(
  * and `fallthrough` are all found.
  */
 const TOOL_WORDS =
-  /ignore|disable|enable|pragma|noqa|nolint|fall(?:s|ing)?[ -]?thr(?:ough|u)?|drop[ -]?through|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha|graphql|lint|clang|iwyu|coverity|gcov|lcov|nocov|argsused|notreached|varargs|printflike|mypy|pyright|pytype|pyre|ruff|flake8|bandit|nosec|isort|black|yapf|autopep|fmt|rubocop|sorbet|typed|shellcheck|clippy|phpstan|psalm|phpcs|sqlfluff|swiftformat|detekt|golangci|staticcheck|credo|dialyzer|checkstyle|pmd|suppress|resharper|gdformat|coding|frozen_string|vim|emacs|sourcery|skipcq|gitleaks|trufflehog|checkov|tfsec|trivy|zizmor|formatter/i;
+  /ignore|disable|enable|pragma|noqa|nolint|fall(?:s|ing)?[ -]?thr(?:ough|u)?|drop[ -]?through|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha|graphql|lint|clang|iwyu|coverity|gcov|lcov|nocov|argsused|notreached|varargs|printflike|mypy|pyright|pytype|pyre|ruff|flake8|bandit|nosec|isort|black|yapf|autopep|fmt|rubocop|sorbet|typed|shellcheck|clippy|phpstan|psalm|phpcs|sqlfluff|swiftformat|detekt|golangci|staticcheck|credo|dialyzer|checkstyle|pmd|suppress|resharper|gdformat|coding|frozen_string|vim|emacs|sourcery|skipcq|gitleaks|trufflehog|checkov|tfsec|trivy|zizmor|formatter|no[ -]?break|\$[^\s$]+\$/i;
 
 /** Words a block comment opens with when a linter reads it (`/* global x *\/`). */
 const BLOCK_DIRECTIVE = /^\s*(?:globals?|exported|env)\b/i;
@@ -487,7 +497,8 @@ const BODY_OPENERS: Partial<Record<PlainCommentLanguage, RegExp>> = {
  * PowerShell comment-based help, LDoc and shdoc.
  */
 const DOC_STARTERS: Partial<Record<PlainCommentLanguage, RegExp>> = {
-  powershell: /^(?:<#|#)\s*\.[A-Z]/,
+  // Help keywords are read in any case.
+  powershell: /^(?:<#|#)\s*\.[A-Za-z]/,
   lua: /^---/,
   bash: /^#\s*@/,
 };
@@ -527,6 +538,9 @@ function documentation(
   alone: boolean,
   commentLines: ReadonlySet<number>,
 ): boolean {
+  // `go test` asserts an example's `// Output:` comment and what follows it.
+  if (language === "go" && inBody(raw, line, /^func Example/, commentLines))
+    return true;
   const opener = BODY_OPENERS[language];
   // A comment after code documents what that line declares.
   if (!alone)

@@ -42,8 +42,12 @@ const TRIPLE_CHAR = String.raw`'''(?!')(?:\\[\s\S]|[^\\])*?'''(?!')`;
 const C_BLOCK = String.raw`/\*[\s\S]*?\*/`;
 const C_UNCLOSED = String.raw`/\*`;
 
+/** A header name between `<` and `>`, whose `//` opens no comment. */
+const C_HEADER = String.raw`(?:#[ \t]*(?:include|include_next|import)|__has_include(?:_next)?[ \t]*\()[ \t]*<[^<>\n]*>`;
+
 const C: Syntax = {
   literals: [
+    C_HEADER,
     // A number, whose digit separators open no character.
     String.raw`\d(?:'?[\w.])*`,
     STRING,
@@ -123,6 +127,9 @@ const SWIFT: Syntax = {
     C_UNCLOSED,
     // Regular expression literals that may hold a quote or a slash.
     String.raw`#+/`,
+    // One with a comment opener in a class, or with an escaped slash.
+    String.raw`/(?![/*\s])[^\n]*?\[[^\]\n]*(?://|/\*)`,
+    String.raw`/(?![/*\s])(?:[^/\\\n]|\\[^\n])*\\/`,
     String.raw`/(?![/*\s])(?:\\.|[^/\\\n])*["'](?:\\.|[^/\\\n])*/`,
   ],
   line: "//",
@@ -225,6 +232,8 @@ const RUBY: Syntax = {
     // A regular expression holding a quote, or one not closed on its line.
     String.raw`/(?![ \t=])(?:\\.|[^/\\\n])*["'\x60](?:\\.|[^/\\\n])*/`,
     String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`,
+    // A \`/ \` or \`/=\` with a \`#\` before the next slash may be a regex.
+    String.raw`/(?=[ \t=])(?:\\.|[^/\\\n])*#(?:\\.|[^/\\\n])*/`,
   ],
   line: "#",
   quotes: `"'\``,
@@ -245,8 +254,11 @@ const ELIXIR: Syntax = {
   quotes: `"'`,
 };
 
-/** A shell `${ }` with no quote, expansion or parenthesis in it. */
-const SHELL_PARAMETER = String.raw`\$\{[^{}"'\x60\n(\\$]*\}`;
+/**
+ * A shell `${ }` this can step over whole: plain words, escapes, plain quoted
+ * strings and one nested `${ }`. Any other `${` is refused.
+ */
+const SHELL_PARAMETER = String.raw`\$\{(?:\\[^\n]|'[^'{}\n]*'|"[^"{}\\\x60$\n]*"|\$(?![{(])|\$\{[^{}"'\x60\n(\\$]*\}|[^{}"'\x60\n(\\$])*\}`;
 
 /**
  * A double-quoted shell string whose `$( )` commands quote strings of their
@@ -273,9 +285,17 @@ const BASH: Syntax = {
     shellString(3),
     String.raw`\x60[^\x60"'#\\]*\x60`,
   ],
-  refuse: [String.raw`(?<!<)<<(?!<)`],
-  // `#` starts a comment only at the start of a word.
-  line: String.raw`(?<![^\s;&|()<>])#`,
+  refuse: [
+    String.raw`(?<!<)<<(?!<)`,
+    String.raw`\$\{`,
+    // After these a `#` may or may not open a comment.
+    String.raw`(?<=[)<>])#`,
+    // A \`#\` inside the parentheses of a \`=~\` pattern is part of it.
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`,
+  ],
+  // `#` starts a comment only at the start of a word, which an escaped blank
+  // or operator does not end.
+  line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
   quotes: `"'\``,
 };
 
@@ -287,7 +307,8 @@ const POWERSHELL: Syntax = {
     String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
     String.raw`'(?:''|[^'])*'`,
   ],
-  block: String.raw`<#[\s\S]*?#>`,
+  // Mid-word, `<#` is part of the word.
+  block: String.raw`(?<![^\s;|&(){}=,[])<#[\s\S]*?#>`,
   refuse: [
     "<#",
     "@[\"']",
@@ -296,7 +317,8 @@ const POWERSHELL: Syntax = {
     "--%",
     String.raw`(?<=[^\s;|&(){}])#`,
   ],
-  line: "#",
+  // An escaped blank does not end a word.
+  line: String.raw`(?<!\x60[ \t])#`,
   quotes: `"'`,
 };
 

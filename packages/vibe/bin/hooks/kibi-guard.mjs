@@ -8689,8 +8689,10 @@ var TRIPLE_STRING = String.raw`"""(?!")(?:\\[\s\S]|[^\\])*?"""(?!")`;
 var TRIPLE_CHAR = String.raw`'''(?!')(?:\\[\s\S]|[^\\])*?'''(?!')`;
 var C_BLOCK = String.raw`/\*[\s\S]*?\*/`;
 var C_UNCLOSED = String.raw`/\*`;
+var C_HEADER = String.raw`(?:#[ \t]*(?:include|include_next|import)|__has_include(?:_next)?[ \t]*\()[ \t]*<[^<>\n]*>`;
 var C = {
   literals: [
+    C_HEADER,
     String.raw`\d(?:'?[\w.])*`,
     STRING,
     CHAR
@@ -8760,6 +8762,8 @@ var SWIFT = {
   refuse: [
     C_UNCLOSED,
     String.raw`#+/`,
+    String.raw`/(?![/*\s])[^\n]*?\[[^\]\n]*(?://|/\*)`,
+    String.raw`/(?![/*\s])(?:[^/\\\n]|\\[^\n])*\\/`,
     String.raw`/(?![/*\s])(?:\\.|[^/\\\n])*["'](?:\\.|[^/\\\n])*/`
   ],
   line: "//",
@@ -8842,7 +8846,8 @@ var RUBY = {
     String.raw`\?["'#\x60\\/]`,
     String.raw`\$["'\x60#/]`,
     String.raw`/(?![ \t=])(?:\\.|[^/\\\n])*["'\x60](?:\\.|[^/\\\n])*/`,
-    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`
+    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`,
+    String.raw`/(?=[ \t=])(?:\\.|[^/\\\n])*#(?:\\.|[^/\\\n])*/`
   ],
   line: "#",
   quotes: `"'\``
@@ -8860,7 +8865,7 @@ var ELIXIR = {
   line: "#",
   quotes: `"'`
 };
-var SHELL_PARAMETER = String.raw`\$\{[^{}"'\x60\n(\\$]*\}`;
+var SHELL_PARAMETER = String.raw`\$\{(?:\\[^\n]|'[^'{}\n]*'|"[^"{}\\\x60$\n]*"|\$(?![{(])|\$\{[^{}"'\x60\n(\\$]*\}|[^{}"'\x60\n(\\$])*\}`;
 function shellString(depth) {
   const command = depth === 0 ? "" : String.raw`|\$\((?:[^()"'\x60#\\]|'[^']*'|\([^()"'\x60#\\]*\)|${shellString(depth - 1)})*\)`;
   return String.raw`"(?:\\[\s\S]|\$\{[^{}"'\x60]*\}${command}|(?!\$[({])[^"\\\x60])*"`;
@@ -8875,8 +8880,13 @@ var BASH = {
     shellString(3),
     String.raw`\x60[^\x60"'#\\]*\x60`
   ],
-  refuse: [String.raw`(?<!<)<<(?!<)`],
-  line: String.raw`(?<![^\s;&|()<>])#`,
+  refuse: [
+    String.raw`(?<!<)<<(?!<)`,
+    String.raw`\$\{`,
+    String.raw`(?<=[)<>])#`,
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`
+  ],
+  line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
   quotes: `"'\``
 };
 var POWERSHELL = {
@@ -8887,7 +8897,7 @@ var POWERSHELL = {
     String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
     String.raw`'(?:''|[^'])*'`
   ],
-  block: String.raw`<#[\s\S]*?#>`,
+  block: String.raw`(?<![^\s;|&(){}=,[])<#[\s\S]*?#>`,
   refuse: [
     "<#",
     `@["']`,
@@ -8895,7 +8905,7 @@ var POWERSHELL = {
     "--%",
     String.raw`(?<=[^\s;|&(){}])#`
   ],
-  line: "#",
+  line: String.raw`(?<!\x60[ \t])#`,
   quotes: `"'`
 };
 var LUA = {
@@ -9209,6 +9219,11 @@ function scanSource(text, regexLiterals) {
       index = end + 1;
       continue;
     }
+    if (char === "/" && regexLiterals && /(?:\)|\+\+|--)$/.test(out)) {
+      const end = regexEnd(text, index);
+      if (end !== undefined && (!out.endsWith(")") || /\/[/*]/.test(text.slice(index, end))))
+        clean = false;
+    }
     if (char === "/" && regexLiterals && regexStarts(out)) {
       const end = regexEnd(text, index);
       if (end !== undefined) {
@@ -9227,7 +9242,7 @@ function scanSource(text, regexLiterals) {
   }
   return { normalized: out, comments, clean };
 }
-var TOOL_WORDS = /ignore|disable|enable|pragma|noqa|nolint|fall(?:s|ing)?[ -]?thr(?:ough|u)?|drop[ -]?through|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha|graphql|lint|clang|iwyu|coverity|gcov|lcov|nocov|argsused|notreached|varargs|printflike|mypy|pyright|pytype|pyre|ruff|flake8|bandit|nosec|isort|black|yapf|autopep|fmt|rubocop|sorbet|typed|shellcheck|clippy|phpstan|psalm|phpcs|sqlfluff|swiftformat|detekt|golangci|staticcheck|credo|dialyzer|checkstyle|pmd|suppress|resharper|gdformat|coding|frozen_string|vim|emacs|sourcery|skipcq|gitleaks|trufflehog|checkov|tfsec|trivy|zizmor|formatter/i;
+var TOOL_WORDS = /ignore|disable|enable|pragma|noqa|nolint|fall(?:s|ing)?[ -]?thr(?:ough|u)?|drop[ -]?through|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha|graphql|lint|clang|iwyu|coverity|gcov|lcov|nocov|argsused|notreached|varargs|printflike|mypy|pyright|pytype|pyre|ruff|flake8|bandit|nosec|isort|black|yapf|autopep|fmt|rubocop|sorbet|typed|shellcheck|clippy|phpstan|psalm|phpcs|sqlfluff|swiftformat|detekt|golangci|staticcheck|credo|dialyzer|checkstyle|pmd|suppress|resharper|gdformat|coding|frozen_string|vim|emacs|sourcery|skipcq|gitleaks|trufflehog|checkov|tfsec|trivy|zizmor|formatter|no[ -]?break|\$[^\s$]+\$/i;
 var BLOCK_DIRECTIVE = /^\s*(?:globals?|exported|env)\b/i;
 var DIRECTIVE_CHARS = /[@#:+!=\u0000-\u0008\u000b-\u001f\u007f\u0085\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 function prose(body) {
@@ -9348,7 +9363,7 @@ var BODY_OPENERS = {
   ruby: /^\s*(?:\w+\s+)?def\b/
 };
 var DOC_STARTERS = {
-  powershell: /^(?:<#|#)\s*\.[A-Z]/,
+  powershell: /^(?:<#|#)\s*\.[A-Za-z]/,
   lua: /^---/,
   bash: /^#\s*@/
 };
@@ -9370,6 +9385,8 @@ function inBody2(raw, at, opener, commentLines) {
   return false;
 }
 function documentation(raw, language, line, alone, commentLines) {
+  if (language === "go" && inBody2(raw, line, /^func Example/, commentLines))
+    return true;
   const opener = BODY_OPENERS[language];
   if (!alone)
     return opener !== undefined && !inBody2(raw, line, opener, commentLines);

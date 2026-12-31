@@ -1261,3 +1261,142 @@ describe("which lines hold only comments", () => {
       expect(stripped("ruby", ...lines)?.at(-2)).toBeNull();
   });
 });
+
+describe("places a comment marker may be something else", () => {
+  /** Lines read or refused, never stripped. */
+  const untouched = (language: PlainCommentLanguage, ...texts: string[]) => {
+    for (const text of texts)
+      expect([
+        language,
+        text,
+        codeLines(text, language)?.stripped.join("\n") ?? text,
+      ]).toEqual([language, text, text]);
+  };
+
+  test("a Go example keeps every comment, its output among them", () => {
+    untouched(
+      "go",
+      "func ExampleF() {\n\tf()\n\t// Output:\n\t// one\n}",
+      "func ExampleF() {\n\t// Unordered output:\n\t// b\n\t// a\n}",
+      "func ExampleF() {\n\tif x {\n\t\tf() // one\n\t}\n}",
+    );
+    expect(stripped("go", "func TestF() {", "\t// one", "}")?.[1]).toBeNull();
+  });
+
+  test("shell words, parameters and patterns", () => {
+    untouched(
+      "bash",
+      "echo $(date)# one",
+      "echo $((1))# one",
+      "cat <(ls)# one",
+      "rm a\\ # one",
+      "echo a\\;# one",
+      'echo \\"# one',
+      "echo ${x:-$y # one}",
+      "echo ${x:-$(date) # one}",
+      "echo ${x:-{ # one}",
+      "[[ $x =~ (a| # one) ]]",
+    );
+    expect(
+      stripped(
+        "bash",
+        "a=${x//\\//_} b=${y:-'z'} c=${#d[@]} e=${f:-${g}} # one",
+        "h;# two",
+        "i \\\\ # three",
+      ),
+    ).toEqual([
+      "a=${x//\\//_} b=${y:-'z'} c=${#d[@]} e=${f:-${g}}",
+      "h;",
+      "i \\\\",
+    ]);
+  });
+
+  test("a Ruby regex that opens with a blank or `=`", () => {
+    for (const before of [
+      "s.split(",
+      "a(1, ",
+      "[",
+      "x = ",
+      "return ",
+      "s.split ",
+    ])
+      for (const regex of ["/ # one/", "/= # one/"])
+        untouched("ruby", `def f\n  ${before}${regex}\nend`);
+  });
+
+  test("PowerShell help, escapes and words", () => {
+    untouched(
+      "powershell",
+      "# .synopsis\n# Gets the thing\n\nx",
+      "del a` # one",
+      "echo a<# one #>",
+    );
+    expect(stripped("powershell", "x=<# one #> y")).toEqual(["x= y"]);
+  });
+
+  test("a regex after `)`, `++` or `--`", () => {
+    for (const language of ["javascript", "typescript"] as const) {
+      untouched(
+        language,
+        "if (a) /[/* one */]/.test(s);",
+        "if (a) /[// one]/.test(s);",
+        'i++ / 2 + g("/", "/* one */");',
+        'i-- / 2 + g("/", "/* one */");',
+      );
+      expect(stripped(language, "x = (a) / 2; // one")).toEqual([
+        "x = (a) / 2;",
+      ]);
+      expect(stripped(language, "i++; // one")).toEqual(["i++;"]);
+    }
+  });
+
+  test("Swift regexes and C header names", () => {
+    untouched(
+      "swift",
+      "let r = /[/* one */]/",
+      "let r = /a[// one]/",
+      "let r = /a\\// one",
+    );
+    expect(stripped("swift", "let a = b/c[0] // one")).toEqual([
+      "let a = b/c[0]",
+    ]);
+    for (const language of ["c", "cpp"] as const)
+      untouched(
+        language,
+        "#include <x// one>",
+        "#  import <x/* one */>",
+        "#if __has_include(<x// one>)",
+      );
+    expect(stripped("c", "#include <a.h> // one")).toEqual(["#include <a.h>"]);
+  });
+
+  test("markers a tool reads", () => {
+    for (const comment of [
+      "// $NON-NLS-1$",
+      "// no break",
+      "// nobreak",
+      "// falls through",
+      "// fall through",
+    ])
+      expect([comment, plainLineComment(comment)]).toEqual([comment, false]);
+  });
+});
+
+describe("how far those doubts reach", () => {
+  test("a division stays one where no comment can hide in a regex", () => {
+    const after = stripped("javascript", "i++ / 2;", "// one");
+    expect(after).toEqual(["i++ / 2;", null]);
+    expect(stripped("javascript", 'x = (a) / b["/x"] // one')).toEqual([
+      'x = (a) / b["/x"]',
+    ]);
+    expect(codeLines("i++ / 2; // one", "javascript")).toBeUndefined();
+  });
+
+  test("only a Go function named Example keeps its comments", () => {
+    const lines = ['\tif s == "func Example" {', "\t\t// one", "\t}", "}"];
+    expect(stripped("go", "func f() {", ...lines)?.[2]).toBeNull();
+    expect(
+      stripped("swift", "func ExampleF() {", "  // one", "}")?.[1],
+    ).toBeNull();
+  });
+});

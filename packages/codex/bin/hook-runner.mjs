@@ -8754,8 +8754,10 @@ var TRIPLE_STRING = String.raw`"""(?!")(?:\\[\s\S]|[^\\])*?"""(?!")`;
 var TRIPLE_CHAR = String.raw`'''(?!')(?:\\[\s\S]|[^\\])*?'''(?!')`;
 var C_BLOCK = String.raw`/\*[\s\S]*?\*/`;
 var C_UNCLOSED = String.raw`/\*`;
+var C_HEADER = String.raw`(?:#[ \t]*(?:include|include_next|import)|__has_include(?:_next)?[ \t]*\()[ \t]*<[^<>\n]*>`;
 var C = {
   literals: [
+    C_HEADER,
     String.raw`\d(?:'?[\w.])*`,
     STRING,
     CHAR
@@ -8825,6 +8827,8 @@ var SWIFT = {
   refuse: [
     C_UNCLOSED,
     String.raw`#+/`,
+    String.raw`/(?![/*\s])[^\n]*?\[[^\]\n]*(?://|/\*)`,
+    String.raw`/(?![/*\s])(?:[^/\\\n]|\\[^\n])*\\/`,
     String.raw`/(?![/*\s])(?:\\.|[^/\\\n])*["'](?:\\.|[^/\\\n])*/`
   ],
   line: "//",
@@ -8902,7 +8906,8 @@ var RUBY = {
     String.raw`\?["'#\x60\\/]`,
     String.raw`\$["'\x60#/]`,
     String.raw`/(?![ \t=])(?:\\.|[^/\\\n])*["'\x60](?:\\.|[^/\\\n])*/`,
-    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`
+    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`,
+    String.raw`/(?=[ \t=])(?:\\.|[^/\\\n])*#(?:\\.|[^/\\\n])*/`
   ],
   line: "#",
   quotes: `"'\``
@@ -8920,7 +8925,7 @@ var ELIXIR = {
   line: "#",
   quotes: `"'`
 };
-var SHELL_PARAMETER = String.raw`\$\{[^{}"'\x60\n(\\$]*\}`;
+var SHELL_PARAMETER = String.raw`\$\{(?:\\[^\n]|'[^'{}\n]*'|"[^"{}\\\x60$\n]*"|\$(?![{(])|\$\{[^{}"'\x60\n(\\$]*\}|[^{}"'\x60\n(\\$])*\}`;
 function shellString(depth) {
   const command = depth === 0 ? "" : String.raw`|\$\((?:[^()"'\x60#\\]|'[^']*'|\([^()"'\x60#\\]*\)|${shellString(depth - 1)})*\)`;
   return String.raw`"(?:\\[\s\S]|\$\{[^{}"'\x60]*\}${command}|(?!\$[({])[^"\\\x60])*"`;
@@ -8935,8 +8940,13 @@ var BASH = {
     shellString(3),
     String.raw`\x60[^\x60"'#\\]*\x60`
   ],
-  refuse: [String.raw`(?<!<)<<(?!<)`],
-  line: String.raw`(?<![^\s;&|()<>])#`,
+  refuse: [
+    String.raw`(?<!<)<<(?!<)`,
+    String.raw`\$\{`,
+    String.raw`(?<=[)<>])#`,
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`
+  ],
+  line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
   quotes: `"'\``
 };
 var POWERSHELL = {
@@ -8947,7 +8957,7 @@ var POWERSHELL = {
     String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
     String.raw`'(?:''|[^'])*'`
   ],
-  block: String.raw`<#[\s\S]*?#>`,
+  block: String.raw`(?<![^\s;|&(){}=,[])<#[\s\S]*?#>`,
   refuse: [
     "<#",
     `@["']`,
@@ -8955,7 +8965,7 @@ var POWERSHELL = {
     "--%",
     String.raw`(?<=[^\s;|&(){}])#`
   ],
-  line: "#",
+  line: String.raw`(?<!\x60[ \t])#`,
   quotes: `"'`
 };
 var LUA = {
