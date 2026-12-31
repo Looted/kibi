@@ -8944,7 +8944,8 @@ var BASH = {
     String.raw`(?<!<)<<(?!<)`,
     String.raw`\$\{`,
     String.raw`(?<=[)<>])#`,
-    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`,
+    String.raw`[?*+@!]\((?:[^()]|\([^()]*\))*#`
   ],
   line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
   quotes: `"'\``
@@ -8957,7 +8958,7 @@ var POWERSHELL = {
     String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
     String.raw`'(?:''|[^'])*'`
   ],
-  block: String.raw`(?<![^\s;|&(){}=,[])<#[\s\S]*?#>`,
+  block: String.raw`(?<![^\s;|&(){}[])(?<!\x60[ \t])<#[\s\S]*?#>`,
   refuse: [
     "<#",
     `@["']`,

@@ -1331,7 +1331,9 @@ describe("places a comment marker may be something else", () => {
       "del a` # one",
       "echo a<# one #>",
     );
-    expect(stripped("powershell", "x=<# one #> y")).toEqual(["x= y"]);
+    expect(stripped("powershell", "x = <# one #> y")).toEqual(["x = y"]);
+    // After `=` or `,` it may still be inside a word.
+    untouched("powershell", "echo --x=<# one #>", "echo a,<# one #>");
   });
 
   test("a regex after `)`, `++` or `--`", () => {
@@ -1386,8 +1388,8 @@ describe("how far those doubts reach", () => {
   test("a division stays one where no comment can hide in a regex", () => {
     const after = stripped("javascript", "i++ / 2;", "// one");
     expect(after).toEqual(["i++ / 2;", null]);
-    expect(stripped("javascript", 'x = (a) / b["/x"] // one')).toEqual([
-      'x = (a) / b["/x"]',
+    expect(stripped("javascript", "x = (a) / b[w/x] // one")).toEqual([
+      "x = (a) / b[w/x]",
     ]);
     expect(codeLines("i++ / 2; // one", "javascript")).toBeUndefined();
   });
@@ -1431,5 +1433,81 @@ describe("comments a test or notebook tool reads", () => {
       kept("python", `def f():\n    pass\n    ${marker}`);
     kept("javascript", "f();\n// %% one");
     expect(stripped("python", "x = 1  # 50%% of In[1]")).toEqual(["x = 1"]);
+  });
+});
+
+describe("literals and groups that hide where a comment is", () => {
+  const untouched = (language: PlainCommentLanguage, text: string) =>
+    expect([
+      text,
+      codeLines(text, language)?.stripped.join("\n") ?? text,
+    ]).toEqual([text, text]);
+
+  test("a Go example is found whatever its literals and layout hold", () => {
+    for (const before of [
+      "\tfmt.Println(`a\nb`)",
+      "\tfmt.Println(`\n}\nfunc f() {`)",
+      "\tfmt.Println(\"}\", '}') /* } */",
+      "loop:",
+      "var x = 1",
+    ])
+      untouched("go", `func ExampleF() {\n${before}\n\t// Output:\n\t// a\n}`);
+    expect(
+      stripped("go", "func ExampleF() {", "}", "func f() {", "\t// a", "}"),
+    ).toEqual(["func ExampleF() {", "}", "func f() {", null, "}"]);
+  });
+
+  test("a brace or a func inside a Go literal does not move a body", () => {
+    untouched(
+      "go",
+      "var s = `\nfunc f() {\n`\ntype T struct {\n\t// doc\n\tA int\n}",
+    );
+    expect(
+      stripped("go", "func f() {", "\tg(`", "x`)", "\t// a", "}")?.[3],
+    ).toBeNull();
+  });
+
+  test("shell globs, PowerShell escapes and quotes after `)`", () => {
+    for (const glob of ["@", "?", "*", "+", "!"])
+      untouched("bash", `ls ${glob}(a| # one)`);
+    untouched("bash", "ls @((a)| # one)");
+    expect(stripped("bash", "x=( a ) b+=( c ) # one")).toEqual([
+      "x=( a ) b+=( c )",
+    ]);
+    untouched("powershell", "del a` <# one #>");
+    for (const quote of ['"', "'", "`"])
+      untouched(
+        "javascript",
+        `if (a) /${quote}/.test(s), g(${quote}/* one */${quote}, /${quote}/);`,
+      );
+  });
+});
+
+describe("a Go example's braces", () => {
+  test("braces in comments, strings and runes do not end it", () => {
+    for (const before of [
+      "// a } b",
+      'g("}}")',
+      "g('\\x41','}')",
+      "if x {\n\t}",
+    ]) {
+      const text = `var a = 1\nfunc g() {\n}\nfunc ExampleF() {\n\t${before}\n\t// a\n\tf()\n}`;
+      const lines = codeLines(text, "go")?.stripped;
+      expect([before, lines?.join("\n")]).toEqual([before, text]);
+    }
+  });
+
+  test("what a literal leaves behind keeps its place on the line", () => {
+    expect(
+      stripped(
+        "go",
+        "func f() {",
+        "\tg(`",
+        "x`, y)",
+        "\t// a",
+        "\th()",
+        "}",
+      )?.[3],
+    ).toBeNull();
   });
 });

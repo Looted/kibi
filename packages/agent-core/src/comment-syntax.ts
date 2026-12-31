@@ -292,6 +292,8 @@ const BASH: Syntax = {
     String.raw`(?<=[)<>])#`,
     // A \`#\` inside the parentheses of a \`=~\` pattern is part of it.
     String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`,
+    // Nor does a \`#\` in an extended glob group, \`@(a| # b)\`.
+    String.raw`[?*+@!]\((?:[^()]|\([^()]*\))*#`,
   ],
   // `#` starts a comment only at the start of a word, which an escaped blank
   // or operator does not end.
@@ -307,8 +309,8 @@ const POWERSHELL: Syntax = {
     String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
     String.raw`'(?:''|[^'])*'`,
   ],
-  // Mid-word, `<#` is part of the word.
-  block: String.raw`(?<![^\s;|&(){}=,[])<#[\s\S]*?#>`,
+  // Mid-word, or after an escaped blank, `<#` is part of a word.
+  block: String.raw`(?<![^\s;|&(){}[])(?<!\x60[ \t])<#[\s\S]*?#>`,
   refuse: [
     "<#",
     "@[\"']",

@@ -8901,7 +8901,8 @@ var BASH = {
     String.raw`(?<!<)<<(?!<)`,
     String.raw`\$\{`,
     String.raw`(?<=[)<>])#`,
-    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`,
+    String.raw`[?*+@!]\((?:[^()]|\([^()]*\))*#`
   ],
   line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
   quotes: `"'\``
@@ -8914,7 +8915,7 @@ var POWERSHELL = {
     String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
     String.raw`'(?:''|[^'])*'`
   ],
-  block: String.raw`(?<![^\s;|&(){}=,[])<#[\s\S]*?#>`,
+  block: String.raw`(?<![^\s;|&(){}[])(?<!\x60[ \t])<#[\s\S]*?#>`,
   refuse: [
     "<#",
     `@["']`,
@@ -9238,7 +9239,7 @@ function scanSource(text, regexLiterals) {
     }
     if (char === "/" && regexLiterals && /(?:\)|\+\+|--)$/.test(out)) {
       const end = regexEnd(text, index);
-      if (end !== undefined && (!out.endsWith(")") || /\/[/*]/.test(text.slice(index, end))))
+      if (end !== undefined && (!out.endsWith(")") || /\/[/*]|["'`]/.test(text.slice(index, end))))
         clean = false;
     }
     if (char === "/" && regexLiterals && regexStarts(out)) {
@@ -9388,6 +9389,29 @@ var DOC_STARTERS = {
 function indentOf(line) {
   return line.length - line.trimStart().length;
 }
+var GO_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`/g;
+function goCode(text) {
+  return text.replace(GO_TOKEN, (token) => token.replace(/[^\n]/g, " "));
+}
+function exampleLines(code) {
+  const lines = new Set;
+  for (const header of code.matchAll(/^func\s+Example/gm)) {
+    let line = code.slice(0, header.index).split(`
+`).length - 1;
+    let depth = 0;
+    for (const char of code.slice(header.index)) {
+      if (char === `
+`)
+        line++;
+      else if (char === "{")
+        depth++;
+      else if (char === "}" && --depth === 0)
+        break;
+      lines.add(line);
+    }
+  }
+  return lines;
+}
 function inBody2(raw, at, opener, commentLines) {
   let depth = indentOf(raw[at]);
   for (let line = at - 1;line >= 0; line--) {
@@ -9402,16 +9426,17 @@ function inBody2(raw, at, opener, commentLines) {
   }
   return false;
 }
-function documentation(raw, language, line, from, commentLines) {
+function documentation(raw, language, line, from, commentLines, go) {
   const alone = raw[line].slice(0, from).trim() === "";
-  if (language === "go" && inBody2(raw, line, /^func Example/, commentLines))
+  if (go?.examples.has(line))
     return true;
+  const lines = go?.code ?? raw;
   const source = raw[line].slice(from);
   if (language === "go" && /^\/[/*] want\b/.test(source))
     return true;
   const opener = BODY_OPENERS[language];
   if (!alone)
-    return opener !== undefined && !inBody2(raw, line, opener, commentLines);
+    return opener !== undefined && !inBody2(lines, line, opener, commentLines);
   let first = line;
   while (commentLines.has(first - 1))
     first--;
@@ -9426,7 +9451,7 @@ function documentation(raw, language, line, from, commentLines) {
     return false;
   if (language === "hcl")
     return indentOf(next) === 0;
-  return opener !== undefined && !inBody2(raw, last + 1, opener, commentLines);
+  return opener !== undefined && !inBody2(lines, last + 1, opener, commentLines);
 }
 function commentOnlyLines(text, comments) {
   let code = "";
@@ -9454,6 +9479,9 @@ function strip(text, language, comments) {
     offset += line.length + 1;
   }
   const commentLines = commentOnlyLines(text, comments);
+  const code = language === "go" ? goCode(text) : undefined;
+  const go = code === undefined ? undefined : { code: code.split(`
+`), examples: exampleLines(code) };
   let line = 0;
   let documented;
   const found = [];
@@ -9472,7 +9500,7 @@ function strip(text, language, comments) {
     const plain = comment.block ? plainBlockComment(source) : plainLineComment(source, marker);
     if (!plain)
       continue;
-    if (documentation(raw, language, line, from, commentLines))
+    if (documentation(raw, language, line, from, commentLines, go))
       continue;
     if (!script && alone && splitsContinuation(raw[line - 1]))
       continue;

@@ -214,12 +214,13 @@ function scanSource(text: string, regexLiterals: boolean): Scan {
       continue;
     }
     // After `)` a `/` may divide or open a regex, as after `++` and `--`:
-    // where the two readings put the comments elsewhere, vouch for neither.
+    // where the two readings may put the comments elsewhere (a comment opener
+    // or a quote in the would-be regex), vouch for neither.
     if (char === "/" && regexLiterals && /(?:\)|\+\+|--)$/.test(out)) {
       const end = regexEnd(text, index);
       if (
         end !== undefined &&
-        (!out.endsWith(")") || /\/[/*]/.test(text.slice(index, end)))
+        (!out.endsWith(")") || /\/[/*]|["'`]/.test(text.slice(index, end)))
       )
         clean = false;
     }
@@ -514,6 +515,36 @@ function indentOf(line: string): number {
   return line.length - line.trimStart().length;
 }
 
+/** A Go comment or literal: what a brace or a line's start may hide in. */
+const GO_TOKEN =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`/g;
+
+/** `text` with every Go comment and literal blanked, its line breaks kept. */
+function goCode(text: string): string {
+  return text.replace(GO_TOKEN, (token) => token.replace(/[^\n]/g, " "));
+}
+
+/**
+ * The lines of each `func Example` body in blanked Go code, found by its
+ * braces: indentation inside a literal or unformatted code says nothing.
+ */
+function exampleLines(code: string): Set<number> {
+  const lines = new Set<number>();
+  // rationale: in Go, `func Example` stands nowhere but at a line's start.
+  // Stryker disable next-line Regex
+  for (const header of code.matchAll(/^func\s+Example/gm)) {
+    let line = code.slice(0, header.index).split("\n").length - 1;
+    let depth = 0;
+    for (const char of code.slice(header.index)) {
+      if (char === "\n") line++;
+      else if (char === "{") depth++;
+      else if (char === "}" && --depth === 0) break;
+      lines.add(line);
+    }
+  }
+  return lines;
+}
+
 /** Whether line `at` is inside a function body, read from the indentation. */
 function inBody(
   raw: readonly string[],
@@ -543,18 +574,20 @@ function documentation(
   line: number,
   from: number,
   commentLines: ReadonlySet<number>,
+  go: { code: readonly string[]; examples: ReadonlySet<number> } | undefined,
 ): boolean {
   const alone = (raw[line] as string).slice(0, from).trim() === "";
   // `go test` asserts an example's `// Output:` comment and what follows it.
-  if (language === "go" && inBody(raw, line, /^func Example/, commentLines))
-    return true;
+  if (go?.examples.has(line)) return true;
+  // Go's body is read without what its multi-line literals hold.
+  const lines = go?.code ?? raw;
   // `analysistest` asserts a `// want` comment.
   const source = (raw[line] as string).slice(from);
   if (language === "go" && /^\/[/*] want\b/.test(source)) return true;
   const opener = BODY_OPENERS[language];
   // A comment after code documents what that line declares.
   if (!alone)
-    return opener !== undefined && !inBody(raw, line, opener, commentLines);
+    return opener !== undefined && !inBody(lines, line, opener, commentLines);
   let first = line;
   while (commentLines.has(first - 1)) first--;
   let last = line;
@@ -570,7 +603,7 @@ function documentation(
   if (/^\s*(?:$|[})]|end\b)/.test(next)) return false;
   // terraform-docs reads the comment above a top-level block.
   if (language === "hcl") return indentOf(next) === 0;
-  return opener !== undefined && !inBody(raw, last + 1, opener, commentLines);
+  return opener !== undefined && !inBody(lines, last + 1, opener, commentLines);
 }
 
 /** The lines that hold comments and nothing else. */
@@ -615,6 +648,11 @@ function strip(
     offset += line.length + 1;
   }
   const commentLines = commentOnlyLines(text, comments);
+  const code = language === "go" ? goCode(text) : undefined;
+  const go =
+    code === undefined
+      ? undefined
+      : { code: code.split("\n"), examples: exampleLines(code) };
   let line = 0;
   // Lines of a Prolog `%!` or `%%` documentation block: all of them are code.
   let documented: number | undefined;
@@ -636,7 +674,7 @@ function strip(
       ? plainBlockComment(source)
       : plainLineComment(source, marker);
     if (!plain) continue;
-    if (documentation(raw, language, line, from, commentLines)) continue;
+    if (documentation(raw, language, line, from, commentLines, go)) continue;
     if (!script && alone && splitsContinuation(raw[line - 1])) continue;
     found.push({ line, from, to: from + source.length });
   }
