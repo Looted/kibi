@@ -19806,6 +19806,8 @@ symbols:
     sourceFile: packages/cli/src/plugins/source-classification.ts
     relationships:
       - type: covered_by
+        target: TEST-header-language-by-content
+      - type: covered_by
         target: TEST-multilingual-language-catalog
       - type: implements
         target: REQ-multilingual-language-catalog
@@ -78196,3 +78198,14 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-header-language-tests
+    title: header
+    status: active
+    sourceFile: packages/cli/tests/plugins/header-language.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T20:16:09.659Z
+    relationships:
+      - type: executable_for
+        target: TEST-header-language-by-content

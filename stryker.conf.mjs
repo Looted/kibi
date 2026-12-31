@@ -718,6 +718,7 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/plugins/source-classification.ts": [
     "packages/cli/tests/plugins/source-classification.test.ts",
     "packages/cli/tests/plugins/source-classification-cases.test.ts",
+    "packages/cli/tests/plugins/header-language.test.ts",
   ],
   "packages/cli/src/traceability/staged-declaration-change.ts": [
     "packages/cli/tests/traceability/staged-declaration-change.test.ts",
