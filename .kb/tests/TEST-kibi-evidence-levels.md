@@ -56,15 +56,15 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6b4402f084c19fb9de509e6f
+    receipt_id: PR-8c973bcdd9ad29c24a8f0d8d
     test_id: TEST-kibi-evidence-levels
     scope: end_to_end
     outcome: failed
     code_snapshot: ebff6005d5ad7a739ca67d2e7235c94e12a7b1d755e5531296115a0f211fe1d8
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T02:31:17.353Z'
-    finished_at: '2026-12-31T02:32:20.406Z'
-    artifact_digest: eaefed95d1f562cd0684ed1691677c6626095c81eab0b7ce1343f6d30b2ee5d6
+    started_at: '2026-12-31T06:38:07.394Z'
+    finished_at: '2026-12-31T06:39:10.688Z'
+    artifact_digest: c8a7e94c90862ede84eab40996449b2f6aa26fd1f5b153e34cec2cccc6210920
     contract_hash: 488df5f639d46a89f3e4fffe171918d89f7482589ce48d839846d7c35581bd43
     binding_hash: 3140e5fd36ceeb60da847aba97651ec8e742233adf02b0b7a3e18a474d90b881
     fingerprint: fe82656f72a9edf1f1d6c7da3730cb23d8ceb2e8a0c1e1bea53feb11b19daa13
