@@ -81,7 +81,8 @@ function rule(
     exceptions,
     variables: [{ name: "X", type: "user" }],
   });
-  if (!validated.valid) throw new Error(JSON.stringify(validated.errors));
+  if (!validated.valid || validated.normalized === undefined)
+    throw new Error(JSON.stringify(validated.errors));
   return doc(`
 id: ${id}
 title: ${id}
@@ -169,7 +170,9 @@ subject_key: upload.batch`),
     const outcomes = new Map<string, Set<string>>();
     for (const { assumptions, predicted } of plan(ws, "REQ-publish")) {
       if (assumptions === undefined || predicted === "unspecified") continue;
-      const key = JSON.stringify(assumptions.map((a) => JSON.stringify(a)).sort());
+      const key = JSON.stringify(
+        assumptions.map((a) => JSON.stringify(a)).sort(),
+      );
       outcomes.set(key, (outcomes.get(key) ?? new Set()).add(predicted));
     }
 
