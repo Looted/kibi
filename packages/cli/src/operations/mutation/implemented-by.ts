@@ -78,11 +78,6 @@ import {
   objectNames,
   recordsSchemaFile,
 } from "./schema-links.js";
-import {
-  SUPERSEDE_REASON_ISSUE,
-  carriedReason,
-  supersedeReasons,
-} from "./supersede-reason.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,
