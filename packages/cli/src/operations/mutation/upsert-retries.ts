@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
+import { leftOutLine } from "../../public/operations/input-forms.js";
 import {
   LOSSY_RETRY_REASON,
   NOT_READY_PREFIX,
@@ -35,6 +37,7 @@ import {
 } from "./supersede-reason.js";
 import type {
   ImplementedByInput,
+  PlannedFactInput,
   RelationshipInput,
   UpsertInput,
 } from "./types.js";
@@ -43,6 +46,7 @@ import {
   withRetryRelationships,
 } from "./upsert-input.js";
 import { FIRM_REF_ISSUE } from "./upsert.js";
+import { isUpsertEntityProperty } from "./validation.js";
 
 /**
  * Exhaustive structural retry registry for `kb_upsert` refusals.
@@ -352,16 +356,24 @@ function withDerivedKeys(
     : undefined;
 }
 
-/** The reason of a typed-value retry, naming each value field it leaves out. */
+/** The reason of a typed-value retry, naming each value it does not carry. */
 function typedValueReason(
-  properties: Readonly<Record<string, unknown>>,
+  input: UpsertInput,
+  fixed: Readonly<Record<string, unknown>>,
 ): string {
-  const correction = typedValueCorrection(properties);
-  if (correction !== undefined) return `${NOT_READY_PREFIX} ${correction}`;
+  const properties = (input.properties ?? {}) as Properties;
+  const replaced = replacedFields(properties, fixed);
   const strays = strayValueFields(properties);
-  return strays.length === 0
-    ? RETRY_REASON
-    : `${RETRY_REASON} Not carried: ${strays.join(", ")}, because value_${String(properties.value_type)} already holds a value of the declared value_type.`;
+  const lost =
+    replaced.length === 0
+      ? ""
+      : replaced.every((name) => strays.includes(name))
+        ? ` Not carried: ${replaced.join(", ")}, because value_${String(properties.value_type)} already holds a value of the declared value_type.`
+        : ` Not carried: ${replaced.join(", ")}.`;
+  const correction = typedValueCorrection(properties);
+  return correction === undefined
+    ? `${RETRY_REASON}${lost}`
+    : `${notReadyOpening(input, { ...input, properties: fixed })} ${correction}${lost}`;
 }
 
 /** The place atPlace gives each issue of a refused planned fact. */
@@ -429,83 +441,158 @@ function holdsPlaceholder(value: unknown): boolean {
   return typeof first === "string" && /^<.*>$/.test(first);
 }
 
+type Properties = Readonly<Record<string, unknown>>;
+
 /**
- * The retry for a refused planned fact. The payload's handlers fix the
- * payload's own fields, so only a key rule that replaces the key of this fact
- * is ready. Any other refusal keeps what was sent, with the typed value fixes
- * Kibi can make to this fact and a placeholder in each field it cannot fix,
- * and says it is not ready.
+ * The sent fields `next` drops or holds another value in. The same value read
+ * as its own type ("3" as 3, a text as a one-item list) is still held.
  */
-async function plannedFactRetry(
-  ctx: UpsertRetryContext,
-  issue: RejectionIssue,
-  index: number,
-): Promise<UpsertRetryResult | undefined> {
-  const planned = ctx.input.plannedFacts ?? [];
-  const fact = planned[index];
-  if (fact === undefined) return undefined;
-  const handler = UPSERT_RETRY_HANDLERS[issue.rule];
-  if (DERIVABLE_KEY_RULES.has(issue.rule) && typeof handler === "function") {
-    const keyed = await handler(ctx);
-    const facts = keyed?.retry.plannedFacts as typeof planned | undefined;
-    if (facts !== undefined && facts[index] !== fact) return keyed;
-  }
-  const sent = (fact.properties ?? {}) as Record<string, unknown>;
-  const typed = TYPED_VALUE_RULES.has(issue.rule);
+function replacedFields(sent: Properties, next: Properties): string[] {
+  return Object.keys(sent).filter(
+    (name) =>
+      !(name in next) ||
+      (!isDeepStrictEqual(sent[name], next[name]) &&
+        String(sent[name]) !== String(next[name])),
+  );
+}
+
+/**
+ * How a reason that is not ready begins. leftOutOfRetry puts the lossy opening
+ * before any reason that lacks it, so one that leaves a value out starts so.
+ */
+function notReadyOpening(input: UpsertInput, retry: Properties): string {
+  return leftOutLine(input as unknown as Properties, retry, "") === undefined
+    ? NOT_READY_PREFIX
+    : LOSSY_RETRY_REASON;
+}
+
+/**
+ * One refused planned fact as the retry carries it: every issue listed for it
+ * applied, with the fixes Kibi can make and a placeholder in each field it
+ * cannot fix.
+ */
+async function fixedPlannedFact(
+  context: OperationContext,
+  fact: PlannedFactInput,
+  issues: readonly RejectionIssue[],
+): Promise<PlannedFactInput> {
+  const sent = (fact.properties ?? {}) as Properties;
+  const typed = issues.some((issue) => TYPED_VALUE_RULES.has(issue.rule));
   const next: Record<string, unknown> = {
     ...((typed ? fixTypedValueProperties(sent) : undefined) ?? sent),
   };
-  let correction = typed ? typedValueCorrection(sent) : undefined;
   // A lone value of the wrong kind is the caller's to give.
   const unfit = /^Correct (value_\w+): it must be (.+)\.$/.exec(
-    correction ?? "",
+    (typed ? typedValueCorrection(sent) : undefined) ?? "",
   );
-  if (unfit !== null) {
+  if (unfit !== null)
     next[unfit[1] as string] = placeholder(unfit[2] as string);
-    correction = undefined;
+  let { id } = fact;
+  for (const issue of issues) {
+    // The field of the issue, without the place atPlace gave it.
+    const field = issue.field?.split(".")[1];
+    if (issue.rule === "additionalProperties") {
+      // The issue names no unknown key (telemetry reads it), so the fact does.
+      for (const name of Object.keys(next))
+        if (!isUpsertEntityProperty(name)) delete next[name];
+    } else if (issue.rule === "fact_kind_shape") {
+      // A stored fact lends the fields an update leaves out.
+      const stored =
+        context.prolog === undefined
+          ? undefined
+          : (await loadEntities(context.prolog, { id, type: "fact" }))[0];
+      for (const [name, value] of shapeGaps({
+        ...stored,
+        ...next,
+        type: "fact",
+      }))
+        next[name] = value;
+    } else if (field === "id") {
+      id = placeholder("id");
+    } else if (
+      field !== undefined &&
+      (field in sent || issue.rule === "required")
+    ) {
+      next[field] = fieldPlaceholder(field);
+    }
   }
-  let id = fact.id;
-  // The field of the issue, without the place atPlace gave it.
-  const field = issue.field?.split(".")[1];
-  if (issue.rule === "fact_kind_shape") {
-    // A stored fact lends the fields an update leaves out.
-    const stored =
-      ctx.context.prolog === undefined
-        ? undefined
-        : (await loadEntities(ctx.context.prolog, { id, type: "fact" }))[0];
-    for (const [name, value] of shapeGaps({ ...stored, ...next, type: "fact" }))
-      next[name] = value;
-  } else if (field === "id") {
-    id = placeholder("id");
-  } else if (
-    field !== undefined &&
-    (field in sent || issue.rule === "required")
-  )
-    next[field] = fieldPlaceholder(field);
-  const notCarried = [
-    ...(id === fact.id ? [] : ["id"]),
-    ...Object.keys(sent).filter(
-      (name) =>
-        !(name in next) ||
-        (next[name] !== sent[name] && holdsPlaceholder(next[name])),
-    ),
-  ].map((name) => `plannedFacts[${index}].${name}`);
+  return { ...fact, id, properties: next };
+}
+
+/**
+ * The retry for refused planned facts, built from all their issues at once.
+ * The payload's handlers fix the payload's own fields, so only key rules that
+ * replace the key of each refused fact are ready. Anything else is not ready.
+ */
+async function plannedFactsRetry(
+  ctx: UpsertRetryContext,
+  issues: readonly RejectionIssue[],
+): Promise<UpsertRetryResult | undefined> {
+  const planned = ctx.input.plannedFacts ?? [];
+  const places = new Map<number, RejectionIssue[]>();
+  for (const issue of issues) {
+    const index = Number(PLANNED_PLACE.exec(issue.field ?? "")?.[1]);
+    if (planned[index] !== undefined)
+      places.set(index, [...(places.get(index) ?? []), issue]);
+  }
+  if (places.size === 0) return undefined;
+  if (issues.every((issue) => DERIVABLE_KEY_RULES.has(issue.rule))) {
+    let input = ctx.input;
+    for (const rule of new Set(issues.map((issue) => issue.rule))) {
+      const handler = UPSERT_RETRY_HANDLERS[rule] as Exclude<
+        UpsertRetryHandler,
+        { kind: "no_retry" }
+      >;
+      const keyed = await handler({ ...ctx, input });
+      input = (keyed?.retry as UpsertInput | undefined) ?? input;
+    }
+    if (
+      [...places.keys()].every((at) => input.plannedFacts?.[at] !== planned[at])
+    )
+      return {
+        retry: input as unknown as Record<string, unknown>,
+        reason: RETRY_REASON,
+      };
+  }
+  const facts = [...planned];
+  const replaced: string[] = [];
+  for (const [index, own] of places) {
+    const fact = planned[index] as PlannedFactInput;
+    const fixed = await fixedPlannedFact(ctx.context, fact, own);
+    facts[index] = fixed;
+    replaced.push(
+      ...[
+        ...(fixed.id === fact.id ? [] : ["id"]),
+        ...replacedFields(
+          (fact.properties ?? {}) as Properties,
+          fixed.properties as Properties,
+        ),
+      ].map((name) => `plannedFacts[${index}].${name}`),
+    );
+  }
+  const retry = { ...ctx.input, plannedFacts: facts };
+  const named = [...places.keys()]
+    .map((at) => `plannedFacts[${at}]`)
+    .join(", ");
+  const toFill = [...places.keys()].some((at) => {
+    const fact = facts[at] as PlannedFactInput;
+    return [fact.id, ...Object.values(fact.properties ?? {})].some(
+      holdsPlaceholder,
+    );
+  });
   return {
-    retry: {
-      ...ctx.input,
-      plannedFacts: planned.map((other, at) =>
-        at === index ? { ...other, id, properties: next } : other,
-      ),
-    },
+    retry,
     reason: [
-      notCarried.length > 0
-        ? LOSSY_RETRY_REASON
-        : `${NOT_READY_PREFIX} replace each <placeholder> first.`,
-      `Correct the planned fact at plannedFacts[${index}] as the message says.`,
-      correction,
-      notCarried.length > 0
-        ? `Not carried: ${notCarried.join(", ")}.`
-        : undefined,
+      notReadyOpening(ctx.input, retry),
+      `Correct ${named} as the message says${toFill ? " and replace each <placeholder>" : ""} before sending it again.`,
+      // Several value fields are the caller's to choose between.
+      ...[...places.keys()].map((at) => {
+        const correction = typedValueCorrection(
+          (planned[at]?.properties ?? {}) as Properties,
+        );
+        return correction?.startsWith("Several") ? correction : undefined;
+      }),
+      replaced.length > 0 ? `Not carried: ${replaced.join(", ")}.` : undefined,
     ]
       .filter((part) => part !== undefined)
       .join(" "),
@@ -610,7 +697,7 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
     if (fixed === undefined) return undefined;
     return {
       retry: { ...input, properties: fixed },
-      reason: typedValueReason(input.properties ?? {}),
+      reason: typedValueReason(input, fixed),
     };
   },
   claim_key_mismatch: async ({ input }) =>
@@ -623,7 +710,7 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
     if (fixedValue !== undefined)
       return {
         retry: { ...input, properties: fixedValue },
-        reason: typedValueReason(properties),
+        reason: typedValueReason(input, fixedValue),
       };
     if (input.type === "symbol") {
       const stripped = Object.fromEntries(
@@ -769,14 +856,16 @@ export async function buildUpsertRetryForIssues(
   ctx: UpsertRetryContext,
 ): Promise<RetryAction | undefined> {
   for (const issue of issues) {
-    const place = PLANNED_PLACE.exec(issue.field ?? "");
     const handler = UPSERT_RETRY_HANDLERS[issue.rule];
-    const built =
-      place !== null
-        ? await plannedFactRetry(ctx, issue, Number(place[1]))
-        : typeof handler === "function"
-          ? await handler(ctx)
-          : undefined;
+    // The first planned issue builds the retry for all of them.
+    const built = PLANNED_PLACE.test(issue.field ?? "")
+      ? await plannedFactsRetry(
+          ctx,
+          issues.filter((other) => PLANNED_PLACE.test(other.field ?? "")),
+        )
+      : typeof handler === "function"
+        ? await handler(ctx)
+        : undefined;
     if (built !== undefined) {
       return retryAction(
         "kb_upsert",

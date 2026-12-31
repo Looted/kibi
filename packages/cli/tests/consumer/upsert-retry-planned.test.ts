@@ -174,6 +174,48 @@ describe("retries of refused upserts through the real CLI", () => {
     }
   }, 180_000);
 
+  test("every failing field of a planned fact is filled at once, and the filled retry is accepted", () => {
+    const input = {
+      type: "req",
+      id: "REQ-MANY",
+      properties: { title: "Many", status: "open" },
+      plannedFacts: [
+        {
+          type: "fact",
+          id: "FACT-MANY",
+          properties: {
+            ...(ttlFact("FACT-MANY").properties as Json),
+            status: "bogus",
+            value_int: "three",
+            colour: "red",
+          },
+        },
+      ],
+    };
+    const preview = ws.json(["upsert"], { ...input, dryRun: true });
+    const refused = ws.json(["upsert"], input);
+    for (const result of [preview, refused]) {
+      const retry = retryOf(result);
+      const [planned] = retry.input.plannedFacts as Json[];
+      const properties = planned?.properties as Json;
+      expect(properties.status).toStartWith("<one of ");
+      expect(properties.value_int).toBe("<value_int>");
+      expect(properties).not.toHaveProperty("colour");
+      for (const name of ["status", "value_int", "colour"])
+        expect(retry.reason).toContain(`plannedFacts[0].${name}`);
+      expect(retry.reason.split("Not ready to send")).toHaveLength(2);
+    }
+    const retry = retryOf(refused);
+    const filled = JSON.parse(JSON.stringify(retry.input)) as Json;
+    const [fact] = filled.plannedFacts as Json[];
+    Object.assign(fact?.properties as Json, {
+      status: "active",
+      value_int: 30,
+    });
+    const written = ws.json(["upsert"], filled);
+    expect(written.status, JSON.stringify(written)).toBe("success");
+  }, 180_000);
+
   test("keys filled on planned facts are listed in derivedFields, in the dry run and the write", () => {
     const input = {
       type: "req",

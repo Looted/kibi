@@ -1235,6 +1235,98 @@ describe("the retry for a refused planned fact", () => {
     expect(retry?.reason).toContain("Not carried: plannedFacts[0].id.");
   });
 
+  test("fills every failing field of one fact from all its issues", async () => {
+    const retry = await retryFor(
+      [
+        { rule: "enum", field: "plannedFacts[0].status" },
+        { rule: "type", field: "plannedFacts[0].value_int" },
+      ],
+      [{ ...base, status: "bogus", value_type: "int", value_int: "three" }],
+    );
+    expect(planned(retry)).toEqual([
+      {
+        ...base,
+        status: expect.stringMatching(/^<one of /),
+        value_type: "int",
+        value_int: "<value_int>",
+      },
+    ]);
+    expect(retry?.reason).toContain(
+      "Not carried: plannedFacts[0].status, plannedFacts[0].value_int.",
+    );
+  });
+
+  test("covers each planned fact the refusal lists", async () => {
+    const { title: _title, status: _status, ...bare } = base;
+    const retry = await retryFor(
+      [
+        { rule: "required", field: "plannedFacts[0].title" },
+        { rule: "required", field: "plannedFacts[0].status" },
+        { rule: "required", field: "plannedFacts[1].title" },
+      ],
+      [bare, bare],
+    );
+    const filled = planned(retry) as Record<string, unknown>[];
+    expect(Object.keys(filled[0] ?? {})).toEqual(
+      expect.arrayContaining(["title", "status"]),
+    );
+    expect(filled[1]?.title).toBeString();
+    expect(retry?.reason).toContain("plannedFacts[0], plannedFacts[1]");
+  });
+
+  test("drops an unknown property and names it", async () => {
+    const retry = await retryFor(
+      [{ rule: "additionalProperties", field: "plannedFacts[0].other" }],
+      [{ ...base, value_type: "int", value_int: 3, colour: "red" }],
+    );
+    expect(planned(retry)).toEqual([
+      { ...base, value_type: "int", value_int: 3 },
+    ]);
+    expect(retry?.reason).toContain("Not carried: plannedFacts[0].colour.");
+    // Only the shared lossy opening speaks of placeholders.
+    expect(retry?.reason).toContain(
+      "Correct plannedFacts[0] as the message says before",
+    );
+  });
+
+  test("names a replaced value_type and says not ready once", async () => {
+    const sent = { ...base, value_type: "string", value_int: 3 };
+    const retry = await retryFor(
+      [{ rule: "fact_kind_shape", field: "plannedFacts[0].fact_kind" }],
+      [sent],
+    );
+    expect(planned(retry)).toEqual([{ ...sent, value_type: "int" }]);
+    expect(retry?.reason).toContain("Not carried: plannedFacts[0].value_type.");
+    expect(retry?.reason.split("Not ready to send")).toHaveLength(2);
+
+    // The payload's own retry names it too.
+    const own = await buildUpsertRetryForIssues(
+      [{ rule: "fact_kind_shape", field: "fact_kind" }],
+      {
+        input: {
+          type: "fact",
+          id: "FACT-own",
+          properties: sent,
+        } as unknown as UpsertInput,
+        context: EMPTY_CTX,
+        resolveFileDeclarations: async () => undefined,
+        symbolChoice: () => "",
+      },
+    );
+    expect(own?.reason).toContain("Not carried: value_type.");
+  });
+
+  test("says it cannot fix what no field names, without placeholders", async () => {
+    const sent = { ...base, value_type: "int", value_int: 3 };
+    const retry = await retryFor(
+      [{ rule: "not", field: "plannedFacts[0]" }],
+      [sent],
+    );
+    expect(planned(retry)).toEqual([sent]);
+    expect(retry?.reason).toStartWith("Not ready to send");
+    expect(retry?.reason).not.toContain("<placeholder>");
+  });
+
   test("offers nothing for a place the input does not have", async () => {
     expect(
       await retryFor(
