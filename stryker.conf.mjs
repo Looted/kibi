@@ -718,6 +718,7 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/plugins/source-classification.ts": [
     "packages/cli/tests/plugins/source-classification.test.ts",
     "packages/cli/tests/plugins/source-classification-cases.test.ts",
+    "packages/cli/tests/plugins/header-language.test.ts",
   ],
   "packages/cli/src/traceability/staged-declaration-change.ts": [
     "packages/cli/tests/traceability/staged-declaration-change.test.ts",
@@ -890,6 +891,10 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/mutation/origin.ts": [
     "packages/cli/tests/operations-mutation/mutation/origin.test.ts",
+  ],
+  "packages/cli/src/operations/mutation/declarations.ts": [
+    "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/mutation/implemented-by.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
@@ -1411,6 +1416,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proofs/script-references-remaining.coverage.test.ts",
     "packages/cli/tests/proofs/csharp-project-usings.test.ts",
     "packages/cli/tests/proofs/plugin-references.test.ts",
+    "packages/cli/tests/proofs/sql-schema-reader.test.ts",
   ],
   "packages/cli/src/plugins/schema-sources.ts": [
     "packages/cli/tests/proofs/sql-schema-reader.test.ts",
@@ -1452,10 +1458,12 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/public/proof-sources.ts": [
     "packages/cli/tests/public-mutation/proof-sources.mutation.test.ts",
     "packages/cli/tests/public-mutation/proof-sources-edges.mutation.test.ts",
+    "packages/cli/tests/proofs/sql-schema-reader.test.ts",
   ],
   "packages/cli/src/public/impact/analyzer.ts": [
     "packages/cli/tests/public-mutation/impact/analyzer.mutation.test.ts",
     "packages/cli/tests/public/impact/analyzer-sibling-rules.test.ts",
+    "packages/cli/tests/public/impact/dead-receipts.test.ts",
   ],
   "packages/cli/src/public/impact/firm-edit-gate.ts": [
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
@@ -1590,6 +1598,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-merge.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
     "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
+    "packages/cli/tests/public/impact/dead-receipts.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",
@@ -2201,7 +2210,14 @@ export function mutateFor(shard) {
 // directory-argument discovery.
 export function testFilesFor(shard) {
   const files = shardUnits(shard).flatMap(unitTests);
-  return [...new Set(files)].sort().map((file) => `./${file}`);
+  return orderTestFiles(files).map((file) => `./${file}`);
+}
+
+// The order this lane runs its test files in. The first file to import a module
+// decides when its constants are built, and so whether their mutants can be
+// killed, so the commit-time check (scripts/staged-mutation.ts) uses it too.
+export function orderTestFiles(files) {
+  return [...new Set(files)].sort();
 }
 
 const SHARD = process.env.MUTATION_SHARD;

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-sql-schema-layouts",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/proofs/sql-schema-layouts.test.ts"
+    ]
+  ]
+}

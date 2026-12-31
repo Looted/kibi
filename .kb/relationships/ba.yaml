@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6449c357161d
+  - type: validates
+    from: TEST-kibi-test-plan-outcomes
+    to: REQ-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:09:53.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-920d77b81a7b

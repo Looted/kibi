@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { OperationResult, OperationSpec } from "@getkibi/cli/operations";
 import type { OperationContext } from "@getkibi/cli/operations/runtime-types";
-import type { SkillManifest } from "./skill-system/types.js";
+import type { SkillManifest } from "@getkibi/cli/skills";
 import {
   listBundledSkills,
   loadBundledSkill,

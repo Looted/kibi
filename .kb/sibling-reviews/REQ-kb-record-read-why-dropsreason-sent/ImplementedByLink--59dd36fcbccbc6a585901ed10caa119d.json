@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-read-why-dropsreason-sent",
+  "sourceFile": "packages/cli/src/operations/mutation/types.ts",
+  "symbol": "ImplementedByLink",
+  "verdict": "not_applicable",
+  "note": "ImplementedByLink is a static TypeScript type-shape alias and does not implement runtime validation, duplicate detection, or input parsing behavior.",
+  "statementHash": "sha256:be7bf83493c61c45b05b2412c16530db79180534a46d3aab7d65f2c48d099748",
+  "codeHash": "sha256:73d4feebc9898d7a3fb185220370a8ab8da5d85f899d441dfe3f5fa5ffb76de7",
+  "recordedAt": "2026-12-29T10:38:57.734Z"
+}

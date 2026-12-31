@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-semantic-advisor-preflight",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "not_applicable",
+  "note": "Semantic advisor receipts are produced by the upsert and the MCP server, not here.",
+  "statementHash": "sha256:86a79b1bb2f28c15ac539ea800a8e74b66d1891a05824ad76106b0cff7a8f510",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

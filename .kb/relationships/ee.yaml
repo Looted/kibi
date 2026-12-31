@@ -846,6 +846,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ec684c9276d
+  - type: constrains
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: FACT-SUBJ-REQ-CLI-STAGED-IMPACT-ENFORCEMENT
+    created_at: 2026-12-29T12:40:12.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35b05ea35105
+  - type: requires_property
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: FACT-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:40:12.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4c8b8e62686
+  - type: specified_by
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:40:13.006Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4cf7e0d08d2
+  - type: verified_by
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: TEST-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:40:13.080Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4a44e5e03af
+  - type: specified_by
+    from: REQ-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-NEG-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T17:13:52.969Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6febc99309a
   - type: specified_by
     from: REQ-kibi-staged-manifest-layout
     to: SCEN-kibi-staged-manifest-layout
@@ -895,3 +930,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16c066955489
+  - type: covered_by
+    from: SYM-code-scope-current-receipt-binding-hash
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:13:11.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-644bc116276e
+  - type: assumes
+    from: SCEN-NEG-kibi-receipt-stale-inputs
+    to: FACT-NEG-receipt-current-after-input-change
+    created_at: 2026-12-31T02:17:03.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff11d078d570
+  - type: verified_by
+    from: SCEN-NEG-kibi-receipt-stale-inputs
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:17:03.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e55d7f9327de
+  - type: implements
+    from: SYM-code-scope-current-receipt-binding-hash
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:18:19.324Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a05035ecc303
+  - type: specified_by
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: SCEN-kibi-migrate-legacy-link-mark
+    created_at: 2026-12-30T12:16:55.195Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a2926e397d7
+  - type: verified_by
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: TEST-cli-migration-first-commit
+    created_at: 2026-12-30T12:16:55.265Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a4035a9fb67
+  - type: verified_by
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: TEST-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-30T12:16:55.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea66bbee38fd
+  - type: constrains
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: FACT-SUBJ-kibi-migrate-legacy-link-mark
+    created_at: 2026-12-30T12:17:46.928Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9049c0e9c459
+  - type: requires_property
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: FACT-kibi-migrate-legacy-link-mark-coarse
+    created_at: 2026-12-30T12:17:46.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab30d1a29bf8
+  - type: requires_property
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: FACT-kibi-migrate-legacy-link-mark-pending
+    created_at: 2026-12-30T12:17:47.010Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e80f3ad402ef
+  - type: specified_by
+    from: REQ-kibi-migrate-legacy-link-mark
+    to: SCEN-NEG-kibi-migrate-legacy-link-mark
+    created_at: 2026-12-30T12:30:56.276Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7000a6986ed9

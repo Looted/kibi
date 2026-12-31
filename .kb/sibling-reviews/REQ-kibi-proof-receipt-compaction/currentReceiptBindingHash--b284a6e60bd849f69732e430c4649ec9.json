@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-compaction",
+  "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
+  "symbol": "currentReceiptBindingHash",
+  "verdict": "not_applicable",
+  "note": "Names binding hashes and inputs only; compaction alone decides which receipts are kept.",
+  "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
+  "codeHash": "sha256:701375244d980ede4e4c45bd1a680e53fb334d060f821dfd5b0c5aef006dff3e",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

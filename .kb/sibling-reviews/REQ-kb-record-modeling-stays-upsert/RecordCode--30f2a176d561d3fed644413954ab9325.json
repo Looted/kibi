@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-modeling-stays-upsert",
+  "sourceFile": "packages/cli/src/operations/mutation/record.ts",
+  "symbol": "RecordCode",
+  "verdict": "not_applicable",
+  "note": "RecordCode is a static TypeScript type-shape alias and does not implement runtime validation, duplicate detection, or input parsing behavior.",
+  "statementHash": "sha256:01497b2fa192471252c97766fb0662cf31976fe21dae05e4cbf30ec2848e0216",
+  "codeHash": "sha256:1b8b9b07575ee963d70f949b09deffc5d0b6962c79650e5749fd2a00ae86c4fe",
+  "recordedAt": "2026-12-29T10:38:57.734Z"
+}

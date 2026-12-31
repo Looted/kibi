@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "scriptImports",
+  "verdict": "not_applicable",
+  "note": "Only reads more import forms from source text; it does not locate or judge receipts.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:68a055223e9c9722d07a500a11ced3b98f6274b5e3f0a26ac01770fa3123b0ce",
+  "recordedAt": "2026-12-31T11:04:55.543Z"
+}

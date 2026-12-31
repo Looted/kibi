@@ -2787,7 +2787,7 @@
             "type": "string"
           },
           "implementedBy": {
-            "description": "req only: declarations that implement it, each {sourceFile, symbol, coveredBy?}; linked by implements (and covered_by).",
+            "description": "req only: implementing code {sourceFile, symbol, coveredBy?, planned?: unwritten}.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -2797,6 +2797,9 @@
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "planned": {
+                  "type": "boolean"
                 },
                 "sourceFile": {
                   "minLength": 1,
@@ -3528,13 +3531,16 @@
         "additionalProperties": {},
         "properties": {
           "code": {
-            "description": "Declarations that implement it, each {file, symbol}.",
+            "description": "Implementing code, each {file, symbol, planned?: unwritten}.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "file": {
                   "minLength": 1,
                   "type": "string"
+                },
+                "planned": {
+                  "type": "boolean"
                 },
                 "symbol": {
                   "minLength": 1,

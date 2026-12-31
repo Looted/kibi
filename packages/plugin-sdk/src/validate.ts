@@ -699,7 +699,7 @@ function validateSchemas(value: unknown): ProjectSchemaConfig[] | undefined {
     const { dialect } = entry;
     if (dialect !== "postgresql")
       configError(
-        `${field}.dialect must be "postgresql", the only one Kibi reads`,
+        `${field}.dialect must be "postgresql", the only one Kibi reads; SQL proofs are refused on MySQL`,
       );
     if (entry.extensions !== undefined && !Array.isArray(entry.extensions))
       configError(`${field}.extensions must be an array of extension names`);

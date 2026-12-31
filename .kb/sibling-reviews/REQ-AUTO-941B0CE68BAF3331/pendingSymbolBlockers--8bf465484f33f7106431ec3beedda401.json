@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-AUTO-941B0CE68BAF3331",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "pendingSymbolBlockers",
+  "verdict": "not_applicable",
+  "note": "pendingSymbolBlockers reads no Git index listing and filters no path from the staged inventory.",
+  "statementHash": "sha256:91babd85dd93f107c085d81f4c490a41fff6e01cf6ccf2c77fbc7dd8c25efbfb",
+  "codeHash": "sha256:92e590fbca851cca5f530fa72f0e1b2eaec8705201629531da7e70ff328f6bc5",
+  "recordedAt": "2026-12-30T07:08:40.107Z"
+}

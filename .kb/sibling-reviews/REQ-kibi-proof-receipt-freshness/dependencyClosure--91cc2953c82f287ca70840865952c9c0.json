@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/operations/proof/binding-inputs.ts",
+  "symbol": "dependencyClosure",
+  "verdict": "holds",
+  "testId": "TEST-kibi-receipt-stale-inputs",
+  "note": "Binding files are located through normalized repository-relative paths, inside the workspace only.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:497b3d9fb5d3bd7b5a582e6b74e80a64f2261328f245107b885e48dbfc8ad542",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

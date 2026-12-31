@@ -119,6 +119,14 @@ describe("createSymbolGranularityDiagnostics", () => {
     ]);
   });
 
+  test("leaves a pending symbol to the pending diagnostic", () => {
+    expect(
+      granularity([
+        manifest("SYM-plan", "notYet", { entity: { status: "pending" } }),
+      ]),
+    ).toStrictEqual([]);
+  });
+
   test("explains a title the extractor does not produce", () => {
     const [diagnostic] = granularity([
       manifest("SYM-file", "a.ts", { entity: { source: "" } }),
