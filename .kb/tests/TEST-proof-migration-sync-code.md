@@ -26,15 +26,15 @@ id: TEST-proof-migration-sync-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-02218d8cbb2b5641d973f824
+    receipt_id: PR-af1f54fd3e4f04bc0f7d0a5a
     test_id: TEST-proof-migration-sync-code
     scope: unit
     outcome: passed
-    code_snapshot: 90d0f75a7caec1e3c8f881e9e18c3e6a64e23dabcf38d15a93e7b778c642a6f4
+    code_snapshot: 623fd2acca5523b769a140a27c01b355696da3484d9d8da6f1c8229e1f2e449b
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T17:24:55.827Z'
-    finished_at: '2026-12-31T18:05:12.580Z'
-    artifact_digest: 692576f0666893020e56491a9b69099eec48c9e316650787954b31fba42814c6
+    started_at: '2026-12-31T21:21:24.852Z'
+    finished_at: '2026-12-31T21:53:31.444Z'
+    artifact_digest: f9d59bd37f37fb31ced8889b553c37b23ce6b1db0c284f08a1f32768bf210592
     contract_hash: 74f78ce037a9767469e876247d5167b52d56541c7f01794a9d71404886d987c1
     binding_hash: 8901ad3591d77e4c91ecdc45e4bff4c595a33ede4f3ac64fbb972e77c78a5e67
     fingerprint: f50a8856975a8a624456664f5789452bcd35ddc359a5930b778c719a959f71ac
