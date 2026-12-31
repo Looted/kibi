@@ -762,24 +762,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4ca540065854
-  - type: implements
-    from: SYM-typed-claim-rules-has-resource-connector
-    to: REQ-kibi-advisor-strict-suggestions
-    created_at: 2026-12-31T12:02:03.177Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5033dcfeaa72
-  - type: covered_by
-    from: SYM-typed-claim-rules-has-resource-connector
-    to: TEST-e2e-strict-modeling-surface
-    created_at: 2026-12-31T12:02:03.199Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-23f44f995f1c
-  - type: covered_by
-    from: SYM-typed-claim-rules-has-resource-connector
-    to: TEST-mcp-semantic-advisor-preflight
-    created_at: 2026-12-31T12:02:03.217Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d43325d96df0

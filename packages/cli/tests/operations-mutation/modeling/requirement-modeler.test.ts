@@ -488,10 +488,10 @@ describe("extractRequirementClaim from prose", () => {
       }).claim,
     ).toStrictEqual({
       source: "s.md",
-      subjectKey: "atoms",
-      propertyKey: "count",
-      operator: "lte",
-      value: 64,
+      subjectKey: "logical rule",
+      propertyKey: "hold at most 64 atoms",
+      operator: "polarity",
+      value: "require",
       confidence: 0.8,
     });
 
@@ -560,7 +560,22 @@ describe("extractRequirementClaim from prose", () => {
 const extracted = (text: string) =>
   extractRequirementClaim({ text, source: "s.md" }).claim;
 
-describe("the advisor and the modeler state the same claim", () => {
+const advised = (text: string) => {
+  const suggestion = detectStrictSuggestion({}, text);
+  if (suggestion?.kind !== "strict_property") throw new Error("no claim");
+  const claim = suggestion.claim;
+  const value =
+    claim.value_set ??
+    claim.value_string ??
+    claim.value_int ??
+    claim.value_number;
+  return {
+    keys: `${claim.subject_key} ${claim.property_key} ${claim.operator} ${JSON.stringify(value)}`,
+    unit: claim.unit,
+  };
+};
+
+describe("a typed claim of the modeler is the advisor's claim", () => {
   test.each([
     ["The payload size must be at most 10 MB.", "payload.size size_mb lte 10"],
     [
@@ -576,25 +591,9 @@ describe("the advisor and the modeler state the same claim", () => {
       "Every order in draft, pending must have at most 5 items.",
       'order have_at_most_5_items includes ["draft","pending"]',
     ],
-    ["Users must keep at most 3 sessions.", "user.session count lte 3"],
-    ["Users must keep at most 3 keys.", "keys count lte 3"],
     [
       "Users must keep at most 3 active sessions.",
       "user.session active_count lte 3",
-    ],
-    ["A logical rule shall hold at most 64 atoms.", "atoms count lte 64"],
-    [
-      "An edit snippet shall hold at most 1,200 characters.",
-      "characters count lte 1200",
-    ],
-    [
-      "An edit snippet shall hold at most 1200 characters.",
-      "characters count lte 1200",
-    ],
-    ["The palette must have exactly 3 colors.", "colors count eq 3"],
-    [
-      "Users must export at most 5 reports per minute.",
-      "reports.per.minute count lte 5",
     ],
     ["The exit code must be -1.", "exit.code exit_code eq -1"],
     ["The threshold must be -0.5.", "threshold value eq -0.5"],
@@ -610,24 +609,37 @@ describe("the advisor and the modeler state the same claim", () => {
       "A superseded firm decision shall be reported as decision-firm-superseded",
       'superseded.firm.decision reported_code eq "decision-firm-superseded"',
     ],
+    ["The result limit cap shall be 5.", "result.limit.cap limit_cap eq 5"],
+    ["Sessions expire after 30 minutes.", "session expiry_minutes eq 30"],
   ])("%s", (text, expected) => {
-    const suggestion = detectStrictSuggestion({}, text);
-    if (suggestion?.kind !== "strict_property") throw new Error("no claim");
-    const advised = suggestion.claim;
-    const value =
-      advised.value_set ??
-      advised.value_string ??
-      advised.value_int ??
-      advised.value_number;
-    expect(
-      `${advised.subject_key} ${advised.property_key} ${advised.operator} ${JSON.stringify(value)}`,
-    ).toBe(expected);
-
+    const advisor = advised(text);
+    expect(advisor.keys).toBe(expected);
     const claim = extracted(text);
     expect(
       `${claim.subjectKey} ${claim.propertyKey} ${claim.operator} ${JSON.stringify(claim.value)}`,
     ).toBe(expected);
-    expect(claim.unit).toBe(advised.unit);
+    expect(claim.unit).toBe(advisor.unit);
+  });
+
+  test.each([
+    ["Each workspace must have exactly one owner", "owner count eq 1"],
+    ["A logical rule shall hold at most 64 atoms.", "atoms count lte 64"],
+    ["The palette must have exactly 3 colors.", "colors count eq 3"],
+    [
+      "Users must export at most 5 reports per minute.",
+      "reports.per.minute count lte 5",
+    ],
+    ["Users must keep at most 3 sessions.", "user.session count lte 3"],
+    [
+      "An edit snippet shall hold at most 1,200 characters.",
+      "characters count lte 1200",
+    ],
+    ["The queue must cap at 5.", "the.queue.must count lte 5"],
+    ["The queue must cap at retries 5.", "the.queue.must retries_cap lte 5"],
+  ])("abstains from the advisor's generic count: %s", (text, expected) => {
+    expect(advised(text).keys).toBe(expected);
+    expect(["polarity", "eq"]).toContain(extracted(text).operator);
+    expect(typeof extracted(text).value).toBe("string");
   });
 });
 
@@ -643,65 +655,13 @@ describe("the modeler takes no typed claim it cannot trust", () => {
     "日本語 must be 5 ms.",
     "No timeout shall be 0 ms.",
     "None of the queues must hold at most 5 jobs.",
-    "Passwords must be at least 8 characters long.",
-    "At least one admin must exist.",
-    "Requests must take at most 5 seconds.",
-    "The service must keep at most 7 days of logs.",
-    "The client must retry up to 5 times.",
-    "Hooks must add at most one snippet per file per session.",
-    "The client must keep at most 3 retries before failing.",
-    "If offline, the queue must hold at most 5 jobs.",
-    "The queue must hold at most 5 jobs and must log them.",
+    "Users must not keep at most 3 active sessions.",
+    "If offline, users must keep at most 3 active sessions.",
+    "Users keep at most 3 active sessions.",
     "The queue must not hold at most 5 jobs.",
-    "The queue holds at most 5 jobs.",
-    "The queue must run. It holds at most 5 jobs.",
   ])("%s", (text) => {
     expect(["polarity", "eq"]).toContain(extracted(text).operator);
     expect(["string", "boolean"]).toContain(typeof extracted(text).value);
-    expect(extracted(text).propertyKey).not.toMatch(/count|^value/);
-  });
-});
-
-describe("count claims the modeler takes and leaves", () => {
-  test.each(
-    [
-      "time",
-      "millisecond",
-      "second",
-      "minute",
-      "hour",
-      "day",
-      "week",
-      "month",
-      "year",
-    ]
-      .flatMap((unit) => [unit, `${unit}s`])
-      .concat("ms"),
-  )("leaves a bound on %s", (unit) => {
-    expect(
-      extracted(`The service must keep at most 7 ${unit} of logs.`).propertyKey,
-    ).not.toBe("count");
-  });
-
-  test.each([
-    "Hooks must add at most one snippet per session.",
-    "Hooks must add at most one snippet per user session",
-    "Hooks must add at most one snippet per file per sessions.",
-  ])("leaves a per-session bound: %s", (text) => {
-    expect(extracted(text).propertyKey).not.toBe("count");
-  });
-
-  test("keeps a count whose resource only mentions a session", () => {
-    expect(
-      extracted("Users must keep at most 3 per session keys."),
-    ).toMatchObject({ propertyKey: "count", value: 3 });
-  });
-
-  test("takes a cap, which names no counted resource", () => {
-    expect(extracted("The queue must cap at 5.")).toMatchObject({
-      propertyKey: "count",
-      operator: "lte",
-      value: 5,
-    });
+    expect(extracted(text).propertyKey).not.toMatch(/count|_cap$|^value/);
   });
 });

@@ -78264,21 +78264,6 @@ symbols:
         target: TEST-mcp-semantic-advisor-preflight
       - type: implements
         target: REQ-kibi-advisor-strict-suggestions
-  - id: SYM-typed-claim-rules-has-resource-connector
-    title: hasResourceConnector
-    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T12:02:00.706Z
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-strict-modeling-surface
-      - type: covered_by
-        target: TEST-mcp-semantic-advisor-preflight
-      - type: implements
-        target: REQ-kibi-advisor-strict-suggestions
   - id: SYM-strict-count-rules-negated-subject
     title: NEGATED_SUBJECT
     status: active

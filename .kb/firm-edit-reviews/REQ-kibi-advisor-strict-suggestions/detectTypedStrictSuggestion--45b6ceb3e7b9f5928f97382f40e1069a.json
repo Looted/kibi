@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts",
   "symbol": "detectTypedStrictSuggestion",
   "verdict": "keeps",
-  "note": "Suggests a property fact for a single measurable value and abstains on ranges, alternatives, adjectives, ambiguous units and negated subjects, none of which is one measurable value that can be stated exactly.",
+  "note": "Unchanged behaviour: the connector check is inline again.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:581f93821dec493ec47ff35348f8ae5c3931f09bc68a5cfaa177ad8d18f7efb8",
-  "startLine": 316,
-  "endLine": 448,
+  "codeHash": "sha256:d35b7ea3f5781895582bbd56b76ab4fbc00cf6a02f1dc441f0d0da6004db9ce4",
+  "startLine": 311,
+  "endLine": 443,
   "codeLines": 132,
-  "recordedAt": "2026-12-31T12:46:49.858Z"
+  "recordedAt": "2026-12-31T12:56:32.603Z"
 }

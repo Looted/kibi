@@ -199,11 +199,6 @@ function cleanStatement(statement: string): string {
     .replace(/\.$/, "");
 }
 
-/** Whether a resource names a condition or a second thing, not one noun. */
-export function hasResourceConnector(resource: string): boolean {
-  return RESOURCE_CONNECTOR.test(resource);
-}
-
 const GENERIC_HEAD_NOUNS: ReadonlySet<string> = new Set([
   "version",
   "file",
@@ -414,7 +409,7 @@ export function detectTypedStrictSuggestion(
     const resource = bounded.resource as string;
     if (
       verb.toLowerCase() !== "be" &&
-      !hasResourceConnector(resource) &&
+      !RESOURCE_CONNECTOR.test(resource) &&
       !/\bsessions?$/i.test(resource)
     ) {
       const operatorText = bounded.operator as string;
