@@ -915,6 +915,24 @@ describe("staged merge commits", () => {
     });
   });
 
+  test("marks a merged commit the remote's default branch already holds", () => {
+    const { root, side } = setup();
+    git(root, "checkout", "-q", "--orphan", "alone");
+    const alone = commit(root, { "alone.txt": "a\n" });
+    git(root, "checkout", "-q", "main");
+    writeFileSync(path.join(root, ".git/MERGE_HEAD"), `${side}\n${alone}\n`);
+    const published = () =>
+      captureStagedSnapshot(root).mergeSides?.incoming.map(
+        (incoming) => incoming.published,
+      );
+    expect(published()).toStrictEqual([undefined, undefined]);
+    // Only one of the names a default branch may have is recorded.
+    git(root, "update-ref", "refs/remotes/origin/main", side);
+    expect(published()).toStrictEqual([true, undefined]);
+    git(root, "update-ref", "refs/remotes/origin/main", alone);
+    expect(published()).toStrictEqual([undefined, true]);
+  });
+
   test("mergeResolutionBase needs a parent and a change", () => {
     const { root, side } = setup();
     const headTree = git(root, "rev-parse", "HEAD^{tree}");

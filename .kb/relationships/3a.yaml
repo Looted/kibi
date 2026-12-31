@@ -664,6 +664,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9a62cf5266db
+  - type: executable_for
+    from: SYM-test-kibi-test-plan-outcomes
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:11.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a680daedc575
   - type: validates
     from: TEST-cli-migration-first-commit
     to: SCEN-kibi-migrate-legacy-link-mark

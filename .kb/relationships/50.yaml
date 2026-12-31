@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-27fc598271dc
+  - type: covered_by
+    from: SYM-manifest-bound-symbol-files
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:13:04.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61d8e55cf9b2
+  - type: implements
+    from: SYM-manifest-bound-symbol-files
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:18:13.644Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eea3950fc9ba

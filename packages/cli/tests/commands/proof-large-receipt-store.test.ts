@@ -277,12 +277,20 @@ describe("proof reporting on a receipt store larger than the Prolog output cap",
         entity.proof_bindings,
         coveredBy.get(id) ?? [],
       );
-      const binding = receiptBindingHash(
-        entity.proof_contract as never,
-        stripped ?? authored,
-        resolveBoundSymbolScope(manifestPath, scoped),
+      const scope = resolveBoundSymbolScope(manifestPath, scoped);
+      const hash = (entries_: typeof scope) =>
+        toPrologAtom(
+          receiptBindingHash(
+            entity.proof_contract as never,
+            stripped ?? authored,
+            entries_,
+          ),
+        );
+      // The hash written now, then the one written before.
+      const version = { symbolId: "binding-version", sourceHash: "2" };
+      entries.push(
+        `${toPrologAtom(id)}: [${hash([version, ...scope])}, ${hash(scope)}]`,
       );
-      entries.push(`${toPrologAtom(id)}: ${toPrologAtom(binding)}`);
     }
     const sortEntries = (dict: string | null): string[] =>
       (dict ?? "")
@@ -293,7 +301,7 @@ describe("proof reporting on a receipt store larger than the Prolog output cap",
     expect(sortEntries(projected)).toEqual(
       sortEntries(`_{${entries.join(", ")}}`),
     );
-    expect(sortEntries(projected)).toHaveLength(TEST_COUNT);
+    expect(sortEntries(projected)).toHaveLength(TEST_COUNT * 2);
   }, 300_000);
 
   // Search candidates and entity queries used to materialize every candidate

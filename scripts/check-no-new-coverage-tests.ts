@@ -3,7 +3,9 @@
  * Ratchet against coverage-only test files, run by the pre-commit hook and CI:
  * no file may be added, or renamed, to a `*.coverage.test.*` or
  * `*-coverage.test.*` name. Files under a `coverage-isolates/` directory are
- * exempt: the unit-coverage runner gives each of them its own process.
+ * exempt: the unit-coverage runner gives each of them its own process. A
+ * coverage-only test that keeps its file name in another directory has moved,
+ * even when its text was rewritten too much for Git to call it a rename.
  *
  * Usage:
  *   bun scripts/check-no-new-coverage-tests.ts --staged       # the Git index
@@ -15,7 +17,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { posix, resolve } from "node:path";
 import { parseMergeHeads } from "./staged-mutation.js";
 
 const COVERAGE_TEST_RE = /[.-]coverage\.test\.[cm]?[jt]sx?$/i;
@@ -41,6 +43,30 @@ export function findForbiddenCoverageTests(
         !(renamedFrom !== undefined && isCoverageOnlyTest(renamedFrom)),
     )
     .map(({ path }) => path);
+}
+
+/**
+ * Git reports a move as a rename only while most of the text survives. An added
+ * coverage-only test whose file name a removed coverage-only test had is the
+ * same file moved, however much of it was rewritten. Each removed file accounts
+ * for one added file.
+ */
+export function pairMoves(
+  added: readonly AddedFile[],
+  removed: readonly string[],
+): AddedFile[] {
+  const spare = removed.filter(isCoverageOnlyTest);
+  return added.map((file) => {
+    if (file.renamedFrom !== undefined || !isCoverageOnlyTest(file.path)) {
+      return file;
+    }
+    const at = spare.findIndex(
+      (gone) => posix.basename(gone) === posix.basename(file.path),
+    );
+    if (at < 0) return file;
+    const [renamedFrom] = spare.splice(at, 1);
+    return { ...file, renamedFrom };
+  });
 }
 
 /** Parse `git diff --name-status -z` output of added and renamed entries. */
@@ -98,15 +124,18 @@ export function listAddedFiles(options: {
   const range = options.staged
     ? ["--cached"]
     : [`${options.base ?? "HEAD~1"}...HEAD`];
-  const files = parseNameStatus(
+  const diff = (filter: string, renames: string) =>
     gitOutput(cwd, [
       "diff",
       "--name-status",
       "-z",
-      "-M",
-      "--diff-filter=AR",
+      renames,
+      `--diff-filter=${filter}`,
       ...range,
-    ]),
+    ]);
+  const files = pairMoves(
+    parseNameStatus(diff("AR", "-M")),
+    parseNameStatus(diff("D", "-M")).map(({ path }) => path),
   );
   if (!options.staged) return files;
   const heads = mergeHeads(cwd);

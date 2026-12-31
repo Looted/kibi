@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { defaultBranches } from "@getkibi/agent-core/default-branch";
 import {
   isDecisionApprovalPath,
   isEntityLanePath,
@@ -74,6 +75,8 @@ export type MergeSides = Readonly<{
       tree: string;
       /** The tree the two histories last shared, absent for unrelated ones. */
       baseTree?: string;
+      /** Set when the remote's default branch already holds the commit. */
+      published?: boolean;
     }>
   >;
 }>;
@@ -784,6 +787,30 @@ function pendingMergeParents(root: string): string[] {
     .filter((line) => /^[a-f0-9]{40,64}$/.test(line));
 }
 
+/**
+ * Whether the remote's default branch already holds `commit`. What that commit
+ * changed landed there, so a merge that takes it unchanged did not make it.
+ */
+function isPublished(root: string, commit: string): boolean {
+  return defaultBranches(root).some((branch) => {
+    // rationale: an empty catch body also returns a false value.
+    // Stryker disable BlockStatement
+    try {
+      gitText(root, [
+        "merge-base",
+        "--is-ancestor",
+        commit,
+        `refs/remotes/origin/${branch}`,
+      ]);
+      return true;
+    } catch {
+      // Not an ancestor, or this clone records no such remote branch.
+      return false;
+    }
+    // Stryker restore BlockStatement
+  });
+}
+
 function mergeSidesOf(
   root: string,
   headCommit: string,
@@ -793,17 +820,21 @@ function mergeSidesOf(
     headTree: treeForCommit(root, headCommit),
     incoming: parents.map((parent) => {
       const tree = treeForCommit(root, parent);
+      const published = isPublished(root, parent)
+        ? { published: true as const }
+        : {};
       try {
         const base = gitText(root, ["merge-base", headCommit, parent]);
         return {
           commit: parent,
+          ...published,
           baseCommit: base,
           tree,
           baseTree: treeForCommit(root, base),
         };
       } catch {
         // git merge-base exits 1 for histories that share no commit.
-        return { commit: parent, tree };
+        return { commit: parent, ...published, tree };
       }
     }),
   };

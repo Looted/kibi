@@ -21,6 +21,7 @@ import {
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import { extractSymbolsFromStagedFileAsync } from "../../traceability/symbol-extract.js";
 import { isTraceabilityRelationshipType } from "../symbol-granularity.js";
+import { createDeadReceiptDiagnostics } from "./dead-receipts.js";
 import {
   createSemanticReviewDiagnostics,
   createSymbolGranularityDiagnostics,
@@ -289,6 +290,18 @@ export async function analyzeChangedFileImpact(
                   readTree(snapshot.headTree, reviewPath),
                 ...siblingReviewListing(snapshot),
               })
+            : []),
+          ...(snapshot
+            ? await createDeadReceiptDiagnostics(
+                snapshot,
+                snapshotKnowledge as NonNullable<typeof snapshotKnowledge>,
+                () =>
+                  readBaseSnapshotKnowledge(
+                    snapshot.readGit,
+                    snapshot.baseTree,
+                    snapshot.readBlobs,
+                  ),
+              )
             : []),
           ...(await firmEditDiagnosticsWithVerdicts(
             workspaceRoot,

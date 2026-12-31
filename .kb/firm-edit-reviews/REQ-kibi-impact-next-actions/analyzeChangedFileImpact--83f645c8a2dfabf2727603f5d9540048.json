@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "analyzeChangedFileImpact lists the same linked entities and keeps each blocking diagnostic's clearing suggestion, adding the accepted verdicts to firm-edit ones.",
+  "note": "After merging develop, linked entities are still listed per changed symbol and each blocking diagnostic keeps its clearing suggestion; dead-receipt warnings and verdict lists only add text.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:3ea21367205b9c30e68c483323891f346edd19b3b8c3c47864b3998018b612cc",
-  "startLine": 63,
-  "endLine": 460,
-  "codeLines": 368,
-  "recordedAt": "2026-12-31T11:46:52.203Z"
+  "codeHash": "sha256:05ccef8a7dd6ded7458c9f7c86d9d2b0a49afc7d93d60481565025992b0cbf18",
+  "startLine": 64,
+  "endLine": 473,
+  "codeLines": 380,
+  "recordedAt": "2026-12-31T13:28:17.878Z"
 }
