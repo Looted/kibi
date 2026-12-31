@@ -493,3 +493,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0903436b2b2b
+  - type: implements
+    from: SYM-schema-sources-read-schema
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T10:10:02.845Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9f0b3678491
+  - type: covered_by
+    from: SYM-schema-sources-read-schema
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:10:02.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42c9aeddcba4

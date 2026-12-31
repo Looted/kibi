@@ -35,6 +35,8 @@ import { evaluateSourceCode } from "../../src/operations/proof/source-code-reade
 import { APPROVED_SCHEMA_READERS } from "../../src/plugins/approved-source-analyzers.js";
 import {
   SCHEMA_READ_TIMEOUT_MS,
+  isSchemaMigration,
+  readMigrationSchema,
   readSqlSchema,
   schemaDependencies,
   schemaReaderApprovals,
@@ -1992,5 +1994,101 @@ describe("the order the files of an entry run in", () => {
     const reason = await refusal({ files: "m/1.sql" });
     expect(reason).toContain("run m/10.sql before m/2.sql");
     expect(way(reason)).toEqual([]);
+  });
+});
+
+describe("the schema a migration belongs to, for a link", () => {
+  const match = (patterns: readonly string[], exclude?: readonly string[]) =>
+    matchWorkspaceFiles(root, patterns, exclude);
+  const migration = (file: string) => readMigrationSchema(root, file, match);
+  const rows = (...names: string[]) =>
+    JSON.stringify(names.map((name) => [name]));
+
+  test("is read for a .sql file an entry names, and for no other file", async () => {
+    write("db/001.sql", rows("table a"));
+    write("other/001.sql", rows("table b"));
+    write("db/keys.ts", "");
+    ready([
+      ENTRY,
+      { files: ["other/*.sql"], dialect: "postgresql" },
+      { files: ["db/keys.ts"], dialect: "postgresql" },
+    ]);
+    expect(isSchemaMigration(root, "db/001.sql", match)).toBe(true);
+    expect(isSchemaMigration(root, "db/keys.ts", match)).toBe(false);
+    write("db/keys.sqlite", "");
+    configure({
+      schemas: [{ files: ["db/keys.sqlite"], dialect: "postgresql" }],
+    });
+    expect(isSchemaMigration(root, "db/keys.sqlite", match)).toBe(false);
+    configure({});
+    expect(isSchemaMigration(root, "db/001.sql", match)).toBe(false);
+    ready([ENTRY, { files: ["other/*.sql"], dialect: "postgresql" }]);
+    expect(await migration("nowhere/001.sql")).toBeUndefined();
+    expect(await migration("db/keys.ts")).toBeUndefined();
+  });
+
+  test("gives its objects, its migrations and those another entry runs too", async () => {
+    write("db/001.sql", rows("table a"));
+    write("db/002.SQL", rows("policy a.p"));
+    write("shared/0.sql", rows("enum e"));
+    write("other/001.sql", rows("table b"));
+    ready([
+      { files: ["shared/0.sql", "db/*.[sS][qQ][lL]"], dialect: "postgresql" },
+      { files: ["shared/0.sql", "other/*.sql"], dialect: "postgresql" },
+    ]);
+    const read = await migration("db/001.sql");
+    if (read === undefined || !read.ok) throw new Error(JSON.stringify(read));
+    expect(read.objects.map((row) => row.name)).toEqual([
+      "enum e",
+      "table a",
+      "policy a.p",
+    ]);
+    expect([...read.files]).toEqual([
+      "shared/0.sql",
+      "db/001.sql",
+      "db/002.SQL",
+    ]);
+    expect([...read.shared].sort()).toEqual(["other/001.sql", "shared/0.sql"]);
+    expect(await migration("shared/0.sql")).toEqual({
+      ok: false,
+      reason:
+        "2 entries of package.json#kibi.schemas run these files: name as sourceFile a migration that only the meant entry runs",
+    });
+  });
+
+  test("says why it cannot be read, in the words of a link", async () => {
+    write("db/001.sql", rows("table a"));
+    write("loose.sql", "");
+    ready();
+    expect(await migration("db/001.sql")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining(
+        "linking a schema object is refused while .sql files",
+      ),
+    });
+    rmSync(path.join(root, "loose.sql"));
+    ready([{ ...ENTRY, exclude: ["db/001.sql"] }]);
+    expect(await migration("db/001.sql")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining(
+        "name as sourceFile a migration that an entry runs",
+      ),
+    });
+    configure({ schemas: [ENTRY] });
+    expect(await migration("db/001.sql")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining(
+        "linking a schema object runs the migrations through the SQL plugin",
+      ),
+    });
+    write("package.json", "{");
+    expect(await migration("db/001.sql")).toMatchObject({ ok: false });
+    rmSync(path.join(root, "package.json"));
+    ready();
+    write("db/001.sql", "fail on purpose");
+    expect(await migration("db/001.sql")).toEqual({
+      ok: false,
+      reason: "the migrations do not run at db/001.sql: fail on purpose",
+    });
   });
 });

@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-72f92d7a9538
+  - type: implements
+    from: SYM-schema-sources-is-schema-migration
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T10:09:57.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-545bbd3d94d5
+  - type: covered_by
+    from: SYM-schema-sources-is-schema-migration
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:57.515Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e772015451bf

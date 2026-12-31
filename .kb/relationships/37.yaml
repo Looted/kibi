@@ -713,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b15541d33c3f
+  - type: validates
+    from: TEST-kibi-schema-object-link
+    to: SCEN-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:02.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-101b1213bd80

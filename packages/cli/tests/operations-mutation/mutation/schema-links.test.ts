@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { enrichSymbolCoordinates } from "../../../src/extractors/symbols-coordinator.js";
+import {
+  isSchemaObjectRecord,
+  lookupObject,
+  nearestNames,
+  objectNameParts,
+  objectNames,
+  recordsSchemaFile,
+  workspaceSchema,
+} from "../../../src/operations/mutation/schema-links.js";
+
+const object = (name: string) => ({ name, definition: name, file: "a.sql" });
+
+let root: string;
+
+function write(file: string, content: string): void {
+  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  writeFileSync(path.join(root, file), content);
+}
+
+function manifest(schemas: unknown): void {
+  write("package.json", JSON.stringify({ name: "s", kibi: { schemas } }));
+}
+
+beforeAll(() => {
+  root = mkdtempSync(path.join(os.tmpdir(), "kibi-schema-links-"));
+  write("db/001.sql", "create table a ();\n-- end");
+  write("loose/001.sql", "create table a ();\n");
+  manifest([{ files: ["db/*.sql"], dialect: "postgresql" }]);
+});
+
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe("names of schema objects", () => {
+  test("split into the kind and the rest", () => {
+    for (const [name, kind, bare] of [
+      ["table docs", "table", "docs"],
+      ["unique index docs_slug", "unique index", "docs_slug"],
+      ["composite type address", "composite type", "address"],
+      ["function share(doc uuid)", "function", "share(doc uuid)"],
+      ["policy  docs.p", "policy", "docs.p"],
+    ] as const)
+      expect(objectNameParts(name)).toEqual({ kind, bare });
+    for (const name of [
+      "rotateKeys",
+      "tables of docs",
+      "the table docs",
+      "table",
+      "table ",
+    ])
+      expect(objectNameParts(name)).toEqual({ kind: "", bare: name });
+  });
+
+  test("resolve by the full name, then without the kind when one has it", () => {
+    const objects = [
+      object("table docs"),
+      object("unique index docs"),
+      object("policy docs.p"),
+    ];
+    expect(lookupObject(objects, "table docs")).toEqual({
+      kind: "object",
+      object: objects[0] as (typeof objects)[number],
+    });
+    expect(lookupObject(objects, "docs.p")).toMatchObject({
+      kind: "object",
+      object: { name: "policy docs.p" },
+    });
+    expect(lookupObject(objects, "docs")).toEqual({
+      kind: "several",
+      names: ["table docs", "unique index docs"],
+    });
+    expect(lookupObject(objects, "policy docs.q")).toEqual({
+      kind: "unknown",
+      names: ["policy docs.p", "table docs", "unique index docs"],
+    });
+  });
+
+  test("list the nearest first, whatever their case and kind", () => {
+    const names = ["table users", "table docs", "policy docs.tenant_rule"];
+    expect(nearestNames("table Dosc", names)[0]).toBe("table docs");
+    expect(nearestNames("tenant", names)[0]).toBe("policy docs.tenant_rule");
+    expect(nearestNames("usres", names)[0]).toBe("table users");
+    expect(nearestNames("docs", names)[0]).toBe("table docs");
+    expect(nearestNames("x", ["table b", "table a"])).toEqual([
+      "table a",
+      "table b",
+    ]);
+  });
+
+  test("count every letter that differs, and weigh a shorter match", () => {
+    expect(nearestNames("kkkz", ["kkqq", "wkkz"])).toEqual(["wkkz", "kkqq"]);
+    expect(nearestNames("abcd", ["abcdef", "abc"])).toEqual(["abc", "abcdef"]);
+  });
+
+  test("offer columns last", () => {
+    expect(
+      objectNames([object("column a.b"), object("table a"), object("enum e")]),
+    ).toEqual(["table a", "enum e", "column a.b"]);
+  });
+});
+
+describe("symbol records of schema objects", () => {
+  test("are those titled by a kind in a migration an entry names", () => {
+    expect(isSchemaObjectRecord(root, "db/001.sql", "table a")).toBe(true);
+    expect(isSchemaObjectRecord(root, "db/001.sql", "cleanup")).toBe(false);
+    expect(isSchemaObjectRecord(root, "loose/001.sql", "table a")).toBe(false);
+    manifest("broken");
+    expect(isSchemaObjectRecord(root, "db/001.sql", "table a")).toBe(false);
+    manifest([{ files: ["db/*.sql"], dialect: "postgresql" }]);
+  });
+
+  test("belong to a schema by a migration of it, or a gone one beside them", () => {
+    const files = new Set(["db/001.sql"]);
+    expect(recordsSchemaFile(root, "db/001.sql", files)).toBe(true);
+    expect(recordsSchemaFile(root, "db/000.sql", files)).toBe(true);
+    expect(recordsSchemaFile(root, "elsewhere/000.sql", files)).toBe(false);
+    expect(recordsSchemaFile(root, "loose/001.sql", files)).toBe(false);
+    expect(recordsSchemaFile(root, "db/000.ts", files)).toBe(false);
+    expect(recordsSchemaFile(root, "db/000.sqlite", files)).toBe(false);
+    const two = new Set(["db/001.sql", "more/002.sql"]);
+    expect(recordsSchemaFile(root, "db/000.sql", two)).toBe(true);
+  });
+
+  test("are placed over their whole migration without reading the schema", async () => {
+    const [placed, other] = await enrichSymbolCoordinates(
+      [
+        { id: "A", title: "table a", sourceFile: "db/001.sql" },
+        { id: "B", title: "policy a.p", sourceFile: "loose/001.sql" },
+      ],
+      root,
+    );
+    expect(placed).toMatchObject({
+      sourceLine: 1,
+      sourceColumn: 0,
+      sourceEndLine: 2,
+      sourceEndColumn: 6,
+    });
+    expect(other?.coordinateRefreshFailure).toBeDefined();
+  });
+
+  test("leave a file that is no migration unread", async () => {
+    expect(await workspaceSchema(root, "loose/001.sql")).toBeUndefined();
+    expect(await workspaceSchema(root, "src/a.ts")).toBeUndefined();
+    expect(await workspaceSchema(root, "db/001.sql")).toMatchObject({
+      ok: false,
+    });
+  });
+});

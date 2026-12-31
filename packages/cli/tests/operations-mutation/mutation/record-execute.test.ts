@@ -2208,3 +2208,44 @@ describe("planned code entries", () => {
     }
   });
 });
+
+describe("kb_record over a SQL schema", () => {
+  test("an unreadable schema is refused as it is, with no rewrite", async () => {
+    const unreadable = new KbRejection("VALIDATION_FAILED", "no plugin here", [
+      { rule: "implemented_by_schema_unreadable", field: "implementedBy" },
+    ]);
+    const { deps: using, calls } = deps({
+      declarations: async () => {
+        throw unreadable;
+      },
+    });
+    await expect(
+      executeRecord({ ...INPUT, code: [{ file: "db/1.sql" }] }, CONTEXT, using),
+    ).rejects.toBe(unreadable);
+    expect(calls.upserts).toEqual([]);
+  });
+
+  test("a symbol retry names the choices for the name asked", async () => {
+    const { deps: using } = deps({
+      declarations: async (file) => ({
+        file,
+        names: ["table docs"],
+        resolves: () => false,
+        choices: (symbol) => [`column ${symbol}`, `policy ${symbol}`],
+      }),
+      upsert: async () => {
+        throw new KbRejection("VALIDATION_FAILED", "unresolved", [
+          { rule: "implemented_by_unresolved", field: "implementedBy" },
+        ]);
+      },
+    });
+    const refused = (await executeRecord(
+      { ...INPUT, code: [{ file: "db/1.sql", symbol: "docs.tenant" }] },
+      CONTEXT,
+      using,
+    ).catch((error: unknown) => error)) as KbRejection;
+    expect(JSON.stringify(refused.retry)).toContain(
+      "one of column docs.tenant, policy docs.tenant",
+    );
+  });
+});

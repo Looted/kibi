@@ -22,6 +22,7 @@ import type {
   SourceAnalysisRangeV2,
   SourceSymbolAnalysisV2,
 } from "@getkibi/plugin-sdk";
+import { isSchemaObjectRecord } from "../operations/mutation/schema-links.js";
 import { createMaintenanceSourceAnalysisService } from "../plugins/maintenance-source-analysis.js";
 import type { CapabilityRegistry } from "../plugins/registry.js";
 import type { SourceAnalysisService } from "../plugins/source-analysis-service.js";
@@ -329,6 +330,26 @@ export async function enrichSymbolCoordinates(
             workspaceRoot,
           ),
         };
+      continue;
+    }
+
+    // A schema object is made by its schema's migrations as a whole, which
+    // only the SQL plugin reads, so its span is the migration it names.
+    // rationale: only a Windows path.relative yields backslashes.
+    // Stryker disable MethodExpression,StringLiteral
+    const migration = path
+      .relative(workspaceRoot, resolved.absolutePath)
+      .replaceAll("\\", "/");
+    // Stryker restore MethodExpression,StringLiteral
+    if (isSchemaObjectRecord(workspaceRoot, migration, String(entry.title))) {
+      const lines = fs.readFileSync(resolved.absolutePath, "utf8").split("\n");
+      output[index] = {
+        ...entry,
+        sourceLine: 1,
+        sourceColumn: 0,
+        sourceEndLine: lines.length,
+        sourceEndColumn: (lines.at(-1) as string).length,
+      };
       continue;
     }
 

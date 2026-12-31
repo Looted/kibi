@@ -400,8 +400,8 @@ returning part of a schema, and names what its definitions leave out. Only
 The files come from `package.json` `kibi.schemas`: `files` (globs relative to
 the repository root), `dialect` (`postgresql`, the only one read), and
 optionally `extensions` and `exclude`. A source proof of `format: sql` calls the
-capability (see [Proving requirements](proving-requirements.md)); nothing else in
-Kibi does.
+capability (see [Proving requirements](proving-requirements.md)), and so does
+linking a requirement to a schema object (below); nothing else in Kibi does.
 
 `@getkibi/plugin-sql` is the PostgreSQL provider; see
 [packages/plugin-sql/README.md](../packages/plugin-sql/README.md).
@@ -419,6 +419,34 @@ Kibi does.
   }
 }
 ```
+
+### Linking a requirement to a schema object
+
+Migrations are only added to, so a rule linked to the file that created a policy
+says nothing about the file that later replaces it. With the plugin active and
+the migrations listed in `kibi.schemas`, `kb_record` and `implementedBy` take the
+object itself:
+
+```json
+{ "sourceFile": "db/migrations/001_init.sql", "symbol": "policy documents.tenant_isolation" }
+```
+
+- `symbol` is a name the provider reports ([object names](../packages/plugin-sql/README.md#object-names)).
+  The kind word can be left out when only one object goes by the rest.
+- `sourceFile` is any migration of the entry, and says which entry is meant.
+- The symbol record holds the full name and the migration that last changed the
+  object. When another entry runs that migration too, the record keeps the one
+  you named.
+- The object must be in the schema as the whole entry leaves it. An unknown name
+  is refused with the nearest names, a name of several objects with each full
+  name, and a schema that cannot be read with the reason. `planned: true` is not
+  accepted for a schema object.
+- When the record's migration is deleted, as after a squash, `kibi check` lists
+  it as a missing source like any deleted code file. Link the object again, with
+  a current migration, and the same record moves to it.
+
+Kibi does not yet watch a linked object: a migration that changes or drops it
+raises nothing by itself.
 
 ## Search hints plugin
 

@@ -44,6 +44,7 @@ import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { prologCaptureReads } from "./capture.js";
 import {
   type FileDeclarations,
+  SCHEMA_ISSUE,
   fileDeclarations,
   isUnresolvedSymbol,
   listed,
@@ -664,6 +665,9 @@ export async function codeProblems(
       );
     } catch (error) {
       if (!(error instanceof KbRejection)) throw error;
+      // An unreadable schema is no fault of the entry: nothing to rewrite.
+      if (error.issues.some((issue) => issue.rule === SCHEMA_ISSUE.rule))
+        throw error;
       problems.push({
         message: error.message,
         code: error.code,
@@ -754,7 +758,7 @@ async function withSymbolRetry(
       file: declared.unplannable
         ? placeholder("a source file a symbol extractor reads")
         : entry.file,
-      symbol: symbolChoice(declared.names),
+      symbol: symbolChoice(declared.choices?.(entry.symbol) ?? declared.names),
     });
   }
   return new KbRejection(
