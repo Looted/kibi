@@ -36,6 +36,7 @@ export function upsert<
 
 export function strictPlan(
   writeSet: StrictWriteSet,
+  statement: string,
 ): readonly Readonly<Record<string, unknown>>[] {
   if (!writeSet.isStrict) {
     return [
@@ -44,10 +45,13 @@ export function strictPlan(
         id: writeSet.observationFact.id,
         properties: writeSet.observationFact.properties,
         relationships: [],
+        ...(writeSet.observationFact.body === undefined
+          ? {}
+          : { document: { body: writeSet.observationFact.body } }),
       },
     ];
   }
-  const claimKey = semanticClaimKey(writeSet.req.properties.title);
+  const claimKey = semanticClaimKey(statement);
   return [
     {
       type: "fact",
@@ -77,7 +81,7 @@ export function strictPlan(
   ].map((step) =>
     annotateModelRequirementStep(step, {
       claimKey,
-      statement: writeSet.req.properties.title,
+      statement,
       logicClaims: [claimKey],
     }),
   );

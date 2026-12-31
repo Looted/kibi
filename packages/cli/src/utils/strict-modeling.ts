@@ -203,13 +203,14 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
   const sourcePaths = resolveEntitySourcePaths();
 
   if (confidence < STRICT_CONFIDENCE_THRESHOLD) {
+    const { title, shortened } = deriveTitle(statement);
     return {
       observationFact: {
         type: "fact",
         id: ids.observationFactId,
         properties: {
           id: ids.observationFactId,
-          title: deriveTitle(statement).title,
+          title,
           status: "active",
           source: buildEntitySourcePath(
             sourcePaths.facts,
@@ -226,6 +227,8 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
           property_key: ids.normalizedPropertyKey,
           canonical_key: ids.stableKey,
         },
+        // A shortened title does not hold the observation; the body does.
+        ...(shortened ? { body: `${statement}\n` } : {}),
       },
       relationships: [],
       isStrict: false,

@@ -20,6 +20,9 @@ export function strictWriteSetToApplyPlan(
         id: writeSet.observationFact.id,
         properties: writeSet.observationFact.properties,
         relationships: [],
+        ...(writeSet.observationFact.body === undefined
+          ? {}
+          : { document: { body: writeSet.observationFact.body } }),
       },
     ];
   }

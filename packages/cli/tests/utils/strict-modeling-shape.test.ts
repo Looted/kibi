@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
+import { strictWriteSetToApplyPlan } from "../../src/operations/modeling/requirement-applyplan.js";
 import {
   SUBJECT_KEY_CONVENTION,
   type SemanticClaim,
@@ -461,5 +462,27 @@ describe("modelRequirementClaims and fact paths", () => {
       statement: "S",
     });
     expect(set.isStrict && set.subjectFact.properties.title).toBe("Auth X");
+  });
+});
+
+describe("a shortened observation", () => {
+  test("keeps the whole statement in the fact's body", () => {
+    const statement = `The export job must keep every report ${"for the whole team ".repeat(8)}for a week.`;
+    const low = (text: string) => {
+      const set = buildStrictWriteSet({
+        claim: claim({ confidence: 0.1 }),
+        statement: text,
+      });
+      if (set.isStrict) throw new Error("expected an observation");
+      return set;
+    };
+    expect(low(statement).observationFact.body).toBe(`${statement}\n`);
+    expect("body" in low("Reports are kept.").observationFact).toBe(false);
+    expect(strictWriteSetToApplyPlan(low(statement))[0]?.document).toEqual({
+      body: `${statement}\n`,
+    });
+    expect(
+      "document" in (strictWriteSetToApplyPlan(low("Kept."))[0] ?? {}),
+    ).toBe(false);
   });
 });
