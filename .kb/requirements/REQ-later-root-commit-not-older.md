@@ -26,6 +26,7 @@ origin:
   ref: Approved as worded on the decision card "Approve the three new rules for the rollback fix as worded?", option "Approve as worded", 2026-12-30T20:07:58Z
 id: REQ-later-root-commit-not-older
 type: req
+required_evidence: tested
 ---
 Kibi must not report code as older than a requirement when the commit that gave the code its current behaviour has no parent and was authored after the requirement's origin.recorded_at, unless the statement was restated since.
 

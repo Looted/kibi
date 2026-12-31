@@ -26,6 +26,7 @@ origin:
   ref: Approved as worded on the decision card "Approve the three new rules for the rollback fix as worded?", option "Approve as worded", 2026-12-30T20:07:58Z
 id: REQ-unheld-rule-change-is-not-contradiction
 type: req
+required_evidence: tested
 ---
 For a firm requirement no commit holds yet, the pre-edit firm-edit note that names the commit behind the edited code must also say that writing what the requirement says, when the person asked for that change, is that change's work and not a contradiction.
 

@@ -26,6 +26,7 @@ origin:
   ref: Approved as worded on the decision card "Approve the three new rules for the rollback fix as worded?", option "Approve as worded", 2026-12-30T20:07:58Z
 id: REQ-assumption-rollback-own-work
 type: req
+required_evidence: tested
 ---
 kb_review_firm_edit and kibi signoff --assume must refuse an assumption whose rollback names anything but commits of the work itself, so never the commit whose behaviour the record is about or an older one, and how Kibi says to roll an assumption back must name only the work's own commits or the uncommitted change to its file.
 
