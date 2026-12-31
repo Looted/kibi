@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ranCommitGate } from "@getkibi/agent-core/kb-mcp-tools";
+import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
 
 const stateFileName = "hook-state.json";
 const journalFileName = "hook-state.events.jsonl";
@@ -55,7 +56,10 @@ export function resolveSessionStateDir(
   workspaceRoot: string,
   sessionId: string | undefined,
 ): string | undefined {
-  const workspaceDir = resolveWorkspaceStateDir(pluginData, workspaceRoot);
+  const workspaceDir = resolveWorkspaceStateDir(
+    pluginData,
+    stateKeyPath(path.resolve(workspaceRoot)),
+  );
   if (!workspaceDir) {
     return undefined;
   }

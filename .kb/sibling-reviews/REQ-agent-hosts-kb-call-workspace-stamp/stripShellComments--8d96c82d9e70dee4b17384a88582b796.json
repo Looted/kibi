@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-kb-call-workspace-stamp",
+  "sourceFile": "packages/agent-core/src/bash-command.ts",
+  "symbol": "stripShellComments",
+  "verdict": "not_applicable",
+  "note": "It only reads shell command text and never stamps a workspace root on a Kibi MCP call.",
+  "statementHash": "sha256:377a6a1242397e229b5c7281db1a261262404c9af0e67de9d9fbf835e2f4ec78",
+  "codeHash": "sha256:0a5adfea18bba38b7c70da8f3887d73ac0c62b5e295bb198e463a5ef3a45dbaf",
+  "recordedAt": "2026-12-30T10:22:37.871Z"
+}

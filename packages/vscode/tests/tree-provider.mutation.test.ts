@@ -109,6 +109,7 @@ describe("root items", () => {
       ["ADRs (1)", "book", "kibi-adr", 1, 1],
       ["Flags (1)", "flag", "kibi-flag", 1, 1],
       ["Events (1)", "calendar", "kibi-event", 1, 1],
+      ["Facts (1)", "database", "kibi-fact", 1, 1],
       ["Symbols (0)", "symbol-class", "kibi-symbol", 0, 0],
     ]);
   });
@@ -502,5 +503,67 @@ describe("loading and navigation", () => {
     expect(output.lines).toEqual([
       `getNavigationTargetForEntity: Entity REQ-1 has localPath ${doc} but file does not exist.`,
     ]);
+  });
+});
+
+describe("relationship records", () => {
+  async function loaded(root: string, output?: unknown) {
+    const provider = new KibiTreeDataProvider(root, output as never);
+    const items = (await provider.getChildren()) as Item[];
+    const { relationships } = provider as unknown as Internals;
+    return { items, relationships };
+  }
+
+  test("link entities that name each other in no frontmatter", async () => {
+    const root = tempRoot();
+    write(root, ".kb/requirements/REQ-1.md", "---\nid: REQ-1\n---\n");
+    write(root, ".kb/facts/FACT-1.md", "---\nid: FACT-1\n---\n");
+    write(
+      root,
+      ".kb/relationships/00.yaml",
+      [
+        "relationships:",
+        "  - type: requires_property",
+        "    from: REQ-1",
+        "    to: FACT-1",
+        "  - type: 1",
+        "    from: REQ-1",
+        "    to: FACT-1",
+        "  - type: relates_to",
+        "    from: 1",
+        "    to: FACT-1",
+        "  - type: relates_to",
+        "    from: REQ-1",
+        "  - ~",
+        "",
+      ].join("\n"),
+    );
+    write(root, ".kb/relationships/01.yaml", "relationships: [");
+    write(root, ".kb/relationships/02.yaml", "other: true\n");
+    write(root, ".kb/relationships/03.yaml", "");
+    write(root, ".kb/relationships/notes.txt", "relationships: [");
+
+    const output = outputChannel();
+    const { items, relationships } = await loaded(root, output);
+    expect(relationships).toEqual([
+      { relType: "requires_property", fromId: "REQ-1", toId: "FACT-1" },
+    ]);
+    const [requirement] = category(items, "Requirements (1)").children ?? [];
+    const [fact] = category(items, "Facts (1)").children ?? [];
+    expect(requirement?.children?.map((child) => child.targetId)).toEqual([
+      "FACT-1",
+    ]);
+    expect(fact?.children?.map((child) => child.targetId)).toEqual(["REQ-1"]);
+    expect(output.lines).toEqual([
+      expect.stringMatching(
+        /^Kibi: skipped \.kb[/\\]relationships[/\\]01\.yaml: YAMLException/,
+      ),
+    ]);
+  });
+
+  test("skips a file that cannot be parsed without an output channel", async () => {
+    const root = tempRoot();
+    write(root, ".kb/relationships/00.yaml", "relationships: [");
+    expect((await loaded(root)).relationships).toEqual([]);
   });
 });

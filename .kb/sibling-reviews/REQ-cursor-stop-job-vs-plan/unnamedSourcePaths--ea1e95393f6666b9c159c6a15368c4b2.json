@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-stop-job-vs-plan",
+  "sourceFile": "packages/cursor/src/messages.ts",
+  "symbol": "unnamedSourcePaths",
+  "verdict": "not_applicable",
+  "note": "Only keeps the edited files a Stop follow-up had no room to name for the next follow-up; packaging, plans and worktree surface are untouched.",
+  "statementHash": "sha256:e14e56ff232535eea91e58ff18aa7a140839a51dfbb700d395e853b17f17a4bc",
+  "codeHash": "sha256:1c9bd94d062a6808b0c39b6475dd077c5ffbb2de89149417b9042cce139994a0",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

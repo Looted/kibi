@@ -2849,3 +2849,32 @@ test("SessionStart offers a plugin that fits, once per release", async () => {
   expect(await start()).toContain("- @getkibi/plugin-ui (");
   expect(await start()).not.toContain("@getkibi/plugin-ui");
 });
+
+describe("a Stop reminder with more files than it names", () => {
+  test("names the files it left out at the next stop", async () => {
+    const cwd = createTempRoot("kibi-codex-cwd-");
+    optInWorkspace(cwd);
+    const pluginData = createTempRoot("kibi-codex-data-");
+    tempRoots.push(cwd, pluginData);
+    for (let index = 0; index < 12; index += 1) {
+      await runHook(
+        {
+          event: "PostToolUse",
+          cwd,
+          toolName: "Edit",
+          toolInput: { file_path: `src/file${index}.ts` },
+        },
+        { pluginData },
+      );
+    }
+    await recordKbUpsert(cwd, pluginData);
+
+    const first = await runHook({ event: "Stop", cwd }, { pluginData });
+    expect(first.reason).toContain("src/file9.ts");
+    expect(first.reason).not.toContain("src/file10.ts");
+    const second = await runHook({ event: "Stop", cwd }, { pluginData });
+    expect(second.reason).toContain("src/file10.ts");
+    expect(second.reason).toContain("src/file11.ts");
+    expect(second.reason).not.toContain("src/file9.ts");
+  });
+});
