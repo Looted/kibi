@@ -76978,6 +76978,19 @@ symbols:
         target: TEST-upsert-derives-fact-keys
       - type: implements
         target: REQ-refusal-retry-reversed-relationship
+  - id: SYM-plugin-sql-prepare
+    title: prepare
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T19:35:57.863Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
   - id: SYM-symbol-granularity-narrower-symbols
     title: narrowerSymbols
     status: active
@@ -78233,6 +78246,44 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-source-receipt-ignored-files
+  - id: SYM-plugin-sql-sqlite-split-type
+    title: SqliteSplit
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:44:07.124Z
+  - id: SYM-plugin-sql-run-sqlite
+    title: runSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:42.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
+  - id: SYM-plugin-sql-split-sqlite
+    title: splitSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:46.467Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
   - id: SYM-symbol-legacy-links-plan-symbol-legacy-links
     title: planSymbolLegacyLinks
     sourceFile: packages/cli/src/operations/migration/symbol-legacy-links.ts
@@ -78683,3 +78734,29 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-plugin-sql-failure
+    title: failure
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:25.334Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-plugin-sql-split-type
+    title: Split
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:31.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files

@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5d9eafeea4b5
+  - type: implements
+    from: SYM-plugin-sql-split-type
+    to: REQ-kibi-schema-migration-tool-files
+    created_at: 2026-12-31T11:10:34.936Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3329b633d5da
+  - type: covered_by
+    from: SYM-plugin-sql-split-type
+    to: TEST-kibi-schema-migration-tool-files
+    created_at: 2026-12-31T11:10:34.956Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e6d72fbbb0d

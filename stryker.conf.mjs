@@ -1638,16 +1638,28 @@ export const PLUGIN_MUTATION_MODULES = {
   "packages/plugin-sql/src/order.ts": [
     "packages/plugin-sql/tests/order.test.ts",
   ],
+  "packages/plugin-sql/src/prepare.ts": [
+    "packages/plugin-sql/tests/flyway.test.ts",
+    "packages/plugin-sql/tests/sqlite.test.ts",
+    "packages/plugin-sql/tests/tool-files.test.ts",
+  ],
   "packages/plugin-sql/src/run.ts": [
     "packages/plugin-sql/tests/session.test.ts",
     "packages/plugin-sql/tests/shapes.test.ts",
     "packages/plugin-sql/tests/snapshot.test.ts",
+    "packages/plugin-sql/tests/sqlite.test.ts",
     "packages/plugin-sql/tests/tool-files.test.ts",
   ],
   "packages/plugin-sql/src/split.ts": [
     "packages/plugin-sql/tests/flyway.test.ts",
     "packages/plugin-sql/tests/split.test.ts",
     "packages/plugin-sql/tests/up-section.test.ts",
+  ],
+  "packages/plugin-sql/src/split-sqlite.ts": [
+    "packages/plugin-sql/tests/sqlite.test.ts",
+  ],
+  "packages/plugin-sql/src/sqlite.ts": [
+    "packages/plugin-sql/tests/sqlite.test.ts",
   ],
   "packages/plugin-sql/src/up-section.ts": [
     "packages/plugin-sql/tests/up-section.test.ts",
