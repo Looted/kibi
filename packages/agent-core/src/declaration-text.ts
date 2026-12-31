@@ -287,8 +287,15 @@ const DIRECTIVE_CHARS =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this refuses.
   /[@#:+!=\u0000-\u0008\u000b-\u001f\u007f\u0085\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 
+/** A notebook cell marker (`# %%`, `# In[1]`), which Jupytext and editors read. */
+const CELL_MARKER = /^\s*(?:%%|<codecell>|In ?\[[\d ]*\])/;
+
 function prose(body: string): boolean {
-  return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body);
+  return (
+    !DIRECTIVE_CHARS.test(body) &&
+    !TOOL_WORDS.test(body) &&
+    !CELL_MARKER.test(body)
+  );
 }
 
 /**
@@ -528,19 +535,22 @@ function inBody(
 }
 
 /**
- * Whether a doc tool reads the comment on `line`, which stands on a line of
- * its own when `alone`. Unsure reads as documentation, which stays code.
+ * Whether a doc or test tool reads the comment at column `from` of `line`. Unsure reads as documentation, which stays code.
  */
 function documentation(
   raw: readonly string[],
   language: PlainCommentLanguage,
   line: number,
-  alone: boolean,
+  from: number,
   commentLines: ReadonlySet<number>,
 ): boolean {
+  const alone = (raw[line] as string).slice(0, from).trim() === "";
   // `go test` asserts an example's `// Output:` comment and what follows it.
   if (language === "go" && inBody(raw, line, /^func Example/, commentLines))
     return true;
+  // `analysistest` asserts a `// want` comment.
+  const source = (raw[line] as string).slice(from);
+  if (language === "go" && /^\/[/*] want\b/.test(source)) return true;
   const opener = BODY_OPENERS[language];
   // A comment after code documents what that line declares.
   if (!alone)
@@ -626,7 +636,7 @@ function strip(
       ? plainBlockComment(source)
       : plainLineComment(source, marker);
     if (!plain) continue;
-    if (documentation(raw, language, line, alone, commentLines)) continue;
+    if (documentation(raw, language, line, from, commentLines)) continue;
     if (!script && alone && splitsContinuation(raw[line - 1])) continue;
     found.push({ line, from, to: from + source.length });
   }

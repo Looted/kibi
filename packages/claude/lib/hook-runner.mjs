@@ -9304,8 +9304,9 @@ function scanSource(text, regexLiterals) {
 var TOOL_WORDS = /ignore|disable|enable|pragma|noqa|nolint|fall(?:s|ing)?[ -]?thr(?:ough|u)?|drop[ -]?through|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha|graphql|lint|clang|iwyu|coverity|gcov|lcov|nocov|argsused|notreached|varargs|printflike|mypy|pyright|pytype|pyre|ruff|flake8|bandit|nosec|isort|black|yapf|autopep|fmt|rubocop|sorbet|typed|shellcheck|clippy|phpstan|psalm|phpcs|sqlfluff|swiftformat|detekt|golangci|staticcheck|credo|dialyzer|checkstyle|pmd|suppress|resharper|gdformat|coding|frozen_string|vim|emacs|sourcery|skipcq|gitleaks|trufflehog|checkov|tfsec|trivy|zizmor|formatter|no[ -]?break|\$[^\s$]+\$/i;
 var BLOCK_DIRECTIVE = /^\s*(?:globals?|exported|env)\b/i;
 var DIRECTIVE_CHARS = /[@#:+!=\u0000-\u0008\u000b-\u001f\u007f\u0085\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+var CELL_MARKER = /^\s*(?:%%|<codecell>|In ?\[[\d ]*\])/;
 function prose(body) {
-  return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body);
+  return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body) && !CELL_MARKER.test(body);
 }
 function plainLineComment(comment, marker = "//") {
   if (!comment.startsWith(`${marker} `))
@@ -9443,8 +9444,12 @@ function inBody2(raw, at, opener, commentLines) {
   }
   return false;
 }
-function documentation(raw, language, line, alone, commentLines) {
+function documentation(raw, language, line, from, commentLines) {
+  const alone = raw[line].slice(0, from).trim() === "";
   if (language === "go" && inBody2(raw, line, /^func Example/, commentLines))
+    return true;
+  const source = raw[line].slice(from);
+  if (language === "go" && /^\/[/*] want\b/.test(source))
     return true;
   const opener = BODY_OPENERS[language];
   if (!alone)
@@ -9509,7 +9514,7 @@ function strip(text, language, comments) {
     const plain = comment.block ? plainBlockComment(source) : plainLineComment(source, marker);
     if (!plain)
       continue;
-    if (documentation(raw, language, line, alone, commentLines))
+    if (documentation(raw, language, line, from, commentLines))
       continue;
     if (!script && alone && splitsContinuation(raw[line - 1]))
       continue;

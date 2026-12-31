@@ -1400,3 +1400,36 @@ describe("how far those doubts reach", () => {
     ).toBeNull();
   });
 });
+
+describe("comments a test or notebook tool reads", () => {
+  test("Go analysistest expectations stay code", () => {
+    for (const comment of [
+      '// want "one"',
+      "// want `one`",
+      '/* want "one" */',
+    ])
+      kept("go", `func f() {\n\tbad() ${comment}\n}`);
+    expect(
+      stripped("go", "func f() {", "\tbad() // we want this", "}")?.[1],
+    ).toBe("\tbad()");
+    expect(
+      stripped("go", "func f() {", "\tbad() // a // want x", "}")?.[1],
+    ).toBe("\tbad()");
+    expect(stripped("rust", "x(); // want this")).toEqual(["x();"]);
+  });
+
+  test("notebook cell markers stay code", () => {
+    for (const marker of [
+      "# %%",
+      "# %% one",
+      "# In[1]",
+      "# In [ ]",
+      "# In[12]",
+      "#   %%",
+      "# <codecell>",
+    ])
+      kept("python", `def f():\n    pass\n    ${marker}`);
+    kept("javascript", "f();\n// %% one");
+    expect(stripped("python", "x = 1  # 50%% of In[1]")).toEqual(["x = 1"]);
+  });
+});
