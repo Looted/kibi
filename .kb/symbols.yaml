@@ -78045,19 +78045,6 @@ symbols:
         target: TEST-kibi-test-plan-outcomes
       - type: implements
         target: REQ-kibi-test-plan-outcomes
-  - id: SYM-core-comparisons-consistent
-    title: comparisons_consistent
-    status: active
-    sourceFile: packages/core/src/test_obligations.pl
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-30T23:10:46.133Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-test-obligation-coverage
-      - type: implements
-        target: REQ-kibi-test-obligation-coverage
   - id: SYM-cli-dependency-closure
     title: dependencyClosure
     status: active
