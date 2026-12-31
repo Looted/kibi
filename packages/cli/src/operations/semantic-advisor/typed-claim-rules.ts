@@ -2,15 +2,24 @@ import {
   type Payload,
   normalizeKey,
   normalizeSubjectKey,
+  singularize,
   strictSuggestion,
 } from "./shared.js";
-import { numberToken } from "./strict-count-rules.js";
+import {
+  DATA_SIZE_TOKEN,
+  INT_PATTERN,
+  NEGATED_SUBJECT,
+  namesDataSize,
+  numberToken,
+} from "./strict-count-rules.js";
 import type {
   SemanticModelingSuggestion,
   SemanticStrictPropertyClaim,
 } from "./types.js";
 
-const UNIT_MAP: ReadonlyMap<string, string> = new Map([
+// Units matched in any casing. Every value is one packages/core/src/units.pl
+// converts, or a unit with no fixed ratio that it compares only with itself.
+export const UNIT_MAP: ReadonlyMap<string, string> = new Map([
   ["ms", "ms"],
   ["millisecond", "ms"],
   ["milliseconds", "ms"],
@@ -35,14 +44,6 @@ const UNIT_MAP: ReadonlyMap<string, string> = new Map([
   ["months", "months"],
   ["year", "years"],
   ["years", "years"],
-  ["byte", "bytes"],
-  ["bytes", "bytes"],
-  ["kb", "kb"],
-  ["kib", "kib"],
-  ["mb", "mb"],
-  ["mib", "mib"],
-  ["gb", "gb"],
-  ["gib", "gib"],
   ["char", "characters"],
   ["chars", "characters"],
   ["character", "characters"],
@@ -52,10 +53,41 @@ const UNIT_MAP: ReadonlyMap<string, string> = new Map([
   ["px", "pixels"],
   ["pixel", "pixels"],
   ["pixels", "pixels"],
-  ["p", "pixels"],
   ["%", "percent"],
   ["percent", "percent"],
 ]);
+
+// Data-size symbols are case-sensitive, as in units.pl: MB is a megabyte and
+// Mb a megabit. Any casing not listed here is ambiguous and yields no claim.
+export const DATA_SIZE_SYMBOLS: ReadonlySet<string> = new Set([
+  "B",
+  "kB",
+  "MB",
+  "GB",
+  "TB",
+  "KiB",
+  "MiB",
+  "GiB",
+  "TiB",
+]);
+
+export const DATA_SIZE_WORDS: ReadonlyMap<string, string> = new Map(
+  ["", "kilo", "mega", "giga", "tera", "kibi", "mebi", "gibi", "tebi"].flatMap(
+    (prefix) => [
+      [`${prefix}byte`, `${prefix}bytes`],
+      [`${prefix}bytes`, `${prefix}bytes`],
+    ],
+  ),
+);
+
+/** The unit a matched unit word stands for; null when it is ambiguous. */
+function resolveUnit(raw: string): string | null {
+  if (!DATA_SIZE_TOKEN.test(raw)) {
+    return UNIT_MAP.get(raw.toLowerCase()) ?? null;
+  }
+  if (DATA_SIZE_SYMBOLS.has(raw)) return raw;
+  return DATA_SIZE_WORDS.get(raw.toLowerCase()) ?? null;
+}
 
 const UNIT_SUFFIX: ReadonlyMap<string, string> = new Map([
   ["characters", "chars"],
@@ -71,45 +103,61 @@ const MULTI_SENTENCE = /[?!;\n]|\. [A-Z]/;
 const RESOURCE_CONNECTOR =
   /\b(?:and|or|if|when|unless|while|before|after|without|with)\b/i;
 
-const HYPHENATED_PROSE_PREFIXES = [
-  "non-",
-  "re-",
-  "pre-",
-  "post-",
-  "self-",
-  "multi-",
-] as const;
-
-const HYPHENATED_PROSE_WORDS: ReadonlySet<string> = new Set([
-  "read-only",
-  "write-only",
-  "built-in",
-  "in-memory",
-  "end-to-end",
-  "real-time",
-  "up-to-date",
-  "case-sensitive",
-  "case-insensitive",
-  "soft-deleted",
-  "hard-deleted",
+// A value of letters and hyphens alone reads as an adjective ("append-only")
+// unless the subject names something that has an identifier.
+const HYPHENATED_WORDS = /^-*[a-z]+(?:-[a-z]+)+$/i;
+const CODE_NOUNS: ReadonlySet<string> = new Set([
+  "id",
+  "code",
+  "command",
+  "rule",
+  "name",
+  "file",
+  "model",
+  "fence",
+  "tag",
+  "folder",
+  "directory",
+  "step",
+  "plugin",
+  "contract",
+  "variable",
+  "version",
+  "path",
+  "endpoint",
+  "page",
+  "guide",
+  "manifest",
+  "record",
+  "flag",
+  "option",
+  "key",
+  "script",
+  "package",
+  "route",
 ]);
+// Endings that describe a quality even of a code noun: "a read-only file".
+const ADJECTIVE_ENDING =
+  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time)$/i;
+const NEGATIVE_NUMBER = /^-\.?\d/;
+const NUMERIC_RANGE = /^\d+(?:\.\d+)?[a-z%]*(?:-|\.{2,})\d+(?:\.\d+)?[a-z%]*$/i;
+const SLASHED_ALTERNATIVES = /^[a-z]+(?:\/[a-z]+)+$/i;
 
+// A bare "b" needs its space: "3B" is not three bytes.
 const UNIT_PATTERN =
-  "ms|milliseconds?|s|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|bytes?|kb|kib|mb|mib|gb|gib|chars?|characters?|words?|px|pixels?|%|percent";
-const INT_PATTERN = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
+  "ms|milliseconds?|s|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|(?:kilo|mega|giga|tera|kibi|mebi|gibi|tebi)?bytes?|[kmgt]i?b|(?<= )b|chars?|characters?|words?|px|pixels?|%|percent";
 const NUMBER_PATTERN = `${INT_PATTERN}(?:\\.\\d+)?`;
 const WORD_NUMBERS = "zero|one|two|three|four|five|six|seven|eight|nine|ten";
-const NUMBER_OR_WORD_PATTERN = `${NUMBER_PATTERN}|${WORD_NUMBERS}`;
 const INT_OR_WORD_PATTERN = `${INT_PATTERN}|${WORD_NUMBERS}`;
 const MODAL_PREFIX = "^(?<subject>.+?) (?:must|shall|should)";
 
 const COMPARATIVE_WITH_UNIT = new RegExp(
-  `${MODAL_PREFIX} (?:always )?be (?<operator>less than or equal to|greater than or equal to|less than|greater than|below|above|minimum|maximum|at least|at most|no more than|no less than|no fewer than|up to) (?<value>${NUMBER_OR_WORD_PATTERN}) ?(?<unit>${UNIT_PATTERN}|p)$`,
+  `${MODAL_PREFIX} (?:always )?be (?<operator>less than or equal to|greater than or equal to|less than|greater than|below|above|minimum|maximum|at least|at most|no more than|no less than|no fewer than|up to) (?<value>${NUMBER_PATTERN}|(?:${WORD_NUMBERS})(?= )) ?(?<unit>${UNIT_PATTERN})$`,
   "i",
 );
 
 const EXACT_NUMERIC = new RegExp(
-  `${MODAL_PREFIX} (?:always )?be (?<value>${NUMBER_PATTERN})(?: ?(?<unit>${UNIT_PATTERN}))?$`,
+  `${MODAL_PREFIX} (?:always )?be (?<value>-?${NUMBER_PATTERN})(?: ?(?<unit>${UNIT_PATTERN}))?$`,
   "i",
 );
 
@@ -123,18 +171,37 @@ const MODAL_BOUNDED_CARDINALITY = new RegExp(
   "i",
 );
 
-function isHyphenatedProse(value: string): boolean {
-  const lower = value.toLowerCase();
-  return (
-    HYPHENATED_PROSE_WORDS.has(lower) ||
-    HYPHENATED_PROSE_PREFIXES.some((prefix) => lower.startsWith(prefix))
+function parseNumberValue(raw: string): number | null {
+  const parsed = numberToken(raw) ?? Number(raw.replaceAll(",", ""));
+  // Too large to hold exactly: an integer past 2^53, or Infinity.
+  return Math.abs(parsed) <= Number.MAX_SAFE_INTEGER ? parsed : null;
+}
+
+/**
+ * Whether a sentence is one unconditional, affirmative clause with exactly one
+ * modal, the only kind a typed or counted claim is read from.
+ */
+export function isSingleAffirmativeClause(statement: string): boolean {
+  const cleaned = cleanStatement(statement);
+  return !(
+    CONDITIONAL_CLAUSE.test(cleaned) ||
+    POST_MODAL_NEGATION.test(cleaned) ||
+    MULTI_SENTENCE.test(cleaned) ||
+    NEGATED_SUBJECT.test(cleaned) ||
+    cleaned.match(MODAL_WORDS)?.length !== 1
   );
 }
 
-function parseNumberValue(raw: string): number {
-  const fromWord = numberToken(raw);
-  if (fromWord !== null) return fromWord;
-  return Number(raw.replaceAll(",", ""));
+function cleanStatement(statement: string): string {
+  return statement
+    .trim()
+    .replace(/[ \t]+/g, " ")
+    .replace(/\.$/, "");
+}
+
+/** Whether a resource names a condition or a second thing, not one noun. */
+export function hasResourceConnector(resource: string): boolean {
+  return RESOURCE_CONNECTOR.test(resource);
 }
 
 const GENERIC_HEAD_NOUNS: ReadonlySet<string> = new Set([
@@ -155,6 +222,31 @@ const GENERIC_HEAD_NOUNS: ReadonlySet<string> = new Set([
   "age",
 ]);
 
+function headTokens(subject: string): string[] {
+  const head = stripDeterminer(subject).split(/ of /i)[0] as string;
+  return normalizeKey(head).split("_");
+}
+
+/** Whether an exact value names something, not describes or offers a choice. */
+function isIdentifierValue(
+  value: string,
+  verb: string,
+  subject: string,
+): boolean {
+  if (
+    NEGATIVE_NUMBER.test(value) ||
+    NUMERIC_RANGE.test(value) ||
+    SLASHED_ALTERNATIVES.test(value)
+  ) {
+    return false;
+  }
+  if (!HYPHENATED_WORDS.test(value) || !/be$/i.test(verb)) {
+    return true;
+  }
+  const noun = singularize(headTokens(subject).at(-1) as string);
+  return CODE_NOUNS.has(noun) && !ADJECTIVE_ENDING.test(value);
+}
+
 function stripDeterminer(subject: string): string {
   return subject.replace(/^(?:the|a|an|each|every) /i, "");
 }
@@ -164,8 +256,7 @@ function propertyFromSubject(
   unit?: string,
   prefix?: string,
 ): string {
-  const head = stripDeterminer(subject).split(/ of /i)[0] as string;
-  const tokens = normalizeKey(head).split("_");
+  const tokens = headTokens(subject);
   const last = tokens[tokens.length - 1] as string;
   const noun =
     tokens.length >= 2
@@ -175,7 +266,7 @@ function propertyFromSubject(
       : "value";
   const base = prefix && noun !== prefix ? `${prefix}_${noun}` : noun;
   if (!unit) return base;
-  const suffix = UNIT_SUFFIX.get(unit) ?? unit;
+  const suffix = UNIT_SUFFIX.get(unit) ?? unit.toLowerCase();
   return base === suffix ? base : `${base}_${suffix}`;
 }
 
@@ -234,18 +325,8 @@ export function detectTypedStrictSuggestion(
   statement: string,
   includeBoundedCardinality = true,
 ): SemanticModelingSuggestion | null {
-  const cleaned = statement
-    .trim()
-    .replace(/[ \t]+/g, " ")
-    .replace(/\.$/, "");
-  if (
-    CONDITIONAL_CLAUSE.test(cleaned) ||
-    POST_MODAL_NEGATION.test(cleaned) ||
-    MULTI_SENTENCE.test(cleaned) ||
-    cleaned.match(MODAL_WORDS)?.length !== 1
-  ) {
-    return null;
-  }
+  if (!isSingleAffirmativeClause(statement)) return null;
+  const cleaned = cleanStatement(statement);
 
   const comparative = cleaned.match(COMPARATIVE_WITH_UNIT)?.groups;
   if (comparative) {
@@ -253,9 +334,10 @@ export function detectTypedStrictSuggestion(
     const operatorText = comparative.operator as string;
     const valueText = comparative.value as string;
     const unitRaw = comparative.unit as string;
-    const unit = UNIT_MAP.get(unitRaw.toLowerCase()) as string;
+    const unit = resolveUnit(unitRaw);
     const operator = comparativeOperator(operatorText);
     const parsed = parseNumberValue(valueText);
+    if (unit === null || parsed === null) return null;
     return strictSuggestion(
       payload,
       `${operatorText} ${valueText} ${unitRaw}`,
@@ -275,8 +357,9 @@ export function detectTypedStrictSuggestion(
     const subject = exactNum.subject as string;
     const valueText = exactNum.value as string;
     const unitRaw = exactNum.unit;
-    const unit = unitRaw ? UNIT_MAP.get(unitRaw.toLowerCase()) : undefined;
+    const unit = unitRaw ? resolveUnit(unitRaw) : undefined;
     const parsed = parseNumberValue(valueText);
+    if (unit === null || parsed === null) return null;
     return strictSuggestion(
       payload,
       unitRaw ? `be ${valueText} ${unitRaw}` : `be ${valueText}`,
@@ -296,7 +379,7 @@ export function detectTypedStrictSuggestion(
     const subject = exactId.subject as string;
     const verb = exactId.verb as string;
     const value = exactId.value as string;
-    if (!isHyphenatedProse(value)) {
+    if (isIdentifierValue(value, verb, subject)) {
       const verbLower = verb.toLowerCase();
       const propertyKey =
         verbLower === "be reported as"
@@ -331,7 +414,7 @@ export function detectTypedStrictSuggestion(
     const resource = bounded.resource as string;
     if (
       verb.toLowerCase() !== "be" &&
-      !RESOURCE_CONNECTOR.test(resource) &&
+      !hasResourceConnector(resource) &&
       !/\bsessions?$/i.test(resource)
     ) {
       const operatorText = bounded.operator as string;
@@ -340,7 +423,12 @@ export function detectTypedStrictSuggestion(
       const parsed = parseNumberValue(valueText);
       const resourceKey = normalizeKey(resource);
       const propertyKey = cardinalityPropertyKey(operator, resourceKey);
-      const unit = UNIT_MAP.get(resource.toLowerCase());
+      // A data size is read only as one exact unit: "KB" and "MB of logs"
+      // would lose or guess the quantity.
+      const unit = namesDataSize(resource)
+        ? resolveUnit(resource)
+        : UNIT_MAP.get(resource.toLowerCase());
+      if (unit === null || parsed === null) return null;
       return strictSuggestion(
         payload,
         `${operatorText} ${valueText} ${resource}`,

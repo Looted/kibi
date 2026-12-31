@@ -4,10 +4,13 @@
 
 <!-- release: new -->
 
-**Deterministic typed claim extraction for bounded limits, units, and exact identifiers.** `kb_model_requirement` and the semantic advisor now extract modal-bounded cardinality clauses (`at most N` as `lte`, `at least N` as `gte`, `exactly N` as `eq`) with semantic property keys, comma-formatted and decimal numbers with preserved `unit` metadata, and unquoted exact code/path identifiers (`shall be`, `default to`, `reported as`). <!-- test: packages/cli/tests/commands/semantic-advisor.test.ts::model-requirement extracts modal-bounded lte limits, numeric units, and exact identifiers -->
+**Typed claims from bounded limits, units and exact identifiers.** `kb_model_requirement` and the semantic advisor read the same strict claim from a sentence, including count limits such as `at most 3 sessions` as `lte`. They give no typed claim for an ambiguous data size such as `KB` or `Mb`. <!-- test: packages/cli/tests/commands/semantic-advisor.test.ts::model-requirement extracts modal-bounded lte limits, numeric units, and exact identifiers -->
 
 ### Technical summary
 
-- Added `packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts` (`detectTypedStrictSuggestion`) covering comparative bounds with units, exact numeric values (including comma-formatted integers, decimals, and canonicalized units), unquoted exact identifier/path values (`reported_code` for `be reported as`, compound head-noun qualification for generic nouns such as `version`, `file`, `fence`, `id`, `code`, `command`, `rule`, `limit`), and modal-anchored bounded cardinality (`at most` -> `lte` with `max_<resource>`, `at least` -> `gte` with `min_<resource>`, `exactly` -> `eq` with `<resource>_count`), rejecting post-modal negations (`not`, `never`, `no longer`, `n't`), mid-sentence conditionals (`if`, `when`, `whenever`, `unless`), and multi-modal clauses while stripping leading determiners (`the`/`a`/`an`/`each`/`every`).
-- Guarded `everyMember` in `strict-rules.ts` against multi-clause subjects containing modal verbs, and wired `detectTypedStrictSuggestion` ahead of `detectCountStrictSuggestion`.
-- Updated `extractRequirementClaim` in `requirement-modeler.ts` to promote typed strict claims (excluding unanchored generic `count` fallbacks) and forward `unit` through `SemanticClaim` into `buildPropertyFactFields` in `strict-modeling.ts`.
+- `typed-claim-rules.ts` reads comparative bounds with units, exact numbers (negative, comma-grouped and decimal), unquoted identifiers and paths, and modal-bounded cardinality whose resource is a unit (`max_<unit>`, `min_<unit>`, `<unit>_count`).
+- `strict-rules.ts` keeps its order: its own shapes (set claims first), then exact typed values, then count rules, then typed bounded cardinality. So `The palette must have exactly 3 colors.` stays `colors | count eq 3`.
+- Data-size symbols are case-sensitive and written as `units.pl` knows them (`B`, `kB`, `MB`, `GB`, `TB`, `KiB`, `MiB`, `GiB`, `TiB`); spelled words keep their words (`megabytes`).
+- No claim is read from a numeric range, a choice between two words, a hyphenated adjective, a number too large to hold exactly, a negated subject, or a subject with no Latin letters or digits.
+- The count rules accept comma-grouped integers, so `1,200` and `1200` read alike.
+- `kb_model_requirement` takes a count claim only from one affirmative clause with one modal before the bound.

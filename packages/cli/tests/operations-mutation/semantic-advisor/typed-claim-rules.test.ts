@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { detectTypedStrictSuggestion } from "../../../src/operations/semantic-advisor/typed-claim-rules.js";
+import { readFileSync } from "node:fs";
+import {
+  DATA_SIZE_SYMBOLS,
+  DATA_SIZE_WORDS,
+  UNIT_MAP,
+  detectTypedStrictSuggestion,
+} from "../../../src/operations/semantic-advisor/typed-claim-rules.js";
 
 const payload = {
   id: "REQ-typed",
@@ -45,13 +51,24 @@ describe("detectTypedStrictSuggestion", () => {
     ["year", "years"],
     ["years", "years"],
     ["byte", "bytes"],
-    ["bytes", "bytes"],
-    ["kb", "kb"],
-    ["kib", "kib"],
-    ["mb", "mb"],
-    ["mib", "mib"],
-    ["gb", "gb"],
-    ["gib", "gib"],
+    ["BYTES", "bytes"],
+    ["B", "B"],
+    ["kB", "kB"],
+    ["MB", "MB"],
+    ["GB", "GB"],
+    ["TB", "TB"],
+    ["KiB", "KiB"],
+    ["MiB", "MiB"],
+    ["GiB", "GiB"],
+    ["TiB", "TiB"],
+    ["kilobyte", "kilobytes"],
+    ["Megabytes", "megabytes"],
+    ["gigabytes", "gigabytes"],
+    ["terabytes", "terabytes"],
+    ["kibibytes", "kibibytes"],
+    ["mebibytes", "mebibytes"],
+    ["gibibytes", "gibibytes"],
+    ["tebibytes", "tebibytes"],
     ["char", "characters"],
     ["chars", "characters"],
     ["character", "characters"],
@@ -61,7 +78,6 @@ describe("detectTypedStrictSuggestion", () => {
     ["px", "pixels"],
     ["pixel", "pixels"],
     ["pixels", "pixels"],
-    ["p", "pixels"],
     ["%", "percent"],
     ["percent", "percent"],
   ] as const)("canonicalizes unit %s -> %s", (rawUnit, expectedUnit) => {
@@ -120,9 +136,9 @@ describe("detectTypedStrictSuggestion", () => {
       unit: "bytes",
     });
 
-    expect(claimOf("Resolution must be up to 1080p.")).toStrictEqual({
+    expect(claimOf("Resolution must be up to 1080px.")).toStrictEqual({
       confidence: 0.88,
-      evidence: "up to 1080 p",
+      evidence: "up to 1080 px",
       rationale:
         "Comparative numeric prose with units is a typed strict property constraint.",
       subject_key: "resolution",
@@ -157,10 +173,11 @@ describe("detectTypedStrictSuggestion", () => {
       value_int: 5,
       unit: "ms",
     });
-    expect(claimOf("Payload must be maximum 10 mb.")).toMatchObject({
+    expect(claimOf("Payload must be maximum 10 MB.")).toMatchObject({
       operator: "lte",
       value_int: 10,
-      unit: "mb",
+      property_key: "value_mb",
+      unit: "MB",
     });
     expect(claimOf("Latency must be no more than 200 ms.")).toMatchObject({
       operator: "lte",
@@ -344,12 +361,12 @@ describe("detectTypedStrictSuggestion", () => {
     });
 
     expect(
-      claimOf("The maximum size of a payload shall be 10 mb."),
+      claimOf("The maximum size of a payload shall be 10 MB."),
     ).toMatchObject({
       property_key: "size_mb",
       operator: "eq",
       value_int: 10,
-      unit: "mb",
+      unit: "MB",
     });
 
     expect(claimOf("The entry file must be index.ts.")).toMatchObject({
@@ -608,5 +625,185 @@ describe("detectTypedStrictSuggestion", () => {
     ]) {
       expect(detectTypedStrictSuggestion(payload, prose), prose).toBeNull();
     }
+  });
+});
+
+describe("units emitted by typed claims", () => {
+  const unitsPl = readFileSync(
+    new URL("../../../../core/src/units.pl", import.meta.url),
+    "utf8",
+  );
+  const known = (kind: "symbol" | "word") =>
+    new Set(
+      [
+        ...unitsPl.matchAll(new RegExp(`^unit_${kind}\\('?([^',]+)'?,`, "gm")),
+      ].map((match) => match[1] as string),
+    );
+  // No fixed conversion ratio: units.pl compares these only with themselves.
+  const opaque = ["months", "years", "characters", "words", "pixels"];
+
+  test("are each known to units.pl or deliberately opaque", () => {
+    const recognised = new Set([...known("symbol"), ...known("word")]);
+    const emitted = new Set([
+      ...UNIT_MAP.values(),
+      ...DATA_SIZE_SYMBOLS,
+      ...DATA_SIZE_WORDS.values(),
+    ]);
+    expect([...emitted].filter((unit) => !recognised.has(unit)).sort()).toEqual(
+      [...opaque].sort(),
+    );
+  });
+
+  test("spell every data-size symbol and word as units.pl does", () => {
+    const byteUnits = (kind: "symbol" | "word") =>
+      [
+        ...unitsPl.matchAll(
+          new RegExp(`^unit_${kind}\\('?([^',]+)'?, byte,`, "gm"),
+        ),
+      ]
+        .map((match) => match[1])
+        .sort();
+    expect([...DATA_SIZE_SYMBOLS].sort()).toEqual(byteUnits("symbol"));
+    expect([...DATA_SIZE_WORDS.keys()].sort()).toEqual(byteUnits("word"));
+  });
+});
+
+describe("sentences that yield no typed claim", () => {
+  test.each([
+    "The payload size must be at least 20 Mb.",
+    "The cache size must be at most 64 KB.",
+    "The cache size must be at most 64 kb.",
+    "The cache size must be at most 64 mb.",
+    "The cache size must be 64 gb.",
+    "The cache size must be 64 b.",
+    "The queue must hold at most 20 Mb.",
+    "The queue must hold at most 64 KB of memory.",
+    "The queue must hold at most 5 MB of logs.",
+    "The grade must be 3B.",
+    "The exit code must be -1x_y.",
+    "The port must be 8000-9000.",
+    "The span must be 8000..9000.",
+    "The span must be 10ms-20ms.",
+    "The status must be pass/fail.",
+    "The behavior must be fail-closed.",
+    "The storage must be append-only.",
+    "The behavior must be branch-local.",
+    "The behavior must be human-readable.",
+    "The error code must be human-readable.",
+    "The result must be at least ones.",
+    "The items must be at most tens.",
+    "The price must be at most 100p.",
+    `The timeout must be ${"9".repeat(310)} ms.`,
+    `The timeout must be at most ${"9".repeat(310)} ms.`,
+    `The queue must hold at most ${"9".repeat(20)} workers.`,
+    "No timeout shall be 0 ms.",
+    "None of the timeouts shall be 0 ms.",
+    "Neither timeout shall be 0 ms.",
+    "Nothing shall be 5 ms.",
+    "Nobody shall keep at most 3 keys.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    ["The exit code must be -1.", { value_type: "int", value_int: -1 }],
+    [
+      "The threshold must be -0.5.",
+      { value_type: "number", value_number: -0.5 },
+    ],
+    ["The payload size must be at most 10 megabytes.", { unit: "megabytes" }],
+    ["The url path must be src/utils_v2.", { value_string: "src/utils_v2" }],
+    [
+      "The folder must be .kb/requirements.",
+      { value_string: ".kb/requirements" },
+    ],
+    [
+      "The schema must be docs/entity-schema.md.",
+      { value_string: "docs/entity-schema.md" },
+    ],
+    [
+      "The release tag must be release-candidate.",
+      { value_string: "release-candidate" },
+    ],
+    [
+      "The deploy commands shall be deploy-all.",
+      { value_string: "deploy-all" },
+    ],
+    [
+      "The behavior must default to fail-closed.",
+      { value_string: "fail-closed" },
+    ],
+  ] as const)("%s", (statement, expected) => {
+    expect(claimOf(statement)).toMatchObject(expected);
+  });
+});
+
+describe("exact values that name something", () => {
+  test.each([
+    "id",
+    "code",
+    "command",
+    "rule",
+    "name",
+    "file",
+    "model",
+    "fence",
+    "tag",
+    "folder",
+    "directory",
+    "step",
+    "plugin",
+    "contract",
+    "variable",
+    "version",
+    "path",
+    "endpoint",
+    "page",
+    "guide",
+    "manifest",
+    "record",
+    "flag",
+    "option",
+    "key",
+    "script",
+    "package",
+    "route",
+  ])("reads a hyphenated value of a %s", (noun) => {
+    expect(
+      claimOf(`The release ${noun} must be release-candidate.`),
+    ).toMatchObject({ value_string: "release-candidate" });
+  });
+
+  test.each(["pkg.foo-bar", "foo-bar.json", "kibi-1.0", "v1-2", "2026-01-01"])(
+    "reads %s as written",
+    (value) => {
+      expect(claimOf(`The status must be ${value}.`)).toMatchObject({
+        value_string: value,
+      });
+    },
+  );
+
+  test("reads an ending in the middle of a name as part of it", () => {
+    expect(claimOf("The plugin id shall be kibi-only-tool.")).toMatchObject({
+      value_string: "kibi-only-tool",
+    });
+  });
+
+  test.each(["1.25-2", "1-2.25", "read/write/execute"])(
+    "abstains on %s",
+    (value) => {
+      expect(
+        detectTypedStrictSuggestion(payload, `The status must be ${value}.`),
+      ).toBeNull();
+    },
+  );
+
+  test("reads grouped decimals and the largest exact integer", () => {
+    expect(claimOf("The limit must be 1,000.5.")).toMatchObject({
+      value_number: 1000.5,
+    });
+    expect(claimOf("The limit must be 9007199254740991.")).toMatchObject({
+      value_int: Number.MAX_SAFE_INTEGER,
+    });
   });
 });

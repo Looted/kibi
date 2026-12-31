@@ -538,3 +538,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d01ac961f174
+  - type: implements
+    from: SYM-strict-count-rules-number-token
+    to: REQ-kibi-advisor-strict-suggestions
+    created_at: 2026-12-31T12:04:07.599Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e085ebb349a
+  - type: covered_by
+    from: SYM-strict-count-rules-number-token
+    to: TEST-e2e-strict-modeling-surface
+    created_at: 2026-12-31T12:04:07.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2af8b63e6bf
+  - type: covered_by
+    from: SYM-strict-count-rules-number-token
+    to: TEST-mcp-semantic-advisor-preflight
+    created_at: 2026-12-31T12:04:07.635Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e47570b8db3b

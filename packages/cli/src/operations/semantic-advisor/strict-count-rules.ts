@@ -21,11 +21,48 @@ const NUMBER_WORDS = new Map<string, number>([
   ["ten", 10],
 ]);
 
+/** A whole number, comma-grouped or not: "1200", "1,200". */
+export const INT_PATTERN = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
+const INT_TOKEN = new RegExp(`^${INT_PATTERN}$`);
+
+// A number too large to hold exactly is not read at all.
 export function numberToken(value: string): number | null {
-  return /^\d+$/.test(value)
-    ? Number(value)
-    : (NUMBER_WORDS.get(value.toLowerCase()) ?? null);
+  if (!INT_TOKEN.test(value)) {
+    return NUMBER_WORDS.get(value.toLowerCase()) ?? null;
+  }
+  const parsed = Number(value.replaceAll(",", ""));
+  return Number.isSafeInteger(parsed) ? parsed : null;
 }
+
+/**
+ * A subject that negates its clause: "No timeout shall be 0 ms" states the
+ * opposite of "A timeout shall be 0 ms". "No more than" is a bound, not one.
+ */
+export const NEGATED_SUBJECT =
+  /^(?:no(?![-\w]| (?:more|fewer|less) than\b)|none\b|neither\b|nothing\b|nobody\b)/i;
+
+/**
+ * A data-size or bit-size word in any casing. Which quantity it is depends on
+ * its exact casing (MB, Mb), so it is never a thing to count.
+ */
+export const DATA_SIZE_TOKEN =
+  /^(?:[kmgtpe]?i?bs?|(?:kilo|mega|giga|tera|peta|kibi|mebi|gibi|tebi)?(?:byte|bit)s?)$/i;
+
+// Only the first word: "3 KB of memory" is a size, "one file kb_upsert reads"
+// is not.
+export function namesDataSize(resource: string): boolean {
+  return DATA_SIZE_TOKEN.test(resource.split(/\s/)[0] as string);
+}
+
+const CARDINALITY = new RegExp(
+  `\\b(?<operator>at\\s+most|at\\s+least|exactly|no\\s+more\\s+than|up\\s+to)\\s+(?<value>${INT_PATTERN}|zero|one|two|three|four|five|six|seven|eight|nine|ten)\\s+(?<resource>[a-z][a-z\\s_-]*?)(?:\\s+(?:under|in|below)\\s+\`?(?<scope>\\/[^\\s\`]*)\`?)?\\.?$`,
+  "i",
+);
+
+const CAPPED = new RegExp(
+  `^(?<subject>.+?)\\s+cap(?:s|ped)?\\s+at\\s+(?:(?<property>[a-z][a-z\\s_-]*?)\\s+)?(?<value>${INT_PATTERN}|zero|one|two|three|four|five|six|seven|eight|nine|ten)\\.?$`,
+  "i",
+);
 
 export function whenParsedNumber<T>(
   value: number | null,
@@ -52,12 +89,13 @@ export function detectCountStrictSuggestion(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
+  if (NEGATED_SUBJECT.test(statement)) return null;
   // Every group but `scope` is mandatory, so a match carries them all, and the
   // value group only admits tokens numberToken parses.
-  const cardinality = statement.match(
-    /\b(?<operator>at\s+most|at\s+least|exactly|no\s+more\s+than|up\s+to)\s+(?<value>\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?<resource>[a-z][a-z\s_-]*?)(?:\s+(?:under|in|below)\s+`?(?<scope>\/[^\s`]*)`?)?\.?$/i,
-  )?.groups as CardinalityGroups | undefined;
-  if (cardinality) {
+  const cardinality = statement.match(CARDINALITY)?.groups as
+    | CardinalityGroups
+    | undefined;
+  if (cardinality && !namesDataSize(cardinality.resource)) {
     const {
       operator: operatorText,
       value: valueText,
@@ -97,9 +135,7 @@ export function detectCountStrictSuggestion(
       );
     });
   }
-  const capped = statement.match(
-    /^(?<subject>.+?)\s+cap(?:s|ped)?\s+at\s+(?:(?<property>[a-z][a-z\s_-]*?)\s+)?(?<value>\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\.?$/i,
-  )?.groups as CappedGroups | undefined;
+  const capped = statement.match(CAPPED)?.groups as CappedGroups | undefined;
   if (!capped) return null;
   const {
     subject: subjectText,

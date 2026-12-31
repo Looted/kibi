@@ -4,7 +4,11 @@ import {
   normalizeSubjectKey,
   strictSuggestion,
 } from "./shared.js";
-import { detectCountStrictSuggestion } from "./strict-count-rules.js";
+import {
+  NEGATED_SUBJECT,
+  detectCountStrictSuggestion,
+  numberToken,
+} from "./strict-count-rules.js";
 import { detectTypedStrictSuggestion } from "./typed-claim-rules.js";
 import type {
   SemanticModelingSuggestion,
@@ -282,7 +286,32 @@ export function detectSourceShape(
 const EXPIRY_STATEMENT =
   /^(?<subject>.+?)\s(?:(?:must|shall|should)\s+)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
 
+// What is left of a subject written in another script: nothing, or its article.
+const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;
+
+/**
+ * The strict property claim a sentence states, or null. The advisor and the
+ * requirement modeler both read it, so they agree on every key.
+ */
 export function detectStrictSuggestion(
+  payload: Payload,
+  statement: string,
+): SemanticModelingSuggestion | null {
+  const found = detectStrictShape(payload, statement);
+  // A subject with no Latin letters or digits normalizes to no key.
+  return found?.kind === "strict_property" &&
+    NAMELESS_SUBJECT.test(found.claim.subject_key)
+    ? null
+    : found;
+}
+
+// The numeric value of a rule's digits, unless the subject negates the clause
+// or the number is too large to hold exactly.
+function boundValue(statement: string, digits: string): number | null {
+  return NEGATED_SUBJECT.test(statement) ? null : numberToken(digits);
+}
+
+function detectStrictShape(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
@@ -290,7 +319,8 @@ export function detectStrictSuggestion(
     statement,
     EXPIRY_STATEMENT,
   );
-  if (expiry) {
+  const expiryValue = expiry && boundValue(statement, expiry.value);
+  if (expiry && expiryValue !== null) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
@@ -300,7 +330,7 @@ export function detectStrictSuggestion(
         property_key: `expiry_${unit}`,
         operator: "eq",
         value_type: "int",
-        value_int: Number(expiry.value),
+        value_int: expiryValue as number,
         unit,
       },
       "Expiry duration is a scalar strict property and should be explicit.",
@@ -312,7 +342,9 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\s(?:must|shall|should)\s+be\s+(?<operator>less\s+than|greater\s+than|below|above|minimum|maximum|at\s+least|at\s+most)\s+(?<value>\d+)\.?$/i,
   );
-  if (comparative) {
+  const comparativeValue =
+    comparative && boundValue(statement, comparative.value);
+  if (comparative && comparativeValue !== null) {
     const operatorText = comparative.operator.toLowerCase();
     const operator = /less|below/.test(operatorText)
       ? "lt"
@@ -329,7 +361,7 @@ export function detectStrictSuggestion(
         property_key: "value",
         operator,
         value_type: "int",
-        value_int: Number(comparative.value),
+        value_int: comparativeValue as number,
       },
       "Comparative numeric prose is a strict property constraint.",
       0.86,
@@ -360,7 +392,8 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\s(?:must|shall|should)\s+return\s+within\s+(?<value>\d+)\s+(?<unit>ms|milliseconds?|s|sec|secs|seconds?)\.?$/i,
   );
-  if (threshold) {
+  const thresholdValue = threshold && boundValue(statement, threshold.value);
+  if (threshold && thresholdValue !== null) {
     const unit = threshold.unit.toLowerCase().startsWith("m")
       ? "ms"
       : "seconds";
@@ -372,7 +405,7 @@ export function detectStrictSuggestion(
         property_key: unit === "ms" ? "latency_ms" : "latency_seconds",
         operator: "lte",
         value_type: "int",
-        value_int: Number(threshold.value),
+        value_int: thresholdValue as number,
         unit,
       },
       "Response-time thresholds are bounded numeric properties and should be modeled explicitly.",
@@ -404,7 +437,8 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\s(?:must|shall|should)\s+be\s+retained\s+for\s+(?<value>\d+)\s+(?<unit>days?|months?|years?)\.?$/i,
   );
-  if (retention) {
+  const retentionValue = retention && numberToken(retention.value);
+  if (retention && retentionValue !== null) {
     const unit = retention.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
@@ -414,7 +448,7 @@ export function detectStrictSuggestion(
         property_key: `retention_${unit}`,
         operator: "eq",
         value_type: "int",
-        value_int: Number(retention.value),
+        value_int: retentionValue as number,
         unit,
       },
       "Retention duration is a scalar strict property and can participate in contradiction checks.",

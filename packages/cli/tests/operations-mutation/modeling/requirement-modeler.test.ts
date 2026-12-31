@@ -4,6 +4,7 @@ import {
   estimateNormativeSignalConfidence,
   extractRequirementClaim,
 } from "../../../src/operations/modeling/requirement-modeler.js";
+import { detectStrictSuggestion } from "../../../src/operations/semantic-advisor/strict-rules.js";
 
 describe("estimateNormativeSignalConfidence", () => {
   test("scores by modal and heading", () => {
@@ -487,8 +488,8 @@ describe("extractRequirementClaim from prose", () => {
       }).claim,
     ).toStrictEqual({
       source: "s.md",
-      subjectKey: "logical.rule",
-      propertyKey: "max_atoms",
+      subjectKey: "atoms",
+      propertyKey: "count",
       operator: "lte",
       value: 64,
       confidence: 0.8,
@@ -553,5 +554,154 @@ describe("extractRequirementClaim from prose", () => {
       confidence: 0.69,
     });
     expect(result.extractionMode).toBe("fallback");
+  });
+});
+
+const extracted = (text: string) =>
+  extractRequirementClaim({ text, source: "s.md" }).claim;
+
+describe("the advisor and the modeler state the same claim", () => {
+  test.each([
+    ["The payload size must be at most 10 MB.", "payload.size size_mb lte 10"],
+    [
+      "The payload size must be at most 10 megabytes.",
+      "payload.size size_megabytes lte 10",
+    ],
+    ["The queue must hold at most 10 MB.", "queue max_mb lte 10"],
+    [
+      "Every currency in GBP, ILS and ZAR must be ISO-4217.",
+      'currency be_iso_4217 includes ["GBP","ILS","ZAR"]',
+    ],
+    [
+      "Every order in draft, pending must have at most 5 items.",
+      'order have_at_most_5_items includes ["draft","pending"]',
+    ],
+    ["Users must keep at most 3 sessions.", "user.session count lte 3"],
+    ["Users must keep at most 3 keys.", "keys count lte 3"],
+    [
+      "Users must keep at most 3 active sessions.",
+      "user.session active_count lte 3",
+    ],
+    ["A logical rule shall hold at most 64 atoms.", "atoms count lte 64"],
+    [
+      "An edit snippet shall hold at most 1,200 characters.",
+      "characters count lte 1200",
+    ],
+    [
+      "An edit snippet shall hold at most 1200 characters.",
+      "characters count lte 1200",
+    ],
+    ["The palette must have exactly 3 colors.", "colors count eq 3"],
+    [
+      "Users must export at most 5 reports per minute.",
+      "reports.per.minute count lte 5",
+    ],
+    ["The exit code must be -1.", "exit.code exit_code eq -1"],
+    ["The threshold must be -0.5.", "threshold value eq -0.5"],
+    [
+      "The OpenCode bootstrap command shall be kibi-bootstrap",
+      'opencode.bootstrap.command bootstrap_command eq "kibi-bootstrap"',
+    ],
+    [
+      "The Jev model must default to jev-latest",
+      'jev.model default_model eq "jev-latest"',
+    ],
+    [
+      "A superseded firm decision shall be reported as decision-firm-superseded",
+      'superseded.firm.decision reported_code eq "decision-firm-superseded"',
+    ],
+  ])("%s", (text, expected) => {
+    const suggestion = detectStrictSuggestion({}, text);
+    if (suggestion?.kind !== "strict_property") throw new Error("no claim");
+    const advised = suggestion.claim;
+    const value =
+      advised.value_set ??
+      advised.value_string ??
+      advised.value_int ??
+      advised.value_number;
+    expect(
+      `${advised.subject_key} ${advised.property_key} ${advised.operator} ${JSON.stringify(value)}`,
+    ).toBe(expected);
+
+    const claim = extracted(text);
+    expect(
+      `${claim.subjectKey} ${claim.propertyKey} ${claim.operator} ${JSON.stringify(claim.value)}`,
+    ).toBe(expected);
+    expect(claim.unit).toBe(advised.unit);
+  });
+});
+
+describe("the modeler takes no typed claim it cannot trust", () => {
+  test.each([
+    "The payload size must be at least 20 Mb.",
+    "The cache size must be at most 64 KB.",
+    "The port must be 8000-9000.",
+    "The status must be pass/fail.",
+    "The behavior must be fail-closed.",
+    "The result must be at least ones.",
+    "The price must be at most 100p.",
+    "日本語 must be 5 ms.",
+    "No timeout shall be 0 ms.",
+    "None of the queues must hold at most 5 jobs.",
+    "Passwords must be at least 8 characters long.",
+    "At least one admin must exist.",
+    "Requests must take at most 5 seconds.",
+    "The service must keep at most 7 days of logs.",
+    "The client must retry up to 5 times.",
+    "Hooks must add at most one snippet per file per session.",
+    "The client must keep at most 3 retries before failing.",
+    "If offline, the queue must hold at most 5 jobs.",
+    "The queue must hold at most 5 jobs and must log them.",
+    "The queue must not hold at most 5 jobs.",
+    "The queue holds at most 5 jobs.",
+    "The queue must run. It holds at most 5 jobs.",
+  ])("%s", (text) => {
+    expect(["polarity", "eq"]).toContain(extracted(text).operator);
+    expect(["string", "boolean"]).toContain(typeof extracted(text).value);
+    expect(extracted(text).propertyKey).not.toMatch(/count|^value/);
+  });
+});
+
+describe("count claims the modeler takes and leaves", () => {
+  test.each(
+    [
+      "time",
+      "millisecond",
+      "second",
+      "minute",
+      "hour",
+      "day",
+      "week",
+      "month",
+      "year",
+    ]
+      .flatMap((unit) => [unit, `${unit}s`])
+      .concat("ms"),
+  )("leaves a bound on %s", (unit) => {
+    expect(
+      extracted(`The service must keep at most 7 ${unit} of logs.`).propertyKey,
+    ).not.toBe("count");
+  });
+
+  test.each([
+    "Hooks must add at most one snippet per session.",
+    "Hooks must add at most one snippet per user session",
+    "Hooks must add at most one snippet per file per sessions.",
+  ])("leaves a per-session bound: %s", (text) => {
+    expect(extracted(text).propertyKey).not.toBe("count");
+  });
+
+  test("keeps a count whose resource only mentions a session", () => {
+    expect(
+      extracted("Users must keep at most 3 per session keys."),
+    ).toMatchObject({ propertyKey: "count", value: 3 });
+  });
+
+  test("takes a cap, which names no counted resource", () => {
+    expect(extracted("The queue must cap at 5.")).toMatchObject({
+      propertyKey: "count",
+      operator: "lte",
+      value: 5,
+    });
   });
 });

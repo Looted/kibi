@@ -193,17 +193,56 @@ describe("semantic-advisor --input", () => {
 
     try {
       const atMost = await run({
-        text: "A logical rule shall hold at most 64 atoms.",
+        text: "The queue must hold at most 10 MB.",
         source: "docs/policy.md",
       });
       expect(atMost.extractionMode).toBe("heuristic");
       expect(atMost.writeSet.isStrict).toBe(true);
       expect(atMost.claim).toMatchObject({
-        subjectKey: "logical.rule",
-        propertyKey: "max_atoms",
+        subjectKey: "queue",
+        propertyKey: "max_mb",
         operator: "lte",
-        value: 64,
+        value: 10,
+        unit: "MB",
       });
+
+      const counted = await run({
+        text: "Users must keep at most 3 sessions.",
+        source: "docs/policy.md",
+      });
+      expect(counted.claim).toMatchObject({
+        subjectKey: "user.session",
+        propertyKey: "count",
+        operator: "lte",
+        value: 3,
+      });
+
+      const advisorInput = path.join(root, "advisor.json");
+      await writeFile(
+        advisorInput,
+        JSON.stringify({ text: "Users must keep at most 3 sessions." }),
+      );
+      const advisor = Bun.spawnSync(
+        ["bun", "run", BIN, "semantic-advisor", "--input", advisorInput],
+        { cwd: root },
+      );
+      expect(advisor.exitCode, advisor.stderr.toString()).toBe(0);
+      expect(
+        JSON.parse(advisor.stdout.toString()).data.receipt.suggestions[0].claim,
+      ).toMatchObject({
+        subject_key: "user.session",
+        property_key: "count",
+        operator: "lte",
+        value_int: 3,
+      });
+
+      for (const size of ["64 KB", "20 Mb"]) {
+        const ambiguous = await run({
+          text: `The cache size must be at most ${size}.`,
+          source: "docs/policy.md",
+        });
+        expect(ambiguous.claim.operator).toBe("polarity");
+      }
 
       const withUnit = await run({
         text: "The scoped output budget shall be 24,000 characters.",

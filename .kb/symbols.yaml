@@ -78234,3 +78234,111 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-strict-count-rules-names-data-size
+    title: namesDataSize
+    sourceFile: packages/cli/src/operations/semantic-advisor/strict-count-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:01:41.441Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-advisor-strict-suggestions
+  - id: SYM-typed-claim-rules-is-single-affirmative-clause
+    title: isSingleAffirmativeClause
+    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:01:51.082Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-advisor-strict-suggestions
+  - id: SYM-typed-claim-rules-has-resource-connector
+    title: hasResourceConnector
+    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:02:00.706Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-advisor-strict-suggestions
+  - id: SYM-strict-count-rules-negated-subject
+    title: NEGATED_SUBJECT
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/strict-count-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:02:07.188Z
+  - id: SYM-strict-count-rules-data-size-token
+    title: DATA_SIZE_TOKEN
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/strict-count-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:02:11.883Z
+  - id: SYM-typed-claim-rules-unit-map
+    title: UNIT_MAP
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:02:16.557Z
+  - id: SYM-typed-claim-rules-data-size-symbols
+    title: DATA_SIZE_SYMBOLS
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:02:21.254Z
+  - id: SYM-typed-claim-rules-data-size-words
+    title: DATA_SIZE_WORDS
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:02:26.025Z
+  - id: SYM-strict-count-rules-int-pattern
+    title: INT_PATTERN
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/strict-count-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:03:57.787Z
+  - id: SYM-strict-count-rules-number-token
+    title: numberToken
+    sourceFile: packages/cli/src/operations/semantic-advisor/strict-count-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T12:04:05.531Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-advisor-strict-suggestions

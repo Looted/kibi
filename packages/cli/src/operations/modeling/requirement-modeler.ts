@@ -3,7 +3,10 @@ import { assertNoCredentialValue } from "../../credential-values.js";
 import type { SemanticClaim } from "../../public/check-types.js";
 import { retryAction } from "../../public/operations/input-recovery.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
-import { detectTypedStrictSuggestion } from "../semantic-advisor/typed-claim-rules.js";
+import {
+  hasResourceConnector,
+  isSingleAffirmativeClause,
+} from "../semantic-advisor/typed-claim-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
 import {
   buildFallbackClaim,
@@ -165,8 +168,8 @@ export function extractRequirementClaim(
     };
   }
 
-  // Set, pattern, and expiry claims reuse the advisor's strict grammar
-  // directly; retention and enabled stay in requirement-heuristics.ts so
+  // Set, pattern, typed and count claims come from the advisor's strict
+  // grammar; retention and enabled stay in requirement-heuristics.ts so
   // existing KBs keep their property keys intact.
   const strict = strictAdvisorClaim(statement, source, confidence, provenance);
   if (strict) return { statement, source, sourceFiles, ...strict };
@@ -186,18 +189,48 @@ export function extractRequirementClaim(
   };
 }
 
+const BOUND_AFTER_BE =
+  /\bbe (?:at most|at least|exactly|no more than|no fewer than|up to)\b/i;
+const BOUNDED_RESOURCE =
+  /\b(?:at most|at least|exactly|no more than|up to) \S+ ([^.]+)/i;
+const MODAL_AFTER_BOUND =
+  /\b(?:at most|at least|exactly|no more than|up to)\b.*\b(?:must|shall|should)\b/i;
+// "5 times" and "7 days of logs" bound a frequency or a duration, not a number
+// of things, so the resource is no subject to count.
+// "1 snippet per session" counts snippets, though it reads as user.session.
+const UNCOUNTABLE_RESOURCE =
+  /^(?:times?|ms|milliseconds?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b|\bper\b.*\bsessions?$/i;
+
 /**
- * Extracts the claim value for high-precision typed strict advisor shapes
- * (set, regex matches, exact string/identifier, expiry duration, comparative,
- * and modal-bounded numeric claims). Retention, enabled/disabled, and
- * unanchored generic `count` shapes stay excluded so existing heuristic keys
- * remain backward-compatible and spurious count facts are avoided.
+ * A count claim names its subject after the counted resource, so it is taken
+ * only from one affirmative clause that bounds a plain noun phrase after its
+ * modal: not "be at most 8 characters long", "At least one admin must exist"
+ * or "3 times before failing".
+ */
+function isPlainCountClaim(statement: string): boolean {
+  // "undefined" for a cap, which names no counted resource.
+  const resource = String(statement.match(BOUNDED_RESOURCE)?.[1]);
+  return (
+    isSingleAffirmativeClause(statement) &&
+    !BOUND_AFTER_BE.test(statement) &&
+    !MODAL_AFTER_BOUND.test(statement) &&
+    !UNCOUNTABLE_RESOURCE.test(resource) &&
+    !hasResourceConnector(resource)
+  );
+}
+
+/**
+ * The claim value of the advisor's strict shapes (set, regex matches, exact
+ * string/identifier, expiry duration, comparative, bounded and count claims).
+ * Retention and enabled/disabled stay with the heuristics so existing keys
+ * remain backward-compatible.
  */
 function strictAdvisorValue(
   strict: SemanticStrictPropertyClaim,
+  statement: string,
 ): SemanticClaim["value"] | undefined {
   if (
-    strict.property_key === "count" ||
+    (strict.property_key === "count" && !isPlainCountClaim(statement)) ||
     strict.property_key.startsWith("retention_")
   ) {
     return undefined;
@@ -217,12 +250,10 @@ function strictAdvisorClaim(
 ): ExtractedRequirementClaim | null {
   const normalized = stripListPrefix(statement);
   // Only the claim is read; the payload feeds suggestion metadata alone.
-  const suggestion =
-    detectTypedStrictSuggestion({}, normalized) ??
-    detectStrictSuggestion({}, normalized);
+  const suggestion = detectStrictSuggestion({}, normalized);
   if (suggestion?.kind !== "strict_property") return null;
   const strict: SemanticStrictPropertyClaim = suggestion.claim;
-  const value = strictAdvisorValue(strict);
+  const value = strictAdvisorValue(strict, normalized);
   if (value === undefined) return null;
   return {
     claim: {

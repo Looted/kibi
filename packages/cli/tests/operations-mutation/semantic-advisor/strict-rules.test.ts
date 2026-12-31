@@ -36,7 +36,11 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "An edit snippet shall hold at most 1,200 characters.",
-    '0.9 | at most 1,200 characters | {"subject_key":"edit.snippet","property_key":"max_characters","operator":"lte","value_type":"int","value_int":1200,"unit":"characters"} | Modal-bounded cardinality is a t',
+    '0.9 | at most 1,200 | {"subject_key":"characters","property_key":"count","operator":"lte","value_type":"int","value_int":1200} | Bounded cardinality is a strict ',
+  ],
+  [
+    "An edit snippet shall hold at most 1200 characters.",
+    '0.9 | at most 1200 | {"subject_key":"characters","property_key":"count","operator":"lte","value_type":"int","value_int":1200} | Bounded cardinality is a strict ',
   ],
   [
     "The session shall expire after 15 minutes of inactivity.",
@@ -2076,5 +2080,62 @@ describe("detectStrictSuggestion results", () => {
     expect(
       detectSourceShape({}, "The service must never use eval.")?.evidence,
     ).toBe("never use eval");
+  });
+});
+
+describe("detectStrictSuggestion abstains rather than guess", () => {
+  const huge = "9".repeat(310);
+  test.each([
+    "日本語 must be 5 ms.",
+    "日本語 must be enabled.",
+    "The 日本語 must be `x`.",
+    "No session shall expire after 30 minutes.",
+    "No queue must be at least 5.",
+    "No request shall return within 5 ms.",
+    "No timeout shall be 0 ms.",
+    "No queue must hold at most 5 jobs.",
+    "No queue shall be capped at 5.",
+    "Neither queue must hold at most 5 jobs.",
+    `The session shall expire after ${huge} minutes.`,
+    `The limit must be at least ${huge}.`,
+    `The request shall return within ${huge} ms.`,
+    `Logs must be retained for ${huge} days.`,
+    `The queue must hold at most ${huge} jobs.`,
+    `The queue is capped at ${huge}.`,
+    "The queue must hold at most 20 Mb.",
+    "The queue must hold at most 64 KB.",
+    "The queue must hold at most 5 gigabits.",
+  ])("%s", (statement) => {
+    expect(reading(statement)).toBe("null");
+  });
+
+  test("keeps a subject that only starts like a negation", () => {
+    expect(reading("Notes must be at least 5.")).toContain('"note"');
+    expect(reading("No-op retries must be at least 5.")).toContain("gte");
+    expect(reading("No more than 5 retries")).toContain('"retries"');
+  });
+
+  test("counts a resource that only mentions a knowledge base", () => {
+    expect(
+      reading("An entry must name exactly one file that kb_upsert reads."),
+    ).toContain('"property_key":"count"');
+  });
+
+  test("counts comma-grouped caps", () => {
+    expect(reading("The queue is capped at 1,200.")).toContain(
+      '"value_int":1200',
+    );
+  });
+});
+
+describe("a negation inside the subject", () => {
+  test.each([
+    "Jobs with no owner must be at least 5.",
+    "Jobs with nothing pending must be at least 5.",
+    "Jobs in none of the queues must be at least 5.",
+    "Jobs for neither team must be at least 5.",
+    "Jobs that nobody owns must be at least 5.",
+  ])("does not negate the clause: %s", (statement) => {
+    expect(reading(statement)).toContain('"value_int":5');
   });
 });
