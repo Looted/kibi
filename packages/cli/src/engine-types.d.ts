@@ -82,7 +82,8 @@ export type EngineRequest = {
     | "compact"
     | "export"
     | "stop"
-    | "cancel";
+    | "cancel"
+    | "score";
   readonly protocolVersion?: number;
   readonly packageVersions?: string;
   /** Resolved SWI-Prolog (`<bin>@<version>`) the client expects the daemon to run. */
@@ -102,4 +103,6 @@ export type EngineRequest = {
   readonly command?: EngineCommandV1;
   /** Bounds for a read-only request; the daemon ignores them for writes. */
   readonly limits?: EngineQueryLimits;
+  /** A batch for the search reranker's model; see the scorer's own contract. */
+  readonly score?: unknown;
 };

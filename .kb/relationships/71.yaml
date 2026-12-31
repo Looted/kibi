@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f166b1f8ace4
+  - type: implements
+    from: SYM-shared-create-scorer-pool
+    to: REQ-kb-search-give-same-card-order
+    created_at: 2026-12-31T20:04:28.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35f90055a83a
+  - type: covered_by
+    from: SYM-shared-create-scorer-pool
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2026-12-31T20:04:28.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1e8c5d6811f

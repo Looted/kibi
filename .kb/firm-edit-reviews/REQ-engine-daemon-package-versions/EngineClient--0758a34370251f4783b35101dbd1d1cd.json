@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Only replaced hardcoded 120s timeout default with getPrologTimeoutMs(); handshake version reporting and mismatch rejection/replacement are unchanged.",
+  "note": "EngineClient only calls the renamed frame encoder; its handshake and the replacement of a daemon with other versions are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:e69acb4fb28bbfa5e1c7f7596ed83866227d03afb987894b28de0db357d27ed8",
+  "codeHash": "sha256:be92360c0d0e6aec2a9da070ca794283b451b97609b69f844923f0bb99787223",
   "startLine": 1299,
   "endLine": 2341,
   "codeLines": 972,
-  "recordedAt": "2026-12-28T11:29:40.839Z"
+  "recordedAt": "2026-12-31T19:57:15.773Z"
 }

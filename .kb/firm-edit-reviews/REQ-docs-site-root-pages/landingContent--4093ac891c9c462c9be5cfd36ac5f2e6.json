@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The FAQ gains a sentence on the search reranker and Objective-C++ in the language list; where and how the site is published is unchanged.",
+  "note": "Only one sentence of the search FAQ text changed; publishing, report path, docs-sourced rendering and link checking are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:4d148c6844f599cf250840f198b54f6bc30a105634d7e0e0dbdb4b58783d7d16",
+  "codeHash": "sha256:bcf042917fbea57a45a57eef3c19461ea3a756544bcc4df34e78479adc8c7260",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-30T17:27:15.518Z"
+  "recordedAt": "2026-12-31T19:56:12.228Z"
 }

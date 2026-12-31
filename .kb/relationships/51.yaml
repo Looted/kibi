@@ -706,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68b275e4dc3f
+  - type: executable_for
+    from: SYM-test-kibi-engine-scoring
+    to: TEST-kibi-engine-scoring
+    created_at: 2026-12-31T19:54:08.269Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6034d2d451cb

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Only replaced hardcoded 120s PrologProcess timeout with getPrologTimeoutMs(); daemon handshake and version checks are unchanged.",
+  "note": "The package check moved to the top-level assertSamePackages with the same message and condition; handle still applies it to every method except handshake and stop, and the score answerer applies it before scoring.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:177eeb976f2deb5282a0c67a895e02505b0e9492ba52727f68fc552d28cefd6c",
-  "startLine": 2738,
-  "endLine": 3625,
-  "codeLines": 801,
-  "recordedAt": "2026-12-28T11:29:40.839Z"
+  "codeHash": "sha256:0e8d174f65d3848c4397be44b00d87584005460111181569d7f48788409b637c",
+  "startLine": 2898,
+  "endLine": 3789,
+  "codeLines": 804,
+  "recordedAt": "2026-12-31T22:18:39.500Z"
 }

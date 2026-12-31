@@ -790,3 +790,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-347b0eaf22e7
+  - type: assumes
+    from: SCEN-search-rerank-scorer-held
+    to: FACT-search-rerank-scorer-same-answer
+    created_at: 2026-12-31T19:54:10.876Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7c47df22754
+  - type: verified_by
+    from: SCEN-search-rerank-scorer-held
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2026-12-31T19:54:10.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58585ea2782f
+  - type: verified_by
+    from: SCEN-search-rerank-scorer-held
+    to: TEST-kibi-engine-scoring
+    created_at: 2026-12-31T19:54:10.973Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d55920fc67d0

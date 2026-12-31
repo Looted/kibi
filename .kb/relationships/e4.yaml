@@ -692,3 +692,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-47983bcf24de
+  - type: executable_for
+    from: SYM-test-search-rerank-shared-scorer
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2026-12-31T19:54:02.240Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-412aa5d54234

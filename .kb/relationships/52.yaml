@@ -846,3 +846,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f44e9a9c3be
+  - type: assumes
+    from: SCEN-NEG-search-rerank-scorer-refused
+    to: FACT-NEG-search-rerank-scorer-same-answer
+    created_at: 2026-12-31T19:54:12.631Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96ad78fcf659
+  - type: assumes
+    from: SCEN-NEG-search-rerank-scorer-refused
+    to: FACT-NEG-search-rerank-scorer-falls-back
+    created_at: 2026-12-31T19:54:12.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66512b324b5e
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-scorer-refused
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2026-12-31T19:54:12.744Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7125220aad30
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-scorer-refused
+    to: TEST-kibi-engine-scoring
+    created_at: 2026-12-31T19:54:12.770Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db634f50dab9

@@ -93,7 +93,10 @@ import type {
   PrologSearchQueryResult,
 } from "./public/operations/runtime-types.js";
 import { ReadWriteQueue, type TaskKind } from "./read-write-queue.js";
-import { isValidBranchName } from "./utils/branch-resolver.js";
+import {
+  isValidBranchName,
+  resolveReadBranchAttachment,
+} from "./utils/branch-resolver.js";
 import {
   branchStorePath,
   ensureBranchStoreManifest,
@@ -2735,12 +2738,171 @@ export class EngineSession {
   }
 }
 
+/** How long a running engine may take to accept the connection. */
+export const ENGINE_SCORE_CONNECT_MS = 250;
+/**
+ * How long it may take to answer. The first batch also loads the model, which
+ * takes about as long as loading it in the asking process would.
+ */
+export const ENGINE_SCORE_TIMEOUT_MS = 5000;
+
+/**
+ * Ask the engine already running for this checkout to score a batch. It never
+ * starts one, and rejects when there is none, when it does not answer in time
+ * or when it refuses, so that the caller scores the batch itself.
+ */
+export async function scoreThroughEngine(
+  workspaceRoot: string,
+  score: unknown,
+  timeoutMs = ENGINE_SCORE_TIMEOUT_MS,
+): Promise<unknown> {
+  const root = canonicalFilesystemPath(workspaceRoot);
+  const attachment = resolveReadBranchAttachment(root);
+  if ("error" in attachment) throw new Error(attachment.error);
+  const branch = attachment.kbBranch;
+  const socketPath = engineSocketPath(root, branch);
+  // A Windows pipe has no file to look for; connecting to none fails at once.
+  if (process.platform !== "win32" && !existsSync(socketPath))
+    throw new Error("no Kibi engine is running");
+  const socket = await connectSocket(socketPath, ENGINE_SCORE_CONNECT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<unknown>((resolve, reject) => {
+      timer = setTimeout(
+        () => reject(new Error("the Kibi engine did not score in time")),
+        timeoutMs,
+      );
+      socket.once("close", () =>
+        reject(new Error("the Kibi engine closed the connection")),
+      );
+      const frames = new EngineFrameAccumulator();
+      socket.on("data", (chunk: Buffer) => {
+        try {
+          frames.push(chunk, (value) => {
+            const response = value as {
+              ok?: boolean;
+              result?: unknown;
+              error?: string;
+            };
+            if (response.ok === true) resolve(response.result);
+            else reject(new Error(response.error));
+          });
+        } catch (error) {
+          reject(error);
+        }
+      });
+      socket.write(
+        frame({
+          id: 1,
+          method: "score",
+          protocolVersion: ENGINE_PROTOCOL_VERSION,
+          packageVersions: enginePackageVersions(),
+          workspaceRoot: root,
+          branch,
+          score,
+        }),
+      );
+    });
+  } finally {
+    clearTimeout(timer);
+    socket.destroy();
+  }
+}
+
+/** Answers one search reranker batch with the model kept by the daemon. */
+export type EngineScoring = (request: unknown) => Promise<unknown>;
+
+/** The bundled reranker's scoring service, loaded on the first batch. */
+async function bundledScoring(): Promise<EngineScoring> {
+  const mod = (await import("@getkibi/plugin-search-rerank")) as {
+    createScoringService(): EngineScoring;
+  };
+  return mod.createScoringService();
+}
+
+/** What a running daemon serves, and so what a request must be addressed to. */
+interface ServedIdentity {
+  readonly workspaceRoot: string;
+  readonly branch: string;
+  readonly packageVersions: string;
+}
+
+/** Refuses a request made for another protocol, workspace or branch. */
+function assertAddressedTo(
+  request: EngineRequest,
+  served: ServedIdentity,
+): void {
+  if (request.protocolVersion !== ENGINE_PROTOCOL_VERSION) {
+    throw new Error(
+      `Kibi engine protocol mismatch: client=${request.protocolVersion ?? "missing"}, server=${ENGINE_PROTOCOL_VERSION}`,
+    );
+  }
+  if (
+    canonicalFilesystemPath(String(request.workspaceRoot)) !==
+      served.workspaceRoot ||
+    request.branch !== served.branch
+  ) {
+    throw new Error("Kibi engine workspace identity mismatch");
+  }
+}
+
+function assertSamePackages(
+  request: EngineRequest,
+  served: ServedIdentity,
+): void {
+  if (request.packageVersions !== served.packageVersions) {
+    throw new Error(
+      `Kibi engine package-version mismatch: client=${request.packageVersions ?? "missing"}, server=${served.packageVersions}`,
+    );
+  }
+}
+
+/**
+ * Answers score requests with one scoring service, loaded on the first batch.
+ * A batch touches no store, so it neither waits for the store's requests nor
+ * counts as one to interrupt when its client goes away.
+ */
+function createScoreAnswerer(
+  served: ServedIdentity,
+  load: () => Promise<EngineScoring>,
+): (socket: net.Socket, request: EngineRequest) => Promise<void> {
+  let scoring: Promise<EngineScoring> | undefined;
+  return async (socket, request) => {
+    const serverPackageVersions = served.packageVersions;
+    try {
+      assertAddressedTo(request, served);
+      assertSamePackages(request, served);
+      scoring ??= load();
+      // A load that failed is tried again by the next batch.
+      scoring.catch(() => {
+        scoring = undefined;
+      });
+      const result = await (await scoring)(request.score);
+      writeSocketFrame(socket, {
+        id: request.id,
+        ok: true,
+        result,
+        serverPackageVersions,
+      } satisfies EngineResponse);
+    } catch (error) {
+      writeSocketFrame(socket, {
+        id: request.id,
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        serverPackageVersions,
+      } satisfies EngineResponse);
+    }
+  };
+}
+
 export async function runEngineDaemon(requestedOptions: {
   readonly workspaceRoot: string;
   readonly branch: string;
   readonly socketPath: string;
   /** Test seam: bounded Prolog output per query (defaults to 8 MiB). */
   readonly maxOutputBytes?: number;
+  /** Test seam: the scoring service (defaults to the bundled reranker's). */
+  readonly scoring?: () => Promise<EngineScoring>;
 }): Promise<void> {
   if (!isValidBranchName(requestedOptions.branch)) {
     throw new Error(
@@ -2940,33 +3102,28 @@ export async function runEngineDaemon(requestedOptions: {
     idleWatch.unref();
   };
 
+  const served: ServedIdentity = {
+    workspaceRoot: options.workspaceRoot,
+    branch: options.branch,
+    packageVersions: serverPackageVersions,
+  };
+  const answerScore = createScoreAnswerer(
+    served,
+    options.scoring ?? bundledScoring,
+  );
+
   const handle = async (
     request: EngineRequest,
     cancelledRequests: Set<number>,
     abandoned: () => boolean,
   ): Promise<unknown> => {
-    if (request.protocolVersion !== ENGINE_PROTOCOL_VERSION) {
-      throw new Error(
-        `Kibi engine protocol mismatch: client=${request.protocolVersion ?? "missing"}, server=${ENGINE_PROTOCOL_VERSION}`,
-      );
-    }
-    if (
-      canonicalFilesystemPath(String(request.workspaceRoot)) !==
-        options.workspaceRoot ||
-      request.branch !== options.branch
-    ) {
-      throw new Error("Kibi engine workspace identity mismatch");
-    }
+    assertAddressedTo(request, served);
     // A client from another install (other package versions) or one that
     // resolved a different Prolog must not be served by this daemon.
     // Handshake reports both identities and stop must still work so the
     // client can replace the daemon.
     if (request.method !== "handshake" && request.method !== "stop") {
-      if (request.packageVersions !== serverPackageVersions) {
-        throw new Error(
-          `Kibi engine package-version mismatch: client=${request.packageVersions ?? "missing"}, server=${serverPackageVersions}`,
-        );
-      }
+      assertSamePackages(request, served);
       if (request.prologIdentity !== serverPrologIdentity) {
         throw new Error(
           `Kibi engine SWI-Prolog mismatch: client=${request.prologIdentity ?? "missing"}, server=${serverPrologIdentity}`,
@@ -3401,6 +3558,9 @@ export async function runEngineDaemon(requestedOptions: {
         // marks are per-connection. See docs/mcp-reference.md ("Engine
         // cancellation limits").
         return { cancelled: request.cancelOf ?? null };
+      case "score":
+        // Answered as it arrives (see answerScore), never from the queue.
+        throw new Error("a score request does not queue");
     }
   };
 
@@ -3530,6 +3690,10 @@ export async function runEngineDaemon(requestedOptions: {
               error: ENGINE_SHUTTING_DOWN_ERROR,
               serverPackageVersions,
             } satisfies EngineResponse);
+            return;
+          }
+          if (request.method === "score") {
+            void answerScore(socket, request);
             return;
           }
           // A mark that is not a number never matches a request id.

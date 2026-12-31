@@ -60,7 +60,6 @@ import {
 } from "./bands.js";
 import {
   DOWNLOAD_SPAWN_GRACE_MS,
-  IDLE_RELEASE_MS,
   MODEL_LABEL,
   MODEL_REVISION,
   RERANK_TOP_K,
@@ -81,6 +80,11 @@ import {
   loadOrt,
 } from "./runtime.js";
 import {
+  type SharedScorer,
+  createScorerPool,
+  withSharedScorer,
+} from "./shared.js";
+import {
   DOWNLOAD_LOCK,
   FAILURE_RETRY_MS,
   acquireLock,
@@ -98,6 +102,7 @@ export * from "./policy.js";
 export * from "./pseudo-nulls.js";
 export * from "./runtime-store.js";
 export * from "./runtime.js";
+export * from "./shared.js";
 export * from "./store.js";
 
 const packageJson = createRequire(import.meta.url)("../package.json") as {
@@ -132,6 +137,8 @@ export type SearchRerankOptions = Readonly<{
   platform?: string;
   /** Starts the detached worker; `failed` is told when it cannot start. */
   start?: (args: readonly string[], failed: (error: unknown) => void) => void;
+  /** Scores in a process that keeps the model; this process scores otherwise. */
+  shared?: SharedScorer;
 }>;
 
 const flag = (value: string | undefined) =>
@@ -263,14 +270,6 @@ function prune(directory: string): void {
   for (const { file } of files.slice(KEPT_NULL_FILES)) unlinkSync(file);
 }
 
-/** A model loaded in this process. */
-type Loaded = {
-  scorer: Promise<Scorer>;
-  /** Scoring calls under way. */
-  busy: number;
-  idle?: ReturnType<typeof setTimeout>;
-};
-
 export function createSearchRerank(
   options: SearchRerankOptions = {},
 ): SearchRerankV1 {
@@ -291,53 +290,26 @@ export function createSearchRerank(
       ? readBandParams(BAND_PARAMS_FILE)
       : (options.bands ?? undefined);
   // One session per model directory and process, released when it idles.
-  const loaded = new Map<string, Loaded>();
-  const modelFor = (directory: string): Loaded => {
-    const known = loaded.get(directory);
-    if (known !== undefined) return known;
-    const scorer = options.scorer
+  const scoreWith = createScorerPool((directory) =>
+    options.scorer
       ? options.scorer(directory)
       : createScorer(directory, {
           ort: async () => load(runtime) as OrtModule,
-        });
-    const entry: Loaded = { scorer, busy: 0 };
-    loaded.set(directory, entry);
-    // A failed load is not kept, so that a later search tries again.
-    scorer.catch(() => loaded.delete(directory));
-    return entry;
-  };
-  const release = (directory: string, entry: Loaded) => {
-    loaded.delete(directory);
-    entry.scorer
-      .then(
-        // rationale: without the optional call a scorer with nothing to release
-        // rejects, and the catch below swallows that.
-        // Stryker disable next-line OptionalChaining
-        (scorer) => scorer.release?.(),
-      )
-      // Nothing to do about a session that will not be freed.
-      .catch(() => {});
-  };
-  const scoreWith = async (
-    directory: string,
-    query: string,
-    documents: readonly string[],
-  ): Promise<number[]> => {
-    const entry = modelFor(directory);
-    clearTimeout(entry.idle);
-    entry.busy += 1;
-    try {
-      return await (await entry.scorer)(query, documents);
-    } finally {
-      entry.busy -= 1;
-      if (entry.busy === 0 && loaded.get(directory) === entry) {
-        entry.idle = setTimeout(
-          () => release(directory, entry),
-          IDLE_RELEASE_MS,
+        }),
+  );
+  const sharedState = { failedAt: Number.NEGATIVE_INFINITY };
+  /** The scorer of one search: the shared one when the host has one. */
+  const scorerFor = (directory: string): Scorer => {
+    const local: Scorer = (query, documents) =>
+      scoreWith(directory, query, documents);
+    return options.shared === undefined
+      ? local
+      : withSharedScorer(
+          options.shared,
+          local,
+          { model: directory, runtime },
+          sharedState,
         );
-        entry.idle.unref();
-      }
-    }
   };
   /** When this process last started a download. */
   let downloadStartedAt = Number.NEGATIVE_INFINITY;
@@ -477,8 +449,7 @@ export function createSearchRerank(
       let labelled: number[] = [];
       try {
         const documents = candidates.map((c: SearchRerankCandidate) => c.text);
-        const score: Scorer = (query, texts) =>
-          scoreWith(directory, query, texts);
+        const score = scorerFor(directory);
         if (documents.length > 0)
           logits = await score(input.query, documents.slice(0, RERANK_TOP_K));
         if (bands !== undefined)
@@ -533,13 +504,18 @@ export function createSearchRerank(
   };
 }
 
+/** The plugin, with a host's options such as its shared scorer. */
+export function createKibiPlugin(options: SearchRerankOptions = {}) {
+  return defineKibiPlugin({
+    apiVersion: KIBI_PLUGIN_API_VERSION,
+    id: "kibi-plugin-search-rerank",
+    version: packageJson.version,
+    permissions: { network: true, metered: false, secrets: [] },
+    capabilities: { searchRerank: createSearchRerank(options) },
+  });
+}
+
 /** Cross-encoder reranking of every kb_search, on by default. */
-export const kibiPlugin = defineKibiPlugin({
-  apiVersion: KIBI_PLUGIN_API_VERSION,
-  id: "kibi-plugin-search-rerank",
-  version: packageJson.version,
-  permissions: { network: true, metered: false, secrets: [] },
-  capabilities: { searchRerank: createSearchRerank() },
-});
+export const kibiPlugin = createKibiPlugin();
 
 export default kibiPlugin;

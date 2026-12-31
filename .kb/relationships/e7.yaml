@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b928f5a13ca0
+  - type: implements
+    from: SYM-engine-score-through-engine
+    to: REQ-kb-search-give-same-card-order
+    created_at: 2026-12-31T20:07:31.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcea7c9a972d
+  - type: covered_by
+    from: SYM-engine-score-through-engine
+    to: TEST-kibi-engine-scoring
+    created_at: 2026-12-31T20:07:31.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63ff77746d60
