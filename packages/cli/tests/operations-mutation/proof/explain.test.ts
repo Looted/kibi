@@ -1050,6 +1050,8 @@ describe("executeProofExplain", () => {
     expect(result.payload).toStrictEqual({ id: "x", proofStatus: "tested" });
     expect(result.view).toStrictEqual(projectRequirementExplain(result.payload));
     expect(goals.map((goal) => moduleGoal(goal) ?? goal)).toStrictEqual([
+      // Tests that read the project are bound in this mode too.
+      "kb_query_proof_contracts(none,100,0,Results)",
       "once(kb_entity('REQ-1', req, _))",
       `discovery:requirement_proof_json('REQ-1', strict_snapshot, _{}, 'abc', ${CHECKED}, JsonString)`,
     ]);
@@ -1076,7 +1078,9 @@ describe("executeProofExplain", () => {
   test("labels a failed proof query", async () => {
     process.env.KIBI_PROOF_BINDING_MODE = "strict-snapshot";
     const { prolog } = fakeProlog((goal) =>
-      goal.startsWith("once(") ? { success: true } : { success: false, error: "boom" },
+      goal.startsWith("once(") || goal.startsWith("kb_query_proof_contracts(")
+        ? { success: true }
+        : { success: false, error: "boom" },
     );
     expect([
       await rejected(() =>

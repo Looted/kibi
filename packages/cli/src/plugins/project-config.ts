@@ -81,11 +81,16 @@ export function servesKbDependency(
  */
 export function readProjectKibiConfig(
   workspaceRoot: string,
+  /**
+   * Read a KB dependency's settings too, for a caller that only compares them
+   * and loads nothing they name.
+   */
+  { asData = false }: Readonly<{ asData?: boolean }> = {},
 ): ProjectKibiConfig {
   // A process serving a KB dependency runs inside another repository's
   // checkout. That repository's package.json must not choose code to load:
   // a dependency is read with the built-in providers only.
-  if (servesKbDependency()) {
+  if (!asData && servesKbDependency()) {
     return {};
   }
   const packageJsonPath = join(workspaceRoot, "package.json");

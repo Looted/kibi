@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "The merge with develop leaves only a move of list_property_key/1 above the doc comment of literal_to_value/3; no clause of this predicate changed.",
+  "note": "Against develop only list_property_key/1 moves above the literal_to_value doc comment; no clause changes.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:c41b6d327d25c5cdbd93ca67cdd667f4eae697860a6c5c823e5b7f3f7c47ee21",
+  "codeHash": "sha256:5bcbdcbf0b922aab52fd2458ccabd3b2f1d9f72555dbf8e59dfc86b9ef36d800",
   "startLine": 1,
-  "endLine": 4334,
-  "stripFrom": 4334,
-  "recordedAt": "2026-12-30T22:43:52.324Z"
+  "endLine": 4420,
+  "stripFrom": 4420,
+  "recordedAt": "2026-12-31T12:21:23.161Z"
 }

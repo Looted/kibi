@@ -131,6 +131,45 @@ describe("coverage-only test ratchet", () => {
     expect(run(["--staged"], cwd).status).toBe(0);
   });
 
+  test("a moved test rewritten beyond Git's rename detection is still moved", () => {
+    const cwd = repository(["t/old/limit.coverage.test.ts"]);
+    git(cwd, "checkout", "-qb", "feature");
+    git(cwd, "rm", "-q", "t/old/limit.coverage.test.ts");
+    write(cwd, "t/new/limit.coverage.test.ts", "export const other = 1;\n");
+    git(cwd, "add", "-A");
+
+    expect(listAddedFiles({ staged: true, cwd })).toEqual([
+      {
+        path: "t/new/limit.coverage.test.ts",
+        renamedFrom: "t/old/limit.coverage.test.ts",
+      },
+    ]);
+    expect(run(["--staged"], cwd).status).toBe(0);
+    commit(cwd, "move and rewrite");
+    expect(run(["--base", "main"], cwd).status).toBe(0);
+  });
+
+  test("one removed test accounts for one added test of its name", () => {
+    const cwd = repository([
+      "t/old/limit.coverage.test.ts",
+      "t/gone.coverage.test.ts",
+      "t/plain.test.ts",
+    ]);
+    git(cwd, "rm", "-q", "t/old/limit.coverage.test.ts");
+    git(cwd, "rm", "-q", "t/plain.test.ts");
+    write(cwd, "a/limit.coverage.test.ts", "export const first = 1;\n");
+    write(cwd, "b/limit.coverage.test.ts", "export const second = 2;\n");
+    write(cwd, "t/other.coverage.test.ts", "export const third = 3;\n");
+    git(cwd, "add", "-A");
+
+    const result = run(["--staged"], cwd);
+
+    expect(result.status).toBe(1);
+    expect(result.output).not.toContain("a/limit.coverage.test.ts");
+    expect(result.output).toContain("b/limit.coverage.test.ts");
+    expect(result.output).toContain("t/other.coverage.test.ts");
+  });
+
   test("--base judges what the branch adds since it left the base", () => {
     const cwd = repository(["t/foo.test.ts"]);
     git(cwd, "checkout", "-qb", "feature");

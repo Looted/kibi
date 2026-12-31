@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only pins of rebuilt analyzer files changed, and every pinned plugin-treesitter file matches its pin.",
+  "note": "Only the pin of plugin-treesitter's integrity.json changed, and it matches the staged file, which pins the staged README.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:3d05169ebe729a787e247d1ac902fe1f6ca7392d09a5f2960ab75239c497a78e",
+  "codeHash": "sha256:09c136d1ae7478b7789faa2b884f37c2d5413c7bed5bc3cc34d9b1ae71b5f1a4",
   "startLine": 3,
   "endLine": 144,
-  "recordedAt": "2026-12-30T14:15:12.559Z"
+  "recordedAt": "2026-12-30T21:11:23.390Z"
 }

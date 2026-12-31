@@ -42,16 +42,33 @@ function digestFile(root: string, file: string): string {
   return createHash("sha256").update(readFileSync(actual)).digest("hex");
 }
 
+/**
+ * A file whose installed bytes are not the approved ones. A caller that can say
+ * how to repair it reads the package, its folder and the file off the error.
+ */
+class AnalyzerIntegrityError extends Error {
+  constructor(
+    readonly packageName: string,
+    readonly folder: string,
+    readonly file: string,
+  ) {
+    super(`Source analyzer integrity mismatch: ${file}`);
+  }
+}
+
 function verifyFiles(
+  packageName: string,
   root: string,
   files: Readonly<Record<string, string>>,
+  seen?: (file: string) => void,
 ): void {
   if (Object.keys(files).length === 0)
     throw new Error("An approved analyzer must pin its executable closure");
   for (const [file, expected] of Object.entries(files)) {
     refusePackagesBeside(root, file);
+    seen?.(join(root, file));
     if (digestFile(root, file) !== expected)
-      throw new Error(`Source analyzer integrity mismatch: ${file}`);
+      throw new AnalyzerIntegrityError(packageName, root, file);
   }
 }
 
@@ -155,8 +172,10 @@ export function fingerprintMaintenanceSourceSet(
 export function verifyApprovedSourceAnalyzer(
   root: string,
   approval: ApprovedSourceAnalyzer,
+  /** Hears each file of the closure before it is read. */
+  seen?: (file: string) => void,
 ): string {
-  verifyFiles(root, approval.files);
+  verifyFiles(approval.packageName, root, approval.files, seen);
   const manifest = JSON.parse(
     readFileSync(join(root, "package.json"), "utf8"),
   ) as { name?: unknown; version?: unknown };
@@ -169,7 +188,7 @@ export function verifyApprovedSourceAnalyzer(
     );
   for (const dependency of approval.dependencies) {
     const depRoot = dependencyRoot(root, dependency.packageName);
-    verifyFiles(depRoot, dependency.files);
+    verifyFiles(dependency.packageName, depRoot, dependency.files, seen);
     const metadata = JSON.parse(
       readFileSync(join(depRoot, "package.json"), "utf8"),
     ) as { version?: unknown };

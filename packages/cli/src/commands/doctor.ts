@@ -1280,7 +1280,9 @@ function checkBranchStore(): DoctorCheckResult {
         ? {
             warning: true,
             remediation:
-              "Nothing to do; rerun kibi check if it ran on this branch before the repair",
+              repair.code === "branch_store_repair_unwritten"
+                ? "Free disk space or fix the permissions of the branch store, then delete .kibi-store-repair.pending.json in it"
+                : "Nothing to do; rerun kibi check if it ran on this branch before the repair",
           }
         : {}),
       message: withTakeover(

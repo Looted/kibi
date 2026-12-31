@@ -1490,6 +1490,18 @@ describe("branch store check", () => {
     expect((await report()).warnings).toBe(warningsBefore + 1);
   });
 
+  test("say how to retry a repair whose snapshot was not written", async () => {
+    spyOn(branchStore, "storeRepairReason").mockReturnValue({
+      code: "branch_store_repair_unwritten",
+      detail: "Kibi gave up.",
+    });
+    expect(await check("Branch store")).toMatchObject({
+      warning: true,
+      remediation:
+        "Free disk space or fix the permissions of the branch store, then delete .kibi-store-repair.pending.json in it",
+    });
+  });
+
   test("append a lock takeover to every outcome", async () => {
     s.takeover.mockReturnValue({ detail: "Lock taken over." });
     expect(await check("Branch store")).toStrictEqual({

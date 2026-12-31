@@ -2086,15 +2086,29 @@ receipt_for_snapshot(Snapshot, Receipt) :-
 % a binding_hash is current when it matches the test's current binding hash;
 % receipts without one keep the strict snapshot semantics so older evidence
 % stays valid until each contract is re-proven.
-receipt_for_current_mode(TestId, Context, Receipts, SnapshotReceipts) :-
+receipt_for_current_mode(TestId, Context, Receipts, CurrentReceipts) :-
     (   Context.proofBindingMode == per_contract,
-        get_dict(TestId, Context.proofTestBindings, CurrentBinding)
-    ->  include(receipt_for_binding(CurrentBinding), Receipts, BindingReceipts),
-        (   BindingReceipts == []
-        ->  include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts)
-        ;   SnapshotReceipts = BindingReceipts
+        get_dict(TestId, Context.proofTestBindings, CurrentBinding),
+        include(receipt_for_binding(CurrentBinding), Receipts, BindingReceipts),
+        BindingReceipts \== []
+    ->  CurrentReceipts = BindingReceipts
+    ;   include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts),
+        % The snapshot leaves ignored files out, so it cannot vouch for what a
+        % test read from the project. For the tests under the reserved key
+        % '$source_reads' of TestBindings, a receipt with a binding_hash has
+        % to match the current one.
+        (   get_dict('$source_reads', Context.proofTestBindings, Reads),
+            get_dict(TestId, Reads, Read)
+        ->  findall(R,
+                (   member(R, SnapshotReceipts),
+                    (   inventory_entry_field(R, binding_hash, _)
+                    ->  receipt_for_binding(Read, R)
+                    ;   true
+                    )
+                ),
+                CurrentReceipts)
+        ;   CurrentReceipts = SnapshotReceipts
         )
-    ;   include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts)
     ).
 
 % The current binding is one hash, or a list of the hashes a current receipt

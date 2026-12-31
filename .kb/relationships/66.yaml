@@ -384,3 +384,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-11bd65ce28a5
+  - type: executable_for
+    from: SYM-test-cli-sql-schema-layouts
+    to: TEST-kibi-sql-schema-layouts
+    created_at: 2026-12-29T06:23:14.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb5faa8fd0ce

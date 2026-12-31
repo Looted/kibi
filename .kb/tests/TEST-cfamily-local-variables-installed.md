@@ -18,15 +18,15 @@ id: TEST-cfamily-local-variables-installed
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c27a829ddd274559a0793128
+    receipt_id: PR-4535a1a1354c4ae5cffbe814
     test_id: TEST-cfamily-local-variables-installed
     scope: end_to_end
     outcome: passed
-    code_snapshot: 718bf0503b2c940e62db8e6ebdd1ea0effe072275e7ca0a7659d421801f933f4
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T09:00:56.571Z'
-    finished_at: '2026-12-30T09:01:12.992Z'
-    artifact_digest: f637a8d10e442d34c0752fc02b0e2e0b94cb8e340c2da8d186a10adacba1f794
+    code_snapshot: 8c1f7a80ea15f4b6aa0cf7b27127ca34e78b627da532fd1f2c5952736045acb4
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T22:08:00.753Z'
+    finished_at: '2026-12-30T23:03:26.112Z'
+    artifact_digest: ef24549fe00f1899dc82cf57f6b971af39e990a87b66fec4ef718d0a69d94190
     contract_hash: 5906bc2794765493e9380c85d53b965a92af99e77d81a5124141019b3fc88a62
     binding_hash: 344dfceec3caa00910e773a15a5bfed2b437c878165a191705b47deb612da09c
     fingerprint: a5c2464ea3196fa777cfb4f80c3f0215e3436c6567cf343531170e3e3400acd0

@@ -369,6 +369,21 @@ test(required_fields) :-
     fields("required_fields", ["users.a.b"], O7),
     mc_problem(source, O7, C, "the source has no table or object users.a").
 
+% A SQL table outside public is named with its schema, and a name that holds a
+% dot is quoted, so the dot before the field is the last one outside quotes.
+test(required_fields_of_dotted_table_names) :-
+    source("schema", [], _{}, C0),
+    with_model(C0, entities,
+               [_{name: "auth.users", columns: [_{name: "email", nullable: false, optional: false},
+                                                _{name: "\"a.b\"", nullable: true, optional: false}]},
+                _{name: "\"v1.users\"", columns: [_{name: "id", nullable: false, optional: false}]}],
+               C),
+    fields("required_fields", ["auth.users.email", "\"v1.users\".id"], O1), mc_check(source, O1, C, ok),
+    fields("required_fields", ["auth.users.\"a.b\""], O2),
+    mc_problem(source, O2, C, "auth.users.\"a.b\" is nullable, not required"),
+    fields("required_fields", ["\"a.b\""], O3),
+    mc_problem(source, O3, C, "auth.users.\"a.b\" is nullable, not required").
+
 test(nullable_fields) :-
     entities(E), source("zod", [], _{}, C0), with_model(C0, entities, E, C),
     fields("nullable_fields", ["users.email"], O1), mc_check(source, O1, C, ok),
