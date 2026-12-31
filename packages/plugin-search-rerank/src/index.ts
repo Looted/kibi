@@ -55,7 +55,7 @@ import {
   absentProbability,
   bandLabel,
   bandOf,
-  nullStats,
+  knowledgeBaseStats,
   readBandParams,
 } from "./bands.js";
 import {
@@ -130,8 +130,8 @@ export type SearchRerankOptions = Readonly<{
   runtime?: (directory: string) => unknown;
   /** Such as `linux-x64`. */
   platform?: string;
-  /** Starts the detached worker. */
-  start?: (args: readonly string[]) => void;
+  /** Starts the detached worker; `failed` is told when it cannot start. */
+  start?: (args: readonly string[], failed: (error: unknown) => void) => void;
 }>;
 
 const flag = (value: string | undefined) =>
@@ -205,6 +205,7 @@ export function startWorker(
   env: Env,
   args: readonly string[],
   run: typeof spawn = spawn,
+  failed: (error: unknown) => void = () => {},
 ): void {
   const module = fileURLToPath(import.meta.url);
   const worker = path.join(
@@ -218,7 +219,7 @@ export function startWorker(
     // Node reads the proxy variables only when asked to.
     env: { ...env, NODE_USE_ENV_PROXY: "1" },
   });
-  child.on("error", () => {});
+  child.on("error", failed);
   child.unref();
 }
 
@@ -231,12 +232,12 @@ function digest(value: unknown): string {
 
 /**
  * The recorded outcome of a knowledge base's null job: its statistics, `null`
- * when the prior stays (no pair could be scored, or the job failed too
+ * when the prior stays (too few pairs could be scored, or the job failed too
  * recently to run again), or undefined when a job has to run.
  */
 function readNullStats(
   file: string,
-  stdFloor: number,
+  params: BandParams,
 ): NullStats | null | undefined {
   try {
     const result = JSON.parse(readFileSync(file).toString()) as {
@@ -245,7 +246,7 @@ function readNullStats(
     };
     if (result.failedAt !== undefined)
       return Date.now() - result.failedAt < FAILURE_RETRY_MS ? null : undefined;
-    return nullStats(result.values, stdFloor) ?? null;
+    return knowledgeBaseStats(result.values, params) ?? null;
   } catch {
     // No result yet, or a damaged one.
   }
@@ -282,7 +283,9 @@ export function createSearchRerank(
   const runtime = runtimeDirectory(env, platform);
   const load = options.runtime ?? loadOrt;
   const start =
-    options.start ?? ((args: readonly string[]) => startWorker(env, args));
+    options.start ??
+    ((args: readonly string[], failed: (error: unknown) => void) =>
+      startWorker(env, args, spawn, failed));
   const bands =
     options.bands === undefined
       ? readBandParams(BAND_PARAMS_FILE)
@@ -353,7 +356,7 @@ export function createSearchRerank(
       nulls,
       `${digest([input.corpusFingerprint, MODEL_REVISION, PSEUDO_NULL_VERSION])}.json`,
     );
-    const stats = readNullStats(output, params.stdFloor);
+    const stats = readNullStats(output, params);
     if (stats !== undefined) return stats ?? params.freshKbNull;
     const lock = `${output}.lock`;
     if (!acquireLock(lock)) return params.freshKbNull;
@@ -372,7 +375,29 @@ export function createSearchRerank(
         } satisfies NullJob),
         { mode: 0o600 },
       );
-      start(["nulls", jobFile]);
+      // A worker that cannot start runs none of its own clean-up: record the
+      // failure as it would have, so that searches retry after the backoff.
+      const failed = (error: unknown) => {
+        try {
+          writeFileSync(
+            output,
+            JSON.stringify({ failedAt: Date.now(), reason: String(error) }),
+            { mode: 0o600 },
+          );
+          // rationale: both were just written, so force changes nothing.
+          // Stryker disable next-line BooleanLiteral,ObjectLiteral
+          rmSync(jobFile, { force: true });
+          // Stryker disable next-line BooleanLiteral,ObjectLiteral
+          rmSync(lock, { force: true });
+        } catch {
+          // The lock goes stale on its own.
+        }
+      };
+      try {
+        start(["nulls", jobFile], failed);
+      } catch (error) {
+        failed(error);
+      }
     } catch {
       // rationale: the lock was just taken, so force changes nothing.
       // Stryker disable next-line BooleanLiteral,ObjectLiteral
@@ -391,14 +416,20 @@ export function createSearchRerank(
   ) => {
     const absent = absentProbability(logits, stats, params);
     let band = bandOf(absent, params);
-    const files = contextFiles(input.contextPaths);
+    const system = platform.split("-")[0] as string;
+    const files = contextFiles(input.contextPaths, input.workspaceRoot, system);
     if (files.length > 0) {
       const byId = new Map(input.candidates.map((c) => [c.id, c]));
       band = anchorBand(
         band,
         absent,
         order.map((id) => byId.get(id) as SearchRerankCandidate),
-        linkedRequirements(files, input.requirements()),
+        linkedRequirements(
+          files,
+          input.requirements(),
+          input.workspaceRoot,
+          system,
+        ),
       );
     }
     return bandLabel(band);
@@ -425,7 +456,8 @@ export function createSearchRerank(
           !isLocked(path.join(directory, DOWNLOAD_LOCK))
         ) {
           downloadStartedAt = Date.now();
-          start(["download", directory, runtime]);
+          // The next search after the grace time tries again.
+          start(["download", directory, runtime], () => {});
         }
         const missing = hasRuntime ? "model" : "ONNX runtime";
         return {

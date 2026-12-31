@@ -214,6 +214,13 @@ type Prepared = Readonly<{
   linked: ReadonlyMap<string, string>;
   /** Changes with the text of any entity the search reads. */
   fingerprint: string;
+  /** Every requirement as a reranker reads it, built on first use. */
+  requirements: () => SearchRerankRequirement[];
+  /**
+   * The fingerprint a reranker caches by: it also changes with what decides
+   * which requirements count, their status, subject and supersession.
+   */
+  rerankFingerprint: () => string;
 }>;
 
 const prepared = new Map<string, Prepared>();
@@ -232,6 +239,40 @@ function vectorText(entity: CorpusEntity): string {
     0,
     VECTOR_TEXT_CHARS,
   );
+}
+
+const requirementStatement = (entity: CorpusEntity) =>
+  String(entity.semantic_text ?? entity.body ?? "").trim();
+
+/**
+ * What decides which requirements a reranker calibrates on and in which area,
+ * as sorted lines. Code links are left out: they move often and no
+ * calibration reads them.
+ */
+function calibrationFacts(
+  entities: readonly CorpusEntity[],
+  edges: readonly CorpusEdge[],
+): string[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  return [
+    ...entities
+      .filter((entity) => entity.type === "req")
+      .map((entity) =>
+        JSON.stringify([
+          entity.id,
+          entity.title,
+          requirementStatement(entity),
+          entity.status,
+        ]),
+      ),
+    ...edges.flatMap(({ relationship, from, to }) =>
+      relationship === "supersedes"
+        ? [JSON.stringify([from, relationship, to])]
+        : relationship === "constrains"
+          ? [JSON.stringify([from, relationship, byId.get(to)?.subject_key])]
+          : [],
+    ),
+  ].sort();
 }
 
 /** Every requirement, as a reranker calibrates on it. */
@@ -259,7 +300,7 @@ export function rerankRequirements(
     .map((entity) => ({
       id: entity.id,
       title: entity.title,
-      statement: String(entity.semantic_text ?? entity.body ?? "").trim(),
+      statement: requirementStatement(entity),
       status: String(entity.status ?? "")
         .trim()
         .toLowerCase(),
@@ -267,6 +308,15 @@ export function rerankRequirements(
       supersedes: [...(supersedes.get(entity.id) ?? [])],
       sourceFiles: [...(sourceFiles.get(entity.id) ?? [])],
     }));
+}
+
+/** Runs `build` on the first call only. */
+function once<T>(build: () => T): () => T {
+  let value: T | undefined;
+  return () => {
+    value ??= build();
+    return value;
+  };
 }
 
 function prepare(
@@ -331,14 +381,20 @@ function prepare(
     if (title && before.length < RERANK_CONTEXT_CHARS)
       linked.set(edge.from, before ? `${before}; ${title}` : title);
   }
+  const fingerprint = tokenSourceHash(
+    vectorEntities.map((entity) => `${entity.id} ${entity.hash}`),
+  );
+  const requirements = once(() => rerankRequirements(entities, edges));
   const result: Prepared = {
     signature,
     index,
     vectorEntities,
     credited: credited.map((list) => [...new Set(list)]),
     linked,
-    fingerprint: tokenSourceHash(
-      vectorEntities.map((entity) => `${entity.id} ${entity.hash}`),
+    fingerprint,
+    requirements,
+    rerankFingerprint: once(() =>
+      tokenSourceHash([fingerprint, ...calibrationFacts(entities, edges)]),
     ),
   };
   prepared.set(key, result);
@@ -361,12 +417,14 @@ export async function searchDecisions(
   input: DecisionSearchInput,
 ): Promise<DecisionSearchResult> {
   const corpus = loadDecisionCorpus(workspaceRoot);
-  const { index, vectorEntities, credited, linked, fingerprint } = prepare(
-    workspaceRoot,
-    corpus.entities,
-    corpus.edges,
-    corpus.signature,
-  );
+  const {
+    index,
+    vectorEntities,
+    credited,
+    linked,
+    requirements,
+    rerankFingerprint,
+  } = prepare(workspaceRoot, corpus.entities, corpus.edges, corpus.signature);
   const limit = input.limit ?? DECISION_CARD_LIMIT;
   const offset = input.offset ?? 0;
   const creditedMeaning = async (
@@ -439,9 +497,10 @@ export async function searchDecisions(
   const decision = await reranker?.rerank({
     query: input.query,
     candidates: candidatesOf(query),
-    corpusFingerprint: fingerprint,
+    corpusFingerprint: rerankFingerprint(),
     // Read from the whole knowledge base, whatever narrowed this search.
-    requirements: () => rerankRequirements(corpus.entities, corpus.edges),
+    requirements,
+    workspaceRoot: path.resolve(workspaceRoot),
     ...(input.paths && input.paths.length > 0
       ? { contextPaths: input.paths }
       : {}),

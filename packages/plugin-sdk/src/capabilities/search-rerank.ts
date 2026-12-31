@@ -54,7 +54,12 @@ export interface SearchRerankInput {
    * themselves against it.
    */
   requirements(): readonly SearchRerankRequirement[];
-  /** Workspace files the search is about. */
+  /** Absolute path of the workspace the knowledge base describes. */
+  readonly workspaceRoot: string;
+  /**
+   * Files the search is about, as the caller named them: relative to the
+   * workspace root or absolute. A provider ignores any outside the root.
+   */
   readonly contextPaths?: readonly string[];
 }
 

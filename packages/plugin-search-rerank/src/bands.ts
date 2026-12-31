@@ -143,6 +143,49 @@ export function nullStats(
 }
 
 /**
+ * Fewest probe scores that replace the frozen prior. The 90th percentile of
+ * two or three values is all but their maximum and their spread says next to
+ * nothing (a standard error of about 70% for two); from ten on the percentile
+ * lies below the maximum, the share below a score moves in tenths and the
+ * spread is known to about a quarter. A job asks at most twenty probes.
+ */
+export const MIN_NULL_VALUES = 10;
+
+/**
+ * The narrowest spread the model can be read with. A higher best score lowers
+ * the probability of no rule through `top1` and `diff_in_p90` and raises it
+ * through `z_in_null`, the more the narrower the null scores are. Under this
+ * spread the `z` term takes back more than half of what the others give, and
+ * far higher scores end up labelled as further from any rule.
+ */
+export function spreadFloor(params: BandParams): number {
+  const weight = (at: number) =>
+    (params.coef[at] as number) / (params.scaler.scale[at] as number);
+  const against = weight(BAND_FEATURES.indexOf("z_in_null"));
+  const toward = -(
+    weight(BAND_FEATURES.indexOf("diff_in_p90")) +
+    weight(BAND_FEATURES.indexOf("top1"))
+  );
+  // A `z` weight that lowers the probability gives a ratio under the floor.
+  return toward > 0
+    ? Math.max(params.stdFloor, (2 * against) / toward)
+    : params.stdFloor;
+}
+
+/**
+ * The statistics a knowledge base's probe scores give; undefined while there
+ * are too few of them, so that the frozen prior stands in.
+ */
+export function knowledgeBaseStats(
+  values: readonly number[],
+  params: BandParams,
+): NullStats | undefined {
+  return values.length < MIN_NULL_VALUES
+    ? undefined
+    : nullStats(values, spreadFloor(params));
+}
+
+/**
  * The error function, from its series of positive terms, so that nothing
  * cancels.
  */

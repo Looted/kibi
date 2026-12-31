@@ -22,6 +22,8 @@
  * lack of such a link is evidence of nothing, so it never lowers a band.
  */
 
+import path from "node:path";
+
 import type {
   SearchRerankCandidate,
   SearchRerankRequirement,
@@ -32,36 +34,53 @@ import type { Band } from "./bands.js";
 /** Below this probability an anchored first card turns weak into governing. */
 const ANCHOR_ABSENT = 0.5;
 
-/** A path with forward slashes and no leading `./`. */
-export function normalizePath(file: string): string {
-  return file.replaceAll("\\", "/").replace(/^(?:\.\/)+/, "");
+/**
+ * A file as its path from the workspace root, with forward slashes; empty when
+ * it lies outside the root or is the root. Windows paths ignore case.
+ */
+export function normalizePath(
+  file: string,
+  workspaceRoot: string,
+  system: string = process.platform,
+): string {
+  const flavour = system === "win32" ? path.win32 : path.posix;
+  const relative = flavour.relative(
+    workspaceRoot,
+    flavour.resolve(workspaceRoot, file.replaceAll("\\", "/")),
+  );
+  const key = relative.replaceAll("\\", "/");
+  // Another drive leaves the path absolute.
+  if (key === ".." || key.startsWith("../") || flavour.isAbsolute(relative))
+    return "";
+  return system === "win32" ? key.toLowerCase() : key;
 }
 
-/** The non-empty normalized paths. */
-export function contextFiles(paths: readonly string[] = []): string[] {
-  return paths.map(normalizePath).filter(Boolean);
+/** The named files inside the workspace, as paths from its root. */
+export function contextFiles(
+  paths: readonly string[] | undefined,
+  workspaceRoot: string,
+  system?: string,
+): string[] {
+  return (paths ?? [])
+    .map((file) => normalizePath(file, workspaceRoot, system))
+    .filter(Boolean);
 }
 
-/** Whether one path ends with the other at a path-segment boundary. */
-function sameFile(a: string, b: string): boolean {
-  return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
-}
-
-/** The requirements implemented in one of the files, matched by whole trailing path segments. */
+/** The requirements implemented in one of the files, matched by whole path. */
 export function linkedRequirements(
   files: readonly string[],
   requirements: readonly SearchRerankRequirement[],
+  workspaceRoot: string,
+  system?: string,
 ): Set<string> {
-  const matches = (source: string) => {
-    const key = normalizePath(source);
-    return (
-      key !== "" &&
-      files.some((file) => sameFile(key, file))
-    );
-  };
+  const named = new Set(files);
   return new Set(
     requirements
-      .filter((requirement) => requirement.sourceFiles.some(matches))
+      .filter((requirement) =>
+        requirement.sourceFiles.some((source) =>
+          named.has(normalizePath(source, workspaceRoot, system)),
+        ),
+      )
       .map((requirement) => requirement.id),
   );
 }

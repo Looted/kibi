@@ -668,3 +668,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-672b1dae2c4a
+  - type: covered_by
+    from: SYM-pseudo-nulls-area-of
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:50.550Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66da48abb473

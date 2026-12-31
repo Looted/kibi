@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
   "symbol": "pseudoNulls",
   "verdict": "not_applicable",
-  "note": "It works on scores, pairs or the label and cannot hide or drop any result.",
+  "note": "Builds background probe pairs from requirements; a skipped probe removes no search result.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:68078f7029f9dda71e26528340c73eb81e095eba239ed3c4e340950678ca030c",
-  "recordedAt": "2026-12-31T11:47:01.835Z"
+  "codeHash": "sha256:b7647c316b280c9d8bf9db52c597c93a0950672bfb16b67515d64a8e6a45763b",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

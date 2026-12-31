@@ -8,17 +8,20 @@ import { SEARCH_CONFIDENCE_LOW_BAND } from "@getkibi/plugin-sdk";
 import { anchorBand } from "../src/anchor.js";
 import {
   type BandParams,
+  MIN_NULL_VALUES,
   type NullStats,
   absentProbability,
   bandFeatures,
   bandLabel,
   bandOf,
   erf,
+  knowledgeBaseStats,
   linearLogit,
   nullStats,
   parseBandParams,
   percentile,
   readBandParams,
+  spreadFloor,
 } from "../src/bands.js";
 import parity from "./fixtures/s4-parity.json" with { type: "json" };
 import { PARAMS } from "./params.js";
@@ -121,6 +124,58 @@ describe("confidence bands", () => {
     expect(nullStats([], 0.25)).toBeUndefined();
     expect(percentile([0, 10], 90)).toBe(9);
     expect(percentile([3], 90)).toBe(3);
+  });
+
+  test("reads a knowledge base's scores from ten on", () => {
+    expect(MIN_NULL_VALUES).toBe(10);
+    const nine = Array.from({ length: 9 }, (_, at) => at);
+    expect(knowledgeBaseStats(nine, shipped)).toBeUndefined();
+    expect(knowledgeBaseStats([-2, -2.1], shipped)).toBeUndefined();
+    expect(knowledgeBaseStats([...nine, 9], shipped)).toEqual(
+      nullStats([...nine, 9], spreadFloor(shipped)) as NullStats,
+    );
+    // The parity scores are spread wider than the floor, so it changes none.
+    expect(knowledgeBaseStats(parity.nulls, shipped)).toEqual(
+      statsOf(parity.nulls),
+    );
+  });
+
+  test("never turns a far higher score into a worse label for close scores", () => {
+    const close = Array.from({ length: 20 }, (_, at) => -2 - at / 200);
+    const absent = (stats: NullStats, best: number) =>
+      absentProbability(
+        [best, best - 1, best - 2, best - 3, best - 4, best - 5],
+        stats,
+        shipped,
+      );
+    // Read at their own spread they invert the labels.
+    const raw = statsOf(close);
+    expect(absent(raw, -8)).toBeLessThan(shipped.thresholds.t_low);
+    expect(absent(raw, 8)).toBeGreaterThan(shipped.thresholds.t_high);
+    const read = knowledgeBaseStats(close, shipped) as NullStats;
+    expect(read.std).toBe(spreadFloor(shipped));
+    expect(absent(read, 8)).toBeLessThan(shipped.thresholds.t_low);
+    expect(absent(read, -8)).toBeGreaterThan(absent(read, 8));
+  });
+
+  test("derives the narrowest spread from the fitted weights", () => {
+    expect(spreadFloor(shipped)).toBeCloseTo(0.879, 3);
+    // A model whose z weight does not raise the probability needs no floor.
+    expect(spreadFloor(PARAMS)).toBe(PARAMS.stdFloor);
+    const weights = (coef: number[]) =>
+      spreadFloor({
+        ...PARAMS,
+        coef,
+        scaler: { mean: PARAMS.scaler.mean, scale: [1, 1, 1, 1, 1] },
+      });
+    expect(weights([2, -1, 0, 0, -1])).toBe(2);
+    expect(weights([2, 1, 0, 0, 1])).toBe(PARAMS.stdFloor);
+    expect(weights([0.01, -1, 0, 0, -1])).toBe(PARAMS.stdFloor);
+    expect(weights([-2, 1, 0, 0, 1])).toBe(PARAMS.stdFloor);
+    // Nothing gained by a higher score: no spread would be wide enough.
+    expect(weights([2, 0, 0, 0, 0])).toBe(PARAMS.stdFloor);
+    // A negated negative zero divides to plus infinity, not minus.
+    expect(weights([2, -0, 0, 0, -0])).toBe(PARAMS.stdFloor);
   });
 
   test("clamps the logit of the probability", () => {

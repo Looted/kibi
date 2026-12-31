@@ -1,6 +1,12 @@
 // executable_for TEST-search-rerank-order
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -136,6 +142,7 @@ function resolution(
 const request: SearchRerankInput = {
   query: "q",
   corpusFingerprint: "f",
+  workspaceRoot: "/repo",
   candidates: ["REQ-a", "REQ-b"].map((id) => ({
     id,
     text: id,
@@ -393,6 +400,60 @@ describe("decision search with a reranker", () => {
       ["src/export.ts"],
       undefined,
     ]);
+  });
+
+  test("it names the workspace and builds the requirements once", async () => {
+    const seen: SearchRerankInput[] = [];
+    const reranker = {
+      async rerank(input: SearchRerankInput) {
+        seen.push(input);
+        return undefined;
+      },
+    };
+    for (const query of ["export writes files", "export keeps a log"])
+      await searchDecisions(root, { query, meaning: flat, reranker });
+    const [first, second] = seen as [SearchRerankInput, SearchRerankInput];
+    expect(first.workspaceRoot).toBe(path.resolve(root));
+    expect(first.requirements()).toBe(second.requirements());
+    expect(second.corpusFingerprint).toBe(first.corpusFingerprint);
+  });
+
+  test("its fingerprint changes with what decides which requirements count", async () => {
+    let fingerprint = "";
+    const reranker = {
+      async rerank(input: SearchRerankInput) {
+        fingerprint = input.corpusFingerprint;
+        return undefined;
+      },
+    };
+    const seen = async () => {
+      await searchDecisions(root, { query: "export", meaning: flat, reranker });
+      return fingerprint;
+    };
+    const links = path.join(root, ".kb", "relationships", "extra.yaml");
+    const relate = (type: string, from: string, to: string) =>
+      writeFileSync(
+        links,
+        `relationships:\n  - type: ${type}\n    from: ${from}\n    to: ${to}\n`,
+      );
+    const beta = path.join(root, ".kb", "requirements", "REQ-beta.md");
+    const original = readFileSync(beta, "utf8");
+    try {
+      const before = await seen();
+      writeFileSync(beta, original.replace("status: open", "status: rejected"));
+      expect(await seen()).not.toBe(before);
+      writeFileSync(beta, original);
+      expect(await seen()).toBe(before);
+      relate("supersedes", "REQ-alpha", "REQ-beta");
+      expect(await seen()).not.toBe(before);
+      relate("constrains", "REQ-alpha", "FACT-gone");
+      expect(await seen()).not.toBe(before);
+      relate("implements", "SYM-gone", "REQ-alpha");
+      expect(await seen()).toBe(before);
+    } finally {
+      writeFileSync(beta, original);
+      rmSync(links, { force: true });
+    }
   });
 
   test("it calibrates on every requirement with its links", () => {

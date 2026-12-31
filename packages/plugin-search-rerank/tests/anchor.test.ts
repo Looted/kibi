@@ -26,49 +26,108 @@ const requirement = (
 const cards = ["a", "b", "c", "d"].map((id) => ({ id }));
 
 describe("path matching", () => {
-  test("uses forward slashes without a leading ./", () => {
-    expect(normalizePath(".\\src\\a.ts")).toBe("src/a.ts");
-    expect(normalizePath("././src/a.ts")).toBe("src/a.ts");
-    expect(normalizePath("src/./a.ts")).toBe("src/./a.ts");
-    expect(normalizePath("../a.ts")).toBe("../a.ts");
-    expect(contextFiles(["./", "", "./src/a.ts"])).toEqual(["src/a.ts"]);
-    expect(contextFiles()).toEqual([]);
+  const root = "/work/repo";
+  const posix = (file: string) => normalizePath(file, root, "linux");
+  const links = (
+    named: readonly string[],
+    requirements: readonly SearchRerankRequirement[],
+    system = "linux",
+    from = root,
+  ) => [
+    ...linkedRequirements(
+      contextFiles(named, from, system),
+      requirements,
+      from,
+      system,
+    ),
+  ];
+  const repo = [
+    requirement("top", "index.ts"),
+    requirement("deep", "packages/cli/src/index.ts"),
+    requirement("other", "packages/mcp/src/index.ts"),
+    requirement("search", "packages/cli/src/decision-search.ts"),
+    requirement("second", "src/b.ts", "packages/cli/src/decision-search.ts"),
+    requirement("unlinked"),
+    requirement("blank", ""),
+  ];
+
+  test("reads a file as its path from the workspace root", () => {
+    expect(posix("./src/a.ts")).toBe("src/a.ts");
+    expect(posix("src/./x/../a.ts")).toBe("src/a.ts");
+    expect(posix("/work/repo/src/a.ts")).toBe("src/a.ts");
+    expect(posix("src\\a.ts")).toBe("src/a.ts");
+    expect(posix("..a/b.ts")).toBe("..a/b.ts");
+    for (const outside of [
+      "",
+      ".",
+      "./",
+      "..",
+      "../a.ts",
+      "src/../../a.ts",
+      "/work/repository/src/a.ts",
+      "/tmp/x/src/a.ts",
+      // Case counts off Windows.
+      "/Work/repo/src/a.ts",
+    ])
+      expect(posix(outside)).toBe("");
+    expect(contextFiles(["./", "", "./src/a.ts"], root, "linux")).toEqual([
+      "src/a.ts",
+    ]);
+    expect(contextFiles(undefined, root, "linux")).toEqual([]);
   });
 
-  test("links the requirements implemented in a file, by whole trailing path segments", () => {
-    const requirements = [
-      requirement("exact", "src/a.ts"),
-      requirement("longer", "pkg/src/a.ts"),
-      requirement("shorter", "a.ts"),
-      requirement("windows", ".\\src\\a.ts"),
-      requirement("second", "src/b.ts", "src/a.ts"),
-      requirement("other", "src/b.ts"),
-      requirement("glued", "src/data.ts"),
-      requirement("glued-dir", "xsrc/a.ts"),
-      requirement("unlinked"),
-      requirement("blank", ""),
-    ];
-    expect([...linkedRequirements(["src/a.ts"], requirements)]).toEqual([
-      "exact",
-      "longer",
-      "shorter",
-      "windows",
+  test("links a requirement only by its whole path", () => {
+    expect(links(["packages/cli/src/decision-search.ts"], repo)).toEqual([
+      "search",
       "second",
     ]);
-    expect([...linkedRequirements([], requirements)]).toEqual([]);
-    expect([
-      ...linkedRequirements(["/home/x/repo/src/b.ts"], requirements),
-    ]).toEqual(["second", "other"]);
-    expect([...linkedRequirements(["a.ts"], requirements)]).toEqual([
-      "exact",
-      "longer",
-      "shorter",
-      "windows",
-      "second",
-      "glued-dir",
-    ]);
-    expect([...linkedRequirements(["data.ts"], requirements)]).toEqual([
-      "glued",
+    expect(
+      links(["/work/repo/packages/cli/src/decision-search.ts"], repo),
+    ).toEqual(["search", "second"]);
+    expect(links([], repo)).toEqual([]);
+  });
+
+  test("links nothing for a basename or a partial path", () => {
+    expect(links(["decision-search.ts"], repo)).toEqual([]);
+    expect(links(["cli/src/decision-search.ts"], repo)).toEqual([]);
+    expect(links(["x/packages/cli/src/index.ts"], repo)).toEqual([]);
+  });
+
+  test("tells a file at the root from a deeper one of the same name", () => {
+    expect(links(["index.ts"], repo)).toEqual(["top"]);
+    expect(links(["packages/cli/src/index.ts"], repo)).toEqual(["deep"]);
+  });
+
+  test("links nothing outside the workspace", () => {
+    expect(links(["/tmp/x/packages/cli/src/decision-search.ts"], repo)).toEqual(
+      [],
+    );
+    expect(
+      links(["../other/packages/cli/src/decision-search.ts"], repo),
+    ).toEqual([]);
+    expect(links(["/index.ts"], repo)).toEqual([]);
+  });
+
+  test("reads Windows paths, ignoring case on Windows only", () => {
+    expect(normalizePath("C:\\Work\\Src\\A.ts", "C:\\work", "win32")).toBe(
+      "src/a.ts",
+    );
+    const named = ["Packages\\CLI\\src\\Index.ts"];
+    expect(links(named, repo, "win32", "C:\\work\\repo")).toEqual(["deep"]);
+    expect(
+      links(
+        ["c:\\Work\\Repo\\packages\\cli\\src\\index.ts"],
+        repo,
+        "win32",
+        "C:\\work\\repo",
+      ),
+    ).toEqual(["deep"]);
+    expect(
+      links(["D:\\work\\repo\\index.ts"], repo, "win32", "C:\\work\\repo"),
+    ).toEqual([]);
+    expect(links(["packages/cli/src/Index.ts"], repo)).toEqual([]);
+    expect(links(["packages\\cli\\src\\index.ts"], repo, "darwin")).toEqual([
+      "deep",
     ]);
   });
 });

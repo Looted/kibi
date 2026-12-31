@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
   "symbol": "contextFiles",
   "verdict": "not_applicable",
-  "note": "It only matches file paths and cannot hide or drop any result.",
+  "note": "Drops named paths that leave the workspace from anchoring only; the search's results are untouched.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:51733cb4974c3ea77fabe7c233c0560a091260e0b9adc753521131cf29d80045",
-  "recordedAt": "2026-12-31T11:20:15.243Z"
+  "codeHash": "sha256:2c96efe2725c31ef7ec1d8f4a0050377af3cf3078f0ab2dc384c853c64a4e027",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

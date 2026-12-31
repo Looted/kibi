@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "contextFiles",
+  "verdict": "not_applicable",
+  "note": "Turns named paths into workspace-relative files; it computes and raises no band itself.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:2c96efe2725c31ef7ec1d8f4a0050377af3cf3078f0ab2dc384c853c64a4e027",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

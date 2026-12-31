@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "linkedRequirements",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-anchor",
+  "note": "Supplies the code links that may raise the band afterwards; it computes and lowers nothing.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:df2b0ae0023e6cabb932646aab97416eb104ecad2cabffa2c0c94c39e6053ae4",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

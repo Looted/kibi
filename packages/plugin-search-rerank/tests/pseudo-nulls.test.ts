@@ -1,5 +1,7 @@
+// executable_for TEST-search-confidence-bands
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import type { SearchRerankRequirement } from "@getkibi/plugin-sdk";
 
@@ -8,6 +10,7 @@ import {
   areaOf,
   contentTokens,
   pseudoNulls,
+  sharedPrefix,
 } from "../src/pseudo-nulls.js";
 
 const requirement = (
@@ -37,6 +40,20 @@ const four = [
   requirement("REQ-delta-one", "delta search ranks matching cards"),
 ];
 
+/** The statuses retrieval treats as no longer governing. */
+const retrievalRetired = (() => {
+  const source = readFileSync(
+    new URL("../../agent-core/src/retrieval.ts", import.meta.url),
+    "utf8",
+  );
+  const list = source
+    .split("const NON_GOVERNING = new Set([")[1]
+    ?.split("]")[0];
+  return [...(list ?? "").matchAll(/"([^"]+)"/g)].map(
+    (match) => match[1] as string,
+  );
+})();
+
 const titles = (documents: readonly string[]) =>
   documents.map((document) => document.split("\n")[0] as string);
 
@@ -55,16 +72,68 @@ describe("areas", () => {
     expect(
       areaOf(
         requirement("REQ-x-y", "t", { subjects: ["Zed.a", "Billing.tax.x"] }),
+        [],
       ),
     ).toBe("billing");
-    expect(areaOf(requirement("REQ-Search_rerank-pin", "t"))).toBe("search");
-    expect(areaOf(requirement("req-cli-gc", "t"))).toBe("cli");
-    expect(areaOf(requirement("X-REQ-cli", "t"))).toBe("x");
-    expect(areaOf(requirement("plain", "t"))).toBe("plain");
+    expect(areaOf(requirement("REQ-Search_rerank-pin", "t"), [])).toBe(
+      "search",
+    );
+    expect(areaOf(requirement("req-cli-gc", "t"), [])).toBe("cli");
+    expect(areaOf(requirement("X-REQ-cli", "t"), [])).toBe("x");
+    expect(areaOf(requirement("plain", "t"), [])).toBe("plain");
+    // Only a leading REQ- is dropped.
+    expect(areaOf(requirement("XREQ-cli", "t"), [])).toBe("xreq");
+  });
+
+  test("come after the segments the knowledge base shares", () => {
+    const keyed = (...keys: string[]) =>
+      keys.map((key, at) => requirement(`REQ-${at}`, "t", { subjects: [key] }));
+    expect(sharedPrefix(keyed("kibi.search.x", "Kibi.hooks.y"))).toEqual([
+      "kibi",
+    ]);
+    expect(sharedPrefix(keyed("a.b.search.x", "a.b.hooks.y"))).toEqual([
+      "a",
+      "b",
+    ]);
+    // Nine in ten is nearly all; eight in ten is not.
+    const under = Array.from({ length: 9 }, (_, at) => `kibi.x${at}`);
+    expect(sharedPrefix(keyed(...under, "billing.tax"))).toEqual(["kibi"]);
+    expect(sharedPrefix(keyed(...under.slice(1), "a.b", "c.d"))).toEqual([]);
+    // A key outside the prefix does not count towards the next segment.
+    const searched = Array.from({ length: 8 }, (_, at) => `kibi.search.x${at}`);
+    expect(
+      sharedPrefix(keyed(...searched, "kibi.hooks.y", "other.search.z")),
+    ).toEqual(["kibi"]);
+    // The last segment is never dropped.
+    expect(sharedPrefix(keyed("kibi", "kibi"))).toEqual([]);
+    expect(sharedPrefix(keyed("kibi.cli", "kibi.cli"))).toEqual(["kibi"]);
+    expect(sharedPrefix([])).toEqual([]);
+
+    const area = (id: string, ...subjects: string[]) =>
+      areaOf(requirement(id, "t", { subjects }), ["kibi"]);
+    expect(area("REQ-x", "kibi.search.label")).toBe("search");
+    expect(area("REQ-x", "billing.tax")).toBe("billing");
+    expect(area("REQ-x", "kibi")).toBe("kibi");
+    expect(area("REQ-kibi-search-pin")).toBe("search");
+    expect(area("REQ-cli-gc")).toBe("cli");
+    expect(area("REQ-kibi")).toBe("kibi");
   });
 });
 
 describe("pseudo-nulls", () => {
+  test("reads the statuses that no longer govern as retrieval does", () => {
+    expect(retrievalRetired).toHaveLength(6);
+    for (const status of retrievalRetired)
+      expect(
+        pseudoNulls([
+          ...four,
+          requirement("REQ-echo-x", "echo export writes ledger files", {
+            status,
+          }),
+        ]),
+      ).toEqual(pseudoNulls(four));
+  });
+
   test("pairs each probe with three requirements of other areas", () => {
     const pairs = pseudoNulls(four);
     expect(pairs.map((pair) => pair.query)).toEqual(
@@ -84,29 +153,75 @@ describe("pseudo-nulls", () => {
     expect(pseudoNulls([...four].reverse())).toEqual(pseudoNulls(four));
   });
 
-  test("takes one requirement of each area in turn, up to twenty", () => {
-    const many = ["a", "b", "c"].flatMap((area) =>
-      Array.from({ length: 12 }, (_, at) =>
+  test("tells the areas of a namespaced knowledge base apart", () => {
+    const namespaced = ["search", "hooks", "cli", "proof"].flatMap((area) =>
+      [1, 2].map((at) =>
+        requirement(`REQ-${area}-${at}`, `${area} writes ledger file${at}`, {
+          subjects: [`kibi.${area}.behavior${at}`],
+        }),
+      ),
+    );
+    const pairs = pseudoNulls(namespaced);
+    expect(pairs).toHaveLength(8);
+    for (const pair of pairs) {
+      const area = pair.query.split(" ")[0] as string;
+      expect(pair.documents).toHaveLength(3);
+      for (const title of titles(pair.documents))
+        expect(title.startsWith(`${area} `)).toBe(false);
+    }
+  });
+
+  test("samples the modelled requirements first, area by area", () => {
+    const mixed = ["big", "mid", "low"].flatMap((area) =>
+      Array.from({ length: 14 }, (_, at) =>
         requirement(
-          `REQ-area${area}-${at}`,
+          `REQ-${area}-${at}`,
           `${area}word${at} unique${area}${at} shared common`,
+          at % 2 === 0 ? { subjects: [`kibi.${area}.x${at}`] } : {},
         ),
       ),
     );
-    const pairs = pseudoNulls(many);
+    const laidOut = [...mixed].sort((a, b) => {
+      const area = (r: SearchRerankRequirement) => r.id.split("-")[1] as string;
+      return (
+        b.subjects.length - a.subjects.length ||
+        (area(a) === area(b) ? 0 : byHash(area(a), area(b))) ||
+        byHash(a.id, b.id)
+      );
+    });
+    expect(pseudoNulls(mixed).map((pair) => pair.query)).toEqual(
+      Array.from(
+        { length: PSEUDO_NULL_PROBES },
+        (_, at) =>
+          laidOut[Math.floor(((at + 0.5) * 42) / PSEUDO_NULL_PROBES)]?.title,
+      ),
+    );
+  });
+
+  test("gives each area and each modelled share its part of the probes", () => {
+    const group = (area: string, size: number, modelled: boolean) =>
+      Array.from({ length: size }, (_, at) =>
+        requirement(
+          `REQ-${area}${modelled ? "m" : "u"}-${at}`,
+          `${area}word ${modelled ? "modelled" : "plain"}${at} shared common`,
+          modelled ? { subjects: [`kibi.${area}.x${at}`] } : {},
+        ),
+      );
+    const pairs = pseudoNulls([
+      ...group("big", 40, true),
+      ...group("small", 10, true),
+      ...group("loose", 10, false),
+    ]);
     expect(pairs).toHaveLength(PSEUDO_NULL_PROBES);
-    const areas = ["areaa", "areab", "areac"].sort(byHash);
-    const expected: string[] = [];
-    for (let round = 0; expected.length < 20; round += 1)
-      for (const area of areas) {
-        const ids = many
-          .map((r) => r.id)
-          .filter((id) => id.startsWith(`REQ-${area}-`))
-          .sort(byHash);
-        const at = many.findIndex((r) => r.id === ids[round]);
-        expected.push((many[at] as SearchRerankRequirement).title);
-      }
-    expect(pairs.map((pair) => pair.query)).toEqual(expected.slice(0, 20));
+    const asked = (prefix: string) =>
+      pairs.filter((pair) => pair.query.startsWith(prefix)).length;
+    expect(asked("bigword")).toBeGreaterThanOrEqual(13);
+    expect(asked("bigword")).toBeLessThanOrEqual(14);
+    expect(asked("smallword")).toBeGreaterThanOrEqual(3);
+    expect(asked("smallword")).toBeLessThanOrEqual(4);
+    expect(asked("looseword")).toBeGreaterThanOrEqual(3);
+    expect(asked("looseword")).toBeLessThanOrEqual(4);
+    expect(new Set(pairs.map((pair) => pair.query)).size).toBe(20);
   });
 
   test("leaves out retired, superseded and nearly wordless requirements", () => {
@@ -121,6 +236,11 @@ describe("pseudo-nulls", () => {
       requirement("REQ-echo-past", "echo superseded words linger here", {
         status: "superseded",
       }),
+      ...retrievalRetired.map((status) =>
+        requirement(`REQ-echo-${status}`, `echo ${status} words linger here`, {
+          status,
+        }),
+      ),
       requirement("REQ-echo-replaced", "echo replaced words linger here"),
       requirement("REQ-echo-thin", "echo too thin"),
       requirement("REQ-foxtrot-new", "too thin", {
@@ -175,23 +295,24 @@ describe("pseudo-nulls", () => {
     expect(titles(probe?.documents ?? [])[0]).toBe(named.title);
   });
 
-  test("uses the probe's own area when under three others exist", () => {
-    const pairs = pseudoNulls([
-      requirement("REQ-alpha-one", "alpha export writes ledger files"),
-      requirement("REQ-alpha-two", "alpha import reads ledger files"),
-      requirement("REQ-alpha-three", "alpha purge drops ledger files"),
-      requirement("REQ-bravo-one", "bravo login refuses expired tokens"),
-    ]);
-    const probe = pairs.find(
-      (pair) => pair.query === "alpha export writes ledger files",
+  test("skips a probe without three requirements of other areas", () => {
+    const own = ["export", "import", "purge"].map((verb) =>
+      requirement(`REQ-alpha-${verb}`, `alpha ${verb} moves ledger files`),
     );
-    expect(titles(probe?.documents ?? []).sort()).toEqual([
-      "alpha import reads ledger files",
-      "alpha purge drops ledger files",
-      "bravo login refuses expired tokens",
-    ]);
-    // A lone requirement has nothing to be paired with.
-    expect(pseudoNulls(four.slice(0, 1))).toEqual([]);
+    const others = four.slice(1);
+    // Two requirements elsewhere: the three alpha titles find too few.
+    const short = pseudoNulls([...own, ...others.slice(0, 2)]);
+    expect(short.map((pair) => pair.query).sort()).toEqual(
+      others.slice(0, 2).map((r) => r.title),
+    );
+    // With three they are asked, and never against one another.
+    for (const pair of pseudoNulls([...own, ...others]))
+      if (pair.query.startsWith("alpha "))
+        expect(titles(pair.documents).sort()).toEqual(
+          others.map((r) => r.title),
+        );
+    expect(pseudoNulls(own)).toEqual([]);
+    expect(pseudoNulls(four.slice(0, 3))).toEqual([]);
     expect(pseudoNulls([])).toEqual([]);
   });
 

@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
   "symbol": "linkedRequirements",
   "verdict": "not_applicable",
-  "note": "linkedRequirements returns a set of linked ids and never touches, hides or drops any search result.",
+  "note": "Returns the ids of requirements implemented in a named file, used only to raise a label.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:7547fa04bbf47dfeefa8a903c007e079d2a3bd1c9ef9a34ddb462a0e674d07a0",
-  "recordedAt": "2026-12-31T11:54:27.229Z"
+  "codeHash": "sha256:df2b0ae0023e6cabb932646aab97416eb104ecad2cabffa2c0c94c39e6053ae4",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Reads the fitted band parameters and computes the confidence band from null scores: an unreadable file gives no parameters.
+Reads the fitted band parameters and computes the confidence band from null scores: an unreadable file gives no parameters. The null scores come from requirement titles asked against requirements of other areas, never their own, and the background job keeps the best score of each.

@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/index.ts",
   "symbol": "startWorker",
   "verdict": "not_applicable",
-  "note": "It spawns the worker command it is given, for downloads and null scoring alike; whether a download may start is decided by its caller and by downloadModel's lock.",
+  "note": "Only spawns the process it is told to and reports a spawn error; whether a download starts is decided by its caller.",
   "statementHash": "sha256:c2811cd37f0e03936813d2c9810c3fd7803696e8f885248bf8c456fc2eddb25a",
-  "codeHash": "sha256:818a2d3839b388a5a56a2208257a62d6bba58cfc405d60c1aa6a5daebde8d92e",
-  "recordedAt": "2026-12-30T20:10:34.270Z"
+  "codeHash": "sha256:6fcec2158b2bcdf986ca9b3ea942bb6142a2ae07a37148d961bf4a85edd91201",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

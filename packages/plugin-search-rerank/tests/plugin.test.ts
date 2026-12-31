@@ -48,6 +48,7 @@ import {
   mayDownload,
   modelDirectory,
   pseudoNulls,
+  readBandParams,
   rerankOffReason,
   runtimeDirectory,
   startWorker,
@@ -81,16 +82,31 @@ const requirement = (
   supersedes: [],
   sourceFiles,
 });
+/** Twelve areas of one requirement each: enough probes to calibrate on. */
+const knowledgeBase = [
+  "alpha",
+  "bravo",
+  "charlie",
+  "delta",
+  "echo",
+  "foxtrot",
+  "golf",
+  "hotel",
+  "india",
+  "juliett",
+  "kilo",
+  "lima",
+].map((area) =>
+  requirement(`REQ-${area}-one`, `${area} export writes ledger files`),
+);
 const input = (
   overrides: Partial<SearchRerankInput> = {},
 ): SearchRerankInput => ({
   query: "q",
   candidates: [candidate("a"), candidate("b", 0.0299)],
   corpusFingerprint: "kb-1",
-  requirements: () => [
-    requirement("REQ-alpha-one", "alpha export writes ledger files"),
-    requirement("REQ-bravo-one", "bravo login refuses expired tokens"),
-  ],
+  workspaceRoot: "/repo",
+  requirements: () => knowledgeBase,
   ...overrides,
 });
 /** A clear first stage: it leads and covers the question. */
@@ -407,6 +423,84 @@ describe("reranking", () => {
     expect(started).toHaveLength(2);
   });
 
+  test("keeps the prior while there are too few pseudo-null scores", async () => {
+    // Two close scores once made a far better best score look far from any
+    // rule: -3 came out governing and +8 weak.
+    const shipped = readBandParams(BAND_PARAMS_FILE) as BandParams;
+    const best = { value: 0 };
+    const { plugin, started } = setup({
+      bands: shipped,
+      scorer: async () => async (_, documents) =>
+        documents.map((_, at) => best.value - at),
+    });
+    const labels = async () => {
+      const found: (string | undefined)[] = [];
+      for (const value of [-3, 8]) {
+        best.value = value;
+        const result = await plugin.rerank(input());
+        found.push(
+          result.state === "unavailable" ? undefined : result.confidence,
+        );
+      }
+      return found;
+    };
+    const fromPrior = await labels();
+    expect(fromPrior).toEqual(["weak", "governing"]);
+    const jobFile = (started[0] as string[])[1] as string;
+    const job = JSON.parse(readFileSync(jobFile, "utf8"));
+    writeFileSync(
+      jobFile,
+      JSON.stringify({ ...job, probes: job.probes.slice(0, 2) }),
+    );
+    const scores = [-2, -2.1];
+    await scoreNullJob(jobFile, async () => async () => [
+      scores.shift() as number,
+    ]);
+    expect(await labels()).toEqual(fromPrior);
+    expect(started).toHaveLength(1);
+  });
+
+  test("releases the lock and backs off when the worker cannot start", async () => {
+    setSystemTime(new Date(1_000_000));
+    const nulls = path.join(modelDirectory({ XDG_CACHE_HOME: cache }), "nulls");
+    let starts = 0;
+    try {
+      for (const fails of ["later", "at once"]) {
+        rmSync(nulls, { recursive: true, force: true });
+        starts = 0;
+        setSystemTime(new Date(1_000_000));
+        const { plugin } = setup({
+          bands: PARAMS,
+          start: (_, failed) => {
+            starts += 1;
+            const error = new Error("spawn ENOENT");
+            if (fails === "at once") throw error;
+            failed(error);
+          },
+        });
+        await plugin.rerank(input());
+        const names = readdirSync(nulls);
+        expect(names).toHaveLength(1);
+        expect(
+          statSync(path.join(nulls, names[0] as string)).mode & 0o777,
+        ).toBe(0o600);
+        expect(
+          JSON.parse(
+            readFileSync(path.join(nulls, names[0] as string), "utf8"),
+          ),
+        ).toEqual({ failedAt: 1_000_000, reason: "Error: spawn ENOENT" });
+        setSystemTime(new Date(999_999 + FAILURE_RETRY_MS));
+        await plugin.rerank(input());
+        expect(starts).toBe(1);
+        setSystemTime(new Date(1_000_000 + FAILURE_RETRY_MS));
+        await plugin.rerank(input());
+        expect(starts).toBe(2);
+      }
+    } finally {
+      setSystemTime();
+    }
+  });
+
   test("releases the null job's lock when preparing it fails", async () => {
     const { plugin, started } = setup({ bands: PARAMS });
     const failing = input({
@@ -448,6 +542,30 @@ describe("the code anchor of an answer", () => {
       requirements: () => [requirement(id, id, [file])],
       contextPaths: ["./src/a.ts"],
     });
+
+  test("reads named files from the workspace root", async () => {
+    const { plugin } = setup({ bands: forced(5) });
+    const named = (file: string) =>
+      plugin.rerank({ ...linked("a", "src/a.ts"), contextPaths: [file] });
+    expect(await named("/repo/src/a.ts")).toMatchObject({
+      confidence: "weak",
+    });
+    for (const file of ["a.ts", "/elsewhere/src/a.ts", "SRC/A.ts"])
+      expect(await named(file)).toMatchObject({
+        confidence: "low confidence",
+      });
+  });
+
+  test("ignores the case of a named file on Windows", async () => {
+    const { plugin } = setup({ bands: forced(5), platform: "win32-x64" });
+    expect(
+      await plugin.rerank({
+        ...linked("a", "src/a.ts"),
+        workspaceRoot: "C:\\repo",
+        contextPaths: ["C:\\Repo\\SRC\\A.ts"],
+      }),
+    ).toMatchObject({ confidence: "weak" });
+  });
 
   test("reads the cards in their new order", async () => {
     // Weak, leaning to governing; "b" leads after reranking.
@@ -502,16 +620,22 @@ describe("the plugin", () => {
   test("starts its worker as a detached process", () => {
     const calls: unknown[][] = [];
     const events: string[] = [];
-    startWorker({ A: "1" }, ["download", "/d"], ((...args: unknown[]) => {
-      calls.push(args);
-      return {
-        on: (event: string, listener: () => void) => {
-          events.push(event);
-          listener();
-        },
-        unref: () => events.push("unref"),
-      };
-    }) as never);
+    const failures: unknown[] = [];
+    startWorker(
+      { A: "1" },
+      ["download", "/d"],
+      ((...args: unknown[]) => {
+        calls.push(args);
+        return {
+          on: (event: string, listener: (error: unknown) => void) => {
+            events.push(event);
+            listener("no such file");
+          },
+          unref: () => events.push("unref"),
+        };
+      }) as never,
+      (error) => failures.push(error),
+    );
     const [command, args, options] = calls[0] as [
       string,
       string[],
@@ -527,6 +651,7 @@ describe("the plugin", () => {
       env: { A: "1", NODE_USE_ENV_PROXY: "1" },
     } as never);
     expect(events).toEqual(["error", "unref"]);
+    expect(failures).toEqual(["no such file"]);
   });
 });
 
@@ -590,7 +715,7 @@ describe("the plugin's details", () => {
     const job = JSON.parse(readFileSync(jobFile, "utf8"));
     const name = createHash("sha256")
       .update(
-        JSON.stringify(["kb-1", MODEL_REVISION, "kibi.cross-area-nulls.v1"]),
+        JSON.stringify(["kb-1", MODEL_REVISION, "kibi.cross-area-nulls.v2"]),
       )
       .digest("hex")
       .slice(0, 24);

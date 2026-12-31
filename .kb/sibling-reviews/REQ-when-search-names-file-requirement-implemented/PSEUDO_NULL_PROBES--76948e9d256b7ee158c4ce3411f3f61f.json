@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
   "symbol": "PSEUDO_NULL_PROBES",
   "verdict": "not_applicable",
-  "note": "It reads no code link; anchorBand alone raises the computed band afterwards.",
+  "note": "A cap on background probes; it reads no code link and no named file.",
   "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
   "codeHash": "sha256:3982a978b692e2d37d0e4e5c82b847151ee7401115d3f9c11cbd443ef2051758",
-  "recordedAt": "2026-12-31T11:47:01.835Z"
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

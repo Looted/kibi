@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
   "symbol": "PSEUDO_NULL_VERSION",
   "verdict": "not_applicable",
-  "note": "It reads no code link; anchorBand alone raises the computed band afterwards.",
+  "note": "A cache-key name for the probe construction; named files and code links never enter it.",
   "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
-  "codeHash": "sha256:8958eee84f46a52600ed9831496af028316d490638ed6cabfba9bd4b8379115b",
-  "recordedAt": "2026-12-31T11:47:01.835Z"
+  "codeHash": "sha256:38d252fbe341c3cb286aaa1a63bf2c3c51771d11dae8d501a011c0f409078a25",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

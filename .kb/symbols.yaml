@@ -78637,7 +78637,7 @@ symbols:
       recorded_at: 2026-12-30T10:34:45.280Z
     relationships:
       - type: covered_by
-        target: TEST-search-rerank-order
+        target: TEST-search-confidence-bands
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
   - id: SYM-src-bands-null-stats
@@ -78650,7 +78650,7 @@ symbols:
       recorded_at: 2026-12-30T10:34:48.123Z
     relationships:
       - type: covered_by
-        target: TEST-search-rerank-order
+        target: TEST-search-confidence-bands
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
   - id: SYM-src-bands-band-features
@@ -78663,7 +78663,7 @@ symbols:
       recorded_at: 2026-12-30T10:34:51.059Z
     relationships:
       - type: covered_by
-        target: TEST-search-rerank-order
+        target: TEST-search-confidence-bands
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
   - id: SYM-bands-absent-probability
@@ -78676,7 +78676,7 @@ symbols:
       recorded_at: 2026-12-30T10:34:53.886Z
     relationships:
       - type: covered_by
-        target: TEST-search-rerank-order
+        target: TEST-search-confidence-bands
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
   - id: SYM-bands-band-of
@@ -78689,7 +78689,7 @@ symbols:
       recorded_at: 2026-12-30T10:34:56.859Z
     relationships:
       - type: covered_by
-        target: TEST-search-rerank-order
+        target: TEST-search-confidence-bands
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
   - id: SYM-worker-score-null-job
@@ -78702,7 +78702,9 @@ symbols:
       recorded_at: 2026-12-30T10:34:59.658Z
     relationships:
       - type: covered_by
-        target: TEST-search-rerank-order
+        target: TEST-search-confidence-bands
+      - type: covered_by
+        target: TEST-search-rerank-gating
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
   - id: SYM-doctor-check-search-rerank
@@ -79386,6 +79388,8 @@ symbols:
       recorded_at: 2026-12-31T10:46:36.436Z
     relationships:
       - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
@@ -79399,6 +79403,8 @@ symbols:
       recorded_at: 2026-12-31T10:46:41.410Z
     relationships:
       - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain
@@ -79411,6 +79417,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-31T10:46:46.570Z
     relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
@@ -79465,5 +79473,52 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-bands-min-null-values
+    title: MIN_NULL_VALUES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:26.737Z
+  - id: SYM-bands-spread-floor
+    title: spreadFloor
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:33.714Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-bands-knowledge-base-stats
+    title: knowledgeBaseStats
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:40.700Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-pseudo-nulls-shared-prefix
+    title: sharedPrefix
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:47.663Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
       - type: implements
         target: REQ-kb-search-confidence-band-computed-in-domain

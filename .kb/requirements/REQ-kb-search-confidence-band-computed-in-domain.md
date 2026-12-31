@@ -37,7 +37,7 @@ A best score means little alone: it says whether a card stands out only against 
 
 ## Context
 
-A best score means little alone: it says whether a card stands out only against the scores that questions the cards do not answer get, and those are closest to real ones when they come from the same knowledge base.
+kb_search labels each answer `governing`, `weak` or `low confidence` with the bundled reranking plugin's model over the scores of the leading cards. The plugin reads each knowledge base's requirements and, in a background job after the first search of a changed knowledge base, asks their titles against requirements of other areas.
 
 ## Source
 

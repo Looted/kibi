@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a446807b5cdf
+  - type: implements
+    from: SYM-pseudo-nulls-shared-prefix
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T13:44:49.441Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-800c3386d3b3
+  - type: covered_by
+    from: SYM-pseudo-nulls-shared-prefix
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:44:49.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcc2dcdf055f

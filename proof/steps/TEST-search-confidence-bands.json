@@ -7,6 +7,20 @@
       "--timeout",
       "120000",
       "./packages/plugin-search-rerank/tests/bands.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/plugin-search-rerank/tests/pseudo-nulls.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/plugin-search-rerank/tests/worker.test.ts"
     ]
   ]
 }

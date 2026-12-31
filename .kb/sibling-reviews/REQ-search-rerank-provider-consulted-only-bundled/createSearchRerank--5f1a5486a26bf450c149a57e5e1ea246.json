@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/index.ts",
   "symbol": "createSearchRerank",
   "verdict": "not_applicable",
-  "note": "This is the bundled provider itself; which provider is consulted is decided by the host.",
+  "note": "This is the bundled provider itself; which provider the host consults is decided in the CLI registry.",
   "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
-  "codeHash": "sha256:1f9e756d3c75ae75d80bed9102d22b34174940fe8c84f58b859f69b67b3654b6",
-  "recordedAt": "2026-12-31T11:47:01.835Z"
+  "codeHash": "sha256:dd74231d2335b32249781416706b9fad1c967818efa55015ab3d45386a3e6f42",
+  "recordedAt": "2026-12-31T14:15:22.605Z"
 }

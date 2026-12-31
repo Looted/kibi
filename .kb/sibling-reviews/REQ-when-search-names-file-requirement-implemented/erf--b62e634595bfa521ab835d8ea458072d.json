@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
   "symbol": "erf",
   "verdict": "not_applicable",
-  "note": "It reads no code link; anchorBand alone raises the computed band afterwards.",
+  "note": "A numeric function for the prior's normal curve, with no file or link input.",
   "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
   "codeHash": "sha256:c9ec9aef8c96d1c7049132bcdf7bfb4bb077b6a8200748458e06208949a0d3b7",
-  "recordedAt": "2026-12-31T11:47:01.835Z"
+  "recordedAt": "2026-12-31T13:47:33.685Z"
 }

@@ -1,3 +1,4 @@
+// executable_for TEST-search-confidence-bands
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   existsSync,

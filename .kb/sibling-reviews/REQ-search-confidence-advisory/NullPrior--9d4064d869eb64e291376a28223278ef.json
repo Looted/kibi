@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
   "symbol": "NullPrior",
   "verdict": "not_applicable",
-  "note": "It works on scores, pairs or the label and cannot hide or drop any result.",
+  "note": "A type for three numbers about null scores; no search result is stored in it.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
   "codeHash": "sha256:68fe21e5daf6d85573df01dac8322f8e4d48f6396b22534d89b4aa6f77813feb",
-  "recordedAt": "2026-12-31T11:47:01.835Z"
+  "recordedAt": "2026-12-31T13:48:45.573Z"
 }
