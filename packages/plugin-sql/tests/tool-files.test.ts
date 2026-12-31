@@ -141,6 +141,18 @@ describe("a tool's file runs as its tool runs it", () => {
   );
 });
 
+describe("a file PostgreSQL cannot parse", () => {
+  test("says that a psql meta command is not SQL", async () => {
+    expect(
+      await runSnapshot(input(["\\restrict abc\ncreate table a();"])),
+    ).toMatchObject({
+      status: "failed",
+      message:
+        'syntax error at or near "\\"; psql meta commands such as \\restrict are not SQL',
+    });
+  });
+});
+
 const passed = (paths: string[]) =>
   runSnapshot({
     dialect: "postgresql",

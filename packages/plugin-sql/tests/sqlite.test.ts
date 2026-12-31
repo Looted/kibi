@@ -90,6 +90,15 @@ describe("columns that may hold null", () => {
     expect(objects.has("table sqlite_sequence")).toBe(false);
   });
 
+  test("a comment beside a default of null is no default", async () => {
+    const objects = await read([
+      "create table t(a default ((/* c */ null)), b default (('/* c */ null')), c default ((-- a note\n null)));",
+    ]);
+    expect(column(objects, "t.a")).toBe("null");
+    expect(column(objects, "t.b")).toBe("null default");
+    expect(column(objects, "t.c")).toBe("null");
+  });
+
   test("a default of null is none, and a generated value is one", async () => {
     const objects = await read([
       `create table t(a default null, b default 0, c as (b * 2),
@@ -124,6 +133,20 @@ describe("columns that may hold null", () => {
 });
 
 describe("foreign keys", () => {
+  test("two over one column are numbered in the order declared", async () => {
+    const objects = await read([
+      `create table first(id integer primary key);
+       create table second(id integer primary key);
+       create table c(p integer references first(id) references second(id));`,
+    ]);
+    expect(shape(objects, "constraint c.c_p_fkey")).toMatchObject({
+      target: { name: "first" },
+    });
+    expect(shape(objects, "constraint c.c_p_fkey1")).toMatchObject({
+      target: { name: "second" },
+    });
+  });
+
   test("are read with the names the two tables declare", async () => {
     const objects = await read([
       `create table Users(Id integer primary key, Email text unique);
@@ -273,14 +296,16 @@ PRAGMA defer_foreign_keys=OFF;`,
     ).toBe(true);
     expect(
       await refusal([
-        "create table t(b default 'x', a default '--> statement-breakpoint');",
+        "create table t(b default 'x', a default '--> statement-breakpoint\n');",
       ]),
     ).toContain("where Drizzle still cuts the file");
   });
 
   test("a breakpoint Drizzle would cut inside a string is refused", async () => {
     expect(
-      await refusal(["create table t(a default '--> statement-breakpoint');"]),
+      await refusal([
+        "create table t(a default '--> statement-breakpoint\n');",
+      ]),
     ).toContain("where Drizzle still cuts the file");
   });
 });
@@ -434,43 +459,129 @@ describe("a table renamed under legacy_alter_table", () => {
   const rename =
     "pragma legacy_alter_table = on; alter table p rename/* */to p2; pragma legacy_alter_table = off; create table p(id integer primary key);";
 
-  test.each(["", "pragma foreign_keys;", "begin; pragma foreign_keys = on;"])(
-    "is refused after %j",
-    async (before) => {
-      const end = before.startsWith("begin") ? "commit;" : "";
-      expect(await refusal([`${tables}${before}${rename}${end}`])).toContain(
-        "set PRAGMA foreign_keys before the rename",
-      );
-    },
-  );
-
-  test("a setting of an earlier file does not count", async () => {
-    expect(
-      await refusal([`pragma foreign_keys = off; ${tables}`, rename]),
-    ).toContain("set PRAGMA foreign_keys before the rename");
+  test.each([
+    "",
+    "pragma foreign_keys = off;",
+    "pragma foreign_keys = on;",
+    "begin; pragma foreign_keys = on;",
+  ])("is refused when a key references it, after %j", async (before) => {
+    const end = before.startsWith("begin") ? "commit;" : "";
+    const message = await refusal([`${tables}${before}${rename}${end}`]);
+    expect(message).toContain("renames a table that a foreign key references");
+    expect(message).toContain("leave legacy_alter_table off");
+    expect(message).not.toContain("foreign_keys");
   });
 
   test.each([
-    ["off", "p"],
-    ["on", "p2"],
-  ])("with foreign_keys %s it is read", async (keys, target) => {
-    const objects = await read([
-      `${tables} pragma foreign_keys = ${keys}; ${rename}`,
-    ]);
+    ["itself", "create table p(id integer primary key, up references p(id));"],
+    [
+      "in another letter case",
+      'create table "P"(id integer primary key); create table c(p references "p"(id));',
+    ],
+  ])("a key may reference it from %s", async (_, schema) => {
+    expect(
+      await refusal([
+        `${schema} pragma legacy_alter_table = on; alter table p rename to p2;`,
+      ]),
+    ).toContain("renames a table that a foreign key references");
+  });
+
+  test("with the setting off a referenced table is renamed", async () => {
+    const objects = await read([`${tables} alter table p rename to p2;`]);
     expect(shape(objects, "constraint c.c_p_fkey")).toMatchObject({
-      target: { name: target },
+      target: { name: "p2" },
     });
   });
 
-  test("a column renamed, or a table renamed with the setting off, is read", async () => {
+  test("with the setting on a referenced table is dropped and made again", async () => {
     const objects = await read([
-      `${tables} pragma legacy_alter_table = on;
-       alter table p rename column "id" to "key";
-       alter table p add column "rename to" text;
-       alter table p rename "rename to" to "other";
-       pragma legacy_alter_table = off; alter table p rename to p2;`,
+      `${tables} pragma legacy_alter_table = on; drop table p;
+       create table p(id integer primary key, v); pragma legacy_alter_table = off;`,
     ]);
-    expect([...objects.keys()]).toContain("column p2.key");
+    expect([...objects.keys()]).toContain("column p.v");
+  });
+
+  test("a table nothing references is renamed, as Prisma rebuilds one", async () => {
+    const objects = await read(
+      [
+        `${tables} create table other(a, gone references missing(id));
+       pragma legacy_alter_table = on;
+       create table new_c(p integer references p(id), extra);
+       drop table c;
+       alter table new_c rename to c;
+       alter table c rename column "extra" to "more";
+       alter table p add column later text;`,
+      ].map(
+        (sql) => `${sql} pragma legacy_alter_table = off; drop table other;`,
+      ),
+    );
+    expect([...objects.keys()]).toContain("column c.more");
+  });
+});
+
+describe("a name the reader asks SQLite for", () => {
+  const base = `create table a(id integer primary key, n text not null);
+     create unique index ux on a(n);
+     create table b(id integer primary key, a_id integer not null references a(id));
+     create table "q""t"(id integer primary key, v not null unique, b references b(id));
+     create unique index "u""x" on "q""t"(b);`;
+  const pragmas = {
+    pragma_table_list: ["schema", "name", "type"],
+    pragma_table_xinfo: [
+      "name",
+      "type",
+      '"notnull"',
+      "dflt_value",
+      "pk",
+      "hidden",
+    ],
+    pragma_index_list: ["seq", "name", '"unique"', "origin", "partial"],
+    pragma_foreign_key_list: [
+      "id",
+      "seq",
+      '"table"',
+      '"from"',
+      '"to"',
+      "on_update",
+      "on_delete",
+    ],
+  };
+  const shadows = Object.entries(pragmas).flatMap(([name, columns]) => {
+    const row =
+      name === "pragma_table_list"
+        ? "'main', 'a', 'shadow'"
+        : columns.map(() => "'a'").join(", ");
+    return [name, name.toUpperCase()].flatMap((given) => [
+      [
+        `a table ${given}`,
+        `create table ${given}(${columns});
+        insert into ${given} values (${row});`,
+      ],
+      [`a view ${given}`, `create view ${given}(${columns}) as select ${row};`],
+      [
+        `an fts5 table ${given}`,
+        `create virtual table ${given} using fts5(${columns});
+        insert into ${given} values (${row});`,
+      ],
+    ]);
+  });
+
+  test.each(shadows)("is not answered by %s", async (_, shadow) => {
+    const plain = await read([base]);
+    const objects = await read([`${base} ${shadow}`]);
+    for (const [name, object] of plain)
+      expect(objects.get(name)).toEqual(object);
+    expect(column(objects, "a.n")).toBe("required");
+  });
+});
+
+describe("a setting that stops writes", () => {
+  test("does not reach the next file, nor the temporary tables", async () => {
+    const objects = await read([
+      "create temp table x(a); pragma query_only = on;",
+      "create table t(a);",
+    ]);
+    expect([...objects.keys()]).toContain("table t");
   });
 });
 
@@ -490,6 +601,40 @@ describe("SQLite as it is commonly built", () => {
         "create table t(a); update sqlite_dbpage set data = zeroblob(4096) where pgno = 2;",
       ]),
     ).toStartWith("migration: ");
+  });
+});
+
+describe("a Drizzle marker", () => {
+  test.each([
+    ["sqlite", " "],
+    ["sqlite", ""],
+    ["sqlite", "  \t "],
+    ["postgresql", " "],
+  ] as const)(
+    "with SQL after it on its line is refused for %s, after %j",
+    async (dialect, gap) => {
+      const result = await runSnapshot(
+        input(
+          [
+            `create table a(x int);--> statement-breakpoint${gap}create table lost(x int not null);`,
+          ],
+          { dialect },
+        ),
+      );
+      expect(result).toMatchObject({
+        status: "failed",
+        code: "migration",
+        message:
+          'text follows "--> statement-breakpoint" on its line, which Drizzle runs as the next statement and the database reads as a comment; start the next statement on a new line',
+      });
+    },
+  );
+
+  test("followed by space and a line end is read", async () => {
+    const objects = await read([
+      "create table a(x);--> statement-breakpoint \t\r\ncreate table b(x);--> statement-breakpoint",
+    ]);
+    expect([...objects.keys()]).toContain("table b");
   });
 });
 

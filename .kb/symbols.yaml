@@ -78311,3 +78311,29 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-plugin-sql-failure
+    title: failure
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:25.334Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-plugin-sql-split-type
+    title: Split
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:31.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files

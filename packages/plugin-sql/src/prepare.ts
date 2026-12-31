@@ -16,10 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import type {
-  SchemaFileV1,
-  SchemaSnapshotResultV1,
-} from "@getkibi/plugin-sdk";
+import type { SchemaFileV1, SchemaSnapshotResultV1 } from "@getkibi/plugin-sdk";
 import { flywayConflict } from "./flyway.js";
 import { type ToolFile, orderConflict } from "./order.js";
 import type { SqlStatement } from "./split.js";
@@ -50,7 +47,7 @@ export function failure(
   };
 }
 
-export type Prepared = Readonly<{
+type Prepared = Readonly<{
   files: readonly (ToolFile & Readonly<{ migration: Migration }>)[];
   paths: ReadonlySet<string>;
 }>;
@@ -83,6 +80,12 @@ export function prepare(
   if (flyway) return failure("order", flyway.message, flyway.path);
   const files: (ToolFile & Readonly<{ migration: Migration }>)[] = [];
   for (const file of input) {
+    if (/--> statement-breakpoint[^\S\n]*\S/.test(file.content))
+      return failure(
+        "migration",
+        'text follows "--> statement-breakpoint" on its line, which Drizzle runs as the next statement and the database reads as a comment; start the next statement on a new line',
+        file.path,
+      );
     try {
       const migration = upSection(file.content, split);
       files.push({ ...file, tool: migration.tool, migration });

@@ -67,24 +67,24 @@ const part = (name: string) =>
 const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
 /**
- * The rows of `select <columns> <from>`, read by position: a migration can
- * change what SQLite calls a result column, with PRAGMA short_column_names or
- * full_column_names, so no name it gives is trusted.
+ * The rows of a statement, each value taken from its place in the row: a
+ * migration can change what SQLite calls a result column, so no name it gives
+ * is trusted.
  */
 function rows<Row>(
   db: Database,
-  columns: readonly (keyof Row & string)[],
-  from: string,
-  bind?: string[],
+  places: Readonly<Record<keyof Row & string, number>>,
+  sql: string,
 ): Row[] {
-  const found = db.exec(`select ${columns.map(quoted).join(", ")} ${from}`, {
-    ...(bind === undefined ? {} : { bind }),
+  const found = db.exec(sql, {
     rowMode: "array",
     returnValue: "resultRows",
   }) as unknown as unknown[][];
   return found.map(
     (row) =>
-      Object.fromEntries(columns.map((name, at) => [name, row[at]])) as Row,
+      Object.fromEntries(
+        Object.entries<number>(places).map(([name, at]) => [name, row[at]]),
+      ) as Row,
   );
 }
 
@@ -96,6 +96,7 @@ const SETTINGS = [
   "foreign_keys",
   "full_column_names",
   "ignore_check_constraints",
+  "query_only",
   "recursive_triggers",
   "reverse_unordered_selects",
   "short_column_names",
@@ -113,29 +114,19 @@ const asNew = (db: Database) =>
 
 /**
  * Refuse what would leave the database other than its statements say: another
- * database attached or the schema table made writable. `refused` hears why,
- * `vacuuming` tells the attach that a plain VACUUM makes for itself, and
- * `keysSet` hears of a PRAGMA foreign_keys that takes effect.
+ * database attached or the schema table made writable. `refused` hears why, and
+ * `vacuuming` tells the attach that a plain VACUUM makes for itself.
  */
 function guard(
   sqlite: Sqlite3Static,
   db: Database,
   refused: (why: string) => void,
   vacuuming: () => boolean,
-  keysSet: () => void,
 ): void {
   const { capi } = sqlite;
   capi.sqlite3_set_authorizer(
     db,
     (_: number, action: number, name: string | 0, value: string | 0) => {
-      // Inside a transaction SQLite takes the setting and does nothing.
-      if (
-        action === capi.SQLITE_PRAGMA &&
-        fold(name as string) === "foreign_keys" &&
-        value &&
-        capi.sqlite3_get_autocommit(db)
-      )
-        keysSet();
       const why =
         (action === capi.SQLITE_ATTACH || action === capi.SQLITE_DETACH) &&
         !vacuuming()
@@ -178,51 +169,48 @@ function checkText(sql: string, split: Split): void {
       );
 }
 
-/** `sql` with its comments blanked and its strings and quoted names as `mark`. */
-function codeOf(sql: string, split: Split, mark: string): string {
-  // rationale: equivalent, an entry that is no span leaves the text as it is.
-  // Stryker disable ArrayDeclaration
-  const spans: Array<readonly [number, number]> = [];
-  const comments: Array<readonly [number, number]> = [];
-  // Stryker restore ArrayDeclaration
-  split(sql, spans, comments);
-  const code = sql.split("");
-  for (const [from, to] of spans) code.fill(mark, from, to);
-  // A block comment is a span too, and is blanked last.
-  for (const [from, to] of comments) code.fill(" ", from, to);
-  return code.join("");
+/**
+ * The tables that are there and that a foreign key references, by their folded
+ * names.
+ */
+function referenced(db: Database): string[] {
+  const names = [...tableKinds(db).keys()];
+  const there = new Set(names.map(fold));
+  return names
+    .flatMap((name) => keyRows(db, name))
+    .map((key) => fold(key.table))
+    .filter((target) => there.has(target));
 }
 
 /**
  * Run one migration statement by statement, as its tool does. A VACUUM that
  * writes no file leaves the schema as it is and attaches a database of its own,
- * which `vacuum` is told of. A table renamed under legacy_alter_table is refused
- * unless `keysSet`, as the references to it then follow the driver's start.
+ * which `vacuum` is told of. A referenced table renamed under
+ * legacy_alter_table is refused: whether the key follows the new name depends on
+ * foreign_keys, which a tool that opens the transaction itself leaves as it was.
  */
 function runFile(
   db: Database,
   migration: Migration,
   split: SqliteSplit,
-  connection: Readonly<{
-    vacuum: (running: boolean) => void;
-    keysSet: () => boolean;
-  }>,
+  vacuum: (running: boolean) => void,
 ): void {
   const { sql, runs } = migration;
   // A failed file fails the whole read, so nothing has to be rolled back.
   if (runs === "transaction") db.exec("begin");
   for (const { words, from, to } of split(sql)) {
-    const text = sql.slice(from, to);
-    if (
-      /\brename\s+to\b/i.test(codeOf(text, split, "?")) &&
-      db.selectValue("pragma legacy_alter_table") !== 0 &&
-      !connection.keysSet()
-    )
+    const keys =
+      words[0] === "alter" && db.selectValue("pragma legacy_alter_table") !== 0
+        ? referenced(db)
+        : [];
+    vacuum(words[0] === "vacuum" && !words.includes("into"));
+    db.exec(sql.slice(from, to));
+    // Of what ALTER TABLE does, only renaming the table takes a name away.
+    const left = new Set([...tableKinds(db).keys()].map(fold));
+    if (keys.some((name) => !left.has(name)))
       throw new Error(
-        "the file renames a table while PRAGMA legacy_alter_table is on and has not set PRAGMA foreign_keys, so whether REFERENCES to the table follow its new name depends on how your driver starts; set PRAGMA foreign_keys before the rename, outside a transaction",
+        "the file renames a table that a foreign key references while PRAGMA legacy_alter_table is on, so whether the key follows the new name depends on how the tool that runs the file starts; leave legacy_alter_table off, and to rebuild a table, create it under another name, drop the old one and rename the new one",
       );
-    connection.vacuum(words[0] === "vacuum" && !words.includes("into"));
-    db.exec(text);
   }
   if (runs === "transaction") db.exec("commit");
 }
@@ -232,8 +220,8 @@ function dropTemporary(db: Database): void {
   const found = () =>
     rows<{ type: string; name: string }>(
       db,
-      ["type", "name"],
-      "from temp.sqlite_schema where type in ('view', 'trigger', 'table') and name not like 'sqlite!_%' escape '!' order by type = 'table', type desc",
+      { type: 0, name: 1 },
+      "select type, name from temp.sqlite_schema where type in ('view', 'trigger', 'table') and name not like 'sqlite!_%' escape '!' order by type = 'table', type desc",
     );
   // Dropping a table takes its triggers along, so the list is read again.
   for (let left = found(); left.length > 0; left = found()) {
@@ -253,28 +241,37 @@ type Entry = Readonly<{
 const readSchema = (db: Database) =>
   rows<Entry>(
     db,
-    ["type", "name", "tbl_name", "sql"],
-    "from main.sqlite_schema where name not like 'sqlite!_%' escape '!' order by type, name",
+    { type: 0, name: 1, tbl_name: 2, sql: 3 },
+    "select type, name, tbl_name, sql from main.sqlite_schema where name not like 'sqlite!_%' escape '!' order by type, name",
   );
 
 /** What SQLite calls each table: table, virtual, shadow or view. */
 function tableKinds(db: Database): Map<string, string> {
   return new Map(
+    // PRAGMA statements, as a table of the project can take the name of the
+    // pragma_* function that answers the same.
     rows<{ name: string; type: string }>(
       db,
-      ["name", "type"],
-      "from pragma_table_list where schema = 'main'",
+      { name: 1, type: 2 },
+      "pragma main.table_list",
     ).map((row) => [row.name, row.type]),
   );
 }
 
 /** The module of a `CREATE VIRTUAL TABLE`, read outside its quoted parts. */
 function moduleOf(sql: string, split: Split): string {
+  // rationale: equivalent, an entry that is no span leaves the text as it is.
+  // Stryker disable ArrayDeclaration
+  const spans: Array<readonly [number, number]> = [];
+  const comments: Array<readonly [number, number]> = [];
+  // Stryker restore ArrayDeclaration
+  split(sql, spans, comments);
+  const code = sql.split("");
   // rationale: equivalent for "", SQLite stores one space before the name, so
   // blanked quotes cannot join "using" to the word before it.
   // Stryker disable next-line StringLiteral
-  const code = codeOf(sql, split, " ");
-  return fold(/\susing\s+(\w+)/i.exec(code)?.[1] ?? "unknown");
+  for (const [from, to] of [...spans, ...comments]) code.fill(" ", from, to);
+  return fold(/\susing\s+(\w+)/i.exec(code.join(""))?.[1] ?? "unknown");
 }
 
 type Column = Readonly<{
@@ -318,6 +315,13 @@ function collationOf(
   return name;
 }
 
+const indexes = (db: Database, table: string) =>
+  rows<{ name: string; unique: number; origin: string }>(
+    db,
+    { name: 1, unique: 2, origin: 3 },
+    `pragma main.index_list(${quoted(table)})`,
+  );
+
 type Table = Readonly<{
   name: string;
   sql: string;
@@ -329,18 +333,12 @@ type Table = Readonly<{
 function readTable(db: Database, { name, sql }: Entry): Table {
   const columns = rows<Column>(
     db,
-    ["name", "type", "notnull", "dflt_value", "pk", "hidden"],
-    "from pragma_table_xinfo(?)",
-    [name],
+    { name: 1, type: 2, notnull: 3, dflt_value: 4, pk: 5, hidden: 6 },
+    `pragma main.table_xinfo(${quoted(name)})`,
   ).filter((column) => column.hidden !== 1);
   const key = columns.filter((column) => column.pk > 0);
   // The row id is the one primary key SQLite keeps no index for.
-  const indexed = rows<{ origin: string }>(
-    db,
-    ["origin"],
-    "from pragma_index_list(?)",
-    [name],
-  ).some((index) => index.origin === "pk");
+  const indexed = indexes(db, name).some((index) => index.origin === "pk");
   const rowId =
     key.length === 1 && !indexed ? (key[0] as Column).name : undefined;
   return { name, sql: sql as string, columns, rowId };
@@ -378,8 +376,10 @@ function columnObject(
       hasDefault:
         column.name === table.rowId ||
         generated ||
-        // DEFAULT ((NULL)) keeps a pair of its parentheses.
-        (given !== null && fold(given).replace(/[\s()]/g, "") !== "null"),
+        // DEFAULT ((NULL)) keeps a pair of its parentheses, and its comments.
+        // A string keeps its quote, so it never comes out as null.
+        (given !== null &&
+          fold(given).replace(/\/\*[\s\S]*?\*\/|--.*|[\s()]/g, "") !== "null"),
     },
   };
 }
@@ -393,6 +393,14 @@ type KeyRow = Readonly<{
   on_delete: string;
 }>;
 
+/** The rows of the foreign keys of `table`, in the order of their declaration. */
+const keyRows = (db: Database, table: string) =>
+  rows<KeyRow>(
+    db,
+    { id: 0, table: 2, from: 3, to: 4, on_update: 5, on_delete: 6 },
+    `pragma main.foreign_key_list(${quoted(table)})`,
+  ).sort((left, right) => right.id - left.id);
+
 /**
  * The foreign keys of `table`, each with the names its two tables declare.
  * SQLite takes a key it can never check, so one is refused.
@@ -402,12 +410,7 @@ function foreignKeys(
   table: Table,
   tables: ReadonlyMap<string, Table>,
 ): Omit<SchemaObjectV1, "file">[] {
-  const found = rows<KeyRow>(
-    db,
-    ["id", "table", "from", "to", "on_update", "on_delete"],
-    "from pragma_foreign_key_list(?) order by id desc, seq",
-    [table.name],
-  );
+  const found = keyRows(db, table.name);
   // rationale: equivalent, without keys nothing below finds or refuses anything.
   // Stryker disable next-line ConditionalExpression
   if (found.length === 0) return [];
@@ -503,12 +506,9 @@ function readObjects(
   // The indexes a constraint made have names of SQLite's and were not read.
   for (const entry of schema)
     if (entry.type === "index") {
-      const [index] = rows<{ unique: number }>(
-        db,
-        ["unique"],
-        "from pragma_index_list(?) where name = ?",
-        [entry.tbl_name, entry.name],
-      ) as [{ unique: number }];
+      const index = indexes(db, entry.tbl_name).find(
+        (found) => found.name === entry.name,
+      ) as { unique: number };
       if (index.unique)
         add({
           name: `unique index ${part(entry.name)}`,
@@ -580,11 +580,9 @@ export async function runSqlite(
       capi.sqlite3_db_config(db, option, 1, 0);
     const reset = asNew(db);
     let why: string | undefined;
-    // rationale: equivalent, both are set anew before anything reads them.
-    // Stryker disable BooleanLiteral
+    // rationale: equivalent, it is set anew before every statement.
+    // Stryker disable next-line BooleanLiteral
     let vacuuming = false;
-    let keysSet = false;
-    // Stryker restore BooleanLiteral
     guard(
       sqlite,
       db,
@@ -592,9 +590,6 @@ export async function runSqlite(
         why = reason;
       },
       () => vacuuming,
-      () => {
-        keysSet = true;
-      },
     );
     const files = new Map<string, string>();
     let objects = new Map<string, Omit<SchemaObjectV1, "file">>();
@@ -605,12 +600,8 @@ export async function runSqlite(
       started?.(file.path);
       try {
         checkText(file.migration.sql, split);
-        keysSet = false;
-        runFile(db, file.migration, split, {
-          vacuum: (running) => {
-            vacuuming = running;
-          },
-          keysSet: () => keysSet,
+        runFile(db, file.migration, split, (running) => {
+          vacuuming = running;
         });
         if (!sqlite.capi.sqlite3_get_autocommit(db))
           throw new Error(
@@ -624,8 +615,9 @@ export async function runSqlite(
           throw new Error(
             "the file leaves PRAGMA legacy_alter_table on for the files after it, and migration tools differ in whether that carries over; turn it off at the end of the file",
           );
-        dropTemporary(db);
+        // Before the drop, which a file's query_only would stop.
         db.exec(reset);
+        dropTemporary(db);
       } catch (error) {
         return failure("migration", why ?? error, file.path);
       }

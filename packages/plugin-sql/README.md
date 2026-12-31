@@ -88,6 +88,9 @@ migrate down`) or says that what follows goes down between two statements: `--
 Down Migration`, `-- down`, `-- undo`, Play's `!Downs`, or down or undo after
 one other word, as rambler and micrate write it (`-- rambler down`).
 
+Text after Drizzle's `--> statement-breakpoint` on the same line is refused:
+Drizzle runs it, and the database reads it as a comment.
+
 Each file starts from a new session: settings, role and temporary tables do not
 reach the next one. Migration tools differ in this, so a file that is not the
 last is refused when it leaves another role behind, or a `search_path` that
@@ -129,13 +132,16 @@ A name in double quotes that names nothing is a string, as SQLite is commonly
 built. Each file starts with the connection settings of a new connection.
 
 These are refused: `ATTACH`, `VACUUM INTO`, setting `writable_schema`, writing
-`sqlite_dbpage`, a table renamed under `legacy_alter_table` by a file that has
-not set `foreign_keys` before it (drivers differ in how they start, and that
-decides whether `REFERENCES` follow the new name), a file
+`sqlite_dbpage`, renaming a table that a foreign key references while
+`legacy_alter_table` is on (whether the key follows the new name depends on how
+the tool starts), a file
 that ends inside a transaction or leaves `legacy_alter_table` on for the next,
 `extensions`, a virtual table other than `fts5`, a foreign key SQLite
 cannot check, and a migration that calls a function your application registers.
 A plain `VACUUM` runs.
+
+Keep one statement between Drizzle's markers: its `bun:sqlite` migrator runs
+only the first statement of a chunk.
 
 ## Object names
 
