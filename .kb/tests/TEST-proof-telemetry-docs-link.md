@@ -26,15 +26,15 @@ id: TEST-proof-telemetry-docs-link
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-718fae765c76ecebf919e985
+    receipt_id: PR-3f1f2da6f2bc4cd44878743a
     test_id: TEST-proof-telemetry-docs-link
     scope: unit
     outcome: passed
-    code_snapshot: 8c1f7a80ea15f4b6aa0cf7b27127ca34e78b627da532fd1f2c5952736045acb4
+    code_snapshot: 05d6c1cbcc02d11394ab7c0f8719ed685838c40126f999e027f03bf67976297e
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T22:06:42.106Z'
-    finished_at: '2026-12-30T22:43:46.709Z'
-    artifact_digest: 4566ada3a5b733c5e2779befbbe86beea6383b41be8bb3325ee34df0ba57dc3a
+    started_at: '2026-12-31T10:35:26.805Z'
+    finished_at: '2026-12-31T11:00:16.912Z'
+    artifact_digest: fc67b8bc29ef5cb048cb3a25b39a8fb0ff52c9e9d5d35fa5b9d325cbc4ef60a9
     contract_hash: ae5b4265630303ccc8776aa56ddbbd7c53774d24dc2473112747a3eb16ddccd9
     binding_hash: ea4ebbe82598ea4d0604286fdfad0364773449ccd14d551e7c39a30664f4039d
     fingerprint: 328a80d393578984f52cfe0013c6286b8bb6639bfd2681cf27997561b16a29a1

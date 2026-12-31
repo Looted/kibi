@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/mutation/relationships.ts",
+  "symbol": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE",
+  "verdict": "not_applicable",
+  "note": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE is a static refusal issue descriptor constant and never constructs or omits fields from a retry payload.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:bd3cba6b807e7a8ade90c5efcbc3d8b02a8acc3220b1993b56d00dec91c02d43",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

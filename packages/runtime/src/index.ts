@@ -261,6 +261,7 @@ export {
   operationData,
   prepareOperationInput,
   LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   RETRY_REASON,
   resultVersion,
   retryAction,

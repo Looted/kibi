@@ -5,11 +5,16 @@ import path from "node:path";
 import {
   derivedFieldReport,
   inheritStoredIdentity,
+  withDerivedFactFields,
   withStoredIdentity,
   withoutDerivedContract,
 } from "../../../src/operations/mutation/derived-fields.js";
 import type { StoredEntityLookup } from "../../../src/operations/mutation/stored-entity.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
+import {
+  canonicalPredicateKey,
+  semanticClaimKey,
+} from "../../../src/operations/semantic-advisor/clauses.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
 
@@ -294,6 +299,63 @@ describe("inheritStoredIdentity", () => {
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("withDerivedFactFields", () => {
+  const claim = { fact_kind: "property_value", claim_text: "Keys expire" };
+  const predicate = {
+    fact_kind: "predicate",
+    predicate_name: "retains",
+    predicate_args: ["customer", "record"],
+  };
+
+  test("fills an omitted claim_key and canonical_key and reports each", () => {
+    expect(withDerivedFactFields(upsert(claim, "fact"))).toStrictEqual({
+      input: upsert(
+        { ...claim, claim_key: semanticClaimKey("Keys expire") },
+        "fact",
+      ),
+      derived: [{ field: "claim_key", action: "filled" }],
+    });
+    expect(withDerivedFactFields(upsert(predicate, "fact"))).toStrictEqual({
+      input: upsert(
+        {
+          ...predicate,
+          canonical_key: canonicalPredicateKey("retains", [
+            "customer",
+            "record",
+          ]),
+        },
+        "fact",
+      ),
+      derived: [{ field: "canonical_key", action: "filled" }],
+    });
+  });
+
+  test("returns the input itself when there is nothing to derive", () => {
+    for (const input of [
+      upsert(claim, "req"),
+      upsert(predicate, "req"),
+      upsert({ ...claim, claim_key: "CLAIM-SENT" }, "fact"),
+      upsert({ fact_kind: "property_value" }, "fact"),
+      upsert({ ...claim, claim_text: "  " }, "fact"),
+      upsert({ ...claim, claim_text: 5 }, "fact"),
+      upsert({ ...claim, fact_kind: "observation" }, "fact"),
+      upsert({ ...claim, fact_kind: "meta" }, "fact"),
+      upsert({ ...predicate, canonical_key: "sent()" }, "fact"),
+      upsert({ ...predicate, fact_kind: "property_value" }, "fact"),
+      upsert({ ...predicate, predicate_name: "  " }, "fact"),
+      upsert({ ...predicate, predicate_name: 5 }, "fact"),
+      upsert({ ...predicate, predicate_args: [] }, "fact"),
+      upsert({ ...predicate, predicate_args: "customer" }, "fact"),
+      upsert({ ...predicate, predicate_args: ["customer", 2] }, "fact"),
+      { type: "fact", id: "FACT-1" } as UpsertInput,
+    ]) {
+      const result = withDerivedFactFields(input);
+      expect(result.input).toBe(input);
+      expect(result.derived).toStrictEqual([]);
     }
   });
 });

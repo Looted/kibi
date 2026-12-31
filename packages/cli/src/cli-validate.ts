@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import type { ErrorObject } from "ajv";
 import Ajv from "ajv";
@@ -12,6 +13,8 @@ import {
 import {
   INPUT_GIVEN_TWICE,
   type InputRecovery,
+  LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   type NormalizedInput,
   misspelledFields,
   retryFromSchemaErrors,
@@ -42,6 +45,8 @@ export type PreparedInputResult =
       readonly retryInput?: Readonly<Record<string, unknown>>;
       /** `retryInput` does not carry every value the caller sent. */
       readonly retryLossy?: boolean;
+      /** The reason to give `retryInput`, where values it keeps need correcting. */
+      readonly retryReason?: string;
     };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -97,7 +102,11 @@ function retryFor(
     recovery.placeholders,
     schema,
   );
-  if (schemaRetry === undefined && conflicts.length === 0) return undefined;
+  if (schemaRetry === undefined && conflicts.length === 0) {
+    if (recovery.refineRetry === undefined) return undefined;
+    const refined = recovery.refineRetry(structuredClone(normalized.input));
+    return isDeepStrictEqual(refined, normalized.input) ? undefined : refined;
+  }
   const retry = structuredClone(schemaRetry ?? normalized.input);
   setConflictPlaceholders(retry, conflicts);
   return recovery.refineRetry?.(retry) ?? retry;
@@ -161,6 +170,10 @@ export function prepareOperationInput(
     ];
     const held = { ...normalized.input, ...normalized.discarded };
     const judged = leftOutOfRetry(held, retryInput, said.join("\n"));
+    // A field given twice is the caller's to settle, and a value the message
+    // already names is still one the retry does not send.
+    const lossy = conflicts.length > 0 || judged.lossy;
+    const correction = recovery?.correction?.(normalized.input);
     return {
       valid: false,
       errors: judged.line === undefined ? said : [...said, judged.line],
@@ -175,11 +188,12 @@ export function prepareOperationInput(
         ? {}
         : {
             retryInput,
-            // A field given twice is the caller's to settle, and a value the
-            // message already names is still one the retry does not send.
-            ...(conflicts.length === 0 && !judged.lossy
+            ...(lossy ? { retryLossy: true } : {}),
+            ...(correction === undefined
               ? {}
-              : { retryLossy: true }),
+              : {
+                  retryReason: `${lossy ? LOSSY_RETRY_REASON : NOT_READY_PREFIX} ${correction}`,
+                }),
           }),
     };
   }

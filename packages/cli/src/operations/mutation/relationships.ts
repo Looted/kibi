@@ -110,6 +110,11 @@ export function formatInvalidRelationshipError(raw: string): string | null {
   return formatInvalidRelationshipTuple({ relType, fromType, toType });
 }
 
+export const RELATIONSHIP_SOURCE_MISMATCH_ISSUE = {
+  rule: "relationship_source_mismatch",
+  field: "relationships.*.from",
+} as const;
+
 export function validateRelationshipSources(
   entityId: string,
   relationships: readonly RelationshipInput[],
@@ -119,6 +124,7 @@ export function validateRelationshipSources(
       throw new KbRejection(
         "RELATIONSHIP_SOURCE_MISMATCH",
         formatRelationshipSourceMismatch(entityId, relationship),
+        [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
       );
     }
     // An entity that supersedes itself would retire the requirement that
@@ -127,6 +133,7 @@ export function validateRelationshipSources(
       throw new KbRejection(
         "RELATIONSHIP_SELF_REFERENCE",
         `${entityId} cannot have a ${String(relationship.type)} relationship to itself`,
+        [{ rule: "relationship_self_reference", field: "relationships.*.to" }],
       );
     }
   }

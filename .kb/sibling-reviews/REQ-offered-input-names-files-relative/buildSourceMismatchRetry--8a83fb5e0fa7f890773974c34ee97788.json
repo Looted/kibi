@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-offered-input-names-files-relative",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildSourceMismatchRetry",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "Repeats a sent document path or a stored sourceFile; the result envelope names them relative to the workspace before the retry is offered.",
+  "statementHash": "sha256:b59423825a6b4d2aec3abc9715364ec932d7a0816b1260414be922a86963adcb",
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T01:14:33.118Z"
+}

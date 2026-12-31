@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "UPSERT_RETRY_HANDLERS",
+  "verdict": "not_applicable",
+  "note": "It maps kb_upsert refusal kinds to their retry builders and governs no result paging, size budget, search text, text-host line or input spelling.",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:f22ad09e2d23e7cc5acc028471a4aa7123d08a810f157e1cce8c117cc3dc8551",
+  "recordedAt": "2026-12-31T09:39:06.991Z"
+}

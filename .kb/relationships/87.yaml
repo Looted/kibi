@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-17c7b05d9665
+  - type: assumes
+    from: SCEN-retry-input-sibling-refusal
+    to: FACT-PROP-retry-input-sibling-refusal
+    created_at: 2026-12-30T13:37:56.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e68badb0ba3
+  - type: verified_by
+    from: SCEN-retry-input-sibling-refusal
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-30T13:37:56.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-208b15656cf8

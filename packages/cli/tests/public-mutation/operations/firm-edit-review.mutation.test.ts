@@ -2040,7 +2040,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         ...extra,
       });
     expect(await refusal(root, [holds({ requestQuote: "Keep it." })])).toBe(
-      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
+      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds only confirms an open contradiction or assumption. If your edit keeps REQ-key-expiry, send verdict "keeps" with statementVersion "${firmEditStatementVersion(STATEMENT)}" (read the full statement below); if it changes it, send "changes". Only if the code BEFORE this edit already contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT}\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].verdict = "holds".`,
     );
     await executeReviewFirmEdit(
       { reviews: [contradicted()] },
@@ -2282,7 +2282,7 @@ describe("a refused reviews call", () => {
       await refusal(root, [
         entry({ verdict: "holds", requestQuote: "Keep it." }),
       ]),
-    ).toContain(`]: ${STATEMENT} If nothing contradicts it`);
+    ).toContain(`]: ${STATEMENT}\nKibi does not take these as sent`);
   });
 
   test("a symbol nothing implements in the file says no review is due", async () => {
@@ -2422,5 +2422,38 @@ describe("REVIEW_FIRM_EDIT_DEPS.indexedSymbols", () => {
     expect(
       REVIEW_FIRM_EDIT_DEPS.indexedSymbols(root, "src/missing.ts"),
     ).toEqual([]);
+  });
+});
+
+describe("the retry of a holds with nothing to confirm", () => {
+  const retryOf = async (entries: FirmEditReviewEntry[]) => {
+    const root = workspace();
+    try {
+      await executeReviewFirmEdit({ reviews: entries }, context(root), deps);
+    } catch (error) {
+      return (error as KbRejection).retry;
+    }
+    throw new Error("expected a refusal");
+  };
+
+  test("asks for the verdict, with the statement version filled, and is marked not ready", async () => {
+    const retry = await retryOf([
+      entry({
+        verdict: "holds",
+        requestQuote: "Keep it.",
+        statementVersion: undefined,
+      }),
+    ]);
+    expect(retry?.input).toMatchObject({
+      reviews: [
+        {
+          verdict: "<keeps | changes | contradicted>",
+          statementVersion: VERSION,
+        },
+      ],
+    });
+    expect(retry?.reason).toStartWith(
+      "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. The same reviews with Kibi's fixes applied",
+    );
   });
 });

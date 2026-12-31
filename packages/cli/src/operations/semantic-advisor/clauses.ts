@@ -65,6 +65,17 @@ export function semanticClaimKey(text: string): string {
   return `CLAIM-${digest.slice(0, 16).toUpperCase()}`;
 }
 
+/**
+ * Canonical identity key for an ontology predicate fact: one serializer shared
+ * by modeling (`predicate-applyplan`) and write-time derivation (`derived-fields`).
+ */
+export function canonicalPredicateKey(
+  predicateName: string,
+  predicateArgs: readonly string[],
+): string {
+  return `${predicateName}(${predicateArgs.join(",")})`;
+}
+
 /** Fact kinds that quote a claim as a review note and never ground it. */
 const NON_GROUNDING_FACT_KINDS = new Set(["observation", "meta"]);
 
