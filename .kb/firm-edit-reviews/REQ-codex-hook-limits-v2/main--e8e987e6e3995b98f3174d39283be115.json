@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only adds session-start context; it denies nothing and its once-per-release record lives under .git, not .kb.",
-  "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:1183e8629eb7968d2c6a7037a43f368d9f23999aef026b361afe77d493486289",
+  "note": "Stop still only asks the agent to continue; files past the tenth stay tracked in hook state outside .kb, and the state key only upper-cases a win32 drive letter. No new deny.",
+  "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
+  "codeHash": "sha256:e908fc60ceb159cc70c9053e63aaa9420d6afc28a6fb49f73a772335bc098559",
   "startLine": 1,
-  "endLine": 1032,
-  "stripFrom": 1032,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "endLine": 1065,
+  "stripFrom": 1065,
+  "recordedAt": "2026-12-30T08:38:33.471Z"
 }

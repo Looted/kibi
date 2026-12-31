@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-structural-features",
+  "sourceFile": "packages/plugin-onboarding/src/runtime.ts",
+  "symbol": "loadVerifiedKlomBundle",
+  "verdict": "not_applicable",
+  "note": "Only adds a digest check before loading the model; feature extraction and tokenizing are untouched.",
+  "statementHash": "sha256:1524fba4b4f42a8564e0870f9d0530a458f3bfcf148188a583fa5724fc6a6ae2",
+  "codeHash": "sha256:7e4cca0bcd0515f711de0ff67cda159eb563ce5153f6d97758134d70cb428961",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

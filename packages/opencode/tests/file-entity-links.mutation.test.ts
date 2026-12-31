@@ -221,6 +221,17 @@ describe("parseSymbolsYaml", () => {
       ),
     ).toStrictEqual([row("SYM-ok", "src/ok.ts")]);
     expect(parseSymbolsYaml(":::not valid yaml::: [")).toStrictEqual([]);
+    const broken = [
+      "symbols:",
+      "  - id: SYM-ok",
+      "    sourceFile: src/ok.ts",
+      "  - [unclosed",
+    ].join("\n");
+    const errors: unknown[] = [];
+    expect(
+      parseSymbolsYaml(broken, (error) => errors.push(error)),
+    ).toStrictEqual([row("SYM-ok", "src/ok.ts")]);
+    expect(errors).toHaveLength(1);
   });
 });
 
