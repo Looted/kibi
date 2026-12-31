@@ -10,10 +10,7 @@ import {
   skillsLoadSpec,
   skillsReadSpec,
 } from "../src/skill-operations.js";
-import {
-  resetBundledSkillsDir,
-  setBundledSkillsDir,
-} from "../src/skill-system/loader.js";
+import { resetBundledSkillsDir, setBundledSkillsDir } from "../src/skills.js";
 
 function testContext(workspaceRoot = process.cwd()): OperationContext {
   return {
