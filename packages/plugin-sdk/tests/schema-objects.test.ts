@@ -288,7 +288,7 @@ describe("package.json kibi.schemas", () => {
       extensions: ["vector"],
       exclude: ["db/*.down.sql"],
     };
-    const sqlite = { ...schema, dialect: "sqlite" };
+    const sqlite = { ...schema, dialect: "sqlite" as const };
     expect(read([schema, full, sqlite])).toStrictEqual([schema, full, sqlite]);
     expect(validateProjectKibiConfig({}).schemas).toBeUndefined();
     expect(
