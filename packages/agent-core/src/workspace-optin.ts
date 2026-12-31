@@ -135,12 +135,74 @@ export function hasNestedBoundary(
   return false;
 }
 
+/** `target` relative to `root`, or undefined when it is not below it. */
+function below(root: string, target: string): string | undefined {
+  const relative = path.relative(root, target);
+  return relative === "" ||
+    relative === ".." ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+    ? undefined
+    : relative;
+}
+
+/** Whether the knowledge base records code in a file under `directory`. */
+function recordsCodeUnder(root: string, directory: string): boolean {
+  let manifest: Buffer | undefined;
+  try {
+    manifest = fs.readFileSync(path.join(root, ".kb", "symbols.yaml"));
+  } catch {
+    // No readable manifest records nothing: `undefined` matches no line.
+  }
+  const escaped = directory.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(
+    `^[ \\t-]*sourceFile:[ \\t]*["']?(?:\\./)?${escaped}/`,
+    "m",
+  ).test(String(manifest));
+}
+
+/**
+ * The path of a file the workspace reaches through one of its own directory
+ * symlinks that leads out of it: `.kb/`, or a source directory the knowledge
+ * base records code in. Any other link out of the workspace, and a link to a
+ * file, leaves the file unowned.
+ */
+function linkedOutPath(
+  workspaceRoot: string,
+  root: string,
+  logical: string,
+): string | undefined {
+  const relative =
+    below(path.resolve(workspaceRoot), logical) ?? below(root, logical);
+  if (relative === undefined) return undefined;
+  const segments = relative.split(path.sep);
+  const depth = segments.findIndex(
+    (_, index) =>
+      linkTargetOf(path.join(root, ...segments.slice(0, index + 1))) !==
+      undefined,
+  );
+  // With no link, or a linked file, nothing lies below the target.
+  const linked = segments.slice(0, depth + 1);
+  const target = realPathOf(path.join(root, ...linked));
+  // A second link below the first must not lead on elsewhere.
+  if (below(target, realPathOf(logical)) === undefined) return undefined;
+  const name = linked.join("/");
+  if (name !== ".kb") {
+    // A linked checkout or Kibi workspace of its own is not this one's.
+    if (hasNestedBoundary(root, path.join(root, relative))) return undefined;
+    if (!recordsCodeUnder(root, name)) return undefined;
+  }
+  return segments.join("/");
+}
+
 /**
  * `filePath` relative to `workspaceRoot` (forward slashes), or undefined when
  * the workspace does not own it: it lies outside the root, or below a nested
  * `.git` or `.kb/manifest.json` boundary (such as a Git worktree under
  * `.worktrees/<branch>/`). A relative `filePath` resolves against `cwd`.
- * Symlinks are resolved on both sides first.
+ * Symlinks are resolved on both sides first; only the workspace's own `.kb/`
+ * and recorded source directories may be linked out of it (see
+ * {@link linkedOutPath}).
  */
 export function ownedRelativePath(
   workspaceRoot: string,
@@ -148,16 +210,11 @@ export function ownedRelativePath(
   cwd: string = workspaceRoot,
 ): string | undefined {
   const root = realPathOf(workspaceRoot);
-  const resolved = realPathOf(path.resolve(cwd, filePath));
-  const relative = path.relative(root, resolved);
-  if (
-    relative === "" ||
-    relative === ".." ||
-    relative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relative)
-  ) {
-    return undefined;
-  }
+  const logical = path.resolve(cwd, filePath);
+  const resolved = realPathOf(logical);
+  const relative = below(root, resolved);
+  if (relative === undefined)
+    return linkedOutPath(workspaceRoot, root, logical);
   if (hasNestedBoundary(root, resolved)) return undefined;
   return relative.split(path.sep).join("/");
 }

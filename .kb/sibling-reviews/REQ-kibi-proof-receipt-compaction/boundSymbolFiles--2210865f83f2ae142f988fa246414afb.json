@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-compaction",
+  "sourceFile": "packages/cli/src/extractors/manifest.ts",
+  "symbol": "boundSymbolFiles",
+  "verdict": "not_applicable",
+  "note": "Names binding hashes and inputs only; compaction alone decides which receipts are kept.",
+  "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
+  "codeHash": "sha256:a9b886bcd609fcf5fbc5625e99cded809b659158059a132d3f81cf788a5a193f",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

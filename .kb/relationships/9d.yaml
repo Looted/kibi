@@ -577,3 +577,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d9d4e5236382
+  - type: covered_by
+    from: SYM-cli-proof-steps-digest
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-30T23:10:59.856Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d53ccb2d019
+  - type: implements
+    from: SYM-cli-proof-steps-digest
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:17:48.298Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f88b69a9ae9

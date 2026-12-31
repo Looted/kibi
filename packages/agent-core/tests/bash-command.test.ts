@@ -18,6 +18,7 @@ import {
   shellToolCommand,
   shellToolEditPaths,
   shellToolReadViews,
+  stripShellComments,
 } from "../src/bash-command";
 
 const temporaryRoots: string[] = [];
@@ -343,6 +344,12 @@ describe("files a command changed", () => {
 });
 
 describe("files a command writes in place", () => {
+  test("counts no edit written in a comment", () => {
+    const command = "echo hi # ; sed -i s/a/b/ src/a.ts";
+    expect(stripShellComments(command).trim()).toBe("echo hi");
+    expect(commandEditPaths(command, "/work")).toEqual([]);
+  });
+
   test("redirection targets", () => {
     const root = workspace(["a.ts", "b.ts", "c.ts", "d.ts", "e.ts"]);
     const at = (name: string) => path.join(root, name);

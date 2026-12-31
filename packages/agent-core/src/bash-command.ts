@@ -160,19 +160,28 @@ function shellScript(words: readonly string[]): string | undefined {
   return flag === -1 ? undefined : args[flag + 1];
 }
 
+// A `#` starts a comment only where a word starts. A `)` is left out: the one
+// that closes `$(…)` or `<(…)` leaves the `#` inside the word, where it runs.
+const COMMENT_OPENS_AFTER = /[\s;&|(]/;
+
 /**
  * The command with every quoted or backslash-escaped character replaced by
- * `_`, keeping its length. A `|` or `;` inside `sed -i 's|a|b|'` is part of
- * the script, not a pipe, so separators are looked for in this copy and the
- * words are then cut from the original at the same positions.
+ * `_` and every comment by spaces, keeping its length. A `|` or `;` inside
+ * `sed -i 's|a|b|'` is part of the script, not a pipe, and nothing after an
+ * unquoted `#` runs, so separators and words are looked for in this copy and
+ * then cut from the original at the same positions.
  */
 function maskQuoted(command: string): string {
   let masked = "";
   let quote: string | null = null;
   let escaped = false;
+  let comment = false;
+  let previous = " ";
   // UTF-16 units, so the copy keeps the original's positions.
   for (const char of command.split("")) {
-    if (escaped) {
+    if (comment && char !== "\n") {
+      masked += " ";
+    } else if (escaped) {
       escaped = false;
       masked += "_";
     } else if (quote === null && (char === "'" || char === '"')) {
@@ -184,9 +193,27 @@ function maskQuoted(command: string): string {
     } else if (quote !== null) {
       if (char === quote) quote = null;
       masked += "_";
-    } else masked += char;
+    } else if (char === "#" && COMMENT_OPENS_AFTER.test(previous)) {
+      comment = true;
+      masked += " ";
+    } else {
+      comment = false;
+      masked += char;
+    }
+    previous = masked.at(-1) as string;
   }
   return masked;
+}
+
+/** The command line without its comments, which never run. */
+export function stripShellComments(command: string): string {
+  const masked = maskQuoted(command);
+  return command
+    .split("")
+    .map((char, index) =>
+      masked[index] === " " && !/\s/.test(char) ? " " : char,
+    )
+    .join("");
 }
 
 /** One simple command of a command line: its text, words and the separator before it. */
@@ -301,8 +328,14 @@ const CP_MV_VALUE_FLAGS = new Set([
 ]);
 const GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
 
+/**
+ * Kinds of naming {@link writtenNames} can leave out: a plain Git restore
+ * (from the index or HEAD, or of the index alone) and a removal.
+ */
+type Naming = "restore" | "remove";
+
 /** Names a command line writes: redirection targets, editor/tee, and destructive commands. */
-function* writtenNames(command: string): Generator<string> {
+function* writtenNames(command: string, without?: Naming): Generator<string> {
   const masked = maskQuoted(command);
   for (const match of masked.matchAll(REDIRECT_TARGET)) {
     const end = match.index + match[0].length;
@@ -316,7 +349,7 @@ function* writtenNames(command: string): Generator<string> {
     const commandWords = plain.slice(commandStart(plain));
     const script = shellScript(commandWords);
     if (script !== undefined) {
-      yield* writtenNames(unquote(script));
+      yield* writtenNames(unquote(script), without);
       continue;
     }
     const [name, ...args] = commandWords;
@@ -329,7 +362,7 @@ function* writtenNames(command: string): Generator<string> {
     ) {
       yield* args;
     } else if (program === "rm") {
-      yield* operandsSkipping(args, new Set());
+      if (without !== "remove") yield* operandsSkipping(args, new Set());
     } else if (program === "truncate") {
       yield* operandsSkipping(args, TRUNCATE_VALUE_FLAGS);
     } else if (program === "mv") {
@@ -390,13 +423,19 @@ function* writtenNames(command: string): Generator<string> {
       const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
       if (sub === "rm") {
         // With --cached the file itself stays as it was.
-        if (!subArgs.includes("--cached"))
+        if (!subArgs.includes("--cached") && without !== "remove")
           yield* operandsSkipping(subArgs, new Set());
       } else if (sub === "restore") {
-        yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
+        const sourced = subArgs.some((arg) => /^(?:-s|--source)/.test(arg));
+        if (without !== "restore" || sourced)
+          yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
         const dashIndex = subArgs.indexOf("--");
-        if (dashIndex >= 0) yield* subArgs.slice(dashIndex + 1);
+        const sourced = subArgs
+          .slice(0, Math.max(dashIndex, 0))
+          .some((arg) => !arg.startsWith("-"));
+        if (dashIndex >= 0 && (without !== "restore" || sourced))
+          yield* subArgs.slice(dashIndex + 1);
       }
     }
   }
@@ -586,10 +625,45 @@ function patchedPaths(command: string, steps: readonly WriteStep[]): string[] {
 }
 
 /** The names these steps write or remove, absolute. */
-function namesOf(steps: readonly WriteStep[]): string[] {
+function namesOf(steps: readonly WriteStep[], without?: Naming): string[] {
   return steps.flatMap(({ simple, resolveAll }) =>
-    [...writtenNames(simple.text)].flatMap(resolveAll),
+    [...writtenNames(simple.text, without)].flatMap(resolveAll),
   );
+}
+
+/** Whether a removal of this name, which is no pattern, finds nothing. */
+function removesNothing(absolute: string): boolean {
+  return !/[*?[]/.test(absolute) && !fs.existsSync(absolute);
+}
+
+/**
+ * The `.kb/` names among `wanted` that are no direct write of Kibi's
+ * knowledge: files a plain Git restore only puts back as Git holds them, and
+ * removals of files that are neither there nor a tracked deletion. After the
+ * command ran, a missing file may be its own removal, so only restores count.
+ */
+function harmlessKbNames(
+  steps: readonly WriteStep[],
+  patched: readonly string[],
+  wanted: Iterable<string>,
+  alreadyRan?: boolean,
+): Set<string> {
+  const restoring = new Set([...namesOf(steps, "restore"), ...patched]);
+  const writing = new Set([...namesOf(steps, "remove"), ...patched]);
+  const harmless = new Set<string>();
+  for (const absolute of wanted) {
+    const at = `${absolute}${path.sep}`.indexOf(`${path.sep}.kb${path.sep}`);
+    if (at === -1) continue;
+    if (!restoring.has(absolute)) harmless.add(absolute);
+    else if (
+      !alreadyRan &&
+      !writing.has(absolute) &&
+      removesNothing(absolute) &&
+      deletedTracked(absolute.slice(0, at), [absolute]).length === 0
+    )
+      harmless.add(absolute);
+  }
+  return harmless;
 }
 
 /** The files Git tracks under these names that are gone, absolute. */
@@ -624,14 +698,28 @@ function deletedTracked(root: string, names: readonly string[]): string[] {
 
 /**
  * Absolute paths a command writes, whether or not the files exist yet. Text in
- * a here-document body is not a command.
+ * a here-document body is not a command. Say `alreadyRan` when the files on
+ * disk are those the command left.
  */
-export function commandCreatedPaths(command: string, cwd: string): string[] {
+export function commandCreatedPaths(
+  command: string,
+  cwd: string,
+  alreadyRan = false,
+): string[] {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
   const steps = writeSteps(scanned, cwd);
   const bodies = heredocBodies(scanned, maskQuoted(scanned));
   const commands = steps.filter(({ simple }) => !inBody(bodies, simple.start));
-  return [...new Set([...namesOf(commands), ...patchedPaths(scanned, steps)])];
+  const patched = patchedPaths(scanned, steps);
+  const written = new Set([...namesOf(commands), ...patched]);
+  for (const harmless of harmlessKbNames(
+    commands,
+    patched,
+    written,
+    alreadyRan,
+  ))
+    written.delete(harmless);
+  return [...written];
 }
 
 /**
@@ -817,6 +905,9 @@ export function commandEditPaths(command: string, cwd: string): string[] {
   for (const absolute of [...patched.values()].flat()) wanted.add(absolute);
   // A file the command puts back as it was is not an edit.
   for (const absolute of revertedPaths(steps, patched)) wanted.delete(absolute);
+  const patchedFiles = [...patched.values()].flat();
+  for (const absolute of harmlessKbNames(steps, patchedFiles, wanted))
+    wanted.delete(absolute);
   const seen = new Set(
     commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)),
   );
@@ -1428,7 +1519,7 @@ function jsonSourceFiles(text: string): string[] {
 export function checksWorkingTree(command: string): boolean {
   // One simple command at a time: a `git diff --staged` beside the check says
   // nothing about what the check judges.
-  const lines = command.replace(/\\\n/g, " ");
+  const lines = stripShellComments(command).replace(/\\\n/g, " ");
   return !lines.split(/[;&|\n]/).some((part) => {
     const words = part.split(/\s/);
     const at = words.indexOf("check");

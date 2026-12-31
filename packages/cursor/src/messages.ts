@@ -51,10 +51,24 @@ export function stopFollowupMessage(state: HookState): string | undefined {
   return `Kibi: sync or record no-impact after ${fileCount} edited ${noun}.`;
 }
 
+/** Most files one follow-up names; the rest wait for the next one. */
+const MAX_REMINDED_SOURCE_PATHS = 10;
+
+/** The edited source files a follow-up has no room to name. */
+export function unnamedSourcePaths(state: HookState): string[] {
+  if (state.kbMutationTools.length > 0) return [];
+  return state.dirtyPaths
+    .filter(isSourceImpactRelevantPath)
+    .filter((sourcePath) => !state.impactCheckedPaths.includes(sourcePath))
+    .slice(MAX_REMINDED_SOURCE_PATHS);
+}
+
 function impactCheckFollowup(sourcePaths: readonly string[]): string {
   const fileCount = sourcePaths.length;
   const noun = fileCount === 1 ? "file" : "files";
-  const sourceFiles = JSON.stringify(sourcePaths.slice(0, 10));
+  const sourceFiles = JSON.stringify(
+    sourcePaths.slice(0, MAX_REMINDED_SOURCE_PATHS),
+  );
   return [
     `Kibi: run impact-enabled kb_check after ${fileCount} edited source ${noun}.`,
     `Use kb_check({changed:true, sourceFiles:${sourceFiles}}); findings with blocks:"commit" stop the commit.`,

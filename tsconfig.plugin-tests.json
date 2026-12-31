@@ -29,6 +29,12 @@
       "path": "./packages/plugin-search-hints"
     },
     {
+      "path": "./packages/plugin-local-semantic"
+    },
+    {
+      "path": "./packages/plugin-onboarding"
+    },
+    {
       "path": "./packages/cli"
     },
     {
@@ -42,6 +48,8 @@
     "packages/plugin-jev/tests/**/*.ts",
     "packages/plugin-ui/tests/**/*.ts",
     "packages/plugin-search-hints/tests/**/*.ts",
-    "packages/runtime/tests/**/*.ts"
+    "packages/runtime/tests/**/*.ts",
+    "packages/plugin-local-semantic/tests/**/*.ts",
+    "packages/plugin-onboarding/tests/**/*.ts"
   ]
 }

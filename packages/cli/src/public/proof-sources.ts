@@ -519,8 +519,9 @@ export function sourceDependencies(
 }
 
 const IMPORT_SPECIFIER =
-  // `export * from` is read through its `from`.
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
+  // `export * from` is read through its `from`. A call may name its module in
+  // a template literal that holds no `${}`.
+  /(?:\bfrom\s*|\bimport\s+)["']([^"']+)["']|(?:\bimport|\brequire(?:\.resolve)?)\s*\(\s*(?:["']([^"']+)["']|`([^`$]+)`)/g;
 
 const MODULE_SUFFIXES = [
   "",
@@ -536,6 +537,9 @@ const MODULE_SUFFIXES = [
   "/index.tsx",
   "/index.js",
   "/index.mjs",
+  // Types alone, which a typecheck reads.
+  ".d.ts",
+  "/index.d.ts",
 ];
 
 type PathAliases = { base: string; paths: [string, string[]][] } | null;
@@ -767,22 +771,32 @@ export function importClosure(workspaceRoot: string, file: string): string[] {
     const current = queue.pop() as string;
     const text = readText(workspaceRoot, current);
     if (text === null) continue;
-    const aliases = tsconfigAliases(workspaceRoot, current);
-    for (const match of text.matchAll(IMPORT_SPECIFIER)) {
-      const resolved = resolveModule(
-        workspaceRoot,
-        current,
-        match[1] as string,
-        aliases,
-      );
-      if (resolved !== null && !seen.has(resolved)) {
+    for (const resolved of scriptImports(workspaceRoot, current, text))
+      if (!seen.has(resolved)) {
         seen.add(resolved);
         queue.push(resolved);
       }
-    }
   }
   seen.delete(start);
   return [...seen].sort();
+}
+
+/** The workspace modules one TypeScript or JavaScript `file` imports itself. */
+export function scriptImports(
+  workspaceRoot: string,
+  file: string,
+  text: string,
+): string[] {
+  const aliases = tsconfigAliases(workspaceRoot, file);
+  return [...text.matchAll(IMPORT_SPECIFIER)].flatMap((match) => {
+    const resolved = resolveModule(
+      workspaceRoot,
+      file,
+      (match[1] ?? match[2] ?? match[3]) as string,
+      aliases,
+    );
+    return resolved === null ? [] : [resolved];
+  });
 }
 
 function sortedUnique(values: Iterable<string>): string[] {

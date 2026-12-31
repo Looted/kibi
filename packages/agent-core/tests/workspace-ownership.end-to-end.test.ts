@@ -149,3 +149,58 @@ describe("the shared workspace ownership check", () => {
     expect(engine.stateStore.getUncheckedEdits()).toEqual(["src/b.ts"]);
   });
 });
+
+describe("directories the workspace links out of itself", () => {
+  /** A workspace whose `.kb` and `src` live elsewhere. */
+  function linked() {
+    const root = sandbox.workspace();
+    const store = sandbox.directory();
+    const shared = sandbox.directory();
+    fs.renameSync(path.join(root, ".kb"), path.join(store, "kb"));
+    fs.symlinkSync(path.join(store, "kb"), path.join(root, ".kb"));
+    fs.rmSync(path.join(root, "src"), { recursive: true });
+    write(shared, "a.ts", "export const a = 1;\n");
+    fs.symlinkSync(shared, path.join(root, "src"));
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-a\n    sourceFile: src/a.ts\n",
+    );
+    return { root, store, shared };
+  }
+
+  test("owns .kb and a source directory with recorded code", () => {
+    const { root } = linked();
+    expect(ownedRelativePath(root, ".kb/requirements/REQ-a.md")).toBe(
+      ".kb/requirements/REQ-a.md",
+    );
+    expect(ownedRelativePath(root, "src/a.ts")).toBe("src/a.ts");
+    expect(ownedRelativePath(root, "src/new/b.ts")).toBe("src/new/b.ts");
+    const engine = createHookEngine({
+      cwd: root,
+      sessionId: "linked",
+      stateBaseDir: sandbox.directory(),
+      env: {},
+    });
+    expect(
+      engine.onPreToolUse({
+        toolName: "Write",
+        filePath: ".kb/requirements/REQ-a.md",
+      }).advisory,
+    ).toContain("Kibi-managed knowledge");
+  });
+
+  test("leaves other links out, and further links below, unowned", () => {
+    const { root, shared } = linked();
+    const elsewhere = sandbox.directory();
+    write(elsewhere, "c.ts");
+    fs.symlinkSync(elsewhere, path.join(root, "unrecorded"));
+    fs.symlinkSync(elsewhere, path.join(shared, "onward"));
+    fs.symlinkSync(path.join(elsewhere, "c.ts"), path.join(root, "c.ts"));
+    for (const file of ["unrecorded/c.ts", "src/onward/c.ts", "c.ts"])
+      expect([file, ownedRelativePath(root, file)]).toEqual([file, undefined]);
+    // A linked directory that is a repository of its own stays outside.
+    fs.mkdirSync(path.join(shared, ".git"));
+    expect(ownedRelativePath(root, "src/a.ts")).toBeUndefined();
+  });
+});

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-max-age",
+  "sourceFile": "packages/cli/src/extractors/manifest.ts",
+  "symbol": "boundSymbolFiles",
+  "verdict": "not_applicable",
+  "note": "Computes what a receipt is bound to and reads no receipt age.",
+  "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
+  "codeHash": "sha256:a9b886bcd609fcf5fbc5625e99cded809b659158059a132d3f81cf788a5a193f",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

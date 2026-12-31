@@ -79,6 +79,7 @@ import {
 import {
   DIRECT_KB_ACCESS_NOTE,
   type LineRange,
+  MAX_REMINDER_PATHS,
   captureReminder,
   claimDownstreamNote,
   claimStopDecisionNote,
@@ -1247,7 +1248,11 @@ function stop(
   }
   if (signoff) parts.push(signoff);
   if (unreminded.length > 0) {
-    events.push({ kind: "reminded", paths: unreminded });
+    // Only the files the reminder names; the rest are reminded next time.
+    events.push({
+      kind: "reminded",
+      paths: unreminded.slice(0, MAX_REMINDER_PATHS),
+    });
     parts.push(stopReminder(unreminded));
   }
   appendSessionEvents(workspace.stateDir, events);
