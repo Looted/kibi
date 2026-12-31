@@ -1,8 +1,4 @@
-import {
-  type Comment,
-  type LexedLanguage,
-  lexComments,
-} from "./comment-syntax.js";
+import { lexComments } from "./comment-syntax.js";
 
 /**
  * Source text as the firm-edit gate and the staged declaration comparison
@@ -307,7 +303,7 @@ function prose(body: string): boolean {
  * is a comment this cannot read as prose, so an unfamiliar directive is kept
  * in the code.
  */
-export function plainLineComment(comment: string, marker = "//"): boolean {
+function plainLineComment(comment: string, marker = "//"): boolean {
   if (!comment.startsWith(`${marker} `)) return false;
   return prose(comment.slice(marker.length + 1));
 }
@@ -333,7 +329,10 @@ function plainBlockComment(comment: string): boolean {
 }
 
 /** The languages the plain-comment rule covers. */
-export type PlainCommentLanguage =
+type LexedLanguage = Parameters<typeof lexComments>[1];
+type Comment = NonNullable<ReturnType<typeof lexComments>>[number];
+
+type PlainCommentLanguage =
   | "javascript"
   | "typescript"
   | "perl-or-prolog"

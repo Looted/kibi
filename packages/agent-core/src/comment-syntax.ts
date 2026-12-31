@@ -13,7 +13,7 @@
  */
 
 /** A comment: its offsets, and whether it is a block comment. */
-export type Comment = { start: number; end: number; block: boolean };
+type Comment = { start: number; end: number; block: boolean };
 
 type Syntax = {
   /** Literals stepped over, tried in order at each token. */
@@ -400,7 +400,7 @@ const SYNTAX = {
   zig: ZIG,
 } as const;
 
-export type LexedLanguage = keyof typeof SYNTAX;
+type LexedLanguage = keyof typeof SYNTAX;
 
 /** Java reads `\uXXXX` before it lexes: one may end a comment or a string. */
 const JAVA_ESCAPED_DELIMITER = /\\u+00(?:0a|0d|22|27|2a|2f|5c)/i;

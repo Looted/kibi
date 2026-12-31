@@ -56983,19 +56983,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-staged-firm-edit-comment-only
-  - id: SYM-agent-core-plain-line-comment
-    title: plainLineComment
-    status: active
-    sourceFile: packages/agent-core/src/declaration-text.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-16T13:37:53.972Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-comment-only
-      - type: implements
-        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-plain-comment-language
     title: plainCommentLanguage
     status: active
@@ -78760,3 +78747,29 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-agent-core-lex-comments
+    title: lexComments
+    status: active
+    sourceFile: packages/agent-core/src/comment-syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:14:47.389Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-perl-or-prolog-by-content
+    title: perlOrPrologByContent
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:14:52.058Z
+    relationships:
+      - type: covered_by
+        target: TEST-multilingual-language-catalog
+      - type: implements
+        target: REQ-multilingual-language-catalog

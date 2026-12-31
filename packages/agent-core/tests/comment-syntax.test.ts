@@ -1,15 +1,28 @@
 import { describe, expect, test } from "bun:test";
 import {
-  type PlainCommentLanguage,
   codeLines,
   perlOrPrologByContent,
   plainCommentLanguage,
-  plainLineComment,
 } from "../src/declaration-text.js";
 import {
   firmEditOwnCode,
   plainCommentOnlyEdit,
 } from "../src/firm-edit-review.js";
+
+type PlainCommentLanguage = Parameters<typeof codeLines>[1];
+
+/** Whether a line comment alone in a file is taken out as plain. */
+function plainLineComment(comment: string, marker = "//"): boolean {
+  const language =
+    marker === "#"
+      ? "python"
+      : marker === "--"
+        ? "lua"
+        : marker === "%"
+          ? "prolog"
+          : "javascript";
+  return codeLines(comment, language)?.stripped[0] === null;
+}
 
 /** Whether a one-line block comment alone on a line is taken out as plain. */
 function plainBlockComment(comment: string): boolean {

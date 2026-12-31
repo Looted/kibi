@@ -3,7 +3,6 @@ import {
   codeLines,
   normalizeDeclarationText,
   plainCommentLanguage,
-  plainLineComment,
 } from "../src/declaration-text.js";
 import {
   firmEditCode,
@@ -11,6 +10,10 @@ import {
   firmEditOwnCode,
   plainCommentOnlyEdit,
 } from "../src/firm-edit-review.js";
+
+/** Whether a line comment alone in a file is taken out as plain. */
+const plainLineComment = (comment: string) =>
+  codeLines(comment, "javascript")?.stripped[0] === null;
 
 describe("plainLineComment", () => {
   test("prose comments are plain", () => {
