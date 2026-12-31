@@ -193,7 +193,8 @@ describe("pseudo-nulls", () => {
       Array.from(
         { length: PSEUDO_NULL_PROBES },
         (_, at) =>
-          laidOut[Math.floor(((at + 0.5) * 42) / PSEUDO_NULL_PROBES)]?.title,
+          laidOut[Math.floor(((at + 0.5) * 42) / PSEUDO_NULL_PROBES)]?.title ??
+          "",
       ),
     );
   });
