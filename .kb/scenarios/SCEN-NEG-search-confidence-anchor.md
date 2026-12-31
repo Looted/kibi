@@ -8,4 +8,4 @@ origin:
 id: SCEN-NEG-search-confidence-anchor
 type: scenario
 ---
-Given a search that names a file no requirement is implemented in, when the search is answered, then the label is what it would be without the file.
+Given a search that names a file, when the named file's links are not read, a linked leading card does not raise the label, or a file no requirement is implemented in lowers it, then that behaviour is rejected.
