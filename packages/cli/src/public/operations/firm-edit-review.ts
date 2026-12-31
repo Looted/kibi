@@ -373,16 +373,21 @@ export const REVIEW_PLACEHOLDERS = {
 
 type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
 
-/** A refused review rewritten as one to send instead. */
-type ReviewFix = (entry: FirmEditReviewEntry) => FirmEditReviewEntry;
+/**
+ * A refused review rewritten as one to send instead; undefined leaves it out
+ * of the call, where no review of it would be recorded.
+ */
+type ReviewFix = (
+  entry: FirmEditReviewEntry,
+) => FirmEditReviewEntry | undefined;
 
-const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
+const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix | undefined>();
 
 function refuseWith(message: string, fix?: ReviewFix): never {
   const rejection = new KbRejection("VALIDATION_FAILED", message, [
     REVIEW_ISSUE,
   ]);
-  if (fix !== undefined) REVIEW_FIXES.set(rejection, fix);
+  REVIEW_FIXES.set(rejection, fix);
   throw rejection;
 }
 
@@ -422,11 +427,11 @@ const asAssumption: ReviewFix = (entry) => ({
 
 /** The clauses of a statement: its sentences and semicolon-separated parts. */
 function statementClauses(statement: string): string[] {
+  // Whitespace is collapsed first, so one space separates any two clauses.
   return statement
     .replace(/\s+/g, " ")
     .trim()
-    .split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}`"'(])|(?<=;)\s+/u)
-    .filter((clause) => clause !== "");
+    .split(/(?<=[.!?]) (?=[\p{Lu}\p{N}`"'(])|(?<=;) /u);
 }
 
 /** What a keeps note attests to, clause by clause; empty for one clause. */
@@ -678,6 +683,14 @@ function readWorkspaceText(absolute: string): string | undefined {
   return undefined;
 }
 
+/** Content read from a binary or non-UTF-8 file, which no review binds to. */
+const unreadableText = (content: string | undefined): boolean =>
+  content !== undefined &&
+  (content.includes("\u0000") || content.includes("\uFFFD"));
+
+const unreadableSource = (sourceFile: string): string =>
+  `${sourceFile} is binary or not UTF-8 text, so Kibi cannot read the firm code in it; restore it as UTF-8 source before recording a review.`;
+
 /**
  * Whether `given` names the current statement: its hash, with or without the
  * algorithm prefix, or a prefix of it at least as long as the shown version.
@@ -705,8 +718,11 @@ export function nothingToConfirm(
   version: string,
   call: Readonly<{ dryRun: boolean; staged: boolean }>,
   then?: Readonly<{
+    note?: string | undefined;
     requestQuote?: string | undefined;
     conflictQuestion?: string | undefined;
+    /** The commits the question has to name, where the code predates. */
+    commits?: readonly string[] | undefined;
   }>,
 ): string {
   const [requirementId, sourceFile, symbol] = [
@@ -737,7 +753,9 @@ export function nothingToConfirm(
         sourceFile,
         symbol,
         verdict: "holds",
-        note: "<why it holds, in your words>",
+        note: then?.note
+          ? String(quotable(then.note, ["note"]))
+          : "<why it holds, in your words>",
         requestQuote:
           then?.requestQuote || placeholder(REVIEW_PLACEHOLDERS.requestQuote),
         ...(then?.conflictQuestion
@@ -746,7 +764,14 @@ export function nothingToConfirm(
       },
     ],
   };
-  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: first kb_review_firm_edit ${JSON.stringify(first)}, then kb_review_firm_edit ${JSON.stringify(second)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
+  // A preview records nothing, so there is no contradiction to confirm yet.
+  const previewed = call.dryRun
+    ? " The first call is only a preview: send it without dryRun before the holds call, which confirms a recorded contradiction."
+    : "";
+  const asked = then?.commits
+    ? ` The holds call's conflictQuestion is the question you asked the person, and it has to name ${then.commits.join(" or ")}, the commit that gave the code its behaviour.`
+    : "";
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: first kb_review_firm_edit ${JSON.stringify(first)}, then kb_review_firm_edit ${JSON.stringify(second)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.${previewed}${asked}`;
 }
 
 async function planReceipt(
@@ -798,13 +823,7 @@ async function planReceipt(
   // The commit gate skips a binary or non-UTF-8 file and judges its firm
   // code as removed; a review read from replacement characters would bind
   // to text the gate never sees.
-  if (
-    content !== undefined &&
-    (content.includes("\u0000") || content.includes("\uFFFD"))
-  )
-    refuse(
-      `${sourceFile} is binary or not UTF-8 text, so Kibi cannot read the firm code in it; restore it as UTF-8 source before recording a review.`,
-    );
+  if (unreadableText(content)) refuse(unreadableSource(sourceFile));
   const name = entry.symbol.trim();
   const code = await reviewedCode({
     workspaceRoot,
@@ -962,11 +981,17 @@ async function planReceipt(
           version,
           { dryRun, staged },
           {
+            note,
             requestQuote,
-            conflictQuestion:
-              histories.length > 0
-                ? conflictQuestion || ASKED_PLACEHOLDER
-                : undefined,
+            ...(histories.length > 0
+              ? {
+                  commits: conflictCommits(histories),
+                  conflictQuestion:
+                    conflictQuestion && namesCommit(conflictQuestion, histories)
+                      ? conflictQuestion
+                      : ASKED_PLACEHOLDER,
+                }
+              : {}),
           },
         ),
         // The contradiction is recorded first; holds follows it.
@@ -1239,12 +1264,23 @@ function refuseUnfoundedAssumption(input: Conflict): never {
       requirementId,
       statement,
     ).length > 0;
+  const instead = doubted
+    ? `keeps is refused while the code elsewhere is recorded as contradicting ${requirementId}, so send no review for ${name} until the person says which holds, unless the edit makes part of the rule false (record changes).`
+    : "Record keeps or changes instead; if the code already says otherwise, record contradicted first.";
   return refuseWith(
-    `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}${clauseList(statement)}`,
+    `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. ${instead} ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}${clauseList(statement)}`,
     (entry) => {
-      if (entry.side === "make_change") return { ...entry, verdict: "changes" };
+      // A changes verdict with a side records the question it leaves open.
+      if (entry.side === "make_change")
+        return {
+          ...entry,
+          verdict: "changes",
+          conflictQuestion:
+            entry.conflictQuestion?.trim() ||
+            placeholder(REVIEW_PLACEHOLDERS.conflictQuestion),
+        };
       // keeps is refused while the requirement is in doubt elsewhere.
-      if (doubted) return entry;
+      if (doubted) return undefined;
       const {
         side: _side,
         conflictQuestion: _asked,
@@ -1270,6 +1306,9 @@ async function planAssumption(
 ): Promise<Planned> {
   const { entry, workspaceRoot, requirementId, sourceFile, name, statement } =
     input;
+  const existing = openContradictionAssumption(input);
+  const origin = await assumptionOrigin(input);
+  if (origin === undefined) refuseUnfoundedAssumption(input);
   const side = entry.side;
   if (side === undefined)
     refuseWith(
@@ -1282,9 +1321,6 @@ async function planAssumption(
       `An assumption about ${name} for ${requirementId} needs conflictQuestion: the question the person has to answer.`,
       asAssumption,
     );
-  const existing = openContradictionAssumption(input);
-  const origin = await assumptionOrigin(input);
-  if (origin === undefined) refuseUnfoundedAssumption(input);
   const head = input.deps.readHead(workspaceRoot, sourceFile);
   const base =
     existing?.baseFileHash ??
@@ -1340,9 +1376,14 @@ function planRuleChange(input: {
   const { entry, workspaceRoot, requirementId, sourceFile, name } = input;
   const question = entry.conflictQuestion?.trim();
   if (!question)
-    refuse(
+    refuseWith(
       `A changes review of ${name} for ${requirementId} recorded as an assumption needs conflictQuestion: the question the person has to answer.`,
-      "conflictQuestion",
+      // The side is set with it: any other would be refused next.
+      (refused) => ({
+        ...refused,
+        ...(refused.side === undefined ? {} : { side: "make_change" as const }),
+        conflictQuestion: placeholder(REVIEW_PLACEHOLDERS.conflictQuestion),
+      }),
     );
   if (entry.side !== undefined && entry.side !== "make_change")
     refuse(
@@ -1545,6 +1586,26 @@ function quotedFrom(question: string, reply: string): boolean {
   );
 }
 
+/** The commits a question about these histories may name. */
+function conflictCommits(histories: readonly CodeHistory[]): string[] {
+  return [
+    ...new Set(
+      histories.flatMap((history) => [
+        history.commit,
+        ...(history.lastCommit === undefined ? [] : [history.lastCommit]),
+      ]),
+    ),
+  ];
+}
+
+const namesCommit = (
+  question: string,
+  histories: readonly CodeHistory[],
+): boolean =>
+  conflictCommits(histories).some((sha) =>
+    question.toLowerCase().includes(sha.toLowerCase()),
+  );
+
 /**
  * The refusal of a holds review that carries no answer to a conflict: the
  * code's history predates the requirement, so the request that prompted the
@@ -1558,20 +1619,11 @@ export function refuseUnansweredConflict(
   conflictQuestion: string | undefined,
   requestQuote: string | undefined,
 ): void {
-  const shas = [
-    ...new Set(
-      histories.flatMap((history) => [
-        history.commit,
-        ...(history.lastCommit === undefined ? [] : [history.lastCommit]),
-      ]),
-    ),
-  ];
-  const named = (question: string) =>
-    shas.some((sha) => question.toLowerCase().includes(sha.toLowerCase()));
+  const shas = conflictCommits(histories);
   const first = histories[0] as CodeHistory;
   const reason = !conflictQuestion
     ? "conflictQuestion is missing"
-    : !named(conflictQuestion)
+    : !namesCommit(conflictQuestion, histories)
       ? `conflictQuestion does not name ${shas.join(" or ")}`
       : !requestQuote
         ? "requestQuote is empty"
@@ -1579,7 +1631,8 @@ export function refuseUnansweredConflict(
           ? "requestQuote is your own question or part of it, not the person's reply"
           : undefined;
   if (reason === undefined) return;
-  const askedAgain = !conflictQuestion || !named(conflictQuestion);
+  const askedAgain =
+    !conflictQuestion || !namesCommit(conflictQuestion, histories);
   const repliedAgain =
     !requestQuote ||
     (!askedAgain && quotedFrom(conflictQuestion, requestQuote));
@@ -1756,22 +1809,22 @@ export function reviewsRetry(
   // A call that records a contradiction cannot also keep that requirement.
   const contradicted = new Set(
     rewritten
-      .filter((entry) => entry.verdict === "contradicted")
-      .map((entry) => entry.requirementId),
+      .filter((entry) => entry?.verdict === "contradicted")
+      .map((entry) => (entry as FirmEditReviewEntry).requirementId),
   );
   // A sibling-rule verdict sent in the same call stays where it was.
   let next = 0;
   const all = whole.reviews.flatMap<FirmEditReviewEntry | SiblingReviewEntry>(
     (entry) => {
       if (isSiblingReviewEntry(entry)) return [entry];
-      const review = rewritten[next++] as FirmEditReviewEntry;
-      return review.verdict === "keeps" &&
-        contradicted.has(review.requirementId)
+      const review = rewritten[next++];
+      return review === undefined ||
+        (review.verdict === "keeps" && contradicted.has(review.requirementId))
         ? []
         : [review];
     },
   );
-  return changed
+  return changed && all.length > 0
     ? retryAction(
         "kb_review_firm_edit",
         { ...whole, reviews: all },
@@ -2305,6 +2358,14 @@ export async function firmVerdictGuidance(
       ? deps.readStaged(workspaceRoot, file)
       : readWorkspaceText(path.join(workspaceRoot, file));
   const content = read(sourceFile);
+  if (unreadableText(content))
+    return {
+      requirementId,
+      sourceFile,
+      symbol: name,
+      allowedVerdicts: [],
+      why: unreadableSource(sourceFile),
+    };
   const statement = requirementStatement(requirement, read(requirementPath));
   const code = await reviewedCode({
     workspaceRoot,
@@ -2367,13 +2428,25 @@ export async function firmVerdictGuidance(
         : origin === undefined
           ? `assumption is refused: nothing sets ${requirementId} against this code (it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it).`
           : `The code's behaviour is from ${origin.commit}, which an assumption would name; keeps is accepted because this edit changes no line that raises the question, or the person has answered it.`;
+  // Asked for only where holds is offered.
+  const question = async () => {
+    const histories = conflictHistories(
+      workspaceRoot,
+      requirementId,
+      sourceFile,
+      await conflict.linesAtHead(),
+    );
+    return histories.length > 0
+      ? ` and, in conflictQuestion, the question you asked them, naming ${conflictCommits(histories).join(" or ")}`
+      : "";
+  };
   return {
     requirementId,
     sourceFile,
     symbol: name,
     allowedVerdicts,
     why: confirmable
-      ? `${why} holds needs the person's words in requestQuote.`
+      ? `${why} holds needs the person's words in requestQuote${await question()}.`
       : why,
   };
 }

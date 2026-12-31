@@ -1472,6 +1472,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
     "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
     "packages/cli/tests/commands-coverage/check-staged.test.ts",
+    "packages/cli/tests/operations/firm-edit-verdicts-inprocess.test.ts",
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
@@ -1483,6 +1484,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
     "packages/cli/tests/public/operations/other-rules-results.test.ts",
     "packages/cli/tests/public-mutation/operations/finding-blocks.mutation.test.ts",
+    "packages/cli/tests/operations/firm-edit-verdicts-inprocess.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",

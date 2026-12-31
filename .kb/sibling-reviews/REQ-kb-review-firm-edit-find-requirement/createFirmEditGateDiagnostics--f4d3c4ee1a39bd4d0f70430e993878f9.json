@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "The finding only gains the accepted verdicts and a matching blank input; how a requirement document is found by its id stays as it was.",
   "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
-  "codeHash": "sha256:b02b3e4d68031af63847230f5e0f384d02098bcdfa48b5e3795ba1b4180bc87f",
-  "recordedAt": "2026-12-31T11:45:46.302Z"
+  "codeHash": "sha256:0e23b64212b52e4e2a801f56de3ed48863bc9cd3e20d493200e3bdd57ec4dbcb",
+  "recordedAt": "2026-12-31T18:33:16.568Z"
 }

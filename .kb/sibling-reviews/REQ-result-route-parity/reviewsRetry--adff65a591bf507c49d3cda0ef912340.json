@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide MCP and CLI returning the same data.",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
-  "recordedAt": "2026-12-31T11:45:46.302Z"
+  "codeHash": "sha256:9d2026dd505ac2798d8e26c57b28eb3c64db2746771d336bc8218aca5e7baf54",
+  "recordedAt": "2026-12-31T18:33:16.568Z"
 }

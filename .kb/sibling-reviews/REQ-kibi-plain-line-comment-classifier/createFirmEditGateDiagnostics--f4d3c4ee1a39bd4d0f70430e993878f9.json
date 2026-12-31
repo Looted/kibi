@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "The finding only gains the accepted verdicts and a matching blank input; which line comments count as plain stays as it was.",
   "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
-  "codeHash": "sha256:b02b3e4d68031af63847230f5e0f384d02098bcdfa48b5e3795ba1b4180bc87f",
-  "recordedAt": "2026-12-31T11:45:46.302Z"
+  "codeHash": "sha256:0e23b64212b52e4e2a801f56de3ed48863bc9cd3e20d493200e3bdd57ec4dbcb",
+  "recordedAt": "2026-12-31T18:33:16.568Z"
 }

@@ -30,6 +30,8 @@ import {
   type FirmEditGateOptions,
   createCodeContradictionDiagnostics,
   createFirmEditGateDiagnostics,
+  firmEditReviewPlan,
+  firmEditReviewVerdicts,
   firmEditStatementLabel,
   firmRequirementRestated,
   firmSymbolEdited,
@@ -1656,5 +1658,197 @@ describe("lines removed inside a nested declaration", () => {
       ],
     });
     expect(edited(at("run", 1, 12), inner, 9)).toBe(true);
+  });
+});
+
+type Advice = NonNullable<
+  ReturnType<NonNullable<FirmEditGateOptions["verdictFor"]>>
+>;
+
+const named = (name: string) => ({
+  requirementId: "REQ-key-expiry",
+  sourceFile: "src/keys.ts",
+  symbol: name,
+});
+const keepsBlank = { verdict: "keeps", note: "", statementVersion: "" };
+const assumptionBlank = {
+  verdict: "assumption",
+  side: "",
+  conflictQuestion: "",
+  note: "",
+};
+const noVerdictBlank = { verdict: "", note: "", statementVersion: "" };
+
+describe("the verdicts Kibi accepts, on a firm-edit finding", () => {
+  const judged = (
+    advice: Record<string, Advice>,
+    options: Parameters<typeof gate>[1] = {},
+  ) =>
+    gate([symbol("expireKey"), RENDER], {
+      ...options,
+      extra: {
+        verdictFor: (_requirementId, _sourceFile, name) => advice[name],
+      },
+    })[0];
+
+  const sentences = (advice: Record<string, Advice>) =>
+    Object.entries(advice)
+      .map(
+        ([name, { allowedVerdicts, why }]) =>
+          ` Verdicts Kibi accepts now for ${name} in src/keys.ts: ${allowedVerdicts.join(", ")}. ${why}`,
+      )
+      .join("");
+
+  test("warns off keeps where one symbol's verdicts leave it out, and names each symbol's", () => {
+    const advice: Record<string, Advice> = {
+      expireKey: {
+        allowedVerdicts: ["assumption", "changes"],
+        why: "The code got its behaviour from a commit.",
+      },
+      renderKey: {
+        allowedVerdicts: ["keeps", "changes"],
+        why: "Nothing speaks against keeps.",
+      },
+    };
+    const found = judged(advice);
+    const reviewInput = {
+      reviews: [
+        { ...named("expireKey"), ...assumptionBlank },
+        { ...named("renderKey"), ...keepsBlank },
+      ],
+    };
+    expect(found?.suggestion).toBe(
+      `Kibi will not take keeps for every one of these symbols, so do not send it where the verdicts below leave it out. Judge the code against the whole statement of REQ-key-expiry, fill the blank fields of this input (a keeps review also needs the statement version 86c83c7b and says the code does everything the statement says; an assumption needs side keep_code or make_change, conflictQuestion for the person and your recommendation as note; changes and contradicted need a note) and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage what it writes: ${JSON.stringify(reviewInput)}.${sentences(advice)}`,
+    );
+    expect(found?.evidence?.reviewInput).toEqual(reviewInput);
+    expect(found?.evidence?.reviews).toEqual([
+      {
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+        state: "missing",
+        ...advice.expireKey,
+      },
+      {
+        sourceFile: "src/keys.ts",
+        symbol: "renderKey",
+        state: "missing",
+        ...advice.renderKey,
+      },
+    ]);
+  });
+
+  test("keeps the usual instruction where every symbol may keep", () => {
+    const advice: Record<string, Advice> = {
+      expireKey: { allowedVerdicts: ["keeps"], why: "First reason." },
+      renderKey: { allowedVerdicts: ["keeps"], why: "Second reason." },
+    };
+    const suggestion = judged(advice)?.suggestion as string;
+    expect(suggestion).toStartWith(
+      "Read the changed code against the whole statement of REQ-key-expiry.",
+    );
+    expect(suggestion).toEndWith(
+      `and put the question to the person at the end.${sentences(advice)}`,
+    );
+  });
+
+  test("keeps the instruction for a broken rule where keeps is refused too", () => {
+    const advice: Record<string, Advice> = {
+      renderKey: { allowedVerdicts: ["changes"], why: "Only changes." },
+    };
+    const expire = symbol("expireKey");
+    const suggestion = judged(advice, {
+      readReceipt: receipts(receipt(expire, { verdict: "changes" })),
+    })?.suggestion as string;
+    expect(suggestion).toStartWith("Do not stop to wait.");
+    expect(suggestion).toEndWith(`in origin.ref) instead.${sentences(advice)}`);
+  });
+
+  test("leaves the verdict blank where neither keeps nor an assumption is taken", () => {
+    const found = judged({
+      expireKey: { allowedVerdicts: ["contradicted", "changes"], why: "w" },
+    });
+    expect(found?.evidence?.reviewInput).toEqual({
+      reviews: [
+        { ...named("expireKey"), ...noVerdictBlank },
+        { ...named("renderKey"), ...keepsBlank },
+      ],
+    });
+  });
+
+  test("leads each review of the merged plan with the finding's verdict, blank", () => {
+    const rows = [
+      { ...named("a"), ...assumptionBlank, side: "keep_code", note: "n" },
+      { ...named("b"), ...noVerdictBlank, note: "n" },
+      { ...named("c"), ...keepsBlank, note: "n" },
+    ];
+    expect(
+      firmEditReviewPlan([
+        {
+          id: "firm_edit_unreviewed",
+          evidence: { reviewInput: { reviews: rows } },
+        },
+      ]),
+    ).toStrictEqual({
+      reviews: [
+        { ...named("a"), ...assumptionBlank },
+        { ...named("b"), ...noVerdictBlank },
+        { ...named("c"), ...keepsBlank },
+      ],
+    });
+  });
+});
+
+describe("firmEditReviewVerdicts", () => {
+  const review = (name: string, extra: object = {}) => ({
+    sourceFile: "src/keys.ts",
+    symbol: name,
+    state: "missing",
+    ...extra,
+  });
+  const finding = (id: string, reviews: object[]) => ({
+    id,
+    evidence: { requirement: "REQ-key-expiry", reviews },
+  });
+  const advice = { allowedVerdicts: ["keeps"], why: "Nothing against it." };
+
+  test("lists one row for each symbol of either firm-edit finding that names verdicts", () => {
+    expect(
+      firmEditReviewVerdicts([
+        finding("firm_edit_unreviewed", [
+          review("a", advice),
+          review("unjudged"),
+        ]),
+        finding("firm_edit_breaks_rule", [review("b", advice)]),
+        finding("firm_edit_assumed", [review("ignored", advice)]),
+      ]),
+    ).toStrictEqual([
+      { ...named("a"), ...advice },
+      { ...named("b"), ...advice },
+    ]);
+  });
+
+  test("is undefined where no firm-edit finding names a verdict", () => {
+    expect(firmEditReviewVerdicts([])).toBeUndefined();
+    expect(
+      firmEditReviewVerdicts([
+        { id: "other" },
+        { id: "firm_edit_unreviewed" },
+        { id: "firm_edit_breaks_rule", evidence: {} },
+        finding("firm_edit_unreviewed", [review("unjudged")]),
+      ]),
+    ).toBeUndefined();
+  });
+});
+
+describe("a symbol no verdict is taken for", () => {
+  test("says none, with the reason", () => {
+    const [found] = gate([symbol("expireKey")], {
+      extra: {
+        verdictFor: () => ({ allowedVerdicts: [], why: "Unreadable." }),
+      },
+    });
+    expect(found?.suggestion).toEndWith(
+      " Verdicts Kibi accepts now for expireKey in src/keys.ts: none. Unreadable.",
+    );
   });
 });

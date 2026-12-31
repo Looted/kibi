@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "Every failing review is still listed and the retry applies each fix Kibi can make, with a placeholder for each caller value; values it drops are named.",
+  "note": "Every failing field is still listed and the retry still applies each fix with placeholders; a review Kibi would record under no verdict is left out of the retry, which the refusal names, instead of being sent back unchanged to be refused again.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
-  "startLine": 1727,
-  "endLine": 1781,
+  "codeHash": "sha256:9d2026dd505ac2798d8e26c57b28eb3c64db2746771d336bc8218aca5e7baf54",
+  "startLine": 1778,
+  "endLine": 1832,
   "codeLines": 53,
-  "recordedAt": "2026-12-31T11:46:52.203Z"
+  "recordedAt": "2026-12-31T14:33:09.512Z"
 }

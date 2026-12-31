@@ -1155,3 +1155,46 @@ describe("a changed check on a working tree with many findings", () => {
     });
   });
 });
+
+describe("the verdict rows of a firm-edit review", () => {
+  const rows = [
+    {
+      symbol: "expireKey",
+      allowedVerdicts: ["keeps", "changes"],
+      why: "w".repeat(500),
+    },
+  ];
+  const bare = [{ symbol: "expireKey", allowedVerdicts: ["keeps", "changes"] }];
+  const content = (structuredContent: Record<string, unknown>) =>
+    changedCheckContent({
+      exitCode: 1,
+      stdout: gateJson({
+        violations: [],
+        diagnostics: [],
+        ...structuredContent,
+      }),
+    });
+  // An offset cuts the result whatever its size.
+  const cut = (budget: number) =>
+    fitChangedCheckToBudget(
+      content({ firmEditReviewVerdicts: rows }),
+      1,
+      budget,
+    );
+
+  test("are passed through from the gate, and only when it names them", () => {
+    expect(
+      content({ firmEditReviewVerdicts: rows }).firmEditReviewVerdicts,
+    ).toEqual(rows);
+    expect(content({})).not.toHaveProperty("firmEditReviewVerdicts");
+    expect(fitChangedCheckToBudget(content({}), 1, 4_000)).not.toHaveProperty(
+      "firmEditReviewVerdicts",
+    );
+  });
+
+  test("lose their reasons when cut, and are left out past a sixth of the budget", () => {
+    const limit = JSON.stringify(bare).length * 6;
+    expect(cut(limit).firmEditReviewVerdicts).toStrictEqual(bare);
+    expect(cut(limit - 1)).not.toHaveProperty("firmEditReviewVerdicts");
+  });
+});

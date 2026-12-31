@@ -729,7 +729,7 @@ export function createFirmEditGateDiagnostics(
         advice === undefined
           ? []
           : [
-              ` Verdicts Kibi accepts now for ${symbol.name} in ${symbol.sourceFile}: ${advice.allowedVerdicts.join(", ")}. ${advice.why}`,
+              ` Verdicts Kibi accepts now for ${symbol.name} in ${symbol.sourceFile}: ${advice.allowedVerdicts.join(", ") || "none"}. ${advice.why}`,
             ],
       )
       .join("");
@@ -986,7 +986,7 @@ export function firmEditReviewVerdicts(
   diagnostics: readonly object[],
 ): Record<string, unknown>[] | undefined {
   const rows = diagnostics.flatMap((diagnostic) => {
-    const { id, evidence } = diagnostic as {
+    const { id, evidence = {} } = diagnostic as {
       id?: unknown;
       evidence?: {
         requirement?: unknown;
@@ -995,13 +995,15 @@ export function firmEditReviewVerdicts(
     };
     if (id !== "firm_edit_unreviewed" && id !== "firm_edit_breaks_rule")
       return [];
-    return (evidence?.reviews ?? []).flatMap(
+    const { requirement, reviews } = evidence;
+    if (reviews === undefined) return [];
+    return reviews.flatMap(
       ({ state: _state, allowedVerdicts, why, sourceFile, symbol }) =>
         allowedVerdicts === undefined
           ? []
           : [
               {
-                requirementId: evidence?.requirement,
+                requirementId: requirement,
                 sourceFile,
                 symbol,
                 allowedVerdicts,

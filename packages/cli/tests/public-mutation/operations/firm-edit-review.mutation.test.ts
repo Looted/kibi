@@ -37,6 +37,7 @@ import {
   REVIEW_FIRM_EDIT_DEPS,
   type ReviewFirmEditDeps,
   executeReviewFirmEdit,
+  nothingToConfirm,
   unattestedKeepsMessage,
 } from "../../../src/public/operations/firm-edit-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
@@ -2052,7 +2053,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
       });
     const early = await refusal(root, [holds({ requestQuote: "Keep it." })]);
     expect(early.split("\nKibi does not take these as sent")[0]).toBe(
-      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: first kb_review_firm_edit ${call({ verdict: "contradicted", note: "<what in the code contradicts it>", statementVersion: firmEditStatementVersion(STATEMENT) })}, then kb_review_firm_edit ${call({ verdict: "holds", note: "<why it holds, in your words>", requestQuote: "Keep it." })}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
+      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: first kb_review_firm_edit ${call({ verdict: "contradicted", note: "<what in the code contradicts it>", statementVersion: firmEditStatementVersion(STATEMENT) })}, then kb_review_firm_edit ${call({ verdict: "holds", note: "The person says ninety days stands.", requestQuote: "Keep it." })}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
     );
     // The retry is the contradicted call, so the values it leaves are named.
     expect(early).toContain('reviews[0].requestQuote = "Keep it."');
@@ -2436,5 +2437,323 @@ describe("REVIEW_FIRM_EDIT_DEPS.indexedSymbols", () => {
     expect(
       REVIEW_FIRM_EDIT_DEPS.indexedSymbols(root, "src/missing.ts"),
     ).toEqual([]);
+  });
+});
+
+describe("a refused review sent again as an assumption", () => {
+  const retried = async (root: string, review: FirmEditReviewEntry) =>
+    (
+      (await executeReviewFirmEdit(
+        { reviews: [review] },
+        context(root),
+        deps,
+      ).catch((failure: unknown) => failure)) as KbRejection
+    ).retry?.input;
+
+  test("offers none where Kibi would record no assumption", async () => {
+    const root = workspace();
+    await executeReviewFirmEdit(
+      {
+        reviews: [entry({ verdict: "contradicted", note: "It says 90 ms." })],
+      },
+      context(root),
+      deps,
+    );
+    expect(await retried(root, entry())).toBeUndefined();
+  });
+});
+
+describe("an assumption about code nothing sets against the rule", () => {
+  const rejected = async (root: string, review: FirmEditReviewEntry) =>
+    (await executeReviewFirmEdit(
+      { reviews: [review] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+  const assumed = (side: "keep_code" | "make_change") =>
+    entry({
+      verdict: "assumption",
+      side,
+      conflictQuestion: "Which?",
+      rollback: ["abc1234"],
+      statementVersion: undefined,
+    });
+
+  test("is offered keeps before a side is asked for, and the retry is taken", async () => {
+    const root = workspace();
+    const sideless = entry({ verdict: "assumption", statementVersion: "" });
+    const refused = await rejected(root, sideless);
+    expect(refused.message).toStartWith("Nothing sets REQ-key-expiry");
+    expect(refused.message).toContain(
+      "Record keeps or changes instead; if the code already says otherwise, record contradicted first.",
+    );
+    const input = refused.retry?.input as { reviews: FirmEditReviewEntry[] };
+    expect(input.reviews[0]?.verdict).toBe("keeps");
+    await executeReviewFirmEdit(input, context(root), deps);
+  });
+
+  test("asks for the question a change made leaves open, and the filled retry is taken", async () => {
+    for (const review of [
+      entry({ verdict: "assumption", side: "make_change" }),
+      entry({ verdict: "changes", side: "keep_code" }),
+    ]) {
+      const root = workspace();
+      const refused = await rejected(root, review);
+      const input = refused.retry?.input as { reviews: FirmEditReviewEntry[] };
+      expect(input.reviews).toEqual([
+        {
+          ...review,
+          verdict: "changes",
+          side: "make_change",
+          conflictQuestion: "<the question the person has to answer>",
+        },
+      ]);
+      await executeReviewFirmEdit(
+        {
+          reviews: [
+            {
+              ...(input.reviews[0] as FirmEditReviewEntry),
+              conflictQuestion: "May ninety days go?",
+            },
+          ],
+        },
+        context(root),
+        deps,
+      );
+    }
+  });
+
+  test("is sent again as the verdict the side amounts to", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-key-expiry.md",
+      requirement("REQ-key-expiry").replaceAll(
+        STATEMENT,
+        "'Keys  expire.  Then they stop.  '",
+      ),
+    );
+    const made = await rejected(root, {
+      ...assumed("make_change"),
+      conflictQuestion: "  Which?  ",
+    });
+    expect(made.retry?.input).toEqual({
+      reviews: [{ ...assumed("make_change"), verdict: "changes" }],
+    });
+    const kept = await rejected(root, assumed("keep_code"));
+    const version = firmEditStatementVersion(
+      "Keys  expire.  Then they stop.  ",
+    );
+    expect(kept.message.split("\n")[0]).toBe(
+      `Nothing sets REQ-key-expiry against the code of expireKey: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first. REQ-key-expiry [statement version ${version}]: Keys expire. Then they stop. Your note must attest to each clause: (1) "Keys expire." (2) "Then they stop."`,
+    );
+    expect(kept.retry?.input).toStrictEqual({
+      reviews: [
+        {
+          requirementId: "REQ-key-expiry",
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          verdict: "keeps",
+          note: "Still ninety days.",
+          statementVersion: version,
+        },
+      ],
+    });
+  });
+
+  test("leaves the review out while other code puts the rule in doubt", async () => {
+    const root = workspace();
+    await executeReviewFirmEdit(
+      {
+        reviews: [entry({ verdict: "contradicted", note: "It says 90 ms." })],
+      },
+      context(root),
+      deps,
+    );
+    const unfounded = { ...assumed("keep_code"), symbol: "renderKey" };
+    const alone = await rejected(root, unfounded);
+    expect(alone.message).toContain(
+      "keeps is refused while the code elsewhere is recorded as contradicting REQ-key-expiry, so send no review for renderKey until the person says which holds, unless the edit makes part of the rule false (record changes).",
+    );
+    expect(alone.message).not.toContain("Record keeps or changes instead");
+    expect(alone.retry).toBeUndefined();
+    const beside = entry({ requirementId: "REQ-other", symbol: "renderKey" });
+    const batch = (await executeReviewFirmEdit(
+      { reviews: [unfounded, { ...beside, note: " " }] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    // What the omitted review carried is named, not silently dropped.
+    expect(batch.message).toContain('"Which?"');
+    expect(batch.retry?.input).toEqual({
+      reviews: [
+        {
+          ...beside,
+          note: "<why the change keeps or changes the rule, or what contradicts it>",
+        },
+      ],
+    });
+  });
+});
+
+describe("the call suggested for a holds with nothing to confirm", () => {
+  test("records the contradiction, without the person's words", async () => {
+    const root = workspace();
+    const holds = entry({
+      verdict: "holds",
+      requestQuote: "Yes.",
+      conflictQuestion: "Which?",
+      statementVersion: undefined,
+    });
+    const refused = (await executeReviewFirmEdit(
+      { reviews: [holds] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(refused.retry?.input).toStrictEqual({
+      reviews: [
+        {
+          requirementId: "REQ-key-expiry",
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          verdict: "contradicted",
+          note: "<what in the code contradicts it>",
+          statementVersion: VERSION,
+        },
+      ],
+    });
+  });
+});
+
+describe("a changes review recorded as an assumption", () => {
+  const retried = async (extra: Partial<FirmEditReviewEntry>) => {
+    const review = entry({ verdict: "changes", ...extra });
+    const refused = (await executeReviewFirmEdit(
+      { reviews: [review] },
+      context(workspace()),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    return { review, input: refused.retry?.input };
+  };
+
+  test("is sent again with the field that failed", async () => {
+    const unasked = await retried({ side: "make_change" });
+    expect(unasked.input).toEqual({
+      reviews: [
+        {
+          ...unasked.review,
+          conflictQuestion: "<the question the person has to answer>",
+        },
+      ],
+    });
+    const kept = await retried({
+      side: "keep_code",
+      conflictQuestion: "Which?",
+    });
+    expect(kept.input).toEqual({
+      reviews: [{ ...kept.review, side: "make_change" }],
+    });
+  });
+});
+
+describe("the clauses a keeps note attests to", () => {
+  const message = (statement: string) =>
+    unattestedKeepsMessage([
+      {
+        receipt: {
+          requirementId: "REQ-a",
+          symbol: "a",
+          sourceFile: "src/a.ts",
+        } as never,
+        unattested: { statement, version: "abcd1234" },
+      },
+    ]).split("\n")[1];
+  const line = (shown: string) =>
+    `- REQ-a [statement version abcd1234] (review of a in src/a.ts has no statementVersion): ${shown}`;
+  const attest = " Your note must attest to each clause: ";
+
+  test("splits sentences and semicolon parts, each on one line", () => {
+    expect(
+      message(
+        '  Keys  expire.  Then they stop!  "Old" ones too? (Every one) goes; none stays.  9 remain. `x` ends.  Version 2.5 is e.g. fine.  ',
+      ),
+    ).toBe(
+      line(
+        `Keys expire. Then they stop! "Old" ones too? (Every one) goes; none stays. 9 remain. \`x\` ends. Version 2.5 is e.g. fine.${attest}(1) "Keys expire." (2) "Then they stop!" (3) ""Old" ones too?" (4) "(Every one) goes;" (5) "none stays." (6) "9 remain." (7) "\`x\` ends." (8) "Version 2.5 is e.g. fine."`,
+      ),
+    );
+  });
+
+  test("lists two clauses and no list for one", () => {
+    expect(message("One. Two.")).toBe(
+      line(`One. Two.${attest}(1) "One." (2) "Two."`),
+    );
+    expect(message("Only one clause here.")).toBe(
+      line("Only one clause here."),
+    );
+  });
+});
+
+describe("the holds call suggested with nothing to confirm", () => {
+  test("asks for the person's words where none were sent", () => {
+    const text = nothingToConfirm(
+      { requirementId: "REQ-a", sourceFile: "src/a.ts", symbol: "a" },
+      "Rule.",
+      "abcd1234",
+      { dryRun: false, staged: false },
+    );
+    expect(text).toContain(
+      '"requestQuote":"<the person\'s own words that the requirement holds as stated>"}]}',
+    );
+    expect(text).not.toContain("conflictQuestion");
+  });
+});
+
+describe("a changes review with a blank question", () => {
+  test("is sent again with the question and no side of its own", async () => {
+    const review = entry({ verdict: "changes", conflictQuestion: "  " });
+    const refused = (await executeReviewFirmEdit(
+      { reviews: [review] },
+      context(workspace()),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(refused.retry?.input).toStrictEqual({
+      reviews: [
+        {
+          ...review,
+          conflictQuestion: "<the question the person has to answer>",
+        },
+      ],
+    });
+  });
+});
+
+describe("the holds call suggested without a note", () => {
+  test("asks for one, and names each commit the question may", () => {
+    const text = nothingToConfirm(
+      { requirementId: "REQ-a", sourceFile: "src/a.ts", symbol: "a" },
+      "Rule.",
+      "abcd1234",
+      { dryRun: false, staged: false },
+      { commits: ["abc1111", "def2222"] },
+    );
+    expect(text).toContain('"note":"<why it holds, in your words>"');
+    expect(text).toContain(
+      "it has to name abc1111 or def2222, the commit that gave the code its behaviour.",
+    );
+  });
+});
+
+describe("a secret in the note of a holds with nothing to confirm", () => {
+  test("is not quoted back in the suggested call", () => {
+    const text = nothingToConfirm(
+      { requirementId: "REQ-a", sourceFile: "src/a.ts", symbol: "a" },
+      "Rule.",
+      "abcd1234",
+      { dryRun: false, staged: false },
+      { note: "it used password=Zq7Kd1f9b2c4e8a6xP before" },
+    );
+    expect(text).not.toContain("Zq7Kd1f9b2c4e8a6xP");
+    expect(text).toContain("<redacted>");
   });
 });
