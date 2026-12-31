@@ -30,8 +30,11 @@ export function postEditImpactNote(sourcePaths: readonly string[]): string {
   ].join("\n");
 }
 
+/** Most files one Stop reminder names; the rest wait for the next one. */
+export const MAX_REMINDED_SOURCE_PATHS = 10;
+
 export function impactCheckReminder(sourcePaths: readonly string[]): string {
-  const preview = sourcePaths.slice(0, 10);
+  const preview = sourcePaths.slice(0, MAX_REMINDED_SOURCE_PATHS);
   const sourceFiles = JSON.stringify(preview);
   const remaining = sourcePaths.length - preview.length;
   const suffix = remaining > 0 ? [`- …and ${remaining} more`] : [];

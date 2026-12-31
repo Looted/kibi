@@ -13,6 +13,9 @@ import {
   readEntitySummary,
 } from "./knowledge-index.js";
 
+/** Most file names one Stop reminder lists; the rest wait for the next one. */
+export const MAX_REMINDER_PATHS = 8;
+
 export { isCurrentFirmSummary, isRetiredStatus };
 import { chooseAssumptions, describeStillRestedOn } from "./assumption-text.js";
 import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";

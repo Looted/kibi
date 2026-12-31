@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Only the store-repair helpers inside this symbol's range changed (a kept given-up record lets a deleted pending record retry the duplicate repair once); commit, save, journal and migration paths are unchanged.",
+  "note": "Against develop only list_property_key/1 moves above the literal_to_value doc comment; no clause changes.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:b87d14c5d35c9b4f8617ceebd456c79285d0bec27336f9e21d85e81323e0c93a",
+  "codeHash": "sha256:5bcbdcbf0b922aab52fd2458ccabd3b2f1d9f72555dbf8e59dfc86b9ef36d800",
   "startLine": 1,
   "endLine": 4420,
   "stripFrom": 4420,
-  "recordedAt": "2026-12-31T10:53:45.588Z"
+  "recordedAt": "2026-12-31T12:21:23.161Z"
 }

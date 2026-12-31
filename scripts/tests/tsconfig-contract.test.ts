@@ -431,11 +431,33 @@ describe("repository tsconfig strictness and project-references contract", () =>
       .map((rel) => `**/${path.dirname(rel)}/src/**`);
     const biome = readJson<{
       linter: { rules?: unknown };
-      overrides: Array<{ include: string[] }>;
+      overrides: Array<{
+        include: string[];
+        linter: {
+          rules: Record<string, Record<string, string> | undefined>;
+        };
+      }>;
     }>(path.join(ROOT, "biome.json"));
     expect(biome.linter.rules).toBeUndefined();
-    expect(biome.overrides.flatMap((o) => o.include).sort()).toEqual(
+    const bracketAccess = biome.overrides.filter(
+      (o) => o.linter.rules.complexity?.useLiteralKeys !== undefined,
+    );
+    expect(bracketAccess.flatMap((o) => o.include).sort()).toEqual(
       strict.sort(),
     );
+    for (const { linter } of bracketAccess) {
+      expect(linter).toEqual({
+        rules: { complexity: { useLiteralKeys: "off" } },
+      });
+    }
+    // Every other override is listed here with its reason, so none can relax a
+    // rule unnoticed. The claim proof files export what they prove by design,
+    // and the changed-files Biome check would fail on each one touched.
+    expect(biome.overrides.filter((o) => !bracketAccess.includes(o))).toEqual([
+      {
+        include: ["**/tests/proofs/claims/**"],
+        linter: { rules: { suspicious: { noExportsInTest: "off" } } },
+      },
+    ]);
   });
 });

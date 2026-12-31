@@ -554,10 +554,12 @@ interface ParityManifest {
   };
 }
 
-export function verifyBundleIntegrityAndParity(bundleDir: string): {
-  readonly verifiedFiles: number;
-  readonly maxFloatDiff: number;
-} {
+/**
+ * Check the files integrity.json lists, or those under `prefix`, against their
+ * SHA-256 digests, and return their paths. Throws on the first one that
+ * is missing or differs.
+ */
+function verifyIntegrityEntries(bundleDir: string, prefix = ""): string[] {
   const integrityPath = path.join(bundleDir, "integrity.json");
   if (!existsSync(integrityPath)) {
     throw new Error(`Missing integrity.json in ${bundleDir}`);
@@ -576,8 +578,9 @@ export function verifyBundleIntegrityAndParity(bundleDir: string): {
     : Object.entries(integrity.files).map(
         ([rel, meta]) => [rel, meta.sha256] as const,
       );
-  let verifiedFiles = 0;
+  const verified: string[] = [];
   for (const [rel, expectedSha] of entries) {
+    if (!rel.startsWith(prefix)) continue;
     const full = path.join(bundleDir, rel);
     if (!existsSync(full)) {
       throw new Error(`Integrity entry missing on disk: ${rel}`);
@@ -590,8 +593,30 @@ export function verifyBundleIntegrityAndParity(bundleDir: string): {
         `SHA-256 mismatch on ${rel}: expected ${expectedSha}, got ${digest}`,
       );
     }
-    verifiedFiles++;
+    verified.push(rel);
   }
+  return verified;
+}
+
+/**
+ * Load the bundle the way the plugin does: the model asset must be listed in
+ * integrity.json and every listed asset must still match its digest.
+ */
+export function loadVerifiedKlomBundle(bundleDir: string): LoadedKlomEngine {
+  const verified = verifyIntegrityEntries(bundleDir, "assets/");
+  if (!verified.includes("assets/klom-v1.int8.bin")) {
+    throw new Error(
+      `integrity.json in ${bundleDir} does not list assets/klom-v1.int8.bin`,
+    );
+  }
+  return loadKlomBundle(bundleDir);
+}
+
+export function verifyBundleIntegrityAndParity(bundleDir: string): {
+  readonly verifiedFiles: number;
+  readonly maxFloatDiff: number;
+} {
+  const verifiedFiles = verifyIntegrityEntries(bundleDir).length;
 
   const engine = loadKlomBundle(bundleDir);
   const parityPath = path.join(bundleDir, "assets", "parity.json");

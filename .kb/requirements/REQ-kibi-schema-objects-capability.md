@@ -48,7 +48,7 @@ logic_claims:
 id: REQ-kibi-schema-objects-capability
 type: req
 ---
-Project configuration validation must accept only augment mode for the kibi.schema-objects.v1 capability. Project configuration validation must reject a kibi.schemas entry whose dialect is not postgresql. A kibi.schema-objects.v1 result must name each object once, with a definition and one of the files the host passed.
+Project configuration validation must accept only augment mode for the kibi.schema-objects.v1 capability. Project configuration validation must reject a kibi.schemas entry whose dialect Kibi does not read. A kibi.schema-objects.v1 result must name each object once, with a definition and one of the files the host passed.
 
 ## Context
 

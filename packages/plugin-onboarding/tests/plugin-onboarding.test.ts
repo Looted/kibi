@@ -371,10 +371,11 @@ describe("@getkibi/plugin-onboarding (KLOM v1)", () => {
     expect(parityJson.modelId).toBe("klom-v1-int8");
   });
 
-  it("classifies realistic heading-less non-modal Markdown spans above bootstrap confidence floors", () => {
+  it("classifies realistic heading-less non-modal Markdown spans above bootstrap confidence floors", async () => {
     const plugin = createOnboardingPlugin(packageRoot);
-    const harvester = plugin.capabilities.onboardingHarvester!;
-    const result = harvester.harvest({
+    const harvester = plugin.capabilities.onboardingHarvester;
+    if (!harvester) throw new Error("expected onboardingHarvester");
+    const result = await harvester.harvest({
       docSpans: [
         {
           spanKey: "q1",
