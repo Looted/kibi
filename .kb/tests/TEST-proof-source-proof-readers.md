@@ -26,15 +26,15 @@ id: TEST-proof-source-proof-readers
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b506e19c032d36f29ba9f321
+    receipt_id: PR-239a777f94ba6e66aaef98cf
     test_id: TEST-proof-source-proof-readers
     scope: unit
     outcome: passed
-    code_snapshot: 55f17131cc53d5862b60d8f0998938ce280d27ec3d1e2644653e8932c905a49c
+    code_snapshot: f5010067733ad5b0dc319941b54dc44aa5cd0472e746629ecc438a7b4488f231
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T01:37:35.068Z'
-    finished_at: '2026-12-31T01:37:35.166Z'
-    artifact_digest: 345233d0ac7404c680592026fcf0def09a9766643a1ee1db60613e0735828e62
+    started_at: '2026-12-31T01:57:16.687Z'
+    finished_at: '2026-12-31T01:57:16.807Z'
+    artifact_digest: 5038586b191f9f768cfb7b7de454bc7d3b0536d02509ab90ece7fe8fdc432e34
     contract_hash: 5b83236277d9914be2417d3d3729cbef0632026318b5a4c0629b296e21854c8c
     binding_hash: ac4ba7a3b39232f16fc4ab6894afa20434cf9a9ea7458fbd00c65eb916905f4e
     fingerprint: 92927a51054382acd5172df926d488fb9944c4211a17e0aa6b20fc58869305b8
