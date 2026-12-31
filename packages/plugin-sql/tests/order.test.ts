@@ -48,4 +48,25 @@ describe("the order goose, sql-migrate and golang-migrate run files in", () => {
       message: expect.stringContaining(message),
     });
   });
+
+  test.each([
+    [["m/10_c.sql", "m/2_b.sql"]],
+    [["m/1_a.sql", "n/0_z.sql", "m/2_b.sql"]],
+  ])("dbmate: %j runs in name order", (paths) => {
+    expect(orderConflict(files(paths, "dbmate"))).toBeUndefined();
+  });
+
+  test("dbmate: an order its names do not give is refused", () => {
+    expect(
+      orderConflict(files(["m/2_b.sql", "m/10_c.sql"], "dbmate")),
+    ).toEqual({
+      path: "m/10_c.sql",
+      message:
+        "dbmate runs 10_c.sql before 2_b.sql, but here it runs after it; pad the numbers to one width",
+    });
+    expect(
+      orderConflict(files(["m/a.sql", "m/a.sql.sql", "m/0.sql"], "dbmate"))
+        ?.path,
+    ).toBe("m/0.sql");
+  });
 });
