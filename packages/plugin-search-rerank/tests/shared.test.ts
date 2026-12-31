@@ -7,7 +7,8 @@ import {
   setSystemTime,
   test,
 } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -22,6 +23,7 @@ import {
   SHARED_RETRY_MS,
   type ScoreRequest,
   type Scorer,
+  buildDigest,
   createScorerPool,
   createScoringService,
   createSearchRerank,
@@ -62,12 +64,39 @@ describe("the identity of a scorer", () => {
     expect(SCORER_IDENTITY).toBe(
       [
         version,
+        buildDigest(new URL("../src", import.meta.url).pathname),
         MODEL_REVISION,
         RUNTIME_VERSION,
         MAX_LENGTH,
         MAX_QUERY_TOKENS,
       ].join("/"),
     );
+  });
+
+  test("tells two builds apart by the names and contents of their code", () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), "rerank-build-"));
+    const write = (file: string, content: string) =>
+      writeFileSync(path.join(directory, file), content);
+    try {
+      write("b.js", "two");
+      write("a.ts", "one");
+      // Pinned: the digest of the two files, in the order of their names.
+      const built = createHash("sha256")
+        .update("a.ts\u00003\u0000one")
+        .update("b.js\u00003\u0000two")
+        .digest("hex")
+        .slice(0, 12);
+      expect(buildDigest(directory)).toBe(built);
+      // Declarations, maps and data do not score.
+      write("a.d.ts", "declare");
+      write("b.js.map", "{}");
+      write("b.json", "{}");
+      expect(buildDigest(directory)).toBe(built);
+      write("b.js", "TWO");
+      expect(buildDigest(directory)).not.toBe(built);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 
@@ -106,9 +135,9 @@ describe("the scoring service", () => {
       },
     });
     await expect(service(request({ identity: "0.0.0/old" }))).rejects.toThrow(
-      "another version",
+      "another build",
     );
-    await expect(service(undefined)).rejects.toThrow("another version");
+    await expect(service(undefined)).rejects.toThrow("another build");
     for (const overrides of [
       { modelDirectory: 1 },
       { runtimeDirectory: undefined },

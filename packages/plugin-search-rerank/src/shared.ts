@@ -23,7 +23,11 @@
  * the scores are the ones the command would have computed itself.
  */
 
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   IDLE_RELEASE_MS,
@@ -45,11 +49,29 @@ const packageJson = createRequire(import.meta.url)("../package.json") as {
 };
 
 /**
+ * A short digest of the code in `directory` (every `.js` or `.ts` file but the
+ * declarations, by name and content): two builds under one version differ.
+ */
+export function buildDigest(directory: string): string {
+  const hash = createHash("sha256");
+  // Sorted, so the digest does not depend on the directory's order.
+  for (const file of readdirSync(directory).sort()) {
+    if (!/(?<!\.d)\.[jt]s$/.test(file)) continue;
+    const content = readFileSync(path.join(directory, file));
+    // Each name and length bounds its file, so no two layouts collide.
+    hash.update(`${file}\0${content.byteLength}\0`).update(content);
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+
+/**
  * Everything that can change a score. A process that answers for another one
- * must have the same: an older one still holding an older model is refused.
+ * must have the same: one still holding an older model or another build of
+ * this plugin is refused.
  */
 export const SCORER_IDENTITY = [
   packageJson.version,
+  buildDigest(path.dirname(fileURLToPath(import.meta.url))),
   MODEL_REVISION,
   RUNTIME_VERSION,
   MAX_LENGTH,
@@ -205,7 +227,7 @@ export function createScoringService(
     const { identity, modelDirectory, runtimeDirectory, query, documents } =
       (request ?? {}) as Partial<ScoreRequest>;
     if (identity !== SCORER_IDENTITY)
-      throw new Error("the scorer here is of another version");
+      throw new Error("the scorer here is of another build");
     if (
       typeof modelDirectory !== "string" ||
       typeof runtimeDirectory !== "string" ||

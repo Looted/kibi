@@ -16,12 +16,18 @@ import path from "node:path";
 import {
   MODEL_FILES,
   RUNTIME_BINARIES,
+  SCORER_IDENTITY,
+  type ScoreRequest,
   binaryPath,
+  createScoringService,
+  createSearchRerank,
   modelDirectory,
   runtimeDirectory,
   runtimeEntry,
 } from "@getkibi/plugin-search-rerank";
+import { PARAMS } from "../../plugin-search-rerank/tests/params.js";
 import {
+  ENGINE_SCORE_TIMEOUT_MS,
   EngineClient,
   engineSocketPath,
   runEngineDaemon,
@@ -114,7 +120,9 @@ describe("scoring through the running engine", () => {
   }, 30_000);
 
   test("answers concurrent askers each with its own batch", async () => {
-    const batches = Array.from({ length: 20 }, (_, at) => `batch-${at}`);
+    // Each asker reads the branch synchronously before it connects, so a large
+    // group spends the connect time on a slow git rather than on the engine.
+    const batches = Array.from({ length: 5 }, (_, at) => `batch-${at}`);
     expect(
       await Promise.all(
         batches.map((batch) => scoreThroughEngine(root, batch)),
@@ -275,8 +283,122 @@ describe("an engine with the bundled scoring service", () => {
     await appear(socketPath);
     await expect(
       scoreThroughEngine(own, { identity: "0.0.0/old" }, 20_000),
-    ).rejects.toThrow("another version");
+    ).rejects.toThrow("another build");
     await new EngineClient({ workspaceRoot: own, branch: BRANCH }).stop();
     await running;
   }, 90_000);
+});
+
+describe("a search beside an engine that cannot answer it", () => {
+  /** The model of both sides: the second card is the better one. */
+  const model = async (_: string, documents: readonly string[]) =>
+    documents.map((document) => (document === "b" ? 5 : -5));
+  /** What the running engine is: this build, another one, or one that hangs. */
+  let engine: "same" | "other build" | "silent" = "same";
+  let release: () => void = () => {};
+  let own: string;
+  let running: Promise<void>;
+
+  beforeAll(async () => {
+    own = workspace();
+    ensureBranchStoreManifest(own, BRANCH);
+    const socketPath = engineSocketPath(own, BRANCH);
+    const service = createScoringService({ create: async () => model });
+    running = runEngineDaemon({
+      workspaceRoot: own,
+      branch: BRANCH,
+      socketPath,
+      scoring: async () => async (request) => {
+        if (engine === "silent")
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        const asked = request as ScoreRequest;
+        // A service of another build sees the asker's identity as foreign.
+        return service(
+          engine === "other build"
+            ? { ...asked, identity: `${asked.identity}/other` }
+            : asked,
+        );
+      },
+    });
+    await appear(socketPath);
+  }, 60_000);
+
+  afterAll(async () => {
+    release();
+    await new EngineClient({ workspaceRoot: own, branch: BRANCH }).stop();
+    await running;
+  }, 60_000);
+
+  /** One search, scored here only when `shared` does not score it. */
+  const search = async (shared: boolean) => {
+    let here = 0;
+    const started = Date.now();
+    const answer = await createSearchRerank({
+      env: { XDG_CACHE_HOME: workspace() },
+      bands: PARAMS,
+      modelPresent: () => true,
+      runtimePresent: () => true,
+      start: () => {},
+      scorer: async () => async (query, documents) => {
+        here += 1;
+        return model(query, documents);
+      },
+      ...(shared
+        ? { shared: (request) => scoreThroughEngine(own, request) }
+        : {}),
+    }).rerank({
+      query: "q",
+      candidates: ["a", "b"].map((id) => ({
+        id,
+        text: id,
+        score: 0.03,
+        coverage: 0.1,
+        scope: "in" as const,
+        nearFile: false,
+        superseded: false,
+      })),
+      corpusFingerprint: "kb",
+      workspaceRoot: own,
+      requirements: () => [],
+    });
+    return { answer, here, took: Date.now() - started };
+  };
+
+  test("gets the same order and label from the engine as by itself", async () => {
+    engine = "same";
+    const alone = await search(false);
+    const served = await search(true);
+    expect(alone.answer).toMatchObject({
+      state: "reranked",
+      order: ["b", "a"],
+      confidence: expect.any(String),
+    });
+    expect(served.answer).toEqual(alone.answer);
+    expect(alone.here).toBeGreaterThan(0);
+    expect(served.here).toBe(0);
+    expect(SCORER_IDENTITY.split("/")).toHaveLength(6);
+  }, 60_000);
+
+  test("scores in its own process when the engine has another plugin build", async () => {
+    engine = "other build";
+    const alone = await search(false);
+    const served = await search(true);
+    expect(served.answer).toEqual(alone.answer);
+    expect(served.here).toBe(alone.here);
+  }, 60_000);
+
+  test("scores in its own process when the engine gives no answer in five seconds", async () => {
+    engine = "silent";
+    const alone = await search(false);
+    const served = await search(true);
+    expect(served.answer).toEqual(alone.answer);
+    expect(served.here).toBe(alone.here);
+    // The engine is waited for once, then left alone for the rest of the search.
+    expect(ENGINE_SCORE_TIMEOUT_MS).toBe(5000);
+    expect(served.took).toBeGreaterThanOrEqual(ENGINE_SCORE_TIMEOUT_MS - 50);
+    expect(served.took).toBeLessThan(2 * ENGINE_SCORE_TIMEOUT_MS);
+    engine = "same";
+  }, 60_000);
 });

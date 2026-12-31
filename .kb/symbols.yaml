@@ -80256,3 +80256,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T20:19:33.226Z
+  - id: SYM-shared-build-digest
+    title: buildDigest
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:19:10.960Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order

@@ -4,7 +4,7 @@ This package provides the `kibi.search-rerank.v1` capability. After `kb_search` 
 
 A question of more than 96 of the model's tokens leaves too little room for a card's text, so such a search is neither reordered nor labelled. A loaded model that scores nothing for ten minutes is released and loaded again on the next search that needs it.
 
-A `kibi search` command ends after one search, so the model is kept by the Kibi engine that already runs for the workspace and branch: the first search after it starts loads the model there, and later commands, hook searches and MCP searches reuse it. Nothing new is started, and no setting or agent host is involved. When there is no engine, it is of another version, or it does not answer within five seconds, the search loads and scores in its own process, with the same scores.
+A `kibi search` command ends after one search, so the model is kept by the Kibi engine that already runs for the workspace and branch: the first search after it starts loads the model there, and later commands, hook searches and MCP searches reuse it. Nothing new is started, and no setting or agent host is involved. When there is no engine, it is of another version or plugin build, or it does not answer within five seconds, the search loads and scores in its own process, with the same scores.
 
 It ships with Kibi and is on by default. It acts only where all of these hold, and otherwise the search answers as it did without it:
 

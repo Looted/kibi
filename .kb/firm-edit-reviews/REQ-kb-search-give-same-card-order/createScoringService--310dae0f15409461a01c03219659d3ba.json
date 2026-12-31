@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/plugin-search-rerank/src/shared.ts",
+  "symbol": "createScoringService",
+  "verdict": "keeps",
+  "note": "Still answers only its own identity and rejects otherwise, so the searching process scores; only the refusal message changed.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:7cfa8afc0c2c813d6c4214a6b32b208027fe1e54ae9ec456ec9fb46ccbd019d0",
+  "startLine": 204,
+  "endLine": 252,
+  "recordedAt": "2026-12-31T23:19:47.950Z"
+}

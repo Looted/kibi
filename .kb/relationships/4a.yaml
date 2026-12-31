@@ -370,3 +370,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-181aa7945d2e
+  - type: implements
+    from: SYM-shared-build-digest
+    to: REQ-kb-search-give-same-card-order
+    created_at: 2026-12-31T23:19:13.454Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-296d26d30f7a
+  - type: covered_by
+    from: SYM-shared-build-digest
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2026-12-31T23:19:13.465Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c41aa61bd662
