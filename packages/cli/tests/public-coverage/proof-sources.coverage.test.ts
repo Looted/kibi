@@ -338,6 +338,8 @@ describe("sourceDependencies", () => {
     expect(sql.map((row) => row.id)).toStrictEqual([
       "source-file:m/001.sql",
       "source-glob:m/*.sql",
+      "source-schema-entry:m/*.sql",
+      "source-schema-reader:m/*.sql",
     ]);
     const routes = sourceDependencies(
       base,
@@ -573,106 +575,6 @@ describe("readSource document readers", () => {
         select: "unsecured_operations",
       }),
     ).toStrictEqual(["POST /a"]);
-  });
-});
-
-describe("readSource sql schema", () => {
-  const sql = async (text: string, extra: Record<string, unknown> = {}) => {
-    const name = `sql/${Math.random().toString(36).slice(2)}`;
-    write(`${name}/001.sql`, text);
-    return read({
-      reader: "schema",
-      format: "sql",
-      files: `${name}/*.sql`,
-      ...extra,
-    });
-  };
-
-  test("rename column, set nullability, add keys and constraints", async () => {
-    const result = await sql(
-      `
-      create table prices (id int, amount$ int default 1, note text default '$1');
-      create table users (id int, name text, org int references orgs (id));
-      create table orgs (id int);
-      create table posts (
-        id int,
-        author int,
-        constraint posts_author_fk foreign key (author) references users (id) on delete cascade,
-        primary key (id)
-      );
-      alter table users rename column name to full_name;
-      alter table users rename column ghost to other;
-      alter table users alter column full_name set not null;
-      alter table users alter column ghost drop not null;
-      alter table users add constraint users_org_fk foreign key (org) references orgs (id);
-      alter table users add primary key (id, missing);
-      alter table users add constraint u unique (full_name);
-      alter table posts drop constraint if exists never_there_fkey;
-      alter table posts drop constraint plain_name;
-      drop table if exists orgs, other;
-      create table orgs (id int);
-      alter table posts rename to articles;
-    `,
-      { select: "columns" },
-    );
-    if (!result.ok) throw new Error(result.reason);
-    expect(result.model.members).toStrictEqual([
-      "articles.author",
-      "articles.id",
-      "orgs.id",
-      "prices.amount$",
-      "prices.id",
-      "prices.note",
-      "users.full_name",
-      "users.id",
-      "users.org",
-    ]);
-    const users = result.model.entities?.find((e) => e.name === "users");
-    expect(users?.columns).toStrictEqual([
-      { name: "full_name", nullable: false, optional: false },
-      { name: "id", nullable: false, optional: false },
-      { name: "org", nullable: true, optional: false },
-    ]);
-    expect(users?.foreign_keys).toStrictEqual(["users.org->orgs.id"]);
-    const articles = result.model.entities?.find((e) => e.name === "articles");
-    expect(articles?.foreign_keys).toStrictEqual([
-      "articles.author->users.id on delete cascade",
-    ]);
-  });
-
-  test("refusals", async () => {
-    const one = await sql("create table t as select 1;");
-    expect(one).toStrictEqual({
-      ok: false,
-      reason: expect.stringContaining(
-        "Kibi cannot read this CREATE TABLE form",
-      ),
-    });
-    const two = await sql("alter table ghost add column x int;");
-    expect(two.ok).toBe(false);
-    if (!two.ok)
-      expect(two.reason).toEndWith(
-        ": ALTER TABLE ghost before Kibi read its CREATE TABLE",
-      );
-    const three = await sql(
-      "create table t (id int); alter table t drop constraint t_x_fkey;",
-    );
-    expect(three.ok).toBe(false);
-    if (!three.ok)
-      expect(three.reason).toContain(
-        "ALTER TABLE t drops constraint t_x_fkey, a foreign key Kibi did not read",
-      );
-    const four = await sql("create table t (id int);", { table: "zz*" });
-    expect(four).toStrictEqual({
-      ok: false,
-      reason: "no table matches zz* (t)",
-    });
-    const five = await sql("select 1;");
-    expect(five.ok).toBe(false);
-    if (!five.ok)
-      expect(five.reason).toContain(
-        "holds no CREATE TABLE statement Kibi can read (1 file)",
-      );
   });
 });
 

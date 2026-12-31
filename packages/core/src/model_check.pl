@@ -733,13 +733,25 @@ field_problem(FieldKind, Member, Entities, Reason) :-
     (   sub_string(Member, Before, _, After, "."),
         sub_string(Member, 0, Before, _, Table),
         sub_string(Member, _, After, 0, Field),
-        \+ sub_string(Field, _, _, _, ".")
+        outside_quotes(Table),
+        \+ (sub_string(Field, Dot, _, _, "."),
+             sub_string(Field, 0, Dot, _, Head),
+             outside_quotes(Head))
     ->  (   member(Entity, Entities), get_dict(name, Entity, Name), text_string(Name, Table)
         ->  entity_field_problem(FieldKind, Field, [Entity], Reason)
         ;   format(string(Reason), "the source has no table or object ~w", [Table])
         )
     ;   entity_field_problem(FieldKind, Member, Entities, Reason)
     ).
+
+%!  outside_quotes(+Before:string) is semidet.
+%
+%   A dot after Before separates two names: a quoted name, as in
+%   `auth."a.b"`, holds its own dots.
+outside_quotes(Before) :-
+    split_string(Before, "\"", "", Parts),
+    length(Parts, Count),
+    1 =:= Count mod 2.
 
 entity_field_problem(FieldKind, Field, Targets, Reason) :-
     (   member(Entity, Targets),

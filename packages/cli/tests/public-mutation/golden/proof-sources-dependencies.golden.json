@@ -47,6 +47,14 @@
     {
       "id": "source-glob:m/*.sql",
       "hash": "77549a039ff586806db6f1d2a1beebf3d61ada00ed898fefee84a5a72c0b9d38"
+    },
+    {
+      "id": "source-schema-entry:m/*.sql",
+      "hash": "missing"
+    },
+    {
+      "id": "source-schema-reader:m/*.sql",
+      "hash": "missing"
     }
   ],
   "drizzle": [

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-env-reader-presence-tests",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "sourceDependencies",
+  "verdict": "not_applicable",
+  "note": "Lists the files and hashes a read depends on; it reads no environment references.",
+  "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
+  "codeHash": "sha256:711af4bb3dba26e9c5f6bd288e2e0812ece61aad14fdc4d36f275664541da277",
+  "recordedAt": "2026-12-29T05:09:16.681Z"
+}
