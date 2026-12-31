@@ -776,3 +776,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0aa0a53b987d
+  - type: specified_by
+    from: REQ-when-change-removes-symbol-still-has
+    to: SCEN-NEG-kibi-dead-review-receipts
+    created_at: 2026-12-31T04:48:00.018Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2bdadf89a2c8

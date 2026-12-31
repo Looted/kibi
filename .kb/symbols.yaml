@@ -77997,8 +77997,10 @@ symbols:
         target: TEST-ci-staged-mutation
       - type: covered_by
         target: TEST-e2e-staged-mutation
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
       - type: implements
-        target: REQ-staged-mutation-scope
+        target: REQ-mutation-lane-job-partition
   - id: SYM-dead-receipts-create-dead-receipt-diagnostics
     title: createDeadReceiptDiagnostics
     sourceFile: packages/cli/src/public/impact/dead-receipts.ts
