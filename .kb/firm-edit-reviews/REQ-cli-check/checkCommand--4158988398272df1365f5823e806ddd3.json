@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "check still runs the rules and staged mode with the same failure exit and violation logs; staged symbol snapshots now also list unexported declarations for the granularity rule, and merge-dropped code links are reported as non-blocking warnings",
+  "note": "Adds a non-blocking review_receipt_dead warning to the staged check; validation rules, violation logs and exit codes are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:0fc218be685fde3fa78d3ca4d1e816b0d57353cc5bf640babac5dd67d6ddbee9",
-  "startLine": 1064,
-  "endLine": 2447,
-  "codeLines": 1288,
-  "recordedAt": "2026-12-30T06:51:17.701Z"
+  "codeHash": "sha256:5fa92ae81b94b37690b218046e94e769b5be582af26aa673bc1767e251c4154d",
+  "startLine": 1065,
+  "endLine": 2456,
+  "codeLines": 1296,
+  "recordedAt": "2026-12-30T23:32:00.010Z"
 }

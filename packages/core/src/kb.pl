@@ -307,8 +307,12 @@ repair_duplicate_triples(Directory, GraphURI) :-
     ;   length(Triples, Loaded),
         length(Duplicated, Repaired),
         % Written before the change, so an attach that follows a crash
-        % between the change and the snapshot still writes both.
-        write_pending_store_repair(Directory, Loaded, Repaired, Extra),
+        % between the change and the snapshot still writes both. A repair
+        % already pending keeps its record, with the attempts it counts.
+        (   pending_store_repair(Directory, _)
+        ->  true
+        ;   write_pending_store_repair(Directory, Loaded, Repaired, Extra)
+        ),
         rdf_transaction(
             forall(member(S-P-O, Duplicated),
                    ( rdf_retractall(S, P, O, GraphURI),
@@ -318,20 +322,65 @@ repair_duplicate_triples(Directory, GraphURI) :-
     ).
 
 % Writes the clean snapshot of a repair that is already in the journal, then
-% reports it. A flush may keep the journal instead of writing a snapshot: the
-% snapshot on disk then still holds the copies, so the pending record stays,
-% and every attach tries again until the journal has gone into a snapshot.
-% The repair is reported once: the retries only write.
+% reports it. A flush may keep the journal instead of writing a snapshot, or
+% throw: the snapshot on disk then still holds the copies, so the pending record
+% stays and a later attach tries again. After store_repair_attempts/1 attempts
+% the record says Kibi gave up, so that kb_status and kibi doctor report it,
+% and no attach flushes again. The repair is reported once: the retries only
+% write.
 finish_store_repair(Directory, Repair) :-
-    kb_flush_journals([]),
+    get_dict(gaveUp, Repair, true),
+    !,
+    forget_rewritten_store_repair(Directory, Repair).
+finish_store_repair(Directory, Repair) :-
+    repair_attempts(Repair, Made),
+    Attempt is Made + 1,
+    pending_store_repair_path(Directory, Pending),
+    % Counted before the flush, so an attempt that dies in it counts too.
+    write_json_replacing(Pending, Repair.put(attempts, Attempt)),
+    catch(kb_flush_journals([]), Error, print_message(warning, Error)),
     (   get_dict(reported, Repair, true)
     ->  true
     ;   report_store_repair(Directory, Repair)
     ),
+    (   \+ store_journal_left(Directory)
+    ->  delete_file(Pending)
+    ;   store_repair_attempts(Limit),
+        Attempt < Limit
+    ->  write_json_replacing(Pending,
+                             Repair.put(_{attempts:Attempt, reported:true}))
+    ;   give_up_store_repair(Directory, Repair.put(attempts, Attempt))
+    ).
+
+store_repair_attempts(5).
+
+repair_attempts(Repair, Made) :-
+    (   get_dict(attempts, Repair, Made), integer(Made)
+    ->  true
+    ;   Made = 0
+    ).
+
+% The snapshot stamp tells a later attach whether the files were rewritten.
+give_up_store_repair(Directory, Repair) :-
+    snapshot_stamp(Directory, Stamp),
     pending_store_repair_path(Directory, Pending),
-    (   store_journal_left(Directory)
-    ->  write_json_replacing(Pending, Repair.put(reported, true))
-    ;   delete_file(Pending)
+    get_time(Now),
+    stamp_date_time(Now, NowUTC, 'UTC'),
+    format_time(atom(At), '%FT%TZ', NowUTC),
+    write_json_replacing(Pending,
+                         Repair.put(_{reported:true, gaveUp:true,
+                                      snapshot:Stamp, at:At})),
+    format(user_error,
+           'kibi: gave up rewriting the snapshot of branch store ~w after ~d attempts; its journal keeps the repair. Check the free space and permissions of the store, then delete ~w to try again.~n',
+           [Directory, Repair.attempts, Pending]).
+
+% A later save that wrote a snapshot wrote a clean one.
+forget_rewritten_store_repair(Directory, Repair) :-
+    snapshot_stamp(Directory, Stamp),
+    (   get_dict(snapshot, Repair, Stamp)
+    ->  true
+    ;   pending_store_repair_path(Directory, Pending),
+        delete_file(Pending)
     ).
 
 report_store_repair(Directory, Repair) :-

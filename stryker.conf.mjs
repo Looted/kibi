@@ -1456,6 +1456,7 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/public/impact/analyzer.ts": [
     "packages/cli/tests/public-mutation/impact/analyzer.mutation.test.ts",
     "packages/cli/tests/public/impact/analyzer-sibling-rules.test.ts",
+    "packages/cli/tests/public/impact/dead-receipts.test.ts",
   ],
   "packages/cli/src/public/impact/firm-edit-gate.ts": [
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
@@ -1590,6 +1591,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-merge.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",
     "packages/cli/tests/operations/assumption-inprocess-records.test.ts",
+    "packages/cli/tests/public/impact/dead-receipts.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",
