@@ -436,12 +436,18 @@ object itself:
 - `sourceFile` is any migration of the entry, and says which entry is meant.
 - The symbol record holds the full name and the migration that last changed the
   object. When another entry runs that migration too, the record keeps the one
-  you named. Every new link of the object brings the record up to that
-  migration; the record keeps its id.
+  you named.
+- A new link of the object finds that record, brings it up to date and keeps its
+  id, but only when the recorded file belongs to this entry alone: a migration no
+  other entry runs, or a deleted path as below. When another entry has come to
+  run the recorded migration too, the record is left as it is and a new one is
+  made.
 - The object must be in the schema as the whole entry leaves it. An unknown name
   is refused with the nearest names, a name of several objects with each full
   name, and a schema that cannot be read with the reason. `planned: true` is not
-  accepted for a schema object.
+  accepted for a schema object, and the call offered after that refusal leaves it
+  off. A call refused for its shape, such as a missing or unknown field, is
+  offered back with `planned` still in it, so leave it out yourself.
 - When the record's migration is deleted, as after a squash, `kibi check` lists
   it as a missing source like any deleted code file. Link the object again, with
   a current migration, and the same record moves to it when the deleted path

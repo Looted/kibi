@@ -671,3 +671,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a816fd844bdc
+  - type: constrains
+    from: REQ-kibi-schema-object-link-record
+    to: FACT-SUBJ-kibi-schema-object-links
+    created_at: 2026-12-31T15:18:32.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84e027669561
+  - type: specified_by
+    from: REQ-kibi-schema-object-link-record
+    to: SCEN-kibi-schema-object-link-record
+    created_at: 2026-12-31T15:18:32.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f1c1d798507
+  - type: verified_by
+    from: REQ-kibi-schema-object-link-record
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T15:18:32.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7cba85f37a96
+  - type: requires_property
+    from: REQ-kibi-schema-object-link-record
+    to: FACT-kibi-schema-object-link-record
+    created_at: 2026-12-31T15:30:03.382Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7324aa9e4546
+  - type: requires_property
+    from: REQ-kibi-schema-object-link-record
+    to: FACT-kibi-schema-object-link-record-new
+    created_at: 2026-12-31T15:34:56.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a663bf05dd73
+  - type: requires_property
+    from: REQ-kibi-schema-object-link-record
+    to: FACT-kibi-schema-object-link-record-several
+    created_at: 2026-12-31T15:34:56.612Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b94117fc596
+  - type: requires_property
+    from: REQ-kibi-schema-object-link-record
+    to: FACT-kibi-schema-object-link-record-migration
+    created_at: 2026-12-31T15:34:56.650Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ac8b9a5d711

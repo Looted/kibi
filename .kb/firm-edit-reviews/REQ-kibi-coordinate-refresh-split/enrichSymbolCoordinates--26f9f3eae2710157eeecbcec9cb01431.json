@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/extractors/symbols-coordinator.ts",
   "symbol": "enrichSymbolCoordinates",
   "verdict": "keeps",
-  "note": "A schema object record gets a generated span over its whole migration in symbol-coordinates.yaml only; it is the same on every refresh of unchanged sources.",
+  "note": "Schema object records get the same generated location fields, worked out from the file and configuration alone, so authored metadata stays put and repeated refreshes give the same result.",
   "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
-  "codeHash": "sha256:16965253d9fc3b595646ce81f87bd33a4efd40293de38befb0a6c010f5d2a812",
-  "startLine": 301,
-  "endLine": 473,
-  "codeLines": 165,
-  "recordedAt": "2026-12-31T10:53:14.510Z"
+  "codeHash": "sha256:3ffbcbf60676c035c3646fcaf0a6d3c4c28f168b78ff2e01121b5069f7c7912d",
+  "startLine": 304,
+  "endLine": 481,
+  "codeLines": 168,
+  "recordedAt": "2026-12-31T15:37:56.884Z"
 }

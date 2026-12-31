@@ -78272,19 +78272,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-schema-object-link
-  - id: SYM-schema-links-workspace-schema
-    title: workspaceSchema
-    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T10:09:30.469Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-schema-object-link
-      - type: implements
-        target: REQ-kibi-schema-object-link-targets
   - id: SYM-schema-links-object-name-parts
     title: objectNameParts
     sourceFile: packages/cli/src/operations/mutation/schema-links.ts
@@ -78293,19 +78280,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T10:09:33.551Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-schema-object-link
-      - type: implements
-        target: REQ-kibi-schema-object-link-targets
-  - id: SYM-schema-links-is-schema-object-record
-    title: isSchemaObjectRecord
-    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T10:09:36.102Z
     relationships:
       - type: covered_by
         target: TEST-kibi-schema-object-link
@@ -78323,7 +78297,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-schema-object-link-record
   - id: SYM-schema-links-distance
     title: distance
     sourceFile: packages/cli/src/operations/mutation/schema-links.ts
@@ -78376,18 +78350,6 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
-  - id: SYM-schema-links-matcher
-    title: matcher
-    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
-    status: active
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T10:09:52.685Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-schema-object-link
-      - type: implements
-        target: REQ-kibi-schema-object-link-targets
   - id: SYM-schema-sources-is-schema-migration
     title: isSchemaMigration
     sourceFile: packages/cli/src/plugins/schema-sources.ts
@@ -78400,7 +78362,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-schema-object-link-record
   - id: SYM-schema-sources-read-migration-schema
     title: readMigrationSchema
     sourceFile: packages/cli/src/plugins/schema-sources.ts
@@ -78413,7 +78375,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-schema-object-link-record
   - id: SYM-schema-sources-read-schema
     title: readSchema
     sourceFile: packages/cli/src/plugins/schema-sources.ts
@@ -78425,8 +78387,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-schema-object-link
+      - type: covered_by
+        target: TEST-kibi-sql-schema-layouts
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-sql-source-proof-reading
   - id: SYM-implemented-by-schema-file
     title: schemaFile
     sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
@@ -78453,19 +78419,6 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
-  - id: SYM-implemented-by-schema-hint
-    title: schemaHint
-    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T10:10:09.319Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-schema-object-link
-      - type: implements
-        target: REQ-kibi-schema-object-link-targets
   - id: SYM-implemented-by-same-declaration-file
     title: sameDeclarationFile
     sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
@@ -78478,7 +78431,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-schema-object-link-record
   - id: SYM-implemented-by-schema-issue
     title: SCHEMA_ISSUE
     status: active
@@ -78515,7 +78468,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-schema-object-link-record
   - id: SYM-schema-links-without-schema-planned
     title: withoutSchemaPlanned
     sourceFile: packages/cli/src/operations/mutation/schema-links.ts
@@ -78541,4 +78494,4 @@ symbols:
       - type: covered_by
         target: TEST-kibi-schema-object-link
       - type: implements
-        target: REQ-kibi-schema-object-link-targets
+        target: REQ-kibi-schema-object-link-record

@@ -17,6 +17,7 @@ import {
   credentialValueFields,
   credentialValueRefusal,
 } from "../../credential-values.js";
+import { readMigrationSchema } from "../../plugins/schema-sources.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import {
   leftOutOfRetry,
@@ -39,6 +40,7 @@ import type {
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
+import { matchWorkspaceFiles } from "../../public/proof-sources.js";
 import {
   type GranularSymbolCandidate,
   getSymbolRole,
@@ -80,7 +82,6 @@ import {
   objectNames,
   recordsSchemaFile,
   withoutSchemaPlanned,
-  workspaceSchema,
 } from "./schema-links.js";
 import {
   SUPERSEDE_REASON_ISSUE,
@@ -276,13 +277,6 @@ function resolveSchemaObject(
     pending: false,
     schema,
   };
-}
-
-/** What to tell the writer of an unresolved name in a file of no schema. */
-function schemaHint(relative: string): string {
-  return /\.sql$/i.test(relative)
-    ? " To link an object of a SQL schema, such as a table or a policy, list its migrations in an entry of package.json#kibi.schemas."
-    : "";
 }
 
 /** Reads the file's declarations; a file Kibi cannot read is refused. */
@@ -548,7 +542,7 @@ export async function resolveEntry(
   refuse(
     meaning.kind === "several"
       ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${meaning.candidates.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(meaning.candidates)}.`
-      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}${schemaHint(relative)}`,
+      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}${/\.sql$/i.test(relative) ? " To link an object of a SQL schema, such as a table or a policy, list its migrations in an entry of package.json#kibi.schemas." : ""}`,
   );
 }
 
@@ -772,7 +766,10 @@ export type ImplementedByDeps = Readonly<{
   /** Declarations of a non-TypeScript file, read by the project's plugin. */
   pluginDeclarations: typeof pluginDeclarations;
   /** The schema a file is a migration of, read by the SQL plugin. */
-  schemaObjects: typeof workspaceSchema;
+  schemaObjects: (
+    workspaceRoot: string,
+    file: string,
+  ) => Promise<MigrationSchema | undefined>;
 }>;
 
 export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
@@ -780,7 +777,12 @@ export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
   validate: validateUpsertForCommit,
   quantityWarnings,
   pluginDeclarations,
-  schemaObjects: workspaceSchema,
+  schemaObjects: (workspaceRoot, file) =>
+    readMigrationSchema(
+      workspaceRoot,
+      file,
+      matchWorkspaceFiles.bind(null, workspaceRoot),
+    ),
   // kb_upsert requires Prolog, so the operation runtime always supplies it.
   storedSymbols: (context) =>
     loadEntitiesPaged(context.prolog as PrologPort, "symbol"),

@@ -493,13 +493,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0903436b2b2b
-  - type: implements
-    from: SYM-schema-sources-read-schema
-    to: REQ-kibi-schema-object-link-targets
-    created_at: 2026-12-31T10:10:02.845Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d9f0b3678491
   - type: covered_by
     from: SYM-schema-sources-read-schema
     to: TEST-kibi-schema-object-link
@@ -507,3 +500,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-42c9aeddcba4
+  - type: implements
+    from: SYM-schema-sources-read-schema
+    to: REQ-kibi-sql-source-proof-reading
+    created_at: 2026-12-31T15:19:05.177Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87f4fa77fb37
+  - type: covered_by
+    from: SYM-schema-sources-read-schema
+    to: TEST-kibi-sql-schema-layouts
+    created_at: 2026-12-31T15:19:05.212Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55e9eeb97cf3
+  - type: covered_by
+    from: SYM-schema-sources-read-schema
+    to: TEST-kibi-sql-source-proofs
+    created_at: 2026-12-31T15:37:47.234Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53d1c1ed615d

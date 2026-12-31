@@ -13,7 +13,7 @@ proof_contract:
   success_policy: all_required_first_attempt
 origin:
   kind: agent
-  recorded_at: '2026-12-31T13:24:16.945Z'
+  recorded_at: '2026-12-31T15:18:27.867Z'
 id: TEST-kibi-schema-object-link
 type: test
 proof_receipts:

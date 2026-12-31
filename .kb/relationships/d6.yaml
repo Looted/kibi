@@ -808,13 +808,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-edb6c301fcbb
-  - type: implements
-    from: SYM-schema-sources-read-migration-schema
-    to: REQ-kibi-schema-object-link-targets
-    created_at: 2026-12-31T10:10:00.177Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-041f1569f333
   - type: covered_by
     from: SYM-schema-sources-read-migration-schema
     to: TEST-kibi-schema-object-link
@@ -822,3 +815,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c291638f8734
+  - type: implements
+    from: SYM-schema-sources-read-migration-schema
+    to: REQ-kibi-schema-object-link-record
+    created_at: 2026-12-31T15:18:57.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9657e7a4fadc

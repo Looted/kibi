@@ -279,6 +279,38 @@ describe("schema objects as link targets through the real CLI", () => {
     });
   }, 180_000);
 
+  test("a migration that two databases now run identifies neither record", () => {
+    const users = "create table users(id int primary key);\n";
+    rmSync(path.join(ws.root, "migrations/001_init.sql"));
+    ws.write("common/1.sql", users);
+    ws.write("a/2.sql", "create table a(x int);\n");
+    const configure = (...folders: string[]) =>
+      ws.write(
+        "package.json",
+        manifest({
+          schemas: folders.map((folder) => ({
+            files: ["common/*.sql", `${folder}/*.sql`],
+            dialect: "postgresql",
+          })),
+          plugins: PLUGINS,
+        }),
+      );
+    configure("a");
+    ws.git("add", "-A");
+    ws.sync();
+    const first = linked(link("table users", "a/2.sql"));
+    expect(first.sourceFile).toBe("common/1.sql");
+
+    ws.write("b/2.sql", "create table b(x int);\n");
+    configure("a", "b");
+    ws.git("add", "-A");
+    ws.sync();
+    const second = linked(link("table users", "b/2.sql"));
+    expect(second.created).toBe(true);
+    expect(second.symbolId).not.toBe(first.symbolId);
+    expect(second.sourceFile).toBe("b/2.sql");
+  }, 180_000);
+
   test("a squash of migrations in folders of their own moves the record", () => {
     const users = "create table users(id int primary key);\n";
     rmSync(path.join(ws.root, "migrations"), { recursive: true });

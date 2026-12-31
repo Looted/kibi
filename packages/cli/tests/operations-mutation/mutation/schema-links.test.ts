@@ -3,15 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enrichSymbolCoordinates } from "../../../src/extractors/symbols-coordinator.js";
+import { IMPLEMENTED_BY_DEPS } from "../../../src/operations/mutation/implemented-by.js";
 import {
-  isSchemaObjectRecord,
+  isMigrationFile,
   lookupObject,
   nearestNames,
   objectNameParts,
   objectNames,
   recordsSchemaFile,
   withoutSchemaPlanned,
-  workspaceSchema,
 } from "../../../src/operations/mutation/schema-links.js";
 
 const object = (name: string) => ({ name, definition: name, file: "a.sql" });
@@ -105,25 +105,27 @@ describe("names of schema objects", () => {
 });
 
 describe("symbol records of schema objects", () => {
-  test("are those titled by a kind in a migration an entry names", () => {
-    expect(isSchemaObjectRecord(root, "db/001.sql", "table a")).toBe(true);
-    expect(isSchemaObjectRecord(root, "db/001.sql", "cleanup")).toBe(false);
-    expect(isSchemaObjectRecord(root, "loose/001.sql", "table a")).toBe(false);
+  test("are filed under a migration an entry names", () => {
+    expect(isMigrationFile(root, "db/001.sql")).toBe(true);
+    expect(isMigrationFile(root, "loose/001.sql")).toBe(false);
     manifest("broken");
-    expect(isSchemaObjectRecord(root, "db/001.sql", "table a")).toBe(false);
+    expect(isMigrationFile(root, "db/001.sql")).toBe(false);
     manifest([{ files: ["db/*.sql"], dialect: "postgresql" }]);
   });
 
   test("belong to a schema by a migration of it, or a gone one its patterns held", () => {
     const asked: string[] = [];
     const held = {
-      files: new Set(["db/001.sql"]),
+      files: new Set(["db/001.sql", "db/both.sql"]),
+      shared: new Set(["db/both.sql", "db/theirs.sql"]),
       held: (file: string) => {
         asked.push(file);
         return !file.startsWith("lite/");
       },
     };
     expect(recordsSchemaFile(root, "db/001.sql", held)).toBe(true);
+    // Run by two schemas, a file does not say which one the record is of.
+    expect(recordsSchemaFile(root, "db/both.sql", held)).toBe(false);
     expect(asked).toEqual([]);
     expect(recordsSchemaFile(root, "db/000.SQL", held)).toBe(true);
     expect(recordsSchemaFile(root, "lite/000.sql", held)).toBe(false);
@@ -160,10 +162,11 @@ describe("symbol records of schema objects", () => {
   });
 
   test("are placed over their whole migration without reading the schema", async () => {
-    const [placed, other] = await enrichSymbolCoordinates(
+    const [placed, other, prose] = await enrichSymbolCoordinates(
       [
         { id: "A", title: "table a", sourceFile: "db/001.sql" },
         { id: "B", title: "policy a.p", sourceFile: "loose/001.sql" },
+        { id: "C", title: "cleanup", sourceFile: "db/001.sql" },
       ],
       root,
     );
@@ -174,12 +177,20 @@ describe("symbol records of schema objects", () => {
       sourceEndColumn: 6,
     });
     expect(other?.coordinateRefreshFailure).toBeDefined();
+    // Only a title that starts with an object's kind is one.
+    expect(prose?.coordinateRefreshFailure).toBeDefined();
   });
 
   test("leave a file that is no migration unread", async () => {
-    expect(await workspaceSchema(root, "loose/001.sql")).toBeUndefined();
-    expect(await workspaceSchema(root, "src/a.ts")).toBeUndefined();
-    expect(await workspaceSchema(root, "db/001.sql")).toMatchObject({
+    expect(
+      await IMPLEMENTED_BY_DEPS.schemaObjects(root, "loose/001.sql"),
+    ).toBeUndefined();
+    expect(
+      await IMPLEMENTED_BY_DEPS.schemaObjects(root, "src/a.ts"),
+    ).toBeUndefined();
+    expect(
+      await IMPLEMENTED_BY_DEPS.schemaObjects(root, "db/001.sql"),
+    ).toMatchObject({
       ok: false,
     });
   });

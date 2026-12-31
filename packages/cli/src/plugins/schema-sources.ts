@@ -1256,21 +1256,27 @@ export type MigrationSchema =
 function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
   const root = path.resolve(sep);
   const full = path.join(root, file);
+  // A path that is not on the way to the file is a folder of nothing: a match
+  // only ever counts when it names the file.
   const found = (at: string, name: string) => {
     const here = path.resolve(at);
-    const isFile = here === full;
-    const isFolder = !isFile && full.startsWith(path.join(here, sep));
-    if (!isFile && !isFolder)
-      throw Object.assign(new Error(here), { code: "ENOENT" });
+    // rationale: equivalent, a method that answers nothing also says no.
+    // Stryker disable next-line ArrowFunction,BooleanLiteral
+    const no = () => false;
+    // fast-glob copies every one of these from the stats of a pattern that
+    // names a file, so all of them are there.
     return {
       name,
       // rationale: equivalent, the match asks of no entry whether it is a
-      // file, and follows no link.
-      // Stryker disable next-line ArrowFunction
-      isFile: () => isFile,
-      isDirectory: () => isFolder,
-      // Stryker disable next-line ArrowFunction,BooleanLiteral
-      isSymbolicLink: () => false,
+      // file.
+      // Stryker disable next-line ArrowFunction,ConditionalExpression,EqualityOperator
+      isFile: () => here === full,
+      isDirectory: () => full.startsWith(path.join(here, sep)),
+      isSymbolicLink: no,
+      isBlockDevice: no,
+      isCharacterDevice: no,
+      isFIFO: no,
+      isSocket: no,
     };
   };
   const stats = (at: string) => found(at, path.basename(at));

@@ -9,25 +9,11 @@ import type { SchemaObjectV1 } from "@getkibi/plugin-sdk";
 import {
   type MigrationSchema,
   isSchemaMigration,
-  readMigrationSchema,
 } from "../../plugins/schema-sources.js";
 import { matchWorkspaceFiles } from "../../public/proof-sources.js";
 import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 
 export type { MigrationSchema };
-
-const matcher =
-  (workspaceRoot: string) =>
-  (patterns: readonly string[], exclude?: readonly string[]) =>
-    matchWorkspaceFiles(workspaceRoot, patterns, exclude);
-
-/** The schema `file` is a migration of; nothing for any other file. */
-export function workspaceSchema(
-  workspaceRoot: string,
-  file: string,
-): Promise<MigrationSchema | undefined> {
-  return readMigrationSchema(workspaceRoot, file, matcher(workspaceRoot));
-}
 
 /**
  * The words before an object's own name. A record of a migration is a schema
@@ -50,39 +36,31 @@ export function objectNameParts(name: string): { kind: string; bare: string } {
  */
 export function isMigrationFile(workspaceRoot: string, file: string): boolean {
   try {
-    return isSchemaMigration(workspaceRoot, file, matcher(workspaceRoot));
+    const match = matchWorkspaceFiles.bind(null, workspaceRoot);
+    return isSchemaMigration(workspaceRoot, file, match);
   } catch {
     // A configuration that cannot be read configures no schema here.
     return false;
   }
 }
 
-/** Whether a symbol record stands for a schema object. */
-export function isSchemaObjectRecord(
-  workspaceRoot: string,
-  sourceFile: string,
-  title: string,
-): boolean {
-  return (
-    objectNameParts(title).kind !== "" &&
-    isMigrationFile(workspaceRoot, sourceFile)
-  );
-}
-
 /**
  * Whether the stored record of a schema object is that of an object of this
- * schema: its file is one of the migrations, or is gone, as after a squash,
- * and the patterns of this entry alone would have run it.
+ * schema and no other: its file is a migration this schema alone runs, or is
+ * gone, as after a squash, and the patterns of this entry alone would have run
+ * it.
  */
 export function recordsSchemaFile(
   workspaceRoot: string,
   stored: string,
   schema: Readonly<{
     files: ReadonlySet<string>;
+    shared: ReadonlySet<string>;
     held: (file: string) => boolean;
   }>,
 ): boolean {
-  if (schema.files.has(stored)) return true;
+  // A file that another entry runs too does not say whose record it is.
+  if (schema.files.has(stored)) return !schema.shared.has(stored);
   return (
     /\.sql$/i.test(stored) &&
     !existsSync(path.join(workspaceRoot, stored)) &&
@@ -93,7 +71,8 @@ export function recordsSchemaFile(
 /**
  * A retry with "planned" left off every entry that names a migration: a schema
  * object cannot be planned, so a retry that kept it would be refused again.
- * The same input when no entry carries it.
+ * The same input when no entry carries it. A call refused for its shape never
+ * gets this far, so its retry keeps what was sent.
  */
 export function withoutSchemaPlanned<T>(input: T, workspaceRoot: string): T {
   let out = input;

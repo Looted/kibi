@@ -2116,6 +2116,19 @@ describe("the schema a migration belongs to, for a link", () => {
     ).toEqual([]);
   });
 
+  test("judges a gone path by braces and by a literal list", async () => {
+    write("db/2.sql", rows("table a"));
+    write("b/2.sql", rows("table b"));
+    ready([
+      { files: ["db/{001,2,3}.sql"], dialect: "postgresql" },
+      { files: ["b/1.sql", "b/2.sql"], dialect: "postgresql" },
+    ]);
+    const read = await migration("db/2.sql");
+    if (read === undefined || !read.ok) throw new Error(JSON.stringify(read));
+    expect(read.held("db/3.sql")).toBe(true);
+    expect(read.held("b/1.sql")).toBe(false);
+  });
+
   test("says why it cannot be read, in the words of a link", async () => {
     write("db/001.sql", rows("table a"));
     write("loose.sql", "");

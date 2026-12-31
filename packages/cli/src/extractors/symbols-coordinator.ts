@@ -22,7 +22,10 @@ import type {
   SourceAnalysisRangeV2,
   SourceSymbolAnalysisV2,
 } from "@getkibi/plugin-sdk";
-import { isSchemaObjectRecord } from "../operations/mutation/schema-links.js";
+import {
+  isMigrationFile,
+  objectNameParts,
+} from "../operations/mutation/schema-links.js";
 import { createMaintenanceSourceAnalysisService } from "../plugins/maintenance-source-analysis.js";
 import type { CapabilityRegistry } from "../plugins/registry.js";
 import type { SourceAnalysisService } from "../plugins/source-analysis-service.js";
@@ -341,7 +344,12 @@ export async function enrichSymbolCoordinates(
       .relative(workspaceRoot, resolved.absolutePath)
       .replaceAll("\\", "/");
     // Stryker restore MethodExpression,StringLiteral
-    if (isSchemaObjectRecord(workspaceRoot, migration, String(entry.title))) {
+    // A record of a migration titled by an object's kind is a schema object,
+    // told from the configuration alone, so no migration runs.
+    if (
+      objectNameParts(String(entry.title)).kind !== "" &&
+      isMigrationFile(workspaceRoot, migration)
+    ) {
       const lines = fs.readFileSync(resolved.absolutePath, "utf8").split("\n");
       output[index] = {
         ...entry,
