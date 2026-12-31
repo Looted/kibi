@@ -21,15 +21,15 @@ id: TEST-kibi-symbol-coverage-source-missing
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5cf5937003653ad4aef5b11e
+    receipt_id: PR-f8e3d2ea0d3c2f921ed7cc44
     test_id: TEST-kibi-symbol-coverage-source-missing
     scope: end_to_end
     outcome: passed
-    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
+    code_snapshot: 8c1f7a80ea15f4b6aa0cf7b27127ca34e78b627da532fd1f2c5952736045acb4
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T01:56:12.173Z'
-    finished_at: '2026-12-31T02:30:13.720Z'
-    artifact_digest: bbd2c39d31fe5bb47f4463977a8a2f4b8681d56cf10f8e58a0d9325ad41be4a5
+    started_at: '2026-12-30T22:08:00.753Z'
+    finished_at: '2026-12-30T23:03:26.112Z'
+    artifact_digest: ef24549fe00f1899dc82cf57f6b971af39e990a87b66fec4ef718d0a69d94190
     contract_hash: 453c415220b8a38ba2b9a46f292196b13ba09759a3c164036b22e71e2973acca
     binding_hash: c07aef820ce324ebc0e793215f811fdacd00346278adf3d296e12644591d6e0a
     fingerprint: 7d098cf2cc167428e10b1307aff314d94447d99c920739739dfa38c67edc6f7a

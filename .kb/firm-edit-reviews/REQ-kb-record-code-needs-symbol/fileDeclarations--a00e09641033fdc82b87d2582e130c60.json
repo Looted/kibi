@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "fileDeclarations",
   "verdict": "keeps",
-  "note": "It reads the file's declarations and picks none; it now also says how many of them are behavioral, for ranking.",
+  "note": "The merged body still returns the file's linkable names and never resolves a file-only entry; it adds only behavioralCount so the candidate list ranks behavioral names first, and every declaration is still listed.",
   "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
-  "codeHash": "sha256:d0039cb3751a61d12e93965b9047c64d18500005b91a5a3c394c5f6caaf7433c",
-  "startLine": 332,
-  "endLine": 350,
-  "recordedAt": "2026-12-30T00:18:28.744Z"
+  "codeHash": "sha256:162b88e955235b76400c7246b5b96d170684bd999989e8325d87534a1d9dc4bc",
+  "startLine": 328,
+  "endLine": 374,
+  "recordedAt": "2026-12-31T09:39:22.536Z"
 }

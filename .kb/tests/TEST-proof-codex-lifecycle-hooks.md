@@ -29,15 +29,15 @@ proof_contract:
     - CLAIM-EEAA3048360DABE2
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5875973f36a360bef305369c
+    receipt_id: PR-4927de4024a0e56f8a36e1a8
     test_id: TEST-proof-codex-lifecycle-hooks
     scope: unit
     outcome: passed
-    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
+    code_snapshot: 8c1f7a80ea15f4b6aa0cf7b27127ca34e78b627da532fd1f2c5952736045acb4
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T01:55:38.805Z'
-    finished_at: '2026-12-31T02:31:18.411Z'
-    artifact_digest: 98dd25510568625ff610aa963ab652ee5699477f7bf5291645d75bce9be2f853
+    started_at: '2026-12-30T22:06:42.106Z'
+    finished_at: '2026-12-30T22:43:46.709Z'
+    artifact_digest: 4566ada3a5b733c5e2779befbbe86beea6383b41be8bb3325ee34df0ba57dc3a
     contract_hash: 76f6e92edd548f73405ce709f28b87181fe4c39d9354a83d8f4e58a373736e7a
     binding_hash: 3e51a221626d78baab17098be2b02b6b0068c52d02c53eab178ddbc646686303
     fingerprint: 6002fe1fdd26f9a53f6876fda27569e29838599efa4b886e1789e19a946146bc

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-symbol-id-kb-upsert-implementedby-kibi",
+  "sourceFile": "packages/cli/src/operations/mutation/declarations.ts",
+  "symbol": "PluginDeclarations",
+  "verdict": "not_applicable",
+  "note": "This type only describes the declarations a symbol-extractor plugin returns for a source file; it writes nothing, so REQ-symbol-id-kb-upsert-implementedby-kibi does not govern it.",
+  "statementHash": "sha256:6728329e41329cd6598be0abf9b4e4ad076b9578306e4e807d03522c7969dd96",
+  "codeHash": "sha256:afcf1c79b8f3c0e78b4446b13d15402828bdc93b340e35a4d22cd98c6257d04f",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

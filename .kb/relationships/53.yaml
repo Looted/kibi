@@ -552,17 +552,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f1e257b3de4a
-  - type: implements
-    from: SYM-implemented-by-file-declarations-read
-    to: REQ-kb-record-code-needs-symbol
-    created_at: 2026-12-30T00:16:18.791Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ee6dd68abbdc
-  - type: covered_by
-    from: SYM-implemented-by-file-declarations-read
-    to: TEST-kb-record-stated-shapes
-    created_at: 2026-12-30T00:16:18.827Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ff78cd0b2697

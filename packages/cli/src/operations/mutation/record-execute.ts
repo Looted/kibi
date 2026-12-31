@@ -161,6 +161,7 @@ export type RecordDeps = Readonly<{
     file: string,
     requirementId: string,
     context: OperationContext,
+    planned?: boolean,
   ) => Promise<FileDeclarations>;
 }>;
 
@@ -190,8 +191,8 @@ export const RECORD_DEPS: RecordDeps = {
   currentRequirements: (context) =>
     loadCurrentRequirementTexts(context.prolog as PrologPort),
   recorded: (id, context) => recordedRequirement(id, context),
-  declarations: (file, requirementId, context) =>
-    fileDeclarations(file, requirementId, context),
+  declarations: (file, requirementId, context, planned) =>
+    fileDeclarations(file, requirementId, context, undefined, planned),
   tests: storedTests,
 };
 
@@ -331,7 +332,9 @@ function codeWith(
   entry: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const code = [...(input.code as readonly unknown[])];
-  code[index] = entry;
+  // The retry stays the planned link the caller asked for.
+  const { planned } = code[index] as Readonly<{ planned?: unknown }>;
+  code[index] = planned === undefined ? entry : { ...entry, planned };
   return { ...input, code };
 }
 
@@ -653,7 +656,12 @@ export async function codeProblems(
     const page = DOCUMENTATION_PAGE.test(entry.file);
     let declared: FileDeclarations;
     try {
-      declared = await deps.declarations(entry.file, id, context);
+      declared = await deps.declarations(
+        entry.file,
+        id,
+        context,
+        entry.planned,
+      );
     } catch (error) {
       if (!(error instanceof KbRejection)) throw error;
       problems.push({
@@ -684,6 +692,25 @@ export async function codeProblems(
       continue;
     }
     if (entry.symbol !== undefined) continue;
+    if (entry.planned === true && declared.names.length === 0) {
+      const unplannable = declared.unplannable === true;
+      problems.push({
+        message: `kb_record code[${index}] names ${declared.file} without a symbol. ${
+          unplannable
+            ? "No symbol extractor can read a declaration there."
+            : "A planned entry still names the declaration that will implement the rule."
+        }`,
+        issue: { rule: "record_code_symbol_required", field: "code" },
+        fix: (canonical) =>
+          codeWith(canonical, index, {
+            file: unplannable
+              ? placeholder("a source file a symbol extractor reads")
+              : entry.file,
+            symbol: placeholder("the declaration you will write"),
+          }),
+      });
+      continue;
+    }
     problems.push({
       message: `kb_record code[${index}] names ${declared.file} without a symbol, and kb_record never picks the declaration for you. ${
         declared.names.length === 0
@@ -716,10 +743,17 @@ async function withSymbolRetry(
 ): Promise<KbRejection> {
   let retry = normalized;
   for (const [index, entry] of code.entries()) {
-    const declared = await deps.declarations(entry.file, id, context);
+    const declared = await deps.declarations(
+      entry.file,
+      id,
+      context,
+      entry.planned,
+    );
     if (declared.resolves(entry.symbol)) continue;
     retry = codeWith(retry, index, {
-      file: entry.file,
+      file: declared.unplannable
+        ? placeholder("a source file a symbol extractor reads")
+        : entry.file,
       symbol: symbolChoice(
         declared.names,
         entry.symbol,

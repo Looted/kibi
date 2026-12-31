@@ -60,11 +60,13 @@ type UpsertRetryContext = Readonly<{
   resolveFileDeclarations: (
     sourceFile: string,
     requirementId: string,
+    planned?: boolean,
   ) => Promise<
     | Readonly<{
         names: readonly string[];
         behavioralCount?: number;
         resolves: (symbol: string) => boolean;
+        unplannable?: true;
       }>
     | undefined
   >;
@@ -662,17 +664,25 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
         const declared = await resolveFileDeclarations(
           entry.sourceFile,
           input.id,
+          entry.planned === true,
         );
-        return declared === undefined || declared.resolves(entry.symbol)
-          ? given
-          : {
-              ...entry,
-              symbol: symbolChoice(
-                declared.names,
-                entry.symbol,
-                declared.behavioralCount,
-              ),
-            };
+        if (declared === undefined || declared.resolves(entry.symbol))
+          return given;
+        return {
+          ...entry,
+          ...(declared.unplannable
+            ? {
+                sourceFile: placeholder(
+                  "a source file a symbol extractor reads",
+                ),
+              }
+            : {}),
+          symbol: symbolChoice(
+            declared.names,
+            entry.symbol,
+            declared.behavioralCount,
+          ),
+        };
       }),
     );
     if (!fixed.some((entry, index) => entry !== wanted[index]))

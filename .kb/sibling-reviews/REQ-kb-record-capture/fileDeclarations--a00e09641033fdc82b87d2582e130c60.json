@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "fileDeclarations",
   "verdict": "not_applicable",
-  "note": "This lists a file's declarations; it takes no kb_record input and records no requirement.",
+  "note": "It only reads which declarations a file offers an implements link; it decides no record shape, capture, duplicate, modeling or reason handling.",
   "statementHash": "sha256:8fe10e8fcb86d8eb5ceeeb6a9d50903288ff0d26e46cb2f2604a694c113c1c65",
-  "codeHash": "sha256:d0039cb3751a61d12e93965b9047c64d18500005b91a5a3c394c5f6caaf7433c",
-  "recordedAt": "2026-12-30T00:20:07.196Z"
+  "codeHash": "sha256:162b88e955235b76400c7246b5b96d170684bd999989e8325d87534a1d9dc4bc",
+  "recordedAt": "2026-12-31T09:39:06.991Z"
 }
