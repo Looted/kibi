@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-verdicts.ts",
+  "symbol": "firmEditDiagnosticsWithVerdicts",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "The findings are the gate's own, so tool, input, statement and version are still shown.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:a7bc667a93d5e9d61060545acac5c42286ef366a105d358f0667592037a17a31",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

@@ -891,6 +891,11 @@ const BASE_DATA_SCHEMAS: Readonly<
           description:
             "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
         },
+        firmEditReviewVerdicts: {
+          ...recordArray,
+          description:
+            "changed:true only. The verdicts kb_review_firm_edit accepts now for each symbol of a firm-edit finding, and why.",
+        },
         operationalError: stringValue,
         symbolDebt: {
           ...objectData(

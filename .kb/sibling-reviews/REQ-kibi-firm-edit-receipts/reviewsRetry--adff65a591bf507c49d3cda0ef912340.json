@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide what a receipt records and when it stops matching.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

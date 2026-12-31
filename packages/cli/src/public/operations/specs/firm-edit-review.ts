@@ -6,7 +6,7 @@ import { reviewInputRecovery } from "../review-input.js";
 import type { AnyOperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
-  "Firm: keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (requestQuote); keeps, contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.";
+  "Firm (kb_check allowedVerdicts): keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (requestQuote; contradicted first); keeps/contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.";
 
 export const reviewFirmEditSpec = {
   name: "kb_review_firm_edit",

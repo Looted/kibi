@@ -358,7 +358,11 @@ describe("holds when the lines and the file last changed in different commits", 
     expect(message).toContain(
       `conflictQuestion does not name ${found.spanSha}`,
     );
-    expect(message).not.toContain(found.fileSha);
+    // Kibi's own words cite the symbol's commit; only the line naming the
+    // caller's left-out question repeats the file's.
+    expect(message?.split("\nKibi does not take these")[0]).not.toContain(
+      found.fileSha,
+    );
     expect(confirmedOf(found.root)?.quote).toBeUndefined();
   });
 
@@ -602,7 +606,11 @@ describe("holds when the edit moved the symbol's lines", () => {
       }),
     );
     expect(message).toContain("conflictQuestion does not name");
-    expect(message).not.toContain(found.fileSha);
+    // Kibi's own words cite the symbol's commit; only the line naming the
+    // caller's left-out question repeats the file's.
+    expect(message?.split("\nKibi does not take these")[0]).not.toContain(
+      found.fileSha,
+    );
   });
 
   /** HEAD's text with the function renamed, so HEAD has no such declaration. */

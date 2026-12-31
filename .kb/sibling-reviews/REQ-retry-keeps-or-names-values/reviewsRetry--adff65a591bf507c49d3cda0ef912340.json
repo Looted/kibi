@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "Values a rewritten or dropped review leaves out stay absent from the retry and are named in the refusal.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-asks-missing-firm-reason",
+  "sourceFile": "packages/cli/src/public/operations/changed-check.ts",
+  "symbol": "changedCheckContent",
+  "verdict": "keeps",
+  "note": "changedCheckContent still builds the reason-recording next actions from firm_reason_missing findings; it only passes the verdict rows through and trims them when a result is cut.",
+  "statementHash": "sha256:d80ea2b8928ae55bee130ed8ae230c0b0c1be8e837558574d2180e831d38f5c3",
+  "codeHash": "sha256:98e8b2d68ddddb3d6f31e2238897a13912d7fcda5f5faf60d7fa572168709c02",
+  "startLine": 252,
+  "endLine": 324,
+  "codeLines": 70,
+  "recordedAt": "2026-12-31T11:46:52.203Z"
+}

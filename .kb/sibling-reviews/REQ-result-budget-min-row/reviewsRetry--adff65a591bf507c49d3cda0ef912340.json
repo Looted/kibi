@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide returning at least one row of a cut list.",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

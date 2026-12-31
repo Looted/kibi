@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "Merging the two reviewed changes leaves which edits are judged, and how, as each side had them.",
+  "note": "The finding only gains the accepted verdicts and a matching blank input; the shared function that hashes reviewed code stays as it was.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:8a96c48034a65a504c19b444a92926af1b69e37f84efa3059cb9bcbd4f4f9c69",
-  "recordedAt": "2026-12-27T08:40:30.415Z"
+  "codeHash": "sha256:b02b3e4d68031af63847230f5e0f384d02098bcdfa48b5e3795ba1b4180bc87f",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
 }

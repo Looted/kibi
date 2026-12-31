@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-firm-edit-verdicts-named",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/firm-edit-verdicts.test.ts",
+      "./packages/cli/tests/operations/firm-edit-verdicts-inprocess.test.ts"
+    ]
+  ]
+}

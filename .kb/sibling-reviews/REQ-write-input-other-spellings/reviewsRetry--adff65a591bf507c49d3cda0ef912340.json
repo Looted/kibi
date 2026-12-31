@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide reading other spellings of write fields.",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

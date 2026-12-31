@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-verdicts.ts",
+  "symbol": "firmEditDiagnosticsWithVerdicts",
+  "verdict": "not_applicable",
+  "note": "firmEditDiagnosticsWithVerdicts only advises on or words firm-edit reviews; it does not decide what a receipt records and when it stops matching.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:a7bc667a93d5e9d61060545acac5c42286ef366a105d358f0667592037a17a31",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

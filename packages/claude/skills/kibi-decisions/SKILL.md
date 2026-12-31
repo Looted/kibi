@@ -154,7 +154,15 @@ name the missing capability. Never read or edit `.kb/` files directly.
   Without the assumption the commit stays blocked (`firm_edit_breaks_rule`);
   if you do not recommend the edit, undo it. A receipt is your own judgment:
   record it without asking the person to approve it; `kibi signoff` shows it
-  as yours.
+  as yours. Before you pick a verdict, read what Kibi accepts now: the
+  finding names it for each symbol, and `kb_check` returns it as
+  `firmEditReviewVerdicts` (`allowedVerdicts` and `why`). Code that got its
+  behaviour before the rule was recorded takes no `keeps` once your edit
+  changes lines the statement speaks about; code nothing sets against the rule
+  takes no `assumption`. `holds` needs a recorded contradiction or assumption,
+  so record `contradicted` first. A refused review carries the call to send
+  instead: fill each `<placeholder>`, never with words only the person can
+  give.
 - **The code already contradicts a firm rule:** the record may be stale (a
   later change replaced it on purpose; look for a changeset, changelog entry,
   test or commit saying why) or the code drifted, and only the person can say

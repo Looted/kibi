@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide how a requirement document is found by its id.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:63355300ba3eab13d4a493238f7a7317f6c7be56662e45e926dbb3be5d5fa02f",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

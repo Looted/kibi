@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-skills-ask-only-for-decisions-v2",
+  "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
+  "symbol": "kibi-decisions",
+  "verdict": "keeps",
+  "note": "The added skill sentences tell the agent to read the accepted verdict and never fill in words only the person can give; no new question or wait is introduced.",
+  "statementHash": "sha256:f42d4dba3f401bf5c9f181d158cfd263447ee16e9bdab726544ef5db2eedea77",
+  "codeHash": "sha256:690c8f926db0e668500fdec8938d74babcaa06bf7d7f048ee895da63db4f1527",
+  "startLine": 1,
+  "endLine": 400,
+  "stripFrom": 400,
+  "recordedAt": "2026-12-31T11:46:52.203Z"
+}

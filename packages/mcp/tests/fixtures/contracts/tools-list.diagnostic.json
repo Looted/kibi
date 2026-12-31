@@ -4692,6 +4692,15 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "firmEditReviewVerdicts": {
+                    "description": "changed:true only. The verdicts kb_review_firm_edit accepts now for each symbol of a firm-edit finding, and why.",
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "impactAdvice": {
                     "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own.",
                     "items": {
@@ -4997,7 +5006,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Firm: keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (requestQuote); keeps, contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.",
+      "description": "Firm (kb_check allowedVerdicts): keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (requestQuote; contradicted first); keeps/contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

@@ -56002,9 +56002,13 @@ symbols:
       recorded_at: 2026-12-13T19:34:26.760Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: covered_by
         target: TEST-input-refusal-carries-retry
       - type: implements
         target: REQ-input-refusal-carries-retry
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review
   - id: SYM-record-execute-refuse-problems
     title: refuseProblems
     sourceFile: packages/cli/src/operations/mutation/record-execute.ts
@@ -78260,3 +78264,77 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-firm-edit-review-firm-verdict-guidance
+    title: firmVerdictGuidance
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:20:22.698Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review
+  - id: SYM-firm-edit-verdicts-firm-edit-diagnostics-with-verdicts
+    title: firmEditDiagnosticsWithVerdicts
+    sourceFile: packages/cli/src/public/impact/firm-edit-verdicts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:20:26.217Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review
+  - id: SYM-test-firm-edit-verdicts-named
+    title: Firm-edit verdict advice suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-edit-verdicts.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:30:52.987Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-verdicts-named
+  - id: SYM-firm-edit-gate-verdict-advice
+    title: FirmEditVerdictAdvice
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:35:22.691Z
+  - id: SYM-firm-edit-gate-review-plan-entry
+    title: FirmEditReviewPlanEntry
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:35:29.420Z
+  - id: SYM-firm-edit-review-verdict-guidance-shape
+    title: FirmVerdictGuidance
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:35:35.919Z
+  - id: SYM-firm-edit-gate-review-verdicts
+    title: firmEditReviewVerdicts
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:35:49.267Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review

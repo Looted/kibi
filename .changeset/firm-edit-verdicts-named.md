@@ -1,0 +1,14 @@
+---
+"@getkibi/cli": minor
+"@getkibi/agent-core": minor
+---
+
+<!-- release: new -->
+
+**Firm-edit findings name the verdicts you can record.** `kb_check` lists, for each symbol it asks you to review, the verdicts `kb_review_firm_edit` accepts now and why, and a refused verdict comes back with the review to send instead. <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::kb_check names what the review accepts and why, for each symbol --> <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::keeps on code older than the rule becomes the assumption -->
+
+### Technical summary
+
+- The result of `kb_check` with `changed: true` carries `firmEditReviewVerdicts`, and a finding whose symbol takes no `keeps` offers an assumption to fill in place of a `keeps` review. <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::kb_check names what the review accepts and why, for each symbol -->
+- A `holds` with nothing to confirm is refused with the `contradicted` call to send first and the `holds` call to send after it. <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::an early holds gives the contradicted call, then the holds call -->
+- A refusal over a missing `conflictQuestion` names the field, and a `keeps` or `contradicted` review without the statement version quotes each clause of the statement. <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::an assumption without its question names the field --> <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::a keeps without the version quotes each clause the note attests to -->

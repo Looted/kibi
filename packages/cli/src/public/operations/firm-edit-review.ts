@@ -365,23 +365,76 @@ export const REVIEW_PLACEHOLDERS = {
   note: "why the change keeps or changes the rule, or what contradicts it",
   requirementId: "the REQ id the review is about",
   requestQuote: "the person's own words that the requirement holds as stated",
+  conflictQuestion: "the question the person has to answer",
+  side: "keep_code or make_change",
   sourceFile: "the edited file",
   symbol: "the declaration that was edited",
 } as const;
 
 type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
 
-/** The field that fails a refused review and, when Kibi can fix it, the value to put there. */
-type ReviewFix = Readonly<{ field: ReviewField; fix?: string | undefined }>;
+/** A refused review rewritten as one to send instead. */
+type ReviewFix = (entry: FirmEditReviewEntry) => FirmEditReviewEntry;
 
 const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
 
-function refuse(message: string, field?: ReviewField, fix?: string): never {
+function refuseWith(message: string, fix?: ReviewFix): never {
   const rejection = new KbRejection("VALIDATION_FAILED", message, [
     REVIEW_ISSUE,
   ]);
-  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix });
+  if (fix !== undefined) REVIEW_FIXES.set(rejection, fix);
   throw rejection;
+}
+
+/** Refuse a review one field of which fails; `fix` is its value when Kibi knows it. */
+function refuse(message: string, field?: ReviewField, fix?: string): never {
+  return refuseWith(
+    message,
+    field === undefined
+      ? undefined
+      : (entry) => ({
+          ...entry,
+          [field]: fix ?? placeholder(REVIEW_PLACEHOLDERS[field]),
+        }),
+  );
+}
+
+/** What a retry asks for where only the caller can choose. */
+const SIDE_PLACEHOLDER = placeholder(
+  "keep_code if you left the behaviour as it was, make_change if you made the requested change",
+) as AssumptionSide;
+// rationale: the placeholder names no commit, so it never passes for the
+// question that has to name one.
+const QUESTION_PLACEHOLDER = placeholder(
+  "the question the person has to answer, naming the commit the refusal shows",
+);
+const ASKED_PLACEHOLDER = placeholder(
+  "the exact question you asked the person, naming the commit the refusal shows",
+);
+
+/** The entry as an assumption to record, keeping what the caller sent. */
+const asAssumption: ReviewFix = (entry) => ({
+  ...entry,
+  verdict: "assumption",
+  side: entry.side ?? SIDE_PLACEHOLDER,
+  conflictQuestion: entry.conflictQuestion?.trim() || QUESTION_PLACEHOLDER,
+});
+
+/** The clauses of a statement: its sentences and semicolon-separated parts. */
+function statementClauses(statement: string): string[] {
+  return statement
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}`"'(])|(?<=;)\s+/u)
+    .filter((clause) => clause !== "");
+}
+
+/** What a keeps note attests to, clause by clause; empty for one clause. */
+function clauseList(statement: string): string {
+  const clauses = statementClauses(statement);
+  return clauses.length < 2
+    ? ""
+    : ` Your note must attest to each clause: ${clauses.map((clause, index) => `(${index + 1}) "${clause}"`).join(" ")}`;
 }
 
 type Planned = {
@@ -651,6 +704,10 @@ export function nothingToConfirm(
   statement: string,
   version: string,
   call: Readonly<{ dryRun: boolean; staged: boolean }>,
+  then?: Readonly<{
+    requestQuote?: string | undefined;
+    conflictQuestion?: string | undefined;
+  }>,
 ): string {
   const [requirementId, sourceFile, symbol] = [
     review.requirementId,
@@ -672,7 +729,24 @@ export function nothingToConfirm(
       },
     ],
   };
-  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
+  const second = {
+    ...first,
+    reviews: [
+      {
+        requirementId,
+        sourceFile,
+        symbol,
+        verdict: "holds",
+        note: "<why it holds, in your words>",
+        requestQuote:
+          then?.requestQuote || placeholder(REVIEW_PLACEHOLDERS.requestQuote),
+        ...(then?.conflictQuestion
+          ? { conflictQuestion: then.conflictQuestion }
+          : {}),
+      },
+    ],
+  };
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: first kb_review_firm_edit ${JSON.stringify(first)}, then kb_review_firm_edit ${JSON.stringify(second)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
 }
 
 async function planReceipt(
@@ -757,15 +831,6 @@ async function planReceipt(
     !namesStatement(given, statement)
       ? { statement, version, ...(given ? { given } : {}) }
       : undefined;
-  if (verdict === "keeps") {
-    const open = openCodeContradictions(
-      readCodeContradictions(workspaceRoot, requirementId),
-      requirementId,
-      statement,
-    );
-    if (open.length > 0)
-      refuse(inDoubtMessage(workspaceRoot, requirementId, open));
-  }
   const linesAtHead = () =>
     headLines({
       requirementId,
@@ -776,30 +841,36 @@ async function planReceipt(
       deps,
       workspaceRoot,
     });
-  // Whether the code predates the record is a fact of the file, so the lines
-  // at HEAD are only read where it can.
-  if (
-    verdict === "keeps" &&
-    conflictHistories(workspaceRoot, requirementId, sourceFile, code).length > 0
-  ) {
-    const lines = await linesAtHead();
-    const [history] = conflictHistories(
+  if (verdict === "keeps") {
+    const conflict = {
       workspaceRoot,
       requirementId,
       sourceFile,
-      lines,
-    );
-    if (
-      history !== undefined &&
-      !conflictAnswered(workspaceRoot, requirementId, statement, history) &&
-      editTouchesStatement(
-        sliceLines(deps.readHead(workspaceRoot, sourceFile), lines),
-        sliceLines(content, code),
-        statement,
-      )
-    )
-      refuse(
-        assumptionInsteadOfKeeps(requirementId, name, sourceFile, history),
+      name,
+      content,
+      statement,
+      code,
+      deps,
+      linesAtHead,
+    };
+    const barrier = await keepsBarrier(conflict);
+    if (barrier?.open !== undefined)
+      refuseWith(
+        inDoubtMessage(workspaceRoot, requirementId, barrier.open),
+        // An assumption is offered only where Kibi would record one.
+        (await assumptionOrigin(conflict)) === undefined
+          ? undefined
+          : asAssumption,
+      );
+    if (barrier?.history !== undefined)
+      refuseWith(
+        assumptionInsteadOfKeeps(
+          requirementId,
+          name,
+          sourceFile,
+          barrier.history,
+        ),
+        asAssumption,
       );
   }
   // A requirement id always yields a receipt path.
@@ -884,13 +955,27 @@ async function planReceipt(
       open === undefined &&
       matchingAssumptions.length === 0
     )
-      refuse(
+      refuseWith(
         nothingToConfirm(
           { requirementId, sourceFile, symbol: name },
           statement,
           version,
           { dryRun, staged },
+          {
+            requestQuote,
+            conflictQuestion:
+              histories.length > 0
+                ? conflictQuestion || ASKED_PLACEHOLDER
+                : undefined,
+          },
         ),
+        // The contradiction is recorded first; holds follows it.
+        ({ requestQuote: _quote, conflictQuestion: _asked, ...rest }) => ({
+          ...rest,
+          verdict: "contradicted",
+          note: placeholder("what in the code contradicts it"),
+          statementVersion: version,
+        }),
       );
     if (histories.length > 0)
       refuseUnansweredConflict(
@@ -1027,12 +1112,7 @@ export function assumptionInsteadOfKeeps(
   return `${history.file} got its current behaviour in ${history.commit} "${history.subject}" (${history.date}), before ${requirementId} was recorded (${history.recordedDate}), and this edit changes lines of ${name} that the statement speaks about, so the person has to decide which holds: keeps would settle it for them. Do not wait. Take the side you recommend (keep the code, and be careful to keep it when the change would undo a security or data-safety choice; or make the requested change), record it with verdict "assumption" (side, conflictQuestion for the person naming ${history.commit}, note: your recommendation) for ${name} in ${sourceFile}, finish the rest of the task, and end with the question, the recommendation and how to roll it back. Nothing was recorded.`;
 }
 
-/**
- * The assumption a review records: the side taken on a conflict between a
- * firm requirement and the code, with the commit behind the code.
- */
-async function planAssumption(input: {
-  entry: FirmEditReviewEntry;
+type Conflict = Readonly<{
   workspaceRoot: string;
   requirementId: string;
   sourceFile: string;
@@ -1041,29 +1121,75 @@ async function planAssumption(input: {
   statement: string;
   code: ReviewedCode;
   deps: ReviewFirmEditDeps;
-  recordedAt: string;
-  carried: Planned["receipt"];
   linesAtHead: () => Promise<Pick<ReviewedCode, "startLine" | "endLine">>;
-}): Promise<Planned> {
-  const { entry, workspaceRoot, requirementId, sourceFile, name, statement } =
+}>;
+
+/**
+ * What stands against a keeps verdict: the contradictions that put the
+ * requirement in doubt, or the history of code older than the record whose
+ * lines the edit changes where the statement speaks. Undefined when keeps is
+ * accepted. The review and the guidance that precedes it both ask here.
+ */
+async function keepsBarrier(
+  input: Conflict,
+): Promise<
+  | { open: readonly CodeContradiction[]; history?: undefined }
+  | { history: CodeHistory; open?: undefined }
+  | undefined
+> {
+  const { workspaceRoot, requirementId, sourceFile, statement, content, code } =
     input;
-  const side = entry.side;
-  if (side === undefined)
-    refuse(
-      `An assumption about ${name} for ${requirementId} needs side: keep_code (you left the behaviour as it was) or make_change (you made the requested change).`,
-    );
-  const question = entry.conflictQuestion?.trim();
-  if (!question)
-    refuse(
-      `An assumption about ${name} for ${requirementId} needs conflictQuestion: the question the person has to answer.`,
-    );
-  const existing = openAssumptions(workspaceRoot).find(
+  const open = openCodeContradictions(
+    readCodeContradictions(workspaceRoot, requirementId),
+    requirementId,
+    statement,
+  );
+  if (open.length > 0) return { open };
+  // Whether the code predates the record is a fact of the file, so the lines
+  // at HEAD are only read where it can.
+  if (
+    conflictHistories(workspaceRoot, requirementId, sourceFile, code).length ===
+    0
+  )
+    return undefined;
+  const lines = await input.linesAtHead();
+  const [history] = conflictHistories(
+    workspaceRoot,
+    requirementId,
+    sourceFile,
+    lines,
+  );
+  return history !== undefined &&
+    !conflictAnswered(workspaceRoot, requirementId, statement, history) &&
+    editTouchesStatement(
+      sliceLines(input.deps.readHead(workspaceRoot, sourceFile), lines),
+      sliceLines(content, code),
+      statement,
+    )
+    ? { history }
+    : undefined;
+}
+
+/** The open assumption about this code on a contradiction, if any. */
+function openContradictionAssumption(input: Conflict): Assumption | undefined {
+  return openAssumptions(input.workspaceRoot).find(
     (each) =>
       each.kind === CODE_CONTRADICTION_KIND &&
-      each.requirementId === requirementId &&
-      each.sourceFile === sourceFile &&
-      each.symbol === name,
+      each.requirementId === input.requirementId &&
+      each.sourceFile === input.sourceFile &&
+      each.symbol === input.name,
   );
+}
+
+/**
+ * The commit that sets the requirement against the code, which an assumption
+ * names; undefined when nothing does, so no assumption is recorded.
+ */
+async function assumptionOrigin(
+  input: Conflict,
+): Promise<{ commit: string; subject: string } | undefined> {
+  const { workspaceRoot, requirementId, sourceFile, name, statement } = input;
+  const existing = openContradictionAssumption(input);
   const [history] = conflictHistories(
     workspaceRoot,
     requirementId,
@@ -1075,7 +1201,7 @@ async function planAssumption(input: {
     requirementId,
     statement,
   ).filter((each) => each.sourceFile === sourceFile && each.symbol === name);
-  const origin =
+  return (
     history ??
     (existing?.behaviourCommit === undefined
       ? undefined
@@ -1095,11 +1221,70 @@ async function planAssumption(input: {
             },
           ],
           statement,
-        ));
-  if (origin === undefined)
-    refuse(
-      `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
+        ))
+  );
+}
+
+/**
+ * The refusal of an assumption about code nothing sets against the rule, with
+ * the review that records what the side taken amounts to: a change made is a
+ * changes verdict that keeps the question, code left alone is a keeps one.
+ */
+function refuseUnfoundedAssumption(input: Conflict): never {
+  const { workspaceRoot, requirementId, name, statement } = input;
+  const version = firmEditStatementVersion(statement);
+  const doubted =
+    openCodeContradictions(
+      readCodeContradictions(workspaceRoot, requirementId),
+      requirementId,
+      statement,
+    ).length > 0;
+  return refuseWith(
+    `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}${clauseList(statement)}`,
+    (entry) => {
+      if (entry.side === "make_change") return { ...entry, verdict: "changes" };
+      // keeps is refused while the requirement is in doubt elsewhere.
+      if (doubted) return entry;
+      const {
+        side: _side,
+        conflictQuestion: _asked,
+        rollback,
+        ...rest
+      } = entry;
+      return { ...rest, verdict: "keeps", statementVersion: version };
+    },
+  );
+}
+
+/**
+ * The assumption a review records: the side taken on a conflict between a
+ * firm requirement and the code, with the commit behind the code.
+ */
+async function planAssumption(
+  input: Conflict &
+    Readonly<{
+      entry: FirmEditReviewEntry;
+      recordedAt: string;
+      carried: Planned["receipt"];
+    }>,
+): Promise<Planned> {
+  const { entry, workspaceRoot, requirementId, sourceFile, name, statement } =
+    input;
+  const side = entry.side;
+  if (side === undefined)
+    refuseWith(
+      `An assumption about ${name} for ${requirementId} needs side: keep_code (you left the behaviour as it was) or make_change (you made the requested change).`,
+      asAssumption,
     );
+  const question = entry.conflictQuestion?.trim();
+  if (!question)
+    refuseWith(
+      `An assumption about ${name} for ${requirementId} needs conflictQuestion: the question the person has to answer.`,
+      asAssumption,
+    );
+  const existing = openContradictionAssumption(input);
+  const origin = await assumptionOrigin(input);
+  if (origin === undefined) refuseUnfoundedAssumption(input);
   const head = input.deps.readHead(workspaceRoot, sourceFile);
   const base =
     existing?.baseFileHash ??
@@ -1157,10 +1342,13 @@ function planRuleChange(input: {
   if (!question)
     refuse(
       `A changes review of ${name} for ${requirementId} recorded as an assumption needs conflictQuestion: the question the person has to answer.`,
+      "conflictQuestion",
     );
   if (entry.side !== undefined && entry.side !== "make_change")
     refuse(
       `A changes review of ${name} for ${requirementId} records a change you made, so its side is make_change; where you kept the code, record keeps or verdict "assumption".`,
+      "side",
+      "make_change",
     );
   // A requirement id always yields a path.
   const file = assumptionPath(
@@ -1391,8 +1579,19 @@ export function refuseUnansweredConflict(
           ? "requestQuote is your own question or part of it, not the person's reply"
           : undefined;
   if (reason === undefined) return;
-  refuse(
+  const askedAgain = !conflictQuestion || !named(conflictQuestion);
+  const repliedAgain =
+    !requestQuote ||
+    (!askedAgain && quotedFrom(conflictQuestion, requestQuote));
+  refuseWith(
     `A holds review of ${name} for ${requirementId} needs the person's answer to the conflict, and ${reason}. ${first.file} last changed in ${first.commit} "${first.subject}" (${first.date})${describeLastTouch(first)}, before ${requirementId} was recorded, so its behaviour was made deliberately and the request that prompted the edit was made without knowing it. Ask the person now, naming ${first.commit} and what it does, and whether ${requirementId} should still win; record holds only with conflictQuestion (the exact question you asked, naming ${first.commit}) and requestQuote (their reply to it). Nothing was recorded.`,
+    (entry) => ({
+      ...entry,
+      ...(askedAgain ? { conflictQuestion: ASKED_PLACEHOLDER } : {}),
+      ...(repliedAgain
+        ? { requestQuote: placeholder(REVIEW_PLACEHOLDERS.requestQuote) }
+        : {}),
+    }),
   );
 }
 
@@ -1446,7 +1645,7 @@ export function unattestedKeepsMessage(
       givens.length === 0
         ? "no statementVersion"
         : `statementVersion ${givens.join(", ")}, which is not the current statement's`;
-    return `- ${id} [statement version ${first.version}] (review of ${symbols} has ${stale}): ${first.statement.replace(/\s+/g, " ").trim()}`;
+    return `- ${id} [statement version ${first.version}] (review of ${symbols} has ${stale}): ${first.statement.replace(/\s+/g, " ").trim()}${clauseList(first.statement)}`;
   });
   return [
     `A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:`,
@@ -1523,7 +1722,7 @@ async function reviewedFilesCheck(
 }
 
 const REVIEWS_RETRY_REASON =
-  "The same reviews with Kibi's fixes applied: statementVersion set to the current version of each statement shown above, and a placeholder listing the symbols that implement a requirement where the symbol named is not one of them. Replace each <placeholder> with the real value (never invent one only the person can give). Send them only after reading each statement and confirming the verdict is true of the code.";
+  "The same reviews with Kibi's fixes applied: each refused review carries a verdict and fields Kibi takes, statementVersion is set to the current version of each statement shown above, and each <placeholder> marks a value only you can supply. A holds with nothing to confirm is sent here as contradicted; send the holds call the refusal gives after it. Replace each <placeholder> with the real value (never invent one only the person can give). Send them only after reading each statement and confirming the verdict is true of the code.";
 
 /**
  * The same reviews with every fix Kibi can make itself: the current
@@ -1539,30 +1738,38 @@ export function reviewsRetry(
   whole: ReviewFirmEditInput = input,
 ): RetryAction | undefined {
   let changed = false;
-  const reviews = input.reviews.map((entry, index) => {
+  const rewritten = input.reviews.map((entry, index) => {
     const result = results[index] as Planned | KbRejection;
-    const failing =
+    const fix =
       result instanceof KbRejection ? REVIEW_FIXES.get(result) : undefined;
-    if (failing !== undefined) {
-      changed = true;
-      return {
-        ...entry,
-        [failing.field]:
-          failing.fix ?? placeholder(REVIEW_PLACEHOLDERS[failing.field]),
-      };
-    }
     const version =
       result instanceof KbRejection ? undefined : result.unattested?.version;
-    if (version === undefined) return entry;
-    changed = true;
-    return { ...entry, statementVersion: version };
+    const next =
+      fix !== undefined
+        ? fix(entry)
+        : version === undefined
+          ? entry
+          : { ...entry, statementVersion: version };
+    changed ||= next !== entry;
+    return next;
   });
+  // A call that records a contradiction cannot also keep that requirement.
+  const contradicted = new Set(
+    rewritten
+      .filter((entry) => entry.verdict === "contradicted")
+      .map((entry) => entry.requirementId),
+  );
   // A sibling-rule verdict sent in the same call stays where it was.
   let next = 0;
-  const all = whole.reviews.map((entry) =>
-    isSiblingReviewEntry(entry)
-      ? entry
-      : (reviews[next++] as (typeof reviews)[number]),
+  const all = whole.reviews.flatMap<FirmEditReviewEntry | SiblingReviewEntry>(
+    (entry) => {
+      if (isSiblingReviewEntry(entry)) return [entry];
+      const review = rewritten[next++] as FirmEditReviewEntry;
+      return review.verdict === "keeps" &&
+        contradicted.has(review.requirementId)
+        ? []
+        : [review];
+    },
   );
   return changed
     ? retryAction(
@@ -2059,5 +2266,114 @@ async function recordReviews(
       ],
       ...fields,
     },
+  };
+}
+
+/** The verdicts Kibi accepts now for one firm symbol, and why. */
+export type FirmVerdictGuidance = Readonly<{
+  requirementId: string;
+  sourceFile: string;
+  symbol: string;
+  allowedVerdicts: readonly FirmEditReviewVerdict[];
+  why: string;
+}>;
+
+/**
+ * The code-history check a review makes, made before the review: which
+ * verdicts kb_review_firm_edit accepts now for this symbol, so the request
+ * for a receipt can name them. Undefined when the code cannot be judged.
+ */
+export async function firmVerdictGuidance(
+  workspaceRoot: string,
+  review: Readonly<{
+    requirementId: string;
+    sourceFile: string;
+    symbol: string;
+  }>,
+  staged: boolean,
+  deps: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
+): Promise<FirmVerdictGuidance | undefined> {
+  const { requirementId, sourceFile, symbol: name } = review;
+  const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
+  if (requirement === undefined) return undefined;
+  const requirementPath = requirementDocumentPath(
+    workspaceRoot,
+    requirementId,
+  ) as string;
+  const read = (file: string) =>
+    staged
+      ? deps.readStaged(workspaceRoot, file)
+      : readWorkspaceText(path.join(workspaceRoot, file));
+  const content = read(sourceFile);
+  const statement = requirementStatement(requirement, read(requirementPath));
+  const code = await reviewedCode({
+    workspaceRoot,
+    requirementId,
+    sourceFile,
+    name,
+    content,
+    deps,
+  });
+  const conflict: Conflict = {
+    workspaceRoot,
+    requirementId,
+    sourceFile,
+    name,
+    content,
+    statement,
+    code,
+    deps,
+    linesAtHead: () =>
+      headLines({
+        requirementId,
+        sourceFile,
+        name,
+        content,
+        code,
+        deps,
+        workspaceRoot,
+      }),
+  };
+  const barrier = await keepsBarrier(conflict);
+  const origin = await assumptionOrigin(conflict);
+  const open = openCodeContradictions(
+    readCodeContradictions(workspaceRoot, requirementId),
+    requirementId,
+    statement,
+  );
+  const confirmable =
+    open.some(
+      (each) => each.sourceFile === sourceFile && each.symbol === name,
+    ) ||
+    openAssumptions(workspaceRoot).some(
+      (each) =>
+        each.requirementId === requirementId &&
+        each.sourceFile === sourceFile &&
+        each.symbol === name,
+    );
+  const assumption: FirmEditReviewVerdict[] =
+    origin === undefined ? [] : ["assumption"];
+  const allowedVerdicts: FirmEditReviewVerdict[] = [
+    ...(barrier === undefined
+      ? (["keeps", "changes", "contradicted", ...assumption] as const)
+      : ([...assumption, "contradicted", "changes"] as const)),
+    ...(confirmable ? (["holds"] as const) : []),
+  ];
+  const why =
+    barrier?.history !== undefined
+      ? `keeps is refused: the code got its behaviour in ${barrier.history.commit} "${barrier.history.subject}", before ${requirementId} was recorded, and this edit changes lines the statement speaks about, so only the person can say which holds.`
+      : barrier !== undefined
+        ? `keeps is refused: the code is recorded as contradicting ${requirementId}, so only the person can say which holds.`
+        : origin === undefined
+          ? `assumption is refused: nothing sets ${requirementId} against this code (it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it).`
+          : `The code's behaviour is from ${origin.commit}, which an assumption would name; keeps is accepted because this edit changes no line that raises the question, or the person has answered it.`;
+  return {
+    requirementId,
+    sourceFile,
+    symbol: name,
+    allowedVerdicts,
+    why: confirmable
+      ? `${why} holds needs the person's words in requestQuote.`
+      : why,
   };
 }

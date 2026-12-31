@@ -66,6 +66,11 @@ export type ChangedCheckContent = Readonly<{
    * statementVersion left blank for the agent. Never cut to the budget.
    */
   firmEditReviewPlan?: unknown;
+  /**
+   * For each symbol of a firm-edit finding, the verdicts kb_review_firm_edit
+   * accepts now and why. Never cut to the budget, like the plan.
+   */
+  firmEditReviewVerdicts?: unknown;
   operationalError?: string;
   /** Set when the result was cut to its size budget. */
   truncated?: true;
@@ -309,6 +314,9 @@ export function changedCheckContent(run: ChangedGateRun): ChangedCheckContent {
     ...(gate.firmEditReviewPlan !== undefined
       ? { firmEditReviewPlan: gate.firmEditReviewPlan }
       : {}),
+    ...(gate.firmEditReviewVerdicts !== undefined
+      ? { firmEditReviewVerdicts: gate.firmEditReviewVerdicts }
+      : {}),
     ...(typeof gate.operationalError === "string"
       ? { operationalError: gate.operationalError }
       : {}),
@@ -382,6 +390,22 @@ const CHANGED_LAST_PAGE_HINT =
   "The commit gate's findings were cut to the size budget: blocking entries come first and truncation.lists names how many entries each list left out (staged.diagnostics, which repeats diagnostics, is left out). Narrow with sourceFiles to see the rest.";
 
 /**
+ * The verdict rows of a result that is being cut: without their reasons, and
+ * left out when they would still take a large part of the budget. The plan
+ * already leads each review with a verdict Kibi takes.
+ */
+function cutVerdicts(
+  verdicts: unknown,
+  budget: number,
+): { firmEditReviewVerdicts?: unknown } {
+  if (!Array.isArray(verdicts)) return {};
+  const rows = verdicts.map(
+    ({ why: _why, ...row }: Record<string, unknown>) => row,
+  );
+  return sizeOf(rows) > budget / 6 ? {} : { firmEditReviewVerdicts: rows };
+}
+
+/**
  * The commit gate's result cut to the size budget. The gate lists every
  * finding, so a working tree with many changes returns more than a host can
  * carry; the result keeps what refuses the commit first: its violations
@@ -451,8 +475,10 @@ export function fitChangedCheckToBudget(
         };
   // firmEditReviewPlan rides in `content` and is counted in the base below:
   // the lists give way to it, it is never cut.
+  const { firmEditReviewVerdicts: verdicts, ...uncut } = content;
   const base: ChangedCheckContent = {
-    ...content,
+    ...uncut,
+    ...cutVerdicts(verdicts, budget),
     violations: [],
     diagnostics: [],
     qualityDiagnostics: [],

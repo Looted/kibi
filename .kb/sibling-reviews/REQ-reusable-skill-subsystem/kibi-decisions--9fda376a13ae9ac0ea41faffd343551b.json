@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "not_applicable",
-  "note": "kibi-decisions is the kibi-decisions skill text whose guidance wording changed; it does not decide how the CLI exposes and validates bundled skills.",
+  "note": "The added sentences describe firm-edit verdicts and do not touch how bundled skills are exposed and validated.",
   "statementHash": "sha256:6a468431c2bae361bf6c0104ae37d795425800a4cfaf1e826082ef8f70fa472a",
-  "codeHash": "sha256:8e3bda59926993811d9ac8acfe6ef2c08f89f4e2198a0d882ce0488c7970c505",
-  "recordedAt": "2026-12-28T10:14:49.801Z"
+  "codeHash": "sha256:690c8f926db0e668500fdec8938d74babcaa06bf7d7f048ee895da63db4f1527",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
 }

@@ -26,7 +26,7 @@
       "files": ["src/upload.ts"],
       "docs": ["docs/entity-schema.md"],
       "message": "The change edits code that implements REQ-upload, a firm rule the person set, without a current review of that code: upload in src/upload.ts (no review recorded). Statement [version 6e2a2513]: \"Uploads keep their name.\"",
-      "suggestion": "Read the changed code against the whole statement of REQ-upload. Only if it does everything the statement says, write a one-line note on why and the statement version 6e2a2513 into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: {\"reviews\":[{\"requirementId\":\"REQ-upload\",\"sourceFile\":\"src/upload.ts\",\"symbol\":\"upload\",\"verdict\":\"keeps\",\"note\":\"\",\"statementVersion\":\"\"}]}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict \"changes\"; if you recommend keeping the change, add side \"make_change\" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict \"contradicted\" with the version and a note on what the code does, record the side you recommend with verdict \"assumption\", and put the question to the person at the end.",
+      "suggestion": "Read the changed code against the whole statement of REQ-upload. Only if it does everything the statement says, write a one-line note on why and the statement version 6e2a2513 into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: {\"reviews\":[{\"requirementId\":\"REQ-upload\",\"sourceFile\":\"src/upload.ts\",\"symbol\":\"upload\",\"verdict\":\"keeps\",\"note\":\"\",\"statementVersion\":\"\"}]}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict \"changes\"; if you recommend keeping the change, add side \"make_change\" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict \"contradicted\" with the version and a note on what the code does, record the side you recommend with verdict \"assumption\", and put the question to the person at the end. Verdicts Kibi accepts now for upload in src/upload.ts: keeps, changes, contradicted. assumption is refused: nothing sets REQ-upload against this code (it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it).",
       "evidence": {
         "requirement": "REQ-upload",
         "statement": "Uploads keep their name.",
@@ -35,7 +35,9 @@
           {
             "sourceFile": "src/upload.ts",
             "symbol": "upload",
-            "state": "missing"
+            "state": "missing",
+            "allowedVerdicts": ["keeps", "changes", "contradicted"],
+            "why": "assumption is refused: nothing sets REQ-upload against this code (it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it)."
           }
         ],
         "reviewInput": {

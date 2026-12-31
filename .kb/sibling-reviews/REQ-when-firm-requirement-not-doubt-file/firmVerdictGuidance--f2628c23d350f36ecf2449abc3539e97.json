@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "firmVerdictGuidance",
+  "verdict": "not_applicable",
+  "note": "firmVerdictGuidance only advises on or words firm-edit reviews; it does not decide the code history line of the pre-edit note.",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
+  "codeHash": "sha256:a12e1b9cf3b465510cc4bf71d4bb9093f05e9b5f42fda6df36a0af98e8b5986c",
+  "recordedAt": "2026-12-31T11:45:46.302Z"
+}

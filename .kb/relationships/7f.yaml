@@ -769,3 +769,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5d82fe73f8d0
+  - type: validates
+    from: TEST-firm-edit-verdicts-named
+    to: REQ-where-kibi-asks-firm-edit-review
+    created_at: 2026-12-31T10:21:41.556Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3fc4f096ba4

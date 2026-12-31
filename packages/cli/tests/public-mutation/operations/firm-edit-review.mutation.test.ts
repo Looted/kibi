@@ -2039,9 +2039,23 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         statementVersion: undefined,
         ...extra,
       });
-    expect(await refusal(root, [holds({ requestQuote: "Keep it." })])).toBe(
-      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
+    const call = (review: Record<string, string>) =>
+      JSON.stringify({
+        reviews: [
+          {
+            requirementId: "REQ-key-expiry",
+            sourceFile: "src/keys.ts",
+            symbol: "expireKey",
+            ...review,
+          },
+        ],
+      });
+    const early = await refusal(root, [holds({ requestQuote: "Keep it." })]);
+    expect(early.split("\nKibi does not take these as sent")[0]).toBe(
+      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: first kb_review_firm_edit ${call({ verdict: "contradicted", note: "<what in the code contradicts it>", statementVersion: firmEditStatementVersion(STATEMENT) })}, then kb_review_firm_edit ${call({ verdict: "holds", note: "<why it holds, in your words>", requestQuote: "Keep it." })}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
     );
+    // The retry is the contradicted call, so the values it leaves are named.
+    expect(early).toContain('reviews[0].requestQuote = "Keep it."');
     await executeReviewFirmEdit(
       { reviews: [contradicted()] },
       context(root),
