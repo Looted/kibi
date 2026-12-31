@@ -26,7 +26,11 @@
 % Nothing here changes a status: witnesses are reported beside the coverage.
 :- module(cases, [
     requirement_cases/2,
+    requirement_fact_cases/4,
     fact_cases/3,
+    grounded_assumption/3,
+    resolved_prediction/5,
+    with_stated/4,
     case_covering_scenarios/3,
     case_dict/2,
     fact_case_waiver/2,
@@ -50,6 +54,7 @@
 :- use_module(library(apply)).
 :- use_module('kb.pl').
 :- use_module('intervals.pl', [numeric_constraint_entailed/2, numeric_constraint_entailed/3]).
+:- use_module('checks.pl', [drafted_scenario_verdict/3]).
 
 %% case_limit(-Limit)
 % Most cases one fact yields.  Beyond it the requirement reports
@@ -63,16 +68,57 @@ case_limit(12).
 
 %% requirement_cases(+ReqId, -Cases)
 % Every case of every property fact a current requirement grounds a claim
-% on with requires_property, sorted by claim key, fact and generation order.
+% on with requires_property, sorted by claim key, fact and generation order,
+% predicted as requirement_fact_cases/4 predicts it.
 requirement_cases(ReqId, Cases) :-
     findall(FactId, kb_relationship(requires_property, ReqId, FactId), Facts0),
     sort(Facts0, Facts),
     findall(Case,
         (   member(FactId, Facts),
-            fact_cases(FactId, FactCases, _),
+            requirement_fact_cases(ReqId, FactId, FactCases, _),
             member(Case, FactCases)
         ),
         Cases).
+
+%% requirement_fact_cases(+ReqId, +FactId, -Cases, -LimitReached)
+% The cases of one fact as ReqId may expect them: a value the fact alone
+% admits is predicted as every claim on its property decides, as the test
+% obligations are.
+requirement_fact_cases(ReqId, FactId, Cases, LimitReached) :-
+    fact_cases(FactId, Alone, LimitReached),
+    maplist(resolved_case(ReqId), Alone, Cases).
+
+resolved_case(ReqId, Case, case(Id, ClaimKey, FactId, Key, Generator, Constraint, Predicted)) :-
+    Case = case(Id, ClaimKey, FactId, Key, Generator, Constraint, Stated),
+    case_dict(Case, Dict),
+    grounded_assumption(FactId, Dict.assumption, Assumption),
+    resolved_prediction(ReqId, [Assumption], Stated, Predicted, _).
+
+%% grounded_assumption(+FactId, +Assumption0, -Assumption)
+% The assumption in the unit and scope of the fact it is drawn from, so that
+% it compares with that fact as the fact compares with others.
+grounded_assumption(FactId, Assumption0, Assumption) :-
+    kb:fact_property_tuple(FactId, _, _, _, _, _, Unit, Scope, _),
+    with_stated(unit, Unit, Assumption0, Assumption1),
+    with_stated(scope, Scope, Assumption1, Assumption).
+
+%% with_stated(+Key, +Value, +Assumption0, -Assumption)
+with_stated(_, '', Assumption, Assumption) :- !.
+with_stated(Key, Value, Assumption0, Assumption) :-
+    put_dict(Key, Assumption0, Value, Assumption).
+
+%% resolved_prediction(+EntityId, +Assumptions, +Stated, -Predicted, -Unresolved)
+% The outcome one claim states, resolved over every fact and rule that speaks
+% of the values assumed: success stands only when none refuses them.
+resolved_prediction(EntityId, Assumptions, success, Predicted, Unresolved) :-
+    !,
+    drafted_scenario_verdict(EntityId, Assumptions, Verdict),
+    verdict_prediction(Verdict, Predicted, Unresolved).
+resolved_prediction(_, _, Predicted, Predicted, none).
+
+verdict_prediction(admitted, success, none).
+verdict_prediction(refused, rejection, none).
+verdict_prediction(undecided(Reason), unspecified, Reason).
 
 %% fact_cases(+FactId, -Cases, -LimitReached)
 fact_cases(FactId, Cases, LimitReached) :-
