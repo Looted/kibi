@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-612af624ab4f
+  - type: assumes
+    from: SCEN-NEG-kibi-source-proof-kinds-IGNORED-FILE
+    to: FACT-NEG-kibi-source-proof-kinds-IGNORED-FILE
+    created_at: 2026-12-30T10:23:48.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7179c997804c
+  - type: verified_by
+    from: SCEN-NEG-kibi-source-proof-kinds-IGNORED-FILE
+    to: TEST-kibi-source-receipt-ignored-files
+    created_at: 2026-12-30T10:23:48.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75c8eb00ec29
