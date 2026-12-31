@@ -5,7 +5,7 @@
 
 <!-- release: new -->
 
-**Firm-edit findings name the verdicts you can record.** `kb_check` lists, for each symbol it asks you to review, the verdicts `kb_review_firm_edit` accepts now and why, and a refused verdict comes back with the review to send instead. <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::kb_check names what the review accepts and why, for each symbol --> <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::keeps on code older than the rule becomes the assumption -->
+**Firm-edit findings name the verdicts you can record.** `kb_check` lists, for each symbol it asks you to review, the verdicts `kb_review_firm_edit` accepts now and why, and a review refused over its verdict or a missing question comes back with the review to send instead, or says that Kibi has none to send. <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::kb_check names what the review accepts and why, for each symbol --> <!-- test: packages/cli/tests/consumer/firm-edit-verdicts.test.ts::keeps on code older than the rule becomes the assumption -->
 
 ### Technical summary
 

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-reversed-relationship",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "strayValueFields",
+  "verdict": "not_applicable",
+  "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
+  "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
+  "codeHash": "sha256:e20b6f8ef3ad60923623720aea8619f51f24b83ba7752a4c001b7cd0ad3a6e82",
+  "recordedAt": "2026-12-29T16:47:09.770Z"
+}

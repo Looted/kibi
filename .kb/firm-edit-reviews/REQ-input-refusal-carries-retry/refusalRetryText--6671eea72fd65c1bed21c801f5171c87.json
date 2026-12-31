@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "keeps",
+  "note": "The function only adds a line to the error text; the rejection still carries the same retry in its next actions.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
+}

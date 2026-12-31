@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "not_applicable",
-  "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide summary rows of coverage and query reads.",
+  "note": "reviewsRetry only puts each corrected review back among the call's reviews and wraps them as the retry; it answers neither kb_coverage nor kb_query.",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:9d2026dd505ac2798d8e26c57b28eb3c64db2746771d336bc8218aca5e7baf54",
-  "recordedAt": "2026-12-31T18:33:16.568Z"
+  "codeHash": "sha256:f03686df5a6742e19cf409bfd7db6eae8bc246f476cd161966ee7fe3735ae6aa",
+  "recordedAt": "2026-12-31T21:46:48.794Z"
 }

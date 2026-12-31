@@ -7,7 +7,7 @@ origin:
   approved_by: maintainer
   ref: 'Maintainer decision, 2026-12-31, on the card "Approve the new rule for the upsert verdict fixes in PR 1333?": "Approve the rule".'
   recorded_at: '2026-12-31T10:20:20.865Z'
-rationale: Agents guessed verdicts that depend on state they cannot see, so 109 first tries failed in 57 runs.
+rationale: Agents guessed verdicts that depend on state they cannot see, so many first tries were refused.
 semantic_text: Where Kibi asks for a firm-edit review of a symbol it must name the verdicts kb_review_firm_edit accepts now for that symbol, and a review it refuses over the verdict or a missing conflictQuestion must carry the review to send instead.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -42,4 +42,8 @@ Where Kibi asks for a firm-edit review of a symbol it must name the verdicts kb_
 
 ## Context
 
-Agents guessed verdicts that depend on state they cannot see, so 109 first tries failed in 57 runs.
+Agents guessed verdicts that depend on state they cannot see, so many first tries were refused.
+
+## Source
+
+> Maintainer decision, 2026-12-31, on the card "Approve the new rule for the upsert verdict fixes in PR 1333?": "Approve the rule".

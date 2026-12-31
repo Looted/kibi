@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "Every failing field is still listed and the retry still applies each fix with placeholders; a review Kibi would record under no verdict is left out of the retry, which the refusal names, instead of being sent back unchanged to be refused again.",
+  "note": "The retry is the same: the removed not-ready flag repeated what leftOutOfRetry already marks, and every failing review still gets its placeholder.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:9d2026dd505ac2798d8e26c57b28eb3c64db2746771d336bc8218aca5e7baf54",
-  "startLine": 1778,
-  "endLine": 1832,
-  "codeLines": 53,
-  "recordedAt": "2026-12-31T14:33:09.512Z"
+  "codeHash": "sha256:4e913b282197d9e4caf12ace12c9cc68c914c65bff0f69200b96f9172b7d1f7e",
+  "startLine": 1517,
+  "endLine": 1566,
+  "codeLines": 48,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
 }

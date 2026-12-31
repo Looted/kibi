@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "nothingToConfirm",
   "verdict": "not_applicable",
-  "note": "nothingToConfirm only advises on or words firm-edit reviews; it does not decide refusing knowledge writes that hold credential values.",
+  "note": "nothingToConfirm only words the refusal of a holds review with nothing to confirm, masking names and the note it quotes; it writes no knowledge and refuses no write.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:50aff8bc1a9cd3a107eb8acd137bc1628531f2672850ddb3005b450c9bfafb90",
-  "recordedAt": "2026-12-31T18:48:35.996Z"
+  "codeHash": "sha256:105f0c9b8658d5914a0978a0535ff09c09500cb131a64cdf96a36da0196653be",
+  "recordedAt": "2026-12-31T21:46:48.794Z"
 }

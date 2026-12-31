@@ -103,6 +103,7 @@ export type LinkableDeclarations = Readonly<{
   byName: Map<string, GranularSymbolCandidate>;
   /** Canonical names to offer as candidates, behavioral ones first. */
   names: readonly string[];
+  behavioralCount: number;
 }>;
 
 function isBareMethod(candidate: GranularSymbolCandidate): boolean {
@@ -130,12 +131,12 @@ function linkableDeclarations(
     );
     if (qualified !== undefined) byName.set(candidate.name, qualified);
   }
+  const behavioral = getBehavioralSymbolNames(accepted);
+  const nonBehavioral = getNonBehavioralSymbolNames(accepted);
   return {
     byName,
-    names: [
-      ...getBehavioralSymbolNames(accepted),
-      ...getNonBehavioralSymbolNames(accepted),
-    ],
+    names: [...behavioral, ...nonBehavioral],
+    behavioralCount: behavioral.length,
   };
 }
 

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "not_applicable",
-  "note": "reviewsRetry only advises on or words firm-edit reviews; it does not decide the tool and input an unreviewed finding names.",
+  "note": "reviewsRetry only puts each corrected review back among the call's reviews and wraps them as the retry; the gate's unreviewed finding and its input are built elsewhere.",
   "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
-  "codeHash": "sha256:9d2026dd505ac2798d8e26c57b28eb3c64db2746771d336bc8218aca5e7baf54",
-  "recordedAt": "2026-12-31T18:33:16.568Z"
+  "codeHash": "sha256:f03686df5a6742e19cf409bfd7db6eae8bc246f476cd161966ee7fe3735ae6aa",
+  "recordedAt": "2026-12-31T21:46:48.794Z"
 }

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/sibling-review.ts",
+  "symbol": "SiblingRefusal",
+  "verdict": "keeps",
+  "note": "The class is unchanged: a refused sibling-verdict call still carries every failing review and a retry input. Its link moved to the narrower sibling-refusal retry rule.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-30T14:08:45.539Z"
+}

@@ -1763,19 +1763,16 @@ describe("the verdicts Kibi accepts, on a firm-edit finding", () => {
     expect(suggestion).toEndWith(`in origin.ref) instead.${sentences(advice)}`);
   });
 
-  test("leaves the verdict blank where neither keeps nor an assumption is taken", () => {
+  test("leaves a symbol out of the input where neither keeps nor an assumption is taken", () => {
     const found = judged({
       expireKey: { allowedVerdicts: ["contradicted", "changes"], why: "w" },
     });
     expect(found?.evidence?.reviewInput).toEqual({
-      reviews: [
-        { ...named("expireKey"), ...noVerdictBlank },
-        { ...named("renderKey"), ...keepsBlank },
-      ],
+      reviews: [{ ...named("renderKey"), ...keepsBlank }],
     });
   });
 
-  test("leads each review of the merged plan with the finding's verdict, blank", () => {
+  test("leads each review of the merged plan with the finding's verdict, leaving out one without", () => {
     const rows = [
       { ...named("a"), ...assumptionBlank, side: "keep_code", note: "n" },
       { ...named("b"), ...noVerdictBlank, note: "n" },
@@ -1791,7 +1788,6 @@ describe("the verdicts Kibi accepts, on a firm-edit finding", () => {
     ).toStrictEqual({
       reviews: [
         { ...named("a"), ...assumptionBlank },
-        { ...named("b"), ...noVerdictBlank },
         { ...named("c"), ...keepsBlank },
       ],
     });

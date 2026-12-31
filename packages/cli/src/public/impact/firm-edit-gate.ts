@@ -715,12 +715,14 @@ export function createFirmEditGateDiagnostics(
       symbol,
       advice: options.verdictFor?.(id, symbol.sourceFile, symbol.name),
     }));
-    const reviews = advised.map(({ symbol, advice }) => ({
-      requirementId: id,
-      sourceFile: symbol.sourceFile,
-      symbol: symbol.name,
-      ...blankReview(advice),
-    }));
+    const reviews: Record<string, string>[] = advised.map(
+      ({ symbol, advice }) => ({
+        requirementId: id,
+        sourceFile: symbol.sourceFile,
+        symbol: symbol.name,
+        ...blankReview(advice),
+      }),
+    );
     const keepsRefused = advised.filter(
       ({ advice }) => advice?.allowedVerdicts.includes("keeps") === false,
     );
@@ -733,8 +735,19 @@ export function createFirmEditGateDiagnostics(
             ],
       )
       .join("");
+    // A blank verdict fails the input's schema, and with it the whole call.
+    const sendable = reviews.filter((review) => review.verdict !== "");
+    const leftOut = reviews
+      .filter((review) => review.verdict === "")
+      .map((review) => `${review.symbol} in ${review.sourceFile}`);
     const reviewInput =
-      unstaged.length > 0 ? { reviews, staged: true } : { reviews };
+      unstaged.length > 0
+        ? { reviews: sendable, staged: true }
+        : { reviews: sendable };
+    const leftOutNote =
+      leftOut.length === 0
+        ? ""
+        : ` The input leaves out ${leftOut.join(", ")}: the verdicts below offer neither keeps nor an assumption there, and say why.`;
     const unstagedNote =
       unstaged.length > 0
         ? ` ${unstaged.join(", ")} also ${unstaged.length === 1 ? "has" : "have"} unstaged edits, so the input records the staged code ("staged": true).`
@@ -756,7 +769,9 @@ export function createFirmEditGateDiagnostics(
         : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. ${shown}`,
       suggestion: `${
         !breaks && keepsRefused.length > 0
-          ? `Kibi will not take keeps for every one of these symbols, so do not send it where the verdicts below leave it out. Judge the code against the whole statement of ${id}, fill the blank fields of this input (a keeps review also needs the statement version ${version} and says the code does everything the statement says; an assumption needs side keep_code or make_change, conflictQuestion for the person and your recommendation as note; changes and contradicted need a note) and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage what it writes: ${JSON.stringify(reviewInput)}.${unstagedNote}`
+          ? sendable.length === 0
+            ? `There is no input to send back: for ${leftOut.join(", ")} the verdicts below offer neither keeps nor an assumption, and say why.`
+            : `Kibi will not take keeps for every one of these symbols, so do not send it where the verdicts below leave it out. Judge the code against the whole statement of ${id}, fill the blank fields of this input (a keeps review also needs the statement version ${version} and says the code does everything the statement says; an assumption needs side keep_code or make_change, conflictQuestion for the person and your recommendation as note; changes and contradicted need a note) and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage what it writes: ${JSON.stringify(reviewInput)}.${unstagedNote}${leftOutNote}`
           : breaks
             ? `Do not stop to wait. If you recommend the change, record it as an assumption: send kb_review_firm_edit (without MCP: kibi review-firm-edit --input -) each review with verdict "changes", side "make_change", conflictQuestion (your question to the person) and your recommendation as note, then stage what it writes: the commit goes through and the person decides before the pull request. Otherwise undo the edit. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) instead.`
             : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes"; if you recommend keeping the change, add side "make_change" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, record the side you recommend with verdict "assumption", and put the question to the person at the end.`
@@ -771,7 +786,7 @@ export function createFirmEditGateDiagnostics(
           state: review.state,
           ...options.verdictFor?.(id, symbol.sourceFile, symbol.name),
         })),
-        reviewInput,
+        ...(sendable.length === 0 ? {} : { reviewInput }),
       },
     });
   }
@@ -949,7 +964,8 @@ export function firmEditReviewPlan(
       if (
         typeof review.requirementId !== "string" ||
         typeof review.sourceFile !== "string" ||
-        typeof review.symbol !== "string"
+        typeof review.symbol !== "string" ||
+        review.verdict === ""
       )
         continue;
       reviews.set(
@@ -966,7 +982,7 @@ export function firmEditReviewPlan(
                 note: "",
               }
             : {
-                verdict: review.verdict === "" ? "" : "keeps",
+                verdict: "keeps",
                 note: "",
                 statementVersion: "",
               }),

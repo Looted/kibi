@@ -5,8 +5,8 @@
   "symbol": "reviewsRetry",
   "verdict": "holds",
   "testId": "TEST-firm-edit-verdicts-named",
-  "note": "A version is filled in only beside a refusal that shows that statement in full.",
+  "note": "It adds no version of its own: each one in the retry was set beside a refusal that shows that statement in full.",
   "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
-  "codeHash": "sha256:9d2026dd505ac2798d8e26c57b28eb3c64db2746771d336bc8218aca5e7baf54",
-  "recordedAt": "2026-12-31T18:33:16.568Z"
+  "codeHash": "sha256:f03686df5a6742e19cf409bfd7db6eae8bc246f476cd161966ee7fe3735ae6aa",
+  "recordedAt": "2026-12-31T21:46:48.794Z"
 }

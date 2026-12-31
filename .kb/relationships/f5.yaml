@@ -643,6 +643,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-730f0e0abc97
+  - type: constrains
+    from: REQ-refusal-retry-mismatched-key
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-29T12:45:19.807Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10d5d82f3a20
+  - type: requires_property
+    from: REQ-refusal-retry-mismatched-key
+    to: FACT-PROP-refusal-retry-mismatched-key
+    created_at: 2026-12-29T12:45:19.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ec3ad5cb301
+  - type: specified_by
+    from: REQ-refusal-retry-mismatched-key
+    to: SCEN-refusal-retry-mismatched-key
+    created_at: 2026-12-29T12:45:20.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfb71cc586be
+  - type: verified_by
+    from: REQ-refusal-retry-mismatched-key
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T12:45:20.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16a9b8e60a67
+  - type: specified_by
+    from: REQ-refusal-retry-mismatched-key
+    to: SCEN-NEG-refusal-retry-mismatched-key
+    created_at: 2026-12-29T16:58:07.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5d9eafeea4b5
   - type: implements
     from: SYM-plugin-sql-split-type
     to: REQ-kibi-schema-migration-tool-files

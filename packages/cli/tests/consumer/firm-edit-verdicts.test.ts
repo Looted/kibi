@@ -237,9 +237,10 @@ describe("a refused review carries the review to send", () => {
     expect(refused.error?.message).toContain(
       'then kb_review_firm_edit {"reviews":[',
     );
-    const first = retryOf(refused, { note: "It sends an attachment." });
-    expect((first as { reviews: Json[] }).reviews[0]?.verdict).toBe(
-      "contradicted",
+    // The verdict is the caller's to give; the statement version is filled.
+    const first = retryOf(refused, { verdict: "contradicted" });
+    expect((first as { reviews: Json[] }).reviews[0]).toHaveProperty(
+      "statementVersion",
     );
     expect(review(first).status).toBe("success");
     expect(review(sent).status).toBe("success");

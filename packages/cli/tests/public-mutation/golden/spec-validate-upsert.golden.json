@@ -178,6 +178,7 @@
   "inputRecovery": {
     "normalize": "[function normalizeUpsertInput]",
     "refineRetry": "[function refineRetry]",
+    "correction": "[function correction]",
     "placeholders": {
       "type": "the entity type",
       "id": "the entity id, <TYPE>-<area>-<behavior>",

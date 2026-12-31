@@ -838,7 +838,11 @@ describe("the question a retry asks for", () => {
       deps,
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(refused.message).toContain(
-      "If nothing contradicts it, no holds is due: record keeps or changes. The first call is only a preview: send it without dryRun before the holds call, which confirms a recorded contradiction.",
+      'If your edit changes REQ-key-expiry, send "changes".',
+    );
+    expect(refused.message).not.toContain('send verdict "keeps"');
+    expect(refused.message).toContain(
+      "The first call is only a preview: send it without dryRun before the holds call, which confirms a recorded contradiction.",
     );
   });
 });

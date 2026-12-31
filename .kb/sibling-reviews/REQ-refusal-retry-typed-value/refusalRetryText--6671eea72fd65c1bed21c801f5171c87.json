@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-typed-value",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "not_applicable",
+  "note": "It formats the error text of a text-only MCP host and does not decide which typed field or value_type a retry holds.",
+  "statementHash": "sha256:4aeb4575c0777b214388dfd19fe49439cea0a439f38c4cd2a7839b7419d6be8a",
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}
