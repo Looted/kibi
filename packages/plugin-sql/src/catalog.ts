@@ -50,7 +50,7 @@ export const CATALOG_STAMP_QUERY = [
 
 /** `name`, quoted only when it would be read as more than one part. */
 const part = (name: string) =>
-  `case when ${name} ~ '[.() "]' then quote_ident(${name}) else ${name}::text end`;
+  `case when ${name} ~ '[.(), "]|->' then quote_ident(${name}) else ${name}::text end`;
 
 /** `name` under its schema, which `public` leaves out. */
 const scoped = (name: string) =>
