@@ -78008,6 +78008,18 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-test-cli-consumer-source-receipt-ignored-files
+    title: source-receipt-ignored-files.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/source-receipt-ignored-files.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:23:50.359Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-source-receipt-ignored-files
   - id: SYM-symbol-legacy-links-plan-symbol-legacy-links
     title: planSymbolLegacyLinks
     sourceFile: packages/cli/src/operations/migration/symbol-legacy-links.ts
