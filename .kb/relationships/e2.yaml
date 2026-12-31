@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99a18588833a
+  - type: implements
+    from: SYM-plugin-sql-run-sqlite
+    to: REQ-kibi-sql-source-proofs
+    created_at: 2026-12-30T22:46:03.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10dd2be696eb
+  - type: covered_by
+    from: SYM-plugin-sql-run-sqlite
+    to: TEST-kibi-schema-object-snapshot
+    created_at: 2026-12-30T22:46:03.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90d28abb7c1a

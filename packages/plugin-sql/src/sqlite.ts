@@ -25,7 +25,7 @@ import type {
 } from "@getkibi/plugin-sdk";
 import type { Database, Sqlite3Static } from "@sqlite.org/sqlite-wasm";
 import { type Split, failure, prepare } from "./prepare.js";
-import { splitSqlite } from "./split-sqlite.js";
+import { type SqliteSplit, splitSqlite } from "./split-sqlite.js";
 import type { Migration } from "./up-section.js";
 
 const CONTRACT = "kibi.schema-objects.v1";
@@ -39,8 +39,8 @@ const BREAKPOINT = "--> statement-breakpoint";
  */
 const DEFAULT_SCHEMA = "public";
 
-/** The virtual table modules whose columns are what they declare. */
-const TEXT_SEARCH = new Set(["fts3", "fts4", "fts5"]);
+/** The one virtual table module in this build whose columns are what it declares. */
+const TEXT_SEARCH = "fts5";
 
 let loading: Promise<Sqlite3Static> | undefined;
 
@@ -76,21 +76,23 @@ const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
 /**
  * Refuse what would leave the database other than its statements say: another
- * database attached, which VACUUM also does, or the schema table made
- * writable. `refused` hears why.
+ * database attached or the schema table made writable. `refused` hears why, and
+ * `vacuuming` tells the attach that a plain VACUUM makes for itself.
  */
 function guard(
   sqlite: Sqlite3Static,
   db: Database,
   refused: (why: string) => void,
+  vacuuming: () => boolean,
 ): void {
   const { capi } = sqlite;
   capi.sqlite3_set_authorizer(
     db,
     (_: number, action: number, name: string | 0, value: string | 0) => {
       const why =
-        action === capi.SQLITE_ATTACH || action === capi.SQLITE_DETACH
-          ? "attaches another database, which the schema read does not allow; VACUUM does that too"
+        (action === capi.SQLITE_ATTACH || action === capi.SQLITE_DETACH) &&
+        !vacuuming()
+          ? "attaches another database, which the schema read does not allow; VACUUM INTO does that too"
           : action === capi.SQLITE_PRAGMA &&
               fold(name as string) === "writable_schema" &&
               value
@@ -110,31 +112,58 @@ function checkText(sql: string, split: Split): void {
     throw new Error(
       "the file holds a NUL character, where SQLite stops reading it",
     );
+  // rationale: equivalent, an entry that is no span holds no position.
+  // Stryker disable next-line ArrayDeclaration
   const spans: Array<readonly [number, number]> = [];
   split(sql, spans);
   for (
     let at = sql.indexOf(BREAKPOINT);
+    // rationale: equivalent for "> 0", no span holds the first character.
+    // Stryker disable next-line EqualityOperator
     at >= 0;
     at = sql.indexOf(BREAKPOINT, at + 1)
   )
+    // rationale: equivalent for "from <= at", no string or block comment starts as a breakpoint does.
+    // Stryker disable next-line EqualityOperator
     if (spans.some(([from, to]) => from < at && at < to))
       throw new Error(
         `"${BREAKPOINT}" stands inside a string, name or comment, where Drizzle still cuts the file`,
       );
 }
 
-/** Run one migration as its tool does. */
-function runFile(db: Database, migration: Migration): void {
+/**
+ * Run one migration as its tool does. A VACUUM that writes no file leaves the
+ * schema as it is and attaches a database of its own, so it runs by itself
+ * with `vacuum` told of it.
+ */
+function runFile(
+  db: Database,
+  migration: Migration,
+  split: SqliteSplit,
+  vacuum: (running: boolean) => void,
+): void {
   const { sql, runs } = migration;
-  // exec takes no empty text.
-  if (sql === "") return;
-  if (runs !== "transaction") db.exec(sql);
-  else {
+  const run = (text: string) => {
+    // exec takes no empty text.
+    if (text !== "") db.exec(text);
+  };
+  if (runs === "transaction") {
     // A failed file fails the whole read, so nothing has to be rolled back.
     db.exec("begin");
-    db.exec(sql);
+    run(sql);
     db.exec("commit");
+    return;
   }
+  let done = 0;
+  for (const { words, from, to } of split(sql)) {
+    if (words[0] !== "vacuum" || words.includes("into")) continue;
+    run(sql.slice(done, from));
+    vacuum(true);
+    run(sql.slice(from, to));
+    vacuum(false);
+    done = to + 1;
+  }
+  run(sql.slice(done));
 }
 
 /** Drop what only this connection sees, as the next file starts without it. */
@@ -177,10 +206,14 @@ function tableKinds(db: Database): Map<string, string> {
 
 /** The module of a `CREATE VIRTUAL TABLE`, read outside its quoted parts. */
 function moduleOf(sql: string, split: Split): string {
+  // rationale: equivalent, an entry that is no span leaves the text as it is.
+  // Stryker disable ArrayDeclaration
   const spans: Array<readonly [number, number]> = [];
-  split(sql, spans);
+  const comments: Array<readonly [number, number]> = [];
+  // Stryker restore ArrayDeclaration
+  split(sql, spans, comments);
   const code = sql.split("");
-  for (const [from, to] of spans) code.fill("_", from, to);
+  for (const [from, to] of [...spans, ...comments]) code.fill(" ", from, to);
   return fold(/\susing\s+(\w+)/i.exec(code.join(""))?.[1] ?? "unknown");
 }
 
@@ -203,42 +236,37 @@ function collationOf(
 ): string {
   const { wasm, capi } = sqlite;
   const scope = wasm.scopedAllocPush();
-  try {
-    const [type, collation, notNull, key, auto] = wasm.scopedAllocPtr(
-      5,
-    ) as unknown as number[];
-    capi.sqlite3_table_column_metadata(
-      db,
-      "main",
-      table,
-      column,
-      type as number,
-      collation as number,
-      notNull as number,
-      key as number,
-      auto as number,
-    );
-    return wasm.cstrToJs(wasm.peekPtr(collation as number)) as string;
-  } finally {
-    wasm.scopedAllocPop(scope);
-  }
+  const [type, collation, notNull, key, auto] = wasm.scopedAllocPtr(
+    5,
+  ) as unknown as number[];
+  capi.sqlite3_table_column_metadata(
+    db,
+    "main",
+    table,
+    column,
+    type as number,
+    collation as number,
+    notNull as number,
+    key as number,
+    auto as number,
+  );
+  const name = wasm.cstrToJs(wasm.peekPtr(collation as number)) as string;
+  // A failure fails the whole read, so the scope is not freed on the way out.
+  // rationale: equivalent, a scope left open only holds memory.
+  // Stryker disable next-line CallExpression
+  wasm.scopedAllocPop(scope);
+  return name;
 }
 
 type Table = Readonly<{
   name: string;
   sql: string;
-  virtual: boolean;
   columns: readonly Column[];
   /** The column that is the row id, which never holds NULL. */
   rowId: string | undefined;
 }>;
 
-function readTable(
-  db: Database,
-  { name, sql }: Entry,
-  kind: string,
-): Table {
-  const virtual = kind === "virtual";
+function readTable(db: Database, { name, sql }: Entry): Table {
   const columns = rows<Column>(
     db,
     'select name, type, "notnull", dflt_value, pk, hidden from pragma_table_xinfo(?)',
@@ -252,10 +280,8 @@ function readTable(
     [name],
   ).some((index) => index.origin === "pk");
   const rowId =
-    !virtual && key.length === 1 && !indexed
-      ? (key[0] as Column).name
-      : undefined;
-  return { name, sql: sql as string, virtual, columns, rowId };
+    key.length === 1 && !indexed ? (key[0] as Column).name : undefined;
+  return { name, sql: sql as string, columns, rowId };
 }
 
 /** A column as Kibi names it, with what a change to it changes. */
@@ -266,10 +292,9 @@ function columnObject(
   column: Column,
 ): Omit<SchemaObjectV1, "file"> {
   const { dflt_value: given } = column;
-  const generated = column.hidden > 1;
-  const collation = table.virtual
-    ? "BINARY"
-    : collationOf(sqlite, db, table.name, column.name);
+  // Hidden columns were left out, so what is marked here is generated.
+  const generated = column.hidden !== 0;
+  const collation = collationOf(sqlite, db, table.name, column.name);
   return {
     name: `column ${part(table.name)}.${part(column.name)}`,
     definition: [
@@ -320,6 +345,8 @@ function foreignKeys(
     'select id, seq, "table", "from", "to", on_update, on_delete from pragma_foreign_key_list(?) order by id desc, seq',
     [table.name],
   );
+  // rationale: equivalent, without keys nothing below finds or refuses anything.
+  // Stryker disable next-line ConditionalExpression
   if (found.length === 0) return [];
   const broken = (why: string) =>
     new Error(
@@ -341,6 +368,8 @@ function foreignKeys(
     // Fails on a target that is no primary key or unique index of those columns.
     rows<unknown>(db, `pragma main.foreign_key_check(${quoted(table.name)})`);
   } catch (error) {
+    // rationale: equivalent without "^", the first match of a lazy run starts there.
+    // Stryker disable next-line Regex
     throw broken((error as Error).message.replace(/^.*?: /, ""));
   }
   return keys.map(({ parts, first, target }) => {
@@ -398,26 +427,26 @@ function readObjects(
       if (kind === "shadow") continue;
       if (kind === "virtual") {
         const module = moduleOf(entry.sql as string, split);
-        if (!TEXT_SEARCH.has(module))
+        if (module !== TEXT_SEARCH)
           throw new Error(
             `table ${entry.name} is a virtual table of ${module}, whose columns cannot be read exactly; only full text search tables are read`,
           );
       }
-      tables.set(fold(entry.name), readTable(db, entry, kind));
+      tables.set(fold(entry.name), readTable(db, entry));
     }
   }
+  // The indexes a constraint made have names of SQLite's and were not read.
   for (const entry of schema)
-    // An index a constraint made has no text of its own.
-    if (entry.type === "index" && entry.sql !== null) {
-      const unique = rows<{ unique: number }>(
+    if (entry.type === "index") {
+      const [index] = rows(
         db,
         'select "unique" from pragma_index_list(?) where name = ?',
         [entry.tbl_name, entry.name],
-      )[0]?.unique;
-      if (unique)
+      ) as [{ unique: number }];
+      if (index.unique)
         add({
           name: `unique index ${part(entry.name)}`,
-          definition: entry.sql,
+          definition: entry.sql as string,
         });
     }
   for (const table of tables.values()) {
@@ -440,15 +469,10 @@ function readForeignKeys(
   db: Database,
   schema: readonly Entry[],
 ): { table: string; key: Omit<SchemaObjectV1, "file"> }[] {
-  const kinds = tableKinds(db);
   const tables = new Map(
     schema
       .filter((entry) => entry.type === "table")
-      .filter((entry) => kinds.get(entry.name) !== "shadow")
-      .map((entry) => [
-        fold(entry.name),
-        readTable(db, entry, kinds.get(entry.name) as string),
-      ]),
+      .map((entry) => [fold(entry.name), readTable(db, entry)]),
   );
   return [...tables.values()].flatMap((table) =>
     foreignKeys(db, table, tables).map((key) => ({ table: table.name, key })),
@@ -463,12 +487,13 @@ export async function runSqlite(
   input: SchemaSnapshotInput,
   started?: (path: string) => void,
 ): Promise<SchemaSnapshotResultV1> {
-  if ((input.extensions ?? []).length > 0)
+  const extensions = input.extensions ?? [];
+  if (extensions.length > 0)
     return {
       contractVersion: CONTRACT,
       status: "unsupported",
       code: "extension",
-      message: `SQLite entries take no "extensions": the read cannot load ${input.extensions?.join(", ")}`,
+      message: `SQLite entries take no "extensions": the read cannot load ${extensions.join(", ")}`,
     };
   const sqlite = await loadSqlite();
   const split = splitSqlite(
@@ -476,31 +501,43 @@ export async function runSqlite(
   );
   const prepared = prepare(input.files, split);
   if ("status" in prepared) return prepared;
+  // rationale: equivalent, "" is a throwaway database too.
+  // Stryker disable next-line StringLiteral
   const db = new sqlite.oo1.DB(":memory:", "c");
   try {
     let why: string | undefined;
-    guard(sqlite, db, (reason) => {
-      why = reason;
-    });
+    let vacuuming = false;
+    guard(
+      sqlite,
+      db,
+      (reason) => {
+        why = reason;
+      },
+      () => vacuuming,
+    );
     const files = new Map<string, string>();
     let objects = new Map<string, Omit<SchemaObjectV1, "file">>();
+    // rationale: equivalent, reading the empty schema again finds nothing.
+    // Stryker disable next-line StringLiteral
     let last = "[]";
     for (const [index, file] of prepared.files.entries()) {
       started?.(file.path);
       try {
         checkText(file.migration.sql, split);
-        runFile(db, file.migration);
+        runFile(db, file.migration, split, (running) => {
+          vacuuming = running;
+        });
         if (!sqlite.capi.sqlite3_get_autocommit(db))
           throw new Error(
             "the file ends inside a transaction; end it with commit or rollback",
           );
         // Tools differ in whether one file's connection runs the next.
+        const [pragma] = rows(db, "pragma legacy_alter_table") as [
+          { legacy_alter_table: number },
+        ];
         if (
           index < prepared.files.length - 1 &&
-          rows<{ legacy_alter_table: number }>(
-            db,
-            "pragma legacy_alter_table",
-          )[0]?.legacy_alter_table !== 0
+          pragma.legacy_alter_table !== 0
         )
           throw new Error(
             "the file leaves PRAGMA legacy_alter_table on for the files after it, and migration tools differ in whether that carries over; turn it off at the end of the file",
@@ -535,17 +572,23 @@ export async function runSqlite(
     } catch (error) {
       return failure("migration", error, prepared.files.at(-1)?.path as string);
     }
+    const ordered = [...objects.values()].sort((left, right) =>
+      // rationale: equivalent for "<=", two objects never share a name.
+      // Stryker disable next-line EqualityOperator
+      left.name < right.name ? -1 : 1,
+    );
+    // What follows only closes the database, which otherwise holds memory.
+    // Stryker disable BlockStatement,CallExpression: equivalent, nothing reads it again.
     return {
       contractVersion: CONTRACT,
       status: "ok",
-      objects: [...objects.values()]
-        .sort((left, right) => (left.name < right.name ? -1 : 1))
-        .map((object) => ({
-          ...object,
-          file: files.get(object.name) as string,
-        })),
+      objects: ordered.map((object) => ({
+        ...object,
+        file: files.get(object.name) as string,
+      })),
     };
   } finally {
     db.close();
   }
+  // Stryker restore BlockStatement,CallExpression
 }

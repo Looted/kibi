@@ -259,6 +259,27 @@ describe("SQL source proofs through the kibi CLI", () => {
     expect(prove(ws)).toContain("run db/10.sql before db/2.sql");
   }, 480_000);
 
+  test("kibi prove decides the claim on a SQLite database", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    ws.write(
+      "db/001.sql",
+      "CREATE TABLE a (id text PRIMARY KEY, created_at text NOT NULL);\n",
+    );
+    ws.write("db/002.sql", "VACUUM;\n");
+    configure(ws, "sqlite");
+    install(ws);
+    seed(ws);
+
+    // SQLite lets a text primary key hold null.
+    expect(prove(ws)).toContain("a.id is nullable");
+    ws.write(
+      "db/001.sql",
+      "CREATE TABLE a (id text NOT NULL PRIMARY KEY, created_at text NOT NULL);\n",
+    );
+    expect(prove(ws)).toContain("evidence_level: proved");
+  }, 480_000);
+
   test("kibi prove refuses an entry that leaves a migration of a folder out", () => {
     const ws = createConsumerWorkspace("kibi-sql-source-");
     workspace = ws;

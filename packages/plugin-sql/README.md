@@ -1,8 +1,8 @@
 # @getkibi/plugin-sql
 
-Optional `kibi.schema-objects.v1` provider. It runs a project's Postgres
+Optional `kibi.schema-objects.v1` provider. It runs a project's Postgres or SQLite
 migrations in order in a throwaway in-memory database
-([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5) and reads
+([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5; SQLite entries run in SQLite) and reads
 back the objects they leave behind, so that requirements can be linked to a
 policy, constraint, trigger or function rather than to one migration file.
 A source proof of `format: sql` is decided on the tables, columns and foreign
@@ -35,7 +35,7 @@ database.
 ```
 
 - `files`: globs of the migrations, run in the order given (see below).
-- `dialect`: `postgresql`, the only dialect read.
+- `dialect`: `postgresql` or `sqlite`.
 - `extensions`: extensions the migrations create, from `vector` and the
   PostgreSQL contrib modules PGlite bundles.
 - `exclude`: files to leave out, such as down migrations kept beside the up ones.
@@ -116,6 +116,20 @@ Migrations written in code are not run. The read then fails at a later file that
 needs what they did, or the schema silently lacks it. A SQL file of your own,
 named to sort where the code migration runs, can stand in for its schema
 changes.
+
+## SQLite
+
+An entry with `"dialect": "sqlite"` runs in SQLite (WebAssembly), with the order
+and Up section rules above. A column is required where SQLite enforces it: a
+primary key may hold null unless it is the row id, is declared `NOT NULL`, or
+belongs to a `STRICT` or `WITHOUT ROWID` table. Tables, columns, foreign keys,
+unique indexes, views and triggers are read.
+
+These are refused: `ATTACH`, `VACUUM INTO`, setting `writable_schema`, a file
+that ends inside a transaction or leaves `legacy_alter_table` on for the next,
+`extensions`, a virtual table other than `fts5`, a foreign key SQLite
+cannot check, and a migration that calls a function your application registers.
+A plain `VACUUM` runs.
 
 ## Object names
 

@@ -168,6 +168,24 @@ describe("foreign keys", () => {
     expect(message).toEndWith("[1.sql]");
   });
 
+  test("the refusal says what SQLite said", async () => {
+    expect(
+      await refusal(["create table p(a); create table c(x references p(a))"]),
+    ).toBe(
+      'migration: table c has a foreign key SQLite can never check: sqlite3 result code 1: foreign key mismatch - "c" referencing "p" [1.sql]',
+    );
+  });
+
+  test("a key over two columns lists both in its definition", async () => {
+    const objects = await read([
+      `create table p(a, b, primary key(b, a));
+       create table c(x, y, foreign key(x, y) references p);`,
+    ]);
+    expect(objects.get("constraint c.c_x_y_fkey")?.definition).toStartWith(
+      "FOREIGN KEY (x, y) REFERENCES p (b, a) ON UPDATE",
+    );
+  });
+
   test("a later file may still mend one", async () => {
     const objects = await read([
       "create table c(x references p(id));",
@@ -212,6 +230,18 @@ PRAGMA defer_foreign_keys=OFF;`,
     expect(objects.has("table __new_users")).toBe(false);
   });
 
+  test("a breakpoint right after a string is read, one inside is not", async () => {
+    expect(
+      (await read(["create table t(a default 'x'--> statement-breakpoint\n)"]))
+        .has("table t"),
+    ).toBe(true);
+    expect(
+      await refusal([
+        "create table t(b default 'x', a default '--> statement-breakpoint');",
+      ]),
+    ).toContain("where Drizzle still cuts the file");
+  });
+
   test("a breakpoint Drizzle would cut inside a string is refused", async () => {
     expect(
       await refusal(["create table t(a default '--> statement-breakpoint');"]),
@@ -230,6 +260,56 @@ describe("virtual tables, views, triggers and indexes", () => {
       'table "docs using rtree"',
     ]);
     expect(column(objects, '"docs using rtree".title')).toBe("null");
+  });
+
+  test("a quoted table name may touch the module", async () => {
+    const objects = await read(['create virtual table"b"using  fts5(y);']);
+    expect([...objects.keys()]).toEqual(["column b.y", "table b"]);
+  });
+
+  test("a module named in a comment or in quotes is not taken", async () => {
+    expect(
+      await refusal([
+        "create virtual table box -- using fts5\n using rtree(id, x0, x1);",
+      ]),
+    ).toContain("of rtree,");
+    expect(
+      await refusal(['create virtual table box using "rtree"(id, x0, x1);']),
+    ).toContain("of unknown,");
+  });
+
+  test("a name holding a quote is read as written", async () => {
+    const objects = await read([
+      `create table "a""b"(id integer primary key);
+       create table "c""d"(x references "a""b");
+       create temp table "e""f"(x);`,
+      "create temp table \"e\"\"f\"(x);",
+    ]);
+    expect(objects.has('table "a""b"')).toBe(true);
+    expect(objects.has('constraint "c""d"."c""d_x_fkey"')).toBe(true);
+  });
+
+  test("an integer primary key beside another unique column is the row id", async () => {
+    const objects = await read([
+      "create table t(id integer primary key, e unique);",
+    ]);
+    expect(column(objects, "t.id")).toBe("required default");
+  });
+
+  test("a trigger named like a unique index leaves the index its text", async () => {
+    const objects = await read([
+      `create table t(a);
+       create unique index one on t(a);
+       create trigger one after insert on t begin select 1; end;`,
+    ]);
+    expect(objects.get("unique index one")?.definition).toBe(
+      "CREATE UNIQUE INDEX one on t(a)",
+    );
+  });
+
+  test("a comment may stand between using and the module", async () => {
+    const objects = await read(["create virtual table d using/**/fts5(a);"]);
+    expect(objects.has("table d")).toBe(true);
   });
 
   test("another virtual table is refused", async () => {
@@ -269,16 +349,42 @@ describe("virtual tables, views, triggers and indexes", () => {
   });
 });
 
+describe("a plain VACUUM", () => {
+  const before = "create table t(a integer primary key, b); insert into t values (1, 2);";
+  const after = "create table u(c);";
+
+  test("leaves the schema as it was, and what follows it runs", async () => {
+    const without = await read([`${before}${after}`]);
+    for (const vacuum of ["vacuum;", "-- shrink\nVACUUM main;", "vacuum"]) {
+      const text = `${before}\n${vacuum}${vacuum.endsWith(";") ? after : ""}`;
+      const files = vacuum.endsWith(";") ? [text] : [text, after];
+      expect([...(await read(files)).values()].map((o) => o.definition)).toEqual(
+        [...without.values()].map((o) => o.definition),
+      );
+    }
+    expect([...without.keys()]).toContain("table u");
+  });
+
+  test("in a transaction is refused, as SQLite refuses it", async () => {
+    expect(await refusal(["begin; vacuum; commit;"])).toContain(
+      "within a transaction",
+    );
+  });
+});
+
 describe("what is refused", () => {
   test.each([
     ["attaching", "attach ':memory:' as other;", "attaches another database"],
     ["detaching", "detach other;", "attaches another database"],
-    ["VACUUM", "vacuum;", "VACUUM does that too"],
+    ["VACUUM INTO", "vacuum into 'other.db';", "VACUUM INTO does that too"],
+    ["VACUUM of a schema INTO", "VACUUM main\nINTO ':memory:';", "does that too"],
+    ["attaching after a VACUUM", "vacuum; attach ':memory:' as o;", "attaches"],
     ["a writable schema", "PRAGMA writable_schema = ON;", "sets PRAGMA writable_schema"],
     ["a writable main schema", "pragma main.writable_schema(1);", "sets PRAGMA writable_schema"],
     ["a transaction left open", "begin; create table t(a);", "ends inside a transaction"],
     ["a NUL", "create table a(x);\0create table b(x);", "NUL character"],
     ["a dot command", ".read other.sql", 'near ".": syntax error'],
+    ["a function the application registers", "select squeeze(1);", "no such function"],
     ["a statement that fails", "create table a(x); create table a(x);", "already exists"],
   ])("%s", async (_, sql, why) => {
     const message = await refusal([sql]);
@@ -302,9 +408,14 @@ describe("what is refused", () => {
   });
 
   test("an extension", async () => {
-    expect(await refusal([""], { extensions: ["vector"] })).toBe(
-      'extension: SQLite entries take no "extensions": the read cannot load vector',
-    );
+    const request = sqlite([""], { extensions: ["vector", "pg_trgm"] });
+    expect(await runSnapshot(request)).toEqual({
+      contractVersion: "kibi.schema-objects.v1",
+      status: "unsupported",
+      code: "extension",
+      message:
+        'SQLite entries take no "extensions": the read cannot load vector, pg_trgm',
+    });
   });
 
   test("an empty file, and one of comments only, run nothing", async () => {
@@ -335,6 +446,21 @@ DROP TABLE t;`;
     expect(await refusal(["-- +goose Up\nbegin;\ncommit;"])).toContain(
       "within a transaction",
     );
+  });
+
+  test("a trigger's body stays one statement in a tool's file", async () => {
+    const objects = await read([
+      "-- migrate:up\ncreate table t(a);\ncreate trigger tg after insert on t begin select 1; end;\n-- migrate:down\ndrop table t;",
+    ]);
+    expect(objects.has("trigger t.tg")).toBe(true);
+  });
+
+  test("a body goose would cut at a semicolon is refused", async () => {
+    expect(
+      await refusal([
+        "-- +goose Up\ncreate table t(a);\ncreate trigger tg after insert on t begin\n select 1;\nend;",
+      ]),
+    ).toContain("wrap it in StatementBegin and StatementEnd");
   });
 
   test("path order that a tool would not follow is refused", async () => {
@@ -375,11 +501,22 @@ describe("splitting SQLite", () => {
     ]);
   });
 
+  test("an unclosed quote or comment runs to the end", () => {
+    for (const open of ['"', "`", "[", "/*", "'"])
+      expect(split(`a ${open}x; b`).map((s) => s.words)).toEqual([["a"]]);
+  });
+
+  test("gives each statement without the space around it", () => {
+    expect(split("a;\n  b ;\n+;").map((s) => s.text)).toEqual(["a", "b", "+"]);
+  });
+
   test("keeps four words, and a body the engine has not finished", () => {
     expect(split("create trigger a after insert begin x; y; end; ")).toEqual([
       {
         text: "create trigger a after insert begin x; y; end",
         words: ["create", "trigger", "a", "after"],
+        from: 0,
+        to: 45,
       },
     ]);
   });

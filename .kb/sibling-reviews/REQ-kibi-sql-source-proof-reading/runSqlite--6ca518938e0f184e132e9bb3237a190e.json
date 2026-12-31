@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sql-source-proof-reading",
+  "sourceFile": "packages/plugin-sql/src/sqlite.ts",
+  "symbol": "runSqlite",
+  "verdict": "not_applicable",
+  "note": "The plugin runs the files it is handed; choosing the schemas entry and refusing an empty schema happen in Kibi, which this code does not change.",
+  "statementHash": "sha256:75d9c0fd4273949d697ab7e0747b07974e816660a20b1c6a5d8d42800a15c7c4",
+  "codeHash": "sha256:58d432e5a553af99d8bb22d57d18d76ad9fa7271de630e52eb7ec14c1741b9a7",
+  "recordedAt": "2026-12-31T00:13:38.302Z"
+}

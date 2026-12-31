@@ -77757,3 +77757,37 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-source-receipt-ignored-files
+  - id: SYM-plugin-sql-sqlite-split-type
+    title: SqliteSplit
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:44:07.124Z
+  - id: SYM-plugin-sql-run-sqlite
+    title: runSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:46:01.423Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
+  - id: SYM-plugin-sql-split-sqlite
+    title: splitSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:46:05.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: implements
+        target: REQ-kibi-sql-source-proofs

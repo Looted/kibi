@@ -687,8 +687,9 @@ Details that decide what a reader sees:
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
 - **SQL migrations.** Kibi reads no SQL itself. `@getkibi/plugin-sql` runs
-  the migrations in an embedded PostgreSQL (PGlite), and the proof is decided
-  on the tables, columns and foreign keys of the database they leave. Install
+  the migrations in an embedded PostgreSQL (PGlite), or in SQLite for an entry
+  whose `dialect` is `sqlite`, and the proof is decided on the tables, columns
+  and foreign keys of the database they leave. Install
   it, activate it and name the migrations in `package.json`:
 
   ```json

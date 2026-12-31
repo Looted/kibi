@@ -28,21 +28,36 @@ const KEPT_WORDS = 4;
  * other character. An unclosed quote or comment runs to the end.
  */
 const PIECE =
+  // rationale: equivalent for "(\s)" and "[\S\S]", spaces are skipped one by one or
+  // together and are taken before the last group.
+  // Stryker disable next-line Regex
   /(--[^\n]*)|(\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?|"(?:[^"]|"")*"?|`(?:[^`]|``)*`?|\[[^\]]*\]?)|([A-Za-z_\u0080-\uffff][A-Za-z0-9_$\u0080-\uffff]*)|(;)|(\s+)|([\s\S])/g;
+
+/** Splits SQLite SQL, saying where in the text each statement stands. */
+export type SqliteSplit = (
+  ...args: Parameters<Split>
+) => (SqlStatement & Readonly<{ from: number; to: number }>)[];
 
 /**
  * Split SQLite SQL into statements. A `;` outside strings, names and comments
  * ends one where `complete`, SQLite's own `sqlite3_complete`, says it does,
  * which keeps the body of a trigger together.
  */
-export function splitSqlite(complete: (sql: string) => boolean): Split {
+export function splitSqlite(
+  complete: (sql: string) => boolean,
+): SqliteSplit {
+  // rationale: equivalent, what a default array holds is never read.
+  // Stryker disable next-line ArrayDeclaration
   return (sql, spans = [], comments = []) => {
-    const statements: SqlStatement[] = [];
+    const statements: ReturnType<SqliteSplit> = [];
     let start = 0;
     let words: string[] = [];
     let code = false;
     const finish = (end: number) => {
-      if (code) statements.push({ text: sql.slice(start, end).trim(), words });
+      if (code) {
+        const text = sql.slice(start, end).trim();
+        statements.push({ text, words, from: start, to: end });
+      }
       start = end + 1;
       words = [];
       code = false;
