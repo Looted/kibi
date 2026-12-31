@@ -4,8 +4,8 @@
   "sourceFile": "packages/core/src/requirement_proof.pl",
   "symbol": "receipt_ladder",
   "verdict": "not_applicable",
-  "note": "The edit only changes which pure memo entry is evicted when the memo is full; no ADR ledger matching or refusal code changes.",
+  "note": "The merge changes only receipt selection and fact-case rows; nothing it reaches reads an ADR proposition ledger or an ADR statement.",
   "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
-  "codeHash": "sha256:680478bdca294e80ee94fabe25ddab5f1fe4275d2cae23d300d2154f5c6ab0a8",
-  "recordedAt": "2026-12-30T07:16:25.493Z"
+  "codeHash": "sha256:edd261c5ca4f62af7100e7013fc04890ed6a05fbc9e13884439313ee6f8faa63",
+  "recordedAt": "2026-12-31T08:28:01.620Z"
 }

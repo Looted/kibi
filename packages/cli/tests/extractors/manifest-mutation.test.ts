@@ -38,6 +38,7 @@ import {
   extractManifestSymbolRecords,
   extractManifestSymbolRecordsString,
   readManifestWithCoordinateOverlay,
+  boundSymbolFiles,
   resolveBoundSymbolScope,
 } from "../../src/extractors/manifest.js";
 import {
@@ -672,6 +673,20 @@ describe("resolveBoundSymbolScope", () => {
     ]);
     expect(OUTSIDE_WORKSPACE_SCOPE_HASH).toBe("outside-workspace");
     expect(resolveBoundSymbolScope(manifest, [])).toStrictEqual([]);
+  });
+
+  test("names the source files of the symbols that have one in the repository", () => {
+    const { manifest } = scoped(
+      [
+        "symbols:",
+        "  - { id: SYM-a, title: a, sourceFile: ./src/a.ts }",
+        "  - { id: SYM-d, title: d, sourceFile: /elsewhere/d.ts }",
+        "",
+      ].join("\n"),
+    );
+    expect(
+      boundSymbolFiles(manifest, ["SYM-x", "SYM-d", "SYM-a"]),
+    ).toStrictEqual(["src/a.ts"]);
   });
 
   test("returns nothing for a missing manifest", () => {

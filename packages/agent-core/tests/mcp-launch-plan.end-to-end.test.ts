@@ -225,4 +225,19 @@ describe("the shared MCP launch plan", () => {
     write(home, "app/.kb/manifest.json", "{}\n");
     expect((await launch(path.join(home, "app"))).plan?.args).toEqual([script]);
   });
+
+  test("runs the main checkout's installation from a linked worktree of it", async () => {
+    const root = sandbox.workspace();
+    const script = install(root);
+    const worktree = path.join(sandbox.directory(), "worktree");
+    git(root, "worktree", "add", "--quiet", "--detach", worktree, "HEAD");
+    // The installation is not committed, so the worktree has none of its own.
+    fs.rmSync(path.join(worktree, "node_modules"), {
+      recursive: true,
+      force: true,
+    });
+    const { plan, server } = await launch(worktree);
+    expect(plan?.args).toEqual([script]);
+    expect(server).toMatchObject({ cwd: worktree, attach: worktree });
+  });
 });

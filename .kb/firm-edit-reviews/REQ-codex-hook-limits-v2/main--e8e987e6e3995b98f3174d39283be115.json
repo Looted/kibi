@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The Stop branch still only asks the agent to continue, or adds a message when already continued; nothing new is denied or written to .kb.",
+  "note": "Stop still only asks the agent to continue, with the waiting note ahead of the reminders; no new denial and no write to .kb, and unnamed source files stay tracked.",
   "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
-  "codeHash": "sha256:8c8eff45b3d535c9b4e80d92f2eb3c1c5a4755f4bd2acf32e82b0b371df61c69",
+  "codeHash": "sha256:afb91daf85eb6b2616398ed43deb1c30676c201b81a3cc20050ed662d50afdb9",
   "startLine": 1,
-  "endLine": 1056,
-  "stripFrom": 1056,
-  "recordedAt": "2026-12-30T17:47:09.301Z"
+  "endLine": 1072,
+  "stripFrom": 1072,
+  "recordedAt": "2026-12-31T17:12:11.951Z"
 }

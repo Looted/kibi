@@ -37,6 +37,9 @@
     case_covering_scenarios/3,
     case_dict/2,
     fact_case_waiver/2,
+    grounded_assumption/3,
+    resolved_prediction/5,
+    with_stated/4,
     claim_key_of/2,
     effective_operator/3,
     draft_scenario/1,
@@ -44,9 +47,11 @@
     outcome_matches/2
 ]).
 :- use_module('claim_obligations.pl', [edge_member/2]).
-:- use_module('logic_ir.pl', [logic_rule_from_props/2]).
-:- use_module('intervals.pl', [numeric_constraints_satisfiable/2]).
-:- use_module('checks.pl', [drafted_scenario_verdict/3]).
+:- use_module('logic_ir.pl', [logic_rule_from_props/2, term_value/2]).
+:- use_module('intervals.pl', [
+    numeric_constraints_satisfiable/2,
+    numeric_constraint_negation/2
+]).
 
 %% obligation_preview_limit(-Limit)
 % Page size when the caller asks for none.
@@ -210,30 +215,6 @@ numeric_boundary_obligation(EntityId, FactId, ScenIds, Obl) :-
         assumptions: [Assumption]
     },
     with_unresolved(Unresolved, Obl0, Obl).
-
-% The assumption in the unit and scope of the fact it is drawn from, so that
-% it compares with that fact as the fact compares with others.
-grounded_assumption(FactId, Assumption0, Assumption) :-
-    kb:fact_property_tuple(FactId, _, _, _, _, _, Unit, Scope, _),
-    with_stated(unit, Unit, Assumption0, Assumption1),
-    with_stated(scope, Scope, Assumption1, Assumption).
-
-with_stated(_, '', Dict, Dict) :- !.
-with_stated(Key, Value, Dict0, Dict) :-
-    put_dict(Key, Dict0, Value, Dict).
-
-% The outcome an obligation predicts from its own fact, resolved over every
-% fact that speaks of the values it assumes: success stands only when none
-% refuses them.
-resolved_prediction(EntityId, Assumptions, success, Predicted, Unresolved) :-
-    !,
-    drafted_scenario_verdict(EntityId, Assumptions, Verdict),
-    verdict_prediction(Verdict, Predicted, Unresolved).
-resolved_prediction(_, _, Predicted, Predicted, none).
-
-verdict_prediction(admitted, success, none).
-verdict_prediction(refused, rejection, none).
-verdict_prediction(undecided(Reason), unspecified, Reason).
 
 with_search_limit(complete, Obligation, Obligation).
 with_search_limit(limit, Obligation0, Obligation) :-
@@ -434,10 +415,11 @@ objection(rule(Kind, Modality, _, Body, Exceptions, _, _, _, _, _), Facts, Bindi
     expression_formula(Body, BodyFormula),
     maplist(expression_formula, Exceptions, Unless),
     maplist(negated, Unless, NoneHolds),
-    applies(all([BodyFormula|NoneHolds]), Facts, Bindings, Applies),
+    quiet_values(BodyFormula, Unless, Quiet),
+    applies(all([BodyFormula|NoneHolds]), Quiet, Facts, Bindings, Applies),
     modality_predicted(Kind, Modality, Trigger, NonTrigger),
     (   Kind == constraint
-    ->  applies(any(Unless), Facts, Bindings, Excepted)
+    ->  applies(any(Unless), Quiet, Facts, Bindings, Excepted)
     ;   Excepted = no
     ),
     Excepted \== yes,
@@ -453,29 +435,36 @@ opposes(success, _, yes, rejection, _).
 opposes(success, _, no, _, rejection).
 opposes(rejection, rule, yes, success, _).
 
+% What a condition holds when no fact states it: a negated atom of the body
+% holds, and an atom only an unless-clause reads takes the value that leaves
+% the clause unraised, whichever way the clause writes it.
+quiet_values(BodyFormula, Unless, Quiet) :-
+    findall(lit(neg, Condition),
+            formula_literal(BodyFormula, lit(neg, Condition)),
+            Negated),
+    unstated_defaults(BodyFormula, Unless, Unraised),
+    append(Negated, Unraised, Quiet).
+
 % Whether Formula holds under Facts, a condition no fact states taking its
 % quiet value and compare, count and temporal ones left open.  A check that
 % passes the search bound decides nothing.
-applies(Formula, Facts, Bindings, Applies) :-
-    holds_with(any([]), Formula, Facts, Bindings, Certain),
+applies(Formula, Quiet, Facts, Bindings, Applies) :-
+    holds_with(any([]), Formula, Quiet, Facts, Bindings, Certain),
     (   Certain == found
     ->  Applies = yes
-    ;   holds_with(all([]), Formula, Facts, Bindings, Possible),
+    ;   holds_with(all([]), Formula, Quiet, Facts, Bindings, Possible),
         (   Certain == none, Possible == none
         ->  Applies = no
         ;   Applies = undecided
         )
     ).
 
-holds_with(Unstatable, Formula0, Facts, Bindings0, Outcome) :-
+holds_with(Unstatable, Formula0, Quiet, Facts, Bindings0, Outcome) :-
     filled(Unstatable, Formula0, Formula1),
     canonical(Formula1, Formula),
     operands(all, Formula, Conjuncts),
-    findall(lit(neg, Condition),
-            formula_literal(Formula, lit(neg, Condition)),
-            Defaults),
     copy_term(Bindings0, Bindings),
-    bounded(exercises(Facts, witness(Conjuncts, Defaults), Bindings), Outcome).
+    bounded(exercises(Facts, witness(Conjuncts, Quiet), Bindings), Outcome).
 
 filled(_, lit(Sign, atom(Namespace, Name, Args)),
        lit(Sign, atom(Namespace, Name, Args))) :- !.
@@ -570,7 +559,8 @@ forced(Formulas, True0, True, Open) :-
     maplist(without_refuted(Conjuncts0), Conjuncts0, Conjuncts),
     partition(is_literal, Conjuncts, Literals, Rest),
     (   Literals == [], Conjuncts == Conjuncts0
-    ->  True = True0, Open = Rest
+    ->  comparisons_consistent(True0),
+        True = True0, Open = Rest
     ;   \+ contradiction(Literals),
         append(True0, Literals, True1),
         forced(Rest, True1, True, Open)
@@ -581,6 +571,87 @@ is_literal(lit(_, _)).
 contradiction(Literals) :-
     member(lit(pos, Condition), Literals),
     memberchk(lit(neg, Condition), Literals).
+
+% Comparisons and counts are conditions of their own to MC/DC, but the values
+% they read are shared: x > 5 and x < 3 cannot hold together. The numeric
+% bounds on one variable or one counted atom must admit a value, and a
+% variable cannot equal two texts, or equal a text it must differ from.
+comparisons_consistent(Literals) :-
+    findall(Bound,
+            (   member(lit(Sign, Condition), Literals),
+                condition_bounds(Sign, Condition, Bounds0),
+                member(Bound, Bounds0)
+            ),
+            Bounds),
+    findall(Key-Op-Value, member(number(Key, _, Op, Value), Bounds), Numbers),
+    findall(Key, member(number(Key, int, _, _), Bounds), Integers),
+    numbers_admit_values(Numbers, Integers),
+    \+ (   member(text(Name, eq, One), Bounds),
+            (   member(text(Name, eq, Other), Bounds),
+                Other \== One
+            ;   memberchk(text(Name, neq, One), Bounds)
+            )
+        ).
+
+numbers_admit_values([], _) :- !.
+numbers_admit_values(Numbers, Integers) :-
+    findall(Key-_, member(Key-_-_, Numbers), Pairs0),
+    sort(1, @<, Pairs0, Variables),
+    maplist(bound_constraint(Variables), Numbers, Constraints),
+    include(integer_pair(Integers), Variables, IntegerPairs),
+    maplist(pair_variable, IntegerPairs, IntegerVariables),
+    numeric_constraints_satisfiable(Constraints, IntegerVariables).
+
+bound_constraint(Variables, Key-Op-Value, c(Op, Variable, Value)) :-
+    memberchk(Key-Variable, Variables).
+
+integer_pair(Integers, Key-_) :- memberchk(Key, Integers).
+pair_variable(_-Variable, Variable).
+
+% What one literal says about the value it reads; nothing for the rest.
+condition_bounds(Sign, compare(Op0, Left, Right), [Bound]) :-
+    compared(Op0, Left, Right, Name, Type, Op1, Constant),
+    held(Sign, Op1, Op),
+    constant_bound(Constant, Name, Type, Op, Bound),
+    !.
+condition_bounds(Sign, count(atom(Namespace, Name, Args, Polarity, _), Op0, Value),
+                 [number(Key, int, Op, Value), number(Key, int, gte, 0)]) :-
+    !,
+    Key = count(Namespace, Name, Args, Polarity),
+    held(Sign, Op0, Op).
+condition_bounds(_, _, []).
+
+compared(Op, var(Name, Type), Constant, Name, Type, Op, Constant) :-
+    Constant \= var(_, _).
+compared(Op0, Constant, var(Name, Type), Name, Type, Op, Constant) :-
+    Constant \= var(_, _),
+    flipped(Op0, Op).
+
+constant_bound(Constant, Name, Type, Op, number(variable(Name, Unit), Kind, Op, Value)) :-
+    term_value(Constant, Value),
+    number(Value),
+    !,
+    constant_unit(Constant, Unit),
+    (   memberchk(Type, [int, integer]) -> Kind = int ; Kind = real ).
+constant_bound(const(Value, _), Name, _, Op, text(Name, Op, Value)) :-
+    memberchk(Op, [eq, neq]).
+
+held(pos, Op, Op).
+held(neg, Op, Negated) :-
+    numeric_constraint_negation(c(Op, _, 0), c(Negated, _, 0)).
+
+flipped(eq, eq).
+flipped(neq, neq).
+flipped(lt, gt).
+flipped(gt, lt).
+flipped(lte, gte).
+flipped(gte, lte).
+
+% Durations are all read in milliseconds; other units stay apart.
+constant_unit(duration(_, _), time).
+constant_unit(const(_, _), none).
+constant_unit(number(_, Unit), Class) :-
+    (   memberchk(Unit, [ms, s, m, h, d, w]) -> Class = time ; Class = Unit ).
 
 % A disjunct whose negation is another conjunct is false.
 without_refuted(Conjuncts, any(Items), Result) :- !,
@@ -614,7 +685,8 @@ condition_witness(Decision, Condition, Sign, Holds, Vector) :-
     once(( member(Rising-Holding-Failing,
                   [true-WhenTrue-WhenFalse, false-WhenFalse-WhenTrue]),
            negated(Failing, NotFailing),
-           satisfiable([Holding, NotFailing], [])
+           satisfiable([lit(pos, Condition), Holding, NotFailing], []),
+           satisfiable([lit(neg, Condition), Holding, NotFailing], [])
          )),
     member(Sign, [pos, neg]),
     (   Sign == pos -> Holds = Rising ; negated_truth(Rising, Holds) ),

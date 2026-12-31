@@ -4,8 +4,8 @@
   "sourceFile": "packages/cursor/src/hook-runner.ts",
   "symbol": "inNestedCheckout",
   "verdict": "not_applicable",
-  "note": "Nested checkout ownership is untouched; only the order of the stop message changed.",
+  "note": "The function is the same on both merged sides; this rule about the shared ownership check is untouched.",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:edda46400408404c7a3ffa3276b55b0d11947703e87dec9b92976972dbed705e",
-  "recordedAt": "2026-12-30T19:21:57.590Z"
+  "codeHash": "sha256:204c1838137e12b9b47044804e43c3a18b3bf3cb0b15a261458585fe8f3e1069",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

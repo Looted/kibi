@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "editPaths",
   "verdict": "not_applicable",
-  "note": "Tool names and unnamed call context are untouched; only the stop reminder composition changed.",
+  "note": "The function is the same on both merged sides; how a call without tool_use_id gets its context is untouched.",
   "statementHash": "sha256:c38e989e5140cfefe793830cbaff40e7abca8c1a1e2d0fd12f3cef87dcc0db46",
-  "codeHash": "sha256:718e308466bffcd20d1f7d74e7c7e452bd3d1991663f1c1ea843f338df2026b3",
-  "recordedAt": "2026-12-30T19:21:57.590Z"
+  "codeHash": "sha256:190e2142ea46b17c1ea3856dc97c09546caf3cce2e52764ea2887644298c83ac",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

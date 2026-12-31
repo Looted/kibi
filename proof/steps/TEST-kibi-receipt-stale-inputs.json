@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-receipt-stale-inputs",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/proof-staleness.test.ts"
+    ]
+  ]
+}

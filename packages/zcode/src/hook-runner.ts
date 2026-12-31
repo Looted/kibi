@@ -94,6 +94,7 @@ import {
 } from "./hook-state.js";
 import {
   DIRECT_KB_EDIT_WARNING,
+  MAX_REMINDED_SOURCE_PATHS,
   SESSION_START_CONTEXT,
   freshnessReminder,
   impactCheckReminder,
@@ -586,6 +587,21 @@ function postEditContext(
     : undefined;
 }
 
+/**
+ * Clear the tracked edits after a reminder, keeping the source files it had no
+ * room to name so the next Stop names them.
+ */
+function clearRemindedPaths(
+  stateDir: string | undefined,
+  uncheckedSourcePaths: readonly string[],
+): void {
+  clearDirtyPaths(stateDir);
+  addDirtyPaths(
+    stateDir,
+    uncheckedSourcePaths.slice(MAX_REMINDED_SOURCE_PATHS),
+  );
+}
+
 export async function runHook(
   rawInput: unknown,
   environment: HookEnvironment = {},
@@ -884,7 +900,7 @@ export async function runHook(
           reminders.length > 0,
         );
         if (waiting !== undefined || reminders.length > 0) {
-          clearDirtyPaths(stateDir);
+          clearRemindedPaths(stateDir, uncheckedSourcePaths);
           trace.action =
             capture !== undefined
               ? "stop_capture_reminder"

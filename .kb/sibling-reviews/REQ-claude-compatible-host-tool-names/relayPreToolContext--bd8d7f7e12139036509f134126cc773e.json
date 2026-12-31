@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "relayPreToolContext",
   "verdict": "not_applicable",
-  "note": "Tool names and unnamed call context are untouched; only the stop reminder composition changed.",
+  "note": "The function is the same on both merged sides; how other hosts' tool names and fields are read is untouched.",
   "statementHash": "sha256:f2a2d117a82387dd0f34a41209b69d4f0d621038126a975a2f8152cf44608332",
-  "codeHash": "sha256:718e308466bffcd20d1f7d74e7c7e452bd3d1991663f1c1ea843f338df2026b3",
-  "recordedAt": "2026-12-30T19:21:57.590Z"
+  "codeHash": "sha256:190e2142ea46b17c1ea3856dc97c09546caf3cce2e52764ea2887644298c83ac",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

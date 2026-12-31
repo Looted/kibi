@@ -1,7 +1,9 @@
 import { readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
+import { scanSymbolsManifest } from "@getkibi/agent-core/knowledge-index";
 import { parse as parseYaml } from "yaml";
 import { getKbExistenceTargets, loadKbSyncPaths } from "./file-filter.js";
+import { warn } from "./logger.js";
 
 // ── Shared types ────────────────────────────────────────────────────
 
@@ -27,18 +29,25 @@ function asRecord(value: unknown): Record<string, unknown> {
   return (value ?? {}) as Record<string, unknown>;
 }
 
-export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
+export function parseSymbolsYaml(
+  content: string,
+  onError?: (error: unknown) => void,
+): SymbolsManifestRow[] {
   let parsed: unknown;
   try {
     // A repeated key (a hand-resolved merge conflict) keeps its last value
     // instead of discarding the whole manifest.
     parsed = parseYaml(content, { uniqueKeys: false });
-  } catch {
-    return [];
+  } catch (error) {
+    // The line scanner reads the entries the error leaves intact.
+    onError?.(error);
+    return manifestRows(scanSymbolsManifest(content));
   }
   const rawList = Array.isArray(parsed) ? parsed : asRecord(parsed).symbols;
-  if (!Array.isArray(rawList)) return [];
+  return Array.isArray(rawList) ? manifestRows(rawList) : [];
+}
 
+function manifestRows(rawList: readonly unknown[]): SymbolsManifestRow[] {
   const entries: SymbolsManifestRow[] = [];
   for (const item of rawList) {
     const rec = asRecord(item);
@@ -104,7 +113,12 @@ function loadManifestRows(symbolsPath: string): SymbolsManifestRow[] {
   const { mtimeMs, size } = statSync(symbolsPath);
   const cached = manifestCache.get(symbolsPath);
   if (cached?.mtimeMs === mtimeMs && cached.size === size) return cached.rows;
-  const rows = parseSymbolsYaml(readFileSync(symbolsPath, "utf8"));
+  const rows = parseSymbolsYaml(readFileSync(symbolsPath, "utf8"), (error) =>
+    warn(
+      `Kibi: ${symbolsPath} has a YAML error, so only the entries that can still be read are used.`,
+      { error: error instanceof Error ? error.message : String(error) },
+    ),
+  );
   manifestCache.set(symbolsPath, { mtimeMs, size, rows });
   return rows;
 }

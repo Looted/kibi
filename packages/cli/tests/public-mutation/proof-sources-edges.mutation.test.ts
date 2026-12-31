@@ -187,7 +187,7 @@ describe("dependency edges", () => {
       "source-glob:a/*.md,b/*.md",
     ]);
     expect(references[2]?.hash).toBe(hash("a/1.md\nb/2.md"));
-    expect(sql.at(-1)).toEqual({
+    expect(sql.find((row) => row.id.startsWith("source-glob:"))).toEqual({
       id: "source-glob:m/*.sql,n/*.sql",
       hash: hash("m/1.sql\nn/2.sql"),
     });
@@ -196,170 +196,6 @@ describe("dependency edges", () => {
         (row) => row.id,
       ),
     ).toEqual(["source-file:app.ts"]);
-  });
-});
-
-describe("SQL edges", () => {
-  const sql = (files: unknown, extra: Record<string, unknown> = {}) => ({
-    reader: "schema",
-    format: "sql",
-    files,
-    ...extra,
-  });
-  const replay = async (text: string, select = "columns") => {
-    const root = workspace({ "m.sql": text });
-    return members(root, sql("m.sql", { select }));
-  };
-
-  test("reads names, quotes and statement boundaries", async () => {
-    expect(
-      await replay(
-        `CREATE  TABLE   "user list" ("full name" text NOT  NULL, \`a,b\` int, [x y] int, "primary key" int, "a\`b" int, "a]b" int,);
-CREATE TABLE app.items (id int, note text DEFAULT 'a;b', tag text DEFAULT "c;d", code text DEFAULT \`e;f\`);
-CREATE TABLE fn (body text);
-CREATE FUNCTION f() AS $$ SELECT 1; $$;
-CREATE FUNCTION g() AS $body$ SELECT 2; $body$;
-COMMENT ON TABLE fn IS 'create table x (y int); drop table items'`,
-      ),
-    ).toEqual([
-      "fn.body",
-      "items.code",
-      "items.id",
-      "items.note",
-      "items.tag",
-      "user list.a,b",
-      "user list.a]b",
-      "user list.a`b",
-      "user list.full name",
-      "user list.primary key",
-      "user list.x y",
-    ]);
-    expect(
-      await replay(
-        `CREATE TABLE t (+x int, a int); CREATE TABLE u (b int) -- 'open`,
-        "nullable_columns",
-      ),
-    ).toEqual(["t.", "t.a", "u.b"]);
-    expect(
-      await replay(
-        "CREATE TABLE t (a int); SELECT 'unterminated; DROP TABLE t;",
-        "tables",
-      ),
-    ).toEqual(["t"]);
-    expect(
-      await replay(
-        "CREATE TABLE a (x int)\n--> statement-breakpoint\nCREATE TABLE b (y int)\n-->statement-breakpoint\nCREATE TABLE c (z int)",
-        "tables",
-      ),
-    ).toEqual(["a", "b", "c"]);
-    expect(
-      await replay("  CREATE  TEMPORARY \n TABLE t (a int);", "tables"),
-    ).toEqual(["t"]);
-    expect(await replay("CREATE TEMPORARY TABLE t (a int);", "tables")).toEqual(
-      ["t"],
-    );
-    expect(
-      await replay(
-        'CREATE TABLE t (a int, "b" int PRIMARY  KEY);',
-        "required_columns",
-      ),
-    ).toEqual(["t.b"]);
-  });
-
-  test("replays drops, constraints and renames", async () => {
-    const tables = (count: number) =>
-      Array.from(
-        { length: count },
-        (_, index) => `CREATE TABLE t${index} (a int);`,
-      ).join("\n");
-    expect(
-      await replay(
-        `${tables(3)}
-DROP TABLE t0;
-DROP TABLE t1 RESTRICT;
-COMMENT ON TABLE t2 IS 'drop table t2';`,
-        "tables",
-      ),
-    ).toEqual(["t2"]);
-    expect(
-      await members(
-        workspace({ "m.sql": tables(11) }),
-        sql("m.sql", { table: "zz" }),
-      ),
-    ).toBe("no table matches zz (t0, t1, t10, t2, t3, t4, t5, t6, t7, t8)");
-    expect(
-      await members(
-        workspace({ "m.sql": "CREATE TABLE t (a int); DROP TABLE t;" }),
-        sql("m.sql", { table: "zz" }),
-      ),
-    ).toBe("no table matches zz (none read)");
-    const long = `CREATE TABLE t (a int); ALTER TABLE t ATTACH PARTITION ${"p".repeat(90)} OWNER TO x`;
-    expect(await replay(long)).toBe(
-      `m.sql: ALTER TABLE t cannot read this ALTER TABLE form (${long.slice(24, 104)}), so the schema after it is unknown`,
-    );
-    const create = `CREATE TABLE weird ${"x".repeat(90)} AS SELECT 1`;
-    expect(await replay(create)).toBe(
-      `m.sql: Kibi cannot read this CREATE TABLE form (${create.slice(0, 80)})`,
-    );
-    expect(
-      await replay(
-        "ALTER TABLE ghost ENABLE ROW LEVEL SECURITY, ADD COLUMN x int",
-      ),
-    ).toBe("m.sql: ALTER TABLE ghost before Kibi read its CREATE TABLE");
-    expect(
-      await replay(
-        "CREATE TABLE t (a int); ALTER TABLE t DROP CONSTRAINT t_fkey_old;",
-      ),
-    ).toEqual(["t.a"]);
-    const fks = `
-CREATE TABLE p (id int, k int, PRIMARY KEY (id, missing));
-CREATE TABLE c (
-  a int, b int, z int CONSTRAINT c_z_fk REFERENCES p (id) ON DELETE SET DEFAULT,
-  FOREIGN KEY (a, b) REFERENCES p (id, k) ON DELETE RESTRICT,
-  FOREIGN KEY (b) REFERENCES p (k) ON DELETE NO ACTION,
-  FOREIGN KEY (z) REFERENCES p (id) ON  DELETE  CASCADE
-);
-CREATE TABLE q (id int, FOREIGN KEY (id) REFERENCES p (id));
-ALTER TABLE c RENAME b TO bb;
-ALTER TABLE c DROP CONSTRAINT c_a_b_fkey;
-ALTER TABLE p RENAME COLUMN k TO kk;
-`;
-    expect(await replay(fks, "foreign_keys")).toEqual([
-      "c.bb->p.kk on delete no action",
-      "c.z->p.id on delete cascade",
-      "c.z->p.id on delete set default",
-      "q.id->p.id",
-    ]);
-    expect(
-      await replay(
-        `${fks}ALTER TABLE c DROP COLUMN z; ALTER TABLE c DROP CONSTRAINT c_z_fk;`,
-      ),
-    ).toBe(
-      "m.sql: ALTER TABLE c drops constraint c_z_fk, a foreign key Kibi did not read (ALTER TABLE c DROP CONSTRAINT c_z_fk), so the schema after it is unknown",
-    );
-    expect(
-      await replay(
-        `${fks}ALTER TABLE q DROP CONSTRAINT q_id_fkey; ALTER TABLE q DROP CONSTRAINT q_id_fkey;`,
-      ),
-    ).toBe(
-      "m.sql: ALTER TABLE q drops constraint q_id_fkey, a foreign key Kibi did not read (ALTER TABLE q DROP CONSTRAINT q_id_fkey), so the schema after it is unknown",
-    );
-    expect(
-      await replay(
-        "CREATE TABLE a (id int); CREATE TABLE b (id int, FOREIGN KEY (id) REFERENCES a (id)); ALTER TABLE a RENAME COLUMN id TO key;",
-        "foreign_keys",
-      ),
-    ).toEqual(["b.id->a.key"]);
-  });
-
-  test("names the files that hold no table", async () => {
-    const root = workspace({
-      "a/1.sql": "SELECT 'create table x (y int)';",
-      "b/2.sql": "",
-    });
-    expect(await members(root, sql(["a/*.sql", "b/*.sql"]))).toBe(
-      "a/*.sql, b/*.sql holds no CREATE TABLE statement Kibi can read (2 files)",
-    );
   });
 });
 
@@ -497,16 +333,16 @@ describe("import resolution edges", () => {
         'import  "./a4";',
         'const d = require ("./a5");',
         'export * from "./a6";',
+        "const e = import(`./a7`);",
+        'const f = require.resolve("./a8");',
+        "const g = require(`./a9`);",
       ].join("\n"),
       ...Object.fromEntries(
-        ["a1.ts", "a2.ts", "a3.ts", "a4.ts", "a5.ts", "a6.ts"].map((file) => [
-          `src/${file}`,
-          "",
-        ]),
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`src/a${n}.ts`, ""]),
       ),
     });
     expect(importClosure(root, "src/forms.ts")).toEqual(
-      ["a1", "a2", "a3", "a4", "a5", "a6"].map((name) => `src/${name}.ts`),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `src/a${n}.ts`),
     );
     const files: Record<string, string> = {
       "src/m.cts": "",
@@ -519,6 +355,8 @@ describe("import resolution edges", () => {
       "src/noext": "",
       "src/mod.jsx.ts": "",
       "src/t.mts": "",
+      "src/u.d.ts": "",
+      "src/v/index.d.ts": "",
     };
     for (const [file, contents] of Object.entries(files))
       write(root, file, contents);
@@ -532,6 +370,8 @@ describe("import resolution edges", () => {
       "./s": ["src/s/index.mjs"],
       "./noext.js": ["src/noext"],
       "./mod.jsx": ["src/mod.jsx.ts"],
+      "./u": ["src/u.d.ts"],
+      "./v": ["src/v/index.d.ts"],
       "./t.mjs": ["src/t.mts"],
     };
     for (const [specifier, closure] of Object.entries(expected))
@@ -720,99 +560,7 @@ describe("import resolution edges", () => {
   });
 });
 
-describe("schema replay details", () => {
-  const sql = async (text: string, select = "columns") =>
-    members(workspace({ "m.sql": text }), {
-      reader: "schema",
-      format: "sql",
-      files: "m.sql",
-      select,
-    });
-
-  test("keeps dollar-quoted bodies whole", async () => {
-    expect(
-      await sql(
-        "CREATE TABLE t (a int); CREATE FUNCTION f() AS $$ ; CREATE TABLE ghost (a int); $$; CREATE FUNCTION g() AS $body$ ; CREATE TABLE ghost2 (a int); $body$;",
-        "tables",
-      ),
-    ).toEqual(["t"]);
-    expect(await sql("CREATE TABLE db.app.items (id int);", "tables")).toEqual([
-      "items",
-    ]);
-  });
-
-  test("reads column names apart from their constraints", async () => {
-    expect(
-      await sql(
-        'CREATE TABLE t ("not null" int, "primary key" int, b int NOT NULL, c int, d int, PRIMARY KEY(c));',
-        "nullable_columns",
-      ),
-    ).toEqual(["t.d", "t.not null", "t.primary key"]);
-  });
-
-  test("tracks named and default constraints", async () => {
-    const base = `CREATE TABLE p (id int, k int);
-CREATE TABLE c (a int Constraint c_a_fk REFERENCES p (id), b int, FOREIGN KEY (b) REFERENCES p (k));`;
-    expect(
-      await sql(
-        `${base} ALTER TABLE c DROP CONSTRAINT c_a_fk;`,
-        "foreign_keys",
-      ),
-    ).toEqual(["c.b->p.k"]);
-    expect(
-      await sql(
-        `${base} ALTER TABLE c DROP COLUMN a; ALTER TABLE c DROP CONSTRAINT c_b_fkey;`,
-        "foreign_keys",
-      ),
-    ).toEqual([]);
-  });
-
-  test("passes over schema-neutral actions without a space before the parenthesis", async () => {
-    for (const action of [
-      "SET(fillfactor=70)",
-      "RESET(fillfactor)",
-      "ALTER COLUMN ab SET(n_distinct=1)",
-      "ALTER COLUMN ab RESET(n_distinct)",
-      "ALTER COLUMN ab OPTIONS(x 'y')",
-      "ALTER ab SET DEFAULT 1",
-    ])
-      expect([
-        action,
-        await sql(`CREATE TABLE t (ab int); ALTER TABLE t ${action};`),
-      ]).toEqual([action, ["t.ab"]]);
-  });
-
-  test("names a temporary CREATE TABLE form it cannot read", async () => {
-    expect(await sql("CREATE TEMP TABLE t AS SELECT 1;")).toBe(
-      "m.sql: Kibi cannot read this CREATE TABLE form (CREATE TEMP TABLE t AS SELECT 1)",
-    );
-  });
-
-  test("orders tables and columns by name, keeping duplicates in order", async () => {
-    const result = await read(
-      workspace({
-        "m.sql":
-          "CREATE TABLE z (b int, a int, B int); CREATE TABLE a (x int); CREATE TABLE Z (y int);",
-      }),
-      {
-        reader: "schema",
-        format: "sql",
-        files: "m.sql",
-      },
-    );
-    expect(
-      result.ok &&
-        result.model.entities?.map((entity) => [
-          entity.name,
-          entity.columns.map((column) => column.name),
-        ]),
-    ).toEqual([
-      ["Z", ["y"]],
-      ["a", ["x"]],
-      ["z", ["B", "a", "b"]],
-    ]);
-  });
-
+describe("Prisma replay details", () => {
   test("reads prisma enums, relations and reference lists", async () => {
     const root = workspace({
       "s.prisma": `

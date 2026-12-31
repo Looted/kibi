@@ -97,7 +97,8 @@ describe("receipt documents and bindings", () => {
       test: { source: "docs/TEST-1.md", proof_contract: contract },
       coveredBySymbols: [],
     });
-    expect(hashes).toHaveLength(1);
+    // The hash written now, then the one written before.
+    expect(hashes).toHaveLength(2);
     expect(hashes?.[0]).not.toBe(without?.[0]);
   });
 

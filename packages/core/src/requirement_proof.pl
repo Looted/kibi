@@ -38,7 +38,7 @@
 :- use_module('code_certificates.pl', [code_certificate_check/2, code_certificate_digest/2]).
 :- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2, fact_set/3]).
 :- use_module('model_check.pl', [model_check_obligation/4]).
-:- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2,
+:- use_module('cases.pl', [requirement_fact_cases/4, fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2,
                            observation_witnesses_case/2, observation_contradicts_case/2,
                            observation_outcome/2, observation_targets/3]).
 :- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2, mutant_witnessed_by/3,
@@ -984,7 +984,7 @@ cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, Stage) :-
     (   get_dict(scenarios, ScenarioStage, ScenarioIds) -> true ; ScenarioIds = [] ),
     case_witness_observations(ScenarioTestStage, Context, Observed),
     maplist(resolve_observation_in(Facts), Observed, Observations),
-    foldl(fact_case_rows(Certified, ScenarioIds, Observations), Facts, rows([], false), rows(Rows0, LimitReached)),
+    foldl(fact_case_rows(ReqId, Certified, ScenarioIds, Observations), Facts, rows([], false), rows(Rows0, LimitReached)),
     reverse(Rows0, Rows),
     include(case_row_blocking, Rows, Blocking),
     partition(case_row_waived, Blocking, WaivedRows, OpenRows),
@@ -1053,8 +1053,8 @@ claim_mutant_report(Facts, Certified, ScenarioIds, Observations, Report) :-
 
 mutant_row_status(Status, Row) :- get_dict(status, Row, Status).
 
-fact_case_rows(Certified, ScenarioIds, Observations, FactId, rows(Acc0, Limit0), rows(Acc, Limit)) :-
-    (   fact_cases(FactId, Cases, FactLimit),
+fact_case_rows(ReqId, Certified, ScenarioIds, Observations, FactId, rows(Acc0, Limit0), rows(Acc, Limit)) :-
+    (   requirement_fact_cases(ReqId, FactId, Cases, FactLimit),
         Cases = [case(_, ClaimKey, _, _, _, _, _)|_],
         \+ memberchk(ClaimKey, Certified)
     ->  fact_case_waiver(FactId, Waiver),
@@ -2086,21 +2086,68 @@ receipt_for_snapshot(Snapshot, Receipt) :-
 % a binding_hash is current when it matches the test's current binding hash;
 % receipts without one keep the strict snapshot semantics so older evidence
 % stays valid until each contract is re-proven.
-receipt_for_current_mode(TestId, Context, Receipts, SnapshotReceipts) :-
+receipt_for_current_mode(TestId, Context, Receipts, CurrentReceipts) :-
     (   Context.proofBindingMode == per_contract,
         get_dict(TestId, Context.proofTestBindings, CurrentBinding)
-    ->  include(receipt_for_binding(CurrentBinding), Receipts, BindingReceipts),
+    ->  binding_receipts(CurrentBinding, Receipts, BindingReceipts),
         (   BindingReceipts == []
-        ->  include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts)
-        ;   SnapshotReceipts = BindingReceipts
+        ->  snapshot_vouched(TestId, Context, Receipts, Vouched),
+            snapshot_receipts(CurrentBinding, Vouched, CurrentReceipts)
+        ;   CurrentReceipts = BindingReceipts
         )
-    ;   include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts)
+    ;   snapshot_vouched(TestId, Context, Receipts, CurrentReceipts)
     ).
 
-% The current binding is one hash, or a list of the hashes a current receipt
-% may carry (the current binding and the one written before relationship
-% links left it).
-% A receipt without a binding_hash matches neither.
+% The snapshot leaves ignored files out, so it cannot vouch for what a test
+% read from the project. For the tests under the reserved key '$source_reads'
+% of TestBindings, a receipt with a binding_hash has to match the current
+% binding too.
+snapshot_vouched(TestId, Context, Receipts, Vouched) :-
+    include(receipt_for_snapshot(Context.proofSnapshot), Receipts, Snapshot),
+    (   get_dict('$source_reads', Context.proofTestBindings, Reads),
+        get_dict(TestId, Reads, Read)
+    ->  binding_receipts(Read, Receipts, Bound),
+        include(unbound_or_among(Bound), Snapshot, Vouched)
+    ;   Vouched = Snapshot
+    ).
+
+unbound_or_among(Bound, Receipt) :-
+    (   has_binding_hash(Receipt)
+    ->  memberchk(Receipt, Bound)
+    ;   true
+    ).
+
+% The current binding is one hash, a list of the hashes a current receipt may
+% carry (the current binding and the one written before relationship links
+% left it), or _{current: Hashes, earlier: Hashes}: the binding covers imports,
+% read files or proof steps. A receipt written before it did (earlier) counts
+% only while the newest receipt of the test carries one of the hashes: a newer
+% receipt on another binding shows that one of those inputs has changed since.
+% A receipt without a binding_hash matches none.
+binding_receipts(Binding, Receipts, Bound) :-
+    is_dict(Binding),
+    !,
+    (   append(Binding.current, Binding.earlier, Any),
+        last(Receipts, Newest),
+        receipt_for_binding(Any, Newest)
+    ->  Accepted = Any
+    ;   Accepted = Binding.current
+    ),
+    include(receipt_for_binding(Accepted), Receipts, Bound).
+binding_receipts(Binding, Receipts, Bound) :-
+    include(receipt_for_binding(Binding), Receipts, Bound).
+
+% The snapshot leaves out ignored files, so when the binding alone covers
+% them, only a receipt without a binding_hash counts by its snapshot.
+snapshot_receipts(Binding, Receipts, Unbound) :-
+    is_dict(Binding),
+    !,
+    exclude(has_binding_hash, Receipts, Unbound).
+snapshot_receipts(_Binding, Receipts, Receipts).
+
+has_binding_hash(Receipt) :-
+    inventory_entry_field(Receipt, binding_hash, _).
+
 receipt_for_binding(Current, Receipt) :-
     inventory_entry_field(Receipt, binding_hash, RawBinding),
     normalize_receipt_atom(RawBinding, Binding),

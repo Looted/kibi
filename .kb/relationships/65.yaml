@@ -503,13 +503,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-079c27853588
-  - type: implements
-    from: SYM-implemented-by-plugin-declarations
-    to: REQ-kb-upsert-implemented-by
-    created_at: 2026-12-08T18:41:13.632Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-527ba9bffb2d
   - type: covered_by
     from: SYM-implemented-by-plugin-declarations
     to: TEST-kb-upsert-implemented-by
@@ -650,6 +643,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eeb12cd4cd87
+  - type: assumes
+    from: SCEN-kibi-sql-source-proof-reading-no-entry
+    to: FACT-kibi-sql-source-proof-one-entry-broken
+    created_at: 2026-12-29T05:06:09.884Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-204c90f29aeb
   - type: verified_by
     from: REQ-cfamily-left-out-keeps-names
     to: TEST-cfamily-macro-reading
@@ -706,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32f3429cf6cf
+  - type: implements
+    from: SYM-implemented-by-plugin-declarations
+    to: REQ-kb-upsert-implemented-by-v2
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5679212f96ed

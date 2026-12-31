@@ -608,7 +608,10 @@ describe("portable events", () => {
     commit(removed.root);
     fs.rmSync(path.join(removed.root, SOURCE_FILE));
     await shell(removed, `rm ${SOURCE_FILE}`, 1);
-    expect(await removed.stop()).toContain(CAPTURE);
+    const reminder = await removed.stop();
+    expect(reminder).toContain(CAPTURE);
+    // The call is only reported after it ran, so the deletion is its own.
+    expect(reminder).toContain(SOURCE_FILE);
   });
 
   test("reports a lowered evidence floor of a Kibi call once it has run", async () => {

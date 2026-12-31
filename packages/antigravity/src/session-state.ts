@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { type KbEffect, kbEffectOf } from "@getkibi/agent-core/kb-mcp-tools";
+import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
 
 /**
  * Per-conversation hook memory for Antigravity, stored as an append-only
@@ -85,7 +86,7 @@ export function workspaceDataDir(
 ): string | undefined {
   if (!pluginData) return undefined;
   const key = createHash("sha256")
-    .update(path.resolve(workspaceRoot))
+    .update(stateKeyPath(path.resolve(workspaceRoot)))
     .digest("hex")
     .slice(0, 32);
   return path.join(pluginData, "workspaces", key);
