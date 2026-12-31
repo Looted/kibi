@@ -17,10 +17,18 @@ export type SaidBy = (typeof SAID_BY)[number];
  * One declaration that implements the rule. A symbol left out is refused
  * with the file's declarations listed: kb_record never picks one.
  */
-export type RecordCode = Readonly<{ file: string; symbol?: string }>;
+export type RecordCode = Readonly<{
+  file: string;
+  symbol?: string;
+  planned?: boolean;
+}>;
 
 /** A code entry once its symbol is known. */
-export type ResolvedRecordCode = Readonly<{ file: string; symbol: string }>;
+export type ResolvedRecordCode = Readonly<{
+  file: string;
+  symbol: string;
+  planned?: boolean;
+}>;
 
 export type RecordInput = Readonly<{
   statement: string;
@@ -55,7 +63,7 @@ export const RECORD_FIELDS = [
   "dryRun",
 ] as const;
 
-const CODE_FIELDS = ["file", "symbol"] as const;
+const CODE_FIELDS = ["file", "symbol", "planned"] as const;
 
 /** The longest title a recorded requirement gets from its statement. */
 export const MAX_TITLE = 100;
@@ -210,6 +218,7 @@ export function recordUpsertPayload(
     implementedBy: input.code.map((entry) => ({
       sourceFile: entry.file,
       symbol: entry.symbol,
+      ...(entry.planned === true ? { planned: true } : {}),
       ...(test !== undefined ? { coveredBy: [test] } : {}),
     })),
     ...(input.dropsReason !== undefined

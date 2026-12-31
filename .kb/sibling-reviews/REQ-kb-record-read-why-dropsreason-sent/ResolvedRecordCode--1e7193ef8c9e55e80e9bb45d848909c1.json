@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-read-why-dropsreason-sent",
+  "sourceFile": "packages/cli/src/operations/mutation/record.ts",
+  "symbol": "ResolvedRecordCode",
+  "verdict": "not_applicable",
+  "note": "ResolvedRecordCode is a static TypeScript type-shape alias and does not implement runtime validation, duplicate detection, or input parsing behavior.",
+  "statementHash": "sha256:be7bf83493c61c45b05b2412c16530db79180534a46d3aab7d65f2c48d099748",
+  "codeHash": "sha256:9ab179789c7e733645d80244e8a0a164c171aadf5ada28cbe555da9dafd97eb5",
+  "recordedAt": "2026-12-29T10:38:57.734Z"
+}

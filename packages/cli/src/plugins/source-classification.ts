@@ -438,18 +438,28 @@ function perlOrPrologByContent(content: string): string | undefined {
 
 // C++-only constructs; `extern "C"` guards and C23 attributes are not among them.
 const CPP_ONLY =
-  /^\s*(?:class|namespace|template\s*<|using\s+namespace)\b|^\s*(?:public|private|protected)\s*:|\b(?:virtual|constexpr|nullptr|static_cast|dynamic_cast|reinterpret_cast|noexcept)\b|\boperator\s*[^\w\s]|\bstd::|[A-Za-z_]\w*::[A-Za-z_~]/m;
+  /^[^\S\r\n]*(?:class|namespace|template\s*<|using\s+namespace)\b|^[^\S\r\n]*(?:public|private|protected)\s*:|\b(?:virtual|constexpr|nullptr|static_cast|dynamic_cast|reinterpret_cast|noexcept)\b|\boperator\s*[^\w\s]|\bstd::|\b[A-Za-z_]\w*::[A-Za-z_~]/m;
 
 // A class or protocol of Objective-C, not the `@class` or `@protocol` that only
 // names one, in a header that C does not read as well (`__OBJC__`).
 const OBJC_ONLY =
-  /^\s*@(?:interface|implementation|protocol(?![^\n<]*[;,]))\b/m;
+  /^[^\S\r\n]*@(?:interface|implementation|protocol(?![^\n<]*[;,]))\b/m;
 
-// What holds text that is no code: a comment, also one the sniffed prefix
-// cuts off, a raw string, a string, a character, and a directive with the lines
-// it goes on to.
-const NOT_CODE =
-  /\/\/(?:\\\r?\n|[^\n])*|\/\*(?:[^*]|\*(?!\/))*(?:\*\/)?|\b\d(?:'?\w)*|R"([^\s()\\]{0,16})\((?:(?!\)\1")[\s\S])*(?:\)\1")?|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^[^\S\n]*#(?:\\\r?\n|"(?:\\.|[^"\\\n])*"|\/\*(?:[^*]|\*(?!\/))*(?:\*\/)?|[^\n])*/gm;
+// Text that is no code: a comment, also one the sniffed prefix cuts off, a
+// number, whose digit separators open no character, a raw string, a string and
+// a character. A quote that nothing closes holds the rest of its line, so the
+// text after it is read once.
+const LITERALS = String.raw`\/\/(?:\\\r?\n|[^\n])*|\/\*(?:[^*]|\*(?!\/))*(?:\*\/)?|\b\d(?:'?\w)*|\b(?:u8|[uUL])?R"([^\s()\\]{0,16})\((?:(?!\)\1")[\s\S])*(?:\)\1")?|"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?`;
+const LITERAL = new RegExp(LITERALS, "g");
+
+// The same, and a directive with the lines it goes on to.
+const NOT_CODE = new RegExp(
+  `${LITERALS}|${String.raw`^[^\S\n]*#(?:\\\r?\n|"(?:\\.|[^"\\\n])*"?|\/\*(?:[^*]|\*(?!\/))*(?:\*\/)?|[^\n])*`}`,
+  "gm",
+);
+
+// A `[[...]]` attribute, which C23 has as well as C++.
+const ATTRIBUTE = /\[\[[^[\]]*\]\]/g;
 
 /**
  * Resolves a `.h` header without a shebang: C++ when its code uses a
@@ -460,9 +470,8 @@ const NOT_CODE =
 function headerByContent(content: string): string {
   const prefix = content.slice(0, MAX_CONTENT_SNIFF_LENGTH);
   const code = prefix
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+    .replace(LITERAL, (text) => (/^[uUL8]*R?"/.test(text) ? '""' : " "))
+    .replace(ATTRIBUTE, " ");
   const objc =
     OBJC_ONLY.test(prefix.replace(NOT_CODE, " ")) && !/\b__OBJC__\b/.test(code);
   if (CPP_ONLY.test(code)) return objc ? "objcpp" : "cpp";

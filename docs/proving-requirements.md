@@ -1701,6 +1701,16 @@ another binding or it expires (seven days at most). Keep `covered_by` links accu
 code a receipt vouches for. Set `KIBI_PROOF_BINDING_MODE=strict-snapshot` to
 instead bind every receipt to the whole-workspace snapshot it was proven on.
 
+A test that reads the project (a source proof, or a certificate that reads a
+domain, value or pattern from code) is also held to its binding, and the
+workspace snapshot cannot stand in for that: the snapshot leaves out
+Git-ignored files and `docs/`. In both modes such a receipt goes stale when a
+file its binding covers changes, also one Git does not see: the files listed
+for its reader, or the source file of the code symbol it reads, and what a
+file loaded as code (that symbol's, or a routes, validator or Drizzle module)
+imports. A checkout where a covered file is missing or generated
+differently shows the receipt as stale.
+
 Both the binding and the snapshot are computed from repository-relative paths
 and file contents only, so a CI runner and a developer checkout of the same
 commit agree:

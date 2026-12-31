@@ -21,13 +21,16 @@
     "inputSchema": {
       "properties": {
         "code": {
-          "description": "Declarations that implement it, each {file, symbol}.",
+          "description": "Implementing code, each {file, symbol, planned?: unwritten}.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "file": {
                 "minLength": 1,
                 "type": "string"
+              },
+              "planned": {
+                "type": "boolean"
               },
               "symbol": {
                 "minLength": 1,

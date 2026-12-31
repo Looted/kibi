@@ -2086,16 +2086,35 @@ receipt_for_snapshot(Snapshot, Receipt) :-
 % a binding_hash is current when it matches the test's current binding hash;
 % receipts without one keep the strict snapshot semantics so older evidence
 % stays valid until each contract is re-proven.
-receipt_for_current_mode(TestId, Context, Receipts, SnapshotReceipts) :-
+receipt_for_current_mode(TestId, Context, Receipts, CurrentReceipts) :-
     (   Context.proofBindingMode == per_contract,
         get_dict(TestId, Context.proofTestBindings, CurrentBinding)
     ->  binding_receipts(CurrentBinding, Receipts, BindingReceipts),
         (   BindingReceipts == []
-        ->  include(receipt_for_snapshot(Context.proofSnapshot), Receipts, Snapshot),
-            snapshot_receipts(CurrentBinding, Snapshot, SnapshotReceipts)
-        ;   SnapshotReceipts = BindingReceipts
+        ->  snapshot_vouched(TestId, Context, Receipts, Vouched),
+            snapshot_receipts(CurrentBinding, Vouched, CurrentReceipts)
+        ;   CurrentReceipts = BindingReceipts
         )
-    ;   include(receipt_for_snapshot(Context.proofSnapshot), Receipts, SnapshotReceipts)
+    ;   snapshot_vouched(TestId, Context, Receipts, CurrentReceipts)
+    ).
+
+% The snapshot leaves ignored files out, so it cannot vouch for what a test
+% read from the project. For the tests under the reserved key '$source_reads'
+% of TestBindings, a receipt with a binding_hash has to match the current
+% binding too.
+snapshot_vouched(TestId, Context, Receipts, Vouched) :-
+    include(receipt_for_snapshot(Context.proofSnapshot), Receipts, Snapshot),
+    (   get_dict('$source_reads', Context.proofTestBindings, Reads),
+        get_dict(TestId, Reads, Read)
+    ->  binding_receipts(Read, Receipts, Bound),
+        include(unbound_or_among(Bound), Snapshot, Vouched)
+    ;   Vouched = Snapshot
+    ).
+
+unbound_or_among(Bound, Receipt) :-
+    (   has_binding_hash(Receipt)
+    ->  memberchk(Receipt, Bound)
+    ;   true
     ).
 
 % The current binding is one hash, a list of the hashes a current receipt may

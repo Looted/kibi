@@ -2617,6 +2617,40 @@ test(test_scope_reads_the_scope_tags_and_source) :-
             )
         )).
 
+% A source test's receipt that carries a binding_hash is not vouched for by the
+% snapshot; an ordinary test's receipt and one without a hash still are.
+test(snapshot_does_not_vouch_for_what_a_source_test_read) :-
+    Bound = receipt{code_snapshot: s, binding_hash: old},
+    Unbound = receipt{code_snapshot: s},
+    forall(member(Mode-Bindings-Expected,
+                  [per_contract-_{'T': new, '$source_reads': _{'T': new}}-[Unbound],
+                   strict_snapshot-_{'$source_reads': _{'T': new}}-[Unbound],
+                   strict_snapshot-_{'$source_reads': _{'T': [new, old]}}-[Bound, Unbound],
+                   per_contract-_{'T': new}-[Bound, Unbound],
+                   strict_snapshot-_{}-[Bound, Unbound]]),
+           (   findall(Current,
+                       requirement_proof:receipt_for_current_mode(
+                           'T', _{proofBindingMode: Mode, proofTestBindings: Bindings, proofSnapshot: s},
+                           [Bound, Unbound], Current),
+                       All),
+               All == [Expected]
+           )).
+
+% The same holds when the binding covers imports, read files or proof steps: an
+% earlier binding vouches only while the newest receipt is on a known one.
+test(snapshot_vouching_reads_a_binding_with_earlier_hashes) :-
+    Older = receipt{code_snapshot: s, binding_hash: old},
+    Newer = receipt{code_snapshot: s, binding_hash: other},
+    Read = _{current: [new], earlier: [old]},
+    forall(member(Receipts-Expected, [[Older]-[Older], [Older, Newer]-[]]),
+           (   findall(Current,
+                       requirement_proof:receipt_for_current_mode(
+                           'T', _{proofBindingMode: strict_snapshot, proofTestBindings: _{'$source_reads': _{'T': Read}}, proofSnapshot: s},
+                           Receipts, Current),
+                       All),
+               All == [Expected]
+           )).
+
 test(receipt_atoms_are_normalized_once) :-
     forall(member(Raw-Expected, ["text"-text, 'A b'-'A b', f(x)-'f(x)', 7-'7', ^^("t", type)-t]),
            (   findall(A, requirement_proof:normalize_receipt_atom(Raw, A), As),
