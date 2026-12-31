@@ -899,6 +899,34 @@ describe("modeling a typed rule", () => {
   });
 });
 
+describe("a conditional expiry", () => {
+  const TEXT = "If MFA is off, sessions expire after 30 minutes.";
+
+  test("stays unresolved and says why", async () => {
+    manifestState();
+    const { content } = await model({ text: TEXT }, null);
+    expect(content.isStrict).toBe(false);
+    expect(content.warnings).toMatchObject([
+      {
+        kind: "unresolved_conditional_clause",
+        message:
+          "The expiry holds only under a condition, which a single value cannot express. The clause stays unresolved: Kibi emitted no strict property and no observation for it.",
+      },
+    ]);
+  });
+
+  test("leaves a plain expiry and a provided claim alone", async () => {
+    manifestState();
+    for (const args of [
+      { text: "Sessions expire after 30 minutes." },
+      { text: TEXT, ...PROVIDED },
+    ]) {
+      const { content } = await model(args, null);
+      expect(content.isStrict, args.text).toBe(true);
+    }
+  });
+});
+
 describe("an untranslatable conditional clause", () => {
   const TEXT =
     "  Café refunds must not be issued unless the manager approves.  ";

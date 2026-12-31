@@ -58,12 +58,6 @@ const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a
 /** A number after one of these names a thing rather than counting it. */
 const LABEL_BEFORE =
   "(?<!\\b(?:adr|appendix|chapter|code|example|exit|fig\\.?|figure|http|item|java|kibi|line|milestone|mode|node|page|phase|port|pr|python|req|requirement|rfc|scenario|schema|section|sprint|status|ticket|tier|lane|version|windows)\\s+)";
-/**
- * These labels are verbs too (`we test 3 browsers`), so they name a thing only
- * when capitalised. Matched case-sensitively, apart from the patterns.
- */
-const VERB_LABEL_BEFORE_NUMBER =
-  /\b((?:Case|Issue|Level|Option|Part|Rule|Stage|Step|Table|Test)\s+)(?=\d|(?:two|three|four|five|six|seven|eight|nine|ten)\b)/g;
 /** Where a counted number may start: not inside a tag or after an arrow. */
 const COUNT_START = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)${LABEL_BEFORE}`;
 /** Whitespace on one line: a count never runs into the next line. */
@@ -79,13 +73,40 @@ const WORD = `(?!${FUNCTION_WORD})[a-z][a-z-]*`;
 const MODIFIERS = `(?:${WORD}${GAP}+){0,3}?`;
 /** A plain count: `3 backups`, `five concurrent uploads`, `7 or more words`. */
 const COUNTED_PLURAL = `${COUNT_START}${NOT_STATUS_CODE}${NOT_YEAR}${PLURAL_COUNT}${OR_MORE}${GAP}+${MODIFIERS}${PLURAL_NOUN}`;
+/** After a `1` these say where or how, not what is counted: `returns 1 otherwise`. */
+const ADVERB =
+  "(?:above|afterwards|again|always|anyway|automatically|below|directly|explicitly|first|here|immediately|implicitly|initially|later|never|now|otherwise|silently|successfully|there|too|unconditionally|whenever|yet)\\b";
 /** A count of one written as a digit, before any noun: `1 approval`. */
-const COUNTED_DIGIT_ONE = `${COUNT_START}1${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+const COUNTED_DIGIT_ONE = `${COUNT_START}1${OR_MORE}${GAP}+(?!${ADVERB})(?:${WORD}${GAP}+)?${WORD}`;
 /**
- * `one` is mostly an article, so it counts only after a requirement verb:
- * `needs one owner`, but not `uses one serializer`.
+ * `one` is mostly an article, so it counts only after a modal and its verb
+ * (`must run one worker`) or a requirement verb (`needs one owner`), but not
+ * in `uses one serializer`.
  */
-const COUNTED_WORD_ONE = `\\b(?:requires?|needs?|gets?|keeps?|allows?|have|has|permits?)${GAP}+(?:only${GAP}+)?one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+const MODAL_VERB = `(?:must|shall|should|may|can|will)${GAP}+(?:(?:not|never|always|only)${GAP}+)?[a-z]+`;
+const REQUIREMENT_VERB =
+  "(?:requires?|needs?|gets?|keeps?|allows?|have|has|permits?)";
+const COUNTED_WORD_ONE = `\\b(?:${MODAL_VERB}|${REQUIREMENT_VERB})${GAP}+(?:(?:only|exactly)${GAP}+)?one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+
+/**
+ * Labels that are verbs too (`we test 3 browsers`), so they name a thing only
+ * when capitalised. Matched case-sensitively, apart from the patterns.
+ */
+const VERB_LABEL =
+  "(?:Case|Issue|Level|Option|Part|Rule|Stage|Step|Table|Test)";
+/** Verbs that can follow a label and take a preposition: `Step 3 runs after`. */
+const AFTER_LABEL_VERB =
+  "(?:applies|asks|becomes|begins|belongs|checks|comes|consists|continues|covers|deals|depends|ends|exits|fails|falls|finishes|focuses|follows|goes|happens|lists|lives|looks|moves|occurs|operates|passes|refers|relates|remains|reports|resolves|restarts|returns|runs|shows|sits|starts|stays|stops|succeeds|switches|waits|works)\\b";
+/**
+ * An imperative that opens a sentence with such a verb and counts a plural:
+ * `Test 3 browsers before each release`, `Stage 3 canary pods.`
+ */
+const IMPERATIVE_COUNT = `(?<=(?:^|[.!?;:]\\s)\\s*(?:[-*]\\s+)?)${VERB_LABEL}\\s+${PLURAL_COUNT}\\s+(?!${AFTER_LABEL_VERB})(?:${WORD}\\s+){0,3}?${PLURAL_NOUN}(?=\\s+(?:after|against|at|before|each|every|for|in|on|per)\\b|\\s*(?:[.!?;,]|$))`;
+/** A capitalised verb-label that names a thing: `Test 2 covers the parser`. */
+const VERB_LABEL_BEFORE_NUMBER = new RegExp(
+  `(?!${IMPERATIVE_COUNT})\\b(${VERB_LABEL}\\s+)(?=\\d|(?:two|three|four|five|six|seven|eight|nine|ten)\\b)`,
+  "gm",
+);
 
 const NUMERIC_CARDINALITY_BRANCHES = [
   // Explicit bound: `at most 3`.

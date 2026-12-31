@@ -929,6 +929,9 @@ describe("a compound name after a rule, fence, folder, file, name or key", () =>
 describe("isScopedOrConditional", () => {
   test.each([
     "On failure the code must be 1.",
+    "Today the session expires after 5 days.",
+    "Jobs that run expire after 5 days.",
+    "Jobs in the queue must be 5.",
     "At startup the code must be 1.",
     "  -  On failure, the code must be 1.",
     "Note: Typically retries must be 3.",
@@ -963,6 +966,9 @@ describe("isScopedOrConditional", () => {
 
   test.each([
     "At most 10 search hints must be shown.",
+    "Sessions in the mobile app expire after 30 days.",
+    "A session in a sandbox expires after 5 days.",
+    "Sessions in an app in the cloud expire after 5 days.",
     "At  least one input must be present.",
     "The must-have list must be 5.",
     "The maximum size of a payload shall be 10 MB.",
@@ -1015,4 +1021,12 @@ describe("a hyphenated value without literal marks", () => {
   ])("is not read otherwise: %s", (statement) => {
     expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
   });
+});
+
+test.each([
+  ["The cache must always hold at most 10 MB.", "hold_size"],
+  ["The cache must reliably always hold at most 10 MB.", "reliably_hold_size"],
+  ["The cache must always be exactly 10 MB.", "size"],
+])("keys a bounded size by its verb: %s", (statement, property_key) => {
+  expect(claimOf(statement)).toMatchObject({ property_key });
 });

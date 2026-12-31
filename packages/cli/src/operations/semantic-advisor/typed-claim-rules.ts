@@ -127,6 +127,11 @@ const UNCLEAR_SUBJECT =
 const NARROWED_SUBJECT =
   /(?<!\b(?:of|all|both))\s(?:the|a|an)(?![-\w])|\s(?:that|which|who|whom|whose)\s/i;
 const REPORTED_AS = /\bbe reported as\b/i;
+// "Sessions in the mobile app expire after 30 days" names the sessions it
+// expires, so an expiry subject keeps a phrase that "in" introduces.
+const EXPIRY_VERB = /\bexpires? after\b/i;
+const NARROWED_EXPIRY_SUBJECT =
+  /(?<!\b(?:of|all|both|in))\s(?:the|a|an)(?![-\w])|\s(?:that|which|who|whom|whose)\s/i;
 const POST_MODAL_NEGATION =
   /\b(?:must|shall|should) (?:[a-z]+ ){0,3}(?:not|never|no longer)\b/i;
 const MODAL_WORDS = /\b(?:must|shall|should)\b/gi;
@@ -207,11 +212,14 @@ export function isScopedOrConditional(statement: string): boolean {
     .trim()
     .replace(VALUES_AFTER_IN, "$1")
     .replace(VALUES_BEFORE_FIELDS, "$1");
+  const narrowed = EXPIRY_VERB.test(unquoted)
+    ? NARROWED_EXPIRY_SUBJECT
+    : NARROWED_SUBJECT;
   return (
     LEADING_SCOPE.test(unquoted) ||
     CONDITION.test(unquoted) ||
     UNCLEAR_SUBJECT.test(subject) ||
-    (!REPORTED_AS.test(unquoted) && NARROWED_SUBJECT.test(subject))
+    (!REPORTED_AS.test(unquoted) && narrowed.test(subject))
   );
 }
 

@@ -348,6 +348,32 @@ function hasTrailingZeroDecimal(
   );
 }
 
+/** Words that make an expiry hold only in some case: it states no plain value. */
+const EXPIRY_CONDITION =
+  /\b(?:if|when|whenever|unless|until|once|provided)\b|^while\b/i;
+
+/**
+ * A subject that is more than one noun phrase: a listed or second clause, or a
+ * conjunction with words before it that can hold a verb (`Users log out and
+ * sessions`). `Refresh and access tokens` stays one phrase. Conditions and
+ * opening scopes are read by isScopedOrConditional, before any shape.
+ */
+const COMPOUND_EXPIRY_SUBJECT =
+  /[,;]|[.!?]\s|\b(?:once|provided|but|whereas|before|after|then|yet|because|expires?)\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
+
+/** True for an expiry sentence that holds only under a condition. */
+export function isConditionalExpiry(statement: string): boolean {
+  const expiry = groupsOf<"subject">(statement, EXPIRY_STATEMENT);
+  return expiry !== undefined && EXPIRY_CONDITION.test(expiry.subject);
+}
+
+/** True when the subject states a plain, unconditional expiry value. */
+function statesExpiry(subject: string): boolean {
+  return (
+    !UNSTATED_EXPIRY.test(subject) && !COMPOUND_EXPIRY_SUBJECT.test(subject)
+  );
+}
+
 /**
  * The strict property claim a sentence states, or null. The advisor and the
  * requirement modeler both read it, so they agree on every key.
@@ -381,12 +407,8 @@ function detectStrictShape(
     statement,
     EXPIRY_STATEMENT,
   );
-  // UNSTATED_EXPIRY already rejects every negated subject, so this rule needs
-  // no boundValue.
   const expiryValue =
-    expiry && !UNSTATED_EXPIRY.test(expiry.subject)
-      ? numberToken(expiry.value)
-      : null;
+    expiry && statesExpiry(expiry.subject) ? numberToken(expiry.value) : null;
   if (expiry && expiryValue !== null) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(

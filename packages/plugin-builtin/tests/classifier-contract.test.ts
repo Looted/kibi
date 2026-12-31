@@ -349,6 +349,85 @@ describe("detectSignals", () => {
     }
   });
 
+  test("counts one after a modal and its verb", () => {
+    for (const verb of [
+      "run",
+      "retain",
+      "hold",
+      "elect",
+      "use",
+      "receive",
+      "start",
+    ]) {
+      for (const prose of [
+        `Each tenant must ${verb} one worker.`,
+        `Each tenant shall always ${verb} one worker.`,
+        `Each tenant may not ${verb} only one worker.`,
+        `Each tenant will ${verb} exactly one worker.`,
+      ]) {
+        expect(laneOf(prose), prose).toBe("strict_property");
+      }
+    }
+    expect(
+      laneOf(
+        "Kibi MUST run one Node.js 18+ single-writer engine for each canonical workspace and branch.",
+      ),
+    ).toBe("strict_property");
+    for (const prose of [
+      "Each tenant must run one of them.",
+      "Each tenant must use one-time codes.",
+      "Each request uses one serializer for its output.",
+      "Each user can see one another.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("counts an imperative that opens with a verb-label", () => {
+    for (const prose of [
+      "Test 3 browsers before each release.",
+      "Stage 3 canary pods before rollout.",
+      "Issue 2 refresh tokens per session.",
+      "Table 5 proposals per meeting.",
+      "Intro. Test 3 browsers.",
+      "Release rules:\n- Test three browsers on every build.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Test 2 covers the parser.",
+      "Test 2 passes.",
+      "Test 2 covers edge cases.",
+      "Example 2 shows the flow.",
+      "Step 3 applies here.",
+      "Step 3 depends on tokens.",
+      "Step 3 runs after deploys.",
+      "Table 5 lists the fields.",
+      "See Table 5 proposals per meeting.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("reads every verb-label and every line that opens with one", () => {
+    expect(laneOf("Test 2 covers the parser and Step 3 applies here.")).toBe(
+      "none",
+    );
+    expect(laneOf("Release rules\nTest 3 browsers.")).toBe("strict_property");
+  });
+
+  test("does not count a 1 before an adverb or position word", () => {
+    for (const prose of [
+      "The command returns 1 otherwise.",
+      "Set the flag to 1 initially.",
+      "Exit with 1 immediately.",
+      "It is as described in step 1 above.",
+      "See table 1 below.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
   test("keeps a count and its noun on one line", () => {
     const evidenceOf = (prose: string) =>
       detectSignals(prose).find((s) => s.kind === "numeric_cardinality")
