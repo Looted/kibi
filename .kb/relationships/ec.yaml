@@ -475,3 +475,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-43b70934bb6d
+  - type: verified_by
+    from: SCEN-kibi-receipt-stale-inputs
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-30T23:17:43.488Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-053c9e841f72

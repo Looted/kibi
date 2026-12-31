@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-source-receipt-ignored-files",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "480000",
+      "./packages/cli/tests/consumer/source-receipt-ignored-files.test.ts"
+    ]
+  ]
+}

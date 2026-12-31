@@ -273,11 +273,14 @@ left:
   routes|middleware`) or `validator` (zod, valibot or pydantic, `select:
   fields|required_fields|optional_fields`) or `prolog` (`file`, `functor:
   requires/1`, `arg`: one argument of each fact, such as a pack's
-  requirements in `pack.pl`). Prolog files are read term by term and never
+  requirements in `pack.pl`). `format: sql` reads the database the migrations
+  build, through `@getkibi/plugin-sql`: a `package.json#kibi.schemas` entry
+  lists them, the whole entry is run, and tables outside `public` are named
+  with their schema; a refusal says what to install or add. Prolog files are read term by term and never
   run; see `resources/prolog-proofs.md`. A member Kibi cannot read
   statically (a computed env name, a dynamic import, an env object handed
   to a variable) fails the read with its location, and so does an empty
-  read (a glob matching no file, migrations with no `CREATE TABLE`), so a
+  read (a glob matching no file, migrations that leave no table), so a
   read is never silently partial. Model the claim as a set fact: `eq`
   (exactly), `includes` (at least), `subset_of` ("must be one of"),
   `excludes` ("must never use"); `property_key: required_fields` or

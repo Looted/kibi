@@ -219,6 +219,9 @@ export function storeLockTakeoverReason(
 /** Store-root record of the last duplicate-triple repair (see kb.pl). */
 const STORE_REPAIR_FILE = ".kibi-store-repair.json";
 
+/** Store-root record of a repair whose snapshot is not yet written. */
+const STORE_REPAIR_PENDING_FILE = ".kibi-store-repair.pending.json";
+
 /**
  * How long a duplicate-triple repair stays visible in kb_status and kibi
  * doctor. The repair runs inside whichever engine attached the store first,
@@ -227,15 +230,51 @@ const STORE_REPAIR_FILE = ".kibi-store-repair.json";
 const STORE_REPAIR_VISIBLE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
+ * The notice that the engine gave up rewriting a repaired snapshot, shown for
+ * as long as the pending record says so.
+ */
+function storeRepairUnwrittenReason(
+  storePath: string,
+): Record<string, unknown> | null {
+  const pendingPath = path.join(storePath, STORE_REPAIR_PENDING_FILE);
+  let record: Record<string, unknown>;
+  // rationale: an empty catch body leaves no record, which reads the same.
+  // Stryker disable BlockStatement
+  try {
+    record = JSON.parse(String(readFileSync(pendingPath))) as Record<
+      string,
+      unknown
+    >;
+  } catch {
+    return null;
+  }
+  // Stryker restore BlockStatement
+  if (record?.gaveUp !== true) return null;
+  const { at, attempts } = record;
+  return {
+    code: "branch_store_repair_unwritten",
+    path: pendingPath,
+    entityIds: [],
+    blocking: false,
+    at,
+    attempts,
+    detail: `Kibi repaired this branch store in memory and in its journal, but gave up rewriting the snapshot at ${at} after ${attempts} attempts. Answers are correct. Check the free space and permissions of ${storePath}, then delete ${pendingPath} to try again.`,
+  };
+}
+
+/**
  * An informational notice that the engine repaired this branch store on
  * attach: its snapshot held some triples twice (an earlier release wrote it
  * while SWI-Prolog's rdf_db still held unreclaimed reindexed triples), and
- * the engine kept one copy of each and rewrote the snapshot.
+ * the engine kept one copy of each and rewrote the snapshot, or the notice that
+ * it gave up writing that snapshot.
  */
 export function storeRepairReason(
   storePath: string,
   now: Date = new Date(),
 ): Record<string, unknown> | null {
+  const unwritten = storeRepairUnwrittenReason(storePath);
+  if (unwritten !== null) return unwritten;
   const recordPath = path.join(storePath, STORE_REPAIR_FILE);
   let record: Record<string, unknown>;
   try {

@@ -340,7 +340,7 @@ describe("package.json kibi.schemas", () => {
     "refuses the dialect %p",
     (dialect) => {
       expect(reason(() => read([{ ...schema, dialect }]))).toBe(
-        'INVALID_PROJECT_CONFIG: kibi.schemas[0].dialect must be "postgresql", the only one Kibi reads',
+        'INVALID_PROJECT_CONFIG: kibi.schemas[0].dialect must be "postgresql", the only one Kibi reads; SQL proofs are refused on MySQL',
       );
     },
   );

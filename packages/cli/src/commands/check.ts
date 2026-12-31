@@ -69,6 +69,7 @@ import {
   hasBlockingImpactDiagnostics,
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
+import { createDeadReceiptDiagnostics } from "../public/impact/dead-receipts.js";
 import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import {
   createFirmEditGateDiagnostics,
@@ -2111,6 +2112,14 @@ export async function checkCommand(
               }
             },
           })),
+        );
+
+        stagedKibiDiagnostics.push(
+          ...(await createDeadReceiptDiagnostics(
+            snapshot,
+            snapshotEntities,
+            () => readBaseKnowledgeForSnapshot(snapshot),
+          )),
         );
 
         // Run the Prolog rules over the staged knowledge: the minLinks

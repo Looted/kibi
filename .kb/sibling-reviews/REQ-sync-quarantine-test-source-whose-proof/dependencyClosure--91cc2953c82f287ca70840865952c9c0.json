@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-sync-quarantine-test-source-whose-proof",
+  "sourceFile": "packages/cli/src/operations/proof/binding-inputs.ts",
+  "symbol": "dependencyClosure",
+  "verdict": "not_applicable",
+  "note": "Computes what a receipt is bound to and never compares committed receipt history.",
+  "statementHash": "sha256:007dd77f6727631bd97268a02e442e88d8e20047838213f6a6ed9b6a6a7a7b23",
+  "codeHash": "sha256:497b3d9fb5d3bd7b5a582e6b74e80a64f2261328f245107b885e48dbfc8ad542",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

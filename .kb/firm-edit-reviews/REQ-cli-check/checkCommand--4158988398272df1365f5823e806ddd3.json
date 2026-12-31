@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Merge of two reviewed changes: this code keeps what both added, and everything the statement says still happens.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:2833475acf70fe964742fa90db6eba8954bd52bce5014fc148416506a1e73db6",
-  "startLine": 1084,
-  "endLine": 2485,
-  "codeLines": 1306,
-  "recordedAt": "2026-12-31T06:32:33.922Z"
+  "codeHash": "sha256:e9f36de0bee2e13dddaa6f7d47d974066e12b9a8580698ff52bb59f22b41024d",
+  "startLine": 1085,
+  "endLine": 2494,
+  "codeLines": 1314,
+  "recordedAt": "2026-12-31T13:18:42.003Z"
 }

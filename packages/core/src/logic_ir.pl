@@ -17,7 +17,8 @@
     logic_atom_signature/2,
     logic_rules_stratified/1,
     logic_rule_fold_exceptions/2,
-    logic_rule_property_form/2
+    logic_rule_property_form/2,
+    term_value/2
 ]).
 
 :- use_module(library(http/json)).
@@ -455,6 +456,9 @@ compare_terms(lte, Left, Right) :- term_value(Left, L), term_value(Right, R), L 
 compare_terms(gt, Left, Right) :- term_value(Left, L), term_value(Right, R), L > R.
 compare_terms(gte, Left, Right) :- term_value(Left, L), term_value(Right, R), L >= R.
 
+%% term_value(+Term, -Value)
+% The value a rule's constant compares by: a duration in milliseconds, a
+% numeric text as its number.
 % mutalog-disable-next-line cut_insert: duration_milliseconds/3 is det
 term_value(number(Value, Unit), Normalized) :- duration_milliseconds(Value, Unit, Normalized).
 % mutalog-disable-next-line cut_insert: duration_milliseconds/3 is det

@@ -8,18 +8,35 @@
  (at your option) any later version.
  */
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { resolveBoundSymbolScope } from "../../extractors/manifest.js";
+import {
+  boundSymbolFiles,
+  resolveBoundSymbolScope,
+} from "../../extractors/manifest.js";
 import { normalizeEntityId, parseTriples } from "../../prolog/codec.js";
+import {
+  loadProofIntegrations,
+  resolveIntegration,
+} from "../../proof/integrations.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import { receiptBindingHash } from "../../public/proof-fingerprint.js";
-import { type SourceSpec, sourceDependencies } from "../../public/proof-sources.js";
 import {
   type ProofContract,
   optionalProofContractFields,
 } from "../../public/proof-protocol.js";
+import {
+  type SourceSpec,
+  sourceDependencies,
+} from "../../public/proof-sources.js";
 import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { resolveContainedSourcePath } from "../mutation/source-authoring.js";
+import {
+  type DependencyCache,
+  dependencyClosure,
+  proofStepsDigest,
+} from "./binding-inputs.js";
 import { removeFrontmatterBlock } from "./receipt-document.js";
 
 /**
@@ -122,7 +139,11 @@ export function contractCodeSymbolIds(contract: ProofContract): string[] {
   const ids = new Set<string>();
   const add = (entry: unknown) => {
     const row = record(entry);
-    if (row !== null && typeof row.symbol_id === "string" && row.symbol_id !== "")
+    if (
+      row !== null &&
+      typeof row.symbol_id === "string" &&
+      row.symbol_id !== ""
+    )
       ids.add(row.symbol_id);
   };
   add(contract.domain_source);
@@ -132,7 +153,8 @@ export function contractCodeSymbolIds(contract: ProofContract): string[] {
   // Stryker disable next-line ArrayDeclaration
   for (const entry of contract.value_source ?? []) add(entry);
   for (const entry of Object.values(contract.domains ?? {})) add(entry);
-  for (const entry of Object.values(contract.predicate_source ?? {})) add(entry);
+  for (const entry of Object.values(contract.predicate_source ?? {}))
+    add(entry);
   return [...ids].sort();
 }
 
@@ -153,6 +175,24 @@ export type ReceiptBindingInput = Readonly<{
   /** The test entity: source, proof_contract and proof_bindings are read. */
   test: Readonly<Record<string, unknown>>;
   coveredBySymbols: readonly string[];
+  /** Shared by the tests of one pass, so a file is read once. */
+  cache?: DependencyCache;
+}>;
+
+export type ReceiptBinding = Readonly<{
+  /** Hashes a current receipt carries, the one ingest writes first. */
+  current: readonly string[];
+  /**
+   * Hashes written before imports, read files and steps entered the binding.
+   * A receipt carrying one counts only while the newest receipt of the test
+   * carries a current or an earlier hash.
+   */
+  earlier: readonly string[];
+  /**
+   * The binding covers files the code snapshot may not (ignored ones), so a
+   * receipt carrying a binding hash never counts by its snapshot alone.
+   */
+  exclusive: boolean;
 }>;
 
 /**
@@ -170,21 +210,72 @@ export type ReceiptBindingInput = Readonly<{
 export async function currentReceiptBindingHash(
   input: ReceiptBindingInput,
 ): Promise<string | undefined> {
-  return (await currentReceiptBindingHashes(input))?.[0];
+  return (await currentReceiptBinding(input))?.current[0];
 }
 
 /**
- * The binding hashes a receipt of this test may carry and still be current:
- * the current hash first, then the hash Kibi wrote before relationship links
- * left the binding (when it differs). The test document is hashed without
- * `proof_receipts` and without `links`: links to scenarios or requirements
- * change what the test is evidence for, not what the code does, so editing
- * them never stales a receipt. Receipts written under the earlier binding
- * stay current until the test's own inputs change.
+ * The binding hashes a receipt of this test may carry: the current ones,
+ * then the earlier ones (see ReceiptBinding).
  */
 export async function currentReceiptBindingHashes(
   input: ReceiptBindingInput,
 ): Promise<readonly string[] | undefined> {
+  const binding = await currentReceiptBinding(input);
+  return binding && [...binding.current, ...binding.earlier];
+}
+
+// The command of the integration a contract names, which may name where the
+// steps are declared.
+function integrationCommand(
+  workspaceRoot: string,
+  integration: string,
+): readonly string[] {
+  const loaded = loadProofIntegrations(workspaceRoot);
+  const found = loaded.available
+    ? resolveIntegration(loaded.integrations, integration)
+    : null;
+  // rationale: only the word after run-steps is read, so a filler is no command.
+  // Stryker disable next-line ArrayDeclaration
+  return found?.command ?? [];
+}
+
+/** The files a contract's code is loaded from: symbols and source modules. */
+function contractCodeFiles(
+  manifestPath: string,
+  contract: ProofContract,
+): string[] {
+  const harnesses = Object.values(contract.predicate_source ?? {}).flatMap(
+    // rationale: a filler names no symbol in the manifest, so it binds nothing.
+    // Stryker disable next-line ArrayDeclaration
+    (row) => ("harness_for" in row ? row.harness_for : undefined) ?? [],
+  );
+  const modules = contractSources(contract).flatMap((spec) =>
+    spec.reader === "routes" ||
+    spec.reader === "validator" ||
+    // Only a schema source has a format; a drizzle one is a module.
+    (spec as { format?: unknown }).format === "drizzle"
+      ? [String(spec.file)]
+      : [],
+  );
+  return [
+    ...boundSymbolFiles(manifestPath, [
+      ...contractCodeSymbolIds(contract),
+      ...harnesses,
+    ]),
+    ...modules,
+  ];
+}
+
+/**
+ * The bindings of one proof-bearing test. The test document is hashed without
+ * `proof_receipts` and without `links`: links to scenarios or requirements
+ * change what the test is evidence for, not what the code does, so editing
+ * them never stales a receipt. Receipts written under an earlier binding
+ * stay current until the test's own inputs change.
+ */
+export async function currentReceiptBinding(
+  input: ReceiptBindingInput,
+): Promise<ReceiptBinding | undefined> {
   const contract = receiptBindingContract(input.test.proof_contract);
   // rationale: without a contract the scope lookup below throws, which binds nothing too.
   // Stryker disable next-line ConditionalExpression
@@ -204,31 +295,67 @@ export async function currentReceiptBindingHashes(
       removeFrontmatterBlock(authored, "proof_receipts") ?? authored;
     const withoutLinks =
       removeFrontmatterBlock(withoutReceipts, "links") ?? withoutReceipts;
-    const codeScope = resolveBoundSymbolScope(
-      join(input.workspaceRoot, ".kb", "symbols.yaml"),
-      [
-        ...receiptCodeScopeSymbolIds(
-          contract,
-          input.test.proof_bindings,
-          input.coveredBySymbols,
-        ),
-        ...contractCodeSymbolIds(contract),
-      ],
-    );
+    const manifestPath = join(input.workspaceRoot, ".kb", "symbols.yaml");
+    const codeScope = resolveBoundSymbolScope(manifestPath, [
+      ...receiptCodeScopeSymbolIds(
+        contract,
+        input.test.proof_bindings,
+        input.coveredBySymbols,
+      ),
+      ...contractCodeSymbolIds(contract),
+    ]);
     // A contract that reads project sources stales when what it reads
     // changes: each file's contents and the set of files a glob matches.
+    const sources = contractSources(contract).flatMap((spec) =>
+      sourceDependencies(input.workspaceRoot, spec).map((dependency) => ({
+        symbolId: dependency.id,
+        sourceHash: dependency.hash,
+      })),
+    );
+    const listed = [...codeScope, ...sources];
+    // The code a contract loads depends on what it imports and reads.
+    const roots = contractCodeFiles(manifestPath, contract);
+    const known = new Set(sources.map((entry) => entry.symbolId));
+    const imported = dependencyClosure(
+      input.workspaceRoot,
+      roots,
+      input.cache,
+      contract.kind === "typecheck",
+    )
+      .filter((file) => !known.has(`source-file:${file}`))
+      .map((file) => ({
+        symbolId: `dependency:${file}`,
+        sourceHash: createHash("sha256")
+          .update(readFileSync(join(input.workspaceRoot, file)))
+          .digest("hex"),
+      }));
+    const steps = proofStepsDigest(
+      input.workspaceRoot,
+      String(input.test.id),
+      integrationCommand(input.workspaceRoot, contract.integration),
+    );
     const scope = [
-      ...codeScope,
-      ...contractSources(contract).flatMap((spec) =>
-        sourceDependencies(input.workspaceRoot, spec).map((dependency) => ({
-          symbolId: dependency.id,
-          sourceHash: dependency.hash,
-        })),
-      ),
+      // A receipt written now never carries the hash of the earlier binding,
+      // also where there is nothing to import yet and no step to declare.
+      { symbolId: "binding-version", sourceHash: "2" },
+      ...listed,
+      ...imported,
+      ...(steps === null
+        ? []
+        : [{ symbolId: "proof-steps", sourceHash: steps }]),
     ];
-    const current = receiptBindingHash(contract, withoutLinks, scope);
-    const legacy = receiptBindingHash(contract, withoutReceipts, scope);
-    return legacy === current ? [current] : [current, legacy];
+    const hashes = (entries: typeof scope) => [
+      receiptBindingHash(contract, withoutLinks, entries),
+      receiptBindingHash(contract, withoutReceipts, entries),
+    ];
+    // A receipt proven on this binding carries the hash without links.
+    const proven = receiptBindingHash(contract, withoutLinks, scope);
+    const before = [...new Set(hashes(listed))];
+    // With no code to load and no step, the binding covers nothing the earlier
+    // one did not, so a receipt on either counts.
+    return roots.length === 0 && steps === null
+      ? { current: [proven, ...before], earlier: [], exclusive: false }
+      : { current: [proven], earlier: before, exclusive: true };
   }
   // rationale: an empty handler also returns undefined.
   // Stryker disable next-line BlockStatement
