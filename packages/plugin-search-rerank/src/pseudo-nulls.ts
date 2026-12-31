@@ -47,7 +47,7 @@ const RETIRED = new Set([
   "archived",
 ]);
 /** A key segment this many subject keys start with tells no areas apart. */
-const NEARLY_ALL = 0.9;
+const NEARLY_ALL = 0.8;
 const STOPWORDS = new Set(
   "the and for with that this these those from into onto over under its are was were been being has have had not but nor only also any all each every other another such than then when where which while who whom whose what how why can could may might must shall should will would does did done one two than they them their there here our your his her per via out off own same too very use used uses using".split(
     " ",

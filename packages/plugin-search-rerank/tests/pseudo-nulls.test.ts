@@ -95,14 +95,20 @@ describe("areas", () => {
       "a",
       "b",
     ]);
-    // Nine in ten is nearly all; eight in ten is not.
-    const under = Array.from({ length: 9 }, (_, at) => `kibi.x${at}`);
-    expect(sharedPrefix(keyed(...under, "billing.tax"))).toEqual(["kibi"]);
-    expect(sharedPrefix(keyed(...under.slice(1), "a.b", "c.d"))).toEqual([]);
+    // Eight in ten is nearly all; seven in ten is not.
+    const under = Array.from({ length: 8 }, (_, at) => `kibi.x${at}`);
+    expect(sharedPrefix(keyed(...under, "billing.tax", "a.b"))).toEqual([
+      "kibi",
+    ]);
+    expect(sharedPrefix(keyed(...under.slice(1), "a.b", "c.d", "e.f"))).toEqual(
+      [],
+    );
     // A key outside the prefix does not count towards the next segment.
-    const searched = Array.from({ length: 8 }, (_, at) => `kibi.search.x${at}`);
+    const searched = Array.from({ length: 7 }, (_, at) => `kibi.search.x${at}`);
     expect(
-      sharedPrefix(keyed(...searched, "kibi.hooks.y", "other.search.z")),
+      sharedPrefix(
+        keyed(...searched, "kibi.hooks.y", "kibi.cli.z", "other.search.z"),
+      ),
     ).toEqual(["kibi"]);
     // The last segment is never dropped.
     expect(sharedPrefix(keyed("kibi", "kibi"))).toEqual([]);
