@@ -993,3 +993,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2647ed3b1a19
+  - type: verified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: TEST-search-subject-keys
+    created_at: 2026-12-31T22:39:08.072Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e630ad4fc566

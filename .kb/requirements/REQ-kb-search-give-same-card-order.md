@@ -1,11 +1,13 @@
 ---
 title: A search answers the same wherever the reranking model is scored
 status: open
-firmness: default
+firmness: firm
 origin:
-  kind: agent
-  recorded_at: '2026-12-31T19:52:17.875Z'
-rationale: Each CLI command would otherwise load the reranking model again, and a search must never fail, wait without end or change its answer because a helper process is missing, late or holds an older model.
+  kind: human
+  approved_by: maintainer
+  ref: 'Maintainer decision, 2026-12-31 22:37Z, on the card "Approve the two rule wordings for the warm-scorer follow-up PR?": "Approve both".'
+  recorded_at: '2026-12-31T22:39:11.557Z'
+rationale: A search must not answer differently depending on which process happened to score it; the engine only saves loading the model again.
 semantic_text: kb_search must give the same card order and confidence label whether the reranking model is scored by the engine already running for the workspace or by the searching process, and must score in the searching process when that engine does not score the batch.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -41,3 +43,7 @@ kb_search must give the same card order and confidence label whether the reranki
 ## Context
 
 Each CLI command would otherwise load the reranking model again, and a search must never fail, wait without end or change its answer because a helper process is missing, late or holds an older model.
+
+## Source
+
+> Maintainer decision, 2026-12-31 22:37Z, on the card "Approve the two rule wordings for the warm-scorer follow-up PR?": "Approve both".

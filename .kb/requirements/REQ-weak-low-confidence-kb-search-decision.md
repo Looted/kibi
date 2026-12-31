@@ -1,10 +1,12 @@
 ---
 title: A weak or low confidence search answer names its cards' subject keys
 status: open
-firmness: default
+firmness: firm
 origin:
-  kind: agent
-  recorded_at: '2026-12-31T20:18:00.350Z'
+  kind: human
+  approved_by: maintainer
+  ref: 'Maintainer decision, 2026-12-31 22:37Z, on the card "Approve the two rule wordings for the warm-scorer follow-up PR?": "Approve both".'
+  recorded_at: '2026-12-31T22:39:07.999Z'
 rationale: Agents' wording often differs from the KB's (synonyms such as labels vs tags caused most wrong low-confidence answers in a hand-graded audit), and showing the cards' own subject keys lets the agent recognise a match without a model.
 semantic_text: A weak or low confidence kb_search decision answer must name the subject keys of its cards in its text and in its notes. A weak or low confidence kb_search decision answer must name at most eight subject keys, without repeats.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -41,3 +43,7 @@ A weak or low confidence kb_search decision answer must name the subject keys of
 ## Context
 
 Agents' wording often differs from the KB's (synonyms such as labels vs tags caused most wrong low-confidence answers in a hand-graded audit), and showing the cards' own subject keys lets the agent recognise a match without a model.
+
+## Source
+
+> Maintainer decision, 2026-12-31 22:37Z, on the card "Approve the two rule wordings for the warm-scorer follow-up PR?": "Approve both".
