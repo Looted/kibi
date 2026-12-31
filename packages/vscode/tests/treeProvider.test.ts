@@ -657,3 +657,41 @@ test("getTreeItem copies optional fields and empty workspace returns no children
 afterAll(() => {
   mock.restore();
 });
+
+test("reads relationships from the records under .kb/relationships", async () => {
+  const shards = path.join(tmpDir, ".kb", "relationships");
+  writeFile(
+    path.join(shards, "aa.yaml"),
+    [
+      "relationships:",
+      "  - type: specified_by",
+      "    from: REQ-1",
+      "    to: SCEN-1",
+      "  - type: verified_by",
+      "    from: REQ-1",
+      "  - null",
+      "",
+    ].join("\n"),
+  );
+  writeFile(path.join(shards, "bb.yaml"), "relationships: none\n");
+  writeFile(path.join(shards, "cc.yaml"), "");
+  writeFile(path.join(shards, "broken.yaml"), "relationships: [\n");
+  writeFile(
+    path.join(shards, "notes.txt"),
+    "relationships:\n  - { type: specified_by, from: REQ-9, to: SCEN-9 }\n",
+  );
+  const lines: string[] = [];
+  const provider = makeProvider(tmpDir, {
+    appendLine: (line) => lines.push(line),
+  });
+
+  await provider.getChildren();
+
+  expect((provider as unknown as NavigationInternals).relationships).toEqual([
+    { relType: "specified_by", fromId: "REQ-1", toId: "SCEN-1" },
+  ]);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain(
+    `Kibi: skipped ${path.join(".kb", "relationships", "broken.yaml")}`,
+  );
+});

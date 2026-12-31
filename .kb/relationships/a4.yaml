@@ -860,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-161286708108
+  - type: assumes
+    from: SCEN-NEG-kibi-migrate-legacy-link-mark
+    to: FACT-kibi-migrate-legacy-link-mark-pending-marked
+    created_at: 2026-12-30T12:30:54.140Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c49b7dbbda8

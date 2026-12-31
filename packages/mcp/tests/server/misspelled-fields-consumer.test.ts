@@ -148,7 +148,13 @@ describe("a misspelled root field of any tool", () => {
           const what = `${tool} ${name}: ${answer.text.slice(0, 900)}`;
           // A spelling Kibi reads gets past the input check, to fail, if at
           // all, on the rest of the sample.
-          if (!answer.failed || !answer.text.includes("[VALIDATION_FAILED]"))
+          // A refused entity shape carries the same code: the input check let
+          // the spelling through.
+          if (
+            !answer.failed ||
+            !answer.text.includes("[VALIDATION_FAILED]") ||
+            answer.text.includes("Entity validation failed")
+          )
             continue;
           refusals += 1;
           expect(answer.text, what).toContain(name);

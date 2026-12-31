@@ -21,6 +21,7 @@ import {
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import { extractSymbolsFromStagedFileAsync } from "../../traceability/symbol-extract.js";
 import { isTraceabilityRelationshipType } from "../symbol-granularity.js";
+import { createDeadReceiptDiagnostics } from "./dead-receipts.js";
 import {
   createSemanticReviewDiagnostics,
   createSymbolGranularityDiagnostics,
@@ -153,7 +154,8 @@ export async function analyzeChangedFileImpact(
       manifestLookup,
       analyzer,
     );
-    // With no hunks every declaration of the file is kept.
+    // With no hunks every declaration of the file is kept, those it does not
+    // export too: a class is coarse through them.
     const allSymbols = await extractSymbolsFromStagedFileAsync(
       {
         path: change.file,
@@ -165,7 +167,7 @@ export async function analyzeChangedFileImpact(
         hunkRanges: [],
       },
       manifestLookup,
-      analyzer,
+      { ...analyzer, includeInternal: true },
     );
     sourceSymbolsByFile.set(change.file, allSymbols);
     symbolsByFile.set(
@@ -291,6 +293,18 @@ export async function analyzeChangedFileImpact(
                   readTree(snapshot.headTree, reviewPath),
                 ...siblingReviewListing(snapshot),
               })
+            : []),
+          ...(snapshot
+            ? await createDeadReceiptDiagnostics(
+                snapshot,
+                snapshotKnowledge as NonNullable<typeof snapshotKnowledge>,
+                () =>
+                  readBaseSnapshotKnowledge(
+                    snapshot.readGit,
+                    snapshot.baseTree,
+                    snapshot.readBlobs,
+                  ),
+              )
             : []),
           ...createFirmEditGateDiagnostics(
             snapshot

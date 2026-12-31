@@ -29,6 +29,10 @@ import { toPrologAtom, useCoreModuleGoal } from "../../prolog/codec.js";
 import { readAuthoredEntity } from "../../public/operations/entity-context.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import {
+  KEY_FIELDS,
+  isMalformedKey,
+} from "../../public/operations/secret-echo.js";
+import {
   definitionQuote,
   readSubjectNeighbours,
 } from "../../public/operations/subject-domain.js";
@@ -92,6 +96,30 @@ type LinkedRelationships = readonly Entry[];
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * A key the notes may read and print. Stored text that is not shaped like a
+ * key counts as none: it may be a secret pasted there.
+ */
+function keyText(value: unknown): string {
+  return isMalformedKey(value) ? "" : text(value);
+}
+
+/**
+ * The note on a fact whose stored key is not shaped like a key. It names the
+ * field and repeats nothing of what it holds.
+ */
+function malformedKeyNotes(
+  id: string,
+  entity: Readonly<Record<string, unknown>>,
+): string[] {
+  const fields = KEY_FIELDS.filter((field) => isMalformedKey(entity[field]));
+  return fields.length === 0
+    ? []
+    : [
+        `fact-key-malformed: the stored ${fields.join(" and ")} of ${id} ${fields.length === 1 ? "is" : "are"} not shaped like a key, so ${fields.length === 1 ? "it is" : "they are"} not repeated here. Send ${fields.map((field) => `properties.${field}`).join(" and ")} to repair ${fields.length === 1 ? "it" : "them"}.`,
+      ];
 }
 
 function strings(value: unknown): string[] {
@@ -218,6 +246,10 @@ export async function subjectLayerWarnings(
         ...warnings,
         ...(await linkedFactWarnings(input, entity, prolog, workspaceRoot)),
       ];
+    }
+    if (input.type === "fact") {
+      const malformed = malformedKeyNotes(input.id, entity);
+      if (malformed.length > 0) return malformed;
     }
     if (input.type === "fact" && entity.fact_kind !== "subject") {
       return await claimFactWarnings(input.id, entity, prolog, workspaceRoot);
@@ -440,6 +472,7 @@ async function subjectFactWarnings(
   // similarity decides, so upsert and kb_check agree.
   const similar = vocabulary.filter((entry) => {
     if (entry.factId === id || entry.subjectKey === subjectKey) return false;
+    if (isMalformedKey(entry.subjectKey)) return false;
     const similarity = subjectSimilarity(written, {
       subjectKey: entry.subjectKey,
       title: entry.title ?? "",
@@ -471,6 +504,20 @@ type StoredFact = Readonly<{
   propertyKey: string;
 }>;
 
+/** The active subjects whose key is shaped like one. */
+function shapedSubjects(
+  entities: Parameters<typeof activeSubjects>[0],
+): SubjectEntry[] {
+  const malformed = new Set(
+    entities
+      .filter((entity) => isMalformedKey(entity.data.subject_key))
+      .map((entity) => entity.id),
+  );
+  return activeSubjects(entities, new Set()).filter(
+    (subject) => !malformed.has(subject.id),
+  );
+}
+
 /** The facts authored in the workspace and the active subjects among them. */
 function storedFacts(workspaceRoot: string): {
   facts: StoredFact[];
@@ -486,12 +533,12 @@ function storedFacts(workspaceRoot: string): {
     facts: entities.map((entity) => ({
       id: entity.id,
       kind: text(entity.data.fact_kind),
-      subjectKey: text(entity.data.subject_key),
+      subjectKey: keyText(entity.data.subject_key),
       status: text(entity.data.status),
       title: text(entity.data.title),
-      propertyKey: text(entity.data.property_key),
+      propertyKey: keyText(entity.data.property_key),
     })),
-    subjects: activeSubjects(entities, new Set()),
+    subjects: shapedSubjects(entities),
   };
 }
 
@@ -726,12 +773,11 @@ function hierarchyWarnings(
       `subject-hierarchy-invalid: subject ${written.subjectKey} (${id}) names itself under ${self.join(", ")}; kb_check blocks it. part_of and kind_of name broader subjects and distinct_from other subjects, never the subject itself: remove ${written.subjectKey} from ${self.join(", ")}.`,
     );
   }
-  const stored = activeSubjects(
+  const stored = shapedSubjects(
     listLaneMarkdownSources(workspaceRoot, ["facts"]).flatMap((file) => {
       const entity = readAuthoredEntity(file.content, file.relativePath);
       return entity === null ? [] : [entity];
     }),
-    new Set(),
   ).filter((subject) => subject.id !== id);
   const subject: SubjectEntry = {
     id,

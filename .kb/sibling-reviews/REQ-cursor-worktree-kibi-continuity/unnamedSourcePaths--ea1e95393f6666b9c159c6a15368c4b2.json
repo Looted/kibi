@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-worktree-kibi-continuity",
+  "sourceFile": "packages/cursor/src/messages.ts",
+  "symbol": "unnamedSourcePaths",
+  "verdict": "not_applicable",
+  "note": "Only keeps the edited files a Stop follow-up had no room to name for the next follow-up; packaging, plans and worktree surface are untouched.",
+  "statementHash": "sha256:0cb292f7300cdc5d8f32cdcd5d0783f93b25af14a0df5817ef94fe9ba2ab9f3a",
+  "codeHash": "sha256:1c9bd94d062a6808b0c39b6475dd077c5ffbb2de89149417b9042cce139994a0",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

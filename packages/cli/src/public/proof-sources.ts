@@ -37,6 +37,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import fg from "fast-glob";
 import { parse as parseYaml } from "yaml";
+import { schemaDependencies } from "../plugins/schema-sources.js";
 
 export const SOURCE_READERS = [
   "json",
@@ -463,10 +464,28 @@ export function sourceDependencies(
           globList(spec.files),
         );
         for (const file of matched) addFile(file);
+        const globs = globList(spec.files).join(",");
         out.push({
-          id: `source-glob:${globList(spec.files).join(",")}`,
+          id: `source-glob:${globs}`,
           hash: sha256(matched.join("\n")),
         });
+        // The read runs a whole kibi.schemas entry through the SQL plugin, so
+        // the entry, its migrations and the plugin's bytes are read too.
+        const { files, entry, reader } = schemaDependencies(
+          workspaceRoot,
+          matched,
+          (patterns, exclude) =>
+            matchWorkspaceFiles(workspaceRoot, patterns, exclude),
+        );
+        for (const file of files) addFile(file);
+        for (const [id, value] of [
+          ["source-schema-entry", entry],
+          ["source-schema-reader", reader],
+        ] as const)
+          out.push({
+            id: `${id}:${globs}`,
+            hash: value === undefined ? MISSING_FILE_HASH : sha256(value),
+          });
       } else addFile(String(spec.file));
       break;
     case "routes":
@@ -500,8 +519,9 @@ export function sourceDependencies(
 }
 
 const IMPORT_SPECIFIER =
-  // `export * from` is read through its `from`.
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
+  // `export * from` is read through its `from`. A call may name its module in
+  // a template literal that holds no `${}`.
+  /(?:\bfrom\s*|\bimport\s+)["']([^"']+)["']|(?:\bimport|\brequire(?:\.resolve)?)\s*\(\s*(?:["']([^"']+)["']|`([^`$]+)`)/g;
 
 const MODULE_SUFFIXES = [
   "",
@@ -517,6 +537,9 @@ const MODULE_SUFFIXES = [
   "/index.tsx",
   "/index.js",
   "/index.mjs",
+  // Types alone, which a typecheck reads.
+  ".d.ts",
+  "/index.d.ts",
 ];
 
 type PathAliases = { base: string; paths: [string, string[]][] } | null;
@@ -748,22 +771,32 @@ export function importClosure(workspaceRoot: string, file: string): string[] {
     const current = queue.pop() as string;
     const text = readText(workspaceRoot, current);
     if (text === null) continue;
-    const aliases = tsconfigAliases(workspaceRoot, current);
-    for (const match of text.matchAll(IMPORT_SPECIFIER)) {
-      const resolved = resolveModule(
-        workspaceRoot,
-        current,
-        match[1] as string,
-        aliases,
-      );
-      if (resolved !== null && !seen.has(resolved)) {
+    for (const resolved of scriptImports(workspaceRoot, current, text))
+      if (!seen.has(resolved)) {
         seen.add(resolved);
         queue.push(resolved);
       }
-    }
   }
   seen.delete(start);
   return [...seen].sort();
+}
+
+/** The workspace modules one TypeScript or JavaScript `file` imports itself. */
+export function scriptImports(
+  workspaceRoot: string,
+  file: string,
+  text: string,
+): string[] {
+  const aliases = tsconfigAliases(workspaceRoot, file);
+  return [...text.matchAll(IMPORT_SPECIFIER)].flatMap((match) => {
+    const resolved = resolveModule(
+      workspaceRoot,
+      file,
+      (match[1] ?? match[2] ?? match[3]) as string,
+      aliases,
+    );
+    return resolved === null ? [] : [resolved];
+  });
 }
 
 function sortedUnique(values: Iterable<string>): string[] {
@@ -1017,435 +1050,7 @@ type Table = {
   name: string;
   columns: Map<string, SourceColumn>;
   foreignKeys: string[];
-  /** Foreign keys by constraint name (lowercase), for DROP CONSTRAINT. */
-  constraints: Map<string, string>;
 };
-
-// Names come from trimmed parts and regex captures, never padded.
-function identifierName(raw: string): string {
-  const last = raw
-    .match(/("[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][\w$]*)/g)
-    ?.at(-1);
-  return (last ?? raw).replace(/^["`[]|["`\]]$/g, "");
-}
-
-function splitTopLevel(body: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let current = "";
-  let quote: string | null = null;
-  for (const char of body) {
-    if (quote !== null) {
-      current += char;
-      if (char === quote) quote = null;
-      continue;
-    }
-    if (char === "'" || char === '"' || char === "`") quote = char;
-    if (char === "(") depth++;
-    if (char === ")") depth--;
-    if (char === "," && depth === 0) {
-      parts.push(current.trim());
-      current = "";
-    } else current += char;
-  }
-  const last = current.trim();
-  if (last !== "") parts.push(last);
-  return parts;
-}
-
-function stripSqlComments(text: string): string {
-  return text.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
-}
-
-// Statements split at top-level semicolons. Quoted text and dollar-quoted
-// bodies ($$ ... $$, $fn$ ... $fn$) stay whole, so a function body's
-// semicolons do not split it.
-function* sqlStatements(text: string): Generator<string> {
-  const source = stripSqlComments(text);
-  // A quote, a dollar-quote tag or a statement end.
-  const token = /\$[A-Za-z_]*\$|['"`;]/g;
-  let start = 0;
-  for (
-    let match = token.exec(source);
-    match !== null;
-    match = token.exec(source)
-  ) {
-    const found = match[0];
-    if (found === ";") {
-      yield source.slice(start, match.index);
-      start = token.lastIndex;
-      continue;
-    }
-    const close = source.indexOf(found, token.lastIndex);
-    // An unterminated quote runs to the end of the text.
-    if (close === -1) break;
-    token.lastIndex = close + found.length;
-  }
-  yield source.slice(start);
-}
-
-// One name part, and a possibly schema-qualified name: users, public.users,
-// "public"."users", [dbo].[users]. The patterns below read statements whose
-// whitespace is already collapsed to single spaces.
-const SQL_NAME_PART = '(?:"[^"]+"|`[^`]+`|\\[[^\\]]+\\]|[\\w$]+)';
-const SQL_NAME = String.raw`(${SQL_NAME_PART}(?: ?\. ?${SQL_NAME_PART})*)`;
-
-const COLUMN_CONSTRAINT_START =
-  /^(?:constraint|primary key|foreign key|unique|check|key|index|exclude)\b/i;
-
-function foreignKeyText(
-  table: string,
-  columns: string,
-  target: string,
-  targetColumns: string,
-  rest: string,
-): string {
-  const onDelete = rest.match(
-    /\bon delete (cascade|restrict|set null|set default|no action)/i,
-  );
-  const from = splitTopLevel(columns).map(identifierName).join(",");
-  const to = splitTopLevel(targetColumns).map(identifierName).join(",");
-  return `${table}.${from}->${identifierName(target)}.${to}${
-    onDelete?.[1] ? ` on delete ${onDelete[1].toLowerCase()}` : ""
-  }`;
-}
-
-// A foreign key with the name a later DROP CONSTRAINT uses: the declared
-// name, or PostgreSQL's default <table>_<columns>_fkey.
-function addForeignKey(
-  table: Table,
-  constraint: string | undefined,
-  columns: string,
-  target: string,
-  targetColumns: string,
-  rest: string,
-): void {
-  const text = foreignKeyText(table.name, columns, target, targetColumns, rest);
-  table.foreignKeys.push(text);
-  const name =
-    constraint !== undefined
-      ? identifierName(constraint)
-      : `${table.name}_${splitTopLevel(columns).map(identifierName).join("_")}_fkey`;
-  table.constraints.set(name.toLowerCase(), text);
-}
-
-function sqlColumn(table: Table, definition: string): void {
-  const head = definition.match(new RegExp(`^${SQL_NAME_PART}`))?.[0] ?? "";
-  const name = identifierName(head);
-  const rest = definition.slice(head.length);
-  const notNull = /\bnot null\b/i.test(rest) || /\bprimary key\b/i.test(rest);
-  table.columns.set(name, { name, nullable: !notNull, optional: false });
-  const reference = rest.match(
-    new RegExp(String.raw`\breferences ${SQL_NAME} ?\(([^)]*)\)(.*)$`, "is"),
-  );
-  if (reference) {
-    const constraint = rest.match(
-      new RegExp(String.raw`\bconstraint (${SQL_NAME_PART}) references\b`, "i"),
-    )?.[1];
-    addForeignKey(
-      table,
-      constraint,
-      name,
-      reference[1] as string,
-      reference[2] as string,
-      reference[3] as string,
-    );
-  }
-}
-
-function setPrimaryKey(table: Table, columns: string): void {
-  for (const column of splitTopLevel(columns).map(identifierName)) {
-    const existing = table.columns.get(column);
-    if (existing) existing.nullable = false;
-  }
-}
-
-// ALTER TABLE actions that change neither the columns, their nullability nor
-// the foreign keys: row level security, triggers, ownership, storage,
-// defaults, column types, statistics and comments.
-const SCHEMA_NEUTRAL_ALTER =
-  /^(?:(?:enable|disable|force|no force) row level security|(?:enable|disable) (?:always |replica )?(?:trigger|rule)\b|replica identity\b|owner to\b|set (?:schema|tablespace|logged|unlogged|without (?:oids|cluster)|access method)\b|set ?\(|reset ?\(|cluster on\b|inherit\b|no inherit\b|validate constraint\b|rename constraint\b|alter constraint\b|alter (?:column )?\S+ (?:set default|drop default|(?:set data )?type|set statistics|set storage|set compression|add generated|set generated|drop identity|drop expression|reset ?\(|set ?\(|options ?\())/i;
-
-type ForeignKeySide = { table: string; columns: string[] };
-
-// Rewrites both ends of every foreign key in the replay, as PostgreSQL
-// keeps a foreign key pointing at a renamed table or column.
-function rewriteForeignKeys(
-  tables: ReadonlyMap<string, Table>,
-  rewrite: (side: ForeignKeySide) => ForeignKeySide,
-): void {
-  const side = (table: string, columns: string) => {
-    const out = rewrite({ table, columns: columns.split(",") });
-    return `${out.table}.${out.columns.join(",")}`;
-  };
-  const map = (fk: string) => {
-    // Every foreign key text is <table>.<columns>-><table>.<columns>[ on delete ...].
-    const [, from, fromColumns, to, toColumns, rest] = fk.match(
-      /^([^.]*)\.(.*?)->([^.]*)\.(\S*)(.*)$/s,
-    ) as unknown as [string, string, string, string, string, string];
-    return `${side(from, fromColumns)}->${side(to, toColumns)}${rest}`;
-  };
-  for (const table of tables.values()) {
-    table.foreignKeys = table.foreignKeys.map(map);
-    for (const [name, fk] of table.constraints)
-      table.constraints.set(name, map(fk));
-  }
-}
-
-function applyAlterAction(
-  tables: ReadonlyMap<string, Table>,
-  table: Table,
-  action: string,
-): string | null {
-  const add = action.match(/^add (?:column )?(?:if not exists )?(.*)/is);
-  if (add && !COLUMN_CONSTRAINT_START.test(add[1] as string)) {
-    sqlColumn(table, add[1] as string);
-    return null;
-  }
-  const dropColumn = action.match(
-    new RegExp(
-      String.raw`^drop (?:column )?(?:if exists )?(${SQL_NAME_PART})(?: (?:cascade|restrict))?$`,
-      "i",
-    ),
-  );
-  // "drop constraint <name>" has a name after the keyword, which the
-  // column pattern does not accept, so it never reads as a column.
-  if (dropColumn) {
-    const column = identifierName(dropColumn[1] as string);
-    table.columns.delete(column);
-    table.foreignKeys = table.foreignKeys.filter(
-      (fk) => !fk.startsWith(`${table.name}.${column}->`),
-    );
-    for (const [name, fk] of table.constraints)
-      if (fk.startsWith(`${table.name}.${column}->`))
-        table.constraints.delete(name);
-    return null;
-  }
-  const renameColumn = action.match(
-    new RegExp(
-      String.raw`^rename (?:column )?(${SQL_NAME_PART}) to (${SQL_NAME_PART})$`,
-      "i",
-    ),
-  );
-  // Likewise "rename constraint <a> to <b>".
-  if (renameColumn) {
-    const from = identifierName(renameColumn[1] as string);
-    const to = identifierName(renameColumn[2] as string);
-    const column = table.columns.get(from);
-    if (column) {
-      table.columns.delete(from);
-      column.name = to;
-      table.columns.set(to, column);
-    }
-    rewriteForeignKeys(tables, (side) =>
-      side.table === table.name
-        ? {
-            table: side.table,
-            columns: side.columns.map((name) => (name === from ? to : name)),
-          }
-        : side,
-    );
-    return null;
-  }
-  const nullability = action.match(
-    new RegExp(
-      String.raw`^alter (?:column )?(${SQL_NAME_PART}) (set|drop) not null$`,
-      "i",
-    ),
-  );
-  if (nullability) {
-    const column = table.columns.get(identifierName(nullability[1] as string));
-    if (column)
-      column.nullable = (nullability[2] as string).toLowerCase() === "drop";
-    return null;
-  }
-  const addFk = action.match(
-    new RegExp(
-      String.raw`^add (?:constraint (${SQL_NAME_PART}) )?foreign key ?\(([^)]*)\) ?references ${SQL_NAME} ?\(([^)]*)\)(.*)$`,
-      "is",
-    ),
-  );
-  if (addFk) {
-    addForeignKey(
-      table,
-      addFk[1],
-      addFk[2] as string,
-      addFk[3] as string,
-      addFk[4] as string,
-      addFk[5] as string,
-    );
-    return null;
-  }
-  const addPrimary = action.match(
-    new RegExp(
-      String.raw`^add (?:constraint ${SQL_NAME_PART} )?primary key ?\(([^)]*)\)`,
-      "i",
-    ),
-  );
-  if (addPrimary) {
-    setPrimaryKey(table, addPrimary[1] as string);
-    return null;
-  }
-  if (
-    new RegExp(
-      String.raw`^add (?:constraint ${SQL_NAME_PART} )?(?:unique|check|exclude)\b`,
-      "i",
-    ).test(action)
-  )
-    return null;
-  const dropConstraint = action.match(
-    new RegExp(
-      String.raw`^drop constraint (if exists )?(${SQL_NAME_PART})(?: (?:cascade|restrict))?$`,
-      "i",
-    ),
-  );
-  if (dropConstraint) {
-    const name = identifierName(dropConstraint[2] as string).toLowerCase();
-    const fk = table.constraints.get(name);
-    if (fk !== undefined) {
-      table.constraints.delete(name);
-      // A constraint is listed with its foreign key, and both change together.
-      table.foreignKeys.splice(table.foreignKeys.indexOf(fk), 1);
-      return null;
-    }
-    // With IF EXISTS a constraint the replay never declared is not there.
-    // Without it the database had it, so a foreign key Kibi did not read
-    // would leave the schema unknown.
-    if (dropConstraint[1] === undefined && /(?:_fkey|_fk)$/i.test(name))
-      return `drops constraint ${name}, a foreign key Kibi did not read`;
-    return null;
-  }
-  if (SCHEMA_NEUTRAL_ALTER.test(action)) return null;
-  return "cannot read this ALTER TABLE form";
-}
-
-function applySqlStatement(
-  tables: Map<string, Table>,
-  statement: string,
-  where: string,
-): string | null {
-  const normalized = statement.replace(/\s+/g, " ").trim();
-  const create = normalized.match(
-    new RegExp(
-      String.raw`^create (?:(?:global|local) )?(?:(?:temp(?:orary)?|unlogged) )?table (?:if not exists )?${SQL_NAME} ?\((.*)\)[^)]*$`,
-      "is",
-    ),
-  );
-  if (create) {
-    const name = identifierName(create[1] as string);
-    const table: Table = {
-      name,
-      columns: new Map(),
-      foreignKeys: [],
-      constraints: new Map(),
-    };
-    for (const part of splitTopLevel(create[2] as string)) {
-      if (COLUMN_CONSTRAINT_START.test(part)) {
-        const fk = part.match(
-          new RegExp(
-            String.raw`^(?:constraint (${SQL_NAME_PART}) )?foreign key ?\(([^)]*)\) ?references ${SQL_NAME} ?\(([^)]*)\)(.*)$`,
-            "is",
-          ),
-        );
-        if (fk)
-          addForeignKey(
-            table,
-            fk[1],
-            fk[2] as string,
-            fk[3] as string,
-            fk[4] as string,
-            fk[5] as string,
-          );
-        const primary = part.match(/primary key ?\(([^)]*)\)/i);
-        if (primary) setPrimaryKey(table, primary[1] as string);
-        continue;
-      }
-      sqlColumn(table, part);
-    }
-    tables.set(name, table);
-    return null;
-  }
-  if (
-    /^create (?:(?:global|local) )?(?:(?:temp(?:orary)?|unlogged) )?table\b/i.test(
-      normalized,
-    )
-  )
-    return `${where}: Kibi cannot read this CREATE TABLE form (${normalized.slice(0, 80)})`;
-  const drop = normalized.match(
-    /^drop table (?:if exists )?(.*?)(?: (?:cascade|restrict))?$/i,
-  );
-  if (drop) {
-    for (const name of splitTopLevel(drop[1] as string))
-      tables.delete(identifierName(name));
-    return null;
-  }
-  const alter = normalized.match(
-    new RegExp(
-      String.raw`^alter table (?:if exists )?(?:only )?${SQL_NAME} (.*)$`,
-      "i",
-    ),
-  );
-  if (!alter) return null;
-  const tableName = identifierName(alter[1] as string);
-  const action = alter[2] as string;
-  const rename = action.match(
-    new RegExp(String.raw`^rename to ${SQL_NAME}$`, "i"),
-  );
-  const table = tables.get(tableName);
-  // A statement-wide neutral form needs no table: RLS on a table another
-  // tool created changes nothing Kibi reads.
-  const actions = splitTopLevel(action);
-  if (!table) {
-    if (actions.every((part) => SCHEMA_NEUTRAL_ALTER.test(part))) return null;
-    return `${where}: ALTER TABLE ${tableName} before Kibi read its CREATE TABLE`;
-  }
-  if (rename) {
-    const renamedTo = identifierName(rename[1] as string);
-    rewriteForeignKeys(tables, (side) =>
-      side.table === tableName ? { ...side, table: renamedTo } : side,
-    );
-    tables.delete(tableName);
-    table.name = renamedTo;
-    tables.set(table.name, table);
-    return null;
-  }
-  for (const part of actions) {
-    const problem = applyAlterAction(tables, table, part);
-    if (problem !== null)
-      return `${where}: ALTER TABLE ${tableName} ${problem} (${normalized.slice(0, 80)}), so the schema after it is unknown`;
-  }
-  return null;
-}
-
-function readSqlSchema(
-  workspaceRoot: string,
-  spec: SourceSpec,
-): Table[] | string {
-  const files = matchWorkspaceFiles(workspaceRoot, globList(spec.files));
-  if (files.length === 0)
-    return `${globList(spec.files).join(", ")} matches no file`;
-  const tables = new Map<string, Table>();
-  let created = false;
-  for (const file of files) {
-    // Every matched file is a regular file inside the workspace.
-    const text = readText(workspaceRoot, file) as string;
-    const statements = sqlStatements(
-      text.replace(/-->\s*statement-breakpoint/g, ";"),
-    );
-    for (const statement of statements) {
-      if (/^\s*create\s+(?:\S+\s+){0,2}table\b/i.test(statement))
-        created = true;
-      const problem = applySqlStatement(tables, statement, file);
-      if (problem !== null) return problem;
-    }
-  }
-  // A replay that read no table proves nothing about the schema: a
-  // mistyped pattern or a folder of TypeScript migrations would otherwise
-  // pass every subset_of and excludes fact.
-  if (!created)
-    return `${globList(spec.files).join(", ")} holds no CREATE TABLE statement Kibi can read (${files.length} file${files.length === 1 ? "" : "s"})`;
-  return [...tables.values()];
-}
 
 const PRISMA_SCALARS = new Set([
   "String",
@@ -1489,7 +1094,6 @@ function readPrismaSchema(
       name,
       columns: new Map(),
       foreignKeys: [],
-      constraints: new Map(),
     };
     const fieldNames = new Map<string, string>();
     for (const line of body.split("\n")) {
@@ -1693,12 +1297,6 @@ export async function readSource(
     case "openapi":
       return readOpenApi(workspaceRoot, spec);
     case "schema": {
-      if (spec.format === "sql") {
-        const tables = readSqlSchema(workspaceRoot, spec);
-        return typeof tables === "string"
-          ? { ok: false, reason: tables }
-          : finishEntities(spec, tables);
-      }
       if (spec.format === "prisma") {
         const tables = readPrismaSchema(workspaceRoot, spec);
         return typeof tables === "string"

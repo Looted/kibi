@@ -503,6 +503,7 @@ describe("registerTraceability", () => {
     { language: "powershell" },
     { language: "zig" },
     { language: "objective-c" },
+    { language: "objective-cpp" },
     { language: "hcl" },
     { language: "terraform" },
     { language: "prolog" },
@@ -703,7 +704,7 @@ describe("registerTreeView", () => {
       .pattern as DefaultRelativePattern;
     expect([pattern.base, pattern.pattern]).toEqual([
       uri,
-      ".kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md}",
+      ".kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md,relationships/*.yaml}",
     ]);
   });
 });

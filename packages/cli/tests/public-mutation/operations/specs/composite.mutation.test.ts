@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { InputError } from "../../../../src/cli-errors.js";
+import { INPUT_ALIASES } from "../../../../src/public/operations/input-aliases.js";
 import type { OperationContext } from "../../../../src/public/operations/runtime-types.js";
 import {
   MODEL_ROUTES,
@@ -126,15 +128,36 @@ describe("dispatchComposite", () => {
       ).rejects.toThrow(/^action must be one of: one, two, three$/);
   });
 
-  test("refuses both as invalid input", async () => {
+  test("refuses both as invalid input with structured issues", async () => {
     const routes = {
       go: route({ id: {} }, () => ({}), { required: ["id"] }),
     };
-    for (const input of [{}, { mode: "go" }]) {
-      await expect(
-        dispatchComposite("mode", routes, input, context),
-      ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
-    }
+    const missingSelector = (await dispatchComposite(
+      "mode",
+      routes,
+      {},
+      context,
+    ).catch((error: unknown) => error)) as InputError;
+    expect(missingSelector).toBeInstanceOf(InputError);
+    expect(missingSelector.code).toBe("VALIDATION_FAILED");
+    expect(missingSelector.retryable).toBe(false);
+    expect(missingSelector.retry).toBeUndefined();
+    expect(missingSelector.issues).toStrictEqual([
+      { rule: "enum", field: "mode" },
+    ]);
+    const missingField = (await dispatchComposite(
+      "mode",
+      routes,
+      { mode: "go" },
+      context,
+    ).catch((error: unknown) => error)) as InputError;
+    expect(missingField).toBeInstanceOf(InputError);
+    expect(missingField.code).toBe("VALIDATION_FAILED");
+    expect(missingField.retryable).toBe(false);
+    expect(missingField.retry).toBeUndefined();
+    expect(missingField.issues).toStrictEqual([
+      { rule: "required", field: "id" },
+    ]);
   });
 
   test("requires the chosen route's required fields", async () => {
@@ -323,6 +346,11 @@ describe("composite specs", () => {
     expect(Object.keys(modelSpec.businessInputSchema.properties)[0]).toBe(
       "mode",
     );
+    expect(
+      (
+        modelSpec.businessInputSchema.properties.text as Record<string, unknown>
+      )[INPUT_ALIASES],
+    ).toStrictEqual(["statement"]);
   });
 
   test("execute dispatches by action and mode", async () => {

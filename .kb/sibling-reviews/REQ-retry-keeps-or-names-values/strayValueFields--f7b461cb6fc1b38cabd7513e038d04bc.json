@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "strayValueFields",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "A value field left out is named: the retry reason lists the field and the refusal line gives its value.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:e20b6f8ef3ad60923623720aea8619f51f24b83ba7752a4c001b7cd0ad3a6e82",
+  "recordedAt": "2026-12-29T16:47:09.770Z"
+}

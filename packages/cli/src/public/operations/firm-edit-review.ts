@@ -104,6 +104,8 @@ import {
 } from "./changed-check.js";
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
+  LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   type RetryAction,
   assertCallHoldsNoSecret,
   placeholder,
@@ -115,6 +117,8 @@ import { quotable } from "./secret-echo.js";
 import {
   type PlannedSiblingReview,
   SIBLING_REVIEW_ISSUE,
+  type SiblingFix,
+  SiblingRefusal,
   type SiblingReviewDeps,
   type SiblingReviewEntry,
   isSiblingReviewEntry,
@@ -372,15 +376,24 @@ export const REVIEW_PLACEHOLDERS = {
 type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
 
 /** The field that fails a refused review and, when Kibi can fix it, the value to put there. */
-type ReviewFix = Readonly<{ field: ReviewField; fix?: string | undefined }>;
+type ReviewFix = Readonly<{
+  field: ReviewField | "verdict";
+  fix?: string | undefined;
+  extra?: Readonly<Record<string, unknown>> | undefined;
+}>;
 
 const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
 
-function refuse(message: string, field?: ReviewField, fix?: string): never {
+function refuse(
+  message: string,
+  field?: ReviewField | "verdict",
+  fix?: string,
+  extra?: Readonly<Record<string, unknown>>,
+): never {
   const rejection = new KbRejection("VALIDATION_FAILED", message, [
     REVIEW_ISSUE,
   ]);
-  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix });
+  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix, extra });
   throw rejection;
 }
 
@@ -491,6 +504,29 @@ async function reviewedCode(input: {
     implementedRequirementIds(symbol).includes(requirementId),
   );
   const symbol = implementing.find((candidate) => candidate.name === name);
+  // A declaration HEAD exports under a record of the requirement and the file
+  // no longer exports is reviewed as removed, as the commit gate judges it.
+  if (
+    symbol?.exported === false &&
+    linkingRecord(deps.headKnowledge(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) !== undefined
+  ) {
+    const head = deps.readHead(workspaceRoot, sourceFile);
+    if (
+      head !== undefined &&
+      (await deps.symbolsOf(workspaceRoot, sourceFile, head)).some(
+        (candidate) => candidate.name === name && candidate.exported !== false,
+      )
+    )
+      return {
+        codeHash: FIRM_EDIT_REMOVED_CODE_HASH,
+        startLine: 0,
+        endLine: 0,
+      };
+  }
   if (symbol !== undefined) {
     // The extractor's span always lies inside the text it read.
     const code = symbolCode(content as string, symbol) as FirmEditCode;
@@ -649,7 +685,7 @@ export function nothingToConfirm(
       },
     ],
   };
-  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds only confirms an open contradiction or assumption. If your edit keeps ${requirementId}, send verdict "keeps" with statementVersion "${version}" (read the full statement below); if it changes it, send "changes". Only if the code BEFORE this edit already contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}`;
 }
 
 async function planReceipt(
@@ -868,6 +904,9 @@ async function planReceipt(
           version,
           { dryRun, staged },
         ),
+        "verdict",
+        placeholder("keeps | changes | contradicted"),
+        { statementVersion: version },
       );
     if (histories.length > 0)
       refuseUnansweredConflict(
@@ -1524,8 +1563,11 @@ export function reviewsRetry(
       changed = true;
       return {
         ...entry,
+        ...failing.extra,
+        // A verdict refusal always brings its own fix.
         [failing.field]:
-          failing.fix ?? placeholder(REVIEW_PLACEHOLDERS[failing.field]),
+          failing.fix ??
+          placeholder(REVIEW_PLACEHOLDERS[failing.field as ReviewField]),
       };
     }
     const version =
@@ -1811,17 +1853,58 @@ async function executeFirmEditReviews(
 }
 
 /**
+ * The refusal of sibling reviews, one line per refused review, with the whole
+ * call to send again: every review and `dryRun` as sent, and in each refused
+ * review a placeholder for what only the caller can supply. `closing` ends
+ * the refusal, after any line naming a sent value the retry replaces.
+ */
+function siblingRefusal(
+  whole: ReviewFirmEditInput,
+  fixes: ReadonlyMap<SiblingReviewEntry, SiblingFix>,
+  said: string,
+): KbRejection {
+  const action = retryAction(
+    "kb_review_firm_edit",
+    {
+      ...whole,
+      reviews: whole.reviews.map((entry) => ({
+        ...entry,
+        ...fixes.get(entry as SiblingReviewEntry),
+      })),
+    },
+    "Fill in each <placeholder> as its refusal line says, then send every review again.",
+  );
+  const { line, lossy } = leftOutOfRetry(
+    whole as unknown as Record<string, unknown>,
+    action,
+    said,
+  );
+  return new KbRejection(
+    "VALIDATION_FAILED",
+    [said, line, "Nothing was recorded."]
+      .filter((part) => part !== undefined)
+      .join("\n"),
+    [SIBLING_REVIEW_ISSUE],
+    action && {
+      ...action,
+      reason: `${lossy ? LOSSY_RETRY_REASON : NOT_READY_PREFIX} ${action.reason}`,
+    },
+  );
+}
+
+/**
  * The sibling-rule verdicts of a call: each planned, and one refusal naming
  * every one that fails so the caller fixes them all at once.
  */
 async function planSiblingReviews(
+  whole: ReviewFirmEditInput,
   entries: readonly SiblingReviewEntry[],
   workspaceRoot: string,
   deps: CallDeps,
   recordedAt: string,
   staged: boolean,
 ): Promise<PlannedSiblingReview[]> {
-  const results: (PlannedSiblingReview | KbRejection)[] = [];
+  const results: (PlannedSiblingReview | SiblingRefusal)[] = [];
   for (const entry of entries)
     results.push(
       await planSiblingReview(
@@ -1837,36 +1920,51 @@ async function planSiblingReviews(
         recordedAt,
         staged,
       ).catch((error: unknown) => {
-        if (error instanceof KbRejection) return error;
+        if (error instanceof SiblingRefusal) return error;
         throw error;
       }),
     );
   const refused = results.flatMap((result, index) =>
-    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+    result instanceof SiblingRefusal ? [{ index, rejection: result }] : [],
   );
-  if (refused.length > 0)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      refused
-        .map(({ index, rejection }) =>
-          refused.length === 1
-            ? rejection.message
-            : `Sibling review ${index + 1}: ${rejection.message}`,
-        )
-        .concat("Nothing was recorded.")
-        .join("\n"),
-      [SIBLING_REVIEW_ISSUE],
+  if (refused.length > 0) {
+    const said = refused
+      .map(({ index, rejection }) =>
+        refused.length === 1
+          ? rejection.message
+          : `Sibling review ${index + 1}: ${rejection.message}`,
+      )
+      .join("\n");
+    throw siblingRefusal(
+      whole,
+      new Map(
+        refused.map(({ index, rejection }) => [
+          entries[index] as SiblingReviewEntry,
+          rejection.fix,
+        ]),
+      ),
+      said,
     );
+  }
   const planned = results as PlannedSiblingReview[];
   const paths = planned.map((entry) => entry.path);
-  const duplicate = paths.find(
-    (entry, index) => paths.indexOf(entry) !== index,
+  const repeated = paths.flatMap((entry, index) =>
+    paths.indexOf(entry) === index ? [] : [index],
   );
-  if (duplicate !== undefined)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      `Two sibling-rule verdicts name the same requirement and symbol (${duplicate}).`,
-      [SIBLING_REVIEW_ISSUE],
+  if (repeated.length > 0)
+    throw siblingRefusal(
+      whole,
+      new Map(
+        repeated.map((index) => [
+          entries[index] as SiblingReviewEntry,
+          {
+            requirementId: placeholder(
+              "the REQ id of another sibling rule: one review per requirement and symbol",
+            ),
+          },
+        ]),
+      ),
+      `Two sibling-rule verdicts name the same requirement and symbol (${paths[repeated[0] as number]}).`,
     );
   return planned;
 }
@@ -1981,6 +2079,7 @@ async function recordReviews(
   const workspaceRoot = context.workspaceRoot;
   const dryRun = input.dryRun === true;
   const siblings = await planSiblingReviews(
+    input,
     siblingEntries,
     workspaceRoot,
     deps,

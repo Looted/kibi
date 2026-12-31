@@ -45,6 +45,13 @@
  * after each merge, and ejects a pull request that conflicts or fails the
  * check before anything expensive runs.
  *
+ * With a re-prove workflow set, a conflict only in the proof receipts of test
+ * files does not eject. When the pull request conflicts with the base branch,
+ * the base is merged into its branch keeping the base's receipts, the check
+ * runs, and the workflow is dispatched to re-prove the tests left without a
+ * current receipt. When it conflicts only with an earlier pull request in the
+ * train, it waits for the next train. Any other conflict still ejects.
+ *
  * Configuration comes from the environment (the action sets it):
  *   MERGE_TRAIN_BASE    base branch (required)
  *   MERGE_TRAIN_CHECKS  required check names, one per line (or comma separated on one line)
@@ -60,6 +67,9 @@
  *   MERGE_TRAIN_PREFIX  train branch prefix (default "merge-train/")
  *   MERGE_TRAIN_REMOTE  remote to fetch from and push to (default origin)
  *   MERGE_TRAIN_COMMITTER_NAME, MERGE_TRAIN_COMMITTER_EMAIL  merge identity
+ *   MERGE_TRAIN_REPROVE_WORKFLOW  file name of the workflow that re-proves a
+ *                       pull request's stale receipts; it takes the inputs
+ *                       `pull` and `head` (default "": receipt conflicts eject)
  *   GH_REPO             owner/name; gh uses GH_TOKEN
  *
  * Boarding rules, each off until its setting is given (gates.mts):
@@ -86,7 +96,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -105,6 +115,7 @@ import {
   sizeHold,
   sizeOf,
 } from "./gates.mts";
+import { resolveReceiptConflict } from "./receipts.mts";
 
 export type Checks = "success" | "pending" | "failure";
 
@@ -397,6 +408,10 @@ export const VERIFY_UNSET_ENV: readonly string[] = [
   "ACTIONS_ID_TOKEN_REQUEST_URL",
 ];
 
+/** `git push` refused because the branch is no longer where the lease expects it. */
+const LEASE_REJECTED =
+  /\((?:stale info|non-fast-forward|fetch first)\)|is at [0-9a-f]+ but expected/;
+
 export type Runner = Readonly<{
   /**
    * Runs gh with the arguments; stdin is `input` when given. Throws on failure.
@@ -448,6 +463,8 @@ export type Settings = Readonly<{
   sizeLabel: string;
   committerName: string;
   committerEmail: string;
+  /** Workflow that re-proves a pull request's receipts; "" ejects on their conflicts. */
+  reproveWorkflow: string;
 }>;
 
 type ApiPull = {
@@ -945,31 +962,26 @@ export class MergeTrain {
           this.note(`#${pr}: skipped, no longer open`);
           continue;
         }
-        const result = this.git(
-          [
-            "-c",
-            `merge.kibi.driver=${kibi} merge-driver %O %A %B`,
-            "-c",
-            `user.name=${this.settings.committerName}`,
-            "-c",
-            `user.email=${this.settings.committerEmail}`,
-            "merge",
-            "--no-ff",
-            "-m",
-            `Merge pull request #${pr} from ${repo}:${head.head.ref}`,
-            head.head.sha,
-          ],
+        const result = this.merge(
+          head.head.sha,
+          `Merge pull request #${pr} from ${repo}:${head.head.ref}`,
           tree,
         );
         if (result.status !== 0) {
-          const unmerged = this.git(
-            ["diff", "--name-only", "--diff-filter=U"],
-            tree,
-          )
-            .stdout.trim()
-            .split("\n")
-            .filter(Boolean);
+          const unmerged = this.unmerged(tree);
+          // In the train worktree the pull request is the side merged in.
+          const receiptsOnly =
+            this.receiptResolutions(tree, unmerged, "theirs") !== null;
           this.git(["merge", "--abort"], tree);
+          // Anything else than receipts ejects, whatever the pull request
+          // looks like against the base alone.
+          if (
+            this.settings.reproveWorkflow !== "" &&
+            unmerged.length > 0 &&
+            receiptsOnly &&
+            this.refreshReceipts(head, baseSha)
+          )
+            continue;
           this.eject(
             pr,
             `it conflicts with ${base} or an earlier pull request in the train${unmerged.length > 0 ? ` (${unmerged.join(", ")})` : ""}`,
@@ -1016,12 +1028,198 @@ export class MergeTrain {
     }
   }
 
+  /** `git merge --no-ff` of `sha` in `cwd`, with the merge driver and the train's identity. */
+  private merge(sha: string, message: string, cwd: string) {
+    return this.git(
+      [
+        "-c",
+        `merge.kibi.driver=${this.settings.kibi} merge-driver %O %A %B`,
+        ...this.identity(),
+        "merge",
+        "--no-ff",
+        "-m",
+        message,
+        sha,
+      ],
+      cwd,
+    );
+  }
+
+  private identity(): string[] {
+    return [
+      "-c",
+      `user.name=${this.settings.committerName}`,
+      "-c",
+      `user.email=${this.settings.committerEmail}`,
+    ];
+  }
+
+  private unmerged(tree: string): string[] {
+    return this.git(["diff", "--name-only", "--diff-filter=U"], tree)
+      .stdout.trim()
+      .split("\n")
+      .filter(Boolean);
+  }
+
+  /**
+   * The content that settles each conflicted file keeping the base side's
+   * receipts, or null when any of them is not a test file that both sides
+   * hold and differ in receipts only. `pullSide` says which side of the merge
+   * in `tree` is the pull request.
+   */
+  private receiptResolutions(
+    tree: string,
+    files: readonly string[],
+    pullSide: "ours" | "theirs",
+  ): Map<string, string> | null {
+    const resolved = new Map<string, string>();
+    for (const file of files) {
+      if (!RECEIPT_FILE.test(file)) return null;
+      // "<mode> <object> <stage>\t<path>" for each side that has the file.
+      const stages = new Map(
+        this.git(["ls-files", "--unmerged", "--", file], tree)
+          .stdout.split("\n")
+          .filter(Boolean)
+          .map((line) => {
+            const [mode, object, stage] = line.split(/\s/) as [
+              string,
+              string,
+              string,
+            ];
+            // A symlink's content is its target, which is never a receipt.
+            return [stage, mode.startsWith("100") ? object : null] as const;
+          }),
+      );
+      const read = (stage: string): string | null => {
+        const object = stages.get(stage);
+        return object
+          ? this.git(["cat-file", "blob", object], tree).stdout
+          : null;
+      };
+      const [ours, theirs] = [read("2"), read("3")];
+      if (ours === null || theirs === null) return null;
+      const content =
+        pullSide === "ours"
+          ? resolveReceiptConflict(read("1"), ours, theirs)
+          : resolveReceiptConflict(read("1"), theirs, ours);
+      if (content === null) return null;
+      resolved.set(file, content);
+    }
+    return resolved;
+  }
+
+  /**
+   * A pull request whose conflict in the train is only in proof receipts. When
+   * it conflicts with the base too, merge the base into its branch keeping the
+   * base's receipts and have the stale tests re-proved; when only an earlier
+   * pull request in the train conflicts with it, leave it for the next train.
+   * False when its conflict with the base holds anything but receipts, which
+   * the caller ejects for.
+   */
+  private refreshReceipts(pull: ApiPull, baseSha: string): boolean {
+    const { repo, base, remote, kibi, check, reproveWorkflow } = this.settings;
+    const { number } = pull;
+    const branch = pull.head.ref;
+    const tree = mkdtempSync(path.join(this.settings.workDir, "merge-train-"));
+    rmSync(tree, { recursive: true, force: true });
+    this.mustGit([
+      "worktree",
+      "add",
+      "--quiet",
+      "--detach",
+      tree,
+      pull.head.sha,
+    ]);
+    try {
+      const message = `Merge branch '${base}' into ${branch}`;
+      if (this.merge(baseSha, message, tree).status === 0) {
+        this.note(
+          `#${number}: left for the next train: its proof receipts conflict with an earlier pull request in this train`,
+        );
+        return true;
+      }
+      const files = this.unmerged(tree);
+      const resolved =
+        files.length > 0 ? this.receiptResolutions(tree, files, "ours") : null;
+      if (resolved === null) return false;
+      for (const [file, content] of resolved)
+        writeFileSync(path.join(tree, file), content);
+      this.mustGit(["add", "--", ...files], tree);
+      this.mustGit(
+        [...this.identity(), "commit", "--quiet", "-m", message],
+        tree,
+      );
+      const sha = this.mustGit(["rev-parse", "HEAD"], tree);
+      const failure = this.verify(
+        tree,
+        branch,
+        kibi,
+        check,
+        `after merging ${base} into it`,
+      );
+      if (failure !== null) {
+        this.eject(number, failure);
+        return true;
+      }
+      // The lease makes the push fail when the branch is no longer at the head
+      // that was merged: it moved on, was rewound or was deleted.
+      const pushed = this.git(
+        [
+          "push",
+          "--quiet",
+          `--force-with-lease=refs/heads/${branch}:${pull.head.sha}`,
+          remote,
+          `${sha}:refs/heads/${branch}`,
+        ],
+        tree,
+      );
+      if (pushed.status !== 0) {
+        const error = pushed.stderr
+          .replace(/\/\/[^/\s@]+@/g, "//")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (LEASE_REJECTED.test(error))
+          this.note(
+            `#${number}: not updated, ${branch} moved while ${base} was being merged into it`,
+          );
+        // Anything else would fail the same way on every run.
+        else
+          this.eject(
+            number,
+            `pushing the merge of ${base} into ${branch} failed (${error.slice(0, 400)})`,
+          );
+        return true;
+      }
+      let proving = "the stale tests are being re-proved";
+      try {
+        this.api(
+          `repos/${repo}/actions/workflows/${reproveWorkflow}/dispatches`,
+          "POST",
+          { ref: base, inputs: { pull: String(number), head: sha } },
+        );
+      } catch (error) {
+        proving = `the re-prove workflow ${reproveWorkflow} could not be started (${(error as Error).message}), so re-prove the stale tests on this branch`;
+      }
+      this.comment(
+        number,
+        `Merged \`${base}\` into this branch, keeping \`${base}\`'s proof receipts in ${files.map((file) => `\`${file}\``).join(", ")}; ${proving}. The merge train boards it again once its checks pass.`,
+      );
+      this.note(
+        `#${number}: merged ${base} into ${branch} keeping ${base}'s proof receipts (${sha.slice(0, 12)})`,
+      );
+      return true;
+    } finally {
+      this.git(["worktree", "remove", "--force", tree]);
+    }
+  }
+
   /** Runs kibi sync and the check in the merged tree; the reason it failed, or null. */
   private verify(
     tree: string,
     branch: string,
     kibi: string,
     check: string,
+    when = "after merging it into the train",
   ): string | null {
     // The tree holds the pull requests' content, so its commands run without
     // the tokens in the environment (VERIFY_UNSET_ENV).
@@ -1035,14 +1233,14 @@ export class MergeTrain {
       this.run.exec("bash", ["-c", `${kibi} sync`], { cwd: tree, env })
         .status !== 0
     )
-      return "kibi sync failed after merging it into the train";
+      return `kibi sync failed ${when}`;
     if (this.git(["diff", "--quiet", "HEAD"], tree).status !== 0)
-      return "kibi sync changed tracked files after merging it into the train";
+      return `kibi sync changed tracked files ${when}`;
     if (
       check !== "" &&
       this.run.exec("bash", ["-c", check], { cwd: tree, env }).status !== 0
     )
-      return "the check failed after merging it into the train";
+      return `the check failed ${when}`;
     return null;
   }
 
@@ -1147,6 +1345,7 @@ export function settingsFromEnv(env: NodeJS.ProcessEnv): Settings {
       .map((line) => line.trim())
       .filter(Boolean),
     sizeLabel: env.MERGE_TRAIN_SIZE_LABEL?.trim() || "size-override",
+    reproveWorkflow: env.MERGE_TRAIN_REPROVE_WORKFLOW?.trim() ?? "",
   };
 }
 

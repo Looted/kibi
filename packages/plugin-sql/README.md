@@ -1,12 +1,12 @@
 # @getkibi/plugin-sql
 
-Optional `kibi.schema-objects.v1` provider. It runs a project's Postgres
+Optional `kibi.schema-objects.v1` provider. It runs a project's Postgres or SQLite
 migrations in order in a throwaway in-memory database
-([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5) and reads
+([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5; SQLite entries run in SQLite) and reads
 back the objects they leave behind, so that requirements can be linked to a
 policy, constraint, trigger or function rather than to one migration file.
-Nothing in Kibi reads the result yet: configuring the package has no effect in
-this release.
+A source proof of `format: sql` is decided on the tables, columns and foreign
+keys it reports; nothing else in Kibi reads the result yet.
 
 It opens no network connection, needs no secrets and never touches your
 database.
@@ -34,23 +34,31 @@ database.
 }
 ```
 
-- `files`: globs of the migrations, run in path order (see below).
-- `dialect`: `postgresql`, the only dialect read.
+- `files`: globs of the migrations, run in the order given (see below).
+- `dialect`: `postgresql` or `sqlite`.
 - `extensions`: extensions the migrations create, from `vector` and the
   PostgreSQL contrib modules PGlite bundles.
 - `exclude`: files to leave out, such as down migrations kept beside the up ones.
 
 ## What runs, and in which order
 
-Files run in path order, the plain string order of their paths. That is the
-contract: name files so that path order is the order your tool runs them in. A
-path passed twice is refused. Where the files show their tool, a path order the
-tool would not follow is refused:
+Kibi runs files in the order of the entry's `files` patterns, each pattern's
+matches in path order (the plain string order of their paths). A file listed by
+its own path runs exactly where it stands. The names of two files decide their
+order where the paths first differ in a number, or where one name or version
+starts the other (the `.sql` ending left out): `2_` before `10_`, `1.0` before
+`1.0.1`, `v1` before `v1-hotfix`, `1_a` before `1.1_fix`. An order that runs
+them otherwise is refused unless `files` names both by their own paths.
+Elsewhere the names say nothing: the order of the patterns states it, and the
+matches of one pattern run in path order. A path passed twice to the plugin is
+refused. Where the files show their tool, an order it would not follow is
+refused (for Flyway, path order as well):
 
 - goose and sql-migrate files, golang-migrate `.up.sql` files and postgrator
   `.do.` files, whose numbers run in another order within one directory, such
   as `10_` before `2_`. goose and golang-migrate also reject one number used
   twice.
+- dbmate files of one directory given in another order than their names'.
 - A `.down.sql` file beside its `.up.sql` file, and postgrator's `.undo.` file
   beside its `.do.` file. Leave them out with `exclude`. Up and down, or do and
   undo, files in separate folders are not paired: leave the down or undo folder
@@ -80,6 +88,9 @@ migrate down`) or says that what follows goes down between two statements: `--
 Down Migration`, `-- down`, `-- undo`, Play's `!Downs`, or down or undo after
 one other word, as rambler and micrate write it (`-- rambler down`).
 
+Text after Drizzle's `--> statement-breakpoint` on the same line is refused:
+Drizzle runs it, and the database reads it as a comment.
+
 Each file starts from a new session: settings, role and temporary tables do not
 reach the next one. Migration tools differ in this, so a file that is not the
 last is refused when it leaves another role behind, or a `search_path` that
@@ -108,6 +119,29 @@ Migrations written in code are not run. The read then fails at a later file that
 needs what they did, or the schema silently lacks it. A SQL file of your own,
 named to sort where the code migration runs, can stand in for its schema
 changes.
+
+## SQLite
+
+An entry with `"dialect": "sqlite"` runs in SQLite (WebAssembly), with the order
+and Up section rules above. A column is required where SQLite enforces it: a
+primary key may hold null unless it is the row id, is declared `NOT NULL`, or
+belongs to a `STRICT` or `WITHOUT ROWID` table. Tables, columns, foreign keys,
+unique indexes, views and triggers are read.
+
+A name in double quotes that names nothing is a string, as SQLite is commonly
+built. Each file starts with the connection settings of a new connection.
+
+These are refused: `ATTACH`, `VACUUM INTO`, setting `writable_schema`, writing
+`sqlite_dbpage`, renaming a table that a foreign key references while
+`legacy_alter_table` is on (whether the key follows the new name depends on how
+the tool starts), a file
+that ends inside a transaction or leaves `legacy_alter_table` on for the next,
+`extensions`, a virtual table other than `fts5`, a foreign key SQLite
+cannot check, and a migration that calls a function your application registers.
+A plain `VACUUM` runs.
+
+Keep one statement between Drizzle's markers: its `bun:sqlite` migrator runs
+only the first statement of a chunk.
 
 ## Object names
 

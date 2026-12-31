@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-plugin-package",
+  "sourceFile": "packages/claude/src/session-state.ts",
+  "symbol": "workspaceDataDir",
+  "verdict": "not_applicable",
+  "note": "Only the workspace path is normalised (Windows drive letter) before hashing the data directory name; reminders and packaging are unchanged.",
+  "statementHash": "sha256:825737134e4fab771c44aecbd9ad033f96e3e88143274e37f679a18b1d1e976a",
+  "codeHash": "sha256:d75d0ecd92f68b8621efd4df02ce952e05ef164e78135b14912c6663a4b19510",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

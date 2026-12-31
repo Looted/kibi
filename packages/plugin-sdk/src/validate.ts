@@ -697,9 +697,9 @@ function validateSchemas(value: unknown): ProjectSchemaConfig[] | undefined {
     const files = validateGlobs(entry.files, `${field}.files`);
     if (files.length === 0) configError(`${field}.files must name a glob`);
     const { dialect } = entry;
-    if (dialect !== "postgresql")
+    if (dialect !== "postgresql" && dialect !== "sqlite")
       configError(
-        `${field}.dialect must be "postgresql", the only one Kibi reads`,
+        `${field}.dialect must be "postgresql" or "sqlite", the ones Kibi reads; SQL proofs are refused on MySQL`,
       );
     if (entry.extensions !== undefined && !Array.isArray(entry.extensions))
       configError(`${field}.extensions must be an array of extension names`);
@@ -1799,6 +1799,15 @@ export function validateSourceAnalysisResultV2(
           `symbols[${index}].callable must be a boolean when provided`,
         );
       }
+      if (
+        sourceSymbol.exported !== undefined &&
+        typeof sourceSymbol.exported !== "boolean"
+      ) {
+        throw new PluginValidationError(
+          "INVALID_CAPABILITY_RESULT",
+          `symbols[${index}].exported must be a boolean when provided`,
+        );
+      }
       const clauses = validateV2ClauseRanges(
         sourceSymbol.clauses,
         symbolRange,
@@ -1829,6 +1838,7 @@ export function validateSourceAnalysisResultV2(
         ...(signature !== undefined ? { signature } : {}),
         ...(nameRange !== undefined ? { nameRange } : {}),
         ...(sourceSymbol.callable === true ? { callable: true } : {}),
+        ...(sourceSymbol.exported === false ? { exported: false } : {}),
         ...(clauses !== undefined ? { clauses } : {}),
         ...(clauses !== undefined && sourceSymbol.apart === true
           ? { apart: true as const }

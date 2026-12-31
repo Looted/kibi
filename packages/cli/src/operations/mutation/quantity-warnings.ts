@@ -25,6 +25,7 @@ import {
   valueFactEntry,
   valueFactKey,
 } from "../../public/operations/quantity-layer.js";
+import { isMalformedKey } from "../../public/operations/secret-echo.js";
 
 type Entity = Readonly<Record<string, unknown>>;
 type Relationship = Readonly<Record<string, unknown>>;
@@ -97,7 +98,10 @@ function valueFactWarnings(input: QuantityWarningInput): string[] {
   );
   const warnings: string[] = [];
   const named = new Set<string>();
-  for (const other of inputs.facts) {
+  // A stored key that is not shaped like one names no quantity to print.
+  if (isMalformedKey(written.key)) return [];
+  const others = inputs.facts.filter((other) => !isMalformedKey(other.key));
+  for (const other of others) {
     if (other.id === input.id) continue;
     const pair = quantityPair(written, other, inputs.code);
     if (pair) {
@@ -116,7 +120,7 @@ function valueFactWarnings(input: QuantityWarningInput): string[] {
           stored.requirements,
         );
   if (previous.display !== written.display) {
-    for (const other of inputs.facts) {
+    for (const other of others) {
       if (other.id === input.id || named.has(other.id)) continue;
       const pair = quantityPair(previous, other, inputs.code);
       if (pair) warnings.push(pairWarning(pair, written, previous.display));
@@ -139,14 +143,14 @@ function requirementWarnings(input: QuantityWarningInput): string[] {
   const warnings: string[] = [];
   for (const factId of grounded) {
     const stored = inputs.byId.get(factId);
-    if (stored === undefined) continue;
+    if (stored === undefined || isMalformedKey(stored.key)) continue;
     const written: ValueFactEntry = {
       ...stored,
       requirements: [...new Set([...stored.requirements, input.id])].sort(),
     };
     const newLink = !stored.requirements.includes(input.id);
     for (const other of inputs.facts) {
-      if (other.id === factId) continue;
+      if (other.id === factId || isMalformedKey(other.key)) continue;
       const pair = quantityPair(written, other, inputs.code);
       if (pair) {
         warnings.push(pairWarning(pair, written));

@@ -142,29 +142,19 @@ describe("sibling requirements of a value fact write", () => {
       "REQ-floor (REQ-floor title, exploratory) constrains the same quantity through FACT-floor (client.call_quota.remaining = 300) as FACT-ceiling",
     );
     expect(report.warnings[2]).toContain(
-      "Update REQ-floor in this change to the new value, with the person's words as origin.ref and their reason, and update the tests that pin the old value.",
+      "REQ-floor changes only for what the person stated. If their change covers it, record the new value with their words as origin.ref and their reason, and bring its tests into line. A value you assumed, or read from a test or from code, is not theirs: leave REQ-floor as it stands and fix or question the test or code.",
     );
-    // A firm sibling is read for the person to decide on; the others get a
-    // ready kb_upsert input the new value is added to.
-    const upsert = (id: string) => ({
-      type: "req" as const,
-      id,
-      properties: { title: `${id} title`, status: "open" },
-    });
-    expect(report.nextActions).toEqual([
-      {
-        operation: "kb_query" as const,
-        input: { id: "REQ-banner", includeBody: true as const },
-        reason: report.warnings[0] as string,
-        required: true as const,
-      },
-      ...["REQ-ceiling", "REQ-floor", "REQ-window"].map((id, index) => ({
-        operation: "kb_upsert" as const,
-        input: upsert(id),
-        reason: report.warnings[index + 1] as string,
-        required: true as const,
-      })),
-    ]);
+    // No step writes a sibling: each one is read first, firm or not.
+    expect(report.nextActions).toEqual(
+      ["REQ-banner", "REQ-ceiling", "REQ-floor", "REQ-window"].map(
+        (id, index) => ({
+          operation: "kb_query" as const,
+          input: { id, includeBody: true as const },
+          reason: report.warnings[index] as string,
+          required: true as const,
+        }),
+      ),
+    );
   });
 
   test("the siblings' steps are spelled out in the result text for text-only hosts", () => {
@@ -177,26 +167,11 @@ describe("sibling requirements of a value fact write", () => {
     expect(lines[1]).toBe(
       `1. kb_query: ${report.warnings[0]} Input: {"id":"REQ-banner","includeBody":true}`,
     );
-    expect(lines[2]).toStartWith(`2. kb_upsert: ${report.warnings[1]} Input: `);
+    expect(lines[2]).toStartWith(`2. kb_query: ${report.warnings[1]} Input: `);
     expect(lines).toHaveLength(5);
     expect(
       siblingStepsText({ siblings: [], warnings: [], nextActions: [] }),
     ).toEqual([]);
-  });
-
-  test("a sibling's upsert input keeps its own status", () => {
-    write(
-      ".kb/requirements/REQ-floor.md",
-      "---\nid: REQ-floor\ntype: req\ntitle: REQ-floor title\nstatus: in_progress\nfirmness: exploratory\nlinks:\n  - type: requires_property\n    target: FACT-floor\n---\n",
-    );
-    const floor = run(400).nextActions.find(
-      (action) => action.input.id === "REQ-floor",
-    );
-    expect(floor?.input).toStrictEqual({
-      type: "req",
-      id: "REQ-floor",
-      properties: { title: "REQ-floor title", status: "in_progress" },
-    });
   });
 
   test("after a write the caller passes the value before", () => {
@@ -246,6 +221,57 @@ describe("sibling requirements of a value fact write", () => {
     expect(created.warnings[0]).toContain(
       "FACT-new (client.call_quota.remaining = 250), created by this write",
     );
+  });
+
+  test("a stored key that is not shaped like a key is named, not repeated", () => {
+    const report = siblingRequirements({
+      type: "fact",
+      id: "FACT-ceiling",
+      entity: {
+        ...ceiling,
+        subject_key: "client private words",
+        property_key: "left private words",
+        value_int: 400,
+      },
+      before: {
+        ...ceiling,
+        subject_key: "client private words",
+        property_key: "left private words",
+      },
+      workspaceRoot: root,
+    });
+    expect(report.warnings.length).toBeGreaterThan(0);
+    expect(report.warnings.join(" ")).toContain(
+      "FACT-ceiling (<subject_key>.<property_key>), changed by this write",
+    );
+    expect(JSON.stringify(report)).not.toContain("private");
+    const created = siblingRequirements({
+      type: "fact",
+      id: "FACT-ceiling",
+      entity: { ...ceiling, subject_key: "client private words" },
+      before: null,
+      workspaceRoot: root,
+    });
+    expect(created.warnings.join(" ")).toContain(
+      "FACT-ceiling (<subject_key>.remaining = 500), created by this write",
+    );
+    expect(JSON.stringify(created)).not.toContain("private");
+  });
+
+  test("another fact's malformed key is named, not repeated", () => {
+    valueFact("FACT-floor", "remaining", 300, "A client keeps 300 calls");
+    write(
+      ".kb/facts/FACT-window.md",
+      "---\nid: FACT-window\ntype: fact\ntitle: w\nstatus: active\nfact_kind: property_value\nsubject_key: client private words\nproperty_key: window private words\noperator: lte\nvalue_type: int\nvalue_int: 500\nclaim_key: CLAIM-FACT-window\nclaim_text: A window allows 500 calls\n---\n",
+    );
+    const report = run(400);
+    expect(
+      report.siblings.find((sibling) => sibling.factId === "FACT-window"),
+    ).toMatchObject({
+      subjectKey: "<subject_key>",
+      propertyKey: "<property_key>",
+    });
+    expect(JSON.stringify(report)).not.toContain("private");
   });
 
   test("other writes list nothing", () => {

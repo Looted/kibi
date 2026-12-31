@@ -16,6 +16,7 @@ import {
   type ImplementedByDeps,
   type PluginDeclarations,
   WRITTEN_REQUIREMENT,
+  declaresExactly,
   executeUpsertRequest,
   fileDeclarations,
   isUnresolvedSymbol,
@@ -29,6 +30,7 @@ import {
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
 import { REASON_PLACEMENT_ISSUE } from "../../../src/operations/mutation/reason-placement.js";
+import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "../../../src/operations/mutation/relationships.js";
 import { SUPERSEDE_REASON_ISSUE } from "../../../src/operations/mutation/supersede-reason.js";
 import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import type {
@@ -36,8 +38,10 @@ import type {
   UpsertPayload,
 } from "../../../src/operations/mutation/types.js";
 import { RELATIONSHIP_SHAPE_ISSUE } from "../../../src/operations/mutation/upsert-input.js";
+import { refusedDryRun } from "../../../src/operations/mutation/upsert.js";
 import { FIRM_REF_ISSUE } from "../../../src/operations/mutation/upsert.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import * as discovery from "../../../src/public/operations/discovery-entities.js";
 import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
 import type {
   FilesystemPort,
@@ -64,7 +68,10 @@ function contextWith(files: Record<string, string>): OperationContext {
     readFile: async (absolute: string) => {
       const relative = absolute.slice(ROOT.length + 1);
       const content = files[relative];
-      if (content === undefined) throw new Error(`ENOENT: ${absolute}`);
+      if (content === undefined)
+        throw Object.assign(new Error(`ENOENT: ${absolute}`), {
+          code: "ENOENT",
+        });
       return content;
     },
   } as unknown as FilesystemPort;
@@ -282,7 +289,7 @@ describe("executeUpsertRequest", () => {
       req([{ sourceFile: "src/keys.ts", symbol: "expire" }]),
     );
     expect(missing.message).toContain(
-      "implementedBy symbol expire resolves to no declaration in src/keys.ts. Candidates: Audit.rotate, KeyStore.revoke, KeyStore.rotate, expireKey.",
+      "implementedBy symbol expire resolves to no declaration in src/keys.ts. Candidates: expireKey, Audit.rotate, KeyStore.revoke, KeyStore.rotate.",
     );
     const shared = await refusal(
       req([{ sourceFile: "src/keys.ts", symbol: "rotate" }]),
@@ -956,25 +963,26 @@ export function area(): number { return 1; }
 `;
     const context = contextWith({ "src/c.ts": source });
     const missing = await executeUpsertRequest(
-      req([{ sourceFile: "src/c.ts", symbol: "internal" }]),
+      req([{ sourceFile: "src/c.ts", symbol: "nonexistent" }]),
       context,
       deps(),
     ).catch((caught: Error) => caught);
     expect((missing as Error).message).toContain(
-      "implementedBy symbol internal resolves to no declaration in src/c.ts. Candidates: area, Id, LIMIT, Shape.",
+      "implementedBy symbol nonexistent resolves to no declaration in src/c.ts. Candidates: area, internal, Id, LIMIT, Shape.",
     );
     const using = deps();
     const result = await executeUpsertRequest(
       req([
         { sourceFile: "src/c.ts", symbol: "Shape" },
         { sourceFile: "src/c.ts", symbol: "LIMIT" },
+        { sourceFile: "src/c.ts", symbol: "internal" },
       ]),
       context,
       using,
     );
     expect(
       result.structuredContent?.implementedBy?.map((link) => link.symbolId),
-    ).toEqual(["SYM-c-shape", "SYM-c-limit"]);
+    ).toEqual(["SYM-c-shape", "SYM-c-limit", "SYM-c-internal"]);
   });
 
   test("reports the symbol writes in the counts and the written files", async () => {
@@ -1074,6 +1082,307 @@ export function area(): number { return 1; }
     expect(rejection.code).toBe("VALIDATION_FAILED");
     expect(rejection.issues).toEqual([{ rule: "r", field: "f" }]);
     expect(rejection.message).toContain("failed: no.");
+  });
+});
+
+describe("planned implementedBy entries", () => {
+  const planned = (sourceFile: string, symbol: string, extra = {}) =>
+    req([{ sourceFile, symbol, planned: true, ...extra }]);
+  const symbolWrite = (using: ReturnType<typeof deps>) =>
+    using.calls.executed.find((input) => input.type === "symbol");
+
+  async function links(input: UpsertInput, using: ImplementedByDeps = deps()) {
+    const result = await executeUpsertRequest(input, CONTEXT, using);
+    return result.structuredContent?.implementedBy;
+  }
+
+  test("refuses a planned flag that is not a boolean", async () => {
+    const refused = await refusal(
+      req([{ sourceFile: "src/keys.ts", symbol: "expireKey", planned: "yes" }]),
+    );
+    expect(refused.message).toContain(
+      "Upsert of REQ-key-expiry rejected: implementedBy[0].planned must be a boolean.",
+    );
+  });
+
+  test("planned: false is an ordinary entry", async () => {
+    const refused = await refusal(
+      req([{ sourceFile: "src/new.ts", symbol: "later", planned: false }]),
+    );
+    expect(refused.message).toContain("cannot be read");
+  });
+
+  test("a file not created yet becomes a pending behavioral symbol with its test link", async () => {
+    const using = deps();
+    expect(
+      await links(
+        planned("src/new.ts", "later", { coveredBy: ["TEST-later"] }),
+        using,
+      ),
+    ).toEqual([
+      {
+        sourceFile: "src/new.ts",
+        symbol: "later",
+        symbolId: "SYM-new-later",
+        created: true,
+        pending: true,
+      },
+    ]);
+    expect(symbolWrite(using)?.properties).toEqual({
+      title: "later",
+      sourceFile: "src/new.ts",
+      status: "pending",
+      symbol_role: "behavioral",
+    });
+    expect(symbolWrite(using)?.relationships).toEqual([
+      { type: "implements", from: "SYM-new-later", to: "REQ-key-expiry" },
+      { type: "covered_by", from: "SYM-new-later", to: "TEST-later" },
+    ]);
+  });
+
+  test("a declaration the file does not have yet is pending, with only its implements link", async () => {
+    const using = deps();
+    expect(await links(planned("src/keys.ts", "later"), using)).toMatchObject([
+      { symbol: "later", pending: true },
+    ]);
+    expect(symbolWrite(using)?.relationships).toHaveLength(1);
+  });
+
+  test("a declaration that already exists is linked as active", async () => {
+    for (const coveredBy of [undefined, ["TEST-a"]]) {
+      const using = deps();
+      const linked = await links(
+        planned("src/keys.ts", "expireKey", { coveredBy }),
+        using,
+      );
+      expect(linked?.[0]).not.toHaveProperty("pending");
+      expect(symbolWrite(using)?.properties.status).toBe("active");
+      expect(symbolWrite(using)?.relationships).toHaveLength(
+        coveredBy === undefined ? 1 : 2,
+      );
+    }
+  });
+
+  test("refuses a planned link to a class whose behavior lives in its methods", async () => {
+    const refused = await refusal(planned("src/keys.ts", "KeyStore"));
+    expect(refused.message).toContain("is a coarse link");
+    expect(refused.message).toContain("KeyStore.rotate");
+  });
+
+  test("refuses a planned file outside the workspace or inside .kb/", async () => {
+    expect(
+      (await refusal(planned("../elsewhere.ts", "later"))).message,
+    ).toContain(
+      "Upsert of REQ-key-expiry rejected: implementedBy names ../elsewhere.ts, which is not a file inside the workspace.",
+    );
+    for (const file of [".kb", ".kb/new.ts"]) {
+      expect((await refusal(planned(file, "later"))).message).toContain(
+        `Upsert of REQ-key-expiry rejected: implementedBy names ${file}, which is inside .kb/ rather than a source file.`,
+      );
+    }
+  });
+
+  test("a fault other than an unreadable file is not taken for code not written yet", async () => {
+    for (const fault of [
+      new Error("plugin crashed"),
+      new KbRejection("VALIDATION_FAILED", "plugin refused"),
+    ]) {
+      const using: ImplementedByDeps = {
+        ...deps(),
+        pluginDeclarations: async () => {
+          throw fault;
+        },
+      };
+      await expect(
+        executeUpsertRequest(planned("src/a.go", "Later"), CONTEXT, using),
+      ).rejects.toBe(fault);
+    }
+  });
+
+  test("refuses a planned name the file already shows as ambiguous", async () => {
+    const twice: PluginDeclarations = {
+      candidates: [
+        { name: "A::run(int)", kind: "method" },
+        { name: "A::run(str)", kind: "method" },
+      ],
+      aliases: new Map(),
+      shared: new Map([["run", ["A::run(int)", "A::run(str)"]]]),
+    };
+    for (const entry of [
+      planned("src/a.go", "run"),
+      req([{ sourceFile: "src/a.go", symbol: "run" }]),
+    ])
+      expect((await refusal(entry, deps({ plugin: twice }))).message).toContain(
+        "implementedBy symbol run names 2 declarations in src/a.go; name one as Class.method. Candidates: A::run(int), A::run(str).",
+      );
+  });
+
+  test("refuses a planned entry for a file no extractor reads, written or not", async () => {
+    const unread = deps({
+      plugin: { candidates: [], aliases: new Map(), note: "Nobody reads it." },
+    });
+    expect(
+      (await refusal(planned("src/new.txt", "later"), unread)).message,
+    ).toContain(
+      "Upsert of REQ-key-expiry rejected: implementedBy names src/new.txt, which no symbol extractor reads. Nobody reads it.",
+    );
+    expect(
+      (await refusal(planned("src/a.go", "later"), unread)).message,
+    ).toContain("resolves to no declaration in src/a.go");
+  });
+
+  test("the retry of a refused planned entry replaces a file no extractor reads", async () => {
+    const unread = deps({
+      plugin: { candidates: [], aliases: new Map(), note: "Nobody reads it." },
+    });
+    const refused = await refusal(planned("src/new.txt", "later"), unread);
+    expect(refused.retry?.input.implementedBy).toEqual([
+      {
+        sourceFile: "<a source file a symbol extractor reads>",
+        symbol: "<a declaration in that file that implements it>",
+        planned: true,
+      },
+    ]);
+  });
+
+  test("asks the plugin about an unwritten file with no content", async () => {
+    const asked: string[][] = [];
+    const using: ImplementedByDeps = {
+      ...deps(),
+      pluginDeclarations: async (_root, file, content) => {
+        asked.push([file, content]);
+        return { candidates: [], aliases: new Map() };
+      },
+    };
+    expect(await links(planned("src/new.go", "Later"), using)).toMatchObject([
+      { sourceFile: "src/new.go", pending: true },
+    ]);
+    // The built-in extractor reads TypeScript without asking a plugin.
+    await links(planned("src/new.ts", "later"), using);
+    expect(asked).toEqual([["src/new.go", ""]]);
+  });
+
+  test("refuses a planned path that exists but cannot be read", async () => {
+    const locked: OperationContext = {
+      ...CONTEXT,
+      fs: {
+        readFile: async () => {
+          throw Object.assign(new Error("EISDIR"), { code: "EISDIR" });
+        },
+      } as unknown as FilesystemPort,
+    };
+    await expect(
+      executeUpsertRequest(planned("src/dir", "later"), locked, deps()),
+    ).rejects.toThrow("implementedBy names src/dir, which cannot be read.");
+  });
+
+  test("the file's declarations say what a planned entry may wait for", async () => {
+    const unread = deps({
+      plugin: { candidates: [], aliases: new Map(), note: "Nobody reads it." },
+    });
+    const of = (file: string, using: ImplementedByDeps = deps()) =>
+      fileDeclarations(file, "REQ-x", CONTEXT, using, true);
+
+    const unwritten = await of("src/new.ts");
+    expect(unwritten).toMatchObject({ file: "src/new.ts", names: [] });
+    expect(unwritten.resolves("later")).toBe(true);
+    expect(unwritten.unplannable).toBeUndefined();
+
+    const written = await of("src/keys.ts");
+    expect(written.resolves("later")).toBe(true);
+    expect(written.resolves("expireKey")).toBe(true);
+    expect(written.resolves("KeyStore")).toBe(false);
+    expect(written.unplannable).toBeUndefined();
+
+    for (const [file, using] of [
+      ["src/new.txt", unread],
+      ["src/a.go", unread],
+      [".kb/new.ts", deps()],
+      ["../elsewhere.ts", deps()],
+    ] as const) {
+      const declared = await of(file, using);
+      expect(declared.unplannable, file).toBe(true);
+      expect(declared.names, file).toEqual([]);
+      expect(declared.resolves("later"), file).toBe(false);
+    }
+  });
+
+  test("only a declaration the extractor resolves counts as declared", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-declares-"));
+    try {
+      writeFileSync(
+        path.join(root, "a.ts"),
+        "// later\nexport function now() {}\n",
+      );
+      expect(await declaresExactly(root, "a.ts", "now")).toBe(true);
+      expect(await declaresExactly(root, "a.ts", "later")).toBe(false);
+      expect(await declaresExactly(root, "gone.ts", "now")).toBe(false);
+      expect(await declaresExactly(root, "../a.ts", "now")).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a stored symbol is reused, and reported pending only while it is", async () => {
+    for (const status of ["pending", "active"]) {
+      const linked = await links(
+        planned("src/keys.ts", "expireKey"),
+        deps({
+          stored: [
+            {
+              id: "SYM-stored",
+              title: "expireKey",
+              sourceFile: "src/keys.ts",
+              status,
+            },
+          ],
+        }),
+      );
+      expect(linked).toEqual([
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          symbolId: "SYM-stored",
+          created: false,
+          ...(status === "pending" ? { pending: true } : {}),
+        },
+      ]);
+    }
+  });
+
+  describe("a planned entry whose stored symbol's declaration is gone", () => {
+    const stored = (extra: Record<string, unknown>) => ({
+      id: "SYM-stored",
+      title: "later",
+      sourceFile: "src/keys.ts",
+      ...extra,
+    });
+
+    test("waits for it again, whatever the record said before", async () => {
+      for (const extra of [{ status: "active" }, {}, { status: "pending" }]) {
+        const using = deps({ stored: [stored(extra)] });
+        expect(
+          await links(planned("src/keys.ts", "later"), using),
+        ).toMatchObject([
+          { symbolId: "SYM-stored", created: false, pending: true },
+        ]);
+        expect(symbolWrite(using)?.properties).toEqual({
+          title: "later",
+          status: "pending",
+        });
+      }
+    });
+
+    test("leaves a record that names the file on purpose as it is", async () => {
+      const using = deps({
+        stored: [
+          stored({ status: "active", granularity_reason: "extractor-miss" }),
+        ],
+      });
+      const linked = await links(planned("src/keys.ts", "later"), using);
+      expect(linked?.[0]).not.toHaveProperty("pending");
+      expect(symbolWrite(using)?.properties.status).toBe("active");
+    });
   });
 });
 
@@ -1244,6 +1553,15 @@ describe("symbolChoice and isUnresolvedSymbol", () => {
     expect(
       isUnresolvedSymbol(new KbRejection("VALIDATION_FAILED", "m", [])),
     ).toBe(false);
+    // A refusal that names issues, none of them an unresolved symbol.
+    expect(
+      isUnresolvedSymbol(
+        new KbRejection("VALIDATION_FAILED", "m", [
+          { rule: "grounding_count", field: "relationships" },
+          { rule: "fact_kind_shape", field: "fact_kind" },
+        ]),
+      ),
+    ).toBe(false);
     expect(isUnresolvedSymbol(new Error("m"))).toBe(false);
     expect(listed(["a", "b"])).toBe("a, b");
   });
@@ -1279,7 +1597,7 @@ describe("a refused kb_upsert carries the call to send again", () => {
           {
             sourceFile: "src/keys.ts",
             symbol:
-              "<one of Audit.rotate, KeyStore.revoke, KeyStore.rotate, expireKey>",
+              "<one of expireKey, Audit.rotate, KeyStore.revoke, KeyStore.rotate>",
             coveredBy: ["TEST-a"],
           },
           { sourceFile: "src/gone.ts", symbol: "x" },
@@ -1358,6 +1676,53 @@ describe("a refused kb_upsert carries the call to send again", () => {
     expect((await refused(bare, using))?.input.properties).toEqual({
       origin: { ref: "<the person's words>" },
     });
+  });
+
+  test("a refusal whose own retry is kb_supersede names the implementedBy it leaves out", async () => {
+    const supersede = {
+      operation: "kb_supersede",
+      input: { from: "REQ-key-expiry", statement: "Keys expire daily." },
+      reason: "Not ready to send.",
+    };
+    const throwing = (retry: Record<string, unknown>) => ({
+      ...deps(),
+      execute: async () => {
+        throw new KbRejection(
+          "FIRM_DECISION_LOCKED",
+          "locked.",
+          [],
+          retry as never,
+        );
+      },
+    });
+    const linked = await refusal(
+      req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }]),
+      throwing(supersede),
+    );
+    expect(linked.code).toBe("FIRM_DECISION_LOCKED");
+    expect(linked.message).toBe(
+      "locked. It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.",
+    );
+    expect(linked.retry).toEqual({
+      ...supersede,
+      reason:
+        "Not ready to send. It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.",
+    });
+    // Any other retry is left as it is, and a write without implementedBy
+    // has none to name.
+    const upsertRetry = { ...supersede, operation: "kb_upsert" };
+    const kept = await refusal(
+      req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }]),
+      throwing(upsertRetry),
+    );
+    expect(kept.message).toBe("locked.");
+    expect(kept.retry).toEqual(upsertRetry);
+    const unlinked = await refusal(
+      { type: "req", id: "REQ-key-expiry", properties: {} } as UpsertInput,
+      throwing(supersede),
+    );
+    expect(unlinked.message).toBe("locked.");
+    expect(unlinked.retry).toEqual(supersede);
   });
 
   describe("a dry run that finds the payload invalid", () => {
@@ -1669,7 +2034,34 @@ describe("the project's symbol-extractor plugin", () => {
         { name: "Same", kind: "function" },
       ]);
       expect([...found.aliases]).toStrictEqual([["Run", "Server.Run"]]);
+      expect([...(found.shared ?? [])]).toStrictEqual([
+        ["Dup", ["A.Dup", "B.Dup"]],
+      ]);
       expect(found.note).toBeUndefined();
+    }
+  });
+
+  test("decides what another language's file declares, unless told otherwise", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-declares-go-"));
+    const spy = spyOn(
+      maintenance,
+      "createMaintenanceSourceAnalysisService",
+    ).mockImplementation(
+      () =>
+        ({
+          analyzeTextV2: async () => ({
+            status: "ok",
+            diagnostics: [],
+            symbols,
+          }),
+        }) as never,
+    );
+    try {
+      writeFileSync(path.join(root, "a.go"), "package a\n");
+      expect(await declaresExactly(root, "a.go", "Add")).toBe(true);
+    } finally {
+      spy.mockRestore();
+      rmSync(root, { recursive: true, force: true });
     }
   });
 
@@ -1815,10 +2207,9 @@ describe("the call to send again for a refusal", () => {
     const retry = await upsertRetry(both, input, CONTEXT, deps());
     expect(
       (retry?.input as { relationships: unknown }).relationships,
-    ).toStrictEqual([{ from: "REQ-a", to: "REQ-a", type: "implements" }]);
-    expect(
-      (retry?.input as { properties: Record<string, unknown> }).properties,
-    ).toHaveProperty("why");
+    ).toStrictEqual([{ type: "implements", target: "REQ-a" }]);
+    // The reason placement, named first, is what the retry fixes.
+    expect(retry?.input).toHaveProperty("why", "w");
   });
 
   test("a superseded requirement's reason is carried after the one sent", async () => {
@@ -2625,5 +3016,278 @@ describe("the warning about code older than a firm rule", () => {
     expect(quiet.length).toBe(texts.length - 1);
     expect(quiet.join("\n")).not.toContain("is firm, and");
     expect(quiet).not.toContain("");
+  });
+});
+
+describe("similar names are offered first", () => {
+  test("an exact name, then a prefix, then a name inside the other, then a shared start", () => {
+    expect(symbolChoice(["a", "ab"], "AB")).toBe("<one of ab, a>");
+    expect(symbolChoice(["arotz", "rotate"], "rot")).toBe(
+      "<one of rotate, arotz>",
+    );
+    expect(symbolChoice(["ateK", "rotate"], "rotateKey")).toBe(
+      "<one of rotate, ateK>",
+    );
+    expect(symbolChoice(["abcq", "zzabcdefzz", "cde"], "abcdef")).toBe(
+      "<one of cde, zzabcdefzz, abcq>",
+    );
+    expect(symbolChoice(["aaz", "abczz"], "abcq")).toBe("<one of abczz, aaz>");
+  });
+
+  test("names equally close are listed by name, and as given when no name was asked", () => {
+    expect(symbolChoice(["zz", "yy"], "q")).toBe("<one of yy, zz>");
+    expect(symbolChoice(["zz", "yy"])).toBe("<one of zz, yy>");
+    expect(symbolChoice(["zz", "yy"], "")).toBe("<one of zz, yy>");
+  });
+});
+
+describe("a fact upsert rewritten into its requirement's upsert", () => {
+  const input = {
+    type: "fact",
+    id: "FACT-expiry",
+    properties: { title: "Expiry", status: "active" },
+    relationships: [
+      {
+        type: "requires_property",
+        from: "REQ-key-expiry",
+        to: "FACT-expiry",
+      },
+    ],
+  } as UpsertInput;
+
+  /** The write path refusing a relationship that starts elsewhere. */
+  const refusing = (): ImplementedByDeps => ({
+    ...deps(),
+    execute: async (given) => {
+      const refusal = new KbRejection(
+        "RELATIONSHIP_SOURCE_MISMATCH",
+        "Relationship source must match the upserted entity.",
+        [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+      );
+      if (given.dryRun === true) return refusedDryRun(refusal);
+      throw refusal;
+    },
+  });
+
+  test("is offered as ready: the fact is carried whole in plannedFacts", async () => {
+    const error = await rejection(
+      executeUpsertRequest(input, CONTEXT, refusing()),
+    );
+    expect(error.message).not.toContain("Kibi does not take these as sent");
+    expect(error.retry?.reason).toStartWith("Rewritten into one atomic");
+    expect(error.retry?.input).toMatchObject({
+      type: "req",
+      id: "REQ-key-expiry",
+      plannedFacts: [{ id: "FACT-expiry" }],
+    });
+    const dry = await executeUpsertRequest(
+      { ...input, dryRun: true } as UpsertInput,
+      CONTEXT,
+      refusing(),
+    );
+    const [action] = (
+      dry.structuredContent as unknown as {
+        nextActions: { reason: string }[];
+      }
+    ).nextActions;
+    expect(action?.reason).toBe(error.retry?.reason as string);
+  });
+
+  test("another retry of a fact upsert still names the values it leaves out", async () => {
+    // Not a grounding link, so the retry upserts its owner without the fact.
+    const reversed = {
+      ...input,
+      relationships: [
+        { type: "relates_to", from: "SCEN-expiry", to: "FACT-expiry" },
+      ],
+    } as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(reversed, CONTEXT, refusing()),
+    );
+    expect(error.retry?.input).toMatchObject({ type: "scenario" });
+    expect(error.message).toContain("Kibi does not take these as sent");
+    const dry = await executeUpsertRequest(
+      { ...reversed, dryRun: true } as UpsertInput,
+      CONTEXT,
+      refusing(),
+    );
+    expect(JSON.stringify(dry.structuredContent)).toContain(
+      "Kibi does not take these as sent",
+    );
+  });
+
+  test("a requirement retry holding plannedFacts keeps them and adds one", async () => {
+    const requirement = {
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      plannedFacts: [{ type: "fact", id: "FACT-sent" }],
+    } as unknown as UpsertInput;
+    const result = await withDryRunRetry(
+      {
+        content: [],
+        structuredContent: {
+          valid: false,
+          rejection: {
+            issues: [{ rule: "grounding_count", field: "relationships" }],
+          },
+        } as unknown as UpsertPayload,
+      },
+      requirement,
+      CONTEXT,
+      deps(),
+    );
+    const [action] = (
+      result.structuredContent as unknown as {
+        nextActions: {
+          reason: string;
+          input: { plannedFacts: { id: string }[] };
+        }[];
+      }
+    ).nextActions;
+    expect(action?.input.plannedFacts.map((fact) => fact.id)).toEqual([
+      "FACT-sent",
+      "<FACT-area-claim>",
+    ]);
+    expect(action?.reason).not.toContain("Kibi does not take these as sent");
+  });
+
+  /** A requirement sent with the links a stored symbol would hold. */
+  const linking = (relationships: Record<string, unknown>[]) =>
+    ({
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      relationships,
+    }) as unknown as UpsertInput;
+  const implementsRow = {
+    type: "implements",
+    from: "SYM-expiry",
+    to: "REQ-key-expiry",
+  };
+  /** What the write and the preview say of `sent`, with SYM-expiry stored. */
+  const refusedLinks = async (sent: UpsertInput) => {
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+      {
+        id: "SYM-expiry",
+        type: "symbol",
+        title: "expireKey",
+        sourceFile: "src/keys.ts",
+      },
+    ]);
+    const context = {
+      ...CONTEXT,
+      prolog: { query: async () => ({ success: true }) },
+    } as unknown as OperationContext;
+    try {
+      const error = await rejection(
+        executeUpsertRequest(sent, context, refusing()),
+      );
+      const dry = await executeUpsertRequest(
+        { ...sent, dryRun: true } as UpsertInput,
+        context,
+        refusing(),
+      );
+      const [action] = (
+        dry.structuredContent as unknown as {
+          nextActions: { reason: string }[];
+        }
+      ).nextActions;
+      return { error, reason: String(action?.reason) };
+    } finally {
+      loaded.mockRestore();
+    }
+  };
+
+  test("an implements link carried as implementedBy is not named as left out", async () => {
+    const { error, reason } = await refusedLinks(linking([implementsRow]));
+    expect(error.retry?.input).toMatchObject({
+      implementedBy: [{ sourceFile: "src/keys.ts", symbol: "expireKey" }],
+    });
+    expect(error.retry?.reason).toBe(RETRY_REASON);
+    expect(reason).toBe(RETRY_REASON);
+    expect(error.message).not.toContain("Kibi does not take these as sent");
+  });
+
+  test("what an implements link holds beside its ends is still named", async () => {
+    const { error, reason } = await refusedLinks(
+      linking([{ ...implementsRow, note: "kept-by-hand" }]),
+    );
+    expect(error.message).toContain("kept-by-hand");
+    expect(reason).toContain("kept-by-hand");
+  });
+
+  test("a link a retry drops without adding implementedBy is named", async () => {
+    const { error } = await refusedLinks({
+      type: "scenario",
+      id: "SCEN-expiry",
+      relationships: [
+        { type: "relates_to", from: "REQ-key-expiry", to: "SCEN-expiry" },
+        { type: "relates_to", from: "SCEN-expiry", to: "FACT-dropped" },
+      ],
+    } as unknown as UpsertInput);
+    expect(error.retry?.input).toMatchObject({ type: "req" });
+    expect(error.message).toContain("FACT-dropped");
+  });
+
+  test("a mismatched planned-fact key of a requirement retry is named", async () => {
+    const requirement = {
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      plannedFacts: [
+        {
+          type: "fact",
+          id: "FACT-sent",
+          properties: {
+            predicate_name: "expires",
+            predicate_args: ["key"],
+            canonical_key: "expires(token)",
+          },
+        },
+      ],
+    } as unknown as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(requirement, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw new KbRejection("VALIDATION_FAILED", "Refused.", [
+            {
+              rule: "canonical_key_mismatch",
+              field: "plannedFacts[0].canonical_key",
+            },
+          ]);
+        },
+      }),
+    );
+    expect(error.retry?.input).toMatchObject({
+      plannedFacts: [{ properties: { canonical_key: "expires(key)" } }],
+    });
+    expect(error.message).toContain("expires(token)");
+  });
+
+  test("a fact refusal with no fix is thrown as it is", async () => {
+    const plain = new KbRejection("VALIDATION_FAILED", "other", []);
+    const thrown = await executeUpsertRequest(input, CONTEXT, {
+      ...deps(),
+      execute: async () => {
+        throw plain;
+      },
+    }).catch((failure: unknown) => failure);
+    expect(thrown).toBe(plain);
+  });
+
+  test("a fact retried as its requirement's upsert without the fact names what it leaves out", async () => {
+    const reversed = {
+      ...input,
+      relationships: [
+        { type: "relates_to", from: "REQ-key-expiry", to: "FACT-expiry" },
+      ],
+    } as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(reversed, CONTEXT, refusing()),
+    );
+    expect(error.retry?.input).toMatchObject({ type: "req" });
+    expect(error.message).toContain("Kibi does not take these as sent");
   });
 });

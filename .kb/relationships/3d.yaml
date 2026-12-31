@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-77a9495c1249
+  - type: assumes
+    from: SCEN-kibi-sql-source-proof-reading-folders
+    to: FACT-kibi-sql-source-proof-whole-entry-broken
+    created_at: 2026-12-29T06:22:55.903Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09d610c11649

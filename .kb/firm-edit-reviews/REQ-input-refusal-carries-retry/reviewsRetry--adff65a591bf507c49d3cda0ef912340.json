@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "The reviews retry still carries every applied fix and placeholder; only an unused completeness flag is gone.",
+  "note": "The retry is the same: the removed not-ready flag repeated what leftOutOfRetry already marks, and every failing review still gets its placeholder.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:0c6acc8260ede851a59124e6808129568eb5f98baaf4447b27929c37b8d9e105",
-  "startLine": 1079,
-  "endLine": 1125,
-  "codeLines": 46,
-  "recordedAt": "2026-12-24T23:32:57.356Z"
+  "codeHash": "sha256:4e913b282197d9e4caf12ace12c9cc68c914c65bff0f69200b96f9172b7d1f7e",
+  "startLine": 1517,
+  "endLine": 1566,
+  "codeLines": 48,
+  "recordedAt": "2026-12-29T14:52:20.806Z"
 }

@@ -10,6 +10,7 @@ import {
   createSandbox,
   kibi,
   packAll,
+  run,
   stageSourceFile,
 } from "./helpers.js";
 
@@ -125,6 +126,51 @@ async function upsert(sandbox: TestSandbox, payload: unknown): Promise<void> {
   writeFileSync(request, JSON.stringify(payload));
   const result = await kibi(sandbox, ["upsert", "--input", request]);
   assert.strictEqual(result.exitCode, 0, result.stdout + result.stderr);
+}
+
+/** The SQL plugin, which runs the migrations the table claim is read from. */
+async function installSqlPlugin(
+  sandbox: TestSandbox,
+  tarballs: Tarballs,
+): Promise<void> {
+  const install = await run(
+    "npm",
+    [
+      "install",
+      "--prefix",
+      sandbox.repoDir,
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      "--no-save",
+      "--package-lock=false",
+      `file:${tarballs["plugin-sdk"]}`,
+      `file:${tarballs["plugin-sql"]}`,
+    ],
+    { cwd: sandbox.repoDir, env: sandbox.env, timeoutMs: 240000 },
+  );
+  assert.strictEqual(install.exitCode, 0, install.stdout + install.stderr);
+  writeFileSync(
+    join(sandbox.repoDir, "package.json"),
+    `${JSON.stringify(
+      {
+        name: "source-proof-kinds",
+        private: true,
+        devDependencies: { "@getkibi/plugin-sql": "*" },
+        kibi: {
+          schemas: [{ files: ["migrations/*.sql"], dialect: "postgresql" }],
+          plugins: [
+            {
+              package: "@getkibi/plugin-sql",
+              capabilities: { "kibi.schema-objects.v1": { mode: "augment" } },
+            },
+          ],
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
 }
 
 async function advisorPlan(
@@ -407,7 +453,9 @@ function latestReceipt(sandbox: TestSandbox, testId: string): string {
  */
 export async function checkSourceProofKinds(
   sandbox: TestSandbox,
+  tarballs: Tarballs,
 ): Promise<void> {
+  await installSqlPlugin(sandbox, tarballs);
   await provision(sandbox);
   const prove = await kibi(sandbox, ["prove", "--all"], { timeoutMs: 240000 });
   assert.strictEqual(prove.exitCode, 0, prove.stdout + prove.stderr);
@@ -555,7 +603,7 @@ if (RUN_NODE_TEST_SUITE) {
           testContext.skip("SWI-Prolog is unavailable");
           return;
         }
-        await checkSourceProofKinds(sandbox);
+        await checkSourceProofKinds(sandbox, tarballs);
       },
     );
   });

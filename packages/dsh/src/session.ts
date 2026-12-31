@@ -234,15 +234,26 @@ export class KibiSession {
       this.guardedNote(toolName, args, call, cwd),
     ];
     const targets = this.targets(call, cwd);
-    if (targets.length > 0) {
+    // The engine reads the command itself, also when it names no file yet.
+    if (call.kind === "shell")
       notes.push(
         this.engine(sessionCwd).onPreToolUse({
-          toolName: "apply_patch",
-          patchText: targets
-            .map((target) => `*** Update File: ${target}`)
-            .join("\n"),
-          cwd: this.workspaceRoot,
+          toolName: "shell",
+          commandText: call.command,
+          cwd,
         }).advisory,
+      );
+    if (targets.length > 0) {
+      notes.push(
+        call.kind === "shell"
+          ? undefined
+          : this.engine(sessionCwd).onPreToolUse({
+              toolName: "apply_patch",
+              patchText: targets
+                .map((target) => `*** Update File: ${target}`)
+                .join("\n"),
+              cwd: this.workspaceRoot,
+            }).advisory,
         this.editNote(call, targets),
         this.firmNote(call, targets),
       );

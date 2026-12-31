@@ -9,6 +9,7 @@
  */
 
 import type { EvidenceLevel } from "../public/evidence-levels.js";
+import type { PrologErrorCode } from "./error-terms.js";
 
 /**
  * Exhaustive structured error codes returned by the SWI-Prolog JSON-RPC
@@ -38,6 +39,16 @@ const KIBI_ERROR_CODE_SET: ReadonlySet<string> = new Set<string>(
 export function isKibiErrorCode(value: unknown): value is KibiErrorCode {
   return typeof value === "string" && KIBI_ERROR_CODE_SET.has(value);
 }
+
+type Holds<T extends true> = T;
+
+/**
+ * Fails to compile when a `PrologErrorCode` is not a `KibiErrorCode`, so the
+ * two vocabularies cannot drift apart.
+ */
+export type AssertPrologErrorCodeSubset = Holds<
+  PrologErrorCode extends KibiErrorCode ? true : false
+>;
 
 export type KibiRpcError = Readonly<{
   code: KibiErrorCode;

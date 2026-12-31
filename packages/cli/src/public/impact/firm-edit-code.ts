@@ -156,7 +156,12 @@ export function fileCode(
   });
 }
 
-/** What a declaration holds by itself: its code less nested declarations. */
+/**
+ * What a declaration holds: its code less the declarations nested in it whose
+ * changes are theirs alone (see `ExtractedSymbol.partOfEnclosing`). One made of
+ * clauses also
+ * leaves out what stands between them.
+ */
 function ownCode(
   content: string,
   symbol: PairedSymbol,
@@ -168,7 +173,11 @@ function ownCode(
   for (const span of spans) {
     const { startLine, endLine } = span;
     const nested = all
-      .filter((other) => other !== symbol)
+      .filter(
+        (other) =>
+          other !== symbol &&
+          (symbol.clauses !== undefined || !other.partOfEnclosing),
+      )
       .flatMap((other) => symbolSpans(other))
       .filter(
         (other) =>

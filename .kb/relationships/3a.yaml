@@ -644,6 +644,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-b90c1e0b1343
   - type: implements
+    from: SYM-clauses-canonical-predicate-key
+    to: REQ-upsert-derives-fact-keys
+    created_at: 2026-12-29T09:21:44.338Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef8302ddcddd
+  - type: covered_by
+    from: SYM-clauses-canonical-predicate-key
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T09:36:06.809Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef480bf2a18b
+  - type: implements
     from: SYM-acquireWorkspaceMutationLock
     to: REQ-source-mutating-kibi-operation-wait-live
     created_at: 2026-12-29T10:33:57.410Z
@@ -664,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9a62cf5266db
+  - type: executable_for
+    from: SYM-test-kibi-test-plan-outcomes
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:11.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a680daedc575
+  - type: validates
+    from: TEST-cli-migration-first-commit
+    to: SCEN-kibi-migrate-legacy-link-mark
+    created_at: 2026-12-30T12:17:03.981Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f38e484716f

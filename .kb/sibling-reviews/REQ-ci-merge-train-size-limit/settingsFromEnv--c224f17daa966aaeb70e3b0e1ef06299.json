@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-size-limit",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "settingsFromEnv",
+  "verdict": "holds",
+  "testId": "TEST-ci-merge-train",
+  "note": "The size limit settings are wired and read exactly as before; the change only adds the re-prove workflow name, empty by default.",
+  "statementHash": "sha256:8c767a0cf158486c532fa8f2ad18e0e287f40287ec6c7040f05ec77449380f04",
+  "codeHash": "sha256:7942da66564ef9087f79ae74a04ef17e9fbf24b3854c9f32702062f850519ff7",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

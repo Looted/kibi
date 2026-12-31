@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-lands-assembled-head",
+  "sourceFile": ".github/workflows/receipt-refresh.yml",
+  "symbol": "Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)",
+  "verdict": "not_applicable",
+  "note": "This workflow mode only re-proves one pull request's receipts and pushes them; it does not decide when an open train is merged.",
+  "statementHash": "sha256:d9ad9099f6c4c46f535ed4e4328cf31ae91f60ea2e44d11235b2482ab8b4f9cd",
+  "codeHash": "sha256:2652e5826754e456c5acda9952b16bcf4fb5ea96fcd8547d613122da5d70a616",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

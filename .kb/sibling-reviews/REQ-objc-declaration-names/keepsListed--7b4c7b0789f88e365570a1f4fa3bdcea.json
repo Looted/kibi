@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-objc-declaration-names",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "keepsListed",
+  "verdict": "not_applicable",
+  "note": "It only accepts or rejects a whole reading and names no declaration.",
+  "statementHash": "sha256:0e573b0bf569f36029c0d1397c08205327026cb845fb1b32f5b0412f46e37536",
+  "codeHash": "sha256:99202cb8fc08c77d6cba7a9f52affc08817ce6fcc6042cebaaa4c277c06b965a",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

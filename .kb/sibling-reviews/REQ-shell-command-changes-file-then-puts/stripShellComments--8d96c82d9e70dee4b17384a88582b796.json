@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-shell-command-changes-file-then-puts",
+  "sourceFile": "packages/agent-core/src/bash-command.ts",
+  "symbol": "stripShellComments",
+  "verdict": "not_applicable",
+  "note": "It only blanks comments, which never run, so backup and restore detection is unchanged.",
+  "statementHash": "sha256:43fad291a04246ef41c2081caaa662d67531105f9ce0dd3030d0097fb17348f9",
+  "codeHash": "sha256:0a5adfea18bba38b7c70da8f3887d73ac0c62b5e295bb198e463a5ef3a45dbaf",
+  "recordedAt": "2026-12-30T10:22:37.871Z"
+}

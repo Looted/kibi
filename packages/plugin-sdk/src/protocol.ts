@@ -122,10 +122,15 @@ export type ProjectPluginEntry = Readonly<{
 
 /** One schema whose migrations a kibi.schema-objects.v1 provider runs. */
 export type ProjectSchemaConfig = Readonly<{
-  /** Gitignore-style globs of its migration files; they run in path order. */
+  /**
+   * Gitignore-style globs of its migration files. They run in the order of the
+   * patterns, each pattern's matches in path order, a literal path where it
+   * stands. Where two paths first differ in a number, or one name starts the
+   * other, that order has to be followed unless both are literal paths.
+   */
   files: readonly string[];
-  /** The SQL dialect of the files; only PostgreSQL is read. */
-  dialect: "postgresql";
+  /** The SQL dialect of the files. */
+  dialect: "postgresql" | "sqlite";
   extensions?: readonly string[];
   /** Globs of files among them that never run, such as down migrations. */
   exclude?: readonly string[];

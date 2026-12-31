@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "not_applicable",
+  "note": "It only routes each validation issue to a retry builder and governs no result paging, size budget, search text or input spelling.",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:78a5f22199c3bfa43c1afccc4021caea2358a32f38949787e9086e9fbd59dccd",
+  "recordedAt": "2026-12-31T00:45:04.620Z"
+}

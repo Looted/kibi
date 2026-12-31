@@ -81,7 +81,10 @@ import { hookReadRows } from "@getkibi/agent-core/read-context";
 import { requirementCandidatesForPath } from "@getkibi/agent-core/requirement-candidates";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
-import { defaultStateBaseDir } from "@getkibi/agent-core/session-state-store";
+import {
+  defaultStateBaseDir,
+  stateKeyPath,
+} from "@getkibi/agent-core/session-state-store";
 import {
   createEntitySummarizer,
   editKnowledgeContext,
@@ -269,7 +272,7 @@ export function agentPluginStateDir(
 ): string {
   const base = env.PLUGIN_DATA?.trim() || defaultStateBaseDir();
   const key = createHash("sha256")
-    .update(path.resolve(workspaceRoot))
+    .update(stateKeyPath(path.resolve(workspaceRoot)))
     .digest("hex")
     .slice(0, 32);
   return path.join(base, "workspaces", key);
@@ -554,7 +557,10 @@ function postToolUse(
         // Stryker disable next-line ConditionalExpression
         ...(exitCode === undefined ? {} : { exitCode }),
       };
-      const warned = engine.onPreToolUse(call).advisory;
+      const warned = engine.onPreToolUse({
+        ...call,
+        alreadyRan: true,
+      }).advisory;
       if (warned !== undefined) notes.push(warned);
       engine.onPostToolUse(call);
       const succeeded = exitCode === undefined || exitCode === 0;

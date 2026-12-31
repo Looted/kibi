@@ -24,8 +24,10 @@
  */
 
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, statSync } from "node:fs";
+import type { Stats } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path, { relative, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   type ProjectKibiConfig,
   type ProjectSchemaConfig,
@@ -49,7 +51,7 @@ import {
 } from "./approved-source-analyzers.js";
 import { loadPluginPackage } from "./load-plugin.js";
 import { verifyApprovedSourceAnalyzer } from "./maintenance-source-analysis.js";
-import { readProjectKibiConfig } from "./project-config.js";
+import { readProjectKibiConfig, servesKbDependency } from "./project-config.js";
 import { resolveProjectLocalPackage } from "./resolve-package.js";
 
 /** The files of the workspace that match `patterns`, without the excluded. */
@@ -84,6 +86,9 @@ function message(error: unknown): string {
 }
 
 const DEFAULT_IGNORE = ["**/node_modules/**", "**/.git/**", "**/.kb/**"];
+const SQL_FILE = "*.[sS][qQ][lL]";
+/** How many patterns of unaccounted files one refusal lists. */
+const NAMED_PATTERNS = 10;
 const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 /** The plugin spec this Kibi release qualified. */
@@ -99,6 +104,72 @@ function installCommand(workspaceRoot: string): string {
   return devInstallCommand(workspaceRoot, [qualifiedSpec()]);
 }
 
+/** The verified closures of this process, with what each file looked like. */
+const verified = new WeakMap<
+  ApprovedSourceAnalyzer,
+  Map<string, { fingerprint: string; files: [string, string][] }>
+>();
+
+/** What changes when a file is written again. */
+function stamp(file: string): string {
+  // A file that is gone throws, which refuses the reader like a changed one.
+  const { size, mtimeMs } = statSync(file);
+  return `${size}:${mtimeMs}`;
+}
+
+/**
+ * The fingerprint of an installed closure. A freshness check hashes it once a
+ * process and then trusts sizes and times; `recheck` hashes every byte again,
+ * as a read does before the plugin runs.
+ */
+function closureFingerprint(
+  root: string,
+  approval: ApprovedSourceAnalyzer,
+  recheck: boolean,
+): string {
+  const roots = verified.get(approval) ?? new Map();
+  verified.set(approval, roots);
+  const known = roots.get(root);
+  if (
+    !recheck &&
+    known?.files.every(([file, was]: [string, string]) => stamp(file) === was)
+  )
+    return known.fingerprint;
+  const files: [string, string][] = [];
+  const fingerprint = verifyApprovedSourceAnalyzer(root, approval, (file) =>
+    files.push([file, stamp(file)]),
+  );
+  roots.set(root, { fingerprint, files });
+  return fingerprint;
+}
+
+/**
+ * The activated reader as a KB dependency's settings declare it: nothing of the
+ * dependency is loaded, or need be installed, to compare its receipts with what
+ * this release qualified.
+ */
+function declaredSchemaReader(
+  config: ProjectKibiConfig,
+): QualifiedSchemaReader | { problem: string } {
+  const approval = schemaReaderApprovals.current.find((item) =>
+    config.plugins?.some(
+      (row) =>
+        row.package === item.packageName &&
+        row.capabilities[SCHEMA_OBJECTS_CAPABILITY_ID],
+    ),
+  );
+  // rationale: equivalent, only the presence of a problem is read here.
+  // Stryker disable next-line StringLiteral
+  if (!approval) return { problem: "no release-qualified reader declared" };
+  return {
+    package: approval.packageName,
+    version: approval.version,
+    fingerprint: createHash("sha256")
+      .update(JSON.stringify(approval))
+      .digest("hex"),
+  };
+}
+
 /**
  * The plugin activated for kibi.schema-objects.v1 whose installed bytes match
  * a release-qualified closure, or why there is none. A proof is evidence, so
@@ -107,6 +178,7 @@ function installCommand(workspaceRoot: string): string {
 function qualifiedSchemaReader(
   workspaceRoot: string,
   config: ProjectKibiConfig,
+  recheck: boolean,
 ): QualifiedSchemaReader | { problem: string } {
   const active = (config.plugins ?? []).filter(
     (entry) => entry.capabilities[SCHEMA_OBJECTS_CAPABILITY_ID],
@@ -116,6 +188,7 @@ function qualifiedSchemaReader(
       problem: `format sql runs the migrations through the SQL plugin, which is not active here: run \`${installCommand(workspaceRoot)}\` and add ${PLUGIN_ROW} to package.json#kibi.plugins`,
     };
   const problems: string[] = [];
+  let changed = "its copy in node_modules";
   let reinstall = false;
   for (const { package: name } of active) {
     try {
@@ -136,20 +209,35 @@ function qualifiedSchemaReader(
       return {
         package: name,
         version: approval.version,
-        fingerprint: verifyApprovedSourceAnalyzer(
+        fingerprint: closureFingerprint(
           resolved.packageRoot,
           approval,
+          recheck,
         ),
       };
     } catch (error) {
-      problems.push(message(error));
+      if (error instanceof Error && "folder" in error) {
+        const { packageName, folder, file } = error as unknown as Record<
+          string,
+          string
+        >;
+        problems.push(
+          `${file} of ${packageName} differs from the qualified bytes`,
+        );
+        changed = relative(realpathSync(workspaceRoot), folder as string)
+          .split(sep)
+          .join("/");
+      } else problems.push(message(error));
     }
   }
   const action = reinstall
-    ? `reinstall ${qualifiedSpec()} cleanly (remove its copy in node_modules, then run \`${installCommand(workspaceRoot)}\`)`
+    ? `reinstall ${qualifiedSpec()} cleanly (remove ${changed}, then run \`${installCommand(workspaceRoot)}\`)`
     : `run \`${installCommand(workspaceRoot)}\``;
+  const row = active.some((entry) => entry.package === SCHEMA_PLUGIN_PACKAGE)
+    ? ""
+    : ` and add ${PLUGIN_ROW} to package.json#kibi.plugins`;
   return {
-    problem: `no release-qualified SQL schema reader is installed (${problems.join("; ")}): ${action}`,
+    problem: `no release-qualified SQL schema reader is installed (${problems.join("; ")}): ${action}${row}`,
   };
 }
 
@@ -169,7 +257,7 @@ async function loadSchemaReader(
 
 type SchemaEntry = Readonly<{
   entry: ProjectSchemaConfig;
-  /** The files the entry runs, in path order. */
+  /** The files the entry runs, in the order it runs them. */
   files: readonly string[];
 }>;
 
@@ -179,21 +267,120 @@ type SchemaEntry = Readonly<{
  * (since `[!]` is an empty negated class in picomatch and leading `!` negates).
  */
 function escapeGlob(value: string): string {
-  return value.replace(/[*?[\]{}()@+]/g, "[$&]").replaceAll("!", "@(!)");
+  return value.replace(/[*?[\]{}()@+|]/g, "[$&]").replaceAll("!", "@(!)");
 }
 
-/** Directory globs covering the whole schema sequence of each file in `wanted`. */
-function suggestedSchemaPatterns(wanted: readonly string[]): string[] {
-  return [
-    ...new Set(
-      wanted.map((file) => {
-        const dir = path.posix.dirname(file);
-        const leaf = `*${escapeGlob(path.posix.extname(file))}`;
-        return dir === "." ? leaf : `${escapeGlob(dir)}/${leaf}`;
-      }),
-    ),
-  ];
+/** A pattern and the files it matches, which is all it matches. */
+type Described = Readonly<{ pattern: string; files: readonly string[] }>;
+
+function inFolder(folder: string, leaf: string): string {
+  return folder === "." ? leaf : `${escapeGlob(folder)}/${leaf}`;
 }
+
+/** Items of `values` under the same key, in the order first seen. */
+function grouped<T>(values: readonly T[], key: (value: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const value of values)
+    groups.set(key(value), [...(groups.get(key(value)) ?? []), value]);
+  return [...groups.values()];
+}
+
+/**
+ * Patterns that match exactly the files `left`: one for a folder whose .sql
+ * files are all among them, else one for those that end alike, else the file's
+ * name; folders beside each other share one where it takes in nothing else.
+ * `matching` is what a pattern takes in. A file no pattern can name is
+ * returned apart.
+ */
+function describeFiles(
+  left: readonly string[],
+  matching: (pattern: string) => readonly string[],
+): { described: Described[]; unwritable: string[] } {
+  const exact = (pattern: string, files: readonly string[]) =>
+    !pattern.includes("\\") &&
+    isDeepStrictEqual(new Set(matching(pattern)), new Set(files));
+  const unwritable: string[] = [];
+  type Item = Described & { folder: string; leaf: string };
+  const items: Item[] = [];
+  const add = (folder: string, leaf: string, files: readonly string[]) => {
+    const pattern = inFolder(folder, leaf);
+    if (!exact(pattern, files)) return false;
+    items.push({ pattern, files, folder, leaf });
+    return true;
+  };
+  for (const held of grouped(left, (file) => path.posix.dirname(file))) {
+    const folder = path.posix.dirname(held[0] as string);
+    const every = held.every((file) => file.endsWith(".sql"))
+      ? "*.sql"
+      : SQL_FILE;
+    if (add(folder, every, held)) continue;
+    const ending = (file: string) => {
+      const name = path.posix.basename(file);
+      return name.slice(name.indexOf(".", 1));
+    };
+    for (const alike of grouped(held, ending)) {
+      const leaf = `*${escapeGlob(ending(alike[0] as string))}`;
+      if (alike.length > 1 && add(folder, leaf, alike)) continue;
+      for (const file of alike)
+        if (!add(folder, escapeGlob(path.posix.basename(file)), [file]))
+          unwritable.push(file);
+    }
+  }
+  // Folders share a pattern only when their names start with a number: "mysql"
+  // and "postgres", or "v1" and "v2", side by side may be two databases.
+  const beside = (item: Item) => {
+    const name = path.posix.basename(item.folder);
+    return JSON.stringify([
+      path.posix.dirname(item.folder),
+      item.leaf,
+      /^\d/.test(name) ? null : name,
+    ]);
+  };
+  const described = grouped(items, beside).flatMap((group): Described[] => {
+    const [first] = group as [Item];
+    const files = group.flatMap((item) => item.files);
+    const pattern = inFolder(
+      path.posix.dirname(first.folder),
+      `*/${first.leaf}`,
+    );
+    return group.length > 1 && exact(pattern, files)
+      ? [{ pattern, files }]
+      : group;
+  });
+  return { described, unwritable };
+}
+
+/** The links among what `patterns` match that lead nowhere. */
+function danglingLinks(
+  workspaceRoot: string,
+  patterns: readonly string[],
+  exclude: readonly string[] | undefined,
+): string[] {
+  return fg
+    .sync([...patterns], {
+      cwd: workspaceRoot,
+      ignore:
+        exclude === undefined
+          ? DEFAULT_IGNORE
+          : [...DEFAULT_IGNORE, ...exclude],
+      dot: true,
+      onlyFiles: false,
+      followSymbolicLinks: false,
+    })
+    .filter((file) => !target(path.join(workspaceRoot, file)));
+}
+
+/** What `file` leads to, or nothing where it leads nowhere. */
+// rationale: equivalent, an empty catch returns the same nothing.
+// Stryker disable BlockStatement
+function target(file: string): Stats | undefined {
+  try {
+    return statSync(file);
+  } catch {
+    return undefined;
+  }
+}
+// Stryker restore BlockStatement
 
 function inspectSymlink(
   workspaceRoot: string,
@@ -201,13 +388,17 @@ function inspectSymlink(
 ): string | undefined {
   const full = path.join(workspaceRoot, rel);
   if (!lstatSync(full).isSymbolicLink()) return undefined;
-  try {
-    return statSync(full).isDirectory()
-      ? `symbolic link to directory ${rel} is not followed`
-      : undefined;
-  } catch {
-    return `dangling symbolic link ${rel}`;
-  }
+  return target(full)?.isDirectory()
+    ? `symbolic link to directory ${rel} is not followed: if no migration is behind it, add ${JSON.stringify(escapeGlob(rel))} to the entry's "exclude"`
+    : undefined;
+}
+
+/** Why links that lead nowhere are refused, and what to do about them. */
+function danglingProblem(found: Iterable<string>): string | undefined {
+  const links = [...new Set(found)].sort(naturalOrder);
+  if (links.length === 0) return undefined;
+  const one = links.length === 1;
+  return `${one ? "a symbolic link leads" : "symbolic links lead"} to no file, so what ${one ? "it stands" : "they stand"} for would be left out of the schema: ${links.join(", ")}. Restore ${one ? "the file" : "each file"}, or name ${one ? "the link" : "each link"} in an entry's "exclude".`;
 }
 
 /**
@@ -222,6 +413,7 @@ function findBrokenLink(
 ): string | undefined {
   const ignore =
     exclude === undefined ? DEFAULT_IGNORE : [...DEFAULT_IGNORE, ...exclude];
+  const dangling = new Set<string>();
   for (const pattern of patterns) {
     const segments = pattern.split("/");
     for (const sub of segments.map((_, i) =>
@@ -237,10 +429,472 @@ function findBrokenLink(
       for (const entry of entries) {
         const problem = inspectSymlink(workspaceRoot, entry);
         if (problem !== undefined) return problem;
+        if (!target(path.join(workspaceRoot, entry))) dangling.add(entry);
       }
     }
   }
+  // Named with every other .sql link that leads nowhere, to mend them at once.
+  if (dangling.size === 0) return undefined;
+  const others = danglingLinks(workspaceRoot, [`**/${SQL_FILE}`], exclude);
+  return danglingProblem([...dangling, ...others]);
+}
+
+function count(number: number, noun: string): string {
+  return `${number} ${noun}${number === 1 ? "" : "s"}`;
+}
+
+/**
+ * Why no SQL proof is read while some .sql file of the workspace is neither run
+ * by a `kibi.schemas` entry nor named in an "exclude": it may be a migration,
+ * and a schema built without it is another schema. The files are described,
+ * and which entry or "exclude" they belong in is left to who reads them.
+ */
+function unaccountedProblem(
+  workspaceRoot: string,
+  entries: readonly Readonly<{
+    entry: ProjectSchemaConfig;
+    files: readonly string[];
+  }>[],
+  match: MatchFiles,
+  wanted: readonly string[],
+): string | undefined {
+  // A link that leads nowhere is a migration that is not there to run.
+  const find: MatchFiles = (patterns, exclude) => [
+    ...match(patterns, exclude),
+    ...danglingLinks(workspaceRoot, patterns, exclude),
+  ];
+  // A claimed file no entry runs is unaccounted for, whatever it is called.
+  const all = [`**/${SQL_FILE}`, ...wanted.map(escapeGlob)];
+  const every = find(all, undefined);
+  const accounted = new Set(entries.flatMap(({ files }) => files));
+  for (const { entry } of entries) {
+    const kept = new Set(find(all, entry.exclude));
+    for (const file of every) if (!kept.has(file)) accounted.add(file);
+  }
+  const left = every.filter((file) => !accounted.has(file));
+  if (left.length === 0) return undefined;
+  const dangling = danglingProblem(
+    left.filter((file) => !target(path.join(workspaceRoot, file))),
+  );
+  if (dangling !== undefined) return dangling;
+  const { described, unwritable } = describeFiles(left, (pattern) =>
+    find([pattern], undefined),
+  );
+  // The order an entry would run them in, as far as the names tell.
+  described.sort((one, other) =>
+    naturalOrder(one.files[0] as string, other.files[0] as string),
+  );
+  const named = described
+    .slice(0, NAMED_PATTERNS)
+    .map(
+      ({ pattern, files }) =>
+        `${JSON.stringify(pattern)} (${count(files.length, "file")}, such as ${files[0]})`,
+    );
+  const rest = described.slice(NAMED_PATTERNS);
+  if (rest.length > 0)
+    named.push(
+      `and ${count(rest.length, "more pattern")} with ${count(rest.flatMap(({ files }) => files).length, "file")}`,
+    );
+  if (unwritable.length > 0)
+    named.push(
+      `no pattern can name ${unwritable.join(", ")}: rename ${unwritable.length === 1 ? "it" : "them"}`,
+    );
+  const only = described[0] as Described;
+  const ready =
+    entries.length === 0 &&
+    described.length === 1 &&
+    unwritable.length === 0 &&
+    new Set(only.files.map((file) => path.posix.dirname(file))).size === 1;
+  const advice = ready
+    ? `If these are your migrations, add {"files":${JSON.stringify([only.pattern])},"dialect":"postgresql"} to package.json#kibi.schemas, with "sqlite" as the dialect of SQLite migrations; if they never run, name them in an entry's "exclude".`
+    : `Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. The patterns above are listed by name, which is not a run order. Files run in the order an entry lists them, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
+  const narrow =
+    new Set(wanted.map((file) => path.posix.dirname(file))).size > 1
+      ? ` If the claim's files belong to different databases, narrow its "files" to one of them.`
+      : "";
+  return `format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": ${named.join("; ")}. ${advice}${narrow}`;
+}
+
+/** Why a pattern of `entry` does not take in the files it means. */
+function patternProblem(
+  workspaceRoot: string,
+  entry: ProjectSchemaConfig,
+  match: MatchFiles,
+): string | undefined {
+  const broken = findBrokenLink(workspaceRoot, entry.files, entry.exclude);
+  if (broken !== undefined) return broken;
+  const empty = entry.files.find(
+    (pattern) => match([pattern], undefined).length === 0,
+  );
+  return empty === undefined
+    ? undefined
+    : `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`;
+}
+
+/** The files each pattern of a "files" list runs, and those it names. */
+type Run = Readonly<{ files: string[]; stated: ReadonlySet<string> }>;
+
+/**
+ * The files of `patterns`, in their order. A pattern that is one literal path
+ * states where that file runs; the others give their matches in path order,
+ * without the stated files, a file at its first place.
+ */
+function runOf(
+  patterns: readonly string[],
+  take: (pattern: string) => readonly string[],
+): Run {
+  const taken = patterns.map((pattern) => {
+    const files = take(pattern);
+    const [first] = files;
+    const literal =
+      files.length === 1 &&
+      (pattern === first || pattern === escapeGlob(first as string));
+    return { files, literal };
+  });
+  const stated = new Set(
+    taken.filter(({ literal }) => literal).flatMap(({ files }) => files),
+  );
+  const run = taken.flatMap(({ files, literal }) =>
+    literal ? files : files.filter((file) => !stated.has(file)),
+  );
+  return { files: [...new Set(run)], stated };
+}
+
+/** Where a folder or file name ends; no name holds it. */
+const END = "/";
+
+/** A "." between digits, which goes on with a version. */
+const VERSION = "\uffff";
+
+/**
+ * The digit runs and characters of each folder and name of `file`, the ".sql"
+ * ending left out, each name followed by where it ends.
+ */
+function nameParts(file: string): string[] {
+  return file
+    .replace(/\.sql$/i, "")
+    .split("/")
+    .flatMap((name) => {
+      const marked = name.replace(/(?<=[0-9])\.(?=[0-9])/g, VERSION);
+      // A file called ".sql" has an empty name, which holds no part.
+      return [...(marked.match(/[0-9]+|[^0-9]/g) ?? []), END];
+    });
+}
+
+// rationale: equivalent without "^", a token is one character or a run of digits.
+// Stryker disable next-line Regex
+const isNumber = (token: string) => /^[0-9]/.test(token);
+
+/** `file` as a text that sorts where natural order puts it. */
+function naturalKey(file: string): string {
+  const parts = nameParts(file).map((part) => {
+    if (part === END) return "\u0000";
+    if (!isNumber(part)) return part;
+    // Where digits sort, and a longer number after a shorter one.
+    const digits = String(BigInt(part));
+    return `0${String.fromCharCode(digits.length)}${digits}`;
+  });
+  // rationale: equivalent, the same text between all parts changes no order.
+  // Stryker disable next-line StringLiteral
+  return parts.join("");
+}
+
+/**
+ * Natural order, to list paths in: folder by folder, digit runs as numbers, and
+ * a name or version that starts another first. Paths it reads alike, as "01"
+ * and "1", keep path order.
+ */
+function naturalOrder(left: string, right: string): number {
+  const [one, other] = [naturalKey(left), naturalKey(right)];
+  // rationale: equivalent for "<=", keys and paths compared here differ.
+  // Stryker disable next-line EqualityOperator
+  return (one === other ? left < right : one < other) ? -1 : 1;
+}
+
+/** A file of a run: its place in it, and whether the entry names it. */
+type Placed = Readonly<{
+  file: string;
+  parts: readonly string[];
+  at: number;
+  stated: boolean;
+}>;
+
+const placed = (
+  files: readonly string[],
+  stated: ReadonlySet<string>,
+): Placed[] =>
+  files.map((file, at) => ({
+    file,
+    parts: nameParts(file),
+    at,
+    stated: stated.has(file),
+  }));
+
+/**
+ * Look at each place where the paths of files that agree so far go on in
+ * different ways, until `look` finds something. `sides` holds the files of each
+ * way, `ways` the way of each file of `files`.
+ */
+function atForks<T>(
+  files: readonly Placed[],
+  look: (
+    files: readonly Placed[],
+    ways: readonly string[],
+    sides: ReadonlyMap<string, readonly Placed[]>,
+  ) => T | undefined,
+  depth = 0,
+): T | undefined {
+  const ways = files.map(({ parts }) => {
+    const part = parts[depth] ?? "";
+    // The same number with more zeros is the same way.
+    return isNumber(part) ? String(BigInt(part)) : part;
+  });
+  const sides = new Map<string, Placed[]>();
+  for (const [index, file] of files.entries()) {
+    const way = ways[index] as string;
+    const side = sides.get(way);
+    if (side) side.push(file);
+    else sides.set(way, [file]);
+  }
+  let found = look(files, ways, sides);
+  // Paths that ended have nothing left to tell them apart.
+  for (const [way, side] of sides)
+    found ??= way === "" ? undefined : atForks(side, look, depth + 1);
+  return found;
+}
+
+/**
+ * Two files that run against the order of `groups`, whose files have to run
+ * before those of each later group, unless the entry names both.
+ */
+function against(
+  groups: readonly (readonly Placed[])[],
+): [string, string] | undefined {
+  // The last to run so far, of all files and of those the entry does not name.
+  let last: Placed | undefined;
+  let lastMatched: Placed | undefined;
+  for (const group of groups) {
+    for (const file of group) {
+      const held = file.stated ? lastMatched : last;
+      // rationale: equivalent for ">=", two files never share a place.
+      // Stryker disable next-line EqualityOperator
+      if (held !== undefined && held.at > file.at)
+        return [file.file, held.file];
+    }
+    for (const file of group) {
+      // rationale: equivalent for ">=", two files never share a place.
+      // Stryker disable next-line EqualityOperator
+      if (last === undefined || file.at > last.at) last = file;
+      // A file no pattern names runs after all of the groups before.
+      if (!file.stated) lastMatched = file;
+    }
+  }
   return undefined;
+}
+
+/**
+ * Two files of a run that their names order the other way, the earlier first.
+ * The names decide where two paths first differ in a number, or where one name
+ * or version starts the other; there the entry has to run them so, or name both.
+ */
+function unsettled({ files, stated }: Run): [string, string] | undefined {
+  return atForks(placed(files, stated), (here, ways, sides) => {
+    const ended = sides.get(END);
+    const longer = sides.get(VERSION);
+    const rest = (...left: string[]) =>
+      here.filter((_, index) => !left.includes(ways[index] as string));
+    // rationale: equivalent, two sides never hold the same number.
+    // Stryker disable EqualityOperator
+    const numbers = [...sides.keys()]
+      .filter(isNumber)
+      .sort((left, right) => (BigInt(left) < BigInt(right) ? -1 : 1))
+      .map((way) => sides.get(way) as readonly Placed[]);
+    // Stryker restore EqualityOperator
+    return (
+      (ended && against([ended, rest(END, "")])) ??
+      against(numbers) ??
+      (longer && against([rest(VERSION), longer]))
+    );
+  });
+}
+
+/** How many files of another side run before each of `files`. */
+function othersBefore(
+  files: readonly string[],
+  sides: ReadonlyMap<string, string>,
+): Map<string, number> {
+  const seen = new Map<string | undefined, number>();
+  return new Map(
+    files.map((file, at) => {
+      const side = sides.get(file);
+      const same = seen.get(side) ?? 0;
+      seen.set(side, same + 1);
+      return [file, at - same];
+    }),
+  );
+}
+
+/**
+ * Whether running `after` swaps two files of `before` whose order their names
+ * do not decide: paths that first differ in a letter or sign, or that the
+ * numbers read alike. No two such files changed places exactly when each file
+ * has as many of another side before it as it had.
+ */
+function swapsUndecided(
+  before: readonly string[],
+  after: readonly string[],
+): boolean {
+  const now = new Map(after.map((file, at) => [file, at]));
+  const place = (file: string) => now.get(file) as number;
+  return (
+    atForks(placed(before, new Set()), (here, ways) => {
+      const sides = new Map<string, string>();
+      for (const [index, { file }] of here.entries()) {
+        const way = ways[index] as string;
+        // A name or version that ends here is ordered against every other.
+        // An empty name (a file called ".sql") is not ordered against a path
+        // that ran out here.
+        if (way === VERSION || (way === END && !ways.includes(""))) continue;
+        // Numbers decide among themselves; paths that ended do not.
+        // rationale: equivalent for "", no other way is empty.
+        // Stryker disable next-line StringLiteral
+        sides.set(file, isNumber(way) ? "0" : way || file);
+      }
+      const held = [...sides.keys()];
+      const moved = [...held].sort((left, right) => place(left) - place(right));
+      const then = othersBefore(moved, sides);
+      return [...othersBefore(held, sides)].some(
+        ([file, count]) => then.get(file) !== count,
+      )
+        ? true
+        : undefined;
+    }) === true
+  );
+}
+
+/** `file` as a pattern of numbers as wide as its own first ones. */
+function widthPattern(file: string): string {
+  const segments = file.split("/");
+  const parts = segments.map((segment, at) => {
+    const leaf = at === segments.length - 1;
+    const sql = segment.endsWith(".sql") ? "sql" : "[sS][qQ][lL]";
+    // rationale: equivalent without "^" or "$", the first match starts the
+    // segment and takes all the rest.
+    // Stryker disable next-line Regex
+    const numbered = /^([^0-9]*)([0-9]+)(.*)$/.exec(segment);
+    if (numbered === null) return leaf ? `*.${sql}` : escapeGlob(segment);
+    const [, before, digits, rest] = numbered as unknown as string[];
+    const number =
+      escapeGlob(before as string) + "[0-9]".repeat((digits as string).length);
+    if (leaf)
+      return rest === ".sql" ? `${number}.sql` : `${number}[!0-9]*${sql}`;
+    return rest === "" ? number : `${number}[!0-9]*`;
+  });
+  return parts.join("/");
+}
+
+/** Patterns for the widths of `files`, the first in natural order first. */
+function widthPatterns(files: readonly string[]): string[] {
+  const found = new Set(
+    [...files].sort(naturalOrder).map((file) => widthPattern(file)),
+  );
+  // "[0-9][!0-9]*sql" takes in what "[0-9].sql" names.
+  return [...found].filter(
+    (pattern) => !found.has(`${pattern.slice(0, -4)}[!0-9]*sql`),
+  );
+}
+
+/**
+ * A "files" list of number widths that runs the files of `run` as their names
+ * order them, for where the numbers are the order; none when widths give no
+ * such list, or one that would swap files their names do not order or files the
+ * entry states.
+ */
+function numberPatterns(
+  entry: ProjectSchemaConfig,
+  run: Run,
+  take: (pattern: string) => readonly string[],
+): string[] | undefined {
+  // First only the patterns that run their own files out of order are
+  // replaced, then the whole list.
+  const candidates = [
+    entry.files.flatMap((pattern) => {
+      const own = runOf([pattern], take);
+      return unsettled(own) ? widthPatterns(own.files) : [pattern];
+    }),
+    widthPatterns(run.files),
+  ];
+  const wanted = new Set(run.files);
+  const inStatedOrder = (files: readonly string[]) =>
+    files.filter((file) => run.stated.has(file));
+  return candidates.find((patterns) => {
+    const after = runOf(patterns, take);
+    return (
+      isDeepStrictEqual(new Set(after.files), wanted) &&
+      isDeepStrictEqual(inStatedOrder(after.files), inStatedOrder(run.files)) &&
+      !swapsUndecided(run.files, after.files) &&
+      !unsettled(after)
+    );
+  });
+}
+
+/**
+ * The pattern of `entry` before which naming just `pair` by their own paths
+ * settles the whole run, or none when it would not. Which of the two comes first
+ * changes nothing about the other files.
+ */
+function pairPlace(
+  entry: ProjectSchemaConfig,
+  run: Run,
+  pair: readonly string[],
+  take: (pattern: string) => readonly string[],
+): string | undefined {
+  if (pair.some((file) => run.stated.has(file))) return undefined;
+  const at = entry.files.findIndex((pattern) =>
+    take(pattern).some((file) => pair.includes(file)),
+  );
+  const named = pair.map(escapeGlob);
+  const patterns = [...entry.files];
+  patterns.splice(at, 0, ...named);
+  const after = runOf(patterns, take);
+  return swapsUndecided(run.files, after.files) || unsettled(after)
+    ? undefined
+    : entry.files[at];
+}
+
+/**
+ * The files `entry` runs: in the order of its "files" patterns, each pattern's
+ * matches in path order, a file named by its own path where it stands. Where
+ * the names of two files decide their order it has to be followed, unless the
+ * entry names both; elsewhere the order of the patterns states it.
+ */
+function runOrder(
+  entry: ProjectSchemaConfig,
+  match: MatchFiles,
+): { files: string[] } | { problem: string } {
+  const matches = new Map<string, readonly string[]>();
+  const take = (pattern: string) => {
+    const files = matches.get(pattern) ?? match([pattern], entry.exclude);
+    // rationale: equivalent, not remembering only matches a pattern again.
+    // Stryker disable next-line CallExpression
+    matches.set(pattern, files);
+    return files;
+  };
+  const run = runOf(entry.files, take);
+  const clash = unsettled(run);
+  if (!clash) return { files: run.files };
+  const patterns = numberPatterns(entry, run, take);
+  const before = pairPlace(entry, run, clash, take);
+  const listed =
+    before === undefined
+      ? `list the files in "files" one by one in the order they run.`
+      : `put ${JSON.stringify(clash.map(escapeGlob))} before ${JSON.stringify(before)} in the entry's "files", these two in the order they run.`;
+  const way = patterns
+    ? `If the numbers are the order, replace the entry's "files" with ${JSON.stringify(patterns)}, in that order. Otherwise ${listed}`
+    : `In package.json#kibi.schemas, ${listed}`;
+  return {
+    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}, but by their names ${clash[1]} comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow.`,
+  };
 }
 
 /**
@@ -265,36 +919,40 @@ function coveringSchemaEntry(
       wanted.some((file) => files.includes(file)),
   );
   const [only, ...others] = covering;
-  if (only !== undefined && others.length === 0) {
-    const broken = findBrokenLink(
-      workspaceRoot,
-      only.entry.files,
-      only.entry.exclude,
-    );
-    if (broken !== undefined) return { problem: broken };
-    const empty = only.entry.files.find(
-      (pattern) => match([pattern], undefined).length === 0,
-    );
-    if (empty !== undefined)
-      return {
-        problem: `pattern ${JSON.stringify(empty)} in package.json#kibi.schemas matches no file`,
-      };
-    return { entry: only.entry, files: only.files };
-  }
-  if (only !== undefined)
+  if (others.length > 0)
     return {
-      problem: `${covering.length} entries of package.json#kibi.schemas run these files; narrow their patterns or exclude lists so only one entry covers them`,
+      problem: `${covering.length} entries of package.json#kibi.schemas run these files: narrow the claim's "files" to files that only one of them runs, or add to them a file that only the meant entry runs; entries of one database are narrowed by their patterns or "exclude" lists until one covers them`,
     };
+  // The entries that are to be read for these files, or widened to them.
+  const meant = only
+    ? [only]
+    : entries.filter(({ files }) =>
+        wanted.some((file) => files.includes(file)),
+      );
+  for (const { entry } of meant) {
+    const problem = patternProblem(workspaceRoot, entry, match);
+    if (problem !== undefined) return { problem };
+  }
   const outside = wanted.find(
     (file) => !entries.some(({ files }) => files.includes(file)),
   );
-  const why =
-    outside === undefined
-      ? "no single entry of package.json#kibi.schemas runs all these files"
-      : `no entry of package.json#kibi.schemas runs ${outside}`;
-  const suggested = suggestedSchemaPatterns(wanted);
+  const unrun =
+    only === undefined && outside !== undefined
+      ? `no entry of package.json#kibi.schemas runs ${outside}`
+      : undefined;
+  const unaccounted = unaccountedProblem(workspaceRoot, entries, match, wanted);
+  if (unaccounted !== undefined)
+    return {
+      problem: unrun === undefined ? unaccounted : `${unrun}; ${unaccounted}`,
+    };
+  if (only) {
+    const run = runOrder(only.entry, match);
+    return "problem" in run ? run : { entry: only.entry, files: run.files };
+  }
   return {
-    problem: `${why}: add one that runs all migrations of that schema, such as {"files":${JSON.stringify(suggested)},"dialect":"postgresql"}, to package.json#kibi.schemas`,
+    problem: unrun
+      ? `${unrun}, and an "exclude" names it: name in the claim's "files" migrations that an entry runs, or take it out of that "exclude"`
+      : `no single entry of package.json#kibi.schemas runs all these files: narrow the claim's "files" to the migrations of one database, and give each database its own entry`,
   };
 }
 
@@ -303,19 +961,23 @@ function schemaSources(
   workspaceRoot: string,
   wanted: readonly string[],
   match: MatchFiles,
+  purpose: "read" | "compare",
 ): {
   reader: QualifiedSchemaReader | { problem: string };
   found: SchemaEntry | { problem: string };
 } {
+  const dependency = purpose === "compare" && servesKbDependency();
   let config: ProjectKibiConfig;
   try {
-    config = readProjectKibiConfig(workspaceRoot);
+    config = readProjectKibiConfig(workspaceRoot, { asData: dependency });
   } catch (error) {
     const problem = { problem: message(error) };
     return { reader: problem, found: problem };
   }
   return {
-    reader: qualifiedSchemaReader(workspaceRoot, config),
+    reader: dependency
+      ? declaredSchemaReader(config)
+      : qualifiedSchemaReader(workspaceRoot, config, purpose === "read"),
     found: coveringSchemaEntry(workspaceRoot, config, wanted, match),
   };
 }
@@ -330,7 +992,12 @@ export function schemaDependencies(
   wanted: readonly string[],
   match: MatchFiles,
 ): { files: readonly string[]; entry?: string; reader?: string } {
-  const { reader, found } = schemaSources(workspaceRoot, wanted, match);
+  const { reader, found } = schemaSources(
+    workspaceRoot,
+    wanted,
+    match,
+    "compare",
+  );
   return {
     files: "problem" in found ? [] : found.files,
     ...("problem" in found
@@ -393,8 +1060,14 @@ function schemaEntities(objects: readonly SchemaObjectV1[]): SourceEntity[] {
   return [...tables.values()];
 }
 
-/** Reads of this process, so claims over one schema run it once. */
-const reads = new Map<string, Promise<SchemaSnapshotResultV1>>();
+/**
+ * The latest read of each entry, so claims over one schema run it once and a
+ * long-lived server keeps no snapshot of migrations that have changed since.
+ */
+const reads = new Map<
+  string,
+  { key: string; read: Promise<SchemaSnapshotResultV1> }
+>();
 
 function refusal(reason: string): SourceCodeEvaluation {
   return { ok: false, reason };
@@ -431,7 +1104,7 @@ export async function readSqlSchema(
     const broken = findBrokenLink(workspaceRoot, patterns);
     return refusal(broken ?? `${patterns.join(", ")} matches no file`);
   }
-  const { reader, found } = schemaSources(workspaceRoot, wanted, match);
+  const { reader, found } = schemaSources(workspaceRoot, wanted, match, "read");
   // Both are named at once, so one edit of package.json answers the refusal.
   if ("problem" in reader || "problem" in found)
     return refusal(
@@ -454,7 +1127,9 @@ export async function readSqlSchema(
   const key = createHash("sha256")
     .update(JSON.stringify([reader.fingerprint, dialect, extensions, files]))
     .digest("hex");
-  let read = reads.get(key);
+  const slot = JSON.stringify([workspaceRoot, found.entry.files]);
+  const latest = reads.get(slot);
+  let read = latest?.key === key ? latest.read : undefined;
   if (read === undefined) {
     read = loadSchemaReader(workspaceRoot, reader).then(async (provider) =>
       validateSchemaSnapshotResult(
@@ -467,22 +1142,29 @@ export async function readSqlSchema(
         found.files,
       ),
     );
-    reads.set(key, read);
+    reads.set(slot, { key, read });
   }
   let result: SchemaSnapshotResultV1;
   try {
     result = await read;
   } catch (error) {
-    reads.delete(key);
+    reads.delete(slot);
     return refusal(
       `${reader.package} could not read the schema: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
   if (result.status !== "ok") {
     // A read that timed out or failed is tried again when asked again.
-    reads.delete(key);
+    reads.delete(slot);
     const at = result.file === undefined ? "" : ` at ${result.file}`;
-    return refusal(`the migrations do not run${at}: ${result.message}`);
+    const extension = /extension "([^"]+)" is not available/.exec(
+      result.message,
+    )?.[1];
+    const hint =
+      extension === undefined
+        ? ""
+        : `; list "${extension}" under "extensions" of the entry in package.json#kibi.schemas, and if the read then says PGlite does not bundle it, format sql cannot run these migrations`;
+    return refusal(`the migrations do not run${at}: ${result.message}${hint}`);
   }
   const entities = schemaEntities(result.objects);
   // A schema without a table would pass every subset_of and excludes fact.

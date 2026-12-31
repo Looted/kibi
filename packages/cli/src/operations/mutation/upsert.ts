@@ -72,6 +72,7 @@ import {
   type DerivedFieldReport,
   derivedFieldReport,
   inheritStoredIdentity,
+  withDerivedFactFields,
   withoutDerivedContract,
 } from "./derived-fields.js";
 import { assertFirmDecisionUnchanged } from "./firm-decision-guard.js";
@@ -548,7 +549,9 @@ function carriedProperties(
     PATH_PROPERTIES.includes(key) &&
     stored !== undefined &&
     stored !== null &&
-    isDeepStrictEqual(sent.properties![key], stored[key]);
+    // rationale: asked only for a key the write sent, so its properties exist.
+    // Stryker disable next-line OptionalChaining
+    isDeepStrictEqual(sent.properties?.[key], stored[key]);
   return new Set(
     Object.keys(input.properties ?? {}).filter(
       (key) => sent.properties?.[key] === undefined || unchanged(key),
@@ -575,12 +578,14 @@ export async function validateUpsertForCommit(
   const prolog = requireProlog(context);
   const staged = options.staged;
   // Values Kibi computes from the entity are never judged as sent: the
-  // inventory contract fields are derived from the prose, and an update
-  // inherits the stored title and status it leaves out.
+  // inventory contract fields are derived from the prose, fact keys
+  // (`claim_key`, `canonical_key`) from their inputs, and an update inherits
+  // the stored title and status it leaves out.
   const withoutContract = withoutDerivedContract(sentPayload);
+  const derivedFact = withDerivedFactFields(withoutContract.input);
   let lookup = storedEntityLookup(prolog, sentPayload.id, sentPayload.type);
   const inherited = await inheritStoredIdentity(
-    withoutContract.input,
+    derivedFact.input,
     context,
     lookup,
     staged,
@@ -826,6 +831,7 @@ export async function validateUpsertForCommit(
   );
   const decided = await resolveUpsertFirmness(recorded, staged, lookup);
   const derivedFields = [
+    ...derivedFact.derived,
     ...[...spanned.filled, ...retyped.filled].map((field) => ({
       field,
       action: "filled" as const,
@@ -1142,6 +1148,11 @@ export async function executeUpsert(
       allowReceiptsPrune: options.allowReceiptsPrune === true,
       ...(facts === null ? {} : { staged: facts.staged }),
     });
+    // What Kibi computed for the payload and for each planned fact.
+    const reportedFields = [
+      ...(derivedFields ?? []),
+      ...(facts?.derived ?? []),
+    ];
     const addedRelationships = [
       ...validated.relationships,
       ...(facts?.steps ?? []).flatMap((step) => step.relationships),
@@ -1364,25 +1375,34 @@ export async function executeUpsert(
           onError: "capture",
         });
       }
-      if (!refresh.found || refresh.outcome === "removed") {
-        throw new Error(
-          `Coordinate refresh could not find ${input.id} in the authored symbol manifest`,
-        );
-      }
-      if (refresh.unplaced !== undefined)
-        coordinateWarnings.push(
-          `${input.id} has no symbol coordinates: ${refresh.unplaced}. Until Kibi places it, its link is not checked against the code (impact review, coverage and proofs do not see it there). Use the name the extractor gives the declaration, install the plugins and grammar packs kibi doctor names, or add symbol_role and granularity_reason for a file-level link.`,
-        );
       const canonical = reextractCanonicalSymbolEntity(
         input.id,
         sourceWrite.receipt.path,
         context.workspaceRoot,
       );
+      // A pending symbol waits for its declaration, so dropping the span it
+      // had before the declaration went away is what the write intends.
+      if (
+        !refresh.found ||
+        (refresh.outcome === "removed" && canonical?.status !== "pending")
+      ) {
+        throw new Error(
+          `Coordinate refresh could not find ${input.id} in the authored symbol manifest`,
+        );
+      }
       if (canonical === null) {
         throw new Error(
           `Canonical symbol manifest ${sourceWrite.receipt.path} no longer contains ${input.id} after coordinate refresh`,
         );
       }
+      if (refresh.unplaced !== undefined)
+        coordinateWarnings.push(
+          `${input.id} has no symbol coordinates: ${refresh.unplaced}. ${
+            canonical.status === "pending"
+              ? "It is pending, so kibi check --staged blocks a commit that holds it. Write the declaration it names, then run kibi sync --refresh-symbol-coordinates, which makes it active."
+              : "Until Kibi places it, its link is not checked against the code (impact review, coverage and proofs do not see it there). Use the name the extractor gives the declaration, install the plugins and grammar packs kibi doctor names, or add symbol_role and granularity_reason for a file-level link."
+          }`,
+        );
       // The authored path is the entity's canonical identity. Runtime
       // transport provenance (mcp://...) must never survive a source-first
       // write or a later delete/sync cycle.
@@ -1716,7 +1736,7 @@ export async function executeUpsert(
       ],
       ...advisorReceipt(semantic.receipt),
       ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
-      ...(derivedFields !== undefined ? { derivedFields } : {}),
+      ...(reportedFields.length > 0 ? { derivedFields: reportedFields } : {}),
       ...storedClaimKey(commitEntity ?? validated.entity),
       ...(siblings.siblings.length > 0 ? { siblings: siblings.siblings } : {}),
       ...(siblings.nextActions.length + assumptionActions.length > 0

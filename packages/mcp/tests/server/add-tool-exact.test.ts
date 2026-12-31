@@ -298,6 +298,34 @@ describe("addTool, exact", () => {
     });
   });
 
+  test("a coded error ends its text with the corrected call it carries", async () => {
+    const { runtime: tools } = runtime();
+    const failure = Object.assign(new Error("ignored"), {
+      name: "OperationError",
+      code: "VALIDATION_FAILED",
+      detail: "the payload is bad",
+      retryable: false,
+      retry: {
+        operation: "kb_query",
+        input: { type: "req" },
+        reason: "The same input with Kibi's fixes applied.",
+      },
+    });
+    const result = await register(
+      "kb_query",
+      async () => {
+        throw failure;
+      },
+      tools,
+    )({});
+    expect(result.content).toStrictEqual([
+      {
+        type: "text",
+        text: 'Tool kb_query failed: [VALIDATION_FAILED] the payload is bad\nCorrected input: kb_query {"type":"req"}',
+      },
+    ]);
+  });
+
   test("a coded error keeps the routing notice", async () => {
     const notice = {
       code: "workspace_mismatch",

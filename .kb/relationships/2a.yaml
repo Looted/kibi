@@ -307,3 +307,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b5a3f3357ffc
+  - type: assumes
+    from: SCEN-mcp-text-host-retry-line
+    to: FACT-PROP-mcp-text-host-retry-line
+    created_at: 2026-12-29T14:45:15.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4674d8fd36c
+  - type: verified_by
+    from: SCEN-ts-declaration-index-views-refused
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:45:01.596Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-528e59721910
+  - type: assumes
+    from: SCEN-ts-declaration-index-views-refused
+    to: FACT-NEG-ts-declaration-index-views-c01
+    created_at: 2026-12-29T16:45:01.654Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6ac1bf5e46f

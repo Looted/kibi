@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-hold-note",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "not_applicable",
+  "note": "This only decides whether a pull request may be re-proved; it does not decide the comment on a pull request a freeze, review or size rule holds.",
+  "statementHash": "sha256:2af6b4c9e8b3f5f8d50959ef04748c143b31d2992f5b0725666ba5ab8c7ab574",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

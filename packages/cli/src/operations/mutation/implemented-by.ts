@@ -7,7 +7,6 @@ import {
   readEntitySummary,
   workspaceKnowledgeIndex,
 } from "@getkibi/agent-core/knowledge-index";
-import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
 import {
   InputError,
   KbRejection,
@@ -18,8 +17,6 @@ import {
   credentialValueFields,
   credentialValueRefusal,
 } from "../../credential-values.js";
-import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
-import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import {
   leftOutOfRetry,
@@ -44,10 +41,8 @@ import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import {
   type GranularSymbolCandidate,
-  coarseLinkBehavioralNames,
-  getBehavioralSymbolNames,
-  getNonBehavioralSymbolNames,
   getSymbolRole,
+  isAllowedGranularityReason,
 } from "../../public/symbol-granularity.js";
 import { mintSymbolId } from "../../traceability/symbol-id.js";
 import {
@@ -64,17 +59,17 @@ import {
   withRequirementCapture,
 } from "./capture.js";
 import { configurationOnlyNote } from "./config-links.js";
+import {
+  BUILT_IN_SOURCE,
+  type FileReading,
+  type LinkableDeclarations,
+  type PluginDeclarations,
+  meaningOf,
+  pluginDeclarations,
+  readContent,
+} from "./declarations.js";
 import { quantityWarnings } from "./quantity-warnings.js";
-import {
-  REASON_PLACEMENT_ISSUE,
-  reasonFieldsMisplacedRefusal,
-  withReasonFieldsMoved,
-} from "./reason-placement.js";
-import {
-  SUPERSEDE_REASON_ISSUE,
-  carriedReason,
-  supersedeReasons,
-} from "./supersede-reason.js";
+import { reasonFieldsMisplacedRefusal } from "./reason-placement.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,
@@ -85,14 +80,19 @@ import {
   RELATIONSHIP_SHAPE_ISSUE,
   normalizeUpsertInput,
   unsourcedRelationships,
-  withRetryRelationships,
 } from "./upsert-input.js";
+import { buildUpsertRetryForIssues } from "./upsert-retries.js";
 import {
-  FIRM_REF_ISSUE,
   executeUpsert,
   refusedDryRun,
   validateUpsertForCommit,
 } from "./upsert.js";
+
+export {
+  declaresExactly,
+  type PluginDeclarations,
+  pluginDeclarations,
+} from "./declarations.js";
 
 type ValidatedRequirement = Awaited<
   ReturnType<typeof validateUpsertForCommit>
@@ -144,9 +144,15 @@ function entries(input: UpsertInput): readonly ImplementedByInput[] {
       refuse(
         `Upsert of ${input.id} rejected: implementedBy[${index}].coveredBy must be an array of test ids.`,
       );
+    const planned = record.planned;
+    if (planned !== undefined && typeof planned !== "boolean")
+      refuse(
+        `Upsert of ${input.id} rejected: implementedBy[${index}].planned must be a boolean.`,
+      );
     return {
       sourceFile: sourceFile.trim(),
       symbol: symbol.trim(),
+      ...(planned === true ? { planned: true } : {}),
       ...(coveredBy !== undefined
         ? {
             coveredBy: [
@@ -158,51 +164,39 @@ function entries(input: UpsertInput): readonly ImplementedByInput[] {
   });
 }
 
-/**
- * The declarations of a file an implements link may name, by every name an
- * entry may use: the declarations kb_upsert accepts as a granular symbol
- * link (none of whose behavioral members would make the link coarse). A
- * method is named canonically as Class.method; the bare name of a method
- * that only one class declares names the same declaration.
- */
-type LinkableDeclarations = Readonly<{
-  byName: Map<string, GranularSymbolCandidate>;
-  /** Canonical names to offer as candidates, behavioral ones first. */
-  names: readonly string[];
-}>;
-
-function isBareMethod(candidate: GranularSymbolCandidate): boolean {
-  return candidate.kind === "method" && !candidate.name.includes(".");
+function similarityScore(requested: string, candidate: string): number {
+  const req = requested.toLowerCase();
+  const cand = candidate.toLowerCase();
+  if (cand === req) return 100;
+  if (cand.startsWith(req) || req.startsWith(cand)) return 80;
+  if (cand.includes(req) || req.includes(cand)) return 60;
+  // Neither name starts the other, so they differ before either ends.
+  let shared = 0;
+  while (req[shared] === cand[shared]) shared += 1;
+  return shared;
 }
 
-function linkableDeclarations(
-  candidates: readonly GranularSymbolCandidate[],
-): LinkableDeclarations {
-  const accepted = candidates.filter(
-    (candidate) =>
-      !isBareMethod(candidate) &&
-      coarseLinkBehavioralNames(candidate.name, candidates).length === 0,
-  );
-  const byName = new Map(
-    accepted.map((candidate) => [candidate.name, candidate] as const),
-  );
-  for (const candidate of candidates) {
-    if (!isBareMethod(candidate)) continue;
-    // The extractor lists a bare method name only when exactly one class
-    // declares it, beside the qualified name.
-    const qualified = accepted.find(
-      (other) =>
-        other.kind === "method" && other.name.endsWith(`.${candidate.name}`),
-    );
-    if (qualified !== undefined) byName.set(candidate.name, qualified);
-  }
-  return {
-    byName,
-    names: [
-      ...getBehavioralSymbolNames(accepted),
-      ...getNonBehavioralSymbolNames(accepted),
-    ],
-  };
+/**
+ * Rank candidate names by similarity to `requested` while preserving the
+ * behavioral-first / non-behavioral-second partition.
+ */
+function rankCandidates(
+  names: readonly string[],
+  requested: string | undefined,
+  behavioralCount?: number,
+): readonly string[] {
+  if (!requested) return names;
+  const sortSlice = (slice: readonly string[]) =>
+    [...slice].sort((a, b) => {
+      const diff =
+        similarityScore(requested, b) - similarityScore(requested, a);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    });
+  if (behavioralCount === undefined) return sortSlice(names);
+  return [
+    ...sortSlice(names.slice(0, behavioralCount)),
+    ...sortSlice(names.slice(behavioralCount)),
+  ];
 }
 
 /**
@@ -227,15 +221,7 @@ type Resolved = Readonly<{
   names: ReadonlySet<string>;
   candidate: GranularSymbolCandidate;
   coveredBy: readonly string[];
-}>;
-
-/** The declarations of one workspace file, as an implements link may name them. */
-type FileReading = Readonly<{
-  /** The workspace-relative path. */
-  relative: string;
-  candidates: readonly GranularSymbolCandidate[];
-  linkable: LinkableDeclarations;
-  plugin: PluginDeclarations | undefined;
+  pending: boolean;
 }>;
 
 /** Reads the file's declarations; a file Kibi cannot read is refused. */
@@ -267,28 +253,62 @@ async function readDeclarations(
       `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which cannot be read.`,
     );
   }
-  // TypeScript and JavaScript are read by the built-in extractor; any other
-  // language through the project's active symbol-extractor plugin, the same
-  // one sync places its symbols with.
-  const builtIn = BUILT_IN_SOURCE.test(relative);
-  const plugin = builtIn
-    ? undefined
-    : await deps.pluginDeclarations(context.workspaceRoot, relative, content);
-  const candidates = (
-    builtIn
-      ? collectGranularityCandidates(relative, content)
-      : (plugin?.candidates ?? [])
-  ) as GranularSymbolCandidate[];
-  const linkable = linkableDeclarations(candidates);
-  // A plugin names a nested declaration by its qualified name; its bare name
-  // counts when no other declaration of the file shares it.
-  if (plugin !== undefined)
-    for (const [bare, qualified] of plugin.aliases) {
-      const target = linkable.byName.get(qualified);
-      if (target !== undefined && !linkable.byName.has(bare))
-        linkable.byName.set(bare, target);
-    }
-  return { relative, candidates, linkable, plugin };
+  return readContent(context.workspaceRoot, relative, content, deps);
+}
+
+/**
+ * Whether a planned link may wait for `symbol` in a file that exists: its
+ * extractor read the file and found no declaration by that name.
+ */
+function notWrittenYet(read: FileReading, symbol: string): boolean {
+  return (
+    meaningOf(read, symbol).kind === "absent" && read.plugin?.note === undefined
+  );
+}
+
+/**
+ * The path a planned entry names when nothing is there yet, with the reason
+ * no extractor will read it, if there is one. Anything already at the path
+ * is read like any implementedBy file.
+ */
+async function unwrittenTarget(
+  sourceFile: string,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<
+  Readonly<{ relative: string; note?: string | undefined }> | undefined
+> {
+  const absolute = resolveWorkspaceSourceAbsolute(
+    context.workspaceRoot,
+    sourceFile,
+  );
+  // rationale: a path outside the workspace resolves to null, and reading
+  // null fails for a reason other than absence, so the answer is the same.
+  // Stryker disable next-line ConditionalExpression
+  if (absolute === null) return undefined;
+  try {
+    await (context.fs as FilesystemPort).readFile(absolute);
+    return undefined;
+  } catch (error) {
+    // A directory or an unreadable file is there; only absence is expected.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") return undefined;
+  }
+  const relative = normalizeRepoRelativePath(
+    context.workspaceRoot,
+    sourceFile,
+  ) as string;
+  if (BUILT_IN_SOURCE.test(relative)) return { relative };
+  const { note } = await deps.pluginDeclarations(
+    context.workspaceRoot,
+    relative,
+    "",
+  );
+  return { relative, note };
+}
+
+/** Whether a workspace-relative path lies in the knowledge base directory. */
+function inKnowledgeBase(relative: string): boolean {
+  return relative === ".kb" || relative.startsWith(".kb/");
 }
 
 /** What a file offers an implements link: its names, and whether one resolves. */
@@ -299,24 +319,57 @@ export type FileDeclarations = Readonly<{
   names: readonly string[];
   /** Whether the symbol resolves to a declaration the link accepts. */
   resolves: (symbol: string) => boolean;
+  /** How many leading `names` are behavioral; they rank ahead of the rest. */
+  behavioralCount?: number;
+  /** A planned entry cannot wait for this path, whatever it names. */
+  unplannable?: true;
 }>;
 
 /**
  * The declarations of `file` that kb_upsert accepts as implementedBy
  * symbols. A file that is not in the workspace or cannot be read is refused
- * as kb_upsert refuses it.
+ * as kb_upsert refuses it. For a planned entry, a symbol also resolves when
+ * the link may wait for it, and a path it cannot wait for is reported.
  */
 export async function fileDeclarations(
   file: string,
   requirementId: string,
   context: OperationContext,
   deps: ImplementedByDeps = IMPLEMENTED_BY_DEPS,
+  planned = false,
 ): Promise<FileDeclarations> {
-  const read = await readDeclarations(file, requirementId, context, deps);
+  const unplannable = (relative: string): FileDeclarations => ({
+    file: relative,
+    names: [],
+    resolves: () => false,
+    unplannable: true,
+  });
+  if (planned) {
+    const target = await unwrittenTarget(file, context, deps);
+    if (target !== undefined)
+      return target.note !== undefined || inKnowledgeBase(target.relative)
+        ? unplannable(target.relative)
+        : { file: target.relative, names: [], resolves: () => true };
+  }
+  let read: FileReading;
+  try {
+    read = await readDeclarations(file, requirementId, context, deps);
+  } catch (error) {
+    if (planned && error instanceof KbRejection) return unplannable(file);
+    throw error;
+  }
+  if (
+    planned &&
+    (inKnowledgeBase(read.relative) || read.plugin?.note !== undefined)
+  )
+    return unplannable(read.relative);
   return {
     file: read.relative,
     names: read.linkable.names,
-    resolves: (symbol) => read.linkable.byName.has(symbol),
+    behavioralCount: read.linkable.behavioralCount,
+    resolves: (symbol) =>
+      read.linkable.byName.has(symbol) ||
+      (planned && notWrittenYet(read, symbol)),
   };
 }
 
@@ -328,11 +381,16 @@ const MAX_CHOICES = 8;
  * declarations, even when there is one, because Kibi never picks the
  * declaration that implements a rule.
  */
-export function symbolChoice(names: readonly string[]): string {
+export function symbolChoice(
+  names: readonly string[],
+  requested?: string,
+  behavioralCount?: number,
+): string {
+  const ranked = rankCandidates(names, requested, behavioralCount);
   return placeholder(
-    names.length === 0
+    ranked.length === 0
       ? "a declaration in that file that implements it"
-      : `one of ${names.slice(0, MAX_CHOICES).join(", ")}`,
+      : `one of ${ranked.slice(0, MAX_CHOICES).join(", ")}`,
   );
 }
 
@@ -350,40 +408,71 @@ function namesUnresolvedSymbol(issues: KbRejection["issues"]): boolean {
  * declaration must exist under that name, and must not be coarse (a class
  * whose behavior lives in its methods is refused with the methods to link).
  */
-async function resolveEntry(
+export async function resolveEntry(
   entry: ImplementedByInput,
   requirementId: string,
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<Resolved> {
-  const { relative, candidates, linkable, plugin } = await readDeclarations(
+  const pending = (relative: string): Resolved => ({
+    sourceFile: relative,
+    symbol: entry.symbol,
+    names: new Set([entry.symbol]),
+    candidate: { name: entry.symbol, kind: "function" },
+    coveredBy: entry.coveredBy ?? [],
+    pending: true,
+  });
+  if (entry.planned === true) {
+    const absolute = resolveWorkspaceSourceAbsolute(
+      context.workspaceRoot,
+      entry.sourceFile,
+    );
+    if (absolute !== null) {
+      const relative = normalizeRepoRelativePath(
+        context.workspaceRoot,
+        entry.sourceFile,
+      ) as string;
+      if (inKnowledgeBase(relative))
+        refuse(
+          `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which is inside .kb/ rather than a source file.`,
+        );
+      const target = await unwrittenTarget(entry.sourceFile, context, deps);
+      if (target !== undefined) {
+        if (target.note !== undefined)
+          refuse(
+            `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which no symbol extractor reads. ${target.note}`,
+          );
+        return pending(relative);
+      }
+    }
+  }
+  const read = await readDeclarations(
     entry.sourceFile,
     requirementId,
     context,
     deps,
   );
-  const declaration = linkable.byName.get(entry.symbol);
-  if (declaration !== undefined)
+  const { relative, linkable, plugin } = read;
+  const meaning = meaningOf(read, entry.symbol);
+  if (meaning.kind === "declaration")
     return {
       sourceFile: relative,
-      symbol: declaration.name,
-      names: namesOf(declaration, linkable),
-      candidate: declaration,
+      symbol: meaning.declaration.name,
+      names: namesOf(meaning.declaration, linkable),
+      candidate: meaning.declaration,
       coveredBy: entry.coveredBy ?? [],
+      pending: false,
     };
-  if (candidates.some((candidate) => candidate.name === entry.symbol))
+  if (entry.planned === true && notWrittenYet(read, entry.symbol))
+    return pending(relative);
+  if (meaning.kind === "coarse")
     refuse(
-      `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(coarseLinkBehavioralNames(entry.symbol, candidates))}.`,
+      `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} in ${relative} is a coarse link; link the declarations that implement the requirement instead. Candidates: ${listed(meaning.candidates)}.`,
     );
-  // Declaration names are unique in a file; a bare method name that
-  // several classes declare is listed only qualified, as Class.method.
-  const qualified = candidates
-    .filter((candidate) => candidate.name.endsWith(`.${entry.symbol}`))
-    .map((candidate) => candidate.name);
   refuse(
-    qualified.length > 0
-      ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${qualified.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(qualified)}.`
-      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
+    meaning.kind === "several"
+      ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${meaning.candidates.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(meaning.candidates)}.`
+      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(rankCandidates(linkable.names, entry.symbol, linkable.behavioralCount))}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
   );
 }
 
@@ -430,21 +519,26 @@ async function symbolSteps(
     const existing = matches[0];
     if (existing !== undefined) {
       const id = String(existing.id);
+      // A stored record whose declaration is gone waits for it again, like a
+      // new one. A record with a granularity reason names the file on purpose.
+      const awaits =
+        entry.pending &&
+        !isAllowedGranularityReason(existing.granularity_reason);
+      const status = awaits ? "pending" : existing.status;
       steps.push({
         link: {
           sourceFile: entry.sourceFile,
           symbol: entry.symbol,
           symbolId: id,
           created: false,
+          ...(status === "pending" ? { pending: true as const } : {}),
         },
         input: {
           type: "symbol",
           id,
           properties: {
             title: String(existing.title),
-            ...(typeof existing.status === "string"
-              ? { status: existing.status }
-              : {}),
+            ...(typeof status === "string" ? { status } : {}),
           },
           relationships: links.map((link) => ({
             type: link.type,
@@ -463,6 +557,7 @@ async function symbolSteps(
         symbol: entry.symbol,
         symbolId: id,
         created: true,
+        ...(entry.pending ? { pending: true as const } : {}),
       },
       input: {
         type: "symbol",
@@ -470,7 +565,7 @@ async function symbolSteps(
         properties: {
           title: entry.symbol,
           sourceFile: entry.sourceFile,
-          status: "active",
+          status: entry.pending ? "pending" : "active",
           ...(role !== "unknown" ? { symbol_role: role } : {}),
         },
         relationships: links.map((link) => ({
@@ -574,71 +669,6 @@ export type ImplementedByDeps = Readonly<{
   pluginDeclarations: typeof pluginDeclarations;
 }>;
 
-/** Files the built-in TypeScript extractor reads. */
-const BUILT_IN_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
-
-export type PluginDeclarations = Readonly<{
-  candidates: readonly GranularSymbolCandidate[];
-  /** Bare name -> qualified name, for names only one declaration has. */
-  aliases: ReadonlyMap<string, string>;
-  /** Why the file yielded no declarations, when it did not. */
-  note?: string;
-}>;
-
-/**
- * The declarations the project's active symbol-extractor plugin reads in
- * `file` (Go, Python, Rust and the other tree-sitter languages), named as
- * sync names them: the qualified name where the plugin gives one.
- */
-export async function pluginDeclarations(
-  workspaceRoot: string,
-  file: string,
-  content: string,
-): Promise<PluginDeclarations> {
-  let analysis: Awaited<ReturnType<SourceAnalysisService["analyzeTextV2"]>>;
-  try {
-    analysis = await createMaintenanceSourceAnalysisService(
-      workspaceRoot,
-    ).analyzeTextV2(file, content);
-  } catch (error) {
-    return {
-      candidates: [],
-      aliases: new Map(),
-      note: `No symbol-extractor plugin could read it: ${error instanceof Error ? error.message : String(error)}.`,
-    };
-  }
-  if (analysis.status !== "ok" && analysis.status !== "partial") {
-    // No configured analyzer claims the file: say how to get one.
-    const unclaimed = analysis.diagnostics.every(
-      (d) => d.code === "unsupported_language",
-    );
-    const detail = analysis.diagnostics.map((d) => d.message).join("; ");
-    return {
-      candidates: [],
-      aliases: new Map(),
-      note: unclaimed
-        ? "No active symbol-extractor plugin reads this language; activate one in package.json kibi.plugins, such as @getkibi/plugin-treesitter."
-        : `Its symbol-extractor plugin cannot read it: ${detail}`,
-    };
-  }
-  const candidates = analysis.symbols.map((symbol) => ({
-    name: symbol.qualifiedName ?? symbol.name,
-    kind: symbol.kind,
-  }));
-  const bareCounts = new Map<string, number>();
-  for (const symbol of analysis.symbols)
-    bareCounts.set(symbol.name, (bareCounts.get(symbol.name) ?? 0) + 1);
-  const aliases = new Map<string, string>();
-  for (const symbol of analysis.symbols)
-    if (
-      symbol.qualifiedName !== undefined &&
-      symbol.qualifiedName !== symbol.name &&
-      bareCounts.get(symbol.name) === 1
-    )
-      aliases.set(symbol.name, symbol.qualifiedName);
-  return { candidates, aliases };
-}
-
 export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
   execute: executeUpsert,
   validate: validateUpsertForCommit,
@@ -676,74 +706,82 @@ async function retryForIssues(
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<RetryAction | undefined> {
-  const properties = (input.properties ?? {}) as Record<string, unknown>;
-  const origin = (properties.origin ?? {}) as Record<string, unknown>;
-  let retry: Record<string, unknown> | undefined;
-  if (issues.some((issue) => issue.rule === RELATIONSHIP_SHAPE_ISSUE.rule)) {
-    retry = withRetryRelationships(input as unknown as Record<string, unknown>);
-  } else if (
-    issues.some((issue) => issue.rule === REASON_PLACEMENT_ISSUE.rule)
-  ) {
-    retry = withReasonFieldsMoved(input as unknown as Record<string, unknown>);
-  } else if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
-    retry = {
-      ...input,
-      properties: {
-        ...properties,
-        origin: { ...origin, ref: placeholder("the person's words") },
-      },
-    };
-  } else if (
-    issues.some((issue) => issue.rule === SUPERSEDE_REASON_ISSUE.rule) &&
-    context.prolog !== undefined
-  ) {
-    // The reason of each superseded requirement, carried after the one sent.
-    const reasons = await supersedeReasons(input, {
-      prolog: context.prolog,
-      workspaceRoot: context.workspaceRoot,
-    });
-    if (reasons.gaps.length > 0) {
-      const carried = carriedReason(reasons.reason, reasons.gaps);
-      // why and rationale are one reason: a sent rationale is carried too.
-      retry = {
-        ...input,
-        why: carried,
-        ...(properties.rationale === undefined
-          ? {}
-          : { properties: { ...properties, rationale: carried } }),
-      };
-    }
-  } else if (
-    namesUnresolvedSymbol(issues) &&
-    Array.isArray(input.implementedBy)
-  ) {
-    const wanted = input.implementedBy as unknown[];
-    const fixed = await Promise.all(
-      wanted.map(async (given) => {
-        const entry = given as Partial<ImplementedByInput> | null;
-        if (
-          typeof entry?.sourceFile !== "string" ||
-          typeof entry.symbol !== "string"
-        )
-          return given;
-        const declared = await fileDeclarations(
-          entry.sourceFile,
-          input.id,
-          context,
-          deps,
-        ).catch(() => undefined);
-        return declared === undefined || declared.resolves(entry.symbol)
-          ? given
-          : { ...entry, symbol: symbolChoice(declared.names) };
-      }),
-    );
-    // A refusal that no symbol explains (the wrong entity type) has no fix.
-    if (fixed.some((entry, index) => entry !== wanted[index]))
-      retry = { ...input, implementedBy: fixed };
-  }
-  return retry === undefined
-    ? undefined
-    : retryAction("kb_upsert", retry, RETRY_REASON);
+  return buildUpsertRetryForIssues(issues, {
+    input,
+    context,
+    resolveFileDeclarations: (sourceFile, requirementId, planned) =>
+      fileDeclarations(sourceFile, requirementId, context, deps, planned).catch(
+        () => undefined,
+      ),
+    symbolChoice,
+  });
+}
+
+/**
+ * `action`, judged against what was sent, less what a rewrite moved whole to
+ * another place of the retry: a fact upsert carried into its requirement's
+ * plannedFacts, and reversed implements rows carried into implementedBy.
+ */
+function judgedRetry(
+  input: UpsertInput,
+  action: RetryAction | undefined,
+  message: string,
+): { retry: RetryAction | undefined; line: string | undefined } {
+  // Only the source-mismatch retry turns a fact upsert into a requirement
+  // upsert holding plannedFacts, and it does so only when it carries all of it.
+  if (
+    input.type === "fact" &&
+    action?.input.type === "req" &&
+    action.input.plannedFacts !== undefined
+  )
+    return { retry: action, line: undefined };
+  return leftOutOfRetry(sentBeyondRewrite(input, action), action, message);
+}
+
+const ROW_FIELDS = new Set(["type", "from", "to"]);
+
+/**
+ * The call as sent, without the relationship rows a retry carries as
+ * implementedBy. A row holding anything beside type, from and to stays, so
+ * what implementedBy has no place for is named.
+ */
+function sentBeyondRewrite(
+  input: UpsertInput,
+  action: RetryAction | undefined,
+): Record<string, unknown> {
+  const sent = input as unknown as Record<string, unknown>;
+  const links = (value: unknown) => (Array.isArray(value) ? value.length : 0);
+  if (links(action?.input.implementedBy) <= links(input.implementedBy))
+    return sent;
+  // Only a call that sent relationships is rewritten into implementedBy.
+  const rows = input.relationships as NonNullable<UpsertInput["relationships"]>;
+  const beyond = rows.filter((row) =>
+    Object.keys(row).some((key) => !ROW_FIELDS.has(key)),
+  );
+  // An empty list would itself be named as left out.
+  return { ...sent, relationships: beyond.length ? beyond : undefined };
+}
+
+/**
+ * A refusal whose own retry is a firm requirement's kb_supersede: the inner
+ * write never saw implementedBy, and kb_supersede takes no code links, so
+ * that retry cannot carry it. The refusal names it instead of dropping it silently.
+ */
+function withImplementedByNamed(
+  error: KbRejection,
+  input: UpsertInput,
+): KbRejection {
+  const retry = error.retry as RetryAction;
+  const sent = (input as { implementedBy?: unknown }).implementedBy;
+  // An empty implementedBy is refused before the write, so any array here
+  // names code.
+  if (retry.operation !== "kb_supersede" || !Array.isArray(sent)) return error;
+  const note =
+    "It leaves out implementedBy, which you sent: link the code to the new requirement after superseding.";
+  return new KbRejection(error.code, `${error.message} ${note}`, error.issues, {
+    ...retry,
+    reason: `${retry.reason} ${note}`,
+  });
 }
 
 /** A refusal with its corrected call, or the refusal as it is. */
@@ -753,13 +791,10 @@ async function withUpsertRetry(
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<unknown> {
-  if (!(error instanceof KbRejection) || error.retry !== undefined)
-    return error;
-  const { retry: action, line } = leftOutOfRetry(
-    input as unknown as Record<string, unknown>,
-    await upsertRetry(error, input, context, deps),
-    error.message,
-  );
+  if (!(error instanceof KbRejection)) return error;
+  if (error.retry !== undefined) return withImplementedByNamed(error, input);
+  const candidate = await upsertRetry(error, input, context, deps);
+  const { retry: action, line } = judgedRetry(input, candidate, error.message);
   if (action === undefined) return error;
   return new KbRejection(
     error.code,
@@ -787,9 +822,15 @@ export async function withDryRunRetry(
     | undefined;
   if (payload?.valid !== false || payload.rejection === undefined)
     return result;
-  const { retry: action, line } = leftOutOfRetry(
-    input as unknown as Record<string, unknown>,
-    await retryForIssues(payload.rejection.issues, input, context, deps),
+  const candidate = await retryForIssues(
+    payload.rejection.issues,
+    input,
+    context,
+    deps,
+  );
+  const { retry: action, line } = judgedRetry(
+    input,
+    candidate,
     textsOf([result.content, result.structuredContent]),
   );
   return action === undefined

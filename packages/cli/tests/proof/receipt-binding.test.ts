@@ -206,13 +206,13 @@ Body text.
     const first = await hashes(linked("SCEN-a"));
     const second = await hashes(linked("SCEN-b"));
     expect(first?.[0]).toBe(second?.[0] as string);
-    // The earlier binding (links included) is still accepted, and differs.
-    expect(first).toHaveLength(2);
-    expect(first?.[1]).not.toBe(second?.[1] as string);
+    // The earlier bindings are still accepted; the one with links differs.
+    expect(first).toHaveLength(3);
+    expect(first?.[2]).not.toBe(second?.[2] as string);
   });
 
-  test("a document without links has one binding", async () => {
-    expect(await hashes(doc.replace("title: Binding test", "title: Binding test\nsource: .kb/tests/TEST-binding.md"))).toHaveLength(1);
+  test("a document without links has one binding beside the earlier one", async () => {
+    expect(await hashes(doc.replace("title: Binding test", "title: Binding test\nsource: .kb/tests/TEST-binding.md"))).toHaveLength(2);
   });
 
   test("body and contract changes still change the binding", async () => {

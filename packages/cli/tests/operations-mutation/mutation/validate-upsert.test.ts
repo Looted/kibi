@@ -24,6 +24,7 @@ let goals: string[];
 let answers: Record<string, PrologQueryResult>;
 let commitCalls: { payload: Row; options: Row }[];
 let commitFailures: Record<string, unknown>;
+let commitDerived: Record<string, unknown[]>;
 let scopeCalls: unknown[][];
 let scope: { existing: Row | undefined } | null;
 let renderCalls: unknown[][];
@@ -56,6 +57,7 @@ beforeEach(() => {
   answers = {};
   commitCalls = [];
   commitFailures = {};
+  commitDerived = {};
   scopeCalls = [];
   scope = null;
   renderCalls = [];
@@ -93,6 +95,9 @@ beforeEach(() => {
           },
           relationships: [],
           semantic,
+          ...(payload.id in commitDerived
+            ? { derivedFields: commitDerived[payload.id] }
+            : {}),
         } as never;
       },
     ),
@@ -364,14 +369,14 @@ describe("planned facts", () => {
   });
 
   test("are refused when the payload is not an array of distinct facts", async () => {
-    const refused = async (plannedFacts: unknown, message: string) =>
+    const refused = async (
+      plannedFacts: unknown,
+      message: string,
+      code = "ENTITY_VALIDATION_FAILED",
+    ) =>
       expect(
         await run(requirement({ plannedFacts }), storeContext()),
-      ).toStrictEqual(
-        invalid(message, {
-          rejection: { code: "VALIDATION_FAILED", issues: [] },
-        }),
-      );
+      ).toStrictEqual(invalid(message, { rejection: { code, issues: [] } }));
     await refused(
       "FACT-1",
       "plannedFacts must be an array of fact upsert payloads",
@@ -389,12 +394,64 @@ describe("planned facts", () => {
       "planned fact REQ-dry is invalid: it has the same id as the payload",
     );
     commitFailures["FACT-1"] = new Error("no title");
-    await refused([fact("FACT-1")], "planned fact FACT-1 is invalid: no title");
+    await refused(
+      [fact("FACT-1")],
+      "planned fact FACT-1 is invalid: no title",
+      "VALIDATION_FAILED",
+    );
     commitFailures["FACT-1"] = "bare refusal";
     await refused(
       [fact("FACT-1")],
       "planned fact FACT-1 is invalid: bare refusal",
+      "VALIDATION_FAILED",
     );
+  });
+
+  test("keep a refused shape or key as the refusal it is", async () => {
+    commitFailures["FACT-1"] = new KbRejection(
+      "ENTITY_VALIDATION_FAILED",
+      "bad shape",
+      [{ rule: "r", field: "f" }, { rule: "s" }],
+    );
+    expect(
+      await run(
+        requirement({ plannedFacts: [fact("FACT-1")] }),
+        storeContext(),
+      ),
+    ).toStrictEqual(
+      invalid("planned fact FACT-1 is invalid: bad shape", {
+        rejection: {
+          code: "ENTITY_VALIDATION_FAILED",
+          issues: [
+            { rule: "r", field: "plannedFacts[0].f" },
+            { rule: "s", field: "plannedFacts[0]" },
+          ],
+        },
+      }),
+    );
+    commitFailures["FACT-1"] = new InputError("VALIDATION_FAILED", "bad key");
+    expect(
+      await run(
+        requirement({ plannedFacts: [fact("FACT-1")] }),
+        storeContext(),
+      ),
+    ).toStrictEqual(
+      invalid("planned fact FACT-1 is invalid: bad key", {
+        errorCode: "VALIDATION_FAILED",
+      }),
+    );
+  });
+
+  test("list a key derived for one of them by its place", async () => {
+    answers["what-if-goal"] = whatIfResult({ introduced: [] });
+    commitDerived["FACT-2"] = [{ field: "claim_key", action: "filled" }];
+    const result = await run(
+      requirement({ plannedFacts: [fact("FACT-1"), fact("FACT-2")] }),
+      storeContext(),
+    );
+    expect(result.structuredContent.derivedFields).toStrictEqual([
+      { field: "plannedFacts[1].claim_key", action: "filled" },
+    ]);
   });
 
   test("are staged in order ahead of the payload", async () => {
@@ -606,6 +663,21 @@ describe("a dry run without a store", () => {
     expect(scopeCalls).toStrictEqual([]);
     expect(commitCalls).toStrictEqual([]);
     expect(coverageCalls).toStrictEqual([]);
+  });
+
+  test("previews and reports a fact key it derives", async () => {
+    const claimed = {
+      ...fact,
+      properties: { ...fact.properties, claim_text: "Keys expire" },
+    };
+    const result = await run(claimed, storelessContext({ fs: {} }));
+    expect(result.structuredContent).toMatchObject({
+      valid: true,
+      derivedFields: [{ field: "claim_key", action: "filled" }],
+    });
+    expect(semanticCalls[0]).toMatchObject({
+      properties: { claim_key: expect.stringMatching(/^CLAIM-/) },
+    });
   });
 
   test("locates no document without a source-first filesystem", async () => {

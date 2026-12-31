@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import type { ExtractionResult } from "../../extractors/markdown.js";
+import { extensionLanguage } from "../../plugins/source-classification.js";
 import type { StagedFile } from "../../traceability/git-staged.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import {
@@ -97,6 +98,7 @@ export function createBehavioralUnitProbe(
 }
 
 function getGranularSymbolsForSourceFile(
+  title: string,
   sourceFile: string,
   options: SymbolGranularityDiagnosticsOptions,
 ): {
@@ -110,8 +112,17 @@ function getGranularSymbolsForSourceFile(
         options.sourceContentByFile,
         options.workspaceRoot ?? process.cwd(),
       );
-  const candidateSymbols =
-    options.symbolsByFile.get(sourceFile) ?? sourceSymbols;
+  // Only a link on an exported declaration is judged on the changed symbols.
+  // A title that is internal, or names no declaration (a whole-file link), is
+  // judged against the whole file, as kibi check and kb_upsert judge it.
+  const wholeFile =
+    sourceSymbols.length > 0 &&
+    !sourceSymbols.some(
+      (symbol) => symbol.name === title && symbol.exported !== false,
+    );
+  const candidateSymbols = wholeFile
+    ? sourceSymbols
+    : (options.symbolsByFile.get(sourceFile) ?? sourceSymbols);
 
   return {
     candidateSymbols,
@@ -162,8 +173,12 @@ export function createSymbolGranularityDiagnostics(
     if (!result.sourceFile) continue;
     if (!hasTraceabilityRelationship(result)) continue;
     if (hasValidGranularityReason(result)) continue;
+    // A planned link names code not written yet: the staged check blocks it as
+    // pending_symbol_unresolved, and no coarse reason may be offered for it.
+    if (result.entity.status === "pending") continue;
 
     const { candidateSymbols, sourceSymbols } = getGranularSymbolsForSourceFile(
+      result.entity.title,
       result.sourceFile,
       options,
     );
@@ -190,6 +205,13 @@ export function createSymbolGranularityDiagnostics(
     const titleExtracted = sourceSymbols.some(
       (symbol) => symbol.name === result.entity.title,
     );
+    // A record from before locals stopped being listed can name one. Said before
+    // the list of names, which ends the message.
+    const local = ["c", "cpp", "c-or-cpp", "objc", "objcpp"].includes(
+      extensionLanguage(result.sourceFile),
+    )
+      ? "; if it is a local variable, its links belong on the function around it and the record is to be deleted"
+      : "";
     diagnostics.push({
       id: "symbol_granularity_violation",
       severity: "error",
@@ -201,7 +223,7 @@ export function createSymbolGranularityDiagnostics(
       docs: ["docs/symbol-traceability-taxonomy.md"],
       message: titleExtracted
         ? `Symbol ${result.entity.id} links ${result.sourceFile} coarsely while granular symbols are available (behavioral only): ${behavioralNames.join(", ")}`
-        : `Symbol ${result.entity.id} names '${result.entity.title}', which the source extractor does not produce for ${result.sourceFile} (private class members and removed or renamed declarations are not tracked), so it links ${result.sourceFile} coarsely while granular symbols are available (behavioral only): ${behavioralNames.join(", ")}`,
+        : `Symbol ${result.entity.id} names '${result.entity.title}', which the source extractor does not produce for ${result.sourceFile} (private class members and removed or renamed declarations are not tracked${local}), so it links ${result.sourceFile} coarsely while granular symbols are available (behavioral only): ${behavioralNames.join(", ")}`,
       suggestion: titleExtracted
         ? `Move ownership/coverage/test relationships to the narrow behavioral symbol, add a manifest behavioral anchor, or add granularity_reason with ${ALLOWED_GRANULARITY_REASONS_PROSE} when the coarse symbol is intentional.${ignoredSymbolsSuggestion}`
         : `Re-point this symbol's relationships to the public declaration that owns the behavior (one of: ${behavioralNames.join(", ")}) or remove the symbol; add granularity_reason with ${ALLOWED_GRANULARITY_REASONS_PROSE} only when coarse ownership is intentional.${ignoredSymbolsSuggestion}`,

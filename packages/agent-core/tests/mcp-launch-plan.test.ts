@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,6 +7,7 @@ import {
   findLocalKibiMcpBin,
   resolveMcpLaunchPlan,
 } from "../src/mcp-launcher.js";
+import { mainCheckoutOfWorktree } from "../src/version-control.js";
 
 const tempDirs: string[] = [];
 
@@ -110,5 +112,93 @@ describe("resolveMcpLaunchPlan", () => {
     });
     fs.rmSync(script);
     expect(findLocalKibiMcpBin(root)).toBeNull();
+  });
+});
+
+describe("a linked worktree", () => {
+  /** A real checkout with one installation and a worktree beside it. */
+  function checkouts(installed = "") {
+    const main = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-main-")),
+    );
+    tempDirs.push(main);
+    write(main, path.join(installed, ".kb/manifest.json"), {});
+    const git = (...args: string[]) => {
+      const result = spawnSync("git", args, { cwd: main, encoding: "utf8" });
+      if (result.status !== 0) throw new Error(result.stderr);
+    };
+    git("init", "-q");
+    git("add", "-A");
+    git("-c", "user.name=t", "-c", "user.email=t@e", "commit", "-qm", "base");
+    const tree = `${main}-tree`;
+    tempDirs.push(tree);
+    git("worktree", "add", "-q", tree);
+    const script = install(
+      main,
+      path.join(installed, "node_modules/@getkibi/mcp"),
+      {
+        name: "@getkibi/mcp",
+        bin: "bin/kibi-mcp",
+      },
+    );
+    return { main, tree, script };
+  }
+
+  test("without node_modules runs the main checkout's installation", () => {
+    const { tree, script } = checkouts();
+    expect(resolveMcpLaunchPlan(tree, {})).toMatchObject({
+      workspaceRoot: tree,
+      args: [script],
+      cwd: tree,
+    });
+  });
+
+  test("looks in the same member folder of the main checkout", () => {
+    const { tree, script } = checkouts("app");
+    expect(resolveMcpLaunchPlan(path.join(tree, "app"), {})?.args).toEqual([
+      script,
+    ]);
+  });
+
+  test("keeps its own installation, even one that cannot run", () => {
+    const { tree } = checkouts();
+    write(tree, "node_modules/@getkibi/mcp/package.json", {});
+    expect(resolveMcpLaunchPlan(tree, {})).toBeNull();
+  });
+
+  test("is read only from a marker and records that agree", () => {
+    const { main, tree } = checkouts();
+    const marker = path.join(tree, ".git");
+    const record = path.join(main, ".git/worktrees", path.basename(tree));
+    expect(mainCheckoutOfWorktree(marker)).toBe(main);
+    expect(mainCheckoutOfWorktree(path.join(main, ".git"))).toBeNull();
+    const link = fs.readFileSync(marker, "utf8");
+    fs.writeFileSync(marker, `# ${link}`);
+    expect(mainCheckoutOfWorktree(marker)).toBeNull();
+    fs.writeFileSync(marker, link);
+    fs.writeFileSync(path.join(record, "gitdir"), `${main}/.git/HEAD\n`);
+    expect(mainCheckoutOfWorktree(marker)).toBeNull();
+    fs.writeFileSync(path.join(record, "gitdir"), `${marker}\n`);
+    // A common directory that is no checkout's `.git` is a bare repository.
+    fs.writeFileSync(path.join(record, "commondir"), `${main}\n`);
+    expect(mainCheckoutOfWorktree(marker)).toBeNull();
+  });
+
+  test("is not looked for from a main checkout without an installation", () => {
+    expect(findLocalKibiMcpBin(workspace(), {})).toBeNull();
+  });
+
+  test("is not taken from a .git file the other checkout does not record", () => {
+    const { main } = checkouts();
+    const forged = workspace();
+    fs.rmSync(path.join(forged, ".git"), { recursive: true });
+    write(
+      forged,
+      ".git",
+      `gitdir: ${main}/.git/worktrees/${path.basename(main)}-tree\n`,
+    );
+    expect(resolveMcpLaunchPlan(forged, {})).toBeNull();
+    write(forged, ".git", "not a link\n");
+    expect(resolveMcpLaunchPlan(forged, {})).toBeNull();
   });
 });

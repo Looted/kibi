@@ -225,24 +225,27 @@ export async function executeOperation(
       spec.inputRecovery,
     );
     if (!prepared.valid) {
+      const message = `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`;
       return errorResult(
         catalogName,
         new InputError(
           "VALIDATION_FAILED",
-          `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
+          message,
           prepared.retryInput === undefined
             ? undefined
             : retryAction(
                 spec.name,
                 prepared.retryInput,
-                prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+                prepared.retryReason ??
+                  (prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON),
               ),
         ),
         spec,
         false,
         undefined,
         undefined,
-        undefined,
+        // A field the schema does not take is named as it was sent.
+        withoutCopies(message),
         context.workspaceRoot,
       );
     }
@@ -295,6 +298,9 @@ export async function executeOperation(
       return { exitCode: 0, stdout: `${JSON.stringify(envelope)}\n` };
     } catch (error) {
       if (error instanceof InputError || error instanceof OperationError) {
+        if (error instanceof InputError && error.issues.length > 0) {
+          noteCliThrownError(error);
+        }
         return errorResult(
           catalogName,
           error,
@@ -329,13 +335,18 @@ export async function executeOperation(
         // A rejection refuses the input or the workspace state: the same call
         // fails the same way until the agent fixes it. Any other failure is
         // unexplained and may pass when repeated.
+        const code = publicRejectionCode(error);
         return errorResult(
           catalogName,
-          new OperationError(
-            publicRejectionCode(error) ?? "OPERATION_FAILED",
-            error.message,
-            !isKbRejection(error),
-          ),
+          // Refused input exits 2, as the input checks made before the
+          // operation runs do.
+          code === "VALIDATION_FAILED"
+            ? new InputError(code, error.message)
+            : new OperationError(
+                code ?? "OPERATION_FAILED",
+                error.message,
+                !isKbRejection(error),
+              ),
           spec,
           true,
           undefined,

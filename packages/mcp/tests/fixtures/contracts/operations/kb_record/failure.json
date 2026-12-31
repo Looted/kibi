@@ -21,13 +21,16 @@
     "inputSchema": {
       "properties": {
         "code": {
-          "description": "Declarations that implement it, each {file, symbol}.",
+          "description": "Implementing code, each {file, symbol, planned?: unwritten}.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "file": {
                 "minLength": 1,
                 "type": "string"
+              },
+              "planned": {
+                "type": "boolean"
               },
               "symbol": {
                 "minLength": 1,
@@ -85,7 +88,7 @@
           "type": "string"
         },
         "workspaceRoot": {
-          "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+          "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
           "type": "string"
         }
       },

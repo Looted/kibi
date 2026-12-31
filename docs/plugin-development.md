@@ -185,7 +185,7 @@ cannot transfer an existing ID.
 `@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-gdscript`, `@getkibi/lang-kotlin`,
 `@getkibi/lang-swift`, `@getkibi/lang-dart`, `@getkibi/lang-lua`,
 `@getkibi/lang-scala`, `@getkibi/lang-elixir`, `@getkibi/lang-powershell`,
-`@getkibi/lang-zig`, `@getkibi/lang-objc`, `@getkibi/lang-hcl`,
+`@getkibi/lang-zig`, `@getkibi/lang-objc`, `@getkibi/lang-objcpp`, `@getkibi/lang-hcl`,
 `@getkibi/lang-prolog`) installed next to it. The plugin pins each
 pack's version and grammar SHA-256 in its catalog and checks the bytes before
 loading them; a file whose pack is missing, another version or modified is
@@ -398,11 +398,12 @@ returning part of a schema, and names what its definitions leave out. Only
 `augment` is accepted.
 
 The files come from `package.json` `kibi.schemas`: `files` (globs relative to
-the repository root), `dialect` (`postgresql`, the only one read), and
-optionally `extensions` and `exclude`. Nothing in Kibi calls the capability yet,
-so configuring it has no effect in this release.
+the repository root), `dialect` (`postgresql` or `sqlite`), and
+optionally `extensions` and `exclude`. A source proof of `format: sql` calls the
+capability (see [Proving requirements](proving-requirements.md)); nothing else in
+Kibi does.
 
-`@getkibi/plugin-sql` is the PostgreSQL provider; see
+`@getkibi/plugin-sql` is the PostgreSQL and SQLite provider; see
 [packages/plugin-sql/README.md](../packages/plugin-sql/README.md).
 
 ```json

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-proof-reuse-direct-merge",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "main",
+  "verdict": "not_applicable",
+  "note": "This command dispatcher belongs to the receipt refresh script; it does not decide proof reuse on the develop push after a direct merge.",
+  "statementHash": "sha256:3f964f04c9afd042b126e0607f0f3707addf0d872936a3ffc5ef6d3f712c5ff8",
+  "codeHash": "sha256:d20f094dca24c1310a6018f0978f116c1e4bd19b440f7f3a58f3bb6b3a9a03d8",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

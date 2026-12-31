@@ -1,4 +1,4 @@
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection, prefixedFailure } from "../../cli-errors.js";
 import type {
   OperationContext,
   PrologPort,
@@ -6,6 +6,7 @@ import type {
 import { buildWhatIfAnalysisGoal, upsertFailure } from "./contradictions.js";
 import { preflightRelationshipRemovals } from "./delete.js";
 import type { RelationshipRemovalPreflight } from "./delete.js";
+import type { DerivedFieldReport } from "./derived-fields.js";
 import type {
   PlannedFactInput,
   RelationshipInput,
@@ -30,6 +31,11 @@ export function isBatchUpsert(input: UpsertInput): boolean {
   );
 }
 
+export const SYMBOL_BATCH_ISSUE = {
+  rule: "symbol_batch_unsupported",
+  field: "plannedFacts",
+} as const;
+
 /**
  * A symbol write refreshes generated coordinates under its own lock, so it
  * is not part of an atomic batch: refused the same way by the dry run and
@@ -40,11 +46,14 @@ export function assertBatchPayload(input: UpsertInput): void {
   throw new KbRejection(
     "VALIDATION_FAILED",
     `Upsert of ${input.id} rejected: plannedFacts and removeRelationships batch the writes of a requirement, scenario, test or fact, not a symbol (a symbol write refreshes generated coordinates on its own). Upsert the symbol alone, and remove relationships with kb_delete or from the requirement's upsert.`,
+    [SYMBOL_BATCH_ISSUE],
   );
 }
 
 export type StagedFacts = Readonly<{
   staged: StagedUpsertState;
+  /** The values Kibi computed for the planned facts, each by its place. */
+  derived: readonly DerivedFieldReport[];
   steps: readonly {
     entity: Readonly<Record<string, unknown>>;
     relationships: readonly RelationshipInput[];
@@ -68,11 +77,12 @@ export async function stagePlannedFacts(
   if (planned === undefined) return null;
   if (!Array.isArray(planned))
     throw new KbRejection(
-      "VALIDATION_FAILED",
+      "ENTITY_VALIDATION_FAILED",
       "plannedFacts must be an array of fact upsert payloads",
     );
   const entities = new Map<string, Readonly<Record<string, unknown>>>();
   const relationships: RelationshipInput[] = [];
+  const derived: DerivedFieldReport[] = [];
   const steps: {
     entity: Readonly<Record<string, unknown>>;
     relationships: readonly RelationshipInput[];
@@ -82,24 +92,32 @@ export async function stagePlannedFacts(
     const id = typeof fact?.id === "string" ? fact.id : `#${index + 1}`;
     if (fact?.type !== "fact")
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: plannedFacts stages fact entities only (got type '${String(fact?.type)}')`,
       );
     if (fact.id === input.id)
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: it has the same id as the payload`,
       );
     if (entities.has(fact.id))
       throw new KbRejection(
-        "VALIDATION_FAILED",
+        "ENTITY_VALIDATION_FAILED",
         `planned fact ${id} is invalid: plannedFacts lists it more than once`,
       );
     try {
       const factInput = plannedFactUpsert(fact);
-      const { validated } = await validateUpsertForCommit(factInput, context, {
-        staged: { entities, relationships: [...relationships] },
-      });
+      const { validated, derivedFields = [] } = await validateUpsertForCommit(
+        factInput,
+        context,
+        { staged: { entities, relationships: [...relationships] } },
+      );
+      derived.push(
+        ...derivedFields.map(({ field, action }) => ({
+          field: `plannedFacts[${index}].${field}`,
+          action,
+        })),
+      );
       entities.set(fact.id, validated.entity);
       relationships.push(...validated.relationships);
       steps.push({
@@ -108,13 +126,40 @@ export async function stagePlannedFacts(
         input: factInput,
       });
     } catch (error) {
+      const prefix = `planned fact ${id} is invalid: `;
+      // A refused key or shape keeps its class, as the payload's own would.
+      if (error instanceof InputError) throw prefixedFailure(prefix, error);
+      if (
+        error instanceof KbRejection &&
+        error.code === "ENTITY_VALIDATION_FAILED"
+      )
+        throw new KbRejection(
+          error.code,
+          `${prefix}${error.message}`,
+          atPlace(error.issues, index),
+          error.retry,
+        );
       throw new KbRejection(
         "VALIDATION_FAILED",
-        `planned fact ${id} is invalid: ${error instanceof Error ? error.message : String(error)}`,
+        `${prefix}${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
-  return { staged: { entities, relationships }, steps };
+  return { staged: { entities, relationships }, derived, steps };
+}
+
+/**
+ * The issues of a planned fact's refusal, each named by the fact's place, so a
+ * retry built for the payload's own field is never offered for it.
+ */
+function atPlace(
+  issues: KbRejection["issues"],
+  index: number,
+): KbRejection["issues"] {
+  return issues.map((issue) => ({
+    ...issue,
+    field: `plannedFacts[${index}]${issue.field === undefined ? "" : `.${issue.field}`}`,
+  }));
 }
 
 function plannedFactUpsert(fact: PlannedFactInput): UpsertInput {

@@ -29,6 +29,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { InputError } from "../../src/cli-errors.js";
 import {
   DEFAULT_PROOF_STEPS_DIR,
   DEFAULT_PROOF_STEPS_PATH,
@@ -66,7 +67,10 @@ function rejection(run: () => unknown): string {
   try {
     run();
   } catch (error) {
-    return (error as Error).message;
+    expect(error).toBeInstanceOf(InputError);
+    expect((error as InputError).code).toBe("VALIDATION_FAILED");
+    expect((error as InputError).retryable).toBe(false);
+    return (error as InputError).message;
   }
   throw new Error("expected a rejection");
 }
@@ -330,6 +334,81 @@ describe("loadProofSteps", () => {
     const broken = stepsDirectory({ "T-a.json": "{" });
     expect(rejection(() => loadProofSteps(broken))).toStartWith(
       `kibi proof run-steps: cannot read ${path.join(broken, DEFAULT_PROOF_STEPS_DIR, "T-a.json")}: `,
+    );
+  });
+
+  test("reads an explicit single per-test <test_id>.json file and enforces matching test_id", () => {
+    const root = stepsDirectory({
+      "T-a.json": JSON.stringify({ test_id: "T-a", steps: [["a"]] }),
+      "T-mismatch.json": JSON.stringify({ test_id: "T-b", steps: [["b"]] }),
+      "T-missing.json": JSON.stringify({ steps: [["b"]] }),
+      "T-empty.json": JSON.stringify({ test_id: "T-empty", steps: [] }),
+      "T-null.json": "null",
+      "T-scalar.json": JSON.stringify("hello"),
+      "T-array.json": JSON.stringify([{ test_id: "T-arr", steps: [["a"]] }]),
+      "T-noext": JSON.stringify({ test_id: "T-noext", steps: [["a"]] }),
+    });
+    expect(
+      loadProofSteps(root, path.join(DEFAULT_PROOF_STEPS_DIR, "T-a.json")),
+    ).toStrictEqual([{ test_id: "T-a", steps: [["a"]] }]);
+    expect(
+      loadProofSteps(root, path.join(DEFAULT_PROOF_STEPS_DIR, "T-array.json")),
+    ).toStrictEqual([{ test_id: "T-arr", steps: [["a"]] }]);
+    for (const [file, declared] of [
+      ["T-mismatch.json", '"T-b"'],
+      ["T-missing.json", "undefined"],
+    ] as const) {
+      const target = path.join(root, DEFAULT_PROOF_STEPS_DIR, file);
+      expect(
+        rejection(() =>
+          loadProofSteps(root, path.join(DEFAULT_PROOF_STEPS_DIR, file)),
+        ),
+      ).toBe(
+        `kibi proof run-steps: ${target} declares test_id ${declared}; a proof steps file must hold one {test_id, steps} object whose test_id is its file name`,
+      );
+    }
+    expect(
+      rejection(() =>
+        loadProofSteps(
+          root,
+          path.join(DEFAULT_PROOF_STEPS_DIR, "T-empty.json"),
+        ),
+      ),
+    ).toBe("kibi proof run-steps: T-empty must declare at least one step");
+    for (const nonObjectFile of ["T-null.json", "T-scalar.json", "T-noext"]) {
+      expect(
+        rejection(() =>
+          loadProofSteps(
+            root,
+            path.join(DEFAULT_PROOF_STEPS_DIR, nonObjectFile),
+          ),
+        ),
+      ).toBe(
+        "kibi proof run-steps: the steps file must be a non-empty JSON array of {test_id, steps}",
+      );
+    }
+  });
+
+  test("keeps proof/steps.json and any steps.json requiring a JSON array", () => {
+    const root = workspace(
+      { test_id: "steps", steps: [["a"]] },
+      DEFAULT_PROOF_STEPS_PATH,
+    );
+    expect(rejection(() => loadProofSteps(root))).toBe(
+      "kibi proof run-steps: the steps file must be a non-empty JSON array of {test_id, steps}",
+    );
+    expect(
+      rejection(() => loadProofSteps(root, DEFAULT_PROOF_STEPS_PATH)),
+    ).toBe(
+      "kibi proof run-steps: the steps file must be a non-empty JSON array of {test_id, steps}",
+    );
+    mkdirSync(path.join(root, "other"));
+    writeFileSync(
+      path.join(root, "other", "steps.json"),
+      JSON.stringify({ test_id: "steps", steps: [["a"]] }),
+    );
+    expect(rejection(() => loadProofSteps(root, "other/steps.json"))).toBe(
+      "kibi proof run-steps: the steps file must be a non-empty JSON array of {test_id, steps}",
     );
   });
 });

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-test-plan-outcomes",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/test-plan-outcomes.test.ts"
+    ]
+  ]
+}

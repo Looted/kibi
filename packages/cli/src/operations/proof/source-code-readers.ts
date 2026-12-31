@@ -55,6 +55,7 @@ import {
 import { createShadowRowFilter } from "./java-package-shadow.js";
 import { runCodeEvaluator, TS_RESOLVE_HOOKS } from "./code-runner.js";
 import { PROLOG_SOURCE_READER } from "./prolog-source-reader.js";
+import { readSqlSchema } from "../../plugins/schema-sources.js";
 
 type TypeScriptApi = typeof import("typescript");
 type Node = import("typescript").Node;
@@ -1640,6 +1641,10 @@ function evaluateModule(workspaceRoot: string, spec: SourceSpec): SourceCodeEval
 export const evaluateSourceCode: SourceCodeEvaluator = async (workspaceRoot, spec) => {
   if (spec.reader === "references") return readReferences(workspaceRoot, spec);
   if (spec.reader === "prolog") return readPrologTerms(workspaceRoot, spec);
+  if (spec.reader === "schema" && spec.format === "sql")
+    return readSqlSchema(workspaceRoot, [spec.files].flat().map(String), (files, exclude) =>
+      matchWorkspaceFiles(workspaceRoot, files, exclude),
+    );
   if (spec.reader === "schema" && spec.format !== "drizzle")
     return { ok: false, reason: `format ${String(spec.format)} is read without code` };
   return evaluateModule(workspaceRoot, spec);
