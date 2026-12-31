@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Adds non-blocking warnings for code links a merge commit drops to the staged mode output, now read from one judgeMergeDroppedRecords call with the same text; rules, refusals and exit codes are unchanged.",
+  "note": "The merged check still runs the rules and staged mode with the same failure exit and violation logs. Staged snapshots also list unexported declarations for the granularity rule, and a pending symbol is left out of symbol-coverage only, so pending_symbol_unresolved still blocks it.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:cb732a6dd56c93532465bd682c86d86b7185f8fbe8202443943de96d705f24ea",
-  "startLine": 1064,
-  "endLine": 2446,
-  "codeLines": 1287,
-  "recordedAt": "2026-12-29T20:36:52.637Z"
+  "codeHash": "sha256:ef4633a081de4e303ce7cf173ad462ccea2ed43aaa6360b2d0446de35241fdd7",
+  "startLine": 1082,
+  "endLine": 2479,
+  "codeLines": 1302,
+  "recordedAt": "2026-12-30T14:05:38.375Z"
 }

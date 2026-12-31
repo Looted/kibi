@@ -65,6 +65,7 @@ describe("approved source analyzers", () => {
       "assets/queries/kotlin.scm",
       "assets/queries/lua.scm",
       "assets/queries/objc.scm",
+      "assets/queries/objcpp.scm",
       "assets/queries/php.scm",
       "assets/queries/powershell.scm",
       "assets/queries/prolog.scm",

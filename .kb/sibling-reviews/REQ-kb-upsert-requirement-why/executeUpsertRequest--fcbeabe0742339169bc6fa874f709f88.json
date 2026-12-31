@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-requirement-why",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "holds",
+  "testId": "TEST-kb-upsert-implemented-by",
+  "note": "Applies withRequirementCapture to the input before any write. Judged by reading the code; the cited test covers this function, not this rule.",
+  "statementHash": "sha256:3db7e64df7fd29020f61048ac927e7b3d9bf857c3138823fd152b3b44135334e",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

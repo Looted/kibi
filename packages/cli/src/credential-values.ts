@@ -577,6 +577,12 @@ export function credentialValuesIn(value: unknown): ReadonlySet<string> {
   return values;
 }
 
+/** Values read elsewhere, whose copies to replace; see {@link redactCopied}. */
+export type Copies = Readonly<{
+  values: ReadonlySet<string>;
+  quoted?: number;
+}>;
+
 /**
  * A copy of a logged record with every string that holds a secret value
  * replaced, so a refused write does not leave its value in a log. A message to
@@ -584,8 +590,9 @@ export function credentialValuesIn(value: unknown): ReadonlySet<string> {
  * each word that holds a value is replaced, one a name it quotes holds too.
  * The input of a retry, `within`
  * "values", loses each word that holds a value {@link credentialValueFields}
- * finds, and each copy of that value that stands as a word of its own, unless
- * the value is one ordinary word.
+ * finds, and each copy of that value, also inside a longer word, unless the
+ * value is one ordinary word. {@link Copies}, as `within`, replaces the copies
+ * of values the caller read, in every string and property name.
  */
 export function redactCredentialValues(
   value: string,
@@ -595,26 +602,52 @@ export function redactCredentialValues(
 export function redactCredentialValues(
   value: unknown,
   mark?: string,
-  within?: "text" | "values",
+  within?: "text" | "values" | Copies,
 ): unknown;
 export function redactCredentialValues(
   value: unknown,
   mark = "[REDACTED]",
-  within?: "text" | "values",
+  within?: "text" | "values" | Copies,
 ): unknown {
   if (within === "values") {
     return retryValue(value, secretSpans, credentialValuesIn(value), mark);
   }
   if (typeof value === "string") {
+    if (typeof within === "object") return redactCopied(value, within, mark);
     if (within === "text") return replaceSpans(value, textSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
   }
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => redactCredentialValues(item, mark, within));
-  return renamedEntries(value, shown, (_key, item) =>
+  // A property's name a caller sent can be a copy too.
+  const rename =
+    typeof within === "object"
+      ? (key: string) => redactCopied(key, within, mark)
+      : shown;
+  return renamedEntries(value, rename, (_key, item) =>
     redactCredentialValues(item, mark, within),
   );
+}
+
+/**
+ * A text without the copies of `values`. With `quoted`, only its first `quoted`
+ * characters stay, without the secrets read in them too. Both are found before
+ * either is replaced, so neither hides the other, and a copy the cut runs
+ * through is found in the whole text.
+ */
+function redactCopied(
+  text: string,
+  { values, quoted }: Copies,
+  mark: string,
+): string {
+  if (quoted === undefined)
+    return replaceSpans(text, copies(text, values), mark);
+  const head = text.slice(0, quoted);
+  const copied = copies(text, values)
+    .filter(([start]) => start < quoted)
+    .map(([start, end]): Span => [start, Math.min(end, quoted)]);
+  return replaceSpans(head, [...textSpans(head), ...copied], mark);
 }
 
 // Keys that hold identifiers, paths, hashes and code coordinates, not prose:
@@ -785,29 +818,21 @@ function collectSecrets(
   }
 }
 
-// What a copy of a value stands behind, and in front of, to be a word of its
-// own: a space or punctuation that ends a value.
-const COPY_BEFORE_RE = /(?:^|[\s"'`([{<>=:,;|/])$/;
-const COPY_AFTER_RE =
-  /^(?:$|[\s"'`)\]}<>,|/&]|[.;:!?]+(?:$|[\s"'`])|\.[A-Za-z]{1,5}(?:$|[\s"'`)\]}>,]))/;
-
-/** Where a copy of a value stands as a word of its own. */
-// One ordinary word, "postgres": as a password it is replaced where it stands
+// One ordinary word, "postgres": as a password it is replaced where it is read
 // as one, and its other copies stay the words they are.
 export const ORDINARY_WORD_RE = /^[A-Za-z][a-z]*$/;
 
+/**
+ * Where `text` holds one of `values`, also inside a longer word: what stands
+ * beside a copy does not make it less of the secret.
+ */
 function copies(text: string, values: ReadonlySet<string>): Span[] {
   return [...values].flatMap((value) => {
     if (ORDINARY_WORD_RE.test(value)) return [];
     const found: Span[] = [];
     let at = text.indexOf(value);
     while (at >= 0) {
-      const end = at + value.length;
-      if (
-        COPY_BEFORE_RE.test(text.slice(0, at)) &&
-        COPY_AFTER_RE.test(text.slice(end))
-      )
-        found.push([at, end]);
+      found.push([at, at + value.length]);
       at = text.indexOf(value, at + 1);
     }
     return found;

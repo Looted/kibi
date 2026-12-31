@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  BUILT_IN_SOURCE,
   SYMBOL_GRANULARITY_VIOLATION,
   validateSymbolGranularity,
 } from "../../../src/operations/mutation/symbol-granularity.js";
@@ -105,6 +106,31 @@ describe("SYMBOL_GRANULARITY_VIOLATION", () => {
   });
 });
 
+describe("BUILT_IN_SOURCE", () => {
+  test("matches JavaScript and TypeScript file extensions", () => {
+    for (const path of [
+      "a.ts",
+      "a.js",
+      "a.tsx",
+      "a.jsx",
+      "a.mts",
+      "a.cts",
+      "a.mjs",
+      "a.cjs",
+      "a.mtsx",
+      "A.TS",
+    ]) {
+      expect([path, BUILT_IN_SOURCE.test(path)]).toStrictEqual([path, true]);
+    }
+  });
+
+  test("does not match other files", () => {
+    for (const path of ["a.py", "a.ts.py", "a.rs"]) {
+      expect([path, BUILT_IN_SOURCE.test(path)]).toStrictEqual([path, false]);
+    }
+  });
+});
+
 describe("validateSymbolGranularity", () => {
   test("refuses a class linked while its methods are available", async () => {
     expect(await outcome(symbol(), { stored: "none" })).toStrictEqual({
@@ -115,6 +141,12 @@ describe("validateSymbolGranularity", () => {
       },
       calls: READ,
     });
+  });
+
+  test("accepts a pending symbol, whose declaration is not written yet", async () => {
+    expect(
+      await outcome(symbol({ status: "pending" }), { stored: "none" }),
+    ).toStrictEqual({ result: "ok", calls: [] });
   });
 
   test("judges an unknown title against every behavioral symbol", async () => {
@@ -166,6 +198,26 @@ describe("validateSymbolGranularity", () => {
         "",
       ),
     });
+  });
+
+  test("counts unexported declarations only in files the extractor reads", async () => {
+    const content = "function helper() {}\n";
+    expect(
+      (await outcome(symbol({ title: "Other" }), { stored: "none", content }))
+        .result,
+    ).toStrictEqual({
+      name: "InputError",
+      code: "SYMBOL_GRANULARITY_VIOLATION",
+      message: violation("helper", ""),
+    });
+    expect(
+      (
+        await outcome(symbol({ title: "Other", sourceFile: "src/a.py" }), {
+          stored: "none",
+          content,
+        })
+      ).result,
+    ).toBe("ok");
   });
 
   test("ignores payloads that are not symbols", async () => {

@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-288a77577298
+  - type: executable_for
+    from: SYM-ts-declaration-views-consumer-tests
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:38:32.666Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d11e2bda7fa

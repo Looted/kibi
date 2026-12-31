@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "The change only chooses which proof receipts count as current; it reads no ADR proposition ledger and no ADR statement.",
   "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
-  "codeHash": "sha256:d8f3699d82fc74bdc8a9333e89bb2b803a0867dc60670b7fd6833ac19ff1f563",
-  "recordedAt": "2026-12-30T15:57:48.796Z"
+  "codeHash": "sha256:5ed91723925d922adb4dcdd85b954659a0390ccb91a38682339f7e8ed5861963",
+  "recordedAt": "2026-12-31T02:08:48.226Z"
 }

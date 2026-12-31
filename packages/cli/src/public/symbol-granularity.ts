@@ -135,11 +135,16 @@ export function narrowerSymbols<T extends { name: string }>(
   const declared = sourceSymbols.some(
     (symbol) => symbol.name === manifestSymbolName,
   );
-  return candidates.filter(
-    (candidate) =>
-      candidate.name !== manifestSymbolName &&
-      (candidate.name.startsWith(`${manifestSymbolName}.`) || !declared),
-  );
+  return candidates.filter((candidate) => {
+    if (candidate.name === manifestSymbolName) return false;
+    if (!declared) return true;
+    if (!candidate.name.startsWith(`${manifestSymbolName}.`)) return false;
+    // Nested functions and callable variables (`outer.inner`) are extra
+    // addressable targets inside an enclosing function, never class members
+    // that make the enclosing function a coarse link.
+    const kind = (candidate as { kind?: string }).kind;
+    return kind !== "function" && kind !== "variable";
+  });
 }
 
 /**

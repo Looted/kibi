@@ -163,6 +163,19 @@ describe("planning legacy links", () => {
     expect(analyzed).toEqual(["src/greet.ts"]);
   });
 
+  test("leaves a planned link alone", () => {
+    const root = workspace(
+      manifest(
+        greetEntry("SYM-PLANNED", { status: "pending" }),
+        greetEntry("SYM-ACTIVE", { status: "active" }),
+      ),
+      { "src/greet.ts": GREET },
+    );
+    expect(planSymbolLegacyLinks(root).targets.map(({ id }) => id)).toEqual([
+      "SYM-ACTIVE",
+    ]);
+  });
+
   test("reads and analyzes each source once, with one analyzer", () => {
     const root = workspace(
       manifest(

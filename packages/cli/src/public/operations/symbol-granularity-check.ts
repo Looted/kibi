@@ -113,12 +113,13 @@ async function loadSymbolResults(
       entity: {
         id,
         title: stringField(entity, "title") ?? "",
+        // A pending symbol is planned code, which the check leaves alone.
+        status: String(entity.status),
         source: stringField(entity, "source") ?? "",
         // rationale: the granularity check reads only an entity's id, title,
-        // source and granularity_reason; these fields only fill its shape
+        // status, source and granularity_reason; these fields only fill its shape
         // Stryker disable StringLiteral
         type: "symbol",
-        status: "",
         created_at: "",
         updated_at: "",
         // Stryker restore StringLiteral
@@ -218,7 +219,8 @@ async function analyzeFiles(
       const symbols = await extractSymbolsFromStagedFileAsync(
         wholeFile,
         manifestLookup,
-        { analyzeText: async () => analysis },
+        // A class is coarse through members its file does not export too.
+        { analyzeText: async () => analysis, includeInternal: true },
       );
       analyses.set(file, symbols);
     } catch {

@@ -17,6 +17,7 @@
 % never reads answers that an earlier load of the module computed.
 rqp_forget_memo :-
     retractall(requirement_proof:pure_memo(_, _, _)),
+    retractall(requirement_proof:pure_memo_slot(_, _)),
     retractall(requirement_proof:pure_memo_size(_)).
 
 %% rqp_kb(:Goal)
@@ -97,6 +98,26 @@ test(only_text_inventories_are_memoized) :-
     findall(Entries, requirement_proof:pure_memo(_, inventory_entries, Entries), Memo),
     Memo == [[c], [d]].
 
+% A full memo gives up one entry for a new one instead of emptying itself.
+test(pure_memo_does_not_clear_everything_when_full, [
+    setup(clear_pure_memo), cleanup(clear_pure_memo)
+]) :-
+    requirement_proof:pure_memo_limit(Limit),
+    forall(between(1, Limit, I),
+           requirement_proof:pure_memo_remember(I, kind, I)),
+    requirement_proof:pure_memo_remember(new, kind, value),
+    requirement_proof:pure_memo_remember(new, kind, value),
+    aggregate_all(count, requirement_proof:pure_memo(_, kind, _), Held),
+    assertion(Held =:= Limit),
+    assertion(requirement_proof:pure_memo(new, kind, value)),
+    requirement_proof:pure_memo_size(Size),
+    assertion(Size =:= Limit).
+
+clear_pure_memo :-
+    retractall(requirement_proof:pure_memo(_, _, _)),
+    retractall(requirement_proof:pure_memo_slot(_, _)),
+    retractall(requirement_proof:pure_memo_size(_)).
+
 test(pure_memo_caches_and_bounds_its_size) :-
     retractall(requirement_proof:pure_memo(_, _, _)),
     retractall(requirement_proof:pure_memo_size(_)),
@@ -108,11 +129,6 @@ test(pure_memo_caches_and_bounds_its_size) :-
     assertz(requirement_proof:pure_memo(Key, rqp_kind, cached)),
     once(requirement_proof:pure_memo(rqp_kind, "[1]", parse_inventory_entries, B)), B == cached,
     requirement_proof:pure_memo_limit(Limit), Limit == 32768,
-    retractall(requirement_proof:pure_memo_size(_)),
-    assertz(requirement_proof:pure_memo_size(32768)),
-    once(requirement_proof:pure_memo(rqp_kind, "[2]", parse_inventory_entries, C)), C == [2],
-    requirement_proof:pure_memo_size(Size), Size == 1,
-    \+ requirement_proof:pure_memo(Key, rqp_kind, _),
     retractall(requirement_proof:pure_memo_size(_)),
     assertz(requirement_proof:pure_memo_size(32767)),
     once(requirement_proof:pure_memo(rqp_kind, "[3]", parse_inventory_entries, _)),

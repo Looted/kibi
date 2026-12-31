@@ -5,8 +5,8 @@
   "symbol": "losesNames",
   "verdict": "holds",
   "testId": "TEST-cfamily-class-heads",
-  "note": "Still rejects a reading past class heads that loses a declaration, so declarations in branches are not dropped by it.",
+  "note": "Readings are compared with locals included, so a class-head reading cannot lose a name unnoticed.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:c7984198ae796f468dc050208fa74c73de008387ebbf13d20ffb3a8794923d5c",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

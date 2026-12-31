@@ -61,7 +61,7 @@ describe("an entity id", () => {
       expect(
         outcome({ type: "req", id, properties: { title: "T" } } as UpsertInput),
       ).toStrictEqual({
-        code: "VALIDATION_FAILED",
+        code: "ENTITY_VALIDATION_FAILED",
         message: `'id' must not contain whitespace, control characters or path separators, or be only dots: ${JSON.stringify(id)}`,
         issues: [{ rule: "id_format", field: "id" }],
       });
@@ -74,7 +74,7 @@ describe("an entity id", () => {
     expect(
       outcome({ type: "req", id, properties: { title: "T" } } as UpsertInput),
     ).toStrictEqual({
-      code: "VALIDATION_FAILED",
+      code: "ENTITY_VALIDATION_FAILED",
       message: `'id' must be at most 200 bytes, since it names the entity's file: ${JSON.stringify(id.slice(0, 40))}...`,
       issues: [{ rule: "id_length", field: "id" }],
     });

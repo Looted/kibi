@@ -17,7 +17,7 @@ the analyzed program, a compiler, or Terraform.
 | Java | Packages, nested types, constructors and methods | Signatures preserve source spelling, without type equivalence or generic substitution |
 | C# | Namespaces, types, constructors, finalizers, methods and properties | Syntax inventory, without compiler type resolution |
 | PHP | Mixed HTML/PHP declarations, namespaces and methods | Includes, dynamic evaluation and duplicate declarations remain partial |
-| C, C++ | Declared types, functions, methods, prototypes, C++ destructors and overloads | Includes, conditional compilation, macros and unresolved collisions remain partial |
+| C, C++ | Declared types, functions, methods, prototypes, C++ destructors and overloads | Includes, conditional compilation, macros and unresolved collisions remain partial. In a C++ function body, `T name(argument);` is taken for a variable and not listed, unless `extern`, a `void` result, `const`, `noexcept`, `override`, `&`, `&&` or `-> T` after the parameter list (not an attribute) or a parameter that is no argument shows a prototype, so `Widget w(Widget());` is left out. gtest's test macros with two arguments open a function body; in a body opened by another macro call alone, such as `SECTION(a)`, such a local stays listed unless the body holds something a namespace cannot. In C, every declaration in a body is a prototype and stays listed, also one that a macro without `;` on the line before makes of a call |
 | Bash | Explicit Bash functions | Other shell dialects have file-level scope; dynamic evaluation, sourcing and conditional definitions remain partial |
 | Ruby | Modules, classes and explicit methods | Dynamic method APIs and redefinitions remain partial |
 | GDScript | `class_name`, inner classes, functions and methods, signals, named enums, and constants of the script and its classes | A signal added by `add_user_signal()` on the script itself remains partial; variables, lambdas and function-local constants are not symbols |
@@ -29,7 +29,8 @@ the analyzed program, a compiler, or Terraform.
 | Elixir | Modules, protocols, implementations, structs, one `name/arity` symbol per function, macro, guard or delegate, and types and callbacks | A name, protocol or target built with `unquote` or an attribute, code evaluated into a module, and `__using__` or `@before_compile` macros that quote definitions, are reported as partial; quoted code is not read |
 | PowerShell | Functions, filters, classes, class methods and properties, enums, and `global:` or `script:` functions a function body defines | Other nested functions are not symbols; `Invoke-Expression` of declaring text and writes, copies and renames on the `function:` drive are reported as partial; script block contents are local |
 | Zig | Functions, methods of containers bound to a constant or returned by a type function, constants that declare a type, tests | Other constants, fields and function-local declarations are not symbols |
-| Objective-C | Classes, categories, protocols, methods by their whole selector, properties, C functions, structs, enums including `NS_ENUM` and `NS_OPTIONS`, typedefs | `@class` and `@protocol X;` are uses; other macros are not expanded; Objective-C++ (`.mm`) is not read |
+| Objective-C | Classes, categories, protocols, methods by their whole selector, properties, C functions, structs, enums including `NS_ENUM` and `NS_OPTIONS`, typedefs | `@class` and `@protocol X;` are uses; other macros are not expanded. As in C, a declaration in a body stays listed |
+| Objective-C++ | What the C++ and the Objective-C readers list | As for C++ and Objective-C. A macro with a body is listed as in C++, such as `TEST(Suite, Name) {}`, except inside `@implementation`, where one with nothing before its name is reported as in Objective-C |
 | SWI-Prolog | One symbol per predicate (`name/arity`, `name//arity` for DCG rules) spanning its PlDoc block through its last clause; plunit units and tests in `.plt` files and `begin_tests`/`end_tests` blocks | Module qualification follows the file's `:- module` directive; directives, `term_expansion` output and clauses built at run time are not symbols |
 | Terraform, HCL | Static labeled root blocks; Terraform local attributes | Structural records do not imply executable functions; unsupported or dynamic labels and nested blocks remain uncovered |
 | SQL, HTML, CSS, JSON, YAML | File-level documents | No symbol extraction or executable-proof substitution |
@@ -50,10 +51,12 @@ Bounded `env -S` parsing recognizes environment assignments, `-i`, and `-u`
 with its operand; unknown options do not authorize interpreter execution or
 silently select a parser.
 
-`.h` alone is ambiguous between C, C++ and Objective-C. The host reads at most
+C, C++, Objective-C and Objective-C++ share `.h`, so without a language hint
+the header's content decides. The host reads at most
 the first 64 KiB: a construct only C++ has selects C++, otherwise an
 `@interface`, `@implementation` or `@protocol` selects Objective-C unless the
-header tests `__OBJC__`, and otherwise it is C. `.pl` alone is ambiguous between
+header tests `__OBJC__`, and otherwise it is C. A header with both a construct
+only C++ has and such a declaration is Objective-C++. `.pl` alone is ambiguous between
 Perl and Prolog: without a hint or shebang, the host reads at most the first
 64 KiB and selects a language only when the leading lines match Prolog syntax
 and not Perl syntax, or the reverse. Perl stays file-level; `.plt` is always

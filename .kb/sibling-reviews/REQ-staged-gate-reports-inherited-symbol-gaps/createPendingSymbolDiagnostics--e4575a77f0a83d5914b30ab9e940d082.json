@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-gate-reports-inherited-symbol-gaps",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "createPendingSymbolDiagnostics",
+  "verdict": "not_applicable",
+  "note": "createPendingSymbolDiagnostics does not count or report unrecorded declarations the commit left alone.",
+  "statementHash": "sha256:5371ab476b7103d02779b0fe92dfd878b9ca7f78ad6779c569d53be58d205a75",
+  "codeHash": "sha256:6b85b893fa523df5b42c41cdab02e64264dbe4719b314276153683ab20d0066a",
+  "recordedAt": "2026-12-30T07:08:40.107Z"
+}

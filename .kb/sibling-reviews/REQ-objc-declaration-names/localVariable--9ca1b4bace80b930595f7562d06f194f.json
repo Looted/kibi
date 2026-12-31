@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-objc-declaration-names",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "localVariable",
+  "verdict": "not_applicable",
+  "note": "It returns at once for Objective-C files and names no class, method or property.",
+  "statementHash": "sha256:0e573b0bf569f36029c0d1397c08205327026cb845fb1b32f5b0412f46e37536",
+  "codeHash": "sha256:f6c79b47dc88ca0484d30ef524682b788f2a8a4de0f1db2549cb04d88cf81ffa",
+  "recordedAt": "2026-12-30T07:47:11.890Z"
+}

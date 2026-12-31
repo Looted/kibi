@@ -43,9 +43,10 @@ In C and C++, what is read past the annotation macros of a class head is REQ-cfa
 
 Objective-C files are read as C is: `.m` files, and `.h` headers that declare a class or protocol, have no construct only C++ has and do not test `__OBJC__`. A class is one symbol with its `@interface` and its `@implementation`, a category is `Class(Category)`, a protocol is `protocol.Name`, a method is named by its whole selector, with `+` or `-` only where the class has both, and a property and the getter written for it are one symbol. `@class` and `@protocol X;` are uses. The annotation, nullability and enum macros of the Apple headers are read for what they mean.
 
+In a function body, a declaration that could be a variable built with arguments is not reported: REQ-cfamily-local-variables is the exception to this statement and says when.
+
 Not covered yet:
 
-- Objective-C++ (`.mm`) files, which are not read.
 - Vouching for every `#if` branch. A C or C++ file with conditional compilation is reported as partly analyzed, except for include guards, C++ `extern "C"` guards, `#if 0` blocks with no `#else` or `#elif` that read as code and, in a file read several times, conditionals whose branches hold only words that are in no locator. A C# file is reported as partly analyzed when two declarations get the same locator, when a `#if false` branch cannot be read, when conditions cannot be tied, when a combination of branches does not parse, when a branch is in no reading, when a limit stopped the readings or when it has a syntax error. In any of the three languages a file that needs more readings than one analysis makes, or in which a branch parses in no reading, can miss declarations; it can list one of no build where the build ties conditions that are read as independent.
 - C# `@"..."` and `"""` strings: the reader of directives takes a line of one that starts with `#` for a directive, and a `/*` in one hides the directives after it.
 - Declarations that only a macro's expansion makes.

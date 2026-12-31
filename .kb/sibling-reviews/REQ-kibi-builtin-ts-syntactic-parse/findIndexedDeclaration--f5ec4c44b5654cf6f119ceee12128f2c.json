@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-ts-syntactic-parse",
+  "sourceFile": "packages/plugin-builtin/src/symbols/ts-morph-index.ts",
+  "symbol": "findIndexedDeclaration",
+  "verdict": "holds",
+  "testId": "TEST-ts-two-view-symbol-index",
+  "note": "Searches only declarations of the given source file and resolves no import.",
+  "statementHash": "sha256:6b0d75ff26aa98ad14aeefdddf861800c319d019af2e0aca941b64d71d139499",
+  "codeHash": "sha256:c3792d3e51f37ee46bd99b333da3a9552f91cdf8a9dd55a8d66152bf1e3793a9",
+  "recordedAt": "2026-12-29T15:58:47.027Z"
+}

@@ -503,3 +503,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0db2206dafbd
+  - type: implements
+    from: SYM-macro-reading-keeps-listed
+    to: REQ-cfamily-left-out-keeps-names
+    created_at: 2026-12-30T10:56:57.639Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-864671695abc
+  - type: covered_by
+    from: SYM-macro-reading-keeps-listed
+    to: TEST-cfamily-macro-reading
+    created_at: 2026-12-30T10:56:57.654Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d777d4d40375
+  - type: covered_by
+    from: SYM-macro-reading-keeps-listed
+    to: TEST-cfamily-staged-macros
+    created_at: 2026-12-30T10:56:57.664Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7aa55fa3ca8b

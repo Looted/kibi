@@ -1,0 +1,30 @@
+{
+  "name": "@getkibi/lang-objcpp",
+  "version": "1.0.0",
+  "description": "Objective-C++ grammar for @getkibi/plugin-treesitter (tree-sitter-cpp 0.23.4 with tree-sitter-objc 3.0.2)",
+  "license": "MIT",
+  "author": "Piotr Franczyk",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/lang-objcpp"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "keywords": ["kibi", "tree-sitter", "objcpp"],
+  "files": [
+    "tree-sitter-objcpp.wasm",
+    "grammar/grammar.js",
+    "grammar/extra.json",
+    "grammar/package.json",
+    "grammar/package-lock.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

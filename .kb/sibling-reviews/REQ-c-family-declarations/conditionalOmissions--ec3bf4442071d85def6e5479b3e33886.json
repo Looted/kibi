@@ -3,9 +3,10 @@
   "requirementId": "REQ-c-family-declarations",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "conditionalOmissions",
-  "verdict": "not_applicable",
-  "note": "Only builds conditional compilation findings from the reading and reports no type, function or method.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "It only reports conditionals and removes no declaration of any branch.",
   "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:ec6228d2716966ae1763cc1949fd3d51ff4f54efb86bc73cceb11832d7fe61e7",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-treesitter/src/objc-reading.ts",
   "symbol": "readObjc",
   "verdict": "not_applicable",
-  "note": "Runs for Objective-C only and reads no C or C++ class head.",
+  "note": "Runs only for Objective-C and Objective-C++ readings, never for a C or C++ file.",
   "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
-  "codeHash": "sha256:ec2a4f899f667f1df131628a3b5ffe3b845ab9c889502eb1518a5d5a66246b4c",
-  "recordedAt": "2026-12-30T02:24:20.063Z"
+  "codeHash": "sha256:8be7fd232ad43ed78eddbd14fdcf8efc7f8c6cd19b08118fa244f46b0bd41d85",
+  "recordedAt": "2026-12-30T06:36:33.779Z"
 }

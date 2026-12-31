@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-symbol-behavioral-anchors",
+  "sourceFile": "packages/cli/src/public/symbol-granularity.ts",
+  "symbol": "narrowerSymbols",
+  "verdict": "holds",
+  "testId": "TEST-ts-two-view-symbol-index",
+  "note": "An undeclared file or module title still gets every other symbol as narrower, so coarse file links are still rejected.",
+  "statementHash": "sha256:249510a6ba5284319026eea05cbcc1bc45677f579a1d26b5fcd661fbe601bf1c",
+  "codeHash": "sha256:034d85b7dbabde783944c51278616e76deff47e1ee6c43938462512fd67a00f8",
+  "recordedAt": "2026-12-29T15:58:47.027Z"
+}

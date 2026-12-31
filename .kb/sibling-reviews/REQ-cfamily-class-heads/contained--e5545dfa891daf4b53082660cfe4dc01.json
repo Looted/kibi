@@ -3,9 +3,10 @@
   "requirementId": "REQ-cfamily-class-heads",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "contained",
-  "verdict": "not_applicable",
-  "note": "Receives the text after class heads were already read and removes no annotation macro itself.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It starts from the text already read past class heads and loses nothing from it.",
   "statementHash": "sha256:b7d829ca2c3e213d131c74349fb5d21b530ccf2de9f1f544f22a675ad994d7be",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:1a25b6c79ac17bcf3d30f5bd5ff8d77c2e9c6d9f87c63c42188111e26e0c3c39",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }
