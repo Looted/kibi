@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-relationship-preflight",
+  "sourceFile": "packages/cli/src/operations/mutation/declarations.ts",
+  "symbol": "PluginDeclarations",
+  "verdict": "not_applicable",
+  "note": "This type only describes the declarations a symbol-extractor plugin returns for a source file; it writes nothing, so REQ-mcp-relationship-preflight does not govern it.",
+  "statementHash": "sha256:1c8ac8a39b75a0ad7fc84c5324b2f6c0845b39c8ee1acc648c2f2063f79744b6",
+  "codeHash": "sha256:afcf1c79b8f3c0e78b4446b13d15402828bdc93b340e35a4d22cd98c6257d04f",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

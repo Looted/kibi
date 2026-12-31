@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-logical-requirement-coverage",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "pendingSymbolBlockers",
+  "verdict": "not_applicable",
+  "note": "pendingSymbolBlockers reads no claim keys, predicate facts or requirement polarity.",
+  "statementHash": "sha256:87003dac88644af22d647267a5892a3f7771a473d27bed5209fc182514778cad",
+  "codeHash": "sha256:92e590fbca851cca5f530fa72f0e1b2eaec8705201629531da7e70ff328f6bc5",
+  "recordedAt": "2026-12-30T07:08:40.107Z"
+}

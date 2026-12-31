@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-capture-every-step-up-front",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "holds",
+  "testId": "TEST-kb-upsert-implemented-by",
+  "note": "Passes every capture follow-up step into nextActions; planned links do not filter or drop any. Judged by reading the code; the cited test covers this function, not this rule.",
+  "statementHash": "sha256:5dc012fe2ed5d710d115c07bed14c9909c45be2b5c59bdcb04e6a01f6749c5c0",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

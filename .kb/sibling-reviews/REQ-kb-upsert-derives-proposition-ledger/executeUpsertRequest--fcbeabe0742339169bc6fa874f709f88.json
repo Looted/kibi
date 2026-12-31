@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-derives-proposition-ledger",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "not_applicable",
+  "note": "The ledger is derived, checked and reported inside the single upsert this function calls, not here.",
+  "statementHash": "sha256:f11988d6192b577780494f74e4a4644cbfda8af4e5f7036cbc3e0eba9cb71eb5",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}
