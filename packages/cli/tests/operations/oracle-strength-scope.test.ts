@@ -316,6 +316,16 @@ describe("a script that only calls its own helpers declares no test", () => {
        function inner(...args) { myTest(...args); }
        function scenario(t, fn) { inner(t, fn); }`,
     ],
+    [
+      "hands on a method of its callback",
+      `import { myTest } from "./harness";
+       function scenario(t, fn) { myTest(t, fn.bind(null)); }`,
+    ],
+    [
+      "hands its callback to a method of an import",
+      `import { harness } from "./harness";
+       function scenario(t, fn) { harness.add(t, fn); }`,
+    ],
   ])("still reports a file whose local wrapper %s", (_, wrapper) => {
     expect(
       findings(`${wrapper}
@@ -331,7 +341,32 @@ describe("a script that only calls its own helpers declares no test", () => {
     expect(findings(source("expect(doX()).toBe(1);"))).toEqual([]);
   });
 
+  test("judges a named body a local wrapper passes to test", () => {
+    const source = (body: string) => `
+      function scenario(name, run) { test(name, run); }
+      function check() { ${body} }
+      scenario("does x", check);`;
+    expect(findings(source("doX();"))).toEqual(zero("does x"));
+    expect(findings(source("expect(doX()).toBe(1);"))).toEqual([]);
+  });
+
+  test("judges no body it cannot read from a wrapper's call", () => {
+    expect(
+      findings(`function scenario(name, run) { test(name, run); }
+        scenario("does x", makeBody());`),
+    ).toEqual([]);
+  });
+
+  test("judges the callback a wrapper builds around the one it is given", () => {
+    expect(
+      findings(`function scenario(name, run) { test(name, () => run()); }
+        scenario("does x", () => { doX(); });`),
+    ).toEqual(zero("<dynamic title>"));
+  });
+
   test.each([
+    ["takes no parameter for it", "function run(t) { write(t); }"],
+    ["destructures it", "function run(t, { fn }) { write(t, fn); }"],
     ["only calls it", "function run(t, fn) { fn(); }"],
     ["calls it for an argument", "function run(t, fn) { write(t, fn()); }"],
     [
