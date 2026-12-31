@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-source-proof-reader-vocabulary",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "readSource",
+  "verdict": "keeps",
+  "note": "The reader list is unchanged; only how the schema reader reads format sql moved.",
+  "statementHash": "sha256:6dcc0fca6b833f9320e955fe04a8a4b8a19c304fdae7a02dcbcc2e0dea28bc2e",
+  "codeHash": "sha256:e9014ed012e2783f602915edb36cfdfc4ce51df53b9de81d95eb8bbe3355f610",
+  "startLine": 1265,
+  "endLine": 1335,
+  "recordedAt": "2026-12-29T05:08:38.402Z"
+}

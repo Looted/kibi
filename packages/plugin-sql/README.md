@@ -5,8 +5,8 @@ migrations in order in a throwaway in-memory database
 ([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5) and reads
 back the objects they leave behind, so that requirements can be linked to a
 policy, constraint, trigger or function rather than to one migration file.
-Nothing in Kibi reads the result yet: configuring the package has no effect in
-this release.
+A source proof of `format: sql` is decided on the tables, columns and foreign
+keys it reports; nothing else in Kibi reads the result yet.
 
 It opens no network connection, needs no secrets and never touches your
 database.
