@@ -19,17 +19,17 @@ id: TEST-codex-cursor-zcode-opencode-guarded-change-warns
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-dbe4dafae247333dab2383af
+    receipt_id: PR-b541158cdf6e87d1fe1ace4d
     test_id: TEST-codex-cursor-zcode-opencode-guarded-change-warns
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4b14ec9098f7ee345c693d525016ffea86677d9635a53e2fbf207bbd7457c187
+    code_snapshot: f265d96c713e2c31842f9db0c4d1412d6ff69063a506e3d5d3ddeefc50b87902
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T15:03:09.633Z'
-    finished_at: '2026-12-31T15:03:10.857Z'
-    artifact_digest: 8ba6e51b505846256aab978cf4ed5a611612637a4f5776b3acbe9af7e6c40632
+    started_at: '2026-12-31T17:25:58.514Z'
+    finished_at: '2026-12-31T18:45:04.452Z'
+    artifact_digest: 9126fca4cedbe5e79b33af96fa39264e28a3bf8b1c68ab1f969f8434a3f4ad04
     contract_hash: 779fb839ff247bffe3e549f38601cdf72268900fe0fec85b56903a5d8c57b6b6
-    binding_hash: c7ec1ed0386e54197fac1bc7dc351c1a2ad81586f0686cab752eaba064a2a460
+    binding_hash: 551afec078bdade02af9a97dfd6eaaa199d4e46b75b1eef00c9325a65b32920e
     fingerprint: 6f12fa756614522b588ce96c767250b21e165d5051841886df212a1b8a27c6f0
     fingerprint_components:
       contract: 779fb839ff247bffe3e549f38601cdf72268900fe0fec85b56903a5d8c57b6b6
