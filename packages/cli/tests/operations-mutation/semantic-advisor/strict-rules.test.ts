@@ -28,7 +28,7 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "The Jev timeout must be at least 1 millisecond.",
-    '0.88 | at least 1 millisecond | {"subject_key":"jev.timeout","property_key":"timeout_ms","operator":"gte","value_type":"int","value_int":1,"unit":"ms"} | Comparative numeric prose with u',
+    '0.88 | at least 1 millisecond | {"subject_key":"jev.timeout","property_key":"timeout","operator":"gte","value_type":"int","value_int":1,"unit":"ms"} | Comparative numeric prose with u',
   ],
   [
     "The palette must have exactly 3 colors.",
@@ -2137,5 +2137,34 @@ describe("a negation inside the subject", () => {
     "Jobs that nobody owns must be at least 5.",
   ])("does not negate the clause: %s", (statement) => {
     expect(reading(statement)).toContain('"value_int":5');
+  });
+});
+
+describe("a version is never a number", () => {
+  test.each([
+    "The Python version must be 3.10.",
+    "The schema version must be 2.0.",
+    "The minimum Node version must be 18.10.",
+    "The version must be 2.",
+    "The API version must be at least 3.",
+    "The version of the schema must be 2.0.",
+    "Schema version must be 4.",
+    "The version number must be 3.10.",
+    "The discount version must be 1.5.",
+    "The version cap limit must be 5.",
+  ])("%s", (statement) => {
+    expect(reading(statement)).toBe("null");
+  });
+
+  test.each([
+    ["The version check timeout must be 5 ms.", '"unit":"ms"'],
+    ["Clients must support at most 2 version.", '"property_key":"count"'],
+    ["The version retry count must be 5.", '"property_key":"count"'],
+    ["The version history cap must be 5.", '"property_key":"history_cap"'],
+    ["The conversion limit must be 5.", '"value_int":5'],
+    ["The versions2 limit must be 5.", '"value_int":5'],
+    ["The plan version shall be kibi.v2", '"value_string":"kibi.v2"'],
+  ])("keeps %s", (statement, part) => {
+    expect(reading(statement)).toContain(part);
   });
 });

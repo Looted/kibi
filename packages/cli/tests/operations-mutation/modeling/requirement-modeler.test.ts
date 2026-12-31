@@ -503,7 +503,7 @@ describe("extractRequirementClaim from prose", () => {
     ).toStrictEqual({
       source: "s.md",
       subjectKey: "jev.timeout",
-      propertyKey: "timeout_ms",
+      propertyKey: "timeout",
       operator: "gte",
       value: 1,
       unit: "ms",
@@ -577,12 +577,12 @@ const advised = (text: string) => {
 
 describe("a typed claim of the modeler is the advisor's claim", () => {
   test.each([
-    ["The payload size must be at most 10 MB.", "payload.size size_mb lte 10"],
+    ["The payload size must be at most 10 MB.", "payload.size size lte 10"],
     [
       "The payload size must be at most 10 megabytes.",
-      "payload.size size_megabytes lte 10",
+      "payload.size size lte 10",
     ],
-    ["The queue must hold at most 10 MB.", "queue max_mb lte 10"],
+    ["The queue must hold at most 10 MB.", "queue size lte 10"],
     [
       "Every currency in GBP, ILS and ZAR must be ISO-4217.",
       'currency be_iso_4217 includes ["GBP","ILS","ZAR"]',

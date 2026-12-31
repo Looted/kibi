@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/strict-rules.ts",
   "symbol": "detectStrictSuggestion",
   "verdict": "keeps",
-  "note": "Every single measurable value still yields a suggestion; only an empty subject key is withheld, which states no subject.",
+  "note": "Measured values are still suggested; a version number is withheld because it is a name, and reading it as a number would equate 3.10 with 3.1.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:2570c93d2e021e1c891c3cf7d95f6daa0d3bd6af2fe9c65879c21a338a1bdf74",
-  "startLine": 292,
-  "endLine": 306,
-  "codeLines": 14,
-  "recordedAt": "2026-12-31T12:46:49.858Z"
+  "codeHash": "sha256:f049f277af84a26436157a97d0fd0aaad4efbc1f9ed93e2f8a278dfb604e7543",
+  "startLine": 308,
+  "endLine": 323,
+  "codeLines": 15,
+  "recordedAt": "2026-12-31T15:20:40.138Z"
 }

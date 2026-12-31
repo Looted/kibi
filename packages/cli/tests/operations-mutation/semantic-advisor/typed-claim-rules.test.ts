@@ -97,7 +97,7 @@ describe("detectTypedStrictSuggestion", () => {
       rationale:
         "Comparative numeric prose with units is a typed strict property constraint.",
       subject_key: "jev.timeout",
-      property_key: "timeout_ms",
+      property_key: "timeout",
       operator: "gte",
       value_type: "int",
       value_int: 1,
@@ -114,7 +114,7 @@ describe("detectTypedStrictSuggestion", () => {
       rationale:
         "Comparative numeric prose with units is a typed strict property constraint.",
       subject_key: "seek.proxy.keyframe.gap",
-      property_key: "gap_seconds",
+      property_key: "gap",
       operator: "lte",
       value_type: "number",
       value_number: 1.5,
@@ -129,7 +129,7 @@ describe("detectTypedStrictSuggestion", () => {
       rationale:
         "Comparative numeric prose with units is a typed strict property constraint.",
       subject_key: "performance.trace",
-      property_key: "trace_bytes",
+      property_key: "trace",
       operator: "lte",
       value_type: "int",
       value_int: 524288,
@@ -176,7 +176,7 @@ describe("detectTypedStrictSuggestion", () => {
     expect(claimOf("Payload must be maximum 10 MB.")).toMatchObject({
       operator: "lte",
       value_int: 10,
-      property_key: "value_mb",
+      property_key: "value",
       unit: "MB",
     });
     expect(claimOf("Latency must be no more than 200 ms.")).toMatchObject({
@@ -243,7 +243,7 @@ describe("detectTypedStrictSuggestion", () => {
       rationale:
         "An exact numeric requirement value is a typed strict property.",
       subject_key: "engine.read.time.limit.cap",
-      property_key: "limit_cap_ms",
+      property_key: "limit_cap",
       operator: "eq",
       value_type: "int",
       value_int: 115000,
@@ -363,7 +363,7 @@ describe("detectTypedStrictSuggestion", () => {
     expect(
       claimOf("The maximum size of a payload shall be 10 MB."),
     ).toMatchObject({
-      property_key: "size_mb",
+      property_key: "size",
       operator: "eq",
       value_int: 10,
       unit: "MB",
@@ -393,19 +393,19 @@ describe("detectTypedStrictSuggestion", () => {
     ],
     ["The plugin id shall be kibi-opencode", "plugin_id"],
     ["The error code shall be QUERY_LIMIT", "error_code"],
-    ["The summary fence shall be kibi-signoff", "summary_fence"],
+    ["The summary fence shall be kibi.signoff", "summary_fence"],
     ["The bootstrap command shall be kibi-bootstrap", "bootstrap_command"],
-    ["The check rule shall be proof-claims", "check_rule"],
+    ["The check rule shall be proof_claims", "check_rule"],
     ["The setup step shall be proof_configure", "setup_step"],
-    ["The report folder shall be kibi-report", "report_folder"],
+    ["The report folder shall be kibi_report", "report_folder"],
     ["The brief directory shall be .kb/briefs", "brief_directory"],
     [
       "The description limit shall be 120 characters",
       "description_limit_chars",
     ],
-    ["The time cap shall be 100 ms", "time_cap_ms"],
+    ["The time cap shall be 100 ms", "time_cap"],
     ["The output budget shall be 24000 characters", "output_budget_chars"],
-    ["The receipt age shall be 60 seconds", "receipt_age_seconds"],
+    ["The receipt age shall be 60 seconds", "receipt_age"],
   ] as const)(
     "qualifies generic head noun in %s -> %s",
     (statement, expectedPropertyKey) => {
@@ -722,7 +722,7 @@ describe("sentences that yield no typed claim", () => {
       { value_string: "docs/entity-schema.md" },
     ],
     [
-      "The release tag must be release-candidate.",
+      "The release slug must be release-candidate.",
       { value_string: "release-candidate" },
     ],
     [
@@ -739,10 +739,16 @@ describe("sentences that yield no typed claim", () => {
 });
 
 describe("exact values that name something", () => {
+  test.each(["code", "id", "identifier", "slug", "command", "version"])(
+    "reads a hyphenated value of a %s",
+    (noun) => {
+      expect(
+        claimOf(`The release ${noun} must be release-candidate.`),
+      ).toMatchObject({ value_string: "release-candidate" });
+    },
+  );
+
   test.each([
-    "id",
-    "code",
-    "command",
     "rule",
     "name",
     "file",
@@ -755,7 +761,6 @@ describe("exact values that name something", () => {
     "plugin",
     "contract",
     "variable",
-    "version",
     "path",
     "endpoint",
     "page",
@@ -768,20 +773,55 @@ describe("exact values that name something", () => {
     "script",
     "package",
     "route",
-  ])("reads a hyphenated value of a %s", (noun) => {
+  ])("reads no hyphenated value of a %s", (noun) => {
     expect(
-      claimOf(`The release ${noun} must be release-candidate.`),
-    ).toMatchObject({ value_string: "release-candidate" });
+      detectTypedStrictSuggestion(
+        payload,
+        `The release ${noun} must be release-candidate.`,
+      ),
+    ).toBeNull();
   });
 
-  test.each(["pkg.foo-bar", "foo-bar.json", "kibi-1.0", "v1-2", "2026-01-01"])(
-    "reads %s as written",
-    (value) => {
-      expect(claimOf(`The status must be ${value}.`)).toMatchObject({
-        value_string: value,
-      });
-    },
-  );
+  test.each([
+    "The rule must be well-formed.",
+    "The file must be newline-terminated.",
+    "The page must be single-column.",
+    "The name must be lower-case.",
+    "The key must be 256-bit.",
+    "The file must be UTF-8.",
+    "The error code must be well-formed.",
+    "The error code must be newline-terminated.",
+    "The error code must be single-column.",
+    "The error code must be lower-case.",
+    "The error code must be 256-bit.",
+    "The error code must be 8-byte.",
+    "The error code must be base64-encoded.",
+    "The error code must be UTF-8.",
+    "The currency code must be ISO-4217.",
+    "The status must be v1-2.",
+    "The status must be 2026-01-01.",
+  ])("reads no value from a description: %s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "pkg.foo-bar",
+    "foo-bar.json",
+    "kibi-1.0",
+    "v1:2-a",
+    "docs/a-b",
+    "v1_2-b",
+  ])("reads %s as written", (value) => {
+    expect(claimOf(`The status must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+
+  test("reads an encoding name inside an identifier", () => {
+    expect(claimOf("The error code must be bad-utf-8.")).toMatchObject({
+      value_string: "bad-utf-8",
+    });
+  });
 
   test("reads an ending in the middle of a name as part of it", () => {
     expect(claimOf("The plugin id shall be kibi-only-tool.")).toMatchObject({
@@ -805,5 +845,58 @@ describe("exact values that name something", () => {
     expect(claimOf("The limit must be 9007199254740991.")).toMatchObject({
       value_int: Number.MAX_SAFE_INTEGER,
     });
+  });
+});
+
+describe("unit words in a property key", () => {
+  test.each([
+    ["ms", "value"],
+    ["weeks", "value"],
+    ["MiB", "value"],
+    ["megabytes", "value"],
+    ["characters", "value_chars"],
+    ["words", "value_words"],
+    ["px", "value_px"],
+    ["months", "value_months"],
+    ["years", "value_years"],
+    ["percent", "value_percent"],
+  ])("keeps only an unconverted unit: %s", (unit, property_key) => {
+    expect(claimOf(`The limit must be at most 10 ${unit}.`)).toMatchObject({
+      property_key,
+    });
+  });
+
+  test.each([
+    ["The queue must hold at most 10 MB.", "size", "MB"],
+    ["The queue must hold no fewer than 20 megabytes.", "size", "megabytes"],
+    ["The queue must wait no fewer than 5 seconds.", "duration", "seconds"],
+  ])("names the quantity, not the unit: %s", (statement, key, unit) => {
+    expect(claimOf(statement)).toMatchObject({ property_key: key, unit });
+  });
+});
+
+describe("a range and a dated or numbered name", () => {
+  test.each(["2026-01-01", "v1-2", "1-2x_y"])("reads id %s", (value) => {
+    expect(claimOf(`The release id must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+
+  test.each(["8000-9000", "10ms-20ms", "5%-10%", "1.5-2.5"])(
+    "abstains on the range %s",
+    (value) => {
+      expect(
+        detectTypedStrictSuggestion(
+          payload,
+          `The release id must be ${value}.`,
+        ),
+      ).toBeNull();
+    },
+  );
+});
+
+test("does not repeat a unit the property already ends in", () => {
+  expect(claimOf("The payload words must be at most 10 words.")).toMatchObject({
+    property_key: "words",
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -134,10 +134,7 @@ describe("semantic-advisor --input", () => {
         ["Missing documents -> 404.", "none"],
         ["Map input => 0 when absent.", "predicate"],
         ["Schema version 2.0 replaced the header.", "none"],
-        [
-          "The key must be one of the configured values.",
-          "observation_review",
-        ],
+        ["The key must be one of the configured values.", "observation_review"],
         ["The timeout must be 30s.", "strict_property"],
       ] as const) {
         expect((await run(text)).candidate_lane, text).toBe(lane);
@@ -242,7 +239,7 @@ describe("semantic-advisor --input", () => {
       expect(atMost.writeSet.isStrict).toBe(true);
       expect(atMost.claim).toMatchObject({
         subjectKey: "queue",
-        propertyKey: "max_mb",
+        propertyKey: "size",
         operator: "lte",
         value: 10,
         unit: "MB",
@@ -331,4 +328,68 @@ describe("semantic-advisor --input", () => {
       await rm(root, { recursive: true, force: true });
     }
   }, 20_000);
+
+  test("upsert refuses a time bound that contradicts one in another unit", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-units-"));
+    const spawn = (command: string[]) => Bun.spawnSync(command, { cwd: root });
+    const kibi = async (args: string[], payload?: unknown) => {
+      if (payload !== undefined) {
+        await writeFile(path.join(root, "in.json"), JSON.stringify(payload));
+      }
+      return spawn(["bun", "run", BIN, ...args]);
+    };
+    const upsertAll = async (text: string, source: string) => {
+      const modeled = await kibi(["model-requirement", "--input", "in.json"], {
+        text,
+        source,
+      });
+      expect(modeled.exitCode, modeled.stderr.toString()).toBe(0);
+      const results: string[] = [];
+      for (const entry of JSON.parse(modeled.stdout.toString()).data
+        .applyPlan) {
+        const written = await kibi(["upsert", "--input", "in.json"], entry);
+        const output = JSON.parse(written.stdout.toString());
+        results.push(output.error?.message ?? output.status);
+      }
+      return results.join("\n");
+    };
+
+    try {
+      await mkdir(path.join(root, "docs"));
+      await writeFile(path.join(root, "docs", "a.md"), "a\n");
+      await writeFile(path.join(root, "docs", "b.md"), "b\n");
+      spawn(["git", "init", "-q"]);
+      spawn(["git", "add", "."]);
+      spawn([
+        "git",
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "commit",
+        "-qm",
+        "init",
+      ]);
+      const initialized = await kibi([
+        "init",
+        "--no-hooks",
+        "--no-agent-instructions",
+        "--no-prepare-hooks",
+      ]);
+      expect(initialized.exitCode, initialized.stderr.toString()).toBe(0);
+
+      const first = await upsertAll(
+        "The request timeout must be at most 30 seconds.",
+        "docs/a.md",
+      );
+      expect(first).not.toContain("Contradiction");
+      const second = await upsertAll(
+        "The request timeout must be at least 60000 ms.",
+        "docs/b.md",
+      );
+      expect(second).toContain("Value conflict on request.timeout.timeout");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180_000);
 });

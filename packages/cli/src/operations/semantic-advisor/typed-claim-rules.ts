@@ -89,9 +89,16 @@ function resolveUnit(raw: string): string | null {
   return DATA_SIZE_WORDS.get(raw.toLowerCase()) ?? null;
 }
 
+// The units units.pl does not convert: only these are part of a property key,
+// as in "output_budget_chars". A converted unit (time, data size) goes in the
+// claim's unit alone, so bounds in seconds and ms share one key.
 const UNIT_SUFFIX: ReadonlyMap<string, string> = new Map([
   ["characters", "chars"],
+  ["words", "words"],
   ["pixels", "px"],
+  ["months", "months"],
+  ["years", "years"],
+  ["percent", "percent"],
 ]);
 
 const CONDITIONAL_CLAUSE =
@@ -103,42 +110,20 @@ const MULTI_SENTENCE = /[?!;\n]|\. [A-Z]/;
 const RESOURCE_CONNECTOR =
   /\b(?:and|or|if|when|unless|while|before|after|without|with)\b/i;
 
-// A value of letters and hyphens alone reads as an adjective ("append-only")
-// unless the subject names something that has an identifier.
-const HYPHENATED_WORDS = /^-*[a-z]+(?:-[a-z]+)+$/i;
+// A hyphenated value with no path or dotted part reads as a description
+// ("append-only", "256-bit") unless the subject names an identifier.
+const BARE_HYPHENATED = /^[^._:/]*-[^._:/]*$/;
 const CODE_NOUNS: ReadonlySet<string> = new Set([
-  "id",
   "code",
+  "id",
+  "identifier",
+  "slug",
   "command",
-  "rule",
-  "name",
-  "file",
-  "model",
-  "fence",
-  "tag",
-  "folder",
-  "directory",
-  "step",
-  "plugin",
-  "contract",
-  "variable",
   "version",
-  "path",
-  "endpoint",
-  "page",
-  "guide",
-  "manifest",
-  "record",
-  "flag",
-  "option",
-  "key",
-  "script",
-  "package",
-  "route",
 ]);
-// Endings that describe a quality even of a code noun: "a read-only file".
-const ADJECTIVE_ENDING =
-  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time)$/i;
+// Qualities and encodings, which even an identifier noun can be given.
+const ADJECTIVE_VALUE =
+  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|^(?:utf|iso)-\d/i;
 const NEGATIVE_NUMBER = /^-\.?\d/;
 const NUMERIC_RANGE = /^\d+(?:\.\d+)?[a-z%]*(?:-|\.{2,})\d+(?:\.\d+)?[a-z%]*$/i;
 const SLASHED_ALTERNATIVES = /^[a-z]+(?:\/[a-z]+)+$/i;
@@ -235,11 +220,11 @@ function isIdentifierValue(
   ) {
     return false;
   }
-  if (!HYPHENATED_WORDS.test(value) || !/be$/i.test(verb)) {
+  if (!BARE_HYPHENATED.test(value) || !/be$/i.test(verb)) {
     return true;
   }
   const noun = singularize(headTokens(subject).at(-1) as string);
-  return CODE_NOUNS.has(noun) && !ADJECTIVE_ENDING.test(value);
+  return CODE_NOUNS.has(noun) && !ADJECTIVE_VALUE.test(value);
 }
 
 function stripDeterminer(subject: string): string {
@@ -260,8 +245,8 @@ function propertyFromSubject(
         : last
       : "value";
   const base = prefix && noun !== prefix ? `${prefix}_${noun}` : noun;
-  if (!unit) return base;
-  const suffix = UNIT_SUFFIX.get(unit) ?? unit.toLowerCase();
+  const suffix = unit && UNIT_SUFFIX.get(unit);
+  if (!suffix) return base;
   return base === suffix ? base : `${base}_${suffix}`;
 }
 
@@ -417,13 +402,20 @@ export function detectTypedStrictSuggestion(
       const operator = cardinalityOperator(operatorText);
       const parsed = parseNumberValue(valueText);
       const resourceKey = normalizeKey(resource);
-      const propertyKey = cardinalityPropertyKey(operator, resourceKey);
       // A data size is read only as one exact unit: "KB" and "MB of logs"
       // would lose or guess the quantity.
       const unit = namesDataSize(resource)
         ? resolveUnit(resource)
         : UNIT_MAP.get(resource.toLowerCase());
       if (unit === null || parsed === null) return null;
+      // A converted unit is the quantity, not a thing to count: its bounds
+      // share one key whatever the unit and the operator.
+      const propertyKey =
+        unit && !UNIT_SUFFIX.has(unit)
+          ? namesDataSize(resource)
+            ? "size"
+            : "duration"
+          : cardinalityPropertyKey(operator, resourceKey);
       return strictSuggestion(
         payload,
         `${operatorText} ${valueText} ${resource}`,

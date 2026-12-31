@@ -289,6 +289,22 @@ const EXPIRY_STATEMENT =
 // What is left of a subject written in another script: nothing, or its article.
 const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;
 
+const KEY_SEPARATOR = /[._ ]/;
+const COUNTING_PROPERTY = /(?:^|_)(?:count|cap)$/;
+
+// "3.10" read as a number equals "3.1", so a version is never one. A bound
+// with a unit, or a count of versions, is not a version.
+function isNumericVersion(claim: SemanticStrictPropertyClaim): boolean {
+  return (
+    (claim.value_int !== undefined || claim.value_number !== undefined) &&
+    claim.unit === undefined &&
+    !COUNTING_PROPERTY.test(claim.property_key) &&
+    `${claim.subject_key} ${claim.property_key}`
+      .split(KEY_SEPARATOR)
+      .includes("version")
+  );
+}
+
 /**
  * The strict property claim a sentence states, or null. The advisor and the
  * requirement modeler both read it, so they agree on every key.
@@ -300,7 +316,8 @@ export function detectStrictSuggestion(
   const found = detectStrictShape(payload, statement);
   // A subject with no Latin letters or digits normalizes to no key.
   return found?.kind === "strict_property" &&
-    NAMELESS_SUBJECT.test(found.claim.subject_key)
+    (NAMELESS_SUBJECT.test(found.claim.subject_key) ||
+      isNumericVersion(found.claim))
     ? null
     : found;
 }

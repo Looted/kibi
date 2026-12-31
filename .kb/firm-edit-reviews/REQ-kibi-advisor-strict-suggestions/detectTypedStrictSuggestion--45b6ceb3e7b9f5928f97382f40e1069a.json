@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts",
   "symbol": "detectTypedStrictSuggestion",
   "verdict": "keeps",
-  "note": "Unchanged behaviour: the connector check is inline again.",
+  "note": "Measured values are still suggested with their unit, now on one key per quantity; hyphenated descriptions are not measurable values.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:d35b7ea3f5781895582bbd56b76ab4fbc00cf6a02f1dc441f0d0da6004db9ce4",
-  "startLine": 311,
-  "endLine": 443,
-  "codeLines": 132,
-  "recordedAt": "2026-12-31T12:56:32.603Z"
+  "codeHash": "sha256:314c93060b0ea2ea7a01ea0d601c6c371e336b56aab7a078dbea60ab66fc5cb9",
+  "startLine": 296,
+  "endLine": 435,
+  "codeLines": 138,
+  "recordedAt": "2026-12-31T15:20:40.138Z"
 }
