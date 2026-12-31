@@ -77772,10 +77772,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-30T22:46:01.423Z
+      recorded_at: 2026-12-31T01:48:42.284Z
     relationships:
       - type: covered_by
         target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
       - type: implements
         target: REQ-kibi-sql-source-proofs
   - id: SYM-plugin-sql-split-sqlite
@@ -77785,9 +77787,11 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-30T22:46:05.908Z
+      recorded_at: 2026-12-31T01:48:46.467Z
     relationships:
       - type: covered_by
         target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
       - type: implements
         target: REQ-kibi-sql-source-proofs

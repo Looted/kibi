@@ -671,3 +671,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-90d28abb7c1a
+  - type: covered_by
+    from: SYM-plugin-sql-run-sqlite
+    to: TEST-kibi-sql-source-proofs-consumer
+    created_at: 2026-12-31T01:48:44.240Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10522ffb6768
