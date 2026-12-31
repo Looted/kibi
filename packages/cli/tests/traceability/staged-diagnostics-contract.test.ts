@@ -7,8 +7,11 @@ import type {
 } from "../../src/traceability/evidence-model.js";
 import {
   type AmbiguousManifestEntry,
+  type KibiImpactDiagnostic,
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
+  createPendingSymbolDiagnostics,
+  pendingSymbolBlockers,
 } from "../../src/traceability/staged-diagnostics.js";
 
 const DOC = "docs/cli-reference.md#staged-impact-evidence";
@@ -340,5 +343,148 @@ describe("createAmbiguousManifestEntryDiagnostics", () => {
       "SYM-1",
     ]);
     expect(diagnostics[0]?.files).toStrictEqual(["m.yaml", "src/c.ts"]);
+  });
+});
+
+describe("createPendingSymbolDiagnostics", () => {
+  const record = (id: string, status?: string, sourceFile?: string) => ({
+    entity: { id, title: "later", ...(status ? { status } : {}) },
+    ...(sourceFile ? { sourceFile } : {}),
+  });
+  const pending = (
+    id: string,
+    sourceFile: string,
+    files: string[],
+  ): KibiImpactDiagnostic => ({
+    id: "pending_symbol_unresolved",
+    severity: "error",
+    blocking: true,
+    category: "symbol",
+    entityId: id,
+    source: ".kb/symbols.yaml",
+    files,
+    docs: ["docs/symbol-traceability-taxonomy.md"],
+    message: `Planned symbol ${id} (later in ${sourceFile}) is still pending and cannot be committed until its declaration exists and is resolved.`,
+    suggestion: `Implement later in ${sourceFile} and run 'kibi sync --refresh-symbol-coordinates' (which promotes ${id} to active with exact coordinates), or delete/re-point ${id} before committing.`,
+    evidence: { symbolId: id, title: "later", sourceFile },
+  });
+
+  test("blocks each pending record and no other", () => {
+    expect(
+      createPendingSymbolDiagnostics(
+        [
+          record("SYM-active", "active", "src/a.ts"),
+          record("SYM-plain"),
+          record("SYM-a", "pending", "src/a.ts"),
+          record("SYM-b", "pending"),
+        ],
+        ".kb/symbols.yaml",
+      ),
+    ).toStrictEqual([
+      pending("SYM-a", "src/a.ts", ["src/a.ts", ".kb/symbols.yaml"]),
+      pending("SYM-b", "(unknown file)", [".kb/symbols.yaml"]),
+    ]);
+  });
+});
+
+describe("pendingSymbolBlockers", () => {
+  const symbol = (
+    id: string,
+    title: string,
+    sourceFile?: string,
+    status = "pending",
+  ) => ({
+    entity: { id, title, status },
+    ...(sourceFile ? { sourceFile } : {}),
+  });
+  const staged: Record<string, string> = {
+    "src/svc.ts": "export class Svc {\n  run() {}\n  stop() {}\n}\n",
+    "src/pair.ts":
+      "export class A {\n  go() {}\n}\nexport class B {\n  go() {}\n}\n",
+    "src/ok.ts": "export function ready() {}\n",
+  };
+  const symbols = [
+    symbol("SYM-coarse", "Svc", "src/svc.ts"),
+    symbol("SYM-several", "go", "src/pair.ts"),
+    symbol("SYM-written", "ready", "src/ok.ts"),
+    symbol("SYM-absent", "later", "src/ok.ts"),
+    symbol("SYM-unstaged", "later", "src/none.ts"),
+    symbol("SYM-nowhere", "later"),
+    symbol("SYM-active", "Svc", "src/svc.ts", "active"),
+  ];
+
+  test("reports only a title the staged file holds but no link can name", async () => {
+    const read: string[] = [];
+    const blockers = await pendingSymbolBlockers("/none", symbols, (file) => {
+      read.push(file);
+      return staged[file] ?? null;
+    });
+    expect([...blockers]).toStrictEqual([
+      [
+        "SYM-coarse",
+        {
+          found:
+            "declares Svc only as a coarse declaration, which a link cannot name",
+          names: ["Svc.run", "Svc.stop"],
+        },
+      ],
+      [
+        "SYM-several",
+        {
+          found: "declares several things named go",
+          names: ["A.go", "B.go"],
+        },
+      ],
+    ]);
+    expect(read).not.toContain(undefined);
+  });
+
+  test("asks the project's plugin only about a file the commit holds", async () => {
+    const asked: string[] = [];
+    await pendingSymbolBlockers(
+      "/none",
+      [
+        symbol("SYM-held", "Later", "src/held.go"),
+        symbol("SYM-gone", "Later", "src/gone.go"),
+      ],
+      (file) => (file === "src/held.go" ? "package a\n" : null),
+      {
+        pluginDeclarations: async (_root, file) => {
+          asked.push(file);
+          return { candidates: [], aliases: new Map() };
+        },
+      },
+    );
+    expect(asked).toStrictEqual(["src/held.go"]);
+    // Without a plugin given, the project's own is asked; here there is none.
+    expect(
+      await pendingSymbolBlockers(
+        "/none",
+        [symbol("SYM-held", "Later", "src/held.go")],
+        () => "package a\n",
+      ),
+    ).toStrictEqual(new Map());
+  });
+
+  test("makes the diagnostic name what to link instead of asking for the code", () => {
+    const [diagnostic] = createPendingSymbolDiagnostics(
+      [symbol("SYM-coarse", "Svc", "src/svc.ts")],
+      ".kb/symbols.yaml",
+      new Map([
+        ["SYM-coarse", { found: "holds it coarsely", names: ["Svc.run", "x"] }],
+      ]),
+    );
+    expect(diagnostic?.message).toBe(
+      "Planned symbol SYM-coarse (Svc in src/svc.ts) is still pending: src/svc.ts holds it coarsely. Names it can link: Svc.run, x.",
+    );
+    expect(diagnostic?.suggestion).toBe(
+      "Re-point SYM-coarse to the one that implements the requirement (upsert the symbol with that name as its title) and run 'kibi sync --refresh-symbol-coordinates', or delete SYM-coarse before committing.",
+    );
+    expect(diagnostic?.evidence).toStrictEqual({
+      symbolId: "SYM-coarse",
+      title: "Svc",
+      sourceFile: "src/svc.ts",
+      linkableNames: ["Svc.run", "x"],
+    });
   });
 });

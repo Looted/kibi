@@ -3,9 +3,10 @@
   "requirementId": "REQ-cfamily-unread-branch-partial",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "keepsOutside",
-  "verdict": "not_applicable",
-  "note": "Compares listed names between readings and neither creates nor hides an unread-branch finding.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "Rejecting or accepting an omission removes no unread-branch finding.",
   "statementHash": "sha256:46855f658a76cdc846251d064351457be5142da5b9c077c091f05f246710ca15",
-  "codeHash": "sha256:03e16adc1c4e62ae48dba56b502bb8e3cf30f6a0dfaeea94db93a1428c5a11d6",
-  "recordedAt": "2026-12-30T06:36:33.779Z"
+  "codeHash": "sha256:b49b47fe66e01419cc9ce72c99ce6ecf8a3febcc9f6b4a6b2a989613aee6eb51",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

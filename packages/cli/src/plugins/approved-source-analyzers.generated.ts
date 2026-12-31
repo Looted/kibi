@@ -68,11 +68,11 @@ export const qualifiedSourceAnalyzers = [
       "catalog.json":
         "5d76d54e51798b2065b252cdd924dccb52f5fb226bc656c0dd3eaa136d00cb47",
       "dist/analysis-worker.js":
-        "a63874044d6df84dea4867149ccab68b20e8524be32b07691498f451c1fdabd3",
+        "6ab3af70f6aae1537f34c4fda4644645b153f1dc674e08cb49a3f9e44586f799",
       "dist/catalog.js":
         "b718f89ef71372bcc16c84cdacf11a75794d2c989b9b1ebba065233845bc7676",
       "dist/declarations-cfamily.js":
-        "4a0a468d95290d78bc104c48ba25065919fc4382e5319b817a21e230794dda22",
+        "26ae84e291356fefcb0c981e8cc4c79e2e2eb68902f33096b62334248adb35a6",
       "dist/declarations-elixir.js":
         "302cd3d58c0c81ed1eeb6e9ccd23cae1b3742a27c4fec31e4e9ca1abecbf7614",
       "dist/declarations-objc.js":
@@ -86,13 +86,13 @@ export const qualifiedSourceAnalyzers = [
       "dist/language-packs.js":
         "84f82870c4dbd4e13a6088bda72a3495de0123bd39a28b5feaab6fe562d21220",
       "dist/macro-reading.js":
-        "b376700fe1fa5330b5debe3383037ee1a2dc93830b9c51c5107149f1be50bf37",
+        "9bb54e742eb27dc1778c647fbfe4c082e199632c1a79fd9191343fb2ed12f35d",
       "dist/objc-reading.js":
         "8538171ec2c10724208772eeff19a4220b748e566fde34ae62323e3c492df931",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
-        "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1",
+        "812222bcb753440b93b7159fc21c0ece2e9ec8d67ec0cf68214eca36a5271166",
       "dist/preprocessor-passes.js":
         "cdce3f58938a7dd1bf7c7d9224a87ea9eb6f6d62a8cfdb8a2cba23bdf4c04323",
       "dist/reference-nodes.js":
@@ -110,7 +110,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917",
       "integrity.json":
-        "a73912ead96921f6cc6456efb8983cc63192f586e9cb1df2610cbcecdee965b5",
+        "3b2449a73d0937ed56b8a0c32864fe7e7ebbf7ced27f1611908aaf0e74113bee",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
@@ -151,17 +151,17 @@ export const qualifiedSchemaReaders = [
       "THIRD_PARTY_NOTICES.md":
         "1d0a15c84b68875000e6f27e82889a2b0b6a1bec21c3c64abaeeffe4f8c7f889",
       "dist/catalog.js":
-        "9a897ce25bf5d8349e901c3a0a8914e4250862f54a07ac5a2bb0d5a101892b1c",
+        "62d4d9484fad51ba564a1a99ca1fe8fe9afe7195fd80d48cb3ff1b1053db836f",
       "dist/extensions.js":
         "d4a364f636256d7938ce6d75577ae2cff9527289651c779a68aefce1dcb61eae",
       "dist/flyway.js":
-        "d1508eb2e949b011cf2c0f40feb4f4475692eb3c0da9a75fc17189be1aa4513d",
+        "592ffb58057cf89bc85d3aa607f4e069112f9b9da3de378f3d373d635261e820",
       "dist/index.js":
         "6ad6d8e741fbe86490c0031b253ed58f15365afdd1eaf86c46b21ff289a7fa3e",
       "dist/order.js":
-        "7e55a5e35702ed45d7f048c97d03651b59b224822596068e54102268bb32b2e5",
+        "9e01faf6d01724f546947c155047aa6c58a166f42a0ffe076256ab868b21cb83",
       "dist/run.js":
-        "714cad975cf440b2d87c21af195d49549e4cadf3101a576a9caaebb4b8e82a71",
+        "d0d784e57058a4d93221d82ade8b1dbe51f38aa4f5ad4b2397b72396141dc3e3",
       "dist/split.js":
         "295bb5d4f7bcc6034654dad00eef71c09e395842e763c7ffab1ecb6bd3768b06",
       "dist/up-section.js":

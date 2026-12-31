@@ -1,5 +1,7 @@
-import { KbRejection } from "../../cli-errors.js";
+import { InputError, KbRejection } from "../../cli-errors.js";
+import { assertNoCredentialValue } from "../../credential-values.js";
 import type { SemanticClaim } from "../../public/check-types.js";
+import { retryAction } from "../../public/operations/input-recovery.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
 import {
@@ -33,6 +35,26 @@ function hasExplicitClaimFields(args: ModelRequirementArgs): boolean {
     args.propertyKey !== undefined ||
     args.operator !== undefined ||
     args.value !== undefined
+  );
+}
+
+// A claim's keys are turned into fact keys, blanks and punctuation becoming
+// "_", and Kibi's own claims are spaced ("Retention Years"). So a blank passes;
+// what that step would hide, an assignment or a hidden character, does not.
+const HIDDEN_BY_NORMALIZING_RE = /[\p{Cc}\p{Cf}=]/u;
+
+/** Refuse a claim key that holds a secret value, an assignment or a hidden character. */
+function assertClaimKeys(
+  keys: Readonly<{ subjectKey: string; propertyKey: string }>,
+): void {
+  assertNoCredentialValue(keys);
+  const refused = Object.entries(keys)
+    .filter(([, value]) => HIDDEN_BY_NORMALIZING_RE.test(value))
+    .map(([field]) => `'${field}'`);
+  if (refused.length === 0) return;
+  throw new InputError(
+    "VALIDATION_FAILED",
+    `${refused.join(" and ")} must name a key, such as billing.invoice.retention, with no control or format characters and no "=value" part. The value sent is not repeated here.`,
   );
 }
 
@@ -80,12 +102,30 @@ export function extractRequirementClaim(
       args.operator === undefined ||
       args.value === undefined
     ) {
+      const {
+        subjectKey: _subjectKey,
+        propertyKey: _propertyKey,
+        operator: _operator,
+        value: _value,
+        ...withoutPartialClaim
+      } = args;
+      if (withoutPartialClaim.source === "mcp://kibi/model-requirement") {
+        Reflect.deleteProperty(withoutPartialClaim, "source");
+      }
       throw new KbRejection(
         "VALIDATION_FAILED",
-        "Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied",
+        'Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied (omit partial claim fields to extract automatically from text, or pass subjectHint to mode: "analyze" / "predicates")',
         [{ rule: "incomplete_claim", field: "subjectKey" }],
+        retryAction(
+          "kb_model",
+          { mode: "requirement", ...withoutPartialClaim },
+          "Partial extracted claim fields were omitted so kb_model (mode: requirement) can extract the claim automatically from text.",
+        ),
       );
     }
+    // The keys become a fact's subject_key and property_key, so they are
+    // screened as a write screens those, before anything repeats them.
+    assertClaimKeys({ subjectKey, propertyKey });
     const value = normalizeClaimValue(args.value);
     const setOperator = SET_OPERATORS.has(args.operator);
     if (setOperator && !Array.isArray(value))

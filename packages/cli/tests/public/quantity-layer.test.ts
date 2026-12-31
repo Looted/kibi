@@ -599,6 +599,58 @@ describe("the authored KB", () => {
     ).toEqual([]);
   });
 
+  test("a key that is not shaped like a key is in no quantity warning", () => {
+    const SPACED = "plugin private words";
+    const write = (subject: string) =>
+      quantityWarnings({
+        type: "fact",
+        id: "FACT-injection-bullets",
+        entity: {
+          fact_kind: "property_value",
+          subject_key: subject,
+          property_key: "bullets_per_injection",
+          value_type: "int",
+          value_int: 5,
+        },
+        relationships: [],
+        workspaceRoot: root,
+      });
+    const ground = (factId: string) =>
+      quantityWarnings({
+        type: "req",
+        id: "REQ-block",
+        entity: {},
+        relationships: [
+          { type: "requires_property", from: "REQ-block", to: factId },
+        ],
+        workspaceRoot: root,
+      });
+    expect(write("plugin")).toHaveLength(1);
+    expect(write(SPACED)).toEqual([]);
+    expect(ground("FACT-unlinked")).toHaveLength(1);
+    // The written fact's key, then its partner's.
+    valueFact("FACT-unlinked", SPACED, "bullet_cap", 5);
+    expect(ground("FACT-unlinked")).toEqual([]);
+    valueFact("FACT-unlinked", "plugin", "bullet_cap", 5);
+    valueFact("FACT-injection-bullets", SPACED, "bullets_per_injection", 5);
+    expect(ground("FACT-unlinked")).toEqual([]);
+    expect(
+      quantityWarnings({
+        type: "fact",
+        id: "FACT-block-bullets",
+        entity: {
+          fact_kind: "property_value",
+          subject_key: "plugin.guidance_block",
+          property_key: "bullet_limit",
+          value_type: "int",
+          value_int: 6,
+        },
+        relationships: [],
+        workspaceRoot: root,
+      }),
+    ).toEqual([]);
+  });
+
   test("kb_upsert warns on a requirement write that grounds a twin", () => {
     const warn = (relationships: Record<string, unknown>[]) =>
       quantityWarnings({

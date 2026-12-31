@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-hold-note",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "MergeTrain.assemble",
+  "verdict": "not_applicable",
+  "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide the comment on a pull request a freeze, review or size rule holds.",
+  "statementHash": "sha256:2af6b4c9e8b3f5f8d50959ef04748c143b31d2992f5b0725666ba5ab8c7ab574",
+  "codeHash": "sha256:888fe79efbd1e1858ab1e871e179ea5c5ae1a0013fc522e5c6784cc8fa0c2bf9",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

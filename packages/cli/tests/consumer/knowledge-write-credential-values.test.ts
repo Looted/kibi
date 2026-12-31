@@ -255,6 +255,25 @@ describe("a knowledge write that holds a secret value", () => {
     );
   });
 
+  test("the retry replaces a copy of the value inside a longer word", () => {
+    const value = ["Xy7kQ2", "mWp9Lz"].join("");
+    const run = ws.kibi(["record"], {
+      input: {
+        statement: `The job must set PGPASSWORD=${value} on host old${value}value.`,
+        why: "The job reads it at start",
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout + run.stderr).not.toContain(value);
+    const [retry] = (JSON.parse(run.stdout) as Json).nextActions as Json[];
+    expect((retry?.input as Json).statement).toBe(
+      "The job must set PGPASSWORD=<redacted> on host old<redacted>value.",
+    );
+  });
+
   test("the retry leaves no part of a password with an @ in it", () => {
     const value = ["P", "@ssw0rd", "Zq81"].join("");
     const run = ws.kibi(["record"], {

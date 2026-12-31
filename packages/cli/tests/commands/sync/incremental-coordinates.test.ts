@@ -8,9 +8,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
-import { parseYaml as parseYAML } from "../../../src/utils/yaml-frontmatter.js";
 import { refreshManifestCoordinates } from "../../../src/commands/sync/manifest.js";
 import { enrichSymbolCoordinates } from "../../../src/extractors/symbols-coordinator.js";
+import { parseYaml as parseYAML } from "../../../src/utils/yaml-frontmatter.js";
 
 const dirs: string[] = [];
 
@@ -162,6 +162,27 @@ describe("incremental symbol coordinate refresh", () => {
     await incremental(root);
     expect(readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8")).toBe(
       `# a comment sync must keep\n${MANIFEST}`,
+    );
+  });
+});
+
+describe("an explicit refresh of a pending symbol", () => {
+  test("makes it active once the file declares it", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/symbols.yaml",
+      MANIFEST.replace("title: beta\n", "title: beta\n    status: pending\n"),
+    );
+
+    await refreshManifestCoordinates(
+      path.join(root, ".kb/symbols.yaml"),
+      root,
+      { refreshSymbolCoordinates: true, quiet: true },
+    );
+
+    expect(readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8")).toContain(
+      "status: active",
     );
   });
 });

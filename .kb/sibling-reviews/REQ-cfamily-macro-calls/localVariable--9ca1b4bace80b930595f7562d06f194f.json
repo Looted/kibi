@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "localVariable",
+  "verdict": "not_applicable",
+  "note": "It drops a name as a variable, never because it took it for a macro call.",
+  "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
+  "codeHash": "sha256:f6c79b47dc88ca0484d30ef524682b788f2a8a4de0f1db2549cb04d88cf81ffa",
+  "recordedAt": "2026-12-30T07:47:11.890Z"
+}

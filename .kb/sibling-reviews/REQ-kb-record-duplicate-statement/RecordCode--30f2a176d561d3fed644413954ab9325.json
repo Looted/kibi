@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-statement",
+  "sourceFile": "packages/cli/src/operations/mutation/record.ts",
+  "symbol": "RecordCode",
+  "verdict": "not_applicable",
+  "note": "RecordCode is a static TypeScript type-shape alias and does not implement runtime validation, duplicate detection, or input parsing behavior.",
+  "statementHash": "sha256:342950207660d24a715770cfef85071f4ec762185d8fe4f418faecb66bcc0d0f",
+  "codeHash": "sha256:1b8b9b07575ee963d70f949b09deffc5d0b6962c79650e5749fd2a00ae86c4fe",
+  "recordedAt": "2026-12-29T10:38:57.734Z"
+}

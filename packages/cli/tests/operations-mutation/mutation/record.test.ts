@@ -177,6 +177,23 @@ describe("kb_record title and id", () => {
 });
 
 describe("kb_record translates to one kb_upsert payload", () => {
+  test("forwards planned: true only for a planned code entry", () => {
+    const payload = recordUpsertPayload(
+      {
+        ...BASE,
+        code: [
+          { file: "src/a.ts", symbol: "later", planned: true },
+          { file: "src/a.ts", symbol: "now", planned: false },
+        ],
+      },
+      "REQ-x",
+    );
+    expect(payload.implementedBy).toStrictEqual([
+      { sourceFile: "src/a.ts", symbol: "later", planned: true },
+      { sourceFile: "src/a.ts", symbol: "now" },
+    ]);
+  });
+
   test("a rule a maintainer stated is a firm requirement of human origin", () => {
     expect(recordUpsertPayload(BASE, "REQ-x")).toEqual({
       type: "req",

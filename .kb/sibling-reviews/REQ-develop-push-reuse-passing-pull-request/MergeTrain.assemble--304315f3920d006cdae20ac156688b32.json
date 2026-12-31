@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-develop-push-reuse-passing-pull-request",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "MergeTrain.assemble",
+  "verdict": "not_applicable",
+  "note": "The change only decides what happens to a pull request whose merge conflicts; it does not decide CI run reuse on the develop push.",
+  "statementHash": "sha256:3fad1e0ee7e27ef80b664c807123b4a8093d56c2624a8c54f9114b2748041550",
+  "codeHash": "sha256:888fe79efbd1e1858ab1e871e179ea5c5ae1a0013fc522e5c6784cc8fa0c2bf9",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

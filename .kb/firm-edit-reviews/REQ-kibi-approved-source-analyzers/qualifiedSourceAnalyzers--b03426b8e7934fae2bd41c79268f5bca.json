@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only release approval data changed; listed hashes match the files and qualification passes, and deadlines and budgets are untouched.",
+  "note": "Only the pin of plugin-treesitter's integrity.json changed, and it matches the staged file, which pins the staged README.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:7553e5904bf1f1a0552e61af7f4c705438b1cb23d97e374a8a0f6588e1644823",
+  "codeHash": "sha256:09c136d1ae7478b7789faa2b884f37c2d5413c7bed5bc3cc34d9b1ae71b5f1a4",
   "startLine": 3,
   "endLine": 144,
-  "recordedAt": "2026-12-30T06:36:51.098Z"
+  "recordedAt": "2026-12-30T21:11:23.390Z"
 }

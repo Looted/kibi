@@ -27,6 +27,7 @@ import {
   valueFactEntry,
   valueFactKey,
 } from "../../public/operations/quantity-layer.js";
+import { shownKey } from "../../public/operations/secret-echo.js";
 
 type Entity = Readonly<Record<string, unknown>>;
 
@@ -265,8 +266,8 @@ function collectSiblings(
           requirement.data.origin,
         ) ?? "firm",
       factId: fact.id,
-      subjectKey: text(factData?.subject_key),
-      propertyKey: fact.propertyKey,
+      subjectKey: shownKey(factData?.subject_key, "subject_key"),
+      propertyKey: shownKey(factData?.property_key, "property_key"),
       value: fact.display,
       claimText,
       relation,
@@ -290,10 +291,11 @@ function collectSiblings(
       add(requirementId, other, otherData, "same_quantity");
   }
   siblings.sort((a, b) => a.requirementId.localeCompare(b.requirementId));
+  const named = `${shownKey(input.entity.subject_key, "subject_key")}.${shownKey(input.entity.property_key, "property_key")}`;
   const change =
     previous === undefined
-      ? `${input.id} (${key} = ${written.display}), created by this write`
-      : `${input.id} (${key}), changed by this write from ${previous.display} to ${written.display}`;
+      ? `${input.id} (${named} = ${written.display}), created by this write`
+      : `${input.id} (${named}), changed by this write from ${previous.display} to ${written.display}`;
   const warnings = siblings.map((sibling) => siblingMessage(sibling, change));
   return {
     siblings,

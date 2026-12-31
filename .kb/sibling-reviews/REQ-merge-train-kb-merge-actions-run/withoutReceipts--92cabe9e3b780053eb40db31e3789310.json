@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-merge-train-kb-merge-actions-run",
+  "sourceFile": "actions/merge-train/receipts.mts",
+  "symbol": "withoutReceipts",
+  "verdict": "not_applicable",
+  "note": "This is a pure text function over one test file's versions; it does not decide tokens in the environment of commands the actions run in a merged tree.",
+  "statementHash": "sha256:9f006fdb976d34d314eaa51328b34b49fac8cac5c0f0442edd9451d9a138ab7e",
+  "codeHash": "sha256:275abac53f56449f234a303f99c322cdad350ed527f00a76b4dcf4801fa324f8",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

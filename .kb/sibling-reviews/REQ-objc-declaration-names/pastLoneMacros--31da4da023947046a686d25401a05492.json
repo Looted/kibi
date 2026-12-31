@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-objc-declaration-names",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastLoneMacros",
+  "verdict": "not_applicable",
+  "note": "A type and C function name must follow, so no Objective-C name is touched.",
+  "statementHash": "sha256:0e573b0bf569f36029c0d1397c08205327026cb845fb1b32f5b0412f46e37536",
+  "codeHash": "sha256:e452ba8214edf46a4b4810d6b146cc1c9dd665ea695dc2258b7d522290a81e7c",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

@@ -19806,6 +19806,8 @@ symbols:
     sourceFile: packages/cli/src/plugins/source-classification.ts
     relationships:
       - type: covered_by
+        target: TEST-header-language-by-content
+      - type: covered_by
         target: TEST-multilingual-language-catalog
       - type: implements
         target: REQ-multilingual-language-catalog
@@ -41568,7 +41570,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-upsert-implemented-by
       - type: implements
-        target: REQ-kb-upsert-implemented-by
+        target: REQ-kb-upsert-implemented-by-v2
       - type: implements
         target: REQ-kb-upsert-implemented-by-covered-by
   - id: SYM-const-default-proof-steps-dir
@@ -45737,6 +45739,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-ci-merge-train
+      - type: executable_for
+        target: TEST-ci-merge-train-receipt-conflict-refresh
   - id: SYM-ci-proof-reuse-train-assess
     title: assessTrainProofReuse
     status: active
@@ -46263,6 +46267,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
       - type: implements
         target: REQ-merge-train-kb-merge-actions-run
   - id: SYM-merge-train-process-runner
@@ -54320,7 +54328,7 @@ symbols:
         target: REQ-git-hook-effective-install
   - id: SYM-implemented-by-plugin-declarations
     title: PluginDeclarations
-    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
     status: active
     symbol_role: type-shape
     origin:
@@ -54330,10 +54338,10 @@ symbols:
       - type: covered_by
         target: TEST-kb-upsert-implemented-by
       - type: implements
-        target: REQ-kb-upsert-implemented-by
+        target: REQ-kb-upsert-implemented-by-v2
   - id: SYM-mutation-implemented-by-plugin-declarations
     title: pluginDeclarations
-    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -54343,7 +54351,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-upsert-implemented-by
       - type: implements
-        target: REQ-kb-upsert-implemented-by
+        target: REQ-kb-upsert-implemented-by-v2
   - id: SYM-test-stopgap-reason-drop-warns
     title: A rewritten reason that drops a stopgap sentence is warned suite
     status: active
@@ -76681,6 +76689,58 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-29T09:31:46.452Z
+  - id: SYM-record-record-code
+    title: RecordCode
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:06.675Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-record-resolved-record-code
+    title: ResolvedRecordCode
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:10.397Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-types-implemented-by-link
+    title: ImplementedByLink
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:13.649Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-staged-diagnostics-create-pending-symbol-diagnostics
+    title: createPendingSymbolDiagnostics
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:36:17.167Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-check-blocks-pending-symbol
+      - type: implements
+        target: REQ-kibi-staged-check-blocks-pending-symbol
   - id: SYM-ts-morph-index-source-range-at-offsets
     title: sourceRangeAtOffsets
     status: active
@@ -77246,6 +77306,18 @@ symbols:
         target: TEST-kibi-non-numeric-proof-kinds
       - type: implements
         target: REQ-kibi-rule-proofs
+  - id: SYM-test-kibi-staged-check-blocks-pending-symbol
+    title: Durable pending symbol link suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/durable-pending-symbol-link.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:54:54.823Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-check-blocks-pending-symbol
   - id: SYM-ts-declaration-views-consumer-tests
     title: ts-declaration-views
     status: active
@@ -77571,6 +77643,102 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-test-kibi-planned-symbol-link
+    title: a planned implementedBy entry
+    status: active
+    sourceFile: packages/cli/tests/consumer/planned-implemented-by.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:11:52.027Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-planned-symbol-link
+  - id: SYM-implemented-by-file-declarations
+    title: FileDeclarations
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:11:58.023Z
+  - id: SYM-implemented-by-resolve-entry
+    title: resolveEntry
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:12:21.230Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-implemented-by-declares-exactly
+    title: declaresExactly
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:12:24.338Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-mutation-implemented-by-file-declarations
+    title: fileDeclarations
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T21:12:27.484Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-declarations-built-in-source
+    title: BUILT_IN_SOURCE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:34.055Z
+  - id: SYM-declarations-linkable-declarations
+    title: LinkableDeclarations
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:38.227Z
+  - id: SYM-declarations-file-reading
+    title: FileReading
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:42.738Z
+  - id: SYM-declarations-read-content
+    title: readContent
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T22:19:50.571Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
   - id: SYM-merge-dropped-links-judge-merge-dropped-records
     title: judgeMergeDroppedRecords
     sourceFile: packages/cli/src/traceability/merge-dropped-links.ts
@@ -77617,6 +77785,59 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-declarations-meaning
+    title: Meaning
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:22.470Z
+  - id: SYM-declarations-meaning-of
+    title: meaningOf
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/declarations.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:30.300Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kibi-planned-symbol-link
+  - id: SYM-staged-diagnostics-pending-blocker
+    title: PendingBlocker
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:37.791Z
+  - id: SYM-staged-diagnostics-pending-symbol-blockers
+    title: pendingSymbolBlockers
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:05:45.423Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-check-blocks-pending-symbol
+      - type: implements
+        target: REQ-kibi-staged-check-blocks-pending-symbol
+  - id: SYM-secret-echo-shown-key
+    title: shownKey
+    sourceFile: packages/cli/src/public/operations/secret-echo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:07:37.439Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-refuse-malformed-fact-key
+      - type: implements
+        target: REQ-kibi-write-refuse-malformed-fact-key
   - id: SYM-cfamily-objc-tests
     title: declared
     status: active
@@ -77803,3 +78024,194 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-symbol-legacy-links-plan-symbol-legacy-links
+    title: planSymbolLegacyLinks
+    sourceFile: packages/cli/src/operations/migration/symbol-legacy-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:05.991Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-migrate
+      - type: covered_by
+        target: TEST-cli-migration-first-commit
+      - type: covered_by
+        target: TEST-kibi-staged-check-blocks-pending-symbol
+      - type: implements
+        target: REQ-kibi-migrate-legacy-link-mark
+  - id: SYM-credential-values-copies
+    title: Copies
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T13:05:47.946Z
+  - id: SYM-receipts-resolve-receipt-conflict
+    title: resolveReceiptConflict
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:38.652Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipts-without-receipts
+    title: withoutReceipts
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:43.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipts-with-receipts-of
+    title: withReceiptsOf
+    sourceFile: actions/merge-train/receipts.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:48:47.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-apply-receipts
+    title: applyReceipts
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:49:00.254Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-pull-request-workflow
+    title: Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)
+    status: active
+    sourceFile: .github/workflows/receipt-refresh.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T14:50:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-receipt-refresh-ineligibility
+    title: ineligibility
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T17:24:49.715Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train-receipt-conflict-refresh
+      - type: implements
+        target: REQ-ci-merge-train-receipt-conflict-refresh
+  - id: SYM-declarations-cfamily-local-variable
+    title: localVariable
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-cfamily.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T02:28:17.809Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-declaration-symbols
+      - type: covered_by
+        target: TEST-cfamily-declarations-installed
+      - type: covered_by
+        target: TEST-cfamily-local-variables-installed
+      - type: implements
+        target: REQ-cfamily-local-variables
+  - id: SYM-e2e-cfamily-local-variables
+    title: runInstalledCfamilyLocalVariables
+    status: active
+    sourceFile: documentation/tests/e2e/packed/cfamily-local-variables.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:49:55.902Z
+    relationships:
+      - type: executable_for
+        target: TEST-cfamily-local-variables-installed
+  - id: SYM-macro-reading-doubted-heads
+    title: doubtedHeads
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:33.855Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-class-heads
+      - type: covered_by
+        target: TEST-cfamily-staged-class-heads
+      - type: implements
+        target: REQ-cfamily-class-heads
+  - id: SYM-macro-reading-past-lone-macros
+    title: pastLoneMacros
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T08:54:41.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-macro-reading-keeps-listed
+    title: keepsListed
+    sourceFile: packages/plugin-treesitter/src/macro-reading.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:56:55.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-cfamily-macro-reading
+      - type: covered_by
+        target: TEST-cfamily-staged-macros
+      - type: implements
+        target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-header-language-tests
+    title: header
+    status: active
+    sourceFile: packages/cli/tests/plugins/header-language.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T20:16:09.659Z
+    relationships:
+      - type: executable_for
+        target: TEST-header-language-by-content
