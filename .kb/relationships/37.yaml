@@ -734,3 +734,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-372810ffdeb4
+  - type: validates
+    from: TEST-kibi-schema-object-link
+    to: SCEN-NEG-kibi-schema-object-link-record
+    created_at: 2026-12-31T17:28:32.405Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58d42abdafb0

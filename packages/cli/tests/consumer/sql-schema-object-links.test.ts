@@ -10,7 +10,7 @@ import {
   expect,
   test,
 } from "bun:test";
-import { mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import {
   type ConsumerWorkspace,
@@ -310,6 +310,83 @@ describe("schema objects as link targets through the real CLI", () => {
     expect(second.symbolId).not.toBe(first.symbolId);
     expect(second.sourceFile).toBe("b/2.sql");
   }, 180_000);
+
+  test("a link that two records could take is refused and writes nothing", () => {
+    ws.write("migrations/002_more.sql", "create table other(id int);\n");
+    ws.git("add", "-A");
+    ws.sync();
+    for (const [id, sourceFile] of [
+      ["SYM-documents-first", "migrations/001_init.sql"],
+      ["SYM-documents-second", "migrations/002_more.sql"],
+    ]) {
+      const written = ws.json(["upsert"], {
+        type: "symbol",
+        id,
+        properties: {
+          title: "table documents",
+          status: "active",
+          sourceFile,
+        },
+      });
+      expect(written.status, JSON.stringify(written.error)).toBe("success");
+    }
+    const records = ws.read(".kb/symbols.yaml");
+
+    const message = refusal(link("table documents"));
+    expect(message).toContain("has several symbol entities");
+    expect(message).toContain("SYM-documents-first");
+    expect(message).toContain("SYM-documents-second");
+    expect(ws.read(".kb/symbols.yaml")).toBe(records);
+    expect(
+      existsSync(
+        path.join(ws.root, ".kb/requirements/REQ-tenant-isolation.md"),
+      ),
+    ).toBe(false);
+  }, 180_000);
+
+  test.each([
+    ["two entries take in its path", ["**/a_*.sql"], true],
+    [
+      "only an exclude keeps the other entry off",
+      ["**/a_*.sql", "**/s_*.sql"],
+      false,
+    ],
+  ])(
+    "a deleted migration's record when %s",
+    (_, otherExclude, created) => {
+      const users = "create table users(id int primary key);\n";
+      rmSync(path.join(ws.root, "migrations/001_init.sql"));
+      ws.write("migrations/s_1.sql", users);
+      ws.write("migrations/b_1.sql", "create table b(x int);\n");
+      // Two entries of the same patterns, which only "exclude" tells apart.
+      const configure = (exclude: string[]) =>
+        ws.write(
+          "package.json",
+          manifest({
+            schemas: [["**/b_*.sql"], exclude].map((left) => ({
+              files: ["migrations/*.sql"],
+              exclude: left,
+              dialect: "postgresql",
+            })),
+            plugins: PLUGINS,
+          }),
+        );
+      configure(["**/a_*.sql", "**/s_*.sql"]);
+      ws.git("add", "-A");
+      ws.sync();
+      const first = linked(link("table users", "migrations/s_1.sql"));
+
+      rmSync(path.join(ws.root, "migrations/s_1.sql"));
+      ws.write("migrations/a_2.sql", users);
+      configure(otherExclude);
+      ws.git("add", "-A");
+      ws.sync();
+      const second = linked(link("table users", "migrations/a_2.sql"));
+      expect(second.created).toBe(created);
+      expect(second.symbolId === first.symbolId).toBe(!created);
+    },
+    180_000,
+  );
 
   test("a squash of migrations in folders of their own moves the record", () => {
     const users = "create table users(id int primary key);\n";
