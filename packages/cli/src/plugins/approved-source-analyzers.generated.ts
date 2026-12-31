@@ -167,7 +167,7 @@ export const qualifiedSchemaReaders = [
       "dist/split.js":
         "295bb5d4f7bcc6034654dad00eef71c09e395842e763c7ffab1ecb6bd3768b06",
       "dist/sqlite.js":
-        "6bdeb1d9c694e79bfd70416221f4da1cc8ceec0923035d910aa881ed86cae6e2",
+        "2f4e6e287e19faf3eebfec1580df4aa5a27b538116c0cfc82e6503c156fad11d",
       "dist/up-section.js":
         "a2c1bf377d4331bfd86a66da74c1daf6b10a97284e88255b65809a5408339a91",
       "dist/worker.js":

@@ -125,7 +125,13 @@ primary key may hold null unless it is the row id, is declared `NOT NULL`, or
 belongs to a `STRICT` or `WITHOUT ROWID` table. Tables, columns, foreign keys,
 unique indexes, views and triggers are read.
 
-These are refused: `ATTACH`, `VACUUM INTO`, setting `writable_schema`, a file
+A name in double quotes that names nothing is a string, as SQLite is commonly
+built. Each file starts with the connection settings of a new connection.
+
+These are refused: `ATTACH`, `VACUUM INTO`, setting `writable_schema`, writing
+`sqlite_dbpage`, a table renamed under `legacy_alter_table` by a file that has
+not set `foreign_keys` before it (drivers differ in how they start, and that
+decides whether `REFERENCES` follow the new name), a file
 that ends inside a transaction or leaves `legacy_alter_table` on for the next,
 `extensions`, a virtual table other than `fts5`, a foreign key SQLite
 cannot check, and a migration that calls a function your application registers.

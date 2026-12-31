@@ -95,8 +95,15 @@ describe("columns that may hold null", () => {
       `create table t(a default null, b default 0, c as (b * 2),
         d int generated always as (1) stored not null, e default "zzz");`,
     ]);
-    expect(["a", "b", "c", "d", "e"].map((c) => column(objects, `t.${c}`)))
-      .toEqual(["null", "null default", "null default", "required default", "null default"]);
+    expect(
+      ["a", "b", "c", "d", "e"].map((c) => column(objects, `t.${c}`)),
+    ).toEqual([
+      "null",
+      "null default",
+      "null default",
+      "required default",
+      "null default",
+    ]);
     expect(objects.get("column t.c")?.definition).toStartWith(
       "no type generated in CREATE TABLE t(",
     );
@@ -126,7 +133,9 @@ describe("foreign keys", () => {
     ]);
     const keys = [...objects.values()].flatMap(({ name, shape }) =>
       shape?.kind === "foreignKey"
-        ? [`${name}: ${shape.columns}->${shape.target.name}(${shape.targetColumns}) ${shape.onDelete}`]
+        ? [
+            `${name}: ${shape.columns}->${shape.target.name}(${shape.targetColumns}) ${shape.onDelete}`,
+          ]
         : [],
     );
     expect(keys).toEqual([
@@ -155,15 +164,41 @@ describe("foreign keys", () => {
 
   test.each([
     ["no table", "create table c(x references nope)", "there is no table nope"],
-    ["a view", "create table b(a); create view p as select a from b; create table c(x references p(a))", "there is no table p"],
-    ["no unique index", "create table p(a); create table c(x references p(a))", "foreign key mismatch"],
-    ["a partial index", "create table p(a); create unique index i on p(a) where a > 0; create table c(x references p(a))", "foreign key mismatch"],
-    ["another collation", "create table p(a text); create unique index i on p(a collate nocase); create table c(x references p(a))", "foreign key mismatch"],
-    ["the row id", "create table p(a); create table c(x references p(rowid))", "foreign key mismatch"],
-    ["too few columns", "create table p(a, b, primary key(a, b)); create table c(x references p)", "foreign key mismatch"],
+    [
+      "a view",
+      "create table b(a); create view p as select a from b; create table c(x references p(a))",
+      "there is no table p",
+    ],
+    [
+      "no unique index",
+      "create table p(a); create table c(x references p(a))",
+      "foreign key mismatch",
+    ],
+    [
+      "a partial index",
+      "create table p(a); create unique index i on p(a) where a > 0; create table c(x references p(a))",
+      "foreign key mismatch",
+    ],
+    [
+      "another collation",
+      "create table p(a text); create unique index i on p(a collate nocase); create table c(x references p(a))",
+      "foreign key mismatch",
+    ],
+    [
+      "the row id",
+      "create table p(a); create table c(x references p(rowid))",
+      "foreign key mismatch",
+    ],
+    [
+      "too few columns",
+      "create table p(a, b, primary key(a, b)); create table c(x references p)",
+      "foreign key mismatch",
+    ],
   ])("one SQLite can never check is refused: %s", async (_, sql, why) => {
     const message = await refusal([sql]);
-    expect(message).toStartWith("migration: table c has a foreign key SQLite can never check: ");
+    expect(message).toStartWith(
+      "migration: table c has a foreign key SQLite can never check: ",
+    );
     expect(message).toContain(why);
     expect(message).toEndWith("[1.sql]");
   });
@@ -232,8 +267,9 @@ PRAGMA defer_foreign_keys=OFF;`,
 
   test("a breakpoint right after a string is read, one inside is not", async () => {
     expect(
-      (await read(["create table t(a default 'x'--> statement-breakpoint\n)"]))
-        .has("table t"),
+      (
+        await read(["create table t(a default 'x'--> statement-breakpoint\n)"])
+      ).has("table t"),
     ).toBe(true);
     expect(
       await refusal([
@@ -283,7 +319,7 @@ describe("virtual tables, views, triggers and indexes", () => {
       `create table "a""b"(id integer primary key);
        create table "c""d"(x references "a""b");
        create temp table "e""f"(x);`,
-      "create temp table \"e\"\"f\"(x);",
+      'create temp table "e""f"(x);',
     ]);
     expect(objects.has('table "a""b"')).toBe(true);
     expect(objects.has('constraint "c""d"."c""d_x_fkey"')).toBe(true);
@@ -349,8 +385,117 @@ describe("virtual tables, views, triggers and indexes", () => {
   });
 });
 
+describe("settings a migration may change", () => {
+  const schema = `create table p(id integer primary key, a text not null unique);
+     create table c(p integer references p(id) on delete cascade, b text default ((null)));
+     create unique index c_b on c(b);`;
+
+  test.each([
+    "pragma short_column_names = off;",
+    "pragma full_column_names = on;",
+    "pragma short_column_names = off; pragma full_column_names = on;",
+    "pragma reverse_unordered_selects = on;",
+  ])("%s leaves the read as it is", async (setting) => {
+    const plain = await read([schema]);
+    const set = await read([`${setting}${schema}`]);
+    expect([...set.values()]).toEqual([...plain.values()]);
+    expect(column(set, "p.a")).toBe("required");
+    expect(column(set, "c.b")).toBe("null");
+    expect([...set.keys()]).toContain("unique index c_b");
+    expect([...set.keys()]).toContain("constraint c.c_p_fkey");
+  });
+
+  test("a setting does not reach the next file", async () => {
+    const columns = await read([
+      "pragma full_column_names = on; pragma short_column_names = off; create table t(a);",
+      "create table u as select t.a from t;",
+    ]);
+    expect([...columns.keys()]).toContain("column u.a");
+    expect(
+      (
+        await read([
+          "pragma case_sensitive_like = on; pragma ignore_check_constraints = on; create table t(a check (a like 'x'));",
+          "insert into t values ('X');",
+        ])
+      ).has("table t"),
+    ).toBe(true);
+    expect(
+      await refusal([
+        "pragma ignore_check_constraints = on;",
+        "create table t(a check (a > 0)); insert into t values (0);",
+      ]),
+    ).toContain("CHECK constraint failed");
+  });
+});
+
+describe("a table renamed under legacy_alter_table", () => {
+  const tables =
+    "create table p(id integer primary key); create table c(p integer references p(id));";
+  const rename =
+    "pragma legacy_alter_table = on; alter table p rename/* */to p2; pragma legacy_alter_table = off; create table p(id integer primary key);";
+
+  test.each(["", "pragma foreign_keys;", "begin; pragma foreign_keys = on;"])(
+    "is refused after %j",
+    async (before) => {
+      const end = before.startsWith("begin") ? "commit;" : "";
+      expect(await refusal([`${tables}${before}${rename}${end}`])).toContain(
+        "set PRAGMA foreign_keys before the rename",
+      );
+    },
+  );
+
+  test("a setting of an earlier file does not count", async () => {
+    expect(
+      await refusal([`pragma foreign_keys = off; ${tables}`, rename]),
+    ).toContain("set PRAGMA foreign_keys before the rename");
+  });
+
+  test.each([
+    ["off", "p"],
+    ["on", "p2"],
+  ])("with foreign_keys %s it is read", async (keys, target) => {
+    const objects = await read([
+      `${tables} pragma foreign_keys = ${keys}; ${rename}`,
+    ]);
+    expect(shape(objects, "constraint c.c_p_fkey")).toMatchObject({
+      target: { name: target },
+    });
+  });
+
+  test("a column renamed, or a table renamed with the setting off, is read", async () => {
+    const objects = await read([
+      `${tables} pragma legacy_alter_table = on;
+       alter table p rename column "id" to "key";
+       alter table p add column "rename to" text;
+       alter table p rename "rename to" to "other";
+       pragma legacy_alter_table = off; alter table p rename to p2;`,
+    ]);
+    expect([...objects.keys()]).toContain("column p2.key");
+  });
+});
+
+describe("SQLite as it is commonly built", () => {
+  test("a name in double quotes that names nothing is a string", async () => {
+    const objects = await read([
+      `create table t(s text check (s in ("a")) default "a");
+       insert into t values ("a");
+       create unique index one on t(s) where s <> "b";`,
+    ]);
+    expect(column(objects, "t.s")).toBe("null default");
+  });
+
+  test("the pages of the database cannot be written", async () => {
+    expect(
+      await refusal([
+        "create table t(a); update sqlite_dbpage set data = zeroblob(4096) where pgno = 2;",
+      ]),
+    ).toStartWith("migration: ");
+  });
+});
+
 describe("a plain VACUUM", () => {
-  const before = "create table t(a integer primary key, b); insert into t values (1, 2);";
+  const before =
+    "create table t(a integer primary key, b); insert into t values (1, 2);";
   const after = "create table u(c);";
 
   test("leaves the schema as it was, and what follows it runs", async () => {
@@ -358,9 +503,9 @@ describe("a plain VACUUM", () => {
     for (const vacuum of ["vacuum;", "-- shrink\nVACUUM main;", "vacuum"]) {
       const text = `${before}\n${vacuum}${vacuum.endsWith(";") ? after : ""}`;
       const files = vacuum.endsWith(";") ? [text] : [text, after];
-      expect([...(await read(files)).values()].map((o) => o.definition)).toEqual(
-        [...without.values()].map((o) => o.definition),
-      );
+      expect(
+        [...(await read(files)).values()].map((o) => o.definition),
+      ).toEqual([...without.values()].map((o) => o.definition));
     }
     expect([...without.keys()]).toContain("table u");
   });
@@ -377,15 +522,39 @@ describe("what is refused", () => {
     ["attaching", "attach ':memory:' as other;", "attaches another database"],
     ["detaching", "detach other;", "attaches another database"],
     ["VACUUM INTO", "vacuum into 'other.db';", "VACUUM INTO does that too"],
-    ["VACUUM of a schema INTO", "VACUUM main\nINTO ':memory:';", "does that too"],
+    [
+      "VACUUM of a schema INTO",
+      "VACUUM main\nINTO ':memory:';",
+      "does that too",
+    ],
     ["attaching after a VACUUM", "vacuum; attach ':memory:' as o;", "attaches"],
-    ["a writable schema", "PRAGMA writable_schema = ON;", "sets PRAGMA writable_schema"],
-    ["a writable main schema", "pragma main.writable_schema(1);", "sets PRAGMA writable_schema"],
-    ["a transaction left open", "begin; create table t(a);", "ends inside a transaction"],
+    [
+      "a writable schema",
+      "PRAGMA writable_schema = ON;",
+      "sets PRAGMA writable_schema",
+    ],
+    [
+      "a writable main schema",
+      "pragma main.writable_schema(1);",
+      "sets PRAGMA writable_schema",
+    ],
+    [
+      "a transaction left open",
+      "begin; create table t(a);",
+      "ends inside a transaction",
+    ],
     ["a NUL", "create table a(x);\0create table b(x);", "NUL character"],
     ["a dot command", ".read other.sql", 'near ".": syntax error'],
-    ["a function the application registers", "select squeeze(1);", "no such function"],
-    ["a statement that fails", "create table a(x); create table a(x);", "already exists"],
+    [
+      "a function the application registers",
+      "select squeeze(1);",
+      "no such function",
+    ],
+    [
+      "a statement that fails",
+      "create table a(x); create table a(x);",
+      "already exists",
+    ],
   ])("%s", async (_, sql, why) => {
     const message = await refusal([sql]);
     expect(message).toStartWith("migration: ");
@@ -395,7 +564,9 @@ describe("what is refused", () => {
 
   test("reading writable_schema is allowed", async () => {
     expect(
-      (await read(["pragma writable_schema; create table t(a);"])).has("table t"),
+      (await read(["pragma writable_schema; create table t(a);"])).has(
+        "table t",
+      ),
     ).toBe(true);
   });
 
@@ -419,8 +590,9 @@ describe("what is refused", () => {
   });
 
   test("an empty file, and one of comments only, run nothing", async () => {
-    expect([...(await read(["", "-- nothing", "create table t(a)"])).keys()])
-      .toEqual(["column t.a", "table t"]);
+    expect([
+      ...(await read(["", "-- nothing", "create table t(a)"])).keys(),
+    ]).toEqual(["column t.a", "table t"]);
   });
 });
 
@@ -476,7 +648,9 @@ DROP TABLE t;`;
 });
 
 describe("splitting SQLite", () => {
-  const split = splitSqlite((sql) => /;\s*$/.test(sql) && !/begin(?![\s\S]*end)/i.test(sql));
+  const split = splitSqlite(
+    (sql) => /;\s*$/.test(sql) && !/begin(?![\s\S]*end)/i.test(sql),
+  );
 
   test("ends a statement only outside strings, names and comments", () => {
     const spans: Array<readonly [number, number]> = [];

@@ -743,9 +743,12 @@ Details that decide what a reader sees:
   `CHECK (c IS NOT NULL)` leaves it nullable. A foreign key is listed even where
   its triggers are disabled. A partition is a table of its own, unquoted names
   fold to lower case, and `table: "user*"` also matches `user_data.x` of another
-  schema, because `*` crosses the dot. The database runs today: migrations that
-  build names or rows from `now()` or `random()` build another schema on another
-  day, and neither the read nor its receipt notices.
+  schema, because `*` crosses the dot. SQLite differs in two things: a primary
+  key may hold null unless it is the row id, is declared `NOT NULL` or belongs
+  to a `STRICT` or `WITHOUT ROWID` table, and names keep the case they were
+  declared in. The database runs today: migrations that build names or rows from
+  `now()` or `random()` build another schema on another day, and neither the
+  read nor its receipt notices.
 - **Middleware names.** `names_from` modules name middleware by the export it
   is, or by the export that makes it: a zero-argument factory such as
   `requireAuthentication()` that returns a fresh function per route is
