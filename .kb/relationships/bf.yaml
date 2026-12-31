@@ -605,3 +605,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7abb52290573
+  - type: validates
+    from: TEST-header-language-by-content
+    to: SCEN-multilingual-language-catalog
+    created_at: 2026-12-30T20:16:08.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e91d2b81e7ad

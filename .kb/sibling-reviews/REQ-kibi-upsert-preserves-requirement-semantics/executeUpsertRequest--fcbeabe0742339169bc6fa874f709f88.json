@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-upsert-preserves-requirement-semantics",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "not_applicable",
+  "note": "Keeping or checking the stored ledger happens in the upsert this function calls.",
+  "statementHash": "sha256:69738ac0b2f3358802ba3f4ad35da7707957d4ec8cfa66088df2b85d664fc8e8",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

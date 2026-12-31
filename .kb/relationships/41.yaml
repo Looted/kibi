@@ -678,3 +678,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57fd1110801f
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proofs
+    created_at: 2026-12-29T05:43:20.507Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-180276c8d100
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proofs-not-run
+    created_at: 2026-12-29T05:43:20.561Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ce52d7c8472
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proofs-no-plugin
+    created_at: 2026-12-29T05:43:20.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b8b0588520f
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proofs-mysql
+    created_at: 2026-12-29T05:43:20.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fe739183bf9
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-no-entry
+    created_at: 2026-12-29T05:43:20.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a20b879247b
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-no-table
+    created_at: 2026-12-29T05:43:20.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c8e0bb0526a1
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading
+    created_at: 2026-12-29T05:51:08.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b20703dd68da
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-part
+    created_at: 2026-12-29T05:51:09.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a187b5c1c1c5
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-same-name
+    created_at: 2026-12-29T05:51:09.054Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e1cd2ff101f
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-source-proof-kinds
+    created_at: 2026-12-29T05:51:09.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab0e56207270
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-folders
+    created_at: 2026-12-29T06:23:01.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fda4b91e2f9c
+  - type: validates
+    from: TEST-kibi-sql-source-proofs-consumer
+    to: SCEN-kibi-sql-source-proof-reading-order
+    created_at: 2026-12-29T21:13:54.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6eaeb8afbae6

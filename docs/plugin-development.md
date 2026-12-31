@@ -400,8 +400,9 @@ returning part of a schema, and names what its definitions leave out. Only
 
 The files come from `package.json` `kibi.schemas`: `files` (globs relative to
 the repository root), `dialect` (`postgresql`, the only one read), and
-optionally `extensions` and `exclude`. Nothing in Kibi calls the capability yet,
-so configuring it has no effect in this release.
+optionally `extensions` and `exclude`. A source proof of `format: sql` calls the
+capability (see [Proving requirements](proving-requirements.md)); nothing else in
+Kibi does.
 
 `@getkibi/plugin-sql` is the PostgreSQL provider; see
 [packages/plugin-sql/README.md](../packages/plugin-sql/README.md).

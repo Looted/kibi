@@ -454,6 +454,83 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4bc8f4aca240
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proofs
+    created_at: 2026-12-29T05:05:22.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66073e209682
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proofs-not-run
+    created_at: 2026-12-29T05:05:22.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2934fe7e5c9
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proofs-no-plugin
+    created_at: 2026-12-29T05:05:22.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9b99677c05e
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proofs-mysql
+    created_at: 2026-12-29T05:05:22.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f56319a9cb07
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading
+    created_at: 2026-12-29T05:06:22.019Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a93e2485764c
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading-part
+    created_at: 2026-12-29T05:06:22.048Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21b43b3db4bf
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading-no-entry
+    created_at: 2026-12-29T05:06:22.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-814c75a362e5
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading-no-table
+    created_at: 2026-12-29T05:06:22.095Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-edff05f0f2d3
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading-same-name
+    created_at: 2026-12-29T05:06:22.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e308db71983
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading-folders
+    created_at: 2026-12-29T08:54:04.703Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53247c97a5cf
+  - type: validates
+    from: TEST-kibi-sql-source-proofs
+    to: SCEN-kibi-sql-source-proof-reading-order
+    created_at: 2026-12-29T21:13:52.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e79fa709ad0
   - type: executable_for
     from: SYM-test-kibi-staged-merge-judged
     to: TEST-kibi-staged-merge-judged

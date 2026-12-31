@@ -1086,6 +1086,12 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           bun scripts/check-no-new-coverage-tests.ts --base "origin/${BASE_REF}"
 
+      - name: Lint and format the changed files with Biome
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bunx --no-install biome ci --changed --since="origin/${BASE_REF}" --no-errors-on-unmatched
+
       - name: Use the pipeline-built SWI-Prolog
         if: ${{ env.JUDGE_RANGE == 'true' }}
         uses: ./.github/actions/use-bundled-swipl

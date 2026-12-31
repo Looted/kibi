@@ -573,13 +573,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-73a284a22860
-  - type: implements
-    from: SYM-mutation-implemented-by-plugin-declarations
-    to: REQ-kb-upsert-implemented-by
-    created_at: 2026-12-08T18:42:26.590Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9d707c8b15db
   - type: covered_by
     from: SYM-mutation-implemented-by-plugin-declarations
     to: TEST-kb-upsert-implemented-by
@@ -762,6 +755,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-660e7355dce2
+  - type: implements
+    from: SYM-mutation-implemented-by-plugin-declarations
+    to: REQ-kb-upsert-implemented-by-v2
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04f59ea42251
   - type: executable_for
     from: SYM-staged-names-assert-staged-names
     to: TEST-cfamily-declarations-installed
@@ -776,3 +776,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4ef50d0c49c9
+  - type: validates
+    from: TEST-kibi-receipt-stale-inputs
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:17:06.092Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b8177981914

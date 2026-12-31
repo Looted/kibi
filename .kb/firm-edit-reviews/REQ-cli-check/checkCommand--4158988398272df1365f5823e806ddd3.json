@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "check still runs the rules and staged mode with the same failure exit and violation logs; staged symbol snapshots now also list unexported declarations for the granularity rule, and merge-dropped code links are reported as non-blocking warnings",
+  "note": "Against develop, the staged path only adds dead-receipt warnings before the Prolog rules; they never block, so check still reports and blocks exactly as before.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:0fc218be685fde3fa78d3ca4d1e816b0d57353cc5bf640babac5dd67d6ddbee9",
-  "startLine": 1064,
-  "endLine": 2447,
-  "codeLines": 1288,
-  "recordedAt": "2026-12-30T06:51:17.701Z"
+  "codeHash": "sha256:003256c3b00666d8a60c2e331c1aef850bbbc3419f7a2cf9b361e0d5e5f9ad15",
+  "startLine": 1083,
+  "endLine": 2488,
+  "codeLines": 1310,
+  "recordedAt": "2026-12-31T05:42:48.203Z"
 }

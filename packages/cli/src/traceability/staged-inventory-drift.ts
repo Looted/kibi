@@ -168,7 +168,8 @@ function pinnedSemanticText(data: Readonly<Record<string, unknown>>): string {
  * not read once it is set, so such an edit would leave every claim, fact and
  * proof bound to the old wording while the document says something new. The
  * edit must restate `semantic_text` (whose inventory the drift rule above
- * then re-checks) or move the new text into a context section.
+ * then re-checks) or move the new text into a context section. A body
+ * corrected to say exactly what the pinned text says passes.
  */
 export function stagedStatementDriftViolations(input: {
   stagedFiles: readonly Readonly<{ path: string; content?: string }>[];
@@ -189,7 +190,8 @@ export function stagedStatementDriftViolations(input: {
     if (pinnedSemanticText(base.data) !== pinned) continue;
     const before = collapsed(requirementSemanticText(base.body));
     const after = collapsed(requirementSemanticText(staged.body));
-    if (before === after) continue;
+    // A body corrected to the pinned text ends a drift.
+    if (before === after || after === pinned) continue;
     violations.push({
       rule: STAGED_STATEMENT_DRIFT_RULE,
       entityId: staged.id,

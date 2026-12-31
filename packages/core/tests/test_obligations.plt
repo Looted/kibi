@@ -3,6 +3,7 @@
 :- use_module('../src/kb.pl').
 :- use_module('../src/test_obligations.pl').
 :- use_module('../src/rpc_server.pl').
+:- use_module('../src/cases.pl').
 :- use_module(kb_fixture).
 
 test(numeric_boundaries_and_cardinality, [
@@ -1239,5 +1240,152 @@ pigeon(Pigeon, Hole, Literals) :-
               format(atom(Key), '~w-~w', [Other, Hole]),
               ( Other == Pigeon -> Sign = pos ; Sign = neg ) ),
             Literals).
+
+% A group of alternatives with a variable of its own is settled once: failing
+% a later condition does not retry every choice made for the groups before it,
+% which used to pass the search bound and leave the witness unanswered.
+test(independent_alternative_groups_are_settled_once) :-
+    findall(any([ lit(pos, atom(app, p, [var(Name, t)])),
+                  lit(pos, atom(app, q, [var(Name, t)])) ]),
+            ( between(1, 12, I), format(atom(Name), 'x~w', [I]) ),
+            Groups),
+    append(Groups, [lit(pos, atom(app, z, [var(last, t)]))], Vector),
+    findall(holds(app, Predicate, [Value], assert),
+            ( member(Predicate, [p, q]), member(Value, [a, b, c]) ),
+            Facts),
+    test_obligations:bounded(
+        test_obligations:exercises(Facts, witness(Vector, []), _), Unmet),
+    assertion(Unmet == none),
+    test_obligations:bounded(
+        test_obligations:exercises([holds(app, z, [a], assert)|Facts],
+                                   witness(Vector, []), _), Met),
+    assertion(Met == found).
+
+% Conditions a variable links, directly or through another, are still settled
+% together.
+test(conditions_that_share_a_variable_are_settled_together) :-
+    P = lit(pos, atom(app, p, [var(x, t)])),
+    Q = lit(pos, atom(app, q, [var(y, t)])),
+    Link = lit(pos, atom(app, r, [var(x, t), var(y, t)])),
+    test_obligations:independent_groups([P, Q, Link], _, Groups),
+    assertion(Groups == [[P, Q, Link]]),
+    Facts = [ holds(app, p, [a], assert), holds(app, p, [b], assert),
+              holds(app, q, [c], assert), holds(app, r, [b, c], assert) ],
+    assertion(test_obligations:exercises(Facts, witness([P, Q, Link], []), _)),
+    assertion(\+ test_obligations:exercises(
+        [ holds(app, p, [a], assert), holds(app, q, [c], assert),
+          holds(app, r, [b, c], assert) ],
+        witness([P, Q, Link], []), _)).
+
+% Whether another rule applies is decided by the same search, so independent
+% groups no longer leave it undecided.
+test(independent_alternative_groups_decide_whether_a_rule_applies) :-
+    findall(any([ lit(pos, atom(app, p, [var(Name, t)])),
+                  lit(pos, atom(app, q, [var(Name, t)])) ]),
+            ( between(1, 12, I), format(atom(Name), 'x~w', [I]) ),
+            Groups),
+    append(Groups, [lit(pos, atom(app, z, [var(last, t)]))], Items),
+    findall(holds(app, Predicate, [Value], assert),
+            ( member(Predicate, [p, q]), member(Value, [a, b, c]) ),
+            Facts),
+    test_obligations:applies(all(Items), [], Facts, [], Applies),
+    assertion(Applies == no).
+
+% An admin not stated unverified is forbidden: the unless-clause "not
+% verified" holds its quiet value, so verified is taken as given.
+unless_rule(Kind, Body) :-
+    body_json(Body, BodyJson),
+    body_json(not(verified), Exception),
+    format(string(Exceptions), '[~w]', [Exception]),
+    atom_string(Kind, KindText),
+    (   Kind == rule -> Modality = "forbid" ; Modality = "permit" ),
+    rule_fact('R-unless', KindText, Modality, BodyJson, Exceptions),
+    fixture_rel(requires_rule, 'REQ', 'R-unless').
+
+test(a_negated_unless_clause_holds_its_quiet_value_in_another_rule,
+     [forall(member(Kind-Body, [rule-admin, constraint-owner])),
+      setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))]) :-
+    fixture_entity(req, 'REQ', []),
+    open_rule('REQ', 'R-permit', rule, permit, admin),
+    unless_rule(Kind, Body),
+    rule_outcomes('REQ', 'R-permit', Outcomes),
+    assertion(memberchk([admin-assert]-unspecified, Outcomes)).
+
+% x > 5 and x < 3 never hold together, so no witness asks for both.
+compare_json(Operator, Value, Json) :-
+    format(string(Json),
+           '{"kind":"compare","operator":"~w","left":{"kind":"var","name":"N","type":"int"},"right":{"kind":"number","value":~w}}',
+           [Operator, Value]).
+
+compare_rule(Kind, Comparisons) :-
+    fixture_entity(req, 'REQ', []),
+    atomic_list_concat(Comparisons, ',', Joined),
+    format(string(Body),
+           '{"kind":"all","items":[{"kind":"atom","name":"sized","args":[{"kind":"var","name":"N","type":"int"}]},{"kind":"~w","items":[~w]}]}',
+           [Kind, Joined]),
+    format(string(Json),
+           '{"version":"kibi.logic.v1","kind":"rule","modality":"permit","head":{"kind":"atom","name":"run","args":[]},"body":~w,"exceptions":[],"variables":[{"name":"N","type":"int"}]}',
+           [Body]),
+    fixture_entity(fact, 'R-compare', [fact_kind=rule, rule_name="r", rule_schema_id="S",
+                                       rule_hash="h", semantic_key="c", rule_ir=Json,
+                                       claim_key="CLAIM-CMP", claim_text="rule"]),
+    fixture_rel(requires_rule, 'REQ', 'R-compare').
+
+compare_witnesses(Count) :-
+    requirement_test_obligations('REQ', _{limit: 200, dimensions: [logic_mcdc]}, Report),
+    Count = Report.totalObligations.
+
+test(comparisons_no_value_satisfies_are_never_asked_together,
+     [forall(member((Low-L)-(High-H), [(gt-5)-(lt-3), (gte-5)-(lt-3), (gt-5)-(lte-3),
+                                       (gt-5)-(lt-6), (eq-4)-(neq-4)])),
+      setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))]) :-
+    compare_json(Low, L, First),
+    compare_json(High, H, Second),
+    compare_rule(all, [First, Second]),
+    compare_witnesses(Count),
+    % The body never holds, so no condition can change the decision.
+    assertion(Count == 0).
+
+test(comparisons_that_leave_a_value_are_still_asked,
+     [setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))]) :-
+    compare_json(gt, 3, Above),
+    compare_json(lt, 5, Below),
+    compare_rule(all, [Above, Below]),
+    compare_witnesses(Count),
+    assertion(Count == 4).
+
+test(comparisons_no_text_or_count_satisfies_are_never_asked_together,
+     [forall(member(First-Second,
+                    [ '{"kind":"compare","operator":"eq","left":{"kind":"var","name":"N","type":"int"},"right":{"kind":"const","value":"red","type":"colour"}}'-
+                      '{"kind":"compare","operator":"eq","left":{"kind":"var","name":"N","type":"int"},"right":{"kind":"const","value":"blue","type":"colour"}}',
+                      '{"kind":"compare","operator":"eq","left":{"kind":"const","value":"red","type":"colour"},"right":{"kind":"var","name":"N","type":"int"}}'-
+                      '{"kind":"compare","operator":"neq","left":{"kind":"var","name":"N","type":"int"},"right":{"kind":"const","value":"red","type":"colour"}}',
+                      '{"kind":"count","atom":{"kind":"atom","name":"item","args":[]},"operator":"gt","value":2}'-
+                      '{"kind":"count","atom":{"kind":"atom","name":"item","args":[]},"operator":"lt","value":2}',
+                      '{"kind":"compare","operator":"lt","left":{"kind":"number","value":5},"right":{"kind":"var","name":"N","type":"int"}}'-
+                      '{"kind":"compare","operator":"lt","left":{"kind":"var","name":"N","type":"int"},"right":{"kind":"number","value":3}}'
+                    ])),
+      setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))]) :-
+    compare_rule(all, [First, Second]),
+    compare_witnesses(Count),
+    assertion(Count == 0).
+
+% A case is predicted as the obligation drafted from it is.
+test(cases_and_obligations_predict_alike,
+     [setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))]) :-
+    fixture_entity(req, 'REQ', []),
+    count_fact('REQ', 'FACT-most', lte, 5, []),
+    count_fact('REQ', 'FACT-under', lt, 10, []),
+    predicted('REQ', numeric_boundary, Obligations),
+    % Under 10 alone admits 9, which at most 5 refuses.
+    assertion(memberchk("eq 9"-rejection, Obligations)),
+    cases:requirement_cases('REQ', Cases),
+    findall(Text-Outcome,
+            ( member(Case, Cases), cases:case_dict(Case, Dict),
+              Text = Dict.constraint, Outcome = Dict.predicted ),
+            FromCases0),
+    msort(FromCases0, FromCases),
+    msort(Obligations, FromObligations),
+    assertion(FromCases == FromObligations).
 
 :- end_tests(test_obligations).

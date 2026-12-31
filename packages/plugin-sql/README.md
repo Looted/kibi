@@ -5,8 +5,8 @@ migrations in order in a throwaway in-memory database
 ([PGlite](https://github.com/electric-sql/pglite), PostgreSQL 17.5) and reads
 back the objects they leave behind, so that requirements can be linked to a
 policy, constraint, trigger or function rather than to one migration file.
-Nothing in Kibi reads the result yet: configuring the package has no effect in
-this release.
+A source proof of `format: sql` is decided on the tables, columns and foreign
+keys it reports; nothing else in Kibi reads the result yet.
 
 It opens no network connection, needs no secrets and never touches your
 database.
@@ -34,7 +34,7 @@ database.
 }
 ```
 
-- `files`: globs of the migrations, run in path order (see below).
+- `files`: globs of the migrations, run in the order given (see below).
 - `dialect`: `postgresql`, the only dialect read.
 - `extensions`: extensions the migrations create, from `vector` and the
   PostgreSQL contrib modules PGlite bundles.
@@ -42,15 +42,24 @@ database.
 
 ## What runs, and in which order
 
-Files run in path order, the plain string order of their paths. That is the
-contract: name files so that path order is the order your tool runs them in. A
-path passed twice is refused. Where the files show their tool, a path order the
-tool would not follow is refused:
+Kibi runs files in the order of the entry's `files` patterns, each pattern's
+matches in path order (the plain string order of their paths). A file listed by
+its own path runs exactly where it stands. The names of two files decide their
+order where the paths first differ in a number, or where one name or version
+starts the other (the `.sql` ending left out): `2_` before `10_`, `1.0` before
+`1.0.1`, `v1` before `v1-hotfix`, `1_a` before `1.1_fix`. An order that runs
+them otherwise is refused unless `files` names both by their own paths.
+Elsewhere the names say nothing: the order of the patterns states it, and the
+matches of one pattern run in path order. A path passed twice to the plugin is
+refused. Where the files show their tool, a path order the tool would not
+follow is refused whatever the patterns say, as is a given order it would not
+follow:
 
 - goose and sql-migrate files, golang-migrate `.up.sql` files and postgrator
   `.do.` files, whose numbers run in another order within one directory, such
   as `10_` before `2_`. goose and golang-migrate also reject one number used
   twice.
+- dbmate files of one directory given in another order than their names'.
 - A `.down.sql` file beside its `.up.sql` file, and postgrator's `.undo.` file
   beside its `.do.` file. Leave them out with `exclude`. Up and down, or do and
   undo, files in separate folders are not paired: leave the down or undo folder

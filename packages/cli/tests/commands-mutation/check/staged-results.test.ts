@@ -122,7 +122,9 @@ describe("snapshot symbols for granularity", () => {
         (args) =>
           args[0] === "ls-tree" &&
           args[5] !== ".kb/decision-approvals" &&
-          args[5] !== ".kb/assumptions",
+          args[5] !== ".kb/assumptions" &&
+          // The staged check looks for receipts that removed code left behind.
+          args[6] !== ".kb/firm-edit-reviews",
       ),
     ).toEqual([
       ["ls-tree", "HEAD", "--", ":(literal)src/active.ts"],
@@ -559,6 +561,29 @@ describe("staged verdicts", () => {
     h.set(name, async () => [{ v: 1 }]);
     expect(await h.run()).toBe(1);
     expect(h.output().messages).toEqual(messages);
+  });
+
+  test("a pending symbol gets no coverage violation of its own", async () => {
+    withSymbols();
+    h.world.entities = [
+      {
+        entity: { id: "SYM-plan", type: "symbol", status: "pending" },
+        relationships: [],
+      },
+      {
+        entity: { id: "SYM-live", type: "symbol", status: "active" },
+        relationships: [],
+      },
+    ];
+    h.set("validateStagedSymbolCoverage", async () => [
+      { entityId: "SYM-plan" },
+      { entityId: "SYM-live" },
+    ]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({
+      violations: [{ entityId: "SYM-live" }],
+      messages: expect.arrayContaining(["coverage 1"]),
+    });
   });
 
   test("owner findings come first and stand for the findings they merge", async () => {

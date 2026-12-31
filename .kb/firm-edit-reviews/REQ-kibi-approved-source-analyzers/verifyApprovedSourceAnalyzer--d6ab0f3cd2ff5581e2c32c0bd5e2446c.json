@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-approved-source-analyzers",
+  "sourceFile": "packages/cli/src/plugins/maintenance-source-analysis.ts",
+  "symbol": "verifyApprovedSourceAnalyzer",
+  "verdict": "keeps",
+  "note": "Every file is still hashed and compared; a callback only hears the paths and the error names the package.",
+  "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
+  "codeHash": "sha256:79075d8e6b9e5245c55d78a9cf7ef5e6c817b29f17f9f8b5c772a67421e3a822",
+  "startLine": 171,
+  "endLine": 201,
+  "recordedAt": "2026-12-29T02:20:11.608Z"
+}

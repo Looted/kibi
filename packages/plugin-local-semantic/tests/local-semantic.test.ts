@@ -55,7 +55,7 @@ describe("@getkibi/plugin-local-semantic", () => {
     expect(out).toContain("Verified integrity manifest");
   });
 
-  it("matches Python KLSM v3 reference outputs to < 1e-5 across all 5 heads", () => {
+  it("matches Python KLSM v3 reference outputs to < 1e-5 across all 5 heads", async () => {
     const engine = loadKlsmBundle(packageRoot);
     const fixture = JSON.parse(
       readFileSync(
@@ -80,7 +80,7 @@ describe("@getkibi/plugin-local-semantic", () => {
           normative?: boolean;
           signals?: string[];
         };
-        const res = engine.semanticClassifier.classify({
+        const res = (await engine.semanticClassifier.classify({
           propositions: [
             {
               claimKey: "p1",
@@ -97,7 +97,9 @@ describe("@getkibi/plugin-local-semantic", () => {
                 : {}),
             },
           ],
-        }) as { decisions: Array<{ lane: string; confidence: number }> };
+        })) as {
+          decisions: ReadonlyArray<{ lane: string; confidence: number }>;
+        };
         const dec = res.decisions[0];
         if (!dec) throw new Error("expected decision");
         const exp = item.expected as { lane: string; confidence: number };
@@ -128,9 +130,11 @@ describe("@getkibi/plugin-local-semantic", () => {
             requirementTitles?: string[];
           }>;
         };
-        const res = engine.vocabularyAlignment.rankSubjects({
+        const res = (await engine.vocabularyAlignment.rankSubjects({
           clauses: [{ claimKey: "c1", ...inp }],
-        }) as { decisions: Array<{ choice: string; confidence: number }> };
+        })) as {
+          decisions: ReadonlyArray<{ choice: string; confidence: number }>;
+        };
         const dec = res.decisions[0];
         if (!dec) throw new Error("expected decision");
         const exp = item.expected as { choice: string; confidence: number };
@@ -163,9 +167,11 @@ describe("@getkibi/plugin-local-semantic", () => {
             sampleText?: string;
           }>;
         };
-        const res = engine.propertyAlignment?.rankProperties({
+        const res = (await engine.propertyAlignment?.rankProperties({
           clauses: [{ claimKey: "pr1", ...inp }],
-        }) as { decisions: Array<{ choice: string; confidence: number }> };
+        })) as {
+          decisions: ReadonlyArray<{ choice: string; confidence: number }>;
+        };
         const dec = res.decisions[0];
         if (!dec) throw new Error("expected decision");
         const exp = item.expected as { choice: string; confidence: number };
@@ -173,16 +179,19 @@ describe("@getkibi/plugin-local-semantic", () => {
         maxDiff = Math.max(maxDiff, Math.abs(dec.confidence - exp.confidence));
       } else if (item.task === "ontology_match") {
         const inp = item.input as { statement: string; normative?: boolean };
-        const cands = engine.ontologyPack?.match({
-          claimKey: "ont1",
-          statement: inp.statement,
-          ...(inp.normative !== undefined ? { normative: inp.normative } : {}),
-        });
+        const cands =
+          (await engine.ontologyPack?.match({
+            claimKey: "ont1",
+            statement: inp.statement,
+            ...(inp.normative !== undefined
+              ? { normative: inp.normative }
+              : {}),
+          })) ?? [];
         const exp = item.expected as {
           candidates: Array<{
             schemaId: string;
             predicateName: string;
-            polarity: string;
+            polarity: "assert" | "deny";
             arguments: string[];
             confidence: number;
           }>;
@@ -194,7 +203,10 @@ describe("@getkibi/plugin-local-semantic", () => {
           expect(cands[i]?.arguments).toEqual(exp.candidates[i]?.arguments);
           maxDiff = Math.max(
             maxDiff,
-            Math.abs(cands[i]?.confidence - exp.candidates[i]?.confidence),
+            Math.abs(
+              (cands[i]?.confidence ?? Number.NaN) -
+                (exp.candidates[i]?.confidence ?? Number.NaN),
+            ),
           );
         }
       }
@@ -323,7 +335,7 @@ describe("@getkibi/plugin-local-semantic", () => {
         {
           claimKey: "k1",
           statement: "Session timeout must not exceed 1800 seconds.",
-          signals: [{ kind: "strict_value", text: "1800 seconds" }],
+          signals: [{ kind: "numeric_threshold", evidence: "1800 seconds" }],
         },
         {
           claimKey: "k2",
@@ -387,11 +399,13 @@ describe("@getkibi/plugin-local-semantic", () => {
       pairs: [
         {
           pairKey: "p1",
+          sharedKey: "cache.ttl",
           left: { claimText: "Cache expires after 30 minutes." },
           right: { claimText: "Cache TTL is 1800 seconds." },
         },
         {
           pairKey: "empty",
+          sharedKey: "cache.ttl",
           left: { claimText: "" },
           right: { claimText: "" },
         },

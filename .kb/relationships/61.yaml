@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c60e37d52501
+  - type: assumes
+    from: SCEN-CASE-model-predicates-binding-clauses-no-word-limit
+    to: FACT-CASE-model-predicates-binding-clauses-no-word-limit
+    created_at: 2026-12-31T02:37:41.641Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96cf501d802a
+  - type: verified_by
+    from: SCEN-CASE-model-predicates-binding-clauses-no-word-limit
+    to: TEST-model-predicates-binding-clauses
+    created_at: 2026-12-31T02:37:41.685Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8ad6a611d4b

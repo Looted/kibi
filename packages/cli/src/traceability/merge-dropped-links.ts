@@ -19,6 +19,13 @@ const CODE_LINKS = new Set(["implements", "covered_by"]);
 type Relationship = ExtractionResult["relationships"][number];
 
 /**
+ * How many of a merged branch's commits that changed the knowledge base are
+ * searched, newest first, for the one that removed a link. Each searched
+ * commit compiles that knowledge, so a long branch needs a bound.
+ */
+const HISTORY_LIMIT = 200;
+
+/**
  * The knowledge compiled for each revision, per snapshot reader: a commit
  * check asks about one merge more than once, and each compile reads the whole
  * knowledge base. A revision is an object id, so what it holds never changes.
@@ -52,10 +59,16 @@ function symbolRecords(
 
 /**
  * A dropped symbol record, with the keys of those of its links that a merged
- * side removed itself: the merge resolution did not lose them.
+ * side removed itself: the merge resolution did not lose them. `removedByHead`
+ * marks a symbol HEAD removed, and `historyCapped` names the links whose
+ * removal was not found within the searched history.
  */
 export type MergeDroppedRecord = ExtractionResult &
-  Readonly<{ removedByMergedSide?: ReadonlySet<string> }>;
+  Readonly<{
+    removedByMergedSide?: ReadonlySet<string>;
+    removedByHead?: boolean;
+    historyCapped?: ReadonlySet<string>;
+  }>;
 
 /**
  * Whether the branch being merged accepted a removal of an implements link.
@@ -64,11 +77,14 @@ export type MergeDroppedRecord = ExtractionResult &
  * on that branch leaves the removal accepted. Or the merge result holds the
  * target as a firm requirement while neither HEAD nor the commit that removed
  * the link did: the merged branch promoted it afterwards, so no review was
- * asked for. A covered_by link has neither.
+ * asked for. That second ground does not hold when another merged side still
+ * holds the link to the firm requirement. A covered_by link has neither.
  */
 function acceptedRemovals(
   result: readonly ExtractionResult[],
-  headTree: string,
+  sides: MergeSides,
+  /** Collects `record id + link key` of each search the limit cut short. */
+  capped: Set<string>,
   readGit: (args: readonly string[]) => Buffer,
   knowledgeOf: (revision: string) => readonly ExtractionResult[],
 ) {
@@ -152,6 +168,16 @@ function acceptedRemovals(
       }).state === "kept"
     );
   };
+  const holdsIn = (
+    revision: string,
+    record: ExtractionResult,
+    link: Relationship,
+  ): boolean =>
+    knowledgeOf(revision).some(
+      (row) =>
+        row.entity.id === record.entity.id &&
+        row.relationships.some((held) => linkKey(held) === linkKey(link)),
+    );
   // The newest commit of the branch that lacks the link while each of its
   // parents holds it is the one that removed it. The walk ends at the merge
   // base, whose knowledge is already compiled from its tree.
@@ -161,28 +187,32 @@ function acceptedRemovals(
     link: Relationship,
   ): boolean => {
     const holds = (revision: string): boolean =>
-      knowledgeOf(
+      holdsIn(
         revision === side.baseCommit ? (side.baseTree as string) : revision,
-      ).some(
-        (row) =>
-          row.entity.id === record.entity.id &&
-          row.relationships.some((held) => linkKey(held) === linkKey(link)),
+        record,
+        link,
       );
     const history = readGit([
       "log",
       "--topo-order",
       "--format=%H %P",
+      // One more than is searched, to tell a longer history from a whole one.
+      "-n",
+      String(HISTORY_LIMIT + 1),
       ownCommits(side),
       "--",
       ".kb/symbols.yaml",
       ".kb/symbols.yml",
       ".kb/relationships",
     ]).toString("utf8");
-    for (const line of history.split("\n").filter(Boolean)) {
+    const commits = history.split("\n").filter(Boolean);
+    for (const line of commits.slice(0, HISTORY_LIMIT)) {
       const [commit, ...parents] = line.split(" ") as [string, ...string[]];
       if (!holds(commit) && parents.every(holds))
         return !isFirmIn(knowledgeOf(commit), link.to);
     }
+    if (commits.length > HISTORY_LIMIT)
+      capped.add(`${record.entity.id}\0${linkKey(link)}`);
     return false;
   };
   return (
@@ -192,7 +222,16 @@ function acceptedRemovals(
   ): boolean =>
     reviewed(side, record, link) ||
     (isFirmIn(result, link.to) &&
-      !isFirmIn(knowledgeOf(headTree), link.to) &&
+      !isFirmIn(knowledgeOf(sides.headTree), link.to) &&
+      // Only an octopus merge has another side to ask.
+      !sides.incoming.some(
+        (other) =>
+          // rationale: the side that removed the link does not hold it.
+          // Stryker disable next-line ConditionalExpression
+          other !== side &&
+          holdsIn(other.tree, record, link) &&
+          isFirmIn(knowledgeOf(other.tree), link.to),
+      ) &&
       removedWhileNotFirm(side, record, link));
 }
 
@@ -204,7 +243,8 @@ function acceptedRemovals(
  * the merge: the other side merely still holds the old copy. Neither is a
  * link a merged side removed and its own branch accepted. A link a merged
  * side removed without that is carried for the gates to judge, and marked as
- * removed by that side. A record a merged side renamed keeps the new name.
+ * removed by that side, unless the side is already on the remote's default
+ * branch: then the removal landed there and is not this merge's change. A record a merged side renamed keeps the new name.
  */
 export function mergeDroppedSymbolRecords(input: {
   readonly sides: MergeSides;
@@ -225,12 +265,16 @@ export function mergeDroppedSymbolRecords(input: {
     return knowledge;
   };
   const read = (tree: string) => symbolRecords(knowledgeOf(tree));
-  const before = read(input.sides.headTree);
+  const head = read(input.sides.headTree);
+  const before = new Map(head);
+  const removedByHead = new Set<string>();
+  const capped = new Set<string>();
   const removed = new Set<string>();
   const reviewed = new Set<string>();
   const accepted = acceptedRemovals(
     input.result,
-    input.sides.headTree,
+    input.sides,
+    capped,
     input.readGit,
     knowledgeOf,
   );
@@ -242,12 +286,15 @@ export function mergeDroppedSymbolRecords(input: {
         : read(side.baseTree);
     const tip = read(side.tree);
     for (const [id, old] of shared) {
+      if (!head.has(id)) removedByHead.add(id);
       const now = tip.get(id);
       const held = new Set(now?.relationships.map(linkKey));
       for (const link of old.relationships) {
         if (held.has(linkKey(link))) continue;
         removed.add(`${id}\0${linkKey(link)}`);
-        if (accepted(side, old, link)) reviewed.add(`${id}\0${linkKey(link)}`);
+        // A removal the default branch already holds is not this merge's.
+        if (side.published === true || accepted(side, old, link))
+          reviewed.add(`${id}\0${linkKey(link)}`);
       }
       if (now !== undefined && now.entity.title !== old.entity.title)
         renamed.add(`${id}\0${now.entity.title}`);
@@ -278,6 +325,9 @@ export function mergeDroppedSymbolRecords(input: {
       ).values(),
     ].filter((link) => !reviewed.has(`${id}\0${linkKey(link)}`));
     const held = new Set(kept?.relationships.map(linkKey));
+    const cut = relationships
+      .map(linkKey)
+      .filter((key) => capped.has(`${id}\0${key}`));
     const lost = relationships.some(
       (link) => title !== expected || !held.has(linkKey(link)),
     );
@@ -292,6 +342,8 @@ export function mergeDroppedSymbolRecords(input: {
                 .map(linkKey)
                 .filter((key) => removed.has(`${id}\0${key}`)),
             ),
+            ...(removedByHead.has(id) ? { removedByHead: true } : {}),
+            ...(cut.length === 0 ? {} : { historyCapped: new Set(cut) }),
           },
         ]
       : [];
@@ -312,7 +364,8 @@ export type MergeDroppedLinkWarning = Readonly<{
 
 /**
  * One warning for each link of the dropped records that the merge resolution
- * itself lost: the result no longer has it, and no merged side removed it. A
+ * itself lost: the result no longer has it, and no merged side removed it.
+ * One more for each link whose removal the history search did not reach. A
  * record the result names after another symbol has lost all of its links. A
  * firm requirement's link also gets the blocking findings of the gate that
  * judges it, whoever removed it.
@@ -331,23 +384,41 @@ function mergeDroppedLinkWarnings(
       // Stryker disable next-line ArrayDeclaration
       kept?.entity.title === title ? kept.relationships.map(linkKey) : [],
     );
-    return record.relationships
-      .filter(
-        (link) =>
-          !held.has(linkKey(link)) &&
-          !record.removedByMergedSide?.has(linkKey(link)),
-      )
-      .map((link) => ({
-        id: "merge_dropped_code_link" as const,
-        severity: "warning" as const,
-        blocking: false as const,
-        symbolId: id,
-        linkType: link.type,
-        target: link.to,
-        message: `The merge drops the ${link.type} link from ${id} (${title}) to ${link.to}.`,
-        suggestion:
-          "Restore the link and stage it if the merge resolution lost it.",
-      }));
+    const warning = (
+      link: Relationship,
+      message: string,
+      suggestion: string,
+    ): MergeDroppedLinkWarning => ({
+      id: "merge_dropped_code_link",
+      severity: "warning",
+      blocking: false,
+      symbolId: id,
+      linkType: link.type,
+      target: link.to,
+      message,
+      suggestion,
+    });
+    return record.relationships.flatMap((link) => {
+      if (held.has(linkKey(link))) return [];
+      if (record.historyCapped?.has(linkKey(link)))
+        return [
+          warning(
+            link,
+            `The merged branch removed the ${link.type} link from ${id} (${title}) to ${link.to}. Only the newest ${HISTORY_LIMIT} of its commits that changed the knowledge base were searched for the one that removed it, so the removal is judged as unreviewed.`,
+            "Answer the finding the gate raises for this link, or restore the link.",
+          ),
+        ];
+      if (record.removedByMergedSide?.has(linkKey(link))) return [];
+      return [
+        warning(
+          link,
+          `The merge drops the ${link.type} link from ${id} (${title}) to ${link.to}.`,
+          record.removedByHead && kept === undefined
+            ? "HEAD removed this symbol itself, so there is nothing to restore: leave the link out, and remove any review receipt recorded for it."
+            : "Restore the link and stage it if the merge resolution lost it.",
+        ),
+      ];
+    });
   });
 }
 

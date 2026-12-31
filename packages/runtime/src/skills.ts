@@ -1,3 +1,5 @@
+// One skill loader for both packages: it lives in @getkibi/cli, and the build
+// inlines it here, where it reads the skills copied beside the bundle.
 export {
   listBundledSkills,
   loadBundledSkill,
@@ -6,6 +8,6 @@ export {
   readBundledSkillResourceFrom,
   resetBundledSkillsDir,
   setBundledSkillsDir,
-} from "./skill-system/loader.js";
-export { validateSkillBundle } from "./skill-system/validation.js";
-export type { SkillBundle, SkillManifest } from "./skill-system/types.js";
+  validateSkillBundle,
+} from "@getkibi/cli/skills";
+export type { SkillBundle, SkillManifest } from "@getkibi/cli/skills";

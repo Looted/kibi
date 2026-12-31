@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-sync-quarantine-test-source-whose-proof",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "scriptImports",
+  "verdict": "not_applicable",
+  "note": "Changes only the binding hash inputs and import listing; quarantine of test sources is untouched.",
+  "statementHash": "sha256:007dd77f6727631bd97268a02e442e88d8e20047838213f6a6ed9b6a6a7a7b23",
+  "codeHash": "sha256:68a055223e9c9722d07a500a11ced3b98f6274b5e3f0a26ac01770fa3123b0ce",
+  "recordedAt": "2026-12-31T11:04:55.543Z"
+}

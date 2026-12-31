@@ -552,7 +552,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/plugin-search-rerank` | Default cross-encoder reordering of the leading `kb_search` cards; downloads its ONNX runtime and model on first use (opt out with `KIBI_SEARCH_RERANK=0`) |
 | `@getkibi/plugin-local-semantic` | Optional offline zero-API-key neural classifier, subject/property alignment, and 78-schema ontology pack (`KLSM v3`) for requirement modeling and `kb_plan_bootstrap` |
 | `@getkibi/plugin-onboarding` | Optional offline zero-API-key neural onboarding harvester (`KLOM v1`) for `kb_plan_bootstrap` (non-modal Markdown spans, undocumented code invariants without source literals, and cross-modal symbol/test traceability) |
-| `@getkibi/plugin-sql` | Optional reader of the objects Postgres migrations leave behind: it runs them in memory and names each table, column, constraint, policy, trigger, function, view, type and sequence. Nothing in Kibi reads the result yet |
+| `@getkibi/plugin-sql` | Optional reader of the objects Postgres migrations leave behind: it runs them in memory and names each table, column, constraint, policy, trigger, function, view, type and sequence. A source proof of `format: sql` needs it |
 | `@getkibi/swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
 
 When an optional plugin fits your repository, Kibi says so: bootstrap offers it, and a project set up before an upgrade hears it from `kibi status`, `kibi doctor` and, once per Kibi release, its agent's session start. The agent asks you once and records your answer in `package.json`.

@@ -1475,6 +1475,24 @@ describe("symbol coordinates", () => {
     );
   });
 
+  test("tell how a pending symbol with no span becomes active", async () => {
+    refresh = {
+      refreshed: false,
+      found: true,
+      unplaced: "src/a.ts does not exist",
+    };
+    extracted = [
+      {
+        entity: { id: "SYM-a", type: "symbol", status: "pending" },
+        sourceFile: "src/a.ts",
+      },
+    ];
+    const result = await executeUpsert(symbol, symbolContext());
+    expect(result.structuredContent?.warnings.at(-1)).toBe(
+      "SYM-a has no symbol coordinates: src/a.ts does not exist. It is pending, so kibi check --staged blocks a commit that holds it. Write the declaration it names, then run kibi sync --refresh-symbol-coordinates, which makes it active.",
+    );
+  });
+
   test("commit an extracted entity without a source file as extracted", async () => {
     await executeUpsert(symbol, symbolContext());
     expect((commitGoalCalls[0] as Row).entity).toStrictEqual({
@@ -1549,6 +1567,21 @@ describe("symbol coordinates", () => {
       "Upsert execution failed: Canonical symbol manifest symbols.yaml could not be compiled after coordinate refresh: bad yaml",
       "Upsert execution failed: Canonical symbol manifest symbols.yaml could not be compiled after coordinate refresh: raw",
     ]);
+  });
+
+  test("keep a pending symbol whose stale coordinates were dropped", async () => {
+    refresh = { found: true, outcome: "removed", unplaced: "it is gone" };
+    manifestRecords = () => [{ id: "SYM-a" }];
+    extracted = [
+      {
+        entity: { id: "SYM-a", type: "symbol", status: "pending" },
+        relationships: [],
+      },
+    ];
+    const result = await executeUpsert(symbol, symbolContext());
+    expect(result.structuredContent?.warnings.join(" ")).toContain(
+      "SYM-a has no symbol coordinates: it is gone. It is pending",
+    );
   });
 
   test("roll the coordinates back, reporting a failed rollback first", async () => {

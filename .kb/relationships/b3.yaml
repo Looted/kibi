@@ -748,3 +748,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-113f6e272e27
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-check-blocks-pending-symbol
+    to: FACT-NEG-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T17:13:50.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe9445c05cb4

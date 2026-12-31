@@ -790,3 +790,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e4af9848c739
+  - type: constrains
+    from: REQ-when-change-removes-symbol-still-has
+    to: FACT-SUBJECT-kibi-dead-review-receipts
+    created_at: 2026-12-30T23:07:20.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15699baeabea
+  - type: requires_property
+    from: REQ-when-change-removes-symbol-still-has
+    to: FACT-PROP-kibi-dead-review-receipts-command
+    created_at: 2026-12-30T23:07:21.004Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0aa0a53b987d

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-accepts-stated-shapes",
+  "sourceFile": "packages/cli/src/operations/mutation/record.ts",
+  "symbol": "ResolvedRecordCode",
+  "verdict": "not_applicable",
+  "note": "ResolvedRecordCode is a static TypeScript type-shape alias and does not implement runtime validation, duplicate detection, or input parsing behavior.",
+  "statementHash": "sha256:98abf29b5e435b096aa20fd8bf04de5e73429902a02bce13ff78614727604412",
+  "codeHash": "sha256:9ab179789c7e733645d80244e8a0a164c171aadf5ada28cbe555da9dafd97eb5",
+  "recordedAt": "2026-12-29T10:38:57.734Z"
+}
