@@ -198,5 +198,8 @@ describe("kibi.search-rerank.v1 reach", () => {
         () => validateSearchRerank({ ...reranker, limit }),
         "INVALID_CAPABILITY",
       );
+    expect(() => validateSearchRerank({ ...reranker, limit: 0 })).toThrow(
+      "searchRerank.limit must be a whole number from 1 to 30",
+    );
   });
 });
