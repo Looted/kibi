@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-merge-train-kb-merge-actions-run",
+  "sourceFile": ".github/workflows/receipt-refresh.yml",
+  "symbol": "Re-prove one pull request's receipts (.github/workflows/receipt-refresh.yml)",
+  "verdict": "not_applicable",
+  "note": "This workflow mode only re-proves one pull request's receipts and pushes them; it does not decide tokens in the environment of commands the actions run in a merged tree.",
+  "statementHash": "sha256:9f006fdb976d34d314eaa51328b34b49fac8cac5c0f0442edd9451d9a138ab7e",
+  "codeHash": "sha256:2652e5826754e456c5acda9952b16bcf4fb5ea96fcd8547d613122da5d70a616",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

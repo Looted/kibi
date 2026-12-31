@@ -21,15 +21,15 @@ id: TEST-impact-review-compact-preparation
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-beb0f110922a54e46204d84f
+    receipt_id: PR-a10950d044ddf59cfeded879
     test_id: TEST-impact-review-compact-preparation
     scope: end_to_end
     outcome: passed
-    code_snapshot: 8fb732a5718b9b3d5d803d698efff452933ac637c1eb744b8a3b340451ff567d
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-29T11:25:37.179Z'
-    finished_at: '2026-12-29T11:25:57.257Z'
-    artifact_digest: 5ecab3b2ea49eb6882c93469ceed3d22f8a376bf38ed7a1590aeaf535ffc17a7
+    code_snapshot: 57e27edd64edd18c9c5379e4567c51e3f12fe98b74ba2922578e7909ade4b69c
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-30T07:34:05.034Z'
+    finished_at: '2026-12-30T07:59:34.327Z'
+    artifact_digest: 0f047cd48409cbe85a88a6baa474b860b04678f546a83c2e5c1e94fcb809492f
     contract_hash: 9edc60925b730af798bdd59cbd29c9c29eb9a0c8bd9df7ba4eef8b943f6794bd
     binding_hash: d6801dc36c08748ddc650b9d4d2d8dd76b6ba96f8b0b55ef80d96999b274d830
     fingerprint: 48e0ecf832e6c444d039d911ff8ddeb89f31210606dc5a42e4257fe6620b7bbf

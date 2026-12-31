@@ -144,6 +144,35 @@ describe("createSymbolGranularityDiagnostics", () => {
     });
   });
 
+  test("says where the links of a local variable of a C-family file go", () => {
+    for (const [file, told] of [
+      ["src/a.cpp", true],
+      ["src/a.h", true],
+      ["src/a.c", true],
+      ["src/a.m", true],
+      ["src/a.mm", true],
+      ["src/a.cs", false],
+      ["src/a.clj", false],
+    ] as const) {
+      const [diagnostic] = granularity(
+        [manifest("SYM-old", "lock(mu)", { sourceFile: file })],
+        { sourceSymbolsByFile: new Map([[file, SOURCE]]) },
+      );
+      expect(
+        diagnostic?.message.includes(
+          "are not tracked; if it is a local variable, its links belong on the function around it and the record is to be deleted), so it links",
+        ),
+      ).toBe(told);
+      // The names stay last, where a reader takes them from.
+      expect(diagnostic?.message).toEndWith(
+        `(behavioral only): ${diagnostic?.evidence?.granularSymbols}`.replaceAll(
+          ",",
+          ", ",
+        ),
+      );
+    }
+  });
+
   test("skips links that are allowed or cannot be judged", () => {
     expect(
       granularity(
@@ -244,6 +273,61 @@ describe("createSymbolGranularityDiagnostics", () => {
       "Upload.go",
     ]);
     expect(withoutSource?.evidence?.titleExtracted).toBe(false);
+  });
+
+  test("judges a title that is not an exported declaration against the whole file", () => {
+    const whole = [
+      extracted("helper", "function", { exported: false }),
+      extracted("main", "function", { exported: false }),
+    ];
+    const judge = (title: string) =>
+      granularity([manifest("SYM-up", title)], {
+        symbolsByFile: new Map([["src/a.ts", []]]),
+        sourceSymbolsByFile: new Map([["src/a.ts", whole]]),
+      }).map((d) => d.evidence?.granularSymbols);
+    expect(judge("script")).toStrictEqual([["helper", "main"]]);
+    // Exported declarations under other names leave the title a whole-file one.
+    expect(
+      granularity([manifest("SYM-up", "script")], {
+        symbolsByFile: new Map([["src/a.ts", []]]),
+      }).map((d) => d.evidence?.granularSymbols),
+    ).toStrictEqual([["Upload.run", "Upload.stop", "helper"]]);
+    // An internal declaration is judged against the whole file too.
+    const [members] = granularity([manifest("SYM-up", "Svc")], {
+      symbolsByFile: new Map([["src/a.ts", []]]),
+      sourceSymbolsByFile: new Map([
+        [
+          "src/a.ts",
+          [
+            extracted("Svc", "class", { exported: false }),
+            extracted("Svc.run", "method", { exported: false }),
+          ],
+        ],
+      ]),
+    });
+    expect(members?.evidence?.granularSymbols).toStrictEqual(["Svc.run"]);
+    // An exported declaration is judged on the changed symbols alone.
+    expect(
+      granularity([manifest("SYM-up", "Upload")], {
+        symbolsByFile: new Map([["src/a.ts", []]]),
+      }),
+    ).toStrictEqual([]);
+  });
+
+  test("judges a link on a file that cannot be read on the changed symbols", () => {
+    const diagnostics = createSymbolGranularityDiagnostics({
+      manifestResults: [
+        manifest("SYM-up", "script", {
+          sourceFile: "src/kibi-missing-file.ts",
+        }),
+      ],
+      symbolsByFile: new Map([
+        ["src/kibi-missing-file.ts", [extracted("go", "function")]],
+      ]),
+    });
+    expect(diagnostics.map((d) => d.evidence?.granularSymbols)).toStrictEqual([
+      ["go"],
+    ]);
   });
 
   test("extracts source symbols from staged content or the workspace", () => {

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastLoneMacros",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "It blanks only a macro word; the caller keeps that reading only if every listed name stays.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:e452ba8214edf46a4b4810d6b146cc1c9dd665ea695dc2258b7d522290a81e7c",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

@@ -66,6 +66,7 @@
     "@getkibi/lang-kotlin": "1.0.0",
     "@getkibi/lang-lua": "1.0.0",
     "@getkibi/lang-objc": "1.0.0",
+    "@getkibi/lang-objcpp": "1.0.0",
     "@getkibi/lang-php": "1.1.0",
     "@getkibi/lang-powershell": "1.0.0",
     "@getkibi/lang-prolog": "1.2.0",
@@ -92,6 +93,7 @@
     "@getkibi/lang-kotlin": "^1.0.0",
     "@getkibi/lang-lua": "^1.0.0",
     "@getkibi/lang-objc": "^1.0.0",
+    "@getkibi/lang-objcpp": "^1.0.0",
     "@getkibi/lang-php": "^1.0.0",
     "@getkibi/lang-powershell": "^1.0.0",
     "@getkibi/lang-prolog": "^1.0.0",
@@ -141,6 +143,9 @@
       "optional": true
     },
     "@getkibi/lang-objc": {
+      "optional": true
+    },
+    "@getkibi/lang-objcpp": {
       "optional": true
     },
     "@getkibi/lang-php": {

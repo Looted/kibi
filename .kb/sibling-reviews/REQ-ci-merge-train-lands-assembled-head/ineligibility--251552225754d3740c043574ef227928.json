@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-lands-assembled-head",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "not_applicable",
+  "note": "This only decides whether a pull request may be re-proved; it does not decide when an open train is merged.",
+  "statementHash": "sha256:d9ad9099f6c4c46f535ed4e4328cf31ae91f60ea2e44d11235b2482ab8b4f9cd",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

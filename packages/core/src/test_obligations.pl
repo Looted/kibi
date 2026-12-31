@@ -917,7 +917,56 @@ rule_exercised(Witness, ScenId) :-
 exercises(Facts, witness(Vector, Defaults), Bindings) :-
     partition(by_default(Defaults), Vector, Quiet, Stated),
     append(Stated, Quiet, Ordered),
-    once(maplist(holds_under(Facts, Defaults, Bindings), Ordered)).
+    % Formulas that share no unbound variable cannot change each other's
+    % answer, so each group is settled once. Searching them together retries
+    % every combination of the groups before it when one of them fails.
+    independent_groups(Ordered, Bindings, Groups),
+    maplist(group_holds(Facts, Defaults, Bindings), Groups).
+
+group_holds(Facts, Defaults, Bindings, Group) :-
+    once(maplist(holds_under(Facts, Defaults, Bindings), Group)).
+
+% The formulas split by the unbound variables they link, keeping their order
+% within a group and ordering the groups by their first formula.
+independent_groups(Formulas, Bindings, Groups) :-
+    maplist(with_unbound_names(Bindings), Formulas, Named),
+    grouped_by_names(Named, Groups).
+
+with_unbound_names(Bindings, Formula, Names-Formula) :-
+    findall(Name,
+            ( sub_term(Term, Formula),
+              compound(Term),
+              Term = var(Name, _),
+              \+ bound(Name, Bindings) ),
+            Names0),
+    sort(Names0, Names).
+
+grouped_by_names([], []).
+grouped_by_names([Names-Formula|Rest], [[Formula|Linked]|Groups]) :-
+    linked_names(Names, Rest, All),
+    partition(shares_name(All), Rest, Joined, Apart),
+    pairs_values(Joined, Linked),
+    grouped_by_names(Apart, Groups).
+
+% Names and every name a formula links to them, directly or through another.
+linked_names(Names, Named, All) :-
+    findall(Name,
+            ( member(Own-_, Named),
+              shares_name(Names, Own-_),
+              member(Name, Own),
+              \+ memberchk(Name, Names) ),
+            Found0),
+    sort(Found0, Found),
+    (   Found == []
+    ->  All = Names
+    ;   append(Names, Found, Wider),
+        linked_names(Wider, Named, All)
+    ).
+
+shares_name(Names, Own-_) :-
+    member(Name, Own),
+    memberchk(Name, Names),
+    !.
 
 by_default(Defaults, Formula) :- memberchk(Formula, Defaults).
 

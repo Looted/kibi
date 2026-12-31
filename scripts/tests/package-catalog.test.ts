@@ -54,6 +54,7 @@ describe("canonical package catalog", () => {
       "lang-powershell",
       "lang-zig",
       "lang-objc",
+      "lang-objcpp",
       "lang-hcl",
       "lang-python",
       "lang-prolog",

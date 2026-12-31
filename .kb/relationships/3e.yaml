@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37715af62399
+  - type: implements
+    from: SYM-secret-echo-shown-key
+    to: REQ-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-30T08:07:41.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce27b17359c2
+  - type: covered_by
+    from: SYM-secret-echo-shown-key
+    to: TEST-kibi-write-refuse-malformed-fact-key
+    created_at: 2026-12-30T08:07:41.625Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d59a73ac32a2

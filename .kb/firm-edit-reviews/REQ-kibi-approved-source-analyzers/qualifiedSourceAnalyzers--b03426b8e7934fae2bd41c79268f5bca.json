@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only the pins of the rebuilt reader and its integrity manifest changed; both checks pass, and deadline and budget handling are untouched.",
+  "note": "Only pins of rebuilt analyzer files changed, and every pinned plugin-treesitter file matches its pin.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:5a70e611b1a6809a6cdc78b52a6c0edb239f22e042c0736194c03ccad754b001",
+  "codeHash": "sha256:3d05169ebe729a787e247d1ac902fe1f6ca7392d09a5f2960ab75239c497a78e",
   "startLine": 3,
-  "endLine": 142,
-  "recordedAt": "2026-12-30T02:24:27.283Z"
+  "endLine": 144,
+  "recordedAt": "2026-12-30T14:15:12.559Z"
 }

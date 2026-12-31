@@ -369,14 +369,14 @@ export function validateUpsertInput(
   // and its temporary siblings fit a 255-byte file name.
   if (/[\s\p{Cc}/\\]/u.test(input.id) || /^\.+$/.test(input.id)) {
     throw new KbRejection(
-      "VALIDATION_FAILED",
+      "ENTITY_VALIDATION_FAILED",
       `'id' must not contain whitespace, control characters or path separators, or be only dots: ${shownValue(input.id)}`,
       [{ rule: "id_format", field: "id" }],
     );
   }
   if (Buffer.byteLength(String(input.id)) > MAX_ID_BYTES) {
     throw new KbRejection(
-      "VALIDATION_FAILED",
+      "ENTITY_VALIDATION_FAILED",
       `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(
         String(quotable(input.id)).slice(0, 40),
       )}...`,

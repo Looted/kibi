@@ -236,6 +236,17 @@ describe("firm-edit receipts through the real CLI", () => {
       expect(String(findings[0]?.message), name).toContain(removed);
       workspace.git("reset", "-q", "--hard");
     }
+    // A keeps review of the un-export clears it too: the gate and the review
+    // both take the hidden code as removed.
+    workspace.write(
+      "src/keys.ts",
+      SOURCE.replace("export function", "function"),
+    );
+    const hidden = review(workspace, "keeps");
+    expect(hidden.status, JSON.stringify(hidden)).toBe("success");
+    workspace.git("add", "-A");
+    expect(firmFindings(workspace)).toEqual([]);
+    workspace.git("reset", "-q", "--hard");
     // A keeps review of the removal clears it, like a removed record.
     workspace.git("rm", "-q", "src/keys.ts");
     const kept = review(workspace, "keeps");

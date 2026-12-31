@@ -1696,16 +1696,24 @@ describe("a retry keeps no part of a value", () => {
     });
   });
 
-  test("a copy of a value is replaced only where it is a word of its own", () => {
+  test("a copy of a value is replaced whatever stands beside it", () => {
     expect(
       redacted([`password=${V}`, `x${V} ${V}y ${V}-z ${V}.tar.gz ${V}.a_b`]),
     ).toEqual([
       "password=<redacted>",
-      `x${V} ${V}y ${V}-z ${V}.tar.gz ${V}.a_b`,
+      "x<redacted> <redacted>y <redacted>-z <redacted>.tar.gz <redacted>.a_b",
     ]);
-    expect(redacted([`password=${V}`, `gen/${V}.ts and ${V}: ${V}`])).toEqual([
+    expect(redacted([`password=${V}`, `old${V}value, ${V}${V}`])).toEqual([
       "password=<redacted>",
-      "gen/<redacted>.ts and <redacted>: <redacted>",
+      "old<redacted>value, <redacted><redacted>",
+    ]);
+  });
+
+  test("text that is not a whole copy of the value is left as it is", () => {
+    const near = `REQ-key-expiry ${V.slice(0, -1)} ${V.slice(1)} ${V.toLowerCase()} ${V.slice(0, 5)}-${V.slice(5)}`;
+    expect(redacted([`password=${V}`, near])).toEqual([
+      "password=<redacted>",
+      near,
     ]);
   });
 
@@ -2225,5 +2233,40 @@ describe("a value with text glued to it", () => {
   test("leaves the word in front of it when that has no digit", () => {
     const word = ["Deploy", "Keyword"].join("");
     expect(retried(word).surplus).toBe(`use ${word} now`);
+  });
+});
+
+describe("redacting copies of values read elsewhere", () => {
+  const value = ["Zq7", "Kd11e"].join("");
+  const values = new Set([value]);
+  const quote = (text: string, quoted: number) =>
+    redactCredentialValues(text, "<r>", { values, quoted });
+
+  test("quotes no more than the length asked for", () => {
+    expect(quote("plain words here", 5)).toBe("plain");
+  });
+
+  test("replaces a copy that the cut runs through up to the cut", () => {
+    expect(quote(`ab ${value} tail`, 6)).toBe("ab <r>");
+  });
+
+  test("replaces a whole copy before the cut and keeps what follows it", () => {
+    expect(quote(`a ${value} b and more`, 14)).toBe("a <r> b a");
+    expect(quote(`x${value}y`, 100)).toBe("x<r>y");
+  });
+
+  test("ignores a copy that starts at or after the cut", () => {
+    expect(quote(`abc${value}`, 3)).toBe("abc");
+    expect(quote(`abcdef ${value}`, 3)).toBe("abc");
+  });
+
+  test("replaces copies in names and values, and keeps two names two", () => {
+    expect(
+      redactCredentialValues(
+        { [`a${value}`]: [`b${value}`, 7], "a<r>": "kept" },
+        "<r>",
+        { values },
+      ),
+    ).toEqual({ "a<r>": ["b<r>", 7], "a<r> 2": "kept" });
   });
 });

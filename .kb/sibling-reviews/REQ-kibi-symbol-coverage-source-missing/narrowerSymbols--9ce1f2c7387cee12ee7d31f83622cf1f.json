@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-coverage-source-missing",
+  "sourceFile": "packages/cli/src/public/symbol-granularity.ts",
+  "symbol": "narrowerSymbols",
+  "verdict": "not_applicable",
+  "note": "narrowerSymbols only filters already-extracted symbol candidates for coarse-link checks and does not inspect workspace file existence or kb_coverage source_missing gaps.",
+  "statementHash": "sha256:98575f7ab6ec4f1ac12aafaedcaede8b2d5f435965f1d3c07b5a5a61ce9816a7",
+  "codeHash": "sha256:034d85b7dbabde783944c51278616e76deff47e1ee6c43938462512fd67a00f8",
+  "recordedAt": "2026-12-29T11:24:29.726Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cfamily-macro-calls",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "pastLoneMacros",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-macro-reading",
+  "note": "Every macro it blanks is returned as a place, so the file is reported partial there.",
+  "statementHash": "sha256:7277f24953cc207cdfb38721f64b200926190ed67124abc740a5e4abef7ec8ba",
+  "codeHash": "sha256:e452ba8214edf46a4b4810d6b146cc1c9dd665ea695dc2258b7d522290a81e7c",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}
