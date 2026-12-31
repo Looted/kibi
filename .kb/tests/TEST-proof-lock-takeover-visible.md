@@ -26,17 +26,17 @@ id: TEST-proof-lock-takeover-visible
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e0bfe9bf903dbe4264785667
+    receipt_id: PR-31cee665b6b942b15dedf83e
     test_id: TEST-proof-lock-takeover-visible
     scope: unit
     outcome: passed
-    code_snapshot: 05d6c1cbcc02d11394ab7c0f8719ed685838c40126f999e027f03bf67976297e
+    code_snapshot: 90d0f75a7caec1e3c8f881e9e18c3e6a64e23dabcf38d15a93e7b778c642a6f4
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T10:35:46.922Z'
-    finished_at: '2026-12-31T11:00:07.640Z'
-    artifact_digest: 89e2ca2d571cb924f37895a9664da3ad4166c63af7609faa3f0e028b206215b8
+    started_at: '2026-12-31T17:25:04.310Z'
+    finished_at: '2026-12-31T17:55:37.296Z'
+    artifact_digest: 906bb92f8e0578c34e27d038b235591942d8a7c562f1f8ade2251a2770543c7d
     contract_hash: c2448f55ef62b1ea5c882e5204e30275a9e069c558f87582b9cd2bcc08ce92eb
-    binding_hash: 5e55a098b845e2b3bbb9e7a26e10452d89d396f3d2fb65b84a668a4195ce0522
+    binding_hash: 6dec715d75dc06488b61645d987e3abb3c3bf4d0c97994820501ac814a398874
     fingerprint: 9df6db73a2f50fddb4901c97e48749b591592088d6e9a14365a587224b5bc692
     fingerprint_components:
       contract: c2448f55ef62b1ea5c882e5204e30275a9e069c558f87582b9cd2bcc08ce92eb
