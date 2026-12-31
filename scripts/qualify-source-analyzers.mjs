@@ -130,7 +130,10 @@ const built = (plugin, ...beside) => [
 ];
 
 const treesitter = closure("packages/plugin-treesitter", ["web-tree-sitter"]);
-const sql = closure("packages/plugin-sql", ["@electric-sql/pglite"]);
+const sql = closure("packages/plugin-sql", [
+  "@electric-sql/pglite",
+  "@sqlite.org/sqlite-wasm",
+]);
 const approvals = {
   qualifiedSourceAnalyzers: [
     approve(treesitter, [

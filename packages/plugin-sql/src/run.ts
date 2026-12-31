@@ -25,14 +25,15 @@ import type {
 } from "@getkibi/plugin-sdk";
 import { CATALOG_QUERY, CATALOG_STAMP_QUERY, SHAPE_QUERY } from "./catalog.js";
 import { loadExtensions } from "./extensions.js";
-import { flywayConflict, namesFlyway } from "./flyway.js";
-import { type ToolFile, orderConflict } from "./order.js";
+import { namesFlyway } from "./flyway.js";
+import { failure, prepare } from "./prepare.js";
 import {
   type SqlStatement,
   controlsTransactions,
   splitStatements,
 } from "./split.js";
-import { type Migration, upSection } from "./up-section.js";
+import { runSqlite } from "./sqlite.js";
+import type { Migration } from "./up-section.js";
 
 const CONTRACT = "kibi.schema-objects.v1";
 
@@ -262,24 +263,6 @@ async function stamp(database: PGlite): Promise<string> {
   return rows.map((row) => row.stamp).join(" ");
 }
 
-function failure(
-  code: string,
-  error: unknown,
-  file: string,
-): SchemaSnapshotResultV1 {
-  const message = error instanceof Error ? error.message : String(error);
-  return {
-    contractVersion: CONTRACT,
-    status: "failed",
-    code,
-    message:
-      message === 'syntax error at or near "\\"'
-        ? `${message}; psql meta commands such as \\restrict are not SQL`
-        : message,
-    file,
-  };
-}
-
 /**
  * A file that leaves its transaction open means different things to different
  * runners: psql rolls it back, and a migration tool may commit it.
@@ -311,12 +294,13 @@ export async function runSnapshot(
   input: SchemaSnapshotInput,
   started?: (path: string) => void,
 ): Promise<SchemaSnapshotResultV1> {
+  if (input.dialect === "sqlite") return runSqlite(input, started);
   if (input.dialect !== "postgresql")
     return {
       contractVersion: CONTRACT,
       status: "unsupported",
       code: "dialect",
-      message: `@getkibi/plugin-sql reads dialect "postgresql" only, not "${input.dialect}"`,
+      message: `@getkibi/plugin-sql reads dialects "postgresql" and "sqlite", not "${input.dialect}"`,
     };
   const { extensions, unknown } = await loadExtensions(input.extensions ?? []);
   if (unknown.length > 0)
@@ -326,36 +310,9 @@ export async function runSnapshot(
       code: "extension",
       message: `PGlite does not bundle the Postgres extension(s) ${unknown.join(", ")}`,
     };
-  const refused = (code: string, { path, message }: Refusal) =>
-    failure(code, message, path);
-  const paths = new Set<string>();
-  for (const { path } of input.files) {
-    if (paths.has(path))
-      return refused("input", { path, message: "the file is passed twice" });
-    paths.add(path);
-  }
-  // The tools that number files are held to path order, however the caller
-  // ordered the input, and the input itself must not run against them either.
-  const byPath = <T extends { path: string }>(files: readonly T[]) =>
-    [...files].sort((left, right) =>
-      // rationale: equivalent, a path passed twice was refused above, so no two compare equal.
-      // Stryker disable next-line EqualityOperator
-      left.path < right.path ? -1 : 1,
-    );
-  const flyway =
-    flywayConflict(byPath(input.files)) ?? flywayConflict(input.files);
-  if (flyway) return refused("order", flyway);
-  const files: (ToolFile & Readonly<{ migration: Migration }>)[] = [];
-  for (const file of input.files) {
-    try {
-      const migration = upSection(file.content);
-      files.push({ ...file, tool: migration.tool, migration });
-    } catch (error) {
-      return failure("migration", error, file.path);
-    }
-  }
-  const order = orderConflict(byPath(files)) ?? orderConflict(files);
-  if (order) return refused("order", order);
+  const prepared = prepare(input.files, splitStatements);
+  if ("status" in prepared) return prepared;
+  const { files, paths } = prepared;
   // Flyway starts every file in a new session itself.
   const carries = !namesFlyway([...paths]);
   const database = await PGlite.create({ extensions });
