@@ -2172,3 +2172,42 @@ test("reads a data-size bound no count rule takes", () => {
     '"property_key":"size"',
   );
 });
+
+describe("expiry statements with a modal or negation", () => {
+  test("state no expiry value", () => {
+    for (const statement of [
+      "Session tokens must not expire after 30 minutes.",
+      "Sessions should never expire after 30 minutes.",
+      "Sessions shall never expire after 30 minutes.",
+      "API keys cannot expire after 90 days.",
+      "Sessions may expire after 30 minutes.",
+      "Sessions might expire after 30 minutes.",
+      "Sessions can expire after 30 minutes.",
+      "Sessions could expire after 30 minutes.",
+      "Sessions would expire after 30 minutes.",
+      "Sessions do not expire after 30 minutes.",
+      "Sessions don't expire after 30 minutes.",
+      "Sessions won’t expire after 30 minutes.",
+      "No session expires after 30 minutes.",
+      "Neither token nor session expires after 30 minutes.",
+      "Sessions will not expire after 30 minutes.",
+      "Sessions that must be renewed expire after 30 minutes.",
+    ]) {
+      expect(reading(statement), statement).not.toContain("expiry_");
+    }
+  });
+
+  test("keep the value of an affirmative modal out of the subject", () => {
+    for (const statement of [
+      "Sessions must expire after 30 minutes.",
+      "Sessions should always expire after 30 minutes.",
+      "Sessions shall expire after 30 minutes.",
+      "Sessions will expire after 30 minutes.",
+      "Sessions  will  always  expire  after  30  minutes",
+    ]) {
+      expect(reading(statement), statement).toContain(
+        '"subject_key":"session","property_key":"expiry_minutes"',
+      );
+    }
+  });
+});

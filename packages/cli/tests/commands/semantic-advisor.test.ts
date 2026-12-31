@@ -153,6 +153,71 @@ describe("semantic-advisor --input", () => {
     }
   }, 60_000);
 
+  test("model-requirement states no expiry value for a negated or permissive expiry", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-expiry-"));
+    const run = async (text: string) => {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(
+        inputPath,
+        JSON.stringify({ text, source: "docs/policy.md" }),
+      );
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, "model-requirement", "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      return JSON.parse(proc.stdout.toString()).data.claim;
+    };
+
+    try {
+      expect(
+        await run("Session tokens must not expire after 30 minutes."),
+      ).toMatchObject({ operator: "polarity", value: "forbid" });
+      for (const text of [
+        "Sessions should never expire after 30 minutes.",
+        "API keys cannot expire after 90 days.",
+        "Sessions may expire after 30 minutes.",
+        "Sessions do not expire after 30 minutes.",
+      ]) {
+        const claim = await run(text);
+        expect(claim.propertyKey, text).not.toStartWith("expiry_");
+        expect(claim.subjectKey, text).not.toMatch(
+          /\.(?:must|should|may|cannot|do|not|never)\b/,
+        );
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("suggests a strict property for a plain count", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-semantic-count-"));
+    try {
+      for (const text of [
+        "Keep 3 backups.",
+        "Allow 5 concurrent uploads.",
+        "Run 3 workers.",
+        "Each tenant may have 10 projects.",
+        "A team must have 2 reviewers.",
+        "Limit each user to 100 calls per minute.",
+      ]) {
+        const inputPath = path.join(root, "in.json");
+        await writeFile(inputPath, JSON.stringify({ text }));
+        const proc = Bun.spawnSync(
+          ["bun", "run", BIN, "semantic-advisor", "--input", inputPath],
+          { cwd: root },
+        );
+        expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+        expect(
+          JSON.parse(proc.stdout.toString()).data.receipt.candidate_lane,
+          text,
+        ).toBe("strict_property");
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   test("model-requirement downgrades long unmatched polarity clauses to fallback while preserving retention and enabled keys", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-req-"));
     const run = async (payload: Record<string, unknown>) => {

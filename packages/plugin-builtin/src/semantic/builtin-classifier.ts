@@ -47,6 +47,27 @@ const SHORT_TIME_UNIT = "(?:ms|s|m|h|d)?";
 const NOT_DIMENSION = "(?![234]d(?![A-Za-z0-9_]))";
 const END_OF_TOKEN = "(?![A-Za-z0-9_])";
 
+/** A number that counts several things: not `1`, and not `one`. */
+const PLURAL_COUNT =
+  "(?:[1-9]\\d{0,2}(?:,\\d{3})+|[1-9]\\d+|[02-9]|zero|two|three|four|five|six|seven|eight|nine|ten)";
+/** Function words, which are neither the adjective nor the noun of a count. */
+const FUNCTION_WORD =
+  "(?:a|an|the|of|or|and|nor|to|in|on|at|by|for|from|with|without|as|is|are|was|be|if|when|where|which|whatever|while|until|before|after|outside|inside|within|under|over|also|instead|then|than|that|this|these|those|its|it|per|must|shall|should|may|can|will|not|no|but|so|has|does|do)\\b";
+/** Words ending in `s`; `status`, `access` and `analysis` are singular. */
+const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:means|always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|people|children)\\b`;
+/** A number after one of these names a thing rather than counting it. */
+const LABEL_BEFORE =
+  "(?<!\\b(?:version|schema|phase|step|option|section|chapter|line|page|figure|table|lane|tier|level|stage|rule|case|issue|pr|port|status|code|exit|mode|http|rfc|node|python|java|windows)\\s+)";
+const STATUS_CODE =
+  "(?:200|201|202|204|301|302|304|400|401|403|404|405|409|410|415|422|429|500|501|502|503|504)\\b";
+const NOT_STATUS_CODE = `(?!(?<=\\b(?:returns?|returned|returning|responds?\\s+with|fails?\\s+with)\\s+)${STATUS_CODE})(?!${STATUS_CODE}\\s+(?:[a-z-]+\\s+)?(?:errors?|responses?|codes?|status(?:es)?)\\b)`;
+const NOT_YEAR =
+  "(?!(?<=\\b(?:in|since|from|during|of|the|until|before|after)\\s+)(?:19|20)\\d\\d\\b)";
+/** Words between a count and its noun: `three built-in Prolog rules`. */
+const MODIFIERS = `(?:(?!${FUNCTION_WORD})[a-z][a-z-]*\\s+){0,3}`;
+/** A plain count: `3 backups`, `five concurrent uploads`, `7 or more words`. */
+const COUNTED_PLURAL = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)${LABEL_BEFORE}${NOT_STATUS_CODE}${NOT_YEAR}${PLURAL_COUNT}(?:\\s+or\\s+(?:more|fewer|less))?\\s+${MODIFIERS}${PLURAL_NOUN}`;
+
 const NUMERIC_CARDINALITY_BRANCHES = [
   // Explicit bound: `at most 3`.
   `\\b(?:at\\s+most|at\\s+least|exactly|no\\s+more\\s+than|no\\s+fewer\\s+than|no\\s+less\\s+than|fewer\\s+than|more\\s+than|less\\s+than|greater\\s+than|up\\s+to|(?:rate\\s+)?limited\\s+to|cap(?:s|ped)?\\s+at)\\s+${NUMBER_OR_WORD}${SHORT_TIME_UNIT}${END_OF_TOKEN}`,
@@ -60,6 +81,18 @@ const NUMERIC_CARDINALITY_BRANCHES = [
   `(?<![A-Za-z0-9_#.-])\\d+\\.\\d+s${END_OF_TOKEN}`,
   // A number with a percent sign, a unit, or a counted noun.
   `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}(?:\\s*%(?!\\w)|\\s?(?:ms|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)${END_OF_TOKEN}|\\s+[smhd](?![A-Za-z0-9_'])|\\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b|\\s+(?:[a-z]+\\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b)`,
+  COUNTED_PLURAL,
+  // A single counted thing, written as a digit: `must have 1 reviewer`.
+  `\\b(?:must|shall|should|may)\\s+(?:have|keep|hold|retain|allow|run|use)\\s+1\\s+(?!${FUNCTION_WORD})[a-z]`,
+  // A default: `defaults to 30`, `four by default`.
+  `\\bdefaults?\\s+to\\s+${NUMBER_OR_UNCOUNTED_WORD}${SHORT_TIME_UNIT}(?!\\.?[A-Za-z0-9_])`,
+  `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}\\s+by\\s+default\\b`,
+  // A named measure: `a similarity of 0.8`, `the scorer rates at 100`.
+  `\\b(?:(?:threshold|similarity|confidence|score|ratio|weight|probability)\\s+(?:of\\s+)?\\d+\\.\\d+|(?:rates|scores)\\s+at\\s+${NUMBER})(?!\\.?\\d)`,
+  // A named field or permission mode: `telemetry_version 2`, `mode 0600`.
+  "\\b(?:[a-z]+_[a-z_]+\\s+\\d+|mode\\s+`?0[0-7]{3})(?![A-Za-z0-9_]|\\.\\d)",
+  // A dimension count: `16-dimensional`.
+  "(?<![A-Za-z0-9_#.-])(?:[5-9]|[1-9]\\d+)-dimensional\\b",
 ];
 
 const NUMERIC_THRESHOLD_BRANCHES = [
@@ -74,7 +107,8 @@ const NUMERIC_THRESHOLD_BRANCHES = [
  *
  * `numeric_cardinality` requires an explicit comparator/cardinality prefix,
  * modal exact numeric value (`shall be <number>`), numeric range
- * (`between <a> and <b>`), or a number attached to a real unit/count noun so
+ * (`between <a> and <b>`), a number attached to a real unit/count noun, or a
+ * count of a plural noun (`3 backups`), so
  * bare references ("one", "404", "3xx", "v1", "2.0", "SHA-256", "#1099",
  * "-001") do not fire `strict_property`.
  */

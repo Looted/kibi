@@ -284,7 +284,14 @@ export function detectSourceShape(
 }
 
 const EXPIRY_STATEMENT =
-  /^(?<subject>.+?)\s(?:(?:must|shall|should)\s+)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
+  /^(?<subject>.+?)\s(?:(?:must|shall|should|will)\s+(?:always\s+)?)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
+
+/**
+ * A modal or negation left in an expiry subject changes what the sentence
+ * says (`must not expire`, `may expire`), so it states no expiry value.
+ */
+const UNSTATED_EXPIRY =
+  /\b(?:not|no|never|none|nothing|nobody|nor|neither|cannot|may|might|can|could|would|will|must|shall|should)\b|n['’]t\b/i;
 
 // What is left of a subject written in another script: nothing, or its article.
 const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;
@@ -340,7 +347,12 @@ function detectStrictShape(
     statement,
     EXPIRY_STATEMENT,
   );
-  const expiryValue = expiry && boundValue(statement, expiry.value);
+  // UNSTATED_EXPIRY already rejects every negated subject, so this rule needs
+  // no boundValue.
+  const expiryValue =
+    expiry && !UNSTATED_EXPIRY.test(expiry.subject)
+      ? numberToken(expiry.value)
+      : null;
   if (expiry && expiryValue !== null) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
