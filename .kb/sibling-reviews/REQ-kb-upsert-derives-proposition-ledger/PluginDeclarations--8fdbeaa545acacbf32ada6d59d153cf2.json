@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-derives-proposition-ledger",
+  "sourceFile": "packages/cli/src/operations/mutation/declarations.ts",
+  "symbol": "PluginDeclarations",
+  "verdict": "not_applicable",
+  "note": "This type only describes the declarations a symbol-extractor plugin returns for a source file; it writes nothing, so REQ-kb-upsert-derives-proposition-ledger does not govern it.",
+  "statementHash": "sha256:f11988d6192b577780494f74e4a4644cbfda8af4e5f7036cbc3e0eba9cb71eb5",
+  "codeHash": "sha256:afcf1c79b8f3c0e78b4446b13d15402828bdc93b340e35a4d22cd98c6257d04f",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

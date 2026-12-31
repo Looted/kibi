@@ -82,9 +82,9 @@ export const IMPLEMENTED_BY_SCHEMA = {
   type: "array",
   minItems: 1,
   description:
-    "req only: the declarations that implement it, each {sourceFile, symbol} (function, Class.method or exported constant), with optional coveredBy test ids. Kibi creates or reuses each symbol, links it with implements and to each coveredBy test with covered_by; an entry that resolves to no single granular declaration is refused with candidates.",
+    "req only: the declarations that implement it, each {sourceFile, symbol} (function, Class.method or exported constant), with optional coveredBy test ids, and planned: true for code not written yet (a pending link that blocks commits until kibi sync --refresh-symbol-coordinates promotes it). Kibi creates or reuses each symbol, links it with implements and to each coveredBy test with covered_by; unless planned, an entry that resolves to no single granular declaration is refused with candidates.",
   [ADVERTISED_DESCRIPTION]:
-    "req only: declarations that implement it, each {sourceFile, symbol, coveredBy?}; linked by implements (and covered_by).",
+    "req only: implementing code {sourceFile, symbol, coveredBy?, planned?: unwritten}.",
   items: {
     type: "object",
     additionalProperties: false,
@@ -96,6 +96,7 @@ export const IMPLEMENTED_BY_SCHEMA = {
         type: "array",
         items: { type: "string", minLength: 1 },
       },
+      planned: { type: "boolean" },
     },
   },
 } as const;

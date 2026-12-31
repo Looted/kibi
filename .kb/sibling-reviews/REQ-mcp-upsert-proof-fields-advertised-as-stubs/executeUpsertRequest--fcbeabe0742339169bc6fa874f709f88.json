@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-upsert-proof-fields-advertised-as-stubs",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "not_applicable",
+  "note": "Tool schema advertising and input validation against the contract are elsewhere.",
+  "statementHash": "sha256:acd6c4110188a5096e38e8b906a64d836e3b6c18bc07aebdbe1b030a167703dd",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

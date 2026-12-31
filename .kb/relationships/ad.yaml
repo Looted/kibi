@@ -556,3 +556,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a259df17b5f
+  - type: implements
+    from: SYM-declarations-meaning-of
+    to: REQ-kibi-planned-symbol-link
+    created_at: 2026-12-30T07:05:32.776Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9cd1d61905c
+  - type: covered_by
+    from: SYM-declarations-meaning-of
+    to: TEST-kibi-planned-symbol-link
+    created_at: 2026-12-30T07:05:32.842Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-428980fdb97d

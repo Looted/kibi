@@ -4,10 +4,10 @@
   "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
   "symbol": "body",
   "verdict": "keeps",
-  "note": "body only locates braces and is unchanged in effect from the merged develop; dropping its link leaves the reporting and blocking code linked and behaving as before.",
+  "note": "body() is unchanged and still finds the braces of a macro-affected part; only the symbol record from develop (Objective-C declarations change) dropped its implements link, so containment behaves as before.",
   "statementHash": "sha256:cd99d15e45d6bdf7f1ad84c5905d62b5d13aa2712e08b64d3617eac7adfe04d2",
   "codeHash": "removed",
   "startLine": 0,
   "endLine": 0,
-  "recordedAt": "2026-12-30T19:59:01.081Z"
+  "recordedAt": "2026-12-30T08:28:30.066Z"
 }

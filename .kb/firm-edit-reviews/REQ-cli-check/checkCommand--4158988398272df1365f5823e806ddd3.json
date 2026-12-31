@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "check runs the same rules and exit codes; staged findings read each assumption's rollback from the workspace.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:3507e6649670944adcf70e40ca684a1b97b6403a17589a9009cee2eb22d4c08b",
-  "startLine": 1065,
-  "endLine": 2450,
-  "codeLines": 1290,
-  "recordedAt": "2026-12-30T19:59:01.081Z"
+  "codeHash": "sha256:41d94c793b1a6fa0faab5b779756bf1f9bb177971314e2c2ad5f3d1c4e128972",
+  "startLine": 1083,
+  "endLine": 2482,
+  "codeLines": 1304,
+  "recordedAt": "2026-12-31T05:50:55.704Z"
 }

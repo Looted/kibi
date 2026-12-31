@@ -450,3 +450,12 @@ describe("the plugin", () => {
     });
   }, 60_000);
 });
+
+test("quotes a name that would read as a list or an arrow", async () => {
+  const found = await objects(['create table "a,b" ("c->d" int, "e-f" int);']);
+  expect([...found.keys()]).toEqual([
+    'column "a,b"."c->d"',
+    'column "a,b".e-f',
+    'table "a,b"',
+  ]);
+}, 60_000);
