@@ -41,7 +41,14 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["kibi", "kibi-plugin", "sql", "postgres", "sqlite", "migrations"],
+  "keywords": [
+    "kibi",
+    "kibi-plugin",
+    "sql",
+    "postgres",
+    "sqlite",
+    "migrations"
+  ],
   "dependencies": {
     "@electric-sql/pglite": "0.4.6",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1"

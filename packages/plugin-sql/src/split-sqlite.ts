@@ -43,9 +43,7 @@ export type SqliteSplit = (
  * ends one where `complete`, SQLite's own `sqlite3_complete`, says it does,
  * which keeps the body of a trigger together.
  */
-export function splitSqlite(
-  complete: (sql: string) => boolean,
-): SqliteSplit {
+export function splitSqlite(complete: (sql: string) => boolean): SqliteSplit {
   // rationale: equivalent, what a default array holds is never read.
   // Stryker disable next-line ArrayDeclaration
   return (sql, spans = [], comments = []) => {

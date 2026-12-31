@@ -32,8 +32,8 @@ import {
   controlsTransactions,
   splitStatements,
 } from "./split.js";
-import type { Migration } from "./up-section.js";
 import { runSqlite } from "./sqlite.js";
+import type { Migration } from "./up-section.js";
 
 const CONTRACT = "kibi.schema-objects.v1";
 

@@ -206,11 +206,13 @@ function runFile(
     vacuum(words[0] === "vacuum" && !words.includes("into"));
     db.exec(sql.slice(from, to));
     // Of what ALTER TABLE does, only renaming the table takes a name away. The
-    // tables are listed only for a statement that could, as listing them after
-    // every statement grows with statements times tables.
-    let left: Set<string> | undefined;
-    const names = () => new Set([...tableKinds(db).keys()].map(fold));
-    if (keys.some((name) => !(left ??= names()).has(name)))
+    // tables are listed only where a key could lose its table, as listing them
+    // after every statement grows with statements times tables.
+    if (
+      keys.some(
+        (name) => !new Set([...tableKinds(db).keys()].map(fold)).has(name),
+      )
+    )
       throw new Error(
         "the file renames a table that a foreign key references while PRAGMA legacy_alter_table is on, so whether the key follows the new name depends on how the tool that runs the file starts; leave legacy_alter_table off, and to rebuild a table, create it under another name, drop the old one and rename the new one",
       );

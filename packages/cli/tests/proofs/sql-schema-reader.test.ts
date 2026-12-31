@@ -1952,13 +1952,16 @@ describe("the order the files of an entry run in", () => {
     // Naming them would move them past a file that no number places.
     [["m/-a.sql", "m/10.sql", "m/2.sql"], ["m/*.sql"]],
     // One of them already stands where the entry says.
-    [["m/10.sql", "m/2.sql"], ["m/1*.sql", "m/2.sql"]],
+    [
+      ["m/10.sql", "m/2.sql"],
+      ["m/1*.sql", "m/2.sql"],
+    ],
   ])("%p is not settled by naming two files", async (files, patterns) => {
     migrations(...files);
     ready([entry(...patterns)]);
     const reason = await refusal({ files: "m/2.sql" });
     expect(reason).toContain(`list the files in "files" one by one`);
-    expect(reason).not.toContain(" before \"m/");
+    expect(reason).not.toContain(' before "m/');
   });
 
   test("links that lead nowhere are named together, in number order", async () => {
