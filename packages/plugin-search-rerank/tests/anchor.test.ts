@@ -35,7 +35,7 @@ describe("path matching", () => {
     expect(contextFiles()).toEqual([]);
   });
 
-  test("links the requirements implemented in a file, by path suffix", () => {
+  test("links the requirements implemented in a file, by whole trailing path segments", () => {
     const requirements = [
       requirement("exact", "src/a.ts"),
       requirement("longer", "pkg/src/a.ts"),
@@ -43,6 +43,8 @@ describe("path matching", () => {
       requirement("windows", ".\\src\\a.ts"),
       requirement("second", "src/b.ts", "src/a.ts"),
       requirement("other", "src/b.ts"),
+      requirement("glued", "src/data.ts"),
+      requirement("glued-dir", "xsrc/a.ts"),
       requirement("unlinked"),
       requirement("blank", ""),
     ];
@@ -57,6 +59,17 @@ describe("path matching", () => {
     expect([
       ...linkedRequirements(["/home/x/repo/src/b.ts"], requirements),
     ]).toEqual(["second", "other"]);
+    expect([...linkedRequirements(["a.ts"], requirements)]).toEqual([
+      "exact",
+      "longer",
+      "shorter",
+      "windows",
+      "second",
+      "glued-dir",
+    ]);
+    expect([...linkedRequirements(["data.ts"], requirements)]).toEqual([
+      "glued",
+    ]);
   });
 });
 

@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
   "symbol": "linkedRequirements",
   "verdict": "not_applicable",
-  "note": "It only matches file paths to requirements and computes no confidence band.",
+  "note": "linkedRequirements only matches named file paths to requirement source files; it computes no band parameters or null scores.",
   "statementHash": "sha256:a33a7b820dd7dc57615b814a3135f7a73760be54aa1a90f0bc648bb2c88cc680",
-  "codeHash": "sha256:aacbdce93ddde8b4cada8637ee61434cfc3bea6f66a9987b7344a83c276da9f8",
-  "recordedAt": "2026-12-31T11:20:15.243Z"
+  "codeHash": "sha256:7547fa04bbf47dfeefa8a903c007e079d2a3bd1c9ef9a34ddb462a0e674d07a0",
+  "recordedAt": "2026-12-31T11:54:27.229Z"
 }

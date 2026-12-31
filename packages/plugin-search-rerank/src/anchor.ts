@@ -42,7 +42,12 @@ export function contextFiles(paths: readonly string[] = []): string[] {
   return paths.map(normalizePath).filter(Boolean);
 }
 
-/** The requirements implemented in one of the files, matched by path suffix. */
+/** Whether one path ends with the other at a path-segment boundary. */
+function sameFile(a: string, b: string): boolean {
+  return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
+}
+
+/** The requirements implemented in one of the files, matched by whole trailing path segments. */
 export function linkedRequirements(
   files: readonly string[],
   requirements: readonly SearchRerankRequirement[],
@@ -51,7 +56,7 @@ export function linkedRequirements(
     const key = normalizePath(source);
     return (
       key !== "" &&
-      files.some((file) => key.endsWith(file) || file.endsWith(key))
+      files.some((file) => sameFile(key, file))
     );
   };
   return new Set(

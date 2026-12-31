@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "linkedRequirements",
+  "verdict": "keeps",
+  "note": "Matching on whole trailing path segments still links a requirement implemented in the named file; anchorBand still raises low to weak within the top three, weak to governing for the first card below 0.5, and never lowers. It only stops a.ts matching data.ts.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:7547fa04bbf47dfeefa8a903c007e079d2a3bd1c9ef9a34ddb462a0e674d07a0",
+  "startLine": 50,
+  "endLine": 67,
+  "recordedAt": "2026-12-31T11:53:44.558Z"
+}
