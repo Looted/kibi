@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "Attach is not edited; the change names the broken rule when a write is refused before any triple.",
+  "note": "Durable transactions unchanged: the duplicate check now runs once per snapshot stamp, and a repair stays pending (and is retried) until its clean state is in a snapshot.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
+  "codeHash": "sha256:56807fbb8e6d55e066fbfb0d0102d69ab059817970bfd6094398339b115b29a4",
   "startLine": 1,
-  "endLine": 4234,
-  "stripFrom": 4234,
-  "recordedAt": "2026-12-29T06:01:05.943Z"
+  "endLine": 4334,
+  "stripFrom": 4334,
+  "recordedAt": "2026-12-30T08:57:58.790Z"
 }

@@ -713,6 +713,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-52cf83491fc3
+  - type: implements
+    from: SYM-ts-morph-index-collect-ts-morph-index
+    to: REQ-ts-declaration-index-views
+    created_at: 2026-12-29T12:55:34.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe7c607c66b6
+  - type: covered_by
+    from: SYM-ts-morph-index-collect-ts-morph-index
+    to: TEST-ts-two-view-symbol-index
+    created_at: 2026-12-29T12:55:34.764Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-879a0c4ea9ce
+  - type: covered_by
+    from: SYM-ts-morph-index-collect-ts-morph-index
+    to: TEST-ts-declaration-views-consumer
+    created_at: 2026-12-29T16:41:43.247Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c629936ffc3c
   - type: specified_by
     from: REQ-c-family-declarations
     to: SCEN-cfamily-installed-reads-objective-c

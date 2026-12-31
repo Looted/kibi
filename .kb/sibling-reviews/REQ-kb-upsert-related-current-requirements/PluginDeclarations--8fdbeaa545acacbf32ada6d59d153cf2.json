@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-related-current-requirements",
+  "sourceFile": "packages/cli/src/operations/mutation/declarations.ts",
+  "symbol": "PluginDeclarations",
+  "verdict": "not_applicable",
+  "note": "This type only describes the declarations a symbol-extractor plugin returns for a source file; it writes nothing, so REQ-kb-upsert-related-current-requirements does not govern it.",
+  "statementHash": "sha256:2b6bc703e472535b64cb24845f3625002a085738ac7860113bd66dce905c5d38",
+  "codeHash": "sha256:afcf1c79b8f3c0e78b4446b13d15402828bdc93b340e35a4d22cd98c6257d04f",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

@@ -3,9 +3,10 @@
   "requirementId": "REQ-cfamily-branch-copies-one-symbol",
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "keepsOutside",
-  "verdict": "not_applicable",
-  "note": "Only answers whether two readings list the same names and joins no branch copies.",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "It compares locators with and without a part and merges nothing itself.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:c78d20cadc35167715293b2426478518f9bdfeb06479e0fba8f4462e66f4b3b9",
-  "recordedAt": "2026-12-30T00:26:27.091Z"
+  "codeHash": "sha256:b49b47fe66e01419cc9ce72c99ce6ecf8a3febcc9f6b4a6b2a989613aee6eb51",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

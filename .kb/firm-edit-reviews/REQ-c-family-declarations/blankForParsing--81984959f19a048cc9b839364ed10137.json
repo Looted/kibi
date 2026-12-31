@@ -4,10 +4,10 @@
   "sourceFile": "packages/plugin-treesitter/src/preprocessor-idioms.ts",
   "symbol": "blankForParsing",
   "verdict": "keeps",
-  "note": "Takes a new `blankDisabled` argument, default true, passed to `blankIdioms`. With the default it does what it did on develop (diff read).",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
-  "codeHash": "sha256:519ebbabeb055f313a0ad0bb49c42a46ca4289dd2b85b122c603e2404e49db2f",
-  "startLine": 477,
-  "endLine": 491,
-  "recordedAt": "2026-12-27T09:37:38.846Z"
+  "note": "It only blanks text in place; the specifier blanking is used only where the reading keeps every listed declaration.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:c9e682855435d0a21e15c853cf60aa2763bd585a391264dc1f41b63cde812a27",
+  "startLine": 522,
+  "endLine": 541,
+  "recordedAt": "2026-12-30T14:15:12.559Z"
 }

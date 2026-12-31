@@ -64,6 +64,14 @@ export type ImplementedByInput = {
   readonly symbol: string;
   /** Tests that cover the declaration: each becomes a covered_by link. */
   readonly coveredBy?: readonly string[];
+  /**
+   * Explicit opt-in for recording a requirement before the declaration exists.
+   * When true and the file or declaration does not exist yet, Kibi writes a
+   * durable pending symbol link (`status: "pending"`) that `kibi sync` promotes
+   * to `active` once the declaration exists and that blocks `kibi check --staged`
+   * until resolved.
+   */
+  readonly planned?: boolean;
 };
 
 /** How kb_upsert recorded one implementedBy entry. */
@@ -72,6 +80,8 @@ export type ImplementedByLink = {
   readonly symbol: string;
   readonly symbolId: string;
   readonly created: boolean;
+  /** True when the symbol was recorded as a durable pending link (`status: "pending"`). */
+  readonly pending?: true;
 };
 
 /** One relationship to remove: its type, source and target entity ids. */

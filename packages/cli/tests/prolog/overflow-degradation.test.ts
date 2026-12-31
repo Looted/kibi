@@ -262,13 +262,23 @@ describe("perContractTestBindings", () => {
     expect(goals[1]).toContain("discovery:domain_sources_json(JsonString)");
   });
 
-  test("returns null only when per-contract binding is not applicable", async () => {
+  test("in strict-snapshot mode reads the contracts only, and nothing without an engine", async () => {
     setEnv("KIBI_PROOF_BINDING_MODE", "strict-snapshot");
+    const goals: string[] = [];
     const prolog = {
-      query: async () => {
-        throw new Error("must not query in strict-snapshot mode");
+      query: async (goal: string) => {
+        goals.push(goal);
+        return { success: true, bindings: { Results: "[]" } };
       },
     };
     expect(await perContractTestBindings(contextWith(prolog))).toBeNull();
+    // Which tests read project files comes from the bounded projection; the
+    // snapshot judges every other receipt.
+    expect(goals).toEqual(["kb_query_proof_contracts(none,100,0,Results)"]);
+
+    const { prolog: _engine, ...withoutEngine } = contextWith(prolog);
+    expect(
+      await perContractTestBindings(withoutEngine as OperationContext),
+    ).toBeNull();
   });
 });

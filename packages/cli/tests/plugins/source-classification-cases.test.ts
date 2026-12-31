@@ -94,6 +94,7 @@ describe("extension catalog", () => {
     [".scala", lang("scala", "extension")],
     [".zig", lang("zig", "extension")],
     [".m", lang("objc", "extension")],
+    [".mm", lang("objcpp", "extension")],
     [".kt", lang("kotlin", "extension")],
     [".mjs", lang("javascript", "extension")],
     [".mts", lang("typescript", "extension")],
@@ -644,14 +645,14 @@ describe("ambiguous extensions", () => {
   });
 
   test("take the language a header is said to be in, Objective-C included", () => {
-    for (const language of ["c", "cpp", "objc"])
+    for (const language of ["c", "cpp", "objc", "objcpp"])
       expect(classifySource("include/a.h", "", language)).toStrictEqual(
         lang(language, "explicit"),
       );
   });
 
   test("read an Objective-C header from its classes, and leave C and C++ as they were", () => {
-    const cases: [string, "c" | "cpp" | "objc"][] = [
+    const cases: [string, "c" | "cpp" | "objc" | "objcpp"][] = [
       ["@interface A : NSObject\n@end", "objc"],
       ["#import <F/F.h>\n  @protocol P <NSObject>\n@end", "objc"],
       ["@implementation A", "objc"],
@@ -659,7 +660,7 @@ describe("ambiguous extensions", () => {
       ["#ifdef __OBJC__\n@interface A\n@end\n#endif", "c"],
       ["/*\n@interface A\n*/\n// @protocol P\nint x;", "c"],
       ['#import "x.tlb"\nint x;', "c"],
-      ["@interface A\n@end\nnamespace n {}", "cpp"],
+      ["@interface A\n@end\nnamespace n {}", "objcpp"],
       ["#define A_CLASS(n) @interface n\nint x;", "c"],
       ['const char *s = R"(\n@interface Foo\n)";', "c"],
       ['const char *s = u8R"x(\n)"\n@interface Foo\n)x";', "c"],
@@ -734,6 +735,24 @@ describe("ambiguous extensions", () => {
         content,
         lang(language, "content"),
       ]);
+  });
+
+  test("read a header that holds both C++ and Objective-C as Objective-C++", () => {
+    const cases: [string, "c" | "cpp" | "objc" | "objcpp"][] = [
+      ["namespace n {}\n@interface A\n@end", "objcpp"],
+      ["@interface A {\n  std::string s;\n}\n@end", "objcpp"],
+      ["#ifdef __OBJC__\n@interface A\n@end\n#endif\nnamespace n {}", "cpp"],
+      ["// @interface A\nnamespace n {}", "cpp"],
+      ["@class A;\nclass B {};", "cpp"],
+    ];
+    for (const [content, language] of cases)
+      expect([content, h(content)]).toStrictEqual([
+        content,
+        lang(language, "content"),
+      ]);
+    expect(classifySource("ios/Bridge.mm", "")).toStrictEqual(
+      lang("objcpp", "extension"),
+    );
   });
 
   test("read Perl from its pragmas, packages, subs and markers", () => {

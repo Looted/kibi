@@ -74,6 +74,7 @@ export const PLUGIN_LANGUAGE_PACKS = [
   },
   { pack: "@getkibi/lang-zig", name: "Zig", pattern: /\.zig$/i },
   { pack: "@getkibi/lang-objc", name: "Objective-C", pattern: /\.m$/i },
+  { pack: "@getkibi/lang-objcpp", name: "Objective-C++", pattern: /\.mm$/i },
   {
     pack: "@getkibi/lang-hcl",
     name: "Terraform/HCL",

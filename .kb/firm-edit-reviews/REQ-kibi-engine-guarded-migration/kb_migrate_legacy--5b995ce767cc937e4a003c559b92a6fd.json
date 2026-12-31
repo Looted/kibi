@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Migration and its verification are not edited; the change is in the upsert staging path only.",
+  "note": "Migration guards unchanged; only the attach-time duplicate check and repair bookkeeping in this file change.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:ef593a116009360d8eae6c436552c1f1abf0b6e103d2cea1147a7157a6edca2d",
+  "codeHash": "sha256:56807fbb8e6d55e066fbfb0d0102d69ab059817970bfd6094398339b115b29a4",
   "startLine": 1,
-  "endLine": 4234,
-  "stripFrom": 4234,
-  "recordedAt": "2026-12-29T06:01:05.943Z"
+  "endLine": 4334,
+  "stripFrom": 4334,
+  "recordedAt": "2026-12-30T08:57:58.790Z"
 }

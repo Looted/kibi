@@ -134,6 +134,20 @@ describe("collectSymbolGranularityViolations", () => {
     expect(fake.queries).toStrictEqual([ROWS_QUERY, RELS_QUERY]);
   });
 
+  test("leaves a pending symbol alone", async () => {
+    const root = workspace({ "src/invoices.ts": SERVICE });
+    const fake = port(
+      ok(
+        "Rows",
+        `[${row("SYM-plan", 'title="notYet",status="pending",sourceFile="src/invoices.ts"')}]`,
+      ),
+      ok("Rels", '[["SYM-plan","REQ-a",implements]]'),
+    );
+    expect(
+      await collectSymbolGranularityViolations(fake, root, RULES),
+    ).toStrictEqual([]);
+  });
+
   test("keeps every relationship of a symbol, in order", async () => {
     const root = workspace({ "src/invoices.ts": SERVICE });
     const rows = ok("Rows", `[${MODULE}]`);

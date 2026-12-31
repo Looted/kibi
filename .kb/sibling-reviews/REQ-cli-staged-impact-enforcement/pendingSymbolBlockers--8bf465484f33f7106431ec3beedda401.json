@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-staged-impact-enforcement",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "pendingSymbolBlockers",
+  "verdict": "not_applicable",
+  "note": "pendingSymbolBlockers neither judges impact evidence for behavior edits nor suppresses that block.",
+  "statementHash": "sha256:f7370ae0ddcda1eb8f126ec719a36a117b997a432b40b8664dc684909c53501b",
+  "codeHash": "sha256:92e590fbca851cca5f530fa72f0e1b2eaec8705201629531da7e70ff328f6bc5",
+  "recordedAt": "2026-12-30T07:08:40.107Z"
+}

@@ -111,6 +111,12 @@ describe("snapshot symbols for granularity", () => {
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
     ]);
+    // Both reads list the declarations the file does not export too.
+    expect(
+      h.calls.extractSymbolsFromStagedFileAsync
+        ?.slice(1)
+        .map((call) => (call[2] as { includeInternal?: true }).includeInternal),
+    ).toEqual([true, true]);
     expect(
       gitCalls.filter(
         (args) =>
@@ -553,6 +559,29 @@ describe("staged verdicts", () => {
     h.set(name, async () => [{ v: 1 }]);
     expect(await h.run()).toBe(1);
     expect(h.output().messages).toEqual(messages);
+  });
+
+  test("a pending symbol gets no coverage violation of its own", async () => {
+    withSymbols();
+    h.world.entities = [
+      {
+        entity: { id: "SYM-plan", type: "symbol", status: "pending" },
+        relationships: [],
+      },
+      {
+        entity: { id: "SYM-live", type: "symbol", status: "active" },
+        relationships: [],
+      },
+    ];
+    h.set("validateStagedSymbolCoverage", async () => [
+      { entityId: "SYM-plan" },
+      { entityId: "SYM-live" },
+    ]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({
+      violations: [{ entityId: "SYM-live" }],
+      messages: expect.arrayContaining(["coverage 1"]),
+    });
   });
 
   test("owner findings come first and stand for the findings they merge", async () => {

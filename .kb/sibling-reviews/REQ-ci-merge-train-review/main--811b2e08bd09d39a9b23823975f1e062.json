@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-review",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "main",
+  "verdict": "not_applicable",
+  "note": "This command dispatcher belongs to the receipt refresh script; it does not decide the review a pull request needs to board.",
+  "statementHash": "sha256:7528cd9a138db39f1d666c4a72eb935b33ddd4eba537cc0a173e0ea26ccc1fcd",
+  "codeHash": "sha256:d20f094dca24c1310a6018f0978f116c1e4bd19b440f7f3a58f3bb6b3a9a03d8",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

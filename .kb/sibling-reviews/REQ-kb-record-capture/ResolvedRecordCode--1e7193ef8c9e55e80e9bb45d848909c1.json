@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-capture",
+  "sourceFile": "packages/cli/src/operations/mutation/record.ts",
+  "symbol": "ResolvedRecordCode",
+  "verdict": "not_applicable",
+  "note": "ResolvedRecordCode is a static TypeScript type-shape alias and does not implement runtime validation, duplicate detection, or input parsing behavior.",
+  "statementHash": "sha256:8fe10e8fcb86d8eb5ceeeb6a9d50903288ff0d26e46cb2f2604a694c113c1c65",
+  "codeHash": "sha256:9ab179789c7e733645d80244e8a0a164c171aadf5ada28cbe555da9dafd97eb5",
+  "recordedAt": "2026-12-29T10:38:57.734Z"
+}

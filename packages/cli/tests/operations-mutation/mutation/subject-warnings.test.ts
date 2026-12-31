@@ -791,6 +791,77 @@ describe("claims on undefined subjects", () => {
   });
 });
 
+describe("stored keys that are not shaped like keys", () => {
+  const BAD = "billing private words";
+  const note = (id: string, fields: string, them: [string, string, string]) =>
+    `fact-key-malformed: the stored ${fields} of ${id} ${them[0]} not shaped like a key, so ${them[1]} not repeated here. Send ${fields
+      .split(" and ")
+      .map((field) => `properties.${field}`)
+      .join(" and ")} to repair ${them[2]}.`;
+  const one: [string, string, string] = ["is", "it is", "it"];
+  const two: [string, string, string] = ["are", "they are", "them"];
+
+  test("a fact's own note names the field and repeats nothing", async () => {
+    const root = factWorkspace([subject("F-CART", "shop.cart")]);
+    for (const kind of ["subject", "property_value"]) {
+      expect(
+        await notes(
+          { id: "F-BAD", type: "fact" },
+          { fact_kind: kind, subject_key: BAD },
+          root,
+        ),
+      ).toEqual([note("F-BAD", "subject_key", one)]);
+    }
+    expect(
+      await notes(
+        { id: "F-BAD", type: "fact" },
+        { fact_kind: "property_value", subject_key: BAD, property_key: BAD },
+        root,
+      ),
+    ).toEqual([note("F-BAD", "subject_key and property_key", two)]);
+  });
+
+  test("another fact's malformed key is in no note", async () => {
+    const root = factWorkspace([
+      subject("F-CART", "shop.cart"),
+      { ...subject("F-BAD", "x"), subject_key: "shop cart private" },
+      { ...value("V-BAD", "x"), subject_key: "shop wishlist private" },
+    ]);
+    const linked = await notes(
+      {
+        id: "REQ-A",
+        type: "req",
+        relationships: [
+          { type: "requires_property", from: "REQ-A", to: "V-BAD" },
+        ],
+      },
+      {},
+      root,
+    );
+    const nearest = await notes(
+      { id: "V-NEW", type: "fact" },
+      { fact_kind: "property_value", subject_key: "shop.ghost" },
+      root,
+    );
+    const { prolog } = scriptedProlog([
+      json([
+        { factId: "F-BAD", subjectKey: "shop cart private", title: "Cart" },
+      ]),
+      json({ subjects: [], notCurrent: [] }),
+    ]);
+    const similar = await subjectLayerWarnings(
+      { id: "F-NEW", type: "fact" },
+      { fact_kind: "subject", subject_key: "shop.carts", title: "Cart" },
+      DEFINITION,
+      prolog,
+      root,
+    );
+    expect(linked).toEqual([]);
+    expect([...nearest, ...similar].join(" ")).not.toContain("private");
+    expect(nearest.join(" ")).toContain("the nearest are shop.cart");
+  });
+});
+
 describe("property keys that restate a claim", () => {
   const SEVEN = "gold_questions_not_asked_through_built_cli";
   const note = (id: string) =>

@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-611ac50f4184
+  - type: assumes
+    from: SCEN-kibi-migrate-legacy-link-mark
+    to: FACT-kibi-migrate-legacy-link-mark-coarse
+    created_at: 2026-12-30T12:31:03.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-142a3769f65d
+  - type: assumes
+    from: SCEN-kibi-migrate-legacy-link-mark
+    to: FACT-kibi-migrate-legacy-link-mark-pending
+    created_at: 2026-12-30T12:31:03.125Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a23425fe2a2

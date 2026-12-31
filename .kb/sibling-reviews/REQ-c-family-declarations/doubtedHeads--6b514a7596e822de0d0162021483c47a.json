@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/macro-reading.ts",
+  "symbol": "doubtedHeads",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-class-heads",
+  "note": "It only returns places to report and removes no declaration from any reading.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:a33a1dabbf8e9c821e23208f2776d416a5fd3599e86ed54f49db2b8c7130a7b0",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}
