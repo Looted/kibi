@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7e90b304b2e
+  - type: implements
+    from: SYM-implemented-by-resolve-entry
+    to: REQ-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:22.826Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1108b3fe67a7
+  - type: covered_by
+    from: SYM-implemented-by-resolve-entry
+    to: TEST-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:22.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9787cb7209fc

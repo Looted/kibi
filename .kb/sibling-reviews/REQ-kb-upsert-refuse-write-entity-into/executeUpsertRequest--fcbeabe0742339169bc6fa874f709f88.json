@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-refuse-write-entity-into",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "not_applicable",
+  "note": "Which authored document an entity is written into is decided by the upsert itself.",
+  "statementHash": "sha256:c0a6b01364f16f9dc91c920d6c988a966185372dd32d28108553bd924b4ead13",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

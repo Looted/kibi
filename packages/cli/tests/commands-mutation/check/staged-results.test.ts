@@ -561,6 +561,29 @@ describe("staged verdicts", () => {
     expect(h.output().messages).toEqual(messages);
   });
 
+  test("a pending symbol gets no coverage violation of its own", async () => {
+    withSymbols();
+    h.world.entities = [
+      {
+        entity: { id: "SYM-plan", type: "symbol", status: "pending" },
+        relationships: [],
+      },
+      {
+        entity: { id: "SYM-live", type: "symbol", status: "active" },
+        relationships: [],
+      },
+    ];
+    h.set("validateStagedSymbolCoverage", async () => [
+      { entityId: "SYM-plan" },
+      { entityId: "SYM-live" },
+    ]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({
+      violations: [{ entityId: "SYM-live" }],
+      messages: expect.arrayContaining(["coverage 1"]),
+    });
+  });
+
   test("owner findings come first and stand for the findings they merge", async () => {
     withSymbols();
     const owner = { blocks: "commit", symbol: "a" };
