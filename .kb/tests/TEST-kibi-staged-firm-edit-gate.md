@@ -21,15 +21,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-73a4771187c0b10d42c66ae9
+    receipt_id: PR-339cb36c551040af0a30e9dd
     test_id: TEST-kibi-staged-firm-edit-gate
     scope: end_to_end
     outcome: passed
-    code_snapshot: faeaf65044f86623b3f0fde89468c62c9326dce190a2e85e9f1833337ce240dc
+    code_snapshot: 30701b53d1906491aa95aa33e2a66bc3d546ca9515e3c3b87ae99b8e45091bc0
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T22:47:49.921Z'
-    finished_at: '2026-12-31T22:48:26.357Z'
-    artifact_digest: 5c87ca4ff47726c45fcd5c1dfaf65336135a9945cab485767ae8af403ba180ab
+    started_at: '2026-12-31T23:17:20.416Z'
+    finished_at: '2026-12-31T23:17:24.759Z'
+    artifact_digest: f3bb49b11336a2937bf252d2598ba49304d6eaaff4e0b2a45a2aea3443986620
     contract_hash: 5829523c75547972bfe0ea850ca7eba9095333dfe47c14215ed406dfba68412c
     binding_hash: 0964dcc9662f21b3addcc284e9cd31f46989581372228ae27a0871a84e552459
     fingerprint: f67a6e8f7b9197e4e66fe8b2b39e615193f421ecc15c6600715afdac08440163
