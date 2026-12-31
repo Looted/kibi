@@ -114,6 +114,48 @@ describe("semantic-advisor --input", () => {
     }
   });
 
+  test("keeps dimensions, plurals, arrows, dotted schema versions, and `one of` out of the strict lane", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-semantic-lanes-"));
+    const run = async (text: string) => {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(inputPath, JSON.stringify({ text }));
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, "semantic-advisor", "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      return JSON.parse(proc.stdout.toString()).data.receipt;
+    };
+
+    try {
+      for (const [text, lane] of [
+        ["Render 3D models.", "none"],
+        ["Handle 400s and 500s gracefully.", "none"],
+        ["Missing documents -> 404.", "none"],
+        ["Map input => 0 when absent.", "predicate"],
+        ["Schema version 2.0 replaced the header.", "none"],
+        [
+          "The key must be one of the configured values.",
+          "observation_review",
+        ],
+        ["The timeout must be 30s.", "strict_property"],
+      ] as const) {
+        expect((await run(text)).candidate_lane, text).toBe(lane);
+      }
+
+      const membership = await run(
+        "The key must be one of the configured values.",
+      );
+      expect(
+        membership.ambiguity_witnesses.map(
+          (witness: { evidence: string }) => witness.evidence,
+        ),
+      ).not.toContain("must be one");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   test("model-requirement downgrades long unmatched polarity clauses to fallback while preserving retention and enabled keys", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-req-"));
     const run = async (payload: Record<string, unknown>) => {

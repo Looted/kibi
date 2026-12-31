@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-builtin/src/semantic/builtin-classifier.ts",
   "symbol": "detectSignals",
   "verdict": "keeps",
-  "note": "Restores bare modal numeric, range, word-count, and version-bound strict signals while keeping bare non-normative references excluded from numeric_cardinality and questions excluded from modal-free normative_modal.",
+  "note": "Classification stays deterministic and offline: only the fixed numeric patterns changed, so dimensions, plurals, arrows, dotted schema versions and one-of wording no longer count as numeric cues.",
   "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
   "codeHash": "sha256:6cfd427976347377e8fe52cda1f49dae7cb7e5509836db6d579e2da28123f798",
-  "startLine": 114,
-  "endLine": 132,
+  "startLine": 144,
+  "endLine": 162,
   "codeLines": 17,
-  "recordedAt": "2026-12-30T11:54:17.056Z"
+  "recordedAt": "2026-12-31T11:22:57.859Z"
 }
