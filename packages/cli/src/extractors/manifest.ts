@@ -608,6 +608,22 @@ function scopeFileHash(absolutePath: string): string {
  */
 export const OUTSIDE_WORKSPACE_SCOPE_HASH = "outside-workspace";
 
+/** The repository-relative source files the manifest records for symbols. */
+export function boundSymbolFiles(
+  manifestPath: string,
+  symbolIds: readonly string[],
+): string[] {
+  const sourceFiles = scopeSourceFiles(manifestPath);
+  const workspaceRoot = path.dirname(path.dirname(path.resolve(manifestPath)));
+  return symbolIds.flatMap((symbolId) => {
+    const sourceFile = sourceFiles.get(symbolId);
+    if (sourceFile === undefined) return [];
+    // A file outside the repository is never read.
+    const relative = normalizeRepoRelativePath(workspaceRoot, sourceFile);
+    return relative === null ? [] : [relative];
+  });
+}
+
 export function resolveBoundSymbolScope(
   manifestPath: string,
   symbolIds: readonly string[],

@@ -687,8 +687,9 @@ Details that decide what a reader sees:
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
 - **SQL migrations.** Kibi reads no SQL itself. `@getkibi/plugin-sql` runs
-  the migrations in an embedded PostgreSQL (PGlite), and the proof is decided
-  on the tables, columns and foreign keys of the database they leave. Install
+  the migrations in an embedded PostgreSQL (PGlite), or in SQLite for an entry
+  whose `dialect` is `sqlite`, and the proof is decided on the tables, columns
+  and foreign keys of the database they leave. Install
   it, activate it and name the migrations in `package.json`:
 
   ```json
@@ -735,16 +736,20 @@ Details that decide what a reader sees:
   this Kibi release did not qualify, the read is refused and nothing is
   imported. MySQL is refused. So are migrations that do not run, take over 300
   seconds or leave no table. A receipt goes stale when a migration, the entry or
-  the plugin changes, also one Git does not see; a changed plugin is refused.
+  the plugin changes, also one Git does not see; a changed plugin is refused. A
+  checkout without the SQL plugin installed shows SQL receipts as stale.
 
   What the members mean: a column is `nullable` when neither it nor its domain
   is declared `NOT NULL` (a primary key and an identity column are), so a
   `CHECK (c IS NOT NULL)` leaves it nullable. A foreign key is listed even where
   its triggers are disabled. A partition is a table of its own, unquoted names
   fold to lower case, and `table: "user*"` also matches `user_data.x` of another
-  schema, because `*` crosses the dot. The database runs today: migrations that
-  build names or rows from `now()` or `random()` build another schema on another
-  day, and neither the read nor its receipt notices.
+  schema, because `*` crosses the dot. SQLite differs in two things: a primary
+  key may hold null unless it is the row id, is declared `NOT NULL` or belongs
+  to a `STRICT` or `WITHOUT ROWID` table, and names keep the case they were
+  declared in. The database runs today: migrations that build names or rows from
+  `now()` or `random()` build another schema on another day, and neither the
+  read nor its receipt notices.
 - **Middleware names.** `names_from` modules name middleware by the export it
   is, or by the export that makes it: a zero-argument factory such as
   `requireAuthentication()` that returns a fresh function per route is
@@ -1729,9 +1734,24 @@ until any file in the workspace changes. Each receipt records a
   - the test's `proof_bindings`, and
   - every production symbol linked `covered_by` this test.
 
+The binding also covers:
+
+- what the code a contract loads depends on: every workspace file that the
+  `domain_source`, `value_source`, `domains`, `predicate_source`,
+  `harness_for`, `initial_source` and `pattern_source` symbols, or a source
+  module (routes, validator, drizzle schema), import or name by a literal
+  path, directly or not, tracked or Git-ignored. A type-only TypeScript import
+  counts only for a `typecheck` contract. A path the code computes at run time
+  is not seen.
+- the test's declared proof steps (`proof/steps/` or `proof/steps.json`, or the
+  source its integration's `run-steps` command names). Reformatting them
+  changes nothing.
+
 Editing any of those files (or deleting one) changes the binding, so that
 test's receipts go stale until `kibi prove` runs again. Edits elsewhere leave
-them fresh. Keep `covered_by` links accurate: they decide which production
+them fresh. A receipt written before imports and steps entered the binding
+stays current, on its old binding, until a newer receipt of the test carries
+another binding or it expires (seven days at most). Keep `covered_by` links accurate: they decide which production
 code a receipt vouches for. Set `KIBI_PROOF_BINDING_MODE=strict-snapshot` to
 instead bind every receipt to the whole-workspace snapshot it was proven on.
 
@@ -1740,8 +1760,9 @@ domain, value or pattern from code) is also held to its binding, and the
 workspace snapshot cannot stand in for that: the snapshot leaves out
 Git-ignored files and `docs/`. In both modes such a receipt goes stale when a
 file its binding covers changes, also one Git does not see: the files listed
-for its reader, or the source file of the code symbol it reads, but not what
-that file imports. A checkout where a covered file is missing or generated
+for its reader, or the source file of the code symbol it reads, and what a
+file loaded as code (that symbol's, or a routes, validator or Drizzle module)
+imports. A checkout where a covered file is missing or generated
 differently shows the receipt as stale.
 
 Both the binding and the snapshot are computed from repository-relative paths

@@ -528,8 +528,8 @@ function unaccountedProblem(
     unwritable.length === 0 &&
     new Set(only.files.map((file) => path.posix.dirname(file))).size === 1;
   const advice = ready
-    ? `If these are your migrations, add {"files":${JSON.stringify([only.pattern])},"dialect":"postgresql"} to package.json#kibi.schemas; if they never run, name them in an entry's "exclude".`
-    : `Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. Files run in the order listed, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
+    ? `If these are your migrations, add {"files":${JSON.stringify([only.pattern])},"dialect":"postgresql"} to package.json#kibi.schemas, with "sqlite" as the dialect of SQLite migrations; if they never run, name them in an entry's "exclude".`
+    : `Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. The patterns above are listed by name, which is not a run order. Files run in the order an entry lists them, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
   const narrow =
     new Set(wanted.map((file) => path.posix.dirname(file))).size > 1
       ? ` If the claim's files belong to different databases, narrow its "files" to one of them.`
@@ -861,6 +861,30 @@ function numberPatterns(
 }
 
 /**
+ * The pattern of `entry` before which naming just `pair` by their own paths
+ * settles the whole run, or none when it would not. Which of the two comes first
+ * changes nothing about the other files.
+ */
+function pairPlace(
+  entry: ProjectSchemaConfig,
+  run: Run,
+  pair: readonly string[],
+  take: (pattern: string) => readonly string[],
+): string | undefined {
+  if (pair.some((file) => run.stated.has(file))) return undefined;
+  const at = entry.files.findIndex((pattern) =>
+    take(pattern).some((file) => pair.includes(file)),
+  );
+  const named = pair.map(escapeGlob);
+  const patterns = [...entry.files];
+  patterns.splice(at, 0, ...named);
+  const after = runOf(patterns, take);
+  return swapsUndecided(run.files, after.files) || unsettled(after)
+    ? undefined
+    : entry.files[at];
+}
+
+/**
  * The files `entry` runs: in the order of its "files" patterns, each pattern's
  * matches in path order, a file named by its own path where it stands. Where
  * the names of two files decide their order it has to be followed, unless the
@@ -882,12 +906,16 @@ function runOrder(
   const clash = unsettled(run);
   if (!clash) return { files: run.files };
   const patterns = numberPatterns(entry, run, take);
-  const listed = `list the files in "files" one by one in the order they run.`;
+  const before = pairPlace(entry, run, clash, take);
+  const listed =
+    before === undefined
+      ? `list the files in "files" one by one in the order they run.`
+      : `put ${JSON.stringify(clash.map(escapeGlob))} before ${JSON.stringify(before)} in the entry's "files", these two in the order they run.`;
   const way = patterns
     ? `If the numbers are the order, replace the entry's "files" with ${JSON.stringify(patterns)}, in that order. Otherwise ${listed}`
     : `In package.json#kibi.schemas, ${listed}`;
   return {
-    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}, but by their names ${clash[1]} comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow: pad them then.`,
+    problem: `the "files" of an entry in package.json#kibi.schemas run ${clash[0]} before ${clash[1]}, but by their names ${clash[1]} comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. ${way} Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow.`,
   };
 }
 

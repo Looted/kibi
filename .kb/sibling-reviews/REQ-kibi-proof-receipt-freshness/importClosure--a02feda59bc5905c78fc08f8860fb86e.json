@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "importClosure",
+  "verdict": "not_applicable",
+  "note": "It does not locate the test document or a symbol source file.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:eb36f77446286e013b04ba78fd2cdbac3f453e043d6126f5a4531d5d7e0f04dc",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

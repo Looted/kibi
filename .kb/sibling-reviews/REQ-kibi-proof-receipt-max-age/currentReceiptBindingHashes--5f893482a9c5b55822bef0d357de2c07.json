@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-max-age",
+  "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
+  "symbol": "currentReceiptBindingHashes",
+  "verdict": "not_applicable",
+  "note": "Computes what a receipt is bound to and reads no receipt age.",
+  "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
+  "codeHash": "sha256:6f7eb4349c68965b54bee3f2c14f99f2fd15d9dd0b3cf56a2a1179db053ddc5a",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

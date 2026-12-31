@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-max-age",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "scriptImports",
+  "verdict": "not_applicable",
+  "note": "Changes only the binding hash inputs and import listing; receipt age and expiry are untouched.",
+  "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
+  "codeHash": "sha256:68a055223e9c9722d07a500a11ced3b98f6274b5e3f0a26ac01770fa3123b0ce",
+  "recordedAt": "2026-12-31T11:04:55.543Z"
+}

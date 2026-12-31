@@ -12885,101 +12885,6 @@ symbols:
         target: TEST-kibi-operation-interface-parity
       - type: implements
         target: REQ-kibi-operation-interface-parity
-  - id: SYM-auto-61AB23FEF699
-    title: setBundledSkillsDir
-    status: active
-    sourceFile: packages/runtime/src/skill-system/loader.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: covered_by
-        target: TEST-kibi-operation-interface-parity
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-kibi-operation-interface-parity
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-auto-D290A037F617
-    title: resetBundledSkillsDir
-    status: active
-    sourceFile: packages/runtime/src/skill-system/loader.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: covered_by
-        target: TEST-kibi-operation-interface-parity
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-kibi-operation-interface-parity
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-auto-87E4086AAAB1
-    title: listBundledSkills
-    status: active
-    sourceFile: packages/runtime/src/skill-system/loader.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: covered_by
-        target: TEST-kibi-operation-interface-parity
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-kibi-operation-interface-parity
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-auto-13239C566F5C
-    title: readBundledSkillResource
-    status: active
-    sourceFile: packages/runtime/src/skill-system/loader.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: covered_by
-        target: TEST-kibi-operation-interface-parity
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-kibi-operation-interface-parity
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-auto-355E3C5D09BA
-    title: readBundledSkillResourceFrom
-    status: active
-    sourceFile: packages/runtime/src/skill-system/loader.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: covered_by
-        target: TEST-kibi-operation-interface-parity
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-kibi-operation-interface-parity
-      - type: implements
-        target: REQ-reusable-skill-subsystem
   - id: SYM-test-kibi-change-to-proof-evaluation
     title: changeToProofEvaluationSuite
     status: active
@@ -15014,36 +14919,6 @@ symbols:
         target: REQ-generated-coordinate-authoring
       - type: covered_by
         target: TEST-generated-coordinate-repair
-  - id: SYM-validateBundleContents
-    title: validateBundleContents
-    status: active
-    sourceFile: packages/runtime/src/skill-system/validation.ts
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-validateManifestData
-    title: validateManifestData
-    status: active
-    sourceFile: packages/runtime/src/skill-system/validation.ts
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-coerceManifest
-    title: coerceManifest
-    status: active
-    sourceFile: packages/runtime/src/skill-system/validation.ts
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-reusable-skill-subsystem
   - id: SYM-executeSkillsList
     title: executeSkillsList
     status: active
@@ -15072,36 +14947,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-isPathOutOfBoundsRuntime
-    title: isPathOutOfBounds
-    status: active
-    sourceFile: packages/runtime/src/skill-system/paths.ts
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-isWithinRootRuntime
-    title: isWithinRoot
-    status: active
-    sourceFile: packages/runtime/src/skill-system/paths.ts
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-resolveSkillFilePathRuntime
-    title: resolveSkillFilePath
-    status: active
-    sourceFile: packages/runtime/src/skill-system/paths.ts
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
       - type: implements
         target: REQ-reusable-skill-subsystem
   - id: SYM-coarseCoordinateSpan
@@ -65243,34 +65088,6 @@ symbols:
         target: TEST-015
       - type: implements
         target: REQ-kibi-markdown-frontmatter-import
-  - id: SYM-runtime-parse-skill-bundle
-    title: parseSkillBundle
-    sourceFile: packages/runtime/src/skill-system/validation.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T02:24:03.086Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-skills-resource-discoverability
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-reusable-skill-subsystem
-  - id: SYM-runtime-validate-skill-bundle
-    title: validateSkillBundle
-    sourceFile: packages/runtime/src/skill-system/validation.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T02:24:13.053Z
-    relationships:
-      - type: covered_by
-        target: TEST-skill-cli-load-validate
-      - type: implements
-        target: REQ-reusable-skill-subsystem
   - id: SYM-catalog-operation-catalog-tuple
     title: OperationCatalogTuple
     sourceFile: packages/cli/src/public/operations/catalog.ts
@@ -77025,6 +76842,19 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-plugin-sql-prepare
+    title: prepare
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T19:35:57.863Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
   - id: SYM-symbol-granularity-narrower-symbols
     title: narrowerSymbols
     status: active
@@ -78057,6 +77887,14 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-rpc-protocol-assert-error-subset
+    title: AssertPrologErrorCodeSubset
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:39:32.369Z
   - id: SYM-test-cli-consumer-source-receipt-ignored-files
     title: source-receipt-ignored-files.test.ts
     status: active
@@ -78069,6 +77907,44 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-source-receipt-ignored-files
+  - id: SYM-plugin-sql-sqlite-split-type
+    title: SqliteSplit
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:44:07.124Z
+  - id: SYM-plugin-sql-run-sqlite
+    title: runSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:42.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
+  - id: SYM-plugin-sql-split-sqlite
+    title: splitSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:46.467Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
   - id: SYM-symbol-legacy-links-plan-symbol-legacy-links
     title: planSymbolLegacyLinks
     sourceFile: packages/cli/src/operations/migration/symbol-legacy-links.ts
@@ -78249,6 +78125,265 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-test-kibi-test-plan-outcomes
+    title: Test plan outcomes consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/test-plan-outcomes.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:08.045Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-outcomes
+  - id: SYM-test-kibi-receipt-stale-inputs
+    title: Receipt staleness consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/proof-staleness.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:16.869Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-receipt-stale-inputs
+  - id: SYM-core-resolved-prediction
+    title: resolved_prediction
+    status: active
+    sourceFile: packages/core/src/cases.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:23.876Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-requirement-fact-cases
+    title: requirement_fact_cases
+    status: active
+    sourceFile: packages/core/src/cases.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:30.239Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-resolved-rule-prediction
+    title: resolved_rule_prediction
+    status: active
+    sourceFile: packages/core/src/test_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:35.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-quiet-values
+    title: quiet_values
+    status: active
+    sourceFile: packages/core/src/test_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:40.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-cli-dependency-closure
+    title: dependencyClosure
+    status: active
+    sourceFile: packages/cli/src/operations/proof/binding-inputs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:51.426Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-cli-proof-steps-digest
+    title: proofStepsDigest
+    status: active
+    sourceFile: packages/cli/src/operations/proof/binding-inputs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:57.190Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-cli-current-receipt-binding
+    title: currentReceiptBinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:11:03.040Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-binding-inputs-dependency-cache
+    title: DependencyCache
+    status: active
+    sourceFile: packages/cli/src/operations/proof/binding-inputs.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:31.462Z
+  - id: SYM-code-scope-receipt-binding-input
+    title: ReceiptBindingInput
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:37.827Z
+  - id: SYM-code-scope-receipt-binding
+    title: ReceiptBinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:43.873Z
+  - id: SYM-manifest-bound-symbol-files
+    title: boundSymbolFiles
+    status: active
+    sourceFile: packages/cli/src/extractors/manifest.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:49.998Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-code-scope-current-receipt-binding-hash
+    title: currentReceiptBindingHash
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:55.493Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-code-scope-current-receipt-binding-hashes
+    title: currentReceiptBindingHashes
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:20:00.973Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-proof-sources-import-closure
+    title: importClosure
+    status: active
+    sourceFile: packages/cli/src/public/proof-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:20:07.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-proof-sources-script-imports
+    title: scriptImports
+    status: active
+    sourceFile: packages/cli/src/public/proof-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:20:13.955Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-stryker-conf-test-files-for
+    title: testFilesFor
+    sourceFile: stryker.conf.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:58:12.721Z
+    relationships:
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
+      - type: implements
+        target: REQ-mutation-lane-job-partition
+  - id: SYM-stryker-conf-order-test-files
+    title: orderTestFiles
+    sourceFile: stryker.conf.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:58:21.991Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
+      - type: implements
+        target: REQ-mutation-lane-job-partition
+  - id: SYM-dead-receipts-create-dead-receipt-diagnostics
+    title: createDeadReceiptDiagnostics
+    sourceFile: packages/cli/src/public/impact/dead-receipts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:04:52.509Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-dead-review-receipts
+      - type: implements
+        target: REQ-kibi-staged-names-dead-review-removal
+  - id: SYM-test-kibi-dead-review-receipts
+    title: Dead review receipt test suite
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:06:31.856Z
+    sourceFile: packages/cli/tests/public/impact/dead-receipts.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-dead-review-receipts
   - id: SYM-header-language-tests
     title: header
     status: active
@@ -78495,3 +78630,29 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-record
+  - id: SYM-plugin-sql-failure
+    title: failure
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:25.334Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-plugin-sql-split-type
+    title: Split
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:31.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files

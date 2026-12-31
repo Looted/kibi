@@ -497,6 +497,69 @@ describe("schema objects as link targets through the real CLI", () => {
     expect(message).toContain('relation "missing" does not exist');
   }, 120_000);
 
+  test("a SQLite schema links, relinks after a squash and refuses a wrong name", () => {
+    const init = `create table documents (id integer primary key, slug text);
+create unique index documents_slug on documents (slug);
+create trigger touch after update on documents begin select 1; end;
+`;
+    const names = [
+      "table documents",
+      "unique index documents_slug",
+      "trigger documents.touch",
+    ];
+    ws.write("migrations/001_init.sql", init);
+    ws.write(
+      "package.json",
+      manifest({
+        schemas: [{ files: ["migrations/*.sql"], dialect: "sqlite" }],
+        plugins: PLUGINS,
+      }),
+    );
+    ws.git("add", "-A");
+    ws.sync();
+    const before = names.map((name) => linked(link(name)));
+    for (const record of before) expect(record.created).toBe(true);
+    expect(refusal(link("trigger documents.tuch"))).toContain(
+      "Nearest names: trigger documents.touch",
+    );
+
+    // On SQLite a table is its whole CREATE TABLE text, so a column added to
+    // it changes the table; the index and the trigger stay as they were.
+    ws.write(
+      "migrations/002_body.sql",
+      "alter table documents add column body text;\n",
+    );
+    ws.git("add", "-A");
+    ws.sync();
+    expect(names.map((name) => linked(link(name)).sourceFile)).toEqual([
+      "migrations/002_body.sql",
+      "migrations/001_init.sql",
+      "migrations/001_init.sql",
+    ]);
+
+    rmSync(path.join(ws.root, "migrations/001_init.sql"));
+    rmSync(path.join(ws.root, "migrations/002_body.sql"));
+    ws.write(
+      "migrations/100_squash.sql",
+      init.replace("slug text", "slug text, body text"),
+    );
+    ws.git("add", "-A");
+    ws.sync();
+    expect(
+      names.map((name) => linked(link(name, "migrations/100_squash.sql"))),
+    ).toEqual(
+      before.map((record) => ({
+        ...record,
+        created: false,
+        sourceFile: "migrations/100_squash.sql",
+      })),
+    );
+    for (const name of names)
+      expect(
+        ws.read(".kb/symbols.yaml").split(`title: ${name}\n`),
+      ).toHaveLength(2);
+  }, 240_000);
+
   test("without the plugin a schema link is refused and a code link works", () => {
     ws.write(
       "package.json",

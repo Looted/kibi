@@ -8,6 +8,7 @@ import {
 } from "@getkibi/agent-core/firm-edit-review";
 import type { ExtractionResult } from "../../src/extractors/markdown.js";
 import {
+  type MergeDroppedRecord,
   judgeMergeDroppedRecords,
   mergeDroppedSymbolRecords,
 } from "../../src/traceability/merge-dropped-links.js";
@@ -34,6 +35,7 @@ function dropped(input: {
   result: Record<string, Link[]>;
   titles?: Record<string, string>;
   keptTitles?: [string, string][];
+  records?: MergeDroppedRecord[];
 }): [string, Link[]][] {
   const trees = new Map<string, string>([["head", input.head]]);
   input.incoming.forEach((side, index) => {
@@ -83,6 +85,7 @@ function dropped(input: {
   })
     .map((record) => {
       input.keptTitles?.push([record.entity.id, record.entity.title]);
+      input.records?.push(record);
       return record;
     })
     .map((record) => [
@@ -312,6 +315,60 @@ describe("the warnings for dropped links", () => {
           "Restore the link and stage it if the merge resolution lost it.",
       },
     ]);
+  });
+
+  test("no advice to restore a link of a symbol HEAD removed itself", () => {
+    const before = manifest({ "SYM-a": [COVERED] });
+    const records: MergeDroppedRecord[] = [];
+    dropped({
+      head: "symbols: []\n",
+      incoming: [
+        { base: before, tip: manifest({ "SYM-a": [COVERED, IMPLEMENTS] }) },
+      ],
+      result: {},
+      records,
+    });
+    expect(
+      linkWarnings(records, []).map((warning) => warning.suggestion),
+    ).toStrictEqual([
+      "HEAD removed this symbol itself, so there is nothing to restore: leave the link out, and remove any review receipt recorded for it.",
+    ]);
+  });
+
+  test("nothing for a link a merged side removed", () => {
+    expect(
+      linkWarnings(
+        [
+          {
+            ...record("a", [IMPLEMENTS]),
+            removedByMergedSide: new Set(["implements\0REQ-a"]),
+          },
+        ],
+        [],
+      ),
+    ).toStrictEqual([]);
+  });
+
+  test("restoring is advised unless HEAD removed the symbol and the result has none", () => {
+    const restore =
+      "Restore the link and stage it if the merge resolution lost it.";
+    const advice = (records: MergeDroppedRecord[], result: ExtractionResult[]) =>
+      linkWarnings(records, result).map((warning) => warning.suggestion);
+    expect(
+      advice(
+        [{ ...record("a", [IMPLEMENTS]), removedByHead: true }],
+        [record("a", [])],
+      ),
+    ).toStrictEqual([restore]);
+    const held: MergeDroppedRecord[] = [];
+    const before = manifest({ "SYM-a": [IMPLEMENTS] });
+    dropped({
+      head: before,
+      incoming: [{ base: before, tip: before }],
+      result: {},
+      records: held,
+    });
+    expect(advice(held, [])).toStrictEqual([restore]);
   });
 
   test("every link of a record the result removed or renamed", () => {
@@ -547,6 +604,10 @@ describe("an implements link a merged side removed with no receipt", () => {
     asked?: string[][];
     reads?: string[];
     calls?: number;
+    /** Revisions merged in beside `tip0`, from the same merge base. */
+    others?: string[];
+    /** Set when the default branch already holds the merged commit. */
+    published?: boolean;
   }) {
     const revisions: Record<string, Revision> = {
       head: { manifest: held, firmness: "default" },
@@ -595,7 +656,16 @@ describe("an implements link a merged side removed with no receipt", () => {
             baseCommit: "shared",
             tree: "tip0",
             baseTree: "base0",
+            ...(input.published === undefined
+              ? {}
+              : { published: input.published }),
           },
+          ...(input.others ?? []).map((tree) => ({
+            commit: tree,
+            baseCommit: "shared",
+            tree,
+            baseTree: "base0",
+          })),
         ],
       },
       result: [
@@ -645,6 +715,8 @@ describe("an implements link a merged side removed with no receipt", () => {
         "log",
         "--topo-order",
         "--format=%H %P",
+        "-n",
+        "201",
         "shared..theirs",
         "--",
         ".kb/symbols.yaml",
@@ -688,6 +760,14 @@ describe("an implements link a merged side removed with no receipt", () => {
     ).toStrictEqual(["SYM-a"]);
   });
 
+  test("is exempt when the default branch already holds the removal", () => {
+    const firmAllAlong = { history: "", revisions: {} };
+    expect(ids({ ...firmAllAlong, published: true })).toStrictEqual([]);
+    expect(ids({ ...firmAllAlong, published: false })).toStrictEqual([
+      "SYM-a",
+    ]);
+  });
+
   test("is reported when no commit of the branch removed it", () => {
     expect(ids({ history: "", revisions: {} })).toStrictEqual(["SYM-a"]);
     expect(
@@ -708,6 +788,76 @@ describe("an implements link a merged side removed with no receipt", () => {
       }),
     ).toStrictEqual(["SYM-a"]);
     expect(asked).toStrictEqual([]);
+  });
+
+  const promotedLater = {
+    history: "c1 base0\n",
+    revisions: { c1: { manifest: gone, firmness: "default" } },
+  };
+
+  test("is reported when another merged side holds the link to a firm rule", () => {
+    expect(
+      ids({
+        history: promotedLater.history,
+        revisions: {
+          ...promotedLater.revisions,
+          tip1: { manifest: held, firmness: "firm" },
+        },
+        others: ["tip1"],
+      }),
+    ).toStrictEqual(["SYM-a"]);
+  });
+
+  test("is exempt when another merged side holds the link to no firm rule, or a firm rule without the link", () => {
+    for (const tip1 of [
+      { manifest: held, firmness: "default" },
+      { manifest: gone, firmness: "firm" },
+    ])
+      expect(
+        ids({
+          history: promotedLater.history,
+          revisions: { ...promotedLater.revisions, tip1 },
+          others: ["tip1"],
+        }),
+      ).toStrictEqual([]);
+  });
+
+  test("searches only the newest commits of a long branch, and says so", () => {
+    const later = (count: number) => "late late\n".repeat(count);
+    const search = (history: string) =>
+      reported({
+        history,
+        revisions: {
+          late: { manifest: gone },
+          ...promotedLater.revisions,
+        },
+      });
+    expect(search(`${later(199)}c1 base0\n`)).toStrictEqual([]);
+    const capped = search(`${later(200)}c1 base0\n`);
+    expect(capped.map((record) => record.historyCapped)).toStrictEqual([
+      new Set(["implements\0REQ-a"]),
+    ]);
+    expect(
+      search(later(200)).map((record) => record.historyCapped),
+    ).toStrictEqual([undefined]);
+    const kept = {
+      entity: { id: "SYM-a", type: "symbol", title: "SYM-a" },
+      relationships: [{ type: "covered_by", from: "SYM-a", to: "TEST-a" }],
+    } as unknown as ExtractionResult;
+    expect(linkWarnings(capped, [kept])).toStrictEqual([
+      {
+        id: "merge_dropped_code_link",
+        severity: "warning",
+        blocking: false,
+        symbolId: "SYM-a",
+        linkType: "implements",
+        target: "REQ-a",
+        message:
+          "The merged branch removed the implements link from SYM-a (SYM-a) to REQ-a. Only the newest 200 of its commits that changed the knowledge base were searched for the one that removed it, so the removal is judged as unreviewed.",
+        suggestion:
+          "Answer the finding the gate raises for this link, or restore the link.",
+      },
+    ]);
   });
 
   test("reads the merge base from the tree already compiled", () => {

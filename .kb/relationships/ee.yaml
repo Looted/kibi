@@ -930,6 +930,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16c066955489
+  - type: covered_by
+    from: SYM-code-scope-current-receipt-binding-hash
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:13:11.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-644bc116276e
+  - type: assumes
+    from: SCEN-NEG-kibi-receipt-stale-inputs
+    to: FACT-NEG-receipt-current-after-input-change
+    created_at: 2026-12-31T02:17:03.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff11d078d570
+  - type: verified_by
+    from: SCEN-NEG-kibi-receipt-stale-inputs
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:17:03.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e55d7f9327de
+  - type: implements
+    from: SYM-code-scope-current-receipt-binding-hash
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:18:19.324Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a05035ecc303
   - type: specified_by
     from: REQ-kibi-migrate-legacy-link-mark
     to: SCEN-kibi-migrate-legacy-link-mark
