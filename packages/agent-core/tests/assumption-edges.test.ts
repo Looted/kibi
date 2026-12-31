@@ -486,6 +486,12 @@ describe("notes while choices are open", () => {
       behaviourSubject: "fix: attach",
     });
     contradict(ID, "send", { behaviourCommit: "def5678" });
+    // With no assumption at all, an open contradiction alone waits for the
+    // person, so the stop asks for no signoff view though one is due.
+    expect(awaitsPerson(root)).toBe(true);
+    const due = session("due");
+    expect(claimDecisionFlag(due, "requirement-recorded")).toBe(true);
+    expect(claimStopDecisionNote(due, root)).toBeUndefined();
     // An assumption about an edit of that code answers no contradiction.
     save(assumption({ sourceFile: "src/serve.ts", symbol: "send" }));
     expect(waitingContradictions(root, openAssumptions(root))).toHaveLength(2);
