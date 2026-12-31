@@ -736,7 +736,8 @@ Details that decide what a reader sees:
   this Kibi release did not qualify, the read is refused and nothing is
   imported. MySQL is refused. So are migrations that do not run, take over 300
   seconds or leave no table. A receipt goes stale when a migration, the entry or
-  the plugin changes, also one Git does not see; a changed plugin is refused.
+  the plugin changes, also one Git does not see; a changed plugin is refused. A
+  checkout without the SQL plugin installed shows SQL receipts as stale.
 
   What the members mean: a column is `nullable` when neither it nor its domain
   is declared `NOT NULL` (a primary key and an identity column are), so a
