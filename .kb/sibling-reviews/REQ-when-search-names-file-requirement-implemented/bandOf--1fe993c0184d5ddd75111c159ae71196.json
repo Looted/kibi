@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandOf",
+  "verdict": "not_applicable",
+  "note": "Maps the probability to a band by the two thresholds before any link is read; anchorBand alone can raise it, never this.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:d09dbff131d4ba96be52d9af6c26b94aedc134d8c768de7a10817cd9db406e8c",
+  "recordedAt": "2026-12-31T12:18:33.284Z"
+}

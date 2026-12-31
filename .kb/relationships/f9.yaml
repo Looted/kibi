@@ -853,13 +853,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d1c91afd354
-  - type: implements
-    from: SYM-pseudo-nulls-distractors
-    to: REQ-kb-search-confidence-band-computed-fitted
-    created_at: 2026-12-31T10:47:10.186Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2d4bdcce3a9a
   - type: covered_by
     from: SYM-pseudo-nulls-distractors
     to: TEST-search-rerank-gating
@@ -867,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6da7db638cef
+  - type: implements
+    from: SYM-pseudo-nulls-distractors
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2d92d8fca3e

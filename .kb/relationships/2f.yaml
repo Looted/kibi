@@ -666,8 +666,8 @@ relationships:
     id: rel-81d737d7f928
   - type: implements
     from: SYM-bands-parse-band-params
-    to: REQ-kb-search-confidence-band-computed-fitted
-    created_at: 2026-12-30T18:10:06.461Z
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a765c557f261
+    id: rel-a8862f76fd50

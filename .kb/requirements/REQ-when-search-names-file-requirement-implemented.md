@@ -4,8 +4,9 @@ status: open
 firmness: firm
 origin:
   kind: human
-  ref: 'Maintainer decision on the card "Build the changes the replays support?": "Build all three".'
-  recorded_at: '2026-12-31T10:40:56.669Z'
+  approved_by: maintainer
+  ref: 'Maintainer decision on the card "Build the changes the replays support?": "Build all three". Confirmed, 2026-12-31, on the card "Approve the new confidence-band rule wordings?": "Approve all five".'
+  recorded_at: '2026-12-31T12:14:18.445Z'
 rationale: A card linked to the code being edited governed 97 of 97 times in the replay, while the absence of links signalled no-rule only 16.7% of the time.
 semantic_text: When a search names a file, a requirement implemented in that file and shown among the three leading cards must raise a low confidence label to weak, one shown first must raise a weak label to governing when the no-rule probability is below 0.5, and a file without such a link must never lower the label.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -46,6 +47,7 @@ logic_claims:
 id: REQ-when-search-names-file-requirement-implemented
 type: req
 required_evidence: tested
+approved_by: maintainer
 ---
 When a search names a file, a requirement implemented in that file and shown among the three leading cards must raise a low confidence label to weak, one shown first must raise a weak label to governing when the no-rule probability is below 0.5, and a file without such a link must never lower the label.
 
@@ -55,4 +57,4 @@ A card linked to the code being edited governed 97 of 97 times in the replay, wh
 
 ## Source
 
-> Maintainer decision on the card "Build the changes the replays support?": "Build all three".
+> Maintainer decision on the card "Build the changes the replays support?": "Build all three". Confirmed, 2026-12-31, on the card "Approve the new confidence-band rule wordings?": "Approve all five".

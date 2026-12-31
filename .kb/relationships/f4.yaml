@@ -846,13 +846,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-59193733a4aa
-  - type: implements
-    from: SYM-bands-band-label
-    to: REQ-kb-search-confidence-band-computed-fitted
-    created_at: 2026-12-31T10:46:23.677Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-503198a36371
   - type: covered_by
     from: SYM-bands-band-label
     to: TEST-search-confidence-bands
@@ -860,3 +853,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-704669404e19
+  - type: implements
+    from: SYM-bands-band-label
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d643a6be424a

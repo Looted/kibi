@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/worker.ts",
+  "symbol": "scoreNullJob",
+  "verdict": "not_applicable",
+  "note": "Background job scoring in-domain probe titles into null values; it never sees a search's named files or cards.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:b547da32284530df2ea41e2df17ff5c35f9e45538db75ab67538fbfe2dc0ef37",
+  "recordedAt": "2026-12-31T12:18:33.284Z"
+}

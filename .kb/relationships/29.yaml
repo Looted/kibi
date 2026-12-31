@@ -538,13 +538,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d1e992bf9453
-  - type: implements
-    from: SYM-bands-linear-logit
-    to: REQ-kb-search-confidence-band-computed-fitted
-    created_at: 2026-12-31T10:46:18.777Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c0f55704c167
   - type: covered_by
     from: SYM-bands-linear-logit
     to: TEST-search-confidence-bands
@@ -552,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1e6698719906
+  - type: implements
+    from: SYM-bands-linear-logit
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-228fbb17cbb2

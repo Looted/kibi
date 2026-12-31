@@ -615,13 +615,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-80af67446bff
-  - type: implements
-    from: SYM-decision-search-rerank-requirements
-    to: REQ-kb-search-confidence-band-computed-fitted
-    created_at: 2026-12-31T10:45:58.508Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3ec5e4e69a81
   - type: covered_by
     from: SYM-decision-search-rerank-requirements
     to: TEST-search-rerank-order
@@ -629,3 +622,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-88afb0b6deaa
+  - type: implements
+    from: SYM-decision-search-rerank-requirements
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f35c0115d2c

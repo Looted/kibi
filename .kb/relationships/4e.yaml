@@ -463,8 +463,8 @@ relationships:
     id: rel-ffe5e1ba4883
   - type: implements
     from: SYM-bands-band-of
-    to: REQ-kb-search-confidence-band-computed-fitted
-    created_at: 2026-12-30T18:10:24.637Z
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-ade014079458
+    id: rel-4cf3aa23363f

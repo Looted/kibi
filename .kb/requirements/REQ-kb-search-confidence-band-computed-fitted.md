@@ -1,6 +1,6 @@
 ---
 title: The kb_search confidence band must be computed from fitted band parameters and the null scores of…
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent
@@ -29,6 +29,8 @@ type: req
 approved_by: maintainer
 approval_ref: 'Maintainer decision, 2026-12-30, on the card "Approve the search reranker rule wordings (now 7 blocks, 10 rules)?": "Approve all, rename third band".'
 required_evidence: tested
+tags:
+  - historical-status:superseded
 ---
 The kb_search confidence band must be computed from fitted band parameters and the null scores of the searched knowledge base.
 
