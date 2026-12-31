@@ -2224,6 +2224,7 @@ describe("kb_record over a SQL schema", () => {
             objects: [object("column docs.id"), object("table docs")],
             files: new Set([file]),
             shared: new Set<string>(),
+            entry: "db/*.sql",
             held: () => false,
           }),
         }),
