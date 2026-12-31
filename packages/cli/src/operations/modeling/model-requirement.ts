@@ -32,7 +32,6 @@ import {
 import { detectConditionalRule } from "../semantic-advisor/conditional-rules.js";
 import { advisorPropositionRole } from "../semantic-advisor/proposition-role.js";
 import { semanticSourceHash } from "../semantic-advisor/shared.js";
-import { isConditionalExpiry } from "../semantic-advisor/strict-rules.js";
 import { buildLogicApplyPlan } from "./logic-modeling.js";
 import {
   strictWriteSetToApplyPlan,
@@ -565,17 +564,6 @@ async function logicModelResult(
   };
 }
 
-/** An expiry that holds only under a condition: no single value states it. */
-function conditionalExpiry(statement: string) {
-  return isConditionalExpiry(statement)
-    ? ({
-        kind: "unparsed",
-        reason:
-          "The expiry holds only under a condition, which a single value cannot express.",
-      } as const)
-    : null;
-}
-
 // A recognised conditional clause that cannot be translated gets no
 // observation and no strict property. With a requirementId the requirement
 // records the clause as an unresolved ontology gap in its inventory.
@@ -774,8 +762,7 @@ export async function handleKbModelRequirement(
   const conditional =
     extracted.extractionMode === "provided"
       ? null
-      : (detectConditionalRule(extracted.statement) ??
-        conditionalExpiry(extracted.statement));
+      : detectConditionalRule(extracted.statement);
   if (conditional?.kind === "rule")
     return typedRule(
       logicModelResult(

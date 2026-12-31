@@ -3,7 +3,6 @@ import { strictSuggestion } from "../../../src/operations/semantic-advisor/share
 import {
   detectSourceShape,
   detectStrictSuggestion,
-  isConditionalExpiry,
 } from "../../../src/operations/semantic-advisor/strict-rules.js";
 
 /** The confidence, evidence, claim and rationale opening of a reading. */
@@ -18,18 +17,6 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   [
     "Session tokens expire after 30 days.",
     '0.88 | expire after 30 days | {"subject_key":"session.token","property_key":"expiry_days","operator":"eq","value_type":"int","value_int":30,"unit":"days"} | Expiry duration is a scalar stri',
-  ],
-  [
-    "Session lifetime must expire after 30 minutes of idle time.",
-    '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
-  ],
-  [
-    "Session  lifetime  must  expire  after  30  minutes  of  idle  time.",
-    '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
-  ],
-  [
-    "The session shall expire after 15 minutes of inactivity.",
-    '0.88 | expire after 15 minutes | {"subject_key":"the.session","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":15,"unit":"minutes"} | Expiry duration is a scalar stri',
   ],
   [
     "Session  tokens  expire  after  30  days",
@@ -2083,97 +2070,12 @@ describe("expiry statements with a modal or negation", () => {
       "Neither token nor session expires after 30 minutes.",
       "Sessions will not expire after 30 minutes.",
       "Sessions that must be renewed expire after 30 minutes.",
-    ]) {
-      expect(reading(statement), statement).not.toContain("expiry_");
-    }
-  });
-
-  test("keep the value of an affirmative modal out of the subject", () => {
-    for (const statement of [
       "Sessions must expire after 30 minutes.",
       "Sessions should always expire after 30 minutes.",
       "Sessions shall expire after 30 minutes.",
       "Sessions will expire after 30 minutes.",
-      "Sessions  will  always  expire  after  30  minutes",
-    ]) {
-      expect(reading(statement), statement).toContain(
-        '"subject_key":"session","property_key":"expiry_minutes"',
-      );
-    }
-  });
-});
-
-describe("expiry statements that are more than one plain clause", () => {
-  test("state no expiry value", () => {
-    for (const statement of [
-      "If MFA is off, sessions expire after 30 minutes.",
-      "If MFA is off sessions expire after 30 minutes.",
-      "Sessions when idle expire after 30 minutes.",
-      "Sessions whenever idle expire after 30 minutes.",
-      "Sessions unless pinned expire after 30 minutes.",
-      "Tokens until revoked expire after 7 days.",
-      "Sessions while idle expire after 7 days.",
-      "Once signed in sessions expire after 7 days.",
-      "Sessions provided by SSO expire after 7 days.",
-      "Sessions where idle expire after 7 days.",
-      "Sessions created before launch expire after 7 days.",
-      "Sessions created after launch expire after 7 days.",
-      "In staging, sessions expire after 5 minutes.",
-      "In staging sessions expire after 5 minutes.",
-      "On mobile sessions expire after 5 minutes.",
-      "For admins sessions expire after 5 minutes.",
-      "During setup sessions expire after 5 minutes.",
-      "Under load sessions expire after 5 minutes.",
-      "With SSO sessions expire after 5 minutes.",
-      "Without SSO sessions expire after 5 minutes.",
-      "As configured sessions expire after 5 minutes.",
-      "Upon login sessions expire after 5 minutes.",
-      "Guest sessions expire after 30 minutes but admin sessions expire after 8 hours.",
-      "Sessions expire after 30 minutes and tokens expire after 2 days.",
-      "Sessions are cached; tokens expire after 2 days.",
-      "Sessions rotate. Tokens expire after 2 days.",
-      "Users sign out but sessions expire after 2 days.",
-      "Guests stay whereas sessions expire after 2 days.",
-      "Users sign out then sessions expire after 2 days.",
-      "Users sign out yet sessions expire after 2 days.",
-      "Logins fail because sessions expire after 2 days.",
-      "Users sign out and sessions expire after 2 days.",
-      "The users sign out or sessions expire after 2 days.",
-      "Cookies expire daily so tokens expire after 2 days.",
     ]) {
       expect(reading(statement), statement).not.toContain("expiry_");
-    }
-  });
-
-  test("keep the value of one coordinated noun phrase", () => {
-    for (const statement of [
-      "Refresh and access tokens expire after 30 days.",
-      "The refresh and access tokens expire after 30 days.",
-      "All guest or admin sessions expire after 30 days.",
-      "Refresh  and access tokens expire after 30 days.",
-      "The  refresh and access tokens expire after 30 days.",
-      "Sessions in the mobile app expire after 30 days.",
-    ]) {
-      expect(reading(statement), statement).toContain("expiry_days");
-    }
-  });
-
-  test("marks only the conditional ones as conditional", () => {
-    for (const statement of [
-      "If MFA is off, sessions expire after 30 minutes.",
-      "While signed out, sessions expire after 30 minutes.",
-      "Sessions whenever idle expire after 30 minutes.",
-    ]) {
-      expect(isConditionalExpiry(statement), statement).toBe(true);
-    }
-    for (const statement of [
-      "In staging, sessions expire after 5 minutes.",
-      "Sessions expire after 5 minutes.",
-      "Guest sessions expire after 30 minutes but admin sessions expire after 8 hours.",
-      "Guests stay while sessions expire after 2 days.",
-      "If MFA is off, sessions are closed.",
-    ]) {
-      expect(isConditionalExpiry(statement), statement).toBe(false);
     }
   });
 });

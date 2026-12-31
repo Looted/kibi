@@ -134,24 +134,6 @@ describe("shared modeling operation executors", () => {
     ]);
   });
 
-  test("modelRequirementSpec leaves a conditional expiry unresolved", async () => {
-    for (const [text, operator] of [
-      ["If MFA is off, sessions expire after 30 minutes.", "eq"],
-      ["If MFA is off, sessions must expire after 30 minutes.", "polarity"],
-    ] as const) {
-      const result = await modelRequirementSpec.execute(
-        { text },
-        testContext(),
-      );
-
-      expect(result.structuredContent?.applyPlan, text).toEqual([]);
-      expect(result.structuredContent?.warnings, text).toMatchObject([
-        { kind: "unresolved_conditional_clause" },
-      ]);
-      expect(result.structuredContent?.claim.operator, text).toBe(operator);
-    }
-  });
-
   test("modelRequirementSpec keeps a below-threshold observation an open gap", async () => {
     const result = await modelRequirementSpec.execute(
       { text: "Capture this ambiguous discovery note.", confidence: 0.1 },

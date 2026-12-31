@@ -26,11 +26,6 @@ const SET_OPERATORS: ReadonlySet<string> = new Set([
 ]);
 
 const NORMATIVE_SECTION_PATTERN = /\b(requirements?|polic(?:y|ies)|rules?)\b/i;
-const SUBJECT_DETERMINER_PREFIX = /^(?:the|a|an|each|every)\./;
-
-function stripSubjectKeyDeterminer(subjectKey: string): string {
-  return subjectKey.replace(SUBJECT_DETERMINER_PREFIX, "");
-}
 
 function hasExplicitClaimFields(args: ModelRequirementArgs): boolean {
   return (
@@ -124,10 +119,10 @@ export function extractRequirementClaim(
     };
   }
 
-  // Set, pattern, and expiry claims reuse the advisor's strict grammar
-  // directly; retention and enabled stay in requirement-heuristics.ts so
-  // existing KBs keep their property keys intact.
-  const strict = strictAdvisorClaim(statement, source, confidence, provenance);
+  // Set and pattern claims (every route uses a middleware, a state can never
+  // reach another, a format) take the advisor's strict shapes, so the fact is
+  // one a source, state_machine or regex proof can derive.
+  const strict = strictSetClaim(statement, source, confidence, provenance);
   if (strict) return { statement, source, sourceFiles, ...strict };
 
   const heuristic = extractHeuristicClaim(
@@ -145,22 +140,8 @@ export function extractRequirementClaim(
   };
 }
 
-/**
- * Extracts the claim value for advisor shapes promoted into requirement
- * modeling (set, regex matches, and expiry duration). Retention and enabled
- * stay on their existing heuristic keys for backward compatibility.
- */
-function strictAdvisorValue(
-  strict: SemanticStrictPropertyClaim,
-): SemanticClaim["value"] | undefined {
-  if (strict.value_set !== undefined) return [...strict.value_set];
-  if (strict.operator === "matches") return strict.value_string;
-  if (strict.property_key.startsWith("expiry_")) return strict.value_int;
-  return undefined;
-}
-
-/** A set, pattern, or expiry claim from the advisor's strict grammar, or null. */
-function strictAdvisorClaim(
+/** A set or pattern claim from the advisor's strict shapes, or null. */
+function strictSetClaim(
   statement: string,
   source: string,
   confidence: number,
@@ -171,12 +152,18 @@ function strictAdvisorClaim(
   const suggestion = detectStrictSuggestion({}, normalized);
   if (suggestion?.kind !== "strict_property") return null;
   const strict: SemanticStrictPropertyClaim = suggestion.claim;
-  const value = strictAdvisorValue(strict);
+  // Only set claims carry value_set, and a matches claim its value_string.
+  const value =
+    strict.value_set !== undefined
+      ? [...strict.value_set]
+      : strict.operator === "matches"
+        ? strict.value_string
+        : undefined;
   if (value === undefined) return null;
   return {
     claim: {
       source,
-      subjectKey: stripSubjectKeyDeterminer(strict.subject_key),
+      subjectKey: strict.subject_key,
       propertyKey: strict.property_key,
       operator: strict.operator as SemanticClaim["operator"],
       value,

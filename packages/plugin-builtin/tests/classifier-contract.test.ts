@@ -272,6 +272,75 @@ describe("detectSignals", () => {
     }
   });
 
+  test("keeps a single value written with a copula, an assignment or a ceiling", () => {
+    for (const prose of [
+      "The minimum password length is 12.",
+      "Concurrency must be set to 8.",
+      "Concurrency should not exceed 8.",
+      "Retries must not exceed 5.",
+      "Retries cannot exceed 5.",
+      "Retries must equal 5.",
+      "Replicas must equal three.",
+      "Use a pool size of 10.",
+      "The similarity threshold is 0.8.",
+      "The default retry count is 3.",
+      "The batch size is set to 50.",
+      "Set the worker count to 4.",
+      "Set retries to 3.",
+      "Max retries: 5.",
+      "Retries = 5",
+      "The replica count is set to one.",
+      "Cap concurrency at 8.",
+      "Limit the worker pool at 6.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "The default version is 2.0.1.",
+      "The default is 3D.",
+      "The default: 2D.",
+      "The period is 1990s.",
+      "The limit is 8-bit.",
+      "The ratio: 16:9",
+      "Schema version is 2.",
+      "Status code is 404.",
+      "Exit code: 2",
+      "The issue number is 42.",
+      "Note: 3",
+      "The default is one of the listed values.",
+      "Set it to one of the values.",
+      "Set the flag to 1 when ready.",
+      "Set the flag to 1 initially.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("counts one in an imperative that opens a sentence", () => {
+    for (const prose of [
+      "Run one migration at a time.",
+      "Use one connection per worker.",
+      "Start one worker per queue.",
+      "Assign one reviewer to each pull request.",
+      "Deploy the service. Run one job.",
+      "- Run one job.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Each request uses one serializer for its output.",
+      "No one can edit.",
+      "Each one works.",
+      "Which one wins?",
+      "Day one support matters.",
+      "Phase one starts today.",
+      "Step one covers setup.",
+      "Pick one of the options.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
   test("does not count a number that follows a label", () => {
     for (const label of [
       "ADR",

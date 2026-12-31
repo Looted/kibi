@@ -89,6 +89,21 @@ const REQUIREMENT_VERB =
 const COUNTED_WORD_ONE = `\\b(?:${MODAL_VERB}|${REQUIREMENT_VERB})${GAP}+(?:(?:only|exactly)${GAP}+)?one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
 
 /**
+ * `one` also counts in an imperative that opens a sentence or a list item:
+ * `Run one migration at a time.` A determiner or `day one` is not a verb.
+ */
+const IMPERATIVE_ONE = `(?<=(?:^|[.!?;]\\s|\\n)\\s*(?:[-*]\\s+)?)(?!${FUNCTION_WORD}|(?:any|day|either|every|neither|some)\\b)[a-z]+${GAP}+${LABEL_BEFORE}one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+
+/**
+ * The one value a sentence assigns: `12`, `0.8`, `30s`. `one` must end its
+ * clause, and a version, a ratio, `3D` or `1990s` is not a value.
+ */
+const SINGLE_VALUE = `${NOT_DIMENSION}(?!(?:19|20)\\d0s\\b)(?:${NUMBER}${SHORT_TIME_UNIT}|(?!one\\b)${NUMBER_WORD}(?!\\s+(?:of|another)\\b)|one(?=\\s*(?:[.!?;,]|$)))(?![A-Za-z0-9_-]|[.:]\\d)`;
+/** Nouns that name a measurable setting: `pool size of 10`, `Max retries: 5`. */
+const MEASURE_NOUN =
+  "(?:attempts|budget|capacity|concurrency|confidence|count|default|delay|depth|duration|height|interval|length|limit|max|maximum|min|minimum|parallelism|period|probability|quota|rate|ratio|replicas|retries|score|similarity|size|threshold|timeout|ttl|weight|width|workers)";
+
+/**
  * Labels that are verbs too (`we test 3 browsers`), so they name a thing only
  * when capitalised. Matched case-sensitively, apart from the patterns.
  */
@@ -104,7 +119,7 @@ const AFTER_LABEL_VERB =
 const IMPERATIVE_COUNT = `(?<=(?:^|[.!?;:]\\s)\\s*(?:[-*]\\s+)?)${VERB_LABEL}\\s+${PLURAL_COUNT}\\s+(?!${AFTER_LABEL_VERB})(?:${WORD}\\s+){0,3}?${PLURAL_NOUN}(?=\\s+(?:after|against|at|before|each|every|for|in|on|per)\\b|\\s*(?:[.!?;,]|$))`;
 /** A capitalised verb-label that names a thing: `Test 2 covers the parser`. */
 const VERB_LABEL_BEFORE_NUMBER = new RegExp(
-  `(?!${IMPERATIVE_COUNT})\\b(${VERB_LABEL}\\s+)(?=\\d|(?:two|three|four|five|six|seven|eight|nine|ten)\\b)`,
+  `(?!${IMPERATIVE_COUNT})\\b(${VERB_LABEL}\\s+)(?=\\d|(?:one|two|three|four|five|six|seven|eight|nine|ten)\\b)`,
   "gm",
 );
 
@@ -126,6 +141,15 @@ const NUMERIC_CARDINALITY_BRANCHES = [
   COUNTED_PLURAL,
   COUNTED_DIGIT_ONE,
   COUNTED_WORD_ONE,
+  IMPERATIVE_ONE,
+  // An assignment: `set to 8`, but not a flag `set to 1 when ready`.
+  `\\bsets?${GAP}+(?:[a-z][a-z_-]*${GAP}+){0,4}?to${GAP}+(?![01]${GAP}+(?:when\\b|${ADVERB}))${SINGLE_VALUE}`,
+  // A bound or an equality as a verb: `not exceed 8`, `equal 5`.
+  `\\b(?:exceeds?|equals?)${GAP}+${SINGLE_VALUE}`,
+  // A measure and its value: `length is 12`, `size of 10`, `retries: 5`.
+  `\\b${MEASURE_NOUN}(?:${GAP}+(?:of|is|are|equals)${GAP}+|${GAP}*[=:]${GAP}*)${SINGLE_VALUE}`,
+  // A ceiling: `cap concurrency at 8`.
+  `\\b(?:cap|caps|capped|limit|limits|limited)${GAP}+(?:[a-z][a-z_-]*${GAP}+){0,3}?at${GAP}+${SINGLE_VALUE}`,
   // A default: `defaults to 30`, `four by default`.
   `\\bdefaults?\\s+to\\s+${NUMBER_OR_UNCOUNTED_WORD}${SHORT_TIME_UNIT}(?!\\.?[A-Za-z0-9_])`,
   `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}\\s+by\\s+default\\b`,

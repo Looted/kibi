@@ -233,7 +233,7 @@ describe("extractRequirementClaim from prose", () => {
       sourceFiles: [],
       claim: {
         source: "s.md",
-        subjectKey: "export.format",
+        subjectKey: "the.export.format",
         propertyKey: "allowed_values",
         operator: "eq",
         value: ["csv", "json"],
@@ -261,12 +261,12 @@ describe("extractRequirementClaim from prose", () => {
     });
   });
 
-  test("preserves existing retention and enabled heuristic keys while reusing strict-rules.ts for expiry", () => {
-    const retention = extractRequirementClaim({
+  test("falls back to the heuristics for other strict claims", () => {
+    const result = extractRequirementClaim({
       text: "Logs must be retained for 30 days.",
       source: "s.md",
     });
-    expect(retention.claim).toStrictEqual({
+    expect(result.claim).toStrictEqual({
       source: "s.md",
       subjectKey: "Logs",
       propertyKey: "Retention Days",
@@ -274,94 +274,10 @@ describe("extractRequirementClaim from prose", () => {
       value: 30,
       confidence: 0.8,
     });
-    expect(retention.extractionMode).toBe("heuristic");
-
-    const expiry = extractRequirementClaim({
-      text: "Session lifetime must expire after 30 minutes of idle time.",
-      source: "s.md",
-    });
-    expect(expiry.claim).toStrictEqual({
-      source: "s.md",
-      subjectKey: "session.lifetime",
-      propertyKey: "expiry_minutes",
-      operator: "eq",
-      value: 30,
-      confidence: 0.8,
-    });
-    expect(expiry.extractionMode).toBe("heuristic");
-
-    const expiryDeterminer = extractRequirementClaim({
-      text: "The session must expire after 15 minutes of inactivity.",
-      source: "s.md",
-    });
-    expect(expiryDeterminer.claim).toStrictEqual({
-      source: "s.md",
-      subjectKey: "session",
-      propertyKey: "expiry_minutes",
-      operator: "eq",
-      value: 15,
-      confidence: 0.8,
-    });
-
-    const enabled = extractRequirementClaim({
-      text: "The dark mode must be enabled.",
-      source: "s.md",
-    });
-    expect(enabled.claim).toStrictEqual({
-      source: "s.md",
-      subjectKey: "dark mode",
-      propertyKey: "enabled",
-      operator: "bool",
-      value: true,
-      confidence: 0.8,
-    });
-    expect(enabled.extractionMode).toBe("heuristic");
-
-    const disabledSpaces = extractRequirementClaim({
-      text: "Sync  shall  be  DISABLED",
-      source: "s.md",
-    });
-    expect(disabledSpaces.claim).toStrictEqual({
-      source: "s.md",
-      subjectKey: "Sync",
-      propertyKey: "enabled",
-      operator: "bool",
-      value: false,
-      confidence: 0.8,
-    });
-
-    const quantifierDeterminer = extractRequirementClaim({
-      text: "Each session must expire after 10 minutes.",
-      source: "s.md",
-    });
-    expect(quantifierDeterminer.claim.subjectKey).toBe("session");
-
-    const everyDeterminer = extractRequirementClaim({
-      text: "Every cache must expire after 5 minutes.",
-      source: "s.md",
-    });
-    expect(everyDeterminer.claim.subjectKey).toBe("cache");
-
-    const aDeterminer = extractRequirementClaim({
-      text: "A token must expire after 5 minutes.",
-      source: "s.md",
-    });
-    expect(aDeterminer.claim.subjectKey).toBe("token");
-
-    const anDeterminer = extractRequirementClaim({
-      text: "An invitation must expire after 24 hours.",
-      source: "s.md",
-    });
-    expect(anDeterminer.claim.subjectKey).toBe("invitation");
-
-    const midDeterminer = extractRequirementClaim({
-      text: "Token of a session must expire after 5 minutes.",
-      source: "s.md",
-    });
-    expect(midDeterminer.claim.subjectKey).toBe("token.of.a.session");
+    expect(result.extractionMode).toBe("heuristic");
   });
 
-  test("falls back to the heuristics for exact string and non-retention numeric claims", () => {
+  test("falls back to the heuristics for an exact string claim", () => {
     const result = extractRequirementClaim({
       text: "The region must be `eu-west-1`.",
       source: "s.md",
@@ -370,19 +286,6 @@ describe("extractRequirementClaim from prose", () => {
       source: "s.md",
       subjectKey: "region",
       propertyKey: "be `eu-west-1`",
-      operator: "polarity",
-      value: "require",
-      confidence: 0.8,
-    });
-
-    const comparative = extractRequirementClaim({
-      text: "The timeout must be at least 30.",
-      source: "s.md",
-    });
-    expect(comparative.claim).toStrictEqual({
-      source: "s.md",
-      subjectKey: "timeout",
-      propertyKey: "be at least 30",
       operator: "polarity",
       value: "require",
       confidence: 0.8,
@@ -400,6 +303,26 @@ describe("extractRequirementClaim from prose", () => {
     expect(result.extractionMode).toBe("fallback");
     expect(result.claim.confidence).toBe(0.69);
     expect(result.extractionWarnings).toHaveLength(1);
+  });
+
+  test("keeps the polarity claim of a long expiry sentence", () => {
+    for (const [text, subjectKey, propertyKey] of [
+      [
+        "Session lifetime must expire after 30 minutes of idle time.",
+        "Session lifetime",
+        "expire after 30 minutes of idle time",
+      ],
+      [
+        "Sessions must automatically expire after 30 minutes of inactivity.",
+        "Sessions",
+        "automatically expire after 30 minutes of inactivity",
+      ],
+    ] as const) {
+      expect(
+        extractRequirementClaim({ text, source: "s.md" }).claim,
+        text,
+      ).toMatchObject({ subjectKey, propertyKey, operator: "polarity" });
+    }
   });
 
   test("falls back to a review claim", () => {
