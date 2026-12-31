@@ -460,6 +460,22 @@ describe("reranking", () => {
     expect(started).toHaveLength(1);
   });
 
+  test("survives a start failure reported after the job folder is gone", async () => {
+    const nulls = path.join(modelDirectory({ XDG_CACHE_HOME: cache }), "nulls");
+    rmSync(nulls, { recursive: true, force: true });
+    let report: ((error: unknown) => void) | undefined;
+    const { plugin } = setup({
+      bands: PARAMS,
+      start: (_, failed) => {
+        report = failed;
+      },
+    });
+    await plugin.rerank(input());
+    rmSync(nulls, { recursive: true, force: true });
+    expect(() => report?.(new Error("spawn ENOENT"))).not.toThrow();
+    expect(existsSync(nulls)).toBe(false);
+  });
+
   test("releases the lock and backs off when the worker cannot start", async () => {
     setSystemTime(new Date(1_000_000));
     const nulls = path.join(modelDirectory({ XDG_CACHE_HOME: cache }), "nulls");
