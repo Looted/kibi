@@ -304,7 +304,7 @@ describe("semantic-advisor --input", () => {
       expect(atMost.writeSet.isStrict).toBe(true);
       expect(atMost.claim).toMatchObject({
         subjectKey: "queue",
-        propertyKey: "size",
+        propertyKey: "hold_size",
         operator: "lte",
         value: 10,
         unit: "MB",
@@ -394,7 +394,52 @@ describe("semantic-advisor --input", () => {
     }
   }, 20_000);
 
-  test("upsert refuses a time bound that contradicts one in another unit", async () => {
+  test("states no typed claim for a condition, a description or a trailing zero", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-abstain-"));
+    const run = async (command: string, payload: object) => {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(inputPath, JSON.stringify(payload));
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, command, "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      return proc.stdout.toString();
+    };
+
+    try {
+      for (const text of [
+        "If the cache is cold, the API must return within 500 ms.",
+        "In tests, the request timeout must be at most 90 seconds.",
+        "During startup the queue must hold at most 512 MB.",
+        "The command must be non-interactive.",
+        "The Python interpreter must be 3.10.",
+      ]) {
+        const modeled = await run("model-requirement", {
+          text,
+          source: "docs/policy.md",
+        });
+        expect(JSON.parse(modeled).data.claim.operator, text).toBe("polarity");
+        const advised = await run("semantic-advisor", { text });
+        expect(advised, text).not.toContain('"property_key"');
+      }
+      // The same check does see a typed claim the advisor makes.
+      expect(
+        await run("semantic-advisor", {
+          text: "The request timeout must be at most 90 seconds.",
+        }),
+      ).toContain('"property_key"');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  /** A fresh KB holding two documents, and a way to model and upsert into it. */
+  const withKb = async (
+    run: (
+      upsertAll: (text: string, source: string) => Promise<string>,
+    ) => Promise<void>,
+  ) => {
     const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-units-"));
     const spawn = (command: string[]) => Bun.spawnSync(command, { cwd: root });
     const kibi = async (args: string[], payload?: unknown) => {
@@ -443,6 +488,14 @@ describe("semantic-advisor --input", () => {
       ]);
       expect(initialized.exitCode, initialized.stderr.toString()).toBe(0);
 
+      await run(upsertAll);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  };
+
+  test("upsert refuses a time bound that contradicts one in another unit", async () => {
+    await withKb(async (upsertAll) => {
       const first = await upsertAll(
         "The request timeout must be at most 30 seconds.",
         "docs/a.md",
@@ -453,8 +506,26 @@ describe("semantic-advisor --input", () => {
         "docs/b.md",
       );
       expect(second).toContain("Value conflict on request.timeout.timeout");
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    });
+  }, 180_000);
+
+  test("upsert compares bounded sizes of one verb only", async () => {
+    await withKb(async (upsertAll) => {
+      const held = await upsertAll(
+        "The cache must hold at most 100 MB.",
+        "docs/a.md",
+      );
+      expect(held).not.toContain("Contradiction");
+      const evicted = await upsertAll(
+        "The cache must evict at least 500 MB.",
+        "docs/b.md",
+      );
+      expect(evicted).not.toContain("Contradiction");
+      const clash = await upsertAll(
+        "The cache must hold at least 200 megabytes.",
+        "docs/b.md",
+      );
+      expect(clash).toContain("Value conflict on cache.hold_size");
+    });
   }, 180_000);
 });

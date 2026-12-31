@@ -582,7 +582,7 @@ describe("a typed claim of the modeler is the advisor's claim", () => {
       "The payload size must be at most 10 megabytes.",
       "payload.size size lte 10",
     ],
-    ["The queue must hold at most 10 MB.", "queue size lte 10"],
+    ["The queue must hold at most 10 MB.", "queue hold_size lte 10"],
     [
       "Every currency in GBP, ILS and ZAR must be ISO-4217.",
       'currency be_iso_4217 includes ["GBP","ILS","ZAR"]',
@@ -598,8 +598,8 @@ describe("a typed claim of the modeler is the advisor's claim", () => {
     ["The exit code must be -1.", "exit.code exit_code eq -1"],
     ["The threshold must be -0.5.", "threshold value eq -0.5"],
     [
-      "The OpenCode bootstrap command shall be kibi-bootstrap",
-      'opencode.bootstrap.command bootstrap_command eq "kibi-bootstrap"',
+      "The OpenCode bootstrap command shall be kibi.bootstrap",
+      'opencode.bootstrap.command bootstrap_command eq "kibi.bootstrap"',
     ],
     [
       "The Jev model must default to jev-latest",
@@ -663,5 +663,122 @@ describe("the modeler takes no typed claim it cannot trust", () => {
     expect(["polarity", "eq"]).toContain(extracted(text).operator);
     expect(["string", "boolean"]).toContain(typeof extracted(text).value);
     expect(extracted(text).propertyKey).not.toMatch(/count|_cap$|^value/);
+  });
+});
+
+/** Neither the advisor nor the modeler types a value from the sentence. */
+const expectNoTypedClaim = (text: string) => {
+  const suggestion = detectStrictSuggestion({}, text);
+  expect(suggestion, text).toBeNull();
+  const claim = extracted(text);
+  expect(["polarity", "eq"], text).toContain(claim.operator);
+  if (claim.operator === "eq") expect(claim.propertyKey).toBe("statement");
+};
+
+describe("a hyphenated description states no value", () => {
+  test.each([
+    "The exit code must be non-zero.",
+    "The command must be non-interactive.",
+    "The command must be cross-platform.",
+    "The identifier must be non-empty.",
+    "The ID must be auto-generated.",
+    "The ID must be server-assigned.",
+    "The ID must be globally-unique.",
+    "The code must be self-documenting.",
+    "The command must be long-running.",
+    "The code must be machine-generated.",
+    "The version must be semver-valid.",
+  ])("%s", expectNoTypedClaim);
+});
+
+describe("a unitless decimal ending in zero states no value", () => {
+  test.each([
+    "The Go toolchain must be 1.20.",
+    "The Python interpreter must be 3.10.",
+    "The schema version must be 2.0.",
+    "The sampling factor must be 1,000.50",
+    "The Go toolchain must default to 1.20.",
+    "The Python interpreter must be `3.10`.",
+    "The Python interpreter must be one of 3.9 or 3.10.",
+    "The ratio must be 2.0.",
+    "The ratio must default to 2.0.",
+    "The ratio must default to 10.50.",
+    "The Python version must be 3.11.",
+  ])("%s", expectNoTypedClaim);
+
+  test.each([
+    ["The sampling factor must be 1.05.", 1.05],
+    ["The retry delay must be 2.50 seconds.", 2.5],
+    ["The failure rate must be 1.50%.", 1.5],
+  ])("keeps %s", (text, value) => {
+    expect(extracted(text).value).toBe(value);
+  });
+});
+
+describe("a decimal that is not a trailing-zero value keeps its claim", () => {
+  test.each([
+    "The loader must default to v1.20.",
+    "The loader must default to 1.05.",
+    "The loader must default to 1.0.1.",
+    "The API 2.0 mode must be `fast`.",
+  ])("%s", (text) => {
+    expect(advised(text).keys).not.toBe("");
+  });
+
+  test("reads a two-part code after reported as", () => {
+    expect(advised("A lost lock shall be reported as lock-lost").keys).toBe(
+      'lost.lock reported_code eq "lock-lost"',
+    );
+  });
+});
+
+describe("a bounded size or duration keeps its verb", () => {
+  test.each([
+    ["The cache must hold at most 100 MB.", "hold_size"],
+    ["The cache must evict at least 500 MB.", "evict_size"],
+    ["The cache must always hold at most 100 MB.", "hold_size"],
+    ["The cache must always be exactly 100 MB.", "size"],
+    ["The queue must wait no fewer than 5 seconds.", "wait_duration"],
+    [
+      "The cache must reliably always hold at most 100 MB.",
+      "reliably_hold_size",
+    ],
+  ])("%s", (text, key) => {
+    expect(advised(text).keys.split(" ")[1]).toBe(key);
+  });
+});
+
+describe("a conditional or scoped sentence states no typed claim", () => {
+  test.each([
+    "If the cache is cold, the API must return within 500 ms.",
+    "When offline, the retry count must be at most 10.",
+    "In debug mode the log level must be `trace`.",
+    "In tests the request timeout must be at most 90 seconds.",
+    "In tests, the request timeout must be at most 90 seconds.",
+    "During startup the queue must hold at most 512 MB.",
+    "During startup, the queue must hold at most 512 MB.",
+    "For admins, the session must expire after 30 minutes.",
+    "After login, the token must be at least 5.",
+    "Before a release, the feature must be enabled.",
+    "While idle, the worker must be disabled.",
+    "Unless overridden, logs must be retained for 30 days.",
+    "Note: In tests the mode must be `fast`.",
+    "- In tests the mode must be `fast`.",
+    "12. In tests the mode must be `fast`.",
+    "  - In tests the mode must be `fast`.",
+    "The timeout during startup must be at most 5.",
+    "The timeout must be `5s` when offline.",
+    "Every table except logs must have id.",
+    "A job where possible can never become done.",
+    "In the billing flow, every path from draft to paid must pass through approved.",
+  ])("%s", expectNoTypedClaim);
+
+  test.each([
+    "The header must be `if-modified-since`.",
+    "In-memory caches must be enabled.",
+    "`Cache-Control` in responses must be `no-store`.",
+    "Inbound requests must be enabled.",
+  ])("keeps %s", (text) => {
+    expect(advised(text).keys).not.toBe("");
   });
 });

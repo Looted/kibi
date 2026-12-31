@@ -9,7 +9,10 @@ import {
   detectCountStrictSuggestion,
   numberToken,
 } from "./strict-count-rules.js";
-import { detectTypedStrictSuggestion } from "./typed-claim-rules.js";
+import {
+  detectTypedStrictSuggestion,
+  isScopedOrConditional,
+} from "./typed-claim-rules.js";
 import type {
   SemanticModelingSuggestion,
   SemanticStrictPropertyClaim,
@@ -70,12 +73,14 @@ const NEVER_VERBS: Readonly<Record<string, string>> = {
  * can never reach another, a state every path passes through, middleware
  * every route under a prefix runs, fields every table or object has, a
  * nullable field, members a set must stay within, and references the code
- * must never make.
+ * must never make. A conditional or scoped sentence states none of them.
  */
 export function detectSourceShape(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
+  if (isScopedOrConditional(statement)) return null;
+
   // The article is not a state: "A member can never become owner" is about
   // the member state, with no machine named.
   const never = groupsOf<"base" | "from" | "to">(
@@ -97,16 +102,16 @@ export function detectSourceShape(
       0.86,
     );
 
-  const waypoint = groupsOf<"base" | "from" | "to" | "via">(
+  const waypoint = groupsOf<"from" | "to" | "via">(
     statement,
-    /^(?:in\s+(?:the\s|an?\s)?(?<base>.+?),\s*)?(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i,
+    /^(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i,
   );
   if (waypoint)
     return suggestion(
       payload,
       `path from ${waypoint.from} to ${waypoint.to} ... through ${waypoint.via}`,
       {
-        subject_key: normalizeSubjectKey(waypoint.base ?? "workflow"),
+        subject_key: normalizeSubjectKey("workflow"),
         property_key: "required_waypoints",
         operator: "includes",
         value_type: "set",
@@ -299,7 +304,7 @@ const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;
 const KEY_SEPARATOR = /[._ ]/;
 const DOTTED_NUMBER = /\d\.\d/;
 
-// "3.10" read as a number equals "3.1", so a version written with a dot is
+// "3.11" is not the number after "3.2", so a version written with a dot is
 // never one. Integers compare as they read, and a bound with a unit is not a
 // version.
 function isDottedVersion(
@@ -308,11 +313,28 @@ function isDottedVersion(
 ): boolean {
   return (
     DOTTED_NUMBER.test(statement) &&
-    (claim.value_int !== undefined || claim.value_number !== undefined) &&
+    claim.value_number !== undefined &&
     claim.unit === undefined &&
     `${claim.subject_key} ${claim.property_key}`
       .split(KEY_SEPARATOR)
       .includes("version")
+  );
+}
+
+// "3.10" read as a number equals "3.1", and nothing says which was meant.
+const TRAILING_ZERO_DECIMAL = /\d\.\d*0(?!\.?\d)/;
+const TRAILING_ZERO_VALUE = /^-?\d+\.\d*0$/;
+
+function hasTrailingZeroDecimal(
+  statement: string,
+  claim: SemanticStrictPropertyClaim,
+): boolean {
+  if (claim.unit !== undefined) return false;
+  if (claim.value_int !== undefined || claim.value_number !== undefined) {
+    return TRAILING_ZERO_DECIMAL.test(statement);
+  }
+  return (claim.value_set ?? [claim.value_string]).some((value) =>
+    TRAILING_ZERO_VALUE.test(String(value)),
   );
 }
 
@@ -324,11 +346,13 @@ export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
+  if (isScopedOrConditional(statement)) return null;
   const found = detectStrictShape(payload, statement);
   // A subject with no Latin letters or digits normalizes to no key.
   return found?.kind === "strict_property" &&
     (NAMELESS_SUBJECT.test(found.claim.subject_key) ||
-      isDottedVersion(statement, found.claim))
+      isDottedVersion(statement, found.claim) ||
+      hasTrailingZeroDecimal(statement, found.claim))
     ? null
     : found;
 }

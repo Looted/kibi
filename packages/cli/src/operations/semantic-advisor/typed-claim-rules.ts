@@ -2,7 +2,6 @@ import {
   type Payload,
   normalizeKey,
   normalizeSubjectKey,
-  singularize,
   strictSuggestion,
 } from "./shared.js";
 import {
@@ -101,8 +100,13 @@ const UNIT_SUFFIX: ReadonlyMap<string, string> = new Map([
   ["percent", "percent"],
 ]);
 
-const CONDITIONAL_CLAUSE =
-  /\b(?:if|when|whenever|unless)\b|^(?:while|once|where|for each)\b/i;
+// A phrase that opens a sentence with the case it holds in, after an optional
+// label or list marker.
+const LEADING_SCOPE =
+  /(?:^(?:[-*+]|\d+[.)])?|:)\s*(?:if|when|whenever|unless|while|once|where|in|during|for|after|before)(?![-\w])/i;
+const CONDITION =
+  /\b(?:if|when|whenever|unless|while|where|except|until|during|provided that|in case|as long as)\b/i;
+const QUOTED = /`[^`]*`/g;
 const POST_MODAL_NEGATION =
   /\b(?:must|shall|should) (?:[a-z]+ ){0,3}(?:not|never|no longer)\b/i;
 const MODAL_WORDS = /\b(?:must|shall|should)\b/gi;
@@ -110,29 +114,12 @@ const MULTI_SENTENCE = /[?!;\n]|\. [A-Z]/;
 const RESOURCE_CONNECTOR =
   /\b(?:and|or|if|when|unless|while|before|after|without|with)\b/i;
 
-// A hyphenated value with no path or dotted part reads as a description
-// ("append-only", "256-bit") unless the subject names an identifier, or a
-// thing with a compound name of three parts or more ("source-path-dangling").
-const BARE_HYPHENATED = /^[^._:/]*-[^._:/]*$/;
-const CODE_NOUNS: ReadonlySet<string> = new Set([
-  "code",
-  "id",
-  "identifier",
-  "slug",
-  "command",
-  "version",
-]);
-const COMPOUND_NOUNS: ReadonlySet<string> = new Set([
-  "rule",
-  "fence",
-  "folder",
-  "file",
-  "name",
-  "key",
-]);
-// Qualities and encodings, which even an identifier noun can be given.
+// A hyphenated value with none of these marks reads as a description
+// ("non-interactive") unless it is long enough to be a compound name.
+const LITERAL_MARK = /[._:/\d]/;
+// Endings and joining words of a description, however long it is.
 const ADJECTIVE_VALUE =
-  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|-(?:to|of|by|and|or)-|^(?:utf|iso)-\d/i;
+  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|-(?:to|of|by|and|or)-|^(?:utf|iso)-\d|^\d+-[a-z]/i;
 const NEGATIVE_NUMBER = /^-\.?\d/;
 const NUMERIC_RANGE = /^\d+(?:\.\d+)?[a-z%]*(?:-|\.{2,})\d+(?:\.\d+)?[a-z%]*$/i;
 const SLASHED_ALTERNATIVES = /^[a-z]+(?:\/[a-z]+)+$/i;
@@ -172,13 +159,23 @@ function parseNumberValue(raw: string): number | null {
 }
 
 /**
+ * Whether a sentence states something for some cases only. A typed claim holds
+ * everywhere, so none is read from such a sentence. Quoted text is a value,
+ * not a condition.
+ */
+export function isScopedOrConditional(statement: string): boolean {
+  const unquoted = statement.trim().replace(QUOTED, "`value`");
+  return LEADING_SCOPE.test(unquoted) || CONDITION.test(unquoted);
+}
+
+/**
  * Whether a sentence is one unconditional, affirmative clause with exactly one
  * modal, the only kind a typed or counted claim is read from.
  */
 export function isSingleAffirmativeClause(statement: string): boolean {
   const cleaned = cleanStatement(statement);
   return !(
-    CONDITIONAL_CLAUSE.test(cleaned) ||
+    isScopedOrConditional(cleaned) ||
     POST_MODAL_NEGATION.test(cleaned) ||
     MULTI_SENTENCE.test(cleaned) ||
     NEGATED_SUBJECT.test(cleaned) ||
@@ -220,7 +217,7 @@ function headTokens(subject: string): string[] {
 function isIdentifierValue(
   value: string,
   verb: string,
-  subject: string,
+  propertyKey: string,
 ): boolean {
   if (
     NEGATIVE_NUMBER.test(value) ||
@@ -229,14 +226,16 @@ function isIdentifierValue(
   ) {
     return false;
   }
-  if (!BARE_HYPHENATED.test(value) || !/be$/i.test(verb)) {
-    return true;
+  // "default to" and "reported as" introduce a literal.
+  if (!/be$/i.test(verb)) return true;
+  if (LITERAL_MARK.test(value)) {
+    return /[._:/]/.test(value) || !ADJECTIVE_VALUE.test(value);
   }
-  const noun = singularize(headTokens(subject).at(-1) as string);
-  if (ADJECTIVE_VALUE.test(value)) return false;
+  // A compound name has three parts or more, and needs a key of its own.
   return (
-    CODE_NOUNS.has(noun) ||
-    (COMPOUND_NOUNS.has(noun) && value.split("-").length > 2)
+    value.split("-").length > 2 &&
+    !ADJECTIVE_VALUE.test(value) &&
+    propertyKey !== "value"
   );
 }
 
@@ -306,6 +305,11 @@ function cardinalityPropertyKey(
   return `${resourceKey}_count`;
 }
 
+function quantityPropertyKey(verb: string, quantity: string): string {
+  const action = normalizeKey(verb.replace(/always /i, ""));
+  return action === "be" ? quantity : `${action}_${quantity}`;
+}
+
 /**
  * High-precision deterministic typed claim patterns for single normative
  * clauses: comparative bounds with units, exact numeric values (including
@@ -372,16 +376,16 @@ export function detectTypedStrictSuggestion(
     const subject = exactId.subject as string;
     const verb = exactId.verb as string;
     const value = exactId.value as string;
-    if (isIdentifierValue(value, verb, subject)) {
-      const verbLower = verb.toLowerCase();
-      const propertyKey =
-        verbLower === "be reported as"
-          ? "reported_code"
-          : propertyFromSubject(
-              subject,
-              undefined,
-              verbLower.endsWith("to") ? "default" : undefined,
-            );
+    const verbLower = verb.toLowerCase();
+    const propertyKey =
+      verbLower === "be reported as"
+        ? "reported_code"
+        : propertyFromSubject(
+            subject,
+            undefined,
+            verbLower.endsWith("to") ? "default" : undefined,
+          );
+    if (isIdentifierValue(value, verb, propertyKey)) {
       return strictSuggestion(
         payload,
         `${verb} ${value}`,
@@ -422,12 +426,14 @@ export function detectTypedStrictSuggestion(
         : UNIT_MAP.get(resource.toLowerCase());
       if (unit === null || parsed === null) return null;
       // A converted unit is the quantity, not a thing to count: its bounds
-      // share one key whatever the unit and the operator.
+      // share one key whatever the unit and the operator. The verb stays in
+      // the key, since what a cache holds and what it evicts differ.
       const propertyKey =
         unit && !UNIT_SUFFIX.has(unit)
-          ? namesDataSize(resource)
-            ? "size"
-            : "duration"
+          ? quantityPropertyKey(
+              verb,
+              namesDataSize(resource) ? "size" : "duration",
+            )
           : cardinalityPropertyKey(operator, resourceKey);
       return strictSuggestion(
         payload,

@@ -737,11 +737,11 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ["Note: Draft invoice order can never go to Paid", "null"],
   [
     "In the billing flow, every path from draft to paid must pass through approved.",
-    '0.86 | path from draft to paid ... through approved | {"subject_key":"billing.flow","property_key":"required_waypoints","operator":"includes","value_type":"set","value_set":["draft->paid via approved"]} | A state every path passes throug',
+    "null",
   ],
   [
     "In  the  billing  flow,  every  path  from  draft  to  paid  must  pass  through  approved",
-    '0.86 | path from draft to paid ... through approved | {"subject_key":"billing.flow","property_key":"required_waypoints","operator":"includes","value_type":"set","value_set":["draft->paid via approved"]} | A state every path passes throug',
+    "null",
   ],
   [
     "In the billing flow, every path from draft to paid must pass through approved trailing words",
@@ -753,11 +753,11 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "In a flow, each path from draft to paid should go through approved",
-    '0.86 | path from draft to paid ... through approved | {"subject_key":"flow","property_key":"required_waypoints","operator":"includes","value_type":"set","value_set":["draft->paid via approved"]} | A state every path passes throug',
+    "null",
   ],
   [
     "In  a  flow,  each  path  from  draft  to  paid  should  go  through  approved",
-    '0.86 | path from draft to paid ... through approved | {"subject_key":"flow","property_key":"required_waypoints","operator":"includes","value_type":"set","value_set":["draft->paid via approved"]} | A state every path passes throug',
+    "null",
   ],
   [
     "In a flow, each path from draft to paid should go through approved trailing words",
@@ -782,11 +782,11 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ["Note: Any path from draft to paid shall pass through approved", "null"],
   [
     "In billing, every path from draft to paid must pass through approved",
-    '0.86 | path from draft to paid ... through approved | {"subject_key":"billing","property_key":"required_waypoints","operator":"includes","value_type":"set","value_set":["draft->paid via approved"]} | A state every path passes throug',
+    "null",
   ],
   [
     "In  billing,  every  path  from  draft  to  paid  must  pass  through  approved",
-    '0.86 | path from draft to paid ... through approved | {"subject_key":"billing","property_key":"required_waypoints","operator":"includes","value_type":"set","value_set":["draft->paid via approved"]} | A state every path passes throug',
+    "null",
   ],
   [
     "In billing, every path from draft to paid must pass through approved trailing words",
@@ -2150,6 +2150,7 @@ describe("a version written with a dot is never a number", () => {
     "The version number must be 3.10.",
     "The discount version must be 1.5.",
     "The version cap limit must be 1.5.",
+    "The Python version must be 3.11.",
   ])("%s", (statement) => {
     expect(reading(statement)).toBe("null");
   });
@@ -2169,7 +2170,7 @@ describe("a version written with a dot is never a number", () => {
 
 test("reads a data-size bound no count rule takes", () => {
   expect(reading("The queue must hold at most 10 MB.")).toContain(
-    '"property_key":"size"',
+    '"property_key":"hold_size"',
   );
 });
 
@@ -2210,4 +2211,10 @@ describe("expiry statements with a modal or negation", () => {
       );
     }
   });
+});
+
+test("reads no source shape from a scoped sentence", () => {
+  expect(
+    detectSourceShape({}, "A job where possible can never become done."),
+  ).toBeNull();
 });

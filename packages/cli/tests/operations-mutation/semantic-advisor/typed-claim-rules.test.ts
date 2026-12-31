@@ -204,14 +204,13 @@ describe("detectTypedStrictSuggestion", () => {
       value_int: 1,
       unit: "years",
     });
-    // Non-leading conditional words and lowercase abbreviations remain valid single clauses.
+    // A mid-sentence condition states no value; an abbreviation is not one.
     expect(
-      claimOf("The timeout where set must be at most 5 ms."),
-    ).toMatchObject({
-      operator: "lte",
-      value_int: 5,
-      unit: "ms",
-    });
+      detectTypedStrictSuggestion(
+        payload,
+        "The timeout where set must be at most 5 ms.",
+      ),
+    ).toBeNull();
     expect(claimOf("The delay e.g. must be 5 ms.")).toMatchObject({
       operator: "eq",
       value_int: 5,
@@ -277,17 +276,17 @@ describe("detectTypedStrictSuggestion", () => {
 
   test("extracts unquoted exact code identifiers, dotted versions, paths, and default values", () => {
     expect(
-      claimOf("The OpenCode bootstrap command SHALL ALWAYS BE kibi-bootstrap."),
+      claimOf("The OpenCode bootstrap command SHALL ALWAYS BE kibi.bootstrap."),
     ).toStrictEqual({
       confidence: 0.86,
-      evidence: "ALWAYS BE kibi-bootstrap",
+      evidence: "ALWAYS BE kibi.bootstrap",
       rationale:
         "An exact identifier or path requirement value is a string strict property.",
       subject_key: "opencode.bootstrap.command",
       property_key: "bootstrap_command",
       operator: "eq",
       value_type: "string",
-      value_string: "kibi-bootstrap",
+      value_string: "kibi.bootstrap",
     });
 
     expect(
@@ -391,10 +390,10 @@ describe("detectTypedStrictSuggestion", () => {
       "The signoff environment variable shall be KIBI_FMT",
       "environment_variable",
     ],
-    ["The plugin id shall be kibi-opencode", "plugin_id"],
+    ["The plugin id shall be kibi.opencode", "plugin_id"],
     ["The error code shall be QUERY_LIMIT", "error_code"],
     ["The summary fence shall be kibi.signoff", "summary_fence"],
-    ["The bootstrap command shall be kibi-bootstrap", "bootstrap_command"],
+    ["The bootstrap command shall be kibi_bootstrap", "bootstrap_command"],
     ["The check rule shall be proof_claims", "check_rule"],
     ["The setup step shall be proof_configure", "setup_step"],
     ["The report folder shall be kibi_report", "report_folder"],
@@ -722,14 +721,6 @@ describe("sentences that yield no typed claim", () => {
       { value_string: "docs/entity-schema.md" },
     ],
     [
-      "The release slug must be release-candidate.",
-      { value_string: "release-candidate" },
-    ],
-    [
-      "The deploy commands shall be deploy-all.",
-      { value_string: "deploy-all" },
-    ],
-    [
       "The behavior must default to fail-closed.",
       { value_string: "fail-closed" },
     ],
@@ -739,47 +730,32 @@ describe("sentences that yield no typed claim", () => {
 });
 
 describe("exact values that name something", () => {
-  test.each(["code", "id", "identifier", "slug", "command", "version"])(
-    "reads a hyphenated value of a %s",
+  test.each(["code", "id", "identifier", "slug", "command", "version", "page"])(
+    "reads three parts or more for a %s with a two-word subject",
     (noun) => {
       expect(
-        claimOf(`The release ${noun} must be release-candidate.`),
-      ).toMatchObject({ value_string: "release-candidate" });
+        claimOf(`The release ${noun} must be source-path-dangling.`),
+      ).toMatchObject({ value_string: "source-path-dangling" });
+    },
+  );
+
+  test.each(["code", "id", "identifier", "slug", "command", "version", "rule"])(
+    "reads no two-part value of a %s",
+    (noun) => {
+      expect(
+        detectTypedStrictSuggestion(
+          payload,
+          `The release ${noun} must be release-candidate.`,
+        ),
+      ).toBeNull();
     },
   );
 
   test.each([
-    "rule",
-    "name",
-    "file",
-    "model",
-    "fence",
-    "tag",
-    "folder",
-    "directory",
-    "step",
-    "plugin",
-    "contract",
-    "variable",
-    "path",
-    "endpoint",
-    "page",
-    "guide",
-    "manifest",
-    "record",
-    "flag",
-    "option",
-    "key",
-    "script",
-    "package",
-    "route",
-  ])("reads no hyphenated value of a %s", (noun) => {
-    expect(
-      detectTypedStrictSuggestion(
-        payload,
-        `The release ${noun} must be release-candidate.`,
-      ),
-    ).toBeNull();
+    "The command must be source-path-dangling.",
+    "The ID must be branch-store-not-compiled.",
+  ])("reads no hyphenated value under the generic key: %s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
   });
 
   test.each([
@@ -798,8 +774,8 @@ describe("exact values that name something", () => {
     "The error code must be base64-encoded.",
     "The error code must be UTF-8.",
     "The currency code must be ISO-4217.",
-    "The status must be v1-2.",
-    "The status must be 2026-01-01.",
+    "The status must be 3-way.",
+    "The status must be 24-hour-format.",
   ])("reads no value from a description: %s", (statement) => {
     expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
   });
@@ -811,6 +787,9 @@ describe("exact values that name something", () => {
     "v1:2-a",
     "docs/a-b",
     "v1_2-b",
+    "v1-2",
+    "2026-01-01",
+    "gpt-4-turbo",
   ])("reads %s as written", (value) => {
     expect(claimOf(`The status must be ${value}.`)).toMatchObject({
       value_string: value,
@@ -867,9 +846,17 @@ describe("unit words in a property key", () => {
   });
 
   test.each([
-    ["The queue must hold at most 10 MB.", "size", "MB"],
-    ["The queue must hold no fewer than 20 megabytes.", "size", "megabytes"],
-    ["The queue must wait no fewer than 5 seconds.", "duration", "seconds"],
+    ["The queue must hold at most 10 MB.", "hold_size", "MB"],
+    [
+      "The queue must hold no fewer than 20 megabytes.",
+      "hold_size",
+      "megabytes",
+    ],
+    [
+      "The queue must wait no fewer than 5 seconds.",
+      "wait_duration",
+      "seconds",
+    ],
   ])("names the quantity, not the unit: %s", (statement, key, unit) => {
     expect(claimOf(statement)).toMatchObject({ property_key: key, unit });
   });
@@ -931,15 +918,6 @@ describe("a compound name after a rule, fence, folder, file, name or key", () =>
   ])("reads no description of a rule: %s", (value) => {
     expect(
       detectTypedStrictSuggestion(payload, `The rule must be ${value}.`),
-    ).toBeNull();
-  });
-
-  test("takes three parts only after those nouns", () => {
-    expect(
-      detectTypedStrictSuggestion(
-        payload,
-        "The release page shall be source-path-dangling.",
-      ),
     ).toBeNull();
   });
 });
