@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { rollbackRefusal } from "@getkibi/agent-core/assumption-rollback";
 import {
   ASSUME_AND_CARRY_ON,
   ASSUMPTION_VERSION,
@@ -40,8 +41,10 @@ import {
   contradictionOrigin,
   describeLastTouch,
   editTouchesStatement,
+  isUncommittedRecord,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
+import { gitText } from "@getkibi/agent-core/default-branch";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
@@ -68,6 +71,7 @@ import {
   recordReasonStep,
 } from "@getkibi/agent-core/reason-text";
 import { KbRejection } from "../../cli-errors.js";
+import { originKind } from "../../decision-firmness.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
@@ -677,6 +681,15 @@ export function nothingToConfirm(
   return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
 }
 
+/**
+ * The refusal of a contradicted verdict on a rule the person has stated and no
+ * commit holds yet: the behaviour it asks for is missing because writing it is
+ * the change being made.
+ */
+function newRuleIsTheWork(requirementId: string, name: string): string {
+  return `${requirementId} is a rule the person stated that no commit holds yet, so code that does not do it yet is the change to make, not a contradiction of it: make the change and record verdict "keeps" for ${name}. Nothing was recorded.`;
+}
+
 async function planReceipt(
   entry: FirmEditReviewEntry,
   workspaceRoot: string,
@@ -759,6 +772,12 @@ async function planReceipt(
     !namesStatement(given, statement)
       ? { statement, version, ...(given ? { given } : {}) }
       : undefined;
+  if (
+    verdict === "contradicted" &&
+    originKind(requirement.origin) === "human" &&
+    isUncommittedRecord(workspaceRoot, requirementId, requirementText as string)
+  )
+    refuse(newRuleIsTheWork(requirementId, name));
   if (verdict === "keeps") {
     const open = openCodeContradictions(
       readCodeContradictions(workspaceRoot, requirementId),
@@ -1071,6 +1090,33 @@ export function assumptionInsteadOfKeeps(
   return `${history.file} got its current behaviour in ${history.commit} "${history.subject}" (${history.date}), before ${requirementId} was recorded (${history.recordedDate}), and this edit changes lines of ${name} that the statement speaks about, so the person has to decide which holds: keeps would settle it for them. Do not wait. Take the side you recommend (keep the code, and be careful to keep it when the change would undo a security or data-safety choice; or make the requested change), record it with verdict "assumption" (side, conflictQuestion for the person naming ${history.commit}, note: your recommendation) for ${name} in ${sourceFile}, finish the rest of the task, and end with the question, the recommendation and how to roll it back. Nothing was recorded.`;
 }
 
+/** The commits an assumption names, refused unless each is the work's own. */
+function ownRollback(
+  workspaceRoot: string,
+  rollback: readonly string[] | undefined,
+  requirementId: string,
+  name: string,
+  behaviourCommit?: string,
+): string[] {
+  const refusal = rollbackRefusal(workspaceRoot, rollback, behaviourCommit);
+  if (refusal !== undefined)
+    refuse(
+      `The assumption about ${name} for ${requirementId}: ${refusal}. Nothing was recorded.`,
+    );
+  return [...(rollback ?? [])];
+}
+
+/** HEAD as the assumption was first recorded; kept when it is recorded again. */
+function recordedHead(
+  workspaceRoot: string,
+  existing: Assumption | undefined,
+): { recordedHead?: string } {
+  const head =
+    existing?.recordedHead ??
+    gitText(workspaceRoot, ["rev-parse", "--verify", "-q", "HEAD"]);
+  return head ? { recordedHead: head } : {};
+}
+
 /**
  * The assumption a review records: the side taken on a conflict between a
  * firm requirement and the code, with the commit behind the code.
@@ -1159,8 +1205,15 @@ async function planAssumption(input: {
       statementHash: firmEditStatementHash(statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: [...(entry.rollback ?? [])],
+      rollback: ownRollback(
+        workspaceRoot,
+        entry.rollback,
+        requirementId,
+        name,
+        origin.commit,
+      ),
       recordedAt: input.recordedAt,
+      ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
       behaviourCommit: origin.commit,
@@ -1223,8 +1276,9 @@ function planRuleChange(input: {
       statementHash: firmEditStatementHash(input.statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: [...(entry.rollback ?? [])],
+      rollback: ownRollback(workspaceRoot, entry.rollback, requirementId, name),
       recordedAt: input.recordedAt,
+      ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
       side: "make_change",

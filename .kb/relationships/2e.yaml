@@ -524,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2833ed038d81
+  - type: requires_property
+    from: REQ-firm-requirement-contradicted
+    to: FACT-firm-review-refuses-contradiction-of-new-rule
+    created_at: 2026-12-30T20:33:07.665Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6fc78f9f3458
+  - type: executable_for
+    from: SYM-header-language-tests
+    to: TEST-header-language-by-content
+    created_at: 2026-12-30T20:16:11.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b09b1bc07f4

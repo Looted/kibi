@@ -1,9 +1,14 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import {
+  workCommits,
+  workReverted,
+} from "@getkibi/agent-core/assumption-rollback";
+import {
   ASSUMPTION_ANSWER_STEPS,
   type Assumption,
   EVIDENCE_KIND,
+  assumptionFile,
   assumptionFileHash,
   assumptionUnanswered,
   assumptionWaiting,
@@ -71,26 +76,10 @@ function assumptionReversedInCommit(
     if (text !== undefined && assumptionFileHash(text) === record.baseFileHash)
       return true;
   }
-  return (
-    record.rollback.length > 0 &&
-    record.rollback.every((rolled) => {
-      const full = gitText(root, [
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        `${rolled}^{commit}`,
-      ]);
-      return (
-        full !== undefined &&
-        (gitText(root, [
-          "log",
-          "-1",
-          "--format=%H",
-          `--grep=This reverts commit ${full}`,
-          commit,
-        ]) ?? "") !== ""
-      );
-    })
+  return workReverted(
+    root,
+    workCommits(root, record, assumptionFile(record), commit),
+    [commit],
   );
 }
 
@@ -167,7 +156,8 @@ function currentSuccessorsInCommit(
     if (cached !== undefined) return cached;
     const text = reqDocs.get(id)?.text;
     const result =
-      text === undefined || isRetiredStatus(requirementStatusFromDocument(text));
+      text === undefined ||
+      isRetiredStatus(requirementStatusFromDocument(text));
     retired.set(id, result);
     return result;
   };
@@ -236,7 +226,7 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
   if (records.length === 0) return [];
   const reqDocs = commitRequirementDocs(root, commit);
   const successors = currentSuccessorsInCommit(root, commit, reqDocs);
-  return records.filter((record) => {
+  const open = records.filter((record) => {
     if (assumptionReversedInCommit(root, commit, record)) return false;
     if (record.requirementId === undefined)
       return assumptionWaiting(root, record);
@@ -252,6 +242,16 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
             successors.get(record.requirementId),
           ))
     );
+  });
+  // Named as the pushed commit holds the work, never as the record was sent.
+  return open.map((record) => {
+    const { named, found } = workCommits(
+      root,
+      record,
+      assumptionFile(record),
+      commit,
+    );
+    return { ...record, rollback: [...new Set([...named, ...found])] };
   });
 }
 

@@ -636,3 +636,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3460802a184f
+  - type: validates
+    from: TEST-kibi-planned-symbol-link
+    to: SCEN-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:11:49.691Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-766dee286212
+  - type: validates
+    from: TEST-kibi-planned-symbol-link
+    to: SCEN-NEG-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:11:49.763Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e582c9253eb7

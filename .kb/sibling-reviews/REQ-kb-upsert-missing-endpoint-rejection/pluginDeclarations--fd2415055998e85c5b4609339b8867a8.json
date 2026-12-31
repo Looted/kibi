@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-missing-endpoint-rejection",
+  "sourceFile": "packages/cli/src/operations/mutation/declarations.ts",
+  "symbol": "pluginDeclarations",
+  "verdict": "not_applicable",
+  "note": "This function only reads one source file's declarations through the symbol-extractor plugin; it writes nothing, so REQ-kb-upsert-missing-endpoint-rejection does not govern it.",
+  "statementHash": "sha256:1df5d4cc8138aba2211e2f2fc8038a8a5726baf99afa9f7b803ce2aac96f8c47",
+  "codeHash": "sha256:fb9806a48b75362987270a2d4f60c23aa622ff6a99f6edeffb82590a202d4c13",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

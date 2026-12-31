@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { rollbackRefusal } from "@getkibi/agent-core/assumption-rollback";
 import {
   ASSUMPTION_VERSION,
   type Assumption,
@@ -122,6 +123,8 @@ function assumptionOf(
     !rollback.every((commit) => typeof commit === "string" && commit !== "")
   )
     throw invalid(`${where}.rollback must list commits`);
+  const refusal = rollbackRefusal(workspaceRoot, rollback);
+  if (refusal !== undefined) throw invalid(`${where}: ${refusal}.`);
   const common = {
     version: ASSUMPTION_VERSION,
     kind,

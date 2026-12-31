@@ -18,6 +18,7 @@ import {
   codeHistoryBeforeRecord,
   codeOriginOf,
   contradictedCodeNote,
+  isLaterRootCommit,
   isUncommittedRecord,
   recordedDefaultBranch,
 } from "../src/code-drift";
@@ -451,5 +452,110 @@ describe("the code history shown before an edit", () => {
     write(root, "src/two.ts", `${two("one", "one")}\n\n`);
     commit(root, "style: blank lines");
     expect(lines(root, [])).not.toContain("Code history");
+  });
+});
+
+describe("code that an import brought in", () => {
+  const stated = (origin: string) =>
+    document("REQ-inline").replace("---\n\n", `${origin}\n---\n\n`);
+
+  /** One root commit holds the code; its record is committed after it. */
+  function imported(origin: string): {
+    root: string;
+    sha: string;
+    history: () => ReturnType<typeof codeHistoryBeforeRecord>;
+  } {
+    const root = repository();
+    write(root, "src/two.ts", two("one", "one"));
+    const sha = commit(root, "Initial commit");
+    write(root, ".kb/requirements/REQ-inline.md", stated(origin));
+    commit(root, "docs: rule");
+    const history = () =>
+      codeHistoryBeforeRecord(root, "REQ-inline", stated(origin), "src/two.ts");
+    return { root, sha, history };
+  }
+
+  const before = "2019-01-01T00:00:00.000Z";
+  const after = "2030-01-01T00:00:00.000Z";
+
+  test("is not older than a rule stated before the import", () => {
+    for (const origin of [
+      `origin:\n  kind: human\n  recorded_at: '${before}'`,
+      `origin:\n  kind: human\n  recorded_at: ${before}\n  ref: a chat`,
+      `origin: {kind: human, recorded_at: "${before}"}`,
+      `origin: {recorded_at: '${before}', kind: human}`,
+      `origin:{recorded_at: ${before}}`,
+      `origin:  {recorded_at: ${before}}`,
+      `origin:  \n  recorded_at: ${before}`,
+      `origin:\n  kind: human\n  ref: a chat\n  recorded_at: ${before}`,
+      `origin:\n  recorded_at:${before}`,
+      `origin:\n  recorded_at:  ${before}`,
+    ]) {
+      clearCodeChangeMemo();
+      expect(imported(origin).history()).toBeUndefined();
+    }
+  });
+
+  test("is older than a rule stated after it, or with no time of its own", () => {
+    for (const origin of [
+      `origin:\n  kind: human\n  recorded_at: '${after}'`,
+      "origin:\n  kind: human",
+      "origin: {kind: human}",
+      "origin:\n  kind: human\n  recorded_at: soon",
+      // Another field's time is not the origin's.
+      `origin:\n  kind: human\nrecorded_at: '${before}'`,
+      `xorigin: {recorded_at: ${before}}`,
+    ]) {
+      clearCodeChangeMemo();
+      const { sha, history } = imported(origin);
+      expect(history()?.commit).toBe(sha);
+    }
+  });
+
+  test("reads the origin from the front matter alone", () => {
+    const { root, sha } = imported("title2: none");
+    const quoting = `${stated("title2: none")}\norigin:\n  recorded_at: ${before}\n`;
+    clearCodeChangeMemo();
+    expect(
+      codeHistoryBeforeRecord(root, "REQ-inline", quoting, "src/two.ts")
+        ?.commit,
+    ).toBe(sha);
+  });
+
+  test("is judged only for a root commit made after the rule", () => {
+    const { root, sha } = imported("title2: none");
+    const authored = git(root, ["show", "-s", "--format=%aI", sha]);
+    const at = (time: string) => stated(`origin:\n  recorded_at: ${time}`);
+    expect(isLaterRootCommit(root, sha, at(before))).toBe(true);
+    expect(isLaterRootCommit(root, sha, at(authored))).toBe(false);
+    expect(isLaterRootCommit(root, "deadbeef", at(before))).toBe(false);
+    expect(isLaterRootCommit(root, "HEAD", at(before))).toBe(false);
+  });
+
+  test("leaves a later change of an existing file as older than the rule", () => {
+    const root = repository();
+    write(root, "src/two.ts", two("one", "one"));
+    commit(root, "Initial commit");
+    write(root, "src/two.ts", two("manual", "one"));
+    const fix = commit(root, "fix: block redirects");
+    const origin = `origin:\n  kind: human\n  recorded_at: '${before}'`;
+    write(root, ".kb/requirements/REQ-inline.md", stated(origin));
+    commit(root, "docs: rule");
+    expect(
+      codeHistoryBeforeRecord(root, "REQ-inline", stated(origin), "src/two.ts")
+        ?.commit,
+    ).toBe(fix);
+  });
+
+  test("is older than a statement restated after the import", () => {
+    const origin = `origin:\n  kind: human\n  recorded_at: '${before}'`;
+    const { root, sha } = imported(origin);
+    const restated = stated(origin).replaceAll("inline", "attached");
+    write(root, ".kb/requirements/REQ-inline.md", restated);
+    commit(root, "docs: restate the rule");
+    expect(
+      codeHistoryBeforeRecord(root, "REQ-inline", restated, "src/two.ts")
+        ?.commit,
+    ).toBe(sha);
   });
 });

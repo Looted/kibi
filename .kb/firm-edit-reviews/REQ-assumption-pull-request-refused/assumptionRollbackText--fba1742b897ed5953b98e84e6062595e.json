@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionRollbackText",
+  "verdict": "keeps",
+  "note": "The refusal still lists each assumption with how to roll it back, now a command that reverts only the work.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:155fc60fdfc1dd5aab9eb453b729be52137493ac0d5500d96afb0070c6eed799",
+  "startLine": 537,
+  "endLine": 543,
+  "recordedAt": "2026-12-30T07:50:25.085Z"
+}

@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "not_applicable",
-  "note": "The git option guard changes no outcome that REQ-assumption-pull-request-refused decides about assumptions.",
+  "note": "assumptionReversed only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:39a9c475932975078b85470cb8637ef3e83fab560ee02d9388a55818c55aa128",
-  "recordedAt": "2026-12-30T05:35:48.534Z"
+  "codeHash": "sha256:b2127a62d6e165e22bbc489cad8439d866915943ff582b60e21a45f0269919ea",
+  "recordedAt": "2026-12-30T07:49:39.366Z"
 }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Only adds --end-of-options before the revision in the rollback lookup; an assumption still closes on the same answer or reversal.",
+  "note": "Words or a supersession still close it; reversal is the base file back or every commit of the work reverted, found by Kibi when none are named.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:39a9c475932975078b85470cb8637ef3e83fab560ee02d9388a55818c55aa128",
-  "startLine": 266,
-  "endLine": 329,
-  "codeLines": 61,
-  "recordedAt": "2026-12-30T05:36:06.161Z"
+  "codeHash": "sha256:b2127a62d6e165e22bbc489cad8439d866915943ff582b60e21a45f0269919ea",
+  "startLine": 276,
+  "endLine": 318,
+  "codeLines": 42,
+  "recordedAt": "2026-12-30T07:50:25.085Z"
 }

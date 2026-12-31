@@ -314,11 +314,29 @@ describe("what an assumption is recorded against", () => {
     expect(assumptions?.[0]?.path).toContain(".kb/");
   }, 120_000);
 
-  test("the rollback commits given are recorded", async () => {
+  test("the rollback commits given are recorded when they are the work's", async () => {
+    write("src/naming.ts", "export const PREFIX = 'download-';\n");
+    const work = commit("feat(files): name downloads");
     const { assumptions } = structured(
-      await review({ ...assumed, rollback: [attachmentCommit] }),
+      await review({ ...assumed, rollback: [work] }),
     );
-    expect(assumptions?.[0]?.rollback).toEqual([attachmentCommit]);
+    expect(assumptions?.[0]?.rollback).toEqual([work]);
+  }, 120_000);
+
+  test("HEAD as first recorded stays with the record", async () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    const head = git("rev-parse", "HEAD");
+    const first = structured(await review(assumed));
+    expect(first.assumptions?.[0]?.recordedHead).toBe(head);
+    commit("feat: more of the work");
+    const again = structured(await review(assumed));
+    expect(again.assumptions?.[0]?.recordedHead).toBe(head);
+  }, 120_000);
+
+  test("the commit behind the code is never taken as the work to revert", async () => {
+    expect(
+      await review({ ...assumed, rollback: [attachmentCommit] }),
+    ).toContain("the commit whose behaviour this record is about");
   }, 120_000);
 
   test("a file HEAD cannot show leaves no base to compare with", async () => {

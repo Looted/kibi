@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "Assumption",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "Assumption is the shape of one assumption record; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "verdict": "not_applicable",
+  "note": "Assumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:d666423bc9066ab5e051f728c58cf695b321948c31fb41c0d14b2027b10af905",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:9e05910183d31cae5ea95def44edcc420d7b1ec7feccc4a059c74b16fd5a457d",
+  "recordedAt": "2026-12-30T07:49:39.366Z"
 }

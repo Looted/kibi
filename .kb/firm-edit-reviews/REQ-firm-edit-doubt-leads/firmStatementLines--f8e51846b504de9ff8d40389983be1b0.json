@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "The doubt line gains the recorded question; doubt and the contradicted instruction still come before keeps.",
+  "note": "Merge of two reviewed changes: this code keeps what both added, and everything the statement says still happens.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:224583ff1fb87ba68bc19d4544e4dbfef9dfd2d9e6e0cbea5e13864cb13bf7a6",
-  "startLine": 227,
-  "endLine": 315,
+  "codeHash": "sha256:f4e3b6d5b84aa51177059c34e3d3d05f570f2232c4bfc8457a9e80fb40ba47e6",
+  "startLine": 235,
+  "endLine": 323,
   "codeLines": 85,
-  "recordedAt": "2026-12-29T11:29:58.600Z"
+  "recordedAt": "2026-12-31T06:32:33.922Z"
 }

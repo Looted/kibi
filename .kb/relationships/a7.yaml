@@ -542,3 +542,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad833978c993
+  - type: implements
+    from: SYM-assumptions-with-rollback
+    to: REQ-assumption-rollback-own-work
+    created_at: 2026-12-30T07:45:35.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf28e48604e8
+  - type: covered_by
+    from: SYM-assumptions-with-rollback
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T07:45:35.221Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2343895c4ac

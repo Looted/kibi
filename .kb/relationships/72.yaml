@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-07056e8ef0b2
+  - type: implements
+    from: SYM-implemented-by-declares-exactly
+    to: REQ-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:26.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a132cc81861
+  - type: covered_by
+    from: SYM-implemented-by-declares-exactly
+    to: TEST-kibi-planned-symbol-link
+    created_at: 2026-12-29T21:12:26.037Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72f92d7a9538

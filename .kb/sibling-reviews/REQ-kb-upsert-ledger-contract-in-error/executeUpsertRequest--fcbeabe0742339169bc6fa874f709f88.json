@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-ledger-contract-in-error",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "holds",
+  "testId": "TEST-kb-upsert-implemented-by",
+  "note": "A refusal keeps its message and issues; the wrapper only attaches a retry, so the contract stays in the error. Judged by reading the code; the cited test covers this function, not this rule.",
+  "statementHash": "sha256:7b14637f587e8141ec7ee86131d4c3d4aff4a72cb983fef6a9a428c3031f9672",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

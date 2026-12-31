@@ -685,6 +685,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-880dfc784b74
+  - type: validates
+    from: TEST-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T12:39:24.882Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa316de9913e
   - type: implements
     from: SYM-withoutGeneratedFields
     to: REQ-kibi-staged-manifest-layout
@@ -713,3 +720,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e4b6bae1146
+  - type: validates
+    from: TEST-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-NEG-kibi-staged-check-blocks-pending-symbol
+    created_at: 2026-12-29T17:14:00.557Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-174368e767a0
+  - type: validates
+    from: TEST-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-kibi-migrate-legacy-link-mark
+    created_at: 2026-12-30T12:17:05.946Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d86e3208245
+  - type: validates
+    from: TEST-kibi-staged-check-blocks-pending-symbol
+    to: SCEN-NEG-kibi-migrate-legacy-link-mark
+    created_at: 2026-12-30T12:31:00.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34deeb4e2467

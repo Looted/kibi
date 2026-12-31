@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync/manifest.ts",
   "symbol": "refreshManifestCoordinates",
   "verdict": "keeps",
-  "note": "Serialization and the generated-field strip moved to a shared helper with the same fields and dump options, so refreshes stay idempotent.",
+  "note": "Shared canonical serializer and field strip write no coordinates into symbols.yaml; a pending symbol is promoted once, so a repeated refresh over unchanged sources writes the same text.",
   "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
-  "codeHash": "sha256:ccbc99777dcc1ec7efa78735fd3b4ba68c2d5103be8d3c76435165b02ad342e7",
-  "startLine": 241,
-  "endLine": 552,
-  "codeLines": 291,
-  "recordedAt": "2026-12-29T05:02:57.058Z"
+  "codeHash": "sha256:a1b302bea83592ffb3a6797ff70be5204ebaf5daecc1e0627c6b5ab1d78c5efa",
+  "startLine": 244,
+  "endLine": 594,
+  "codeLines": 323,
+  "recordedAt": "2026-12-30T09:15:49.505Z"
 }

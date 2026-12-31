@@ -798,6 +798,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-1296b0992056
   - type: implements
+    from: SYM-code-drift-is-later-root-commit
+    to: REQ-later-root-commit-not-older
+    created_at: 2026-12-30T10:37:10.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83b9f070bf79
+  - type: covered_by
+    from: SYM-code-drift-is-later-root-commit
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T10:55:51.603Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ebd9130d0b5
+  - type: implements
     from: SYM-symbolsManifestDrift
     to: REQ-kibi-staged-manifest-layout
     created_at: 2026-12-29T05:00:56.300Z

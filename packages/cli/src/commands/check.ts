@@ -18,6 +18,7 @@
 
 import * as path from "node:path";
 import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
+import { withRollback } from "@getkibi/agent-core/assumptions";
 import { stagedGeneratedPaths } from "@getkibi/agent-core/generated-sources";
 import {
   type KibiLevel,
@@ -162,6 +163,8 @@ import {
   type KibiImpactDiagnostic,
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
+  createPendingSymbolDiagnostics,
+  pendingSymbolBlockers,
 } from "../traceability/staged-diagnostics.js";
 import {
   collectIntroducedEntityContextViolations,
@@ -787,6 +790,22 @@ export function inheritedSymbolGapsNote(gaps: InheritedSymbolGaps): string {
       : []),
   ];
   return `Symbol records: ${gaps.path} has ${parts.join(" and ")}. They are not judged by this commit and no action is required. Run kibi check for the list.`;
+}
+
+/**
+ * The violations of symbols that are not pending. A pending symbol is planned
+ * code, which the staged check already blocks as pending_symbol_unresolved.
+ */
+function withoutPendingSymbols<V extends { entityId: string }>(
+  violations: readonly V[],
+  records: readonly ExtractionResult[],
+): V[] {
+  const pending = new Set(
+    records
+      .filter((record) => record.entity.status === "pending")
+      .map((record) => record.entity.id),
+  );
+  return violations.filter((violation) => !pending.has(violation.entityId));
 }
 
 export function hasYamlFrontmatter(content: string): boolean {
@@ -1798,10 +1817,21 @@ export async function checkCommand(
           baselineNotes.push(inheritedSymbolGapsNote(gaps));
           inheritedSymbolGaps.push(gaps);
         }
-        const stagedKibiDiagnostics = collectStagedKibiDiagnostics(
-          stagedKibiEvidence,
-          symbolsManifestPath,
-        );
+        const stagedKibiDiagnostics = [
+          ...collectStagedKibiDiagnostics(
+            stagedKibiEvidence,
+            symbolsManifestPath,
+          ),
+          ...createPendingSymbolDiagnostics(
+            authoredSymbolResults,
+            symbolsManifestPath,
+            await pendingSymbolBlockers(
+              process.cwd(),
+              authoredSymbolResults,
+              readTreeFile(snapshot.headTree),
+            ),
+          ),
+        ];
         const activeStagedSymbolEntityIds = new Set(
           stagedKibiEvidence.mode.kind === "kb_changes"
             ? stagedKibiEvidence.mode.kbArtifacts
@@ -2012,6 +2042,8 @@ export async function checkCommand(
                 contradictedCodeNote(process.cwd(), record),
               readAssumptions: () =>
                 treeAssumptions(snapshot.readGit, snapshot.headTree),
+              assumptionWithRollback: (record) =>
+                withRollback(process.cwd(), record),
               hasUnstagedChanges: (file) => {
                 try {
                   return (
@@ -2126,10 +2158,13 @@ export async function checkCommand(
           // non-knowledge string gives the same answer.
           // Stryker disable next-line StringLiteral
           if (layerRunsAtLevel("verification", level))
-            coverageViolations = await validateStagedSymbolCoverage({
-              prolog: tempCtx.prolog,
-              extraSymbolIds: coverageIds,
-            });
+            coverageViolations = withoutPendingSymbols(
+              await validateStagedSymbolCoverage({
+                prolog: tempCtx.prolog,
+                extraSymbolIds: coverageIds,
+              }),
+              authoredSymbolResults,
+            );
           await cleanupTempKb(tempCtx.tempDir);
         }
 

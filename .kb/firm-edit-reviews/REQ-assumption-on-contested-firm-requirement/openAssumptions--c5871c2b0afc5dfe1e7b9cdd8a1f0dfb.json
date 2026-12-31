@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "openAssumptions",
   "verdict": "keeps",
-  "note": "Returns every open recorded assumption and derived unapproved requirement with rollback commits.",
+  "note": "Open assumptions still carry the commits of the work, the agent's own, and still refuse only the pull request and default branch.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
-  "startLine": 468,
-  "endLine": 498,
-  "recordedAt": "2026-12-28T12:09:41.288Z"
+  "codeHash": "sha256:a0454cf52a9b003f044137940ac46b55745c3f37b187fdc2195e398ed28cbfd6",
+  "startLine": 476,
+  "endLine": 503,
+  "recordedAt": "2026-12-30T07:50:25.085Z"
 }
