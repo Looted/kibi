@@ -5,6 +5,7 @@ import {
   DATA_SIZE_WORDS,
   UNIT_MAP,
   detectTypedStrictSuggestion,
+  isScopedOrConditional,
 } from "../../../src/operations/semantic-advisor/typed-claim-rules.js";
 
 const payload = {
@@ -339,16 +340,13 @@ describe("detectTypedStrictSuggestion", () => {
       value_string: "decision-firm-superseded",
     });
 
+    // A relative clause narrows the subject beyond its key.
     expect(
-      claimOf(
+      detectTypedStrictSuggestion(
+        payload,
         "The error code of a read that hits its limit shall be QUERY_LIMIT_EXCEEDED",
       ),
-    ).toMatchObject({
-      subject_key: "error.code.of.a.read.that.hit.its.limit",
-      property_key: "error_code",
-      operator: "eq",
-      value_string: "QUERY_LIMIT_EXCEEDED",
-    });
+    ).toBeNull();
 
     expect(
       claimOf("Error code of a read shall be QUERY_LIMIT_EXCEEDED"),
@@ -730,14 +728,20 @@ describe("sentences that yield no typed claim", () => {
 });
 
 describe("exact values that name something", () => {
-  test.each(["code", "id", "identifier", "slug", "command", "version", "page"])(
-    "reads three parts or more for a %s with a two-word subject",
-    (noun) => {
-      expect(
-        claimOf(`The release ${noun} must be source-path-dangling.`),
-      ).toMatchObject({ value_string: "source-path-dangling" });
-    },
-  );
+  test.each([
+    "code",
+    "id",
+    "identifier",
+    "slug",
+    "command",
+    "version",
+    "tag",
+    "step",
+  ])("reads three parts or more for a %s with a two-word subject", (noun) => {
+    expect(
+      claimOf(`The release ${noun} must be source-path-dangling.`),
+    ).toMatchObject({ value_string: "source-path-dangling" });
+  });
 
   test.each(["code", "id", "identifier", "slug", "command", "version", "rule"])(
     "reads no two-part value of a %s",
@@ -791,7 +795,7 @@ describe("exact values that name something", () => {
     "2026-01-01",
     "gpt-4-turbo",
   ])("reads %s as written", (value) => {
-    expect(claimOf(`The status must be ${value}.`)).toMatchObject({
+    expect(claimOf(`The release id must be ${value}.`)).toMatchObject({
       value_string: value,
     });
   });
@@ -919,5 +923,96 @@ describe("a compound name after a rule, fence, folder, file, name or key", () =>
     expect(
       detectTypedStrictSuggestion(payload, `The rule must be ${value}.`),
     ).toBeNull();
+  });
+});
+
+describe("isScopedOrConditional", () => {
+  test.each([
+    "On failure the code must be 1.",
+    "At startup the code must be 1.",
+    "  -  On failure, the code must be 1.",
+    "Note: Typically retries must be 3.",
+    "Retries, per tenant, must be 3.",
+    "Today the timeout must be 5.",
+    "Today  an  upload must be 5.",
+    "Today a timeout expires after 5 minutes.",
+    "Jobs that run must be 5.",
+    "A user whose plan lapsed must be 5.",
+    "Some uploads must be 5.",
+    "Assembly uploads must be 5.",
+    "Retries, sometimes, shall be reported as too-many-retries",
+    "Fields a, b of users must be 5.",
+    "On startup retries must be 5.",
+    "-On startup retries must be 5.",
+    "  - On startup retries must be 5.",
+    "12. On startup retries must be 5.",
+    "12) On startup retries must be 5.",
+    "The caps of every job in the batch must be 5.",
+    "Today the name columns of users must be 5.",
+    "The a, b columns a user sees must be nullable.",
+    "Today offline the cap must be 5.",
+    "  Most uploads must be 5.",
+    "-Most uploads must be 5.",
+    "12) Most uploads must be 5.",
+    "- Note: most uploads must be 5.",
+    "Every today the cap in a, b must be 5.",
+    "The a, b columns of users in the end must be nullable.",
+  ])("reads a scope in %s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(true);
+  });
+
+  test.each([
+    "At most 10 search hints must be shown.",
+    "At  least one input must be present.",
+    "The must-have list must be 5.",
+    "The maximum size of a payload shall be 10 MB.",
+    "All the sessions must expire after 5 minutes.",
+    "Both the caps must be 5.",
+    "The `a, the` list must be 5.",
+    "The limit must be 5, and the cap too.",
+    "Note: The service must never import lodash.",
+    "Note\nThe cart must hold at most 5 items.",
+    "- The timeout must be 5.",
+    "Sessions expire a day later.",
+    "A session expires a day later.",
+    "Queues cap at the limit.",
+    "The queue caps at the limit.",
+    "The a, b column of users must be nullable.",
+    "a, b field of users must be nullable.",
+    "The a,  b  columns  of  users must be nullable.",
+    "The a or b property on users must be nullable.",
+    "  The timeout must be 5.",
+    "12. The timeout must be 5.",
+    "2)  The timeout must be 5.",
+    "Note:  The timeout must be 5.",
+    "Every  currency  in  GBP, ILS  and  ZAR must be ISO-4217.",
+    "The a, b, and c columns of users must be nullable.",
+    "Every currency in GBP, ILS and ZAR must be ISO-4217.",
+    "Every order in draft, pending, or `sent` must have at most 5 items.",
+    "The deleted_at, archived_at and `purged_at` columns of users must be nullable.",
+    "deleted_at, archived_at fields on users must be nullable.",
+    "A link without a reason shall be reported as reason-missing",
+    "The only-child flag must be enabled.",
+    "Atomic writes must be enabled.",
+  ])("reads none in %s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(false);
+  });
+});
+
+describe("a hyphenated value without literal marks", () => {
+  test.each([
+    "The release id must be REQ-001.",
+    "The image tags must be build-7.",
+  ])("is read for a naming noun: %s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).not.toBeNull();
+  });
+
+  test.each([
+    "The server must be IPv6-ready.",
+    "The release service must be PCI-DSS-compliant.",
+    "The release id must be 3-way.",
+    "The release id must be 24-hour.",
+  ])("is not read otherwise: %s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
   });
 });

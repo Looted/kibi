@@ -440,6 +440,9 @@ describe("semantic-advisor --input", () => {
         "During startup the queue must hold at most 512 MB.",
         "The command must be non-interactive.",
         "The Python interpreter must be 3.10.",
+        "On failure, the exit code must be 1.",
+        "Typically the request timeout must be 30 seconds.",
+        "The server must be IPv6-ready.",
       ]) {
         const modeled = await run("model-requirement", {
           text,
@@ -532,6 +535,21 @@ describe("semantic-advisor --input", () => {
         "docs/b.md",
       );
       expect(second).toContain("Value conflict on request.timeout.timeout");
+    });
+  }, 180_000);
+
+  test("upsert accepts two hyphenated qualities of one subject", async () => {
+    await withKb(async (upsertAll) => {
+      const first = await upsertAll(
+        "The server must be IPv6-ready.",
+        "docs/a.md",
+      );
+      expect(first).not.toContain("Contradiction");
+      const second = await upsertAll(
+        "The server must be SOC2-compliant.",
+        "docs/b.md",
+      );
+      expect(second).not.toContain("Contradiction");
     });
   }, 180_000);
 

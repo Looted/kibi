@@ -2,6 +2,7 @@ import {
   type Payload,
   normalizeKey,
   normalizeSubjectKey,
+  singularize,
   strictSuggestion,
 } from "./shared.js";
 import {
@@ -101,12 +102,31 @@ const UNIT_SUFFIX: ReadonlyMap<string, string> = new Map([
 ]);
 
 // A phrase that opens a sentence with the case it holds in, after an optional
-// label or list marker.
+// label or list marker. "At most" and "At least" open a bound, not a case.
 const LEADING_SCOPE =
-  /(?:^(?:[-*+]|\d+[.)])?|:)\s*(?:if|when|whenever|unless|while|once|where|in|during|for|after|before)(?![-\w])/i;
+  /(?:^(?:[-*+]|\d+[.)])?|:)\s*(?:if|when|whenever|unless|while|once|where|in|during|for|after|before|on|at(?!\s+(?:most|least))|by|with|without|under|per|upon|behind|within|inside|outside|until|since|from|as)(?![-\w])/i;
 const CONDITION =
   /\b(?:if|when|whenever|unless|while|where|except|until|during|provided that|in case|as long as)\b/i;
 const QUOTED = /`[^`]*`/g;
+// A sentence's subject ends at its modal or verb, and starts after any list
+// marker or label.
+const SUBJECT_END =
+  /\b(?:must|shall|should|expires?|(?:caps?|capped) at)(?![-\w])/i;
+const SUBJECT_LABEL = /(?:[-*+]|\d+[.)])? *(?:\w+[:\n])?/;
+// The values a subject lists ("in GBP, ILS and ZAR", "the a, b columns of"),
+// whose commas separate no case from the subject.
+const VALUES_AFTER_IN = /^((?:every|each|all) [^,]* in ).*/i;
+const VALUES_BEFORE_FIELDS =
+  /^(?:the )?[\w`-]+(?:(?:,(?: and| or)?| and| or) [\w`-]+)*( (?:columns?|fields?|propert(?:y|ies)) )/i;
+// What shows that a subject holds more than the thing it names: a comma, or an
+// opening quantifier or adverb ("Most", "Typically").
+const UNCLEAR_SUBJECT =
+  /,|^(?:most|some|many|few|several|certain|other|otherwise|often|sometimes|[a-z]+ly)(?![-\w])/i;
+// A later article ("Today the timeout") or a relative clause. The subject of a
+// "reported as" sentence describes the case its code names, so it has both.
+const NARROWED_SUBJECT =
+  /(?<!\b(?:of|all|both))\s(?:the|a|an)(?![-\w])|\s(?:that|which|who|whom|whose)\s/i;
+const REPORTED_AS = /\bbe reported as\b/i;
 const POST_MODAL_NEGATION =
   /\b(?:must|shall|should) (?:[a-z]+ ){0,3}(?:not|never|no longer)\b/i;
 const MODAL_WORDS = /\b(?:must|shall|should)\b/gi;
@@ -114,9 +134,25 @@ const MULTI_SENTENCE = /[?!;\n]|\. [A-Z]/;
 const RESOURCE_CONNECTOR =
   /\b(?:and|or|if|when|unless|while|before|after|without|with)\b/i;
 
-// A hyphenated value with none of these marks reads as a description
-// ("non-interactive") unless it is long enough to be a compound name.
-const LITERAL_MARK = /[._:/\d]/;
+// A hyphenated value with none of these marks is a name only if the subject
+// asks for one; elsewhere it describes ("IPv6-ready", "non-interactive").
+const LITERAL_MARK = /[._:/]/;
+const NAMING_NOUNS: ReadonlySet<string> = new Set([
+  "id",
+  "code",
+  "identifier",
+  "slug",
+  "command",
+  "version",
+  "rule",
+  "name",
+  "key",
+  "tag",
+  "step",
+  "fence",
+  "folder",
+  "file",
+]);
 // Endings and joining words of a description, however long it is.
 const ADJECTIVE_VALUE =
   /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|-(?:to|of|by|and|or)-|^(?:utf|iso)-\d|^\d+-[a-z]/i;
@@ -165,7 +201,18 @@ function parseNumberValue(raw: string): number | null {
  */
 export function isScopedOrConditional(statement: string): boolean {
   const unquoted = statement.trim().replace(QUOTED, "`value`");
-  return LEADING_SCOPE.test(unquoted) || CONDITION.test(unquoted);
+  const subject = (unquoted.split(SUBJECT_END)[0] as string)
+    .replace(SUBJECT_LABEL, "")
+    .replace(/[ \t]+/g, " ")
+    .trim()
+    .replace(VALUES_AFTER_IN, "$1")
+    .replace(VALUES_BEFORE_FIELDS, "$1");
+  return (
+    LEADING_SCOPE.test(unquoted) ||
+    CONDITION.test(unquoted) ||
+    UNCLEAR_SUBJECT.test(subject) ||
+    (!REPORTED_AS.test(unquoted) && NARROWED_SUBJECT.test(subject))
+  );
 }
 
 /**
@@ -217,6 +264,7 @@ function headTokens(subject: string): string[] {
 function isIdentifierValue(
   value: string,
   verb: string,
+  subject: string,
   propertyKey: string,
 ): boolean {
   if (
@@ -226,16 +274,18 @@ function isIdentifierValue(
   ) {
     return false;
   }
-  // "default to" and "reported as" introduce a literal.
-  if (!/be$/i.test(verb)) return true;
-  if (LITERAL_MARK.test(value)) {
-    return /[._:/]/.test(value) || !ADJECTIVE_VALUE.test(value);
+  // "default to" and "reported as" introduce a literal, and so do its marks.
+  if (!/be$/i.test(verb) || LITERAL_MARK.test(value)) return true;
+  if (
+    !NAMING_NOUNS.has(singularize(headTokens(subject).at(-1) as string)) ||
+    ADJECTIVE_VALUE.test(value)
+  ) {
+    return false;
   }
-  // A compound name has three parts or more, and needs a key of its own.
+  // Without a digit, a compound name has three parts or more, and needs a key
+  // of its own.
   return (
-    value.split("-").length > 2 &&
-    !ADJECTIVE_VALUE.test(value) &&
-    propertyKey !== "value"
+    /\d/.test(value) || (value.split("-").length > 2 && propertyKey !== "value")
   );
 }
 
@@ -385,7 +435,7 @@ export function detectTypedStrictSuggestion(
             undefined,
             verbLower.endsWith("to") ? "default" : undefined,
           );
-    if (isIdentifierValue(value, verb, propertyKey)) {
+    if (isIdentifierValue(value, verb, subject, propertyKey)) {
       return strictSuggestion(
         payload,
         `${verb} ${value}`,

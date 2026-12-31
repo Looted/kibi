@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts",
   "symbol": "isScopedOrConditional",
   "verdict": "keeps",
-  "note": "It only withholds a suggestion from a sentence whose value holds in some cases, which states no single value.",
+  "note": "It only withholds a suggestion from a sentence whose subject carries a condition or narrowing, which states no single unconditional value.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:57ae407e88678b3e658a6db0f711486c8e579ff380d1780e5efe743b49c4f670",
-  "startLine": 161,
-  "endLine": 169,
-  "recordedAt": "2026-12-31T17:30:13.748Z"
+  "codeHash": "sha256:b0ed8930a09b69112ecc926334af7b04737dcb7c9c0fcd57885447586b2deec9",
+  "startLine": 197,
+  "endLine": 216,
+  "recordedAt": "2026-12-31T20:28:31.607Z"
 }

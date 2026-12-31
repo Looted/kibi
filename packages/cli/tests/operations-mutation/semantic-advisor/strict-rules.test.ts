@@ -1579,6 +1579,7 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ["The id, 9x columns of users must be nullable trailing words", "null"],
   ["Note: The id, 9x columns of users must be nullable", "null"],
   ["The , column of users must be nullable", "null"],
+  ["The and column of users must be nullable", "null"],
   ["The  ,  column  of  users  must  be  nullable", "null"],
   ["The , column of users must be nullable trailing words", "null"],
   ["Note: The , column of users must be nullable", "null"],
@@ -2134,7 +2135,6 @@ describe("a negation inside the subject", () => {
     "Jobs with nothing pending must be at least 5.",
     "Jobs in none of the queues must be at least 5.",
     "Jobs for neither team must be at least 5.",
-    "Jobs that nobody owns must be at least 5.",
   ])("does not negate the clause: %s", (statement) => {
     expect(reading(statement)).toContain('"value_int":5');
   });

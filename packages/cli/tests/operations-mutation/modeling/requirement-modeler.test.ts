@@ -789,3 +789,48 @@ describe("a conditional or scoped sentence states no typed claim", () => {
     expect(advised(text).keys).not.toBe("");
   });
 });
+
+describe("a scope that opens the subject states no typed claim", () => {
+  test.each([
+    "On failure, the exit code must be 1.",
+    "On success, the exit code must be 0.",
+    "By default, the request timeout must be 30 seconds.",
+    "With TLS enabled, the listen port must be 443.",
+    "Without TLS, the listen port must be 80.",
+    "Under load, the queue must hold at most 5 jobs.",
+    "Per tenant, the cache must hold at most 100 MB.",
+    "On Linux, the config path must be /etc/kibi/config.json.",
+    "Otherwise, retries must be at most 3.",
+    "Upon failure, the exit code must be 1.",
+    "Behind a proxy, the listen port must be 8080.",
+    "Typically the request timeout must be 30 seconds.",
+    "Ideally retries must be at most 3.",
+    "Only the admin token must be at least 64 characters.",
+    "Most uploads must be at most 10 MB.",
+    "An operation that may call an external search hints provider shall be kb_search.",
+  ])("%s", expectNoTypedClaim);
+});
+
+describe("a hyphenated word that names no identifier states no value", () => {
+  test.each([
+    "The server must be IPv6-ready.",
+    "The service must be SOC2-compliant.",
+    "The API gateway must be HTTP2-capable.",
+    "The payment service must be PCI-DSS-compliant.",
+    "The payment service must be PSD2-ready.",
+    "The checkout flow must be WCAG-AA-compliant.",
+  ])("%s", expectNoTypedClaim);
+});
+
+describe("the number readings the changeset describes", () => {
+  test.each([
+    [
+      "The Python interpreter must be 3.11.",
+      "python.interpreter interpreter eq 3.11",
+    ],
+    ["The Node runtime must be 18.17.", "node.runtime runtime eq 18.17"],
+    ["The cache must be at most 100 MB.", "cache value lte 100"],
+  ])("%s", (text, keys) => {
+    expect(advised(text).keys).toBe(keys);
+  });
+});

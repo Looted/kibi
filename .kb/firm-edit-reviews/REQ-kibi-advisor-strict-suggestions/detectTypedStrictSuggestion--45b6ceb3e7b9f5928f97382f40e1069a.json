@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts",
   "symbol": "detectTypedStrictSuggestion",
   "verdict": "keeps",
-  "note": "Bounds, exact numbers and names are still suggested, with the verb kept in size and duration keys; a hyphenated description is not a value and gets none.",
+  "note": "Bounds, exact numbers and names are still suggested; a hyphenated word that names no identifier is a quality, not a measurable value, and gets none.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:b4e67beb09461c5edb90edc1a02fa76f5dee8b812a5414741e1385da6f327d77",
-  "startLine": 313,
-  "endLine": 454,
+  "codeHash": "sha256:2e6953d8e479f287ea8615569edad2c15773ed60a34b956f5a84d2f2db6d6e1b",
+  "startLine": 363,
+  "endLine": 504,
   "codeLines": 139,
-  "recordedAt": "2026-12-31T17:29:15.333Z"
+  "recordedAt": "2026-12-31T20:28:31.607Z"
 }
