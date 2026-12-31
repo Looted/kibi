@@ -4997,7 +4997,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Firm: keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (confirms contradicted/assumption; requestQuote); keeps/contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.",
+      "description": "keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion), holds (confirms those; requestQuote); keeps/contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

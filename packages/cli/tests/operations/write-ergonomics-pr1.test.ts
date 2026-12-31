@@ -794,7 +794,7 @@ describe("Cat 1, Cat 5a ranking, and Cat 6 wording", () => {
 
   test("Cat 6 description and nothingToConfirm clarify holds vs keeps/changes/contradicted", () => {
     expect(REVIEW_FIRM_EDIT_DESCRIPTION).toContain(
-      "holds (confirms contradicted/assumption; requestQuote)",
+      "holds (confirms those; requestQuote)",
     );
     const msg = nothingToConfirm(
       {

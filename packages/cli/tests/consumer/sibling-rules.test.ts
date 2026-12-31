@@ -261,7 +261,7 @@ describe("sibling rules of new code through the real CLI", () => {
     workspace.git("add", "-A");
 
     expect(workspace.text(["review-firm-edit", "--help"])).toContain(
-      "holds (confirms contradicted/assumption;",
+      "holds (confirms those;",
     );
 
     const onBulk = {
