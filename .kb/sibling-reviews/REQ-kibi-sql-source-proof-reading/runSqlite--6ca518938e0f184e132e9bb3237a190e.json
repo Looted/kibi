@@ -7,5 +7,5 @@
   "note": "The plugin runs the files it is handed; choosing the schemas entry and refusing an empty schema happen in Kibi, which this code does not change.",
   "statementHash": "sha256:75d9c0fd4273949d697ab7e0747b07974e816660a20b1c6a5d8d42800a15c7c4",
   "codeHash": "sha256:ac049c3d37e014bf5a68749a8878c21b8de423f1789cc4b4d704cfb970ddcddc",
-  "recordedAt": "2026-12-31T13:01:59.565Z"
+  "recordedAt": "2026-12-31T14:45:32.577Z"
 }

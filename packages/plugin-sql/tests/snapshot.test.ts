@@ -260,6 +260,26 @@ describe("a snapshot of Postgres migrations", () => {
     });
   });
 
+  // These come first: the table is not there, so a COPY that is let through
+  // fails at once. One on a table that is there waits for a client for ever,
+  // inside WebAssembly where no test timeout reaches, and a test run stops at
+  // its first failure.
+  test.each([
+    ["copy nothing from stdin;", "COPY ... FROM STDIN waits for data"],
+    ["copy nothing from stdout;", "COPY ... FROM STDOUT waits for data"],
+    ["copy nothing from program 'true';", "FROM PROGRAM runs a program"],
+  ])(
+    "refuses %s before PostgreSQL reads it",
+    async (copy, message) => {
+      const result = await runSnapshot(input([copy]));
+      expect(result).toMatchObject({
+        status: "failed",
+        message: expect.stringContaining(message),
+      });
+    },
+    60_000,
+  );
+
   test.each([
     ["copy t from stdin;", "COPY ... FROM STDIN waits for data"],
     ["COPY t (a) FROM STDIN WITH (format csv);", "FROM STDIN waits"],
