@@ -20,7 +20,6 @@ import { waitingContradictions } from "@getkibi/agent-core/decision-guard";
 import {
   FIRM_EDIT_REVIEWS_DIR,
   parseFirmEditReceipt,
-  readRequirementStatement,
 } from "@getkibi/agent-core/firm-edit-review";
 import { kibiLevelInSettings } from "@getkibi/agent-core/kibi-level";
 import {
