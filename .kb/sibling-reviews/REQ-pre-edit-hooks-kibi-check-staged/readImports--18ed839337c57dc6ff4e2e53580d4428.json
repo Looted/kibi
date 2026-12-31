@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-pre-edit-hooks-kibi-check-staged",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "readImports",
+  "verdict": "not_applicable",
+  "note": "readImports parses one file into its bindings, uses and remaining text; it does not choose which requirements are guarded.",
+  "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
+  "codeHash": "sha256:db0da2beb4aead2abe2dc8b935769e25d4440300688b31cc29f4dacb967d3908",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

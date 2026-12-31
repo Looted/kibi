@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "readImports",
+  "verdict": "not_applicable",
+  "note": "readImports parses one file into its bindings, uses and remaining text; the finding text naming the tool is written elsewhere.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:db0da2beb4aead2abe2dc8b935769e25d4440300688b31cc29f4dacb967d3908",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "readImports",
+  "verdict": "keeps",
+  "note": "Reads imports and top-level const, let and var taking a module or a named export from require or await import; casts, nested, rest and array patterns are ordinary code.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:db0da2beb4aead2abe2dc8b935769e25d4440300688b31cc29f4dacb967d3908",
+  "importsHash": "sha256:a5d50ea71f4931de5c6d1e8a06838f74e1f88e61d822c910877c543fdc5df1eb",
+  "startLine": 283,
+  "endLine": 375,
+  "codeLines": 90,
+  "recordedAt": "2026-12-31T23:08:47.319Z"
+}

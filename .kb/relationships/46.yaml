@@ -867,3 +867,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-65a8f40451ae
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-import-swap
+    to: FACT-staged-firm-edit-swapped-import-ignored
+    created_at: 2026-12-31T22:29:51.101Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b5c9f2cf943
+  - type: verified_by
+    from: SCEN-NEG-staged-firm-edit-import-swap
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:29:58.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea3cafa7b134
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-import-swap
+    to: FACT-staged-firm-edit-stale-state-passes
+    created_at: 2026-12-31T22:54:03.984Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ea8831862f7

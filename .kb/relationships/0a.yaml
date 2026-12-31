@@ -706,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-466ce41f0f5e
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-gate-UNREVIEWED
+    to: FACT-staged-firm-edit-unreviewed-passes
+    created_at: 2026-12-31T22:54:02.743Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79aecb79f9bf

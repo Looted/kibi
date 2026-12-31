@@ -89,6 +89,7 @@ import {
   removedSymbolRecords,
   requirementStatement,
 } from "../impact/firm-edit-gate.js";
+import { symbolImportsHash } from "../impact/import-bindings.js";
 import {
   createImpactManifestLookup,
   readImpactManifestResults,
@@ -417,6 +418,8 @@ type Planned = {
 
 type ReviewedCode = {
   codeHash: string;
+  /** What the declaration's imported names stand for (see `FirmEditReceipt`). */
+  importsHash?: string;
   startLine: number;
   endLine: number;
   /** How the hash was taken (see `firmEditCode`); absent for a removal. */
@@ -517,11 +520,15 @@ async function reviewedCode(input: {
   if (symbol !== undefined) {
     // The extractor's span always lies inside the text it read.
     const code = symbolCode(content as string, symbol) as FirmEditCode;
-    return reviewedSpan(
-      code,
-      symbol.location.startLine,
-      symbol.location.endLine,
+    const importsHash = symbolImportsHash(
+      content as string,
+      sourceFile,
+      symbol,
     );
+    return {
+      ...reviewedSpan(code, symbol.location.startLine, symbol.location.endLine),
+      ...(importsHash === undefined ? {} : { importsHash }),
+    };
   }
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer

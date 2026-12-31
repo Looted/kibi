@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "readImports",
+  "verdict": "not_applicable",
+  "note": "readImports parses one file into its bindings, uses and remaining text; it has no part in accepting holds verdicts.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:db0da2beb4aead2abe2dc8b935769e25d4440300688b31cc29f4dacb967d3908",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

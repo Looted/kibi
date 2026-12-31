@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5940a61043bd
+  - type: implements
+    from: SYM-import-bindings-unused-import-only-change
+    to: REQ-kibi-staged-firm-edit-gate-imports
+    created_at: 2026-12-31T22:32:26.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9b462640d7e
+  - type: covered_by
+    from: SYM-import-bindings-unused-import-only-change
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:32:26.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7cf54f61c8ab
