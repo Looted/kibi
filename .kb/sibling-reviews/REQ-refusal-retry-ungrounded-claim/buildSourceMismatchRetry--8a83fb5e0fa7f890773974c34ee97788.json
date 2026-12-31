@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-ungrounded-claim",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildSourceMismatchRetry",
+  "verdict": "not_applicable",
+  "note": "That rule fixes a different refusal kind, which this code neither reads nor changes.",
+  "statementHash": "sha256:f69eb0f0698531fa617ac0861be375edfe3e005dc464a5100de87c59e06e1521",
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
+}

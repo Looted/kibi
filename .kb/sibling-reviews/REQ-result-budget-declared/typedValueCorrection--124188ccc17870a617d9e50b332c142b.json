@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "typedValueCorrection",
+  "verdict": "not_applicable",
+  "note": "It declares no operation in the catalog and changes no operation's result budget declaration.",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:d6ee39f73a6197241dda9293d75ce845e3d9a4223be0e27e81098917403ac1ef",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-read-why-dropsreason-sent",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "fileDeclarations",
+  "verdict": "not_applicable",
+  "note": "It only reads which declarations a file offers an implements link; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:be7bf83493c61c45b05b2412c16530db79180534a46d3aab7d65f2c48d099748",
+  "codeHash": "sha256:162b88e955235b76400c7246b5b96d170684bd999989e8325d87534a1d9dc4bc",
+  "recordedAt": "2026-12-31T09:39:06.991Z"
+}

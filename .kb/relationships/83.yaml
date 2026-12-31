@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7c10bd0d249b
+  - type: verified_by
+    from: SCEN-refusal-retry-typed-value-undeclared
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-30T05:48:56.752Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-640661e27e2a
+  - type: assumes
+    from: SCEN-refusal-retry-typed-value-undeclared
+    to: FACT-PROP-refusal-retry-typed-value-v2
+    created_at: 2026-12-30T11:55:43.540Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8773b1ea310
