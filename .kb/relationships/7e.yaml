@@ -818,3 +818,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6cdf6fb2a0fe
+  - type: depends_on
+    from: REQ-kibi-staged-firm-edit-gate-imports
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-31T23:24:36.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2a1befa9b9f
+  - type: depends_on
+    from: REQ-kibi-staged-firm-edit-gate-imports
+    to: REQ-kibi-firm-edit-receipts
+    created_at: 2026-12-31T23:24:36.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e94d32275928
+  - type: depends_on
+    from: REQ-kibi-staged-firm-edit-gate-imports
+    to: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    created_at: 2026-12-31T23:24:36.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82ea66c31c50
