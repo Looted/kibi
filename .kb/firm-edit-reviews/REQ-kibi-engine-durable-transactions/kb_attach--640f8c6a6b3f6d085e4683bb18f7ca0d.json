@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "Durable transactions unchanged: the duplicate check now runs once per snapshot stamp, and a repair stays pending (and is retried) until its clean state is in a snapshot.",
+  "note": "Against develop only list_property_key/1 moves above the literal_to_value doc comment; no clause changes.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:56807fbb8e6d55e066fbfb0d0102d69ab059817970bfd6094398339b115b29a4",
+  "codeHash": "sha256:5bcbdcbf0b922aab52fd2458ccabd3b2f1d9f72555dbf8e59dfc86b9ef36d800",
   "startLine": 1,
-  "endLine": 4334,
-  "stripFrom": 4334,
-  "recordedAt": "2026-12-30T08:57:58.790Z"
+  "endLine": 4420,
+  "stripFrom": 4420,
+  "recordedAt": "2026-12-31T12:21:23.161Z"
 }

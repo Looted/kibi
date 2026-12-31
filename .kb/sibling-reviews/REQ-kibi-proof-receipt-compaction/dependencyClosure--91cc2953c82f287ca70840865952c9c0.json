@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-compaction",
+  "sourceFile": "packages/cli/src/operations/proof/binding-inputs.ts",
+  "symbol": "dependencyClosure",
+  "verdict": "not_applicable",
+  "note": "Names binding hashes and inputs only; compaction alone decides which receipts are kept.",
+  "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
+  "codeHash": "sha256:497b3d9fb5d3bd7b5a582e6b74e80a64f2261328f245107b885e48dbfc8ad542",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only the build and test of the new plugin package are added; the real-workspace launcher contract test runs as before.",
+  "note": "Only adds a Biome lint step to ci-change-gate; the real-workspace launcher contract test is untouched.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:1913576998633797617a600a016c8bad5084cc0f3cdd64ef1a708a5f4306b0df",
+  "codeHash": "sha256:eb1ad0b24f155e085734d7be573e7a034473821a8584c6db12e0b08d58aaa2b0",
   "startLine": 1,
-  "endLine": 1474,
-  "stripFrom": 1474,
-  "recordedAt": "2026-12-26T18:44:46.788Z"
+  "endLine": 1480,
+  "stripFrom": 1480,
+  "recordedAt": "2026-12-30T10:49:46.548Z"
 }

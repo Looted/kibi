@@ -333,16 +333,16 @@ describe("import resolution edges", () => {
         'import  "./a4";',
         'const d = require ("./a5");',
         'export * from "./a6";',
+        "const e = import(`./a7`);",
+        'const f = require.resolve("./a8");',
+        "const g = require(`./a9`);",
       ].join("\n"),
       ...Object.fromEntries(
-        ["a1.ts", "a2.ts", "a3.ts", "a4.ts", "a5.ts", "a6.ts"].map((file) => [
-          `src/${file}`,
-          "",
-        ]),
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`src/a${n}.ts`, ""]),
       ),
     });
     expect(importClosure(root, "src/forms.ts")).toEqual(
-      ["a1", "a2", "a3", "a4", "a5", "a6"].map((name) => `src/${name}.ts`),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `src/a${n}.ts`),
     );
     const files: Record<string, string> = {
       "src/m.cts": "",
@@ -355,6 +355,8 @@ describe("import resolution edges", () => {
       "src/noext": "",
       "src/mod.jsx.ts": "",
       "src/t.mts": "",
+      "src/u.d.ts": "",
+      "src/v/index.d.ts": "",
     };
     for (const [file, contents] of Object.entries(files))
       write(root, file, contents);
@@ -368,6 +370,8 @@ describe("import resolution edges", () => {
       "./s": ["src/s/index.mjs"],
       "./noext.js": ["src/noext"],
       "./mod.jsx": ["src/mod.jsx.ts"],
+      "./u": ["src/u.d.ts"],
+      "./v": ["src/v/index.d.ts"],
       "./t.mjs": ["src/t.mts"],
     };
     for (const [specifier, closure] of Object.entries(expected))

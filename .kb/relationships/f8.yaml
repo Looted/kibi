@@ -825,3 +825,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-13859c3005a9
+  - type: implements
+    from: SYM-core-resolved-prediction
+    to: REQ-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:27.289Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eb506a8108c
+  - type: covered_by
+    from: SYM-core-resolved-prediction
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:27.323Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3d670cf169a
