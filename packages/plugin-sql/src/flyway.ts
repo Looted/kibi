@@ -216,7 +216,7 @@ export function flywayConflict(
     if (previous && previous.key > key)
       conflict ??= {
         path: previous.path,
-        message: `Flyway runs ${name} before ${previous.name}, but files run in path order. Name them so both orders agree, such as versions of equal width and repeatable migrations in a directory that sorts last`,
+        message: `Flyway runs ${name} before ${previous.name}, but here it runs after it. Name the files so that path order is Flyway's, such as versions of equal width and repeatable migrations in a directory that sorts last`,
       };
     previous = { path, name, key };
   }
