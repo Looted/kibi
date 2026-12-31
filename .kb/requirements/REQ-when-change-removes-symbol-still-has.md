@@ -1,6 +1,6 @@
 ---
 title: The staged check names the command that removes a dead review receipt
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent
@@ -25,6 +25,8 @@ logic_claims:
 id: REQ-when-change-removes-symbol-still-has
 type: req
 required_evidence: tested
+tags:
+  - historical-status:superseded
 ---
 When a change removes a symbol that still has a firm-edit receipt or a sibling verdict, the staged check must name the command that removes that file, without blocking.
 

@@ -78242,7 +78242,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-dead-review-receipts
       - type: implements
-        target: REQ-when-change-removes-symbol-still-has
+        target: REQ-kibi-staged-names-dead-review-removal
   - id: SYM-test-kibi-dead-review-receipts
     title: Dead review receipt test suite
     status: active
