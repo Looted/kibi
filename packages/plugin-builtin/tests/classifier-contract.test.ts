@@ -162,6 +162,84 @@ describe("detectSignals", () => {
     expect(laneOf("The preview must be 3D.")).toBe("observation_review");
   });
 
+  test("keeps a plain count of a plural noun strict", () => {
+    for (const prose of [
+      "Keep 3 backups.",
+      "Allow 5 concurrent uploads.",
+      "Run 3 workers.",
+      "Each tenant may have 10 projects.",
+      "A team must have 2 reviewers.",
+      "Limit each user to 100 calls per minute.",
+      "Retain 1,000 snapshots.",
+      "The build runs three built-in Prolog rules.",
+      "Offer two explicitly selected immutable commits.",
+      "A key of seven or more words is reported.",
+      "Keep 2000 snapshots.",
+      "Each page lists 200 results.",
+      "The pipeline has 20 stages.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+  });
+
+  test("counts no bare reference, status code, year, label, or function word", () => {
+    for (const prose of [
+      "Missing documents return 404.",
+      "The handler returns 404 pages.",
+      "Handle 400 and 500 errors.",
+      "Show 404 not-found responses.",
+      "Missing documents -> 404 errors.",
+      "Missing documents => 12 retries later.".replace("retries", "warnings"),
+      "Releases in 2024 changes.",
+      "The 2024 releases.",
+      "Exit code 2 means failure.",
+      "Phase 2 begins.",
+      "PR 1309 changes things.",
+      "Node 22 supports modules.",
+      "Version 2.5 releases are archived.",
+      "See #12 comments.",
+      "See REQ-019 notes.",
+      "Ratios of 1/3 slices remain.",
+      "Two of the files differ.",
+      "Between 3 and the rest lies nothing.",
+      "Exit 3 outside Kibi workspaces.",
+      "Report 2 this status.",
+      "The 3 analysis of it.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("none");
+    }
+  });
+
+  test("keeps a default, a named measure, a field value, and a single digit count strict", () => {
+    for (const prose of [
+      "The timeout defaults to 30.",
+      "The delay default to 5s.",
+      "The pool has connections, four by default.",
+      "The threshold must be a token-set Jaccard similarity of 0.8.",
+      "A match shall have confidence 0.84",
+      "Every case has an answer that the scorer rates at 100.",
+      "A team must have 1 reviewer.",
+      "An event shall carry telemetry_version 2.",
+      "Copied auth must be mode `0600`.",
+      "The extractor produces 16-dimensional vectors.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "The theme defaults to v2.",
+      "The header defaults to 2.0a.",
+      "See schema_version 2.0 for the header.",
+      "The file has mode 0999.",
+      "Render 3-dimensional models.",
+      "A team must have 1 of them.",
+    ]) {
+      expect(
+        detectSignals(prose).map((signal) => signal.kind),
+        prose,
+      ).not.toContain("numeric_cardinality");
+    }
+  });
+
   test("reads a number running into other letters as a label, not a value", () => {
     for (const prose of [
       "Redirects must be 3xx.",
@@ -217,9 +295,7 @@ describe("detectSignals", () => {
     expect(signals.map((signal) => signal.kind)).toStrictEqual([
       "normative_modal",
     ]);
-    expect(laneOf("Data stays within one of the listed regions.")).toBe(
-      "none",
-    );
+    expect(laneOf("Data stays within one of the listed regions.")).toBe("none");
     expect(laneOf("Exactly one of the two flags is set.")).toBe(
       "strict_property",
     );

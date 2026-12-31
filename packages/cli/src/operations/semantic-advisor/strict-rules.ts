@@ -279,7 +279,14 @@ export function detectSourceShape(
 }
 
 const EXPIRY_STATEMENT =
-  /^(?<subject>.+?)\s(?:(?:must|shall|should)\s+)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
+  /^(?<subject>.+?)\s(?:(?:must|shall|should|will)\s+(?:always\s+)?)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
+
+/**
+ * A modal or negation left in an expiry subject changes what the sentence
+ * says (`must not expire`, `may expire`), so it states no expiry value.
+ */
+const UNSTATED_EXPIRY =
+  /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would|will|must|shall|should)\b|n['’]t\b/i;
 
 export function detectStrictSuggestion(
   payload: Payload,
@@ -289,7 +296,7 @@ export function detectStrictSuggestion(
     statement,
     EXPIRY_STATEMENT,
   );
-  if (expiry) {
+  if (expiry && !UNSTATED_EXPIRY.test(expiry.subject)) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
