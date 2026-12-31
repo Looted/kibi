@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/strict-rules.ts",
   "symbol": "detectStrictSuggestion",
   "verdict": "keeps",
-  "note": "Unchanged since the last review: affirmative expiry periods are suggested as strict properties and negated or permissive ones are not.",
+  "note": "A plain expiry period is still suggested as a strict property. A conditional, scoped-clause or compound sentence states no single value the claim could hold, so none is suggested.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:3eafd0f668a73c10e195bf3011b9a304680adc56563203b371e54591d08132fb",
-  "startLine": 291,
-  "endLine": 571,
+  "codeHash": "sha256:ba40c6668f18b60e867274e085124277ebf781194fe45dca640b799e261d72f3",
+  "startLine": 317,
+  "endLine": 597,
   "codeLines": 273,
-  "recordedAt": "2026-12-31T16:54:35.558Z"
+  "recordedAt": "2026-12-31T20:08:58.572Z"
 }

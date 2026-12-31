@@ -288,6 +288,32 @@ const EXPIRY_STATEMENT =
 const UNSTATED_EXPIRY =
   /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would|will|must|shall|should)\b|n['’]t\b/i;
 
+/** Words that make an expiry hold only in some case: it states no plain value. */
+const EXPIRY_CONDITION =
+  /\b(?:if|when|whenever|unless|until|once|provided)\b|^while\b/i;
+
+/**
+ * A subject that is more than one noun phrase: a leading clause or scope
+ * (`In staging, …`), a second clause, or a conjunction with words before it
+ * that can hold a verb (`Users log out and sessions`). `Refresh and access
+ * tokens` stays one phrase.
+ */
+const COMPOUND_EXPIRY_SUBJECT =
+  /[,;]|[.!?]\s|\b(?:but|whereas|while|where|before|after|then|yet|because|expires?)\b|^(?:in|on|for|during|under|with|without|as|upon)\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
+
+/** True for an expiry sentence that holds only under a condition. */
+export function isConditionalExpiry(statement: string): boolean {
+  const expiry = groupsOf<"subject">(statement, EXPIRY_STATEMENT);
+  return expiry !== undefined && EXPIRY_CONDITION.test(expiry.subject);
+}
+
+/** True when the subject states a plain, unconditional expiry value. */
+function statesExpiry(subject: string): boolean {
+  return ![UNSTATED_EXPIRY, EXPIRY_CONDITION, COMPOUND_EXPIRY_SUBJECT].some(
+    (blocker) => blocker.test(subject),
+  );
+}
+
 export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
@@ -296,7 +322,7 @@ export function detectStrictSuggestion(
     statement,
     EXPIRY_STATEMENT,
   );
-  if (expiry && !UNSTATED_EXPIRY.test(expiry.subject)) {
+  if (expiry && statesExpiry(expiry.subject)) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
