@@ -6,6 +6,8 @@ required_evidence: tested
 origin:
   kind: agent
   recorded_at: '2026-12-30T23:09:48.872Z'
+  approved_by: Piotr
+  ref: 'Decision card answered by Piotr, 2026-12-31 08:54Z, choosing "Approve the rule" for the statement: "A derived test plan must not expect success of a case that a current requirement refuses, nor expect both success and refusal of the same action under the same assumed facts."'
 rationale: A plan that expects a success a current requirement refuses, or two opposite outcomes for the same facts, asks for tests that no implementation can pass.
 semantic_text: A derived test plan must not expect success of a case that a current requirement refuses, nor expect both success and refusal of the same action under the same assumed facts.
 semantic_inventory_version: kibi.semantic-inventory.v1

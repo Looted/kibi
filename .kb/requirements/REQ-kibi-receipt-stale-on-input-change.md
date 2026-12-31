@@ -6,6 +6,8 @@ required_evidence: tested
 origin:
   kind: agent
   recorded_at: '2026-12-31T02:16:47.233Z'
+  approved_by: Piotr
+  ref: 'Decision card answered by Piotr, 2026-12-31 08:54Z, choosing "Approve the rule" for the statement: "A proof receipt must go stale when the proof steps of its test change, or when a workspace file changes that the code loaded by its contract imports or names by a literal path."'
 rationale: A receipt that stays current after an imported file or a proof step changed reports a claim as proven on code, or by a run, that no longer exists.
 semantic_text: A proof receipt must go stale when the proof steps of its test change, or when a workspace file changes that the code loaded by its contract imports or names by a literal path.
 semantic_inventory_version: kibi.semantic-inventory.v1
