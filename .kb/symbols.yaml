@@ -78734,19 +78734,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
-  - id: SYM-agent-core-perl-or-prolog-by-content
-    title: perlOrPrologByContent
-    status: active
-    sourceFile: packages/agent-core/src/declaration-text.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:24:32.937Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-comment-only
-      - type: implements
-        target: REQ-multilingual-language-catalog
   - id: SYM-plugin-sql-failure
     title: failure
     status: active
