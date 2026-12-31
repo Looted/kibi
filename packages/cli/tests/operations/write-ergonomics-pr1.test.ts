@@ -939,6 +939,45 @@ describe("retries of refusals at their edges", () => {
     expect(retry?.reason).toBe(RETRY_REASON);
   });
 
+  test("is not ready when a lone value cannot be read as its type", async () => {
+    const retry = await retryFor("fact_kind_shape", {
+      type: "fact",
+      id: "FACT-expiry",
+      properties: {
+        fact_kind: "property_value",
+        value_int: "three",
+      },
+    } as unknown as UpsertInput);
+    // The value is kept for the caller to correct; only its type is added.
+    expect(retry?.input.properties).toEqual({
+      fact_kind: "property_value",
+      value_type: "int",
+      value_int: "three",
+    });
+    expect(retry?.reason).toBe(
+      "Not ready to send: Correct value_int: it must be an integer.",
+    );
+  });
+
+  test("asks which to keep when several value fields were sent", async () => {
+    const retry = await retryFor("fact_kind_shape", {
+      type: "fact",
+      id: "FACT-expiry",
+      properties: {
+        fact_kind: "property_value",
+        value_int: 1,
+        value_string: "x",
+      },
+    } as unknown as UpsertInput);
+    expect(retry?.input.properties).toMatchObject({
+      value_int: 1,
+      value_string: "x",
+    });
+    expect(retry?.reason).toBe(
+      "Not ready to send: Several value fields were sent (value_string, value_int): keep one and set value_type to its type.",
+    );
+  });
+
   test("derives no key from a claim or predicate that was not sent whole", async () => {
     const fact = (properties: Record<string, unknown>) =>
       ({ type: "fact", id: "FACT-x", properties }) as unknown as UpsertInput;
@@ -1314,6 +1353,50 @@ describe("the retry for a refused planned fact", () => {
       },
     );
     expect(own?.reason).toContain("Not carried: value_type.");
+  });
+
+  test("takes the fields an update leaves out from the stored fact", async () => {
+    const { operator: _operator, ...held } = base;
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+      { ...held, id: "FACT-0", type: "fact", value_type: "int", value_int: 3 },
+    ]);
+    const prolog = {};
+    try {
+      const retry = await buildUpsertRetryForIssues(
+        [{ rule: "fact_kind_shape", field: "plannedFacts[0].fact_kind" }],
+        {
+          input: {
+            type: "req",
+            id: "REQ-planned",
+            plannedFacts: [
+              {
+                type: "fact",
+                id: "FACT-0",
+                properties: { fact_kind: "property_value", value_int: 30 },
+              },
+            ],
+          } as unknown as UpsertInput,
+          context: { prolog } as unknown as typeof EMPTY_CTX,
+          resolveFileDeclarations: async () => undefined,
+          symbolChoice: () => "",
+        },
+      );
+      expect(loaded).toHaveBeenCalledWith(prolog, {
+        id: "FACT-0",
+        type: "fact",
+      });
+      // Only the operator, which the stored fact lacks too, is asked for.
+      expect(planned(retry)).toEqual([
+        {
+          fact_kind: "property_value",
+          value_type: "int",
+          value_int: 30,
+          operator: expect.stringMatching(/^<one of eq, /),
+        },
+      ]);
+    } finally {
+      loaded.mockRestore();
+    }
   });
 
   test("says it cannot fix what no field names, without placeholders", async () => {
