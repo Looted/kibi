@@ -17,15 +17,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-755fbea7585db43b3c3a8a36
+    receipt_id: PR-9861cf76a03a69e6673aecd3
     test_id: TEST-kibi-schema-objects-capability
     scope: end_to_end
     outcome: passed
-    code_snapshot: 7607a757c6dafdad79eadc84df60fadebb4f6d308697d857d49166019c64afaf
+    code_snapshot: 55f17131cc53d5862b60d8f0998938ce280d27ec3d1e2644653e8932c905a49c
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T01:20:44.010Z'
-    finished_at: '2026-12-31T01:20:44.196Z'
-    artifact_digest: b0864cdd44b3bca69a995cffa42aad145bfceaa2bffb47fe8202d4d8963e74d7
+    started_at: '2026-12-31T01:32:03.063Z'
+    finished_at: '2026-12-31T01:32:03.233Z'
+    artifact_digest: 0eaddf2529d6966586f951ccea1ca35d3a835e13cc3bf1b7dca6f945164d8595
     contract_hash: 66f76baddc53f84b18ff896df7db2e9272d5007bd4e1c72513c634f94109af6a
     binding_hash: ffa883e6310a9b971c0d3272d17704fff9838e3180d9bdb7889095715f008407
     fingerprint: c6206354a07f40294e41b1687281119837e899606233184fc31bcdc64d013eb7
