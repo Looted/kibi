@@ -1,0 +1,7 @@
+{
+  "test_id": "TEST-header-language-by-content",
+  "steps": [
+    ["bun", "run", "build:plugin-sdk"],
+    ["bun", "test", "./packages/cli/tests/plugins/header-language.test.ts"]
+  ]
+}

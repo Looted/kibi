@@ -1,13 +1,13 @@
 ---
-title: Source analysis receives a .h header with no consistent explicit C or C++ signal
+title: Source analysis resolves a .pl file that carries no unambiguous Perl or Prolog signal
 status: active
 fact_kind: predicate
-predicate_name: ambiguous_extension_family
+predicate_name: resolve_pl_source_language
 predicate_args:
   - source_analysis.language_catalog
-  - c_or_cpp
+  - pl_file_without_unambiguous_signal
 polarity: assert
-canonical_key: ambiguous_extension_family(source_analysis.language_catalog,c_or_cpp)
+canonical_key: resolve_pl_source_language(source_analysis.language_catalog,pl_file_without_unambiguous_signal)
 origin:
   kind: agent
   recorded_at: '2026-10-29T21:04:01.633Z'
