@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PSEUDO_NULL_VERSION",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-gating",
+  "note": "Names the cross-area construction in the cache key, so scores of an earlier construction are not reused as this one's.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:38d252fbe341c3cb286aaa1a63bf2c3c51771d11dae8d501a011c0f409078a25",
+  "recordedAt": "2026-12-31T17:41:36.743Z"
+}

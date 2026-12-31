@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "NullPrior",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "The mean, spread and percentile shape that both the frozen prior and knowledge base statistics are read in.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:68fe21e5daf6d85573df01dac8322f8e4d48f6396b22534d89b4aa6f77813feb",
+  "recordedAt": "2026-12-31T17:47:23.881Z"
+}

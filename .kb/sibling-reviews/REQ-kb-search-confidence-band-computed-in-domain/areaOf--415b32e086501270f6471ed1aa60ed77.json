@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "areaOf",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Gives the area that decides which requirements count as belonging elsewhere when a title is asked.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:4f7e7d549cf70cbc6d921dcf89f05d285107f0b29317e0049917edfd0710177a",
+  "recordedAt": "2026-12-31T17:38:28.046Z"
+}

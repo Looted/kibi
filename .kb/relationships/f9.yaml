@@ -862,8 +862,8 @@ relationships:
     id: rel-6da7db638cef
   - type: implements
     from: SYM-pseudo-nulls-distractors
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:24:28.057Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-f2d92d8fca3e
+    id: rel-f97f2c2feff7

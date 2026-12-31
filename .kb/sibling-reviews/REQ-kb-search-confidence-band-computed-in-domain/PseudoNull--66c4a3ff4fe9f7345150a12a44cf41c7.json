@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PseudoNull",
+  "verdict": "not_applicable",
+  "note": "A shape of one query and its documents; the type itself cannot say which areas the documents come from.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:2c00de64dcca49aa19706e08d1cb59ac92bff6fa89c1a91f0adc7747eabe8deb",
+  "recordedAt": "2026-12-31T17:40:47.245Z"
+}

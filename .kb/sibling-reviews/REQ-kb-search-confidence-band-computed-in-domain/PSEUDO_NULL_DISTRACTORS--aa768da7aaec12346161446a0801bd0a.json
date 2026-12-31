@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PSEUDO_NULL_DISTRACTORS",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-gating",
+  "note": "A probe is asked only when three requirements of other areas exist, so the count is never filled from its own area.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:c195121c23df1675ddd1da16cc0d616d48c02f38295901e279e01ec17b657b12",
+  "recordedAt": "2026-12-31T17:43:13.594Z"
+}

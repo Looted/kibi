@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "contentTokens",
+  "verdict": "not_applicable",
+  "note": "Only splits text into words to rank candidates; which areas may be paired is decided by areaOf and pseudoNulls.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:4d797c4885c07aeab02217ae3ceba5e965c17faeda629898d5c2014ffefa7907",
+  "recordedAt": "2026-12-31T17:40:00.753Z"
+}

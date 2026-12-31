@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "contentTokens",
+  "verdict": "not_applicable",
+  "note": "Produces word sets for similarity, never a score feature of an answer or a threshold.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:4d797c4885c07aeab02217ae3ceba5e965c17faeda629898d5c2014ffefa7907",
+  "recordedAt": "2026-12-31T17:40:00.753Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "parseBandParams",
+  "verdict": "not_applicable",
+  "note": "Requires both thresholds to be finite numbers but compares no probability with them; bandOf does the naming.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:e735734eed6bcc394a17900e5ff1614ce3e7781294a4277c9ae0dd06577d238b",
+  "recordedAt": "2026-12-31T18:03:10.761Z"
+}

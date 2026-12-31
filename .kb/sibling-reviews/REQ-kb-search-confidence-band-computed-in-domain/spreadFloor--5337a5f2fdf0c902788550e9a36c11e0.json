@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "spreadFloor",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Derives the floor from the fitted coefficients and scale, so knowledge base scores are read through the band parameters.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:9a5d2422f2f4f85fd305d9c7220e1b2e720ecad62d645173a7a151baef650fd4",
+  "recordedAt": "2026-12-31T17:46:31.061Z"
+}

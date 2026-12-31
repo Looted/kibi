@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "erf",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Gives the share below the best score off a normal curve, which is how the frozen prior is read.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:c9ec9aef8c96d1c7049132bcdf7bfb4bb077b6a8200748458e06208949a0d3b7",
+  "recordedAt": "2026-12-31T17:51:38.697Z"
+}

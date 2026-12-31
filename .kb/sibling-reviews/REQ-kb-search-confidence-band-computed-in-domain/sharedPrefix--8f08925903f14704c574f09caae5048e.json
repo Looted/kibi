@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "sharedPrefix",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Drops the segments nearly every key shares, so requirements of different areas are still told apart for the parent's pairing.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:92ecdffccf08fc418d6735c9c0682fe42449a99e78c8c77cc5c9fdc27269f5e0",
+  "recordedAt": "2026-12-31T17:39:14.470Z"
+}

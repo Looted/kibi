@@ -677,8 +677,8 @@ relationships:
     id: rel-0e9131866ce9
   - type: implements
     from: SYM-bands-null-prior
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:25:33.358Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-740333855a64
+    id: rel-0e8ace99501b

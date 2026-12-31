@@ -1,0 +1,18 @@
+---
+title: two_threshold_bands = true
+status: active
+fact_kind: property_value
+subject_key: kibi.search.confidence_label
+property_key: two_threshold_bands
+operator: eq
+value_type: bool
+value_bool: true
+claim_key: CLAIM-29B60B1679CDEB98
+claim_text: 'The search confidence label must turn its score features into one probability that no card answers, and name the band by two fixed thresholds on it: governing below the lower, low confidence at or above the upper, weak between'
+origin:
+  kind: agent
+  recorded_at: '2026-12-31T17:21:56.513Z'
+id: FACT-search-confidence-two-thresholds
+type: fact
+---
+two_threshold_bands = true.

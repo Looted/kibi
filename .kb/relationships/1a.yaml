@@ -643,13 +643,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-52b27e9ade1a
-  - type: implements
-    from: SYM-bands-band
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-01fca73b9b5e
   - type: validates
     from: TEST-kibi-planned-symbol-link
     to: SCEN-kibi-planned-symbol-link
@@ -664,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e582c9253eb7
+  - type: implements
+    from: SYM-bands-band
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:42.722Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12d99f7df44c

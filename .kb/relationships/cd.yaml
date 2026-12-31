@@ -650,13 +650,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dafc5a484e2a
-  - type: implements
-    from: SYM-src-bands-null-stats
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5b60dd0b1650
   - type: covered_by
     from: SYM-src-bands-null-stats
     to: TEST-search-confidence-bands
@@ -664,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ff4099e0a557
+  - type: implements
+    from: SYM-src-bands-null-stats
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:25:16.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c294f679a43f

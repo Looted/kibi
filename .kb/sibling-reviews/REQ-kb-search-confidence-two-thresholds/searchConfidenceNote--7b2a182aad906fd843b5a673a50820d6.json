@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/cli/src/search-rerank.ts",
+  "symbol": "searchConfidenceNote",
+  "verdict": "not_applicable",
+  "note": "Prints whatever band name it is given and compares nothing with a threshold.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:cc595ce48d3f92e0b291360319f233a8f20604d12cdf0c93c1a89f32455ad10e",
+  "recordedAt": "2026-12-31T18:04:01.884Z"
+}

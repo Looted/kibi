@@ -552,20 +552,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b0d10621ceaf
-  - type: implements
-    from: SYM-pseudo-nulls-pseudo-nulls
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-756350519700
-  - type: implements
-    from: SYM-pseudo-nulls-version
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-138f51af626e
   - type: covered_by
     from: SYM-pseudo-nulls-pseudo-nulls
     to: TEST-search-confidence-bands
@@ -573,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f0ca1d05362
+  - type: implements
+    from: SYM-pseudo-nulls-pseudo-nulls
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:23:58.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b8a024d835a
+  - type: implements
+    from: SYM-pseudo-nulls-version
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:24:19.328Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c403bb47918b

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "Band",
+  "verdict": "not_applicable",
+  "note": "A union of three band names that computes nothing from scores or parameters.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:352b35dbc2101f069fc4000880fd3353c2f93a38640f1e4fff13ce973d32187a",
+  "recordedAt": "2026-12-31T17:54:57.897Z"
+}

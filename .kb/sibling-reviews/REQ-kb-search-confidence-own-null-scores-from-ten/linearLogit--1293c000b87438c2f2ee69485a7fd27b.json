@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "linearLogit",
+  "verdict": "not_applicable",
+  "note": "Sees only features, so how many null scores stood behind them is not its concern.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:2d647f79b945483943005685c0370526e00eb1b5d2607f7c0839502bb5441bc3",
+  "recordedAt": "2026-12-31T17:50:47.060Z"
+}

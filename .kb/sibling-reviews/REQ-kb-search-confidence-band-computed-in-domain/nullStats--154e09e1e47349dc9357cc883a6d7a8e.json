@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "nullStats",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Takes mean, spread and 90th percentile from the given scores with the fitted spread floor, the statistics the band is computed from.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:aa9796fb94d13997875b5c081ecb3dc82214bb6b6cb6dfec9de8472819e539c8",
+  "recordedAt": "2026-12-31T17:44:01.488Z"
+}

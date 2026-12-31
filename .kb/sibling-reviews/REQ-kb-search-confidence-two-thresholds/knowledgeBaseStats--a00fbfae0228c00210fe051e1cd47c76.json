@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "knowledgeBaseStats",
+  "verdict": "not_applicable",
+  "note": "Decides between own statistics and the prior, never which band a probability falls in.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:00a85663ddf3645e5bc9aa98b45e722cb32038e4ea778d42f5cd5980a31157d8",
+  "recordedAt": "2026-12-31T17:45:39.891Z"
+}

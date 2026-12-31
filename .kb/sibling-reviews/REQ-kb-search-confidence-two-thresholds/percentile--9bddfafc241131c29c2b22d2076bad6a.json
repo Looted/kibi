@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "percentile",
+  "verdict": "not_applicable",
+  "note": "Returns a percentile of scores; the two cuts are applied later in bandOf.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:09e2e72972d9b52b26eff81bdeb1fd6930985093c12c2a9f5681e8b326c4117b",
+  "recordedAt": "2026-12-31T17:44:49.798Z"
+}

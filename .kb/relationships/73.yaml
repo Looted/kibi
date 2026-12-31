@@ -687,8 +687,15 @@ relationships:
     id: rel-74daec5ec108
   - type: implements
     from: SYM-search-rerank-confidence-low-band
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:47.076Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-d7a857348de3
+    id: rel-209fab6a4483
+  - type: covered_by
+    from: SYM-search-rerank-confidence-low-band
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T18:12:39.716Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2bcf4ee688cf

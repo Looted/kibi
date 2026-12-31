@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "NullPrior",
+  "verdict": "not_applicable",
+  "note": "Describes null score statistics, not the probability or its two thresholds.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:68fe21e5daf6d85573df01dac8322f8e4d48f6396b22534d89b4aa6f77813feb",
+  "recordedAt": "2026-12-31T17:47:23.881Z"
+}

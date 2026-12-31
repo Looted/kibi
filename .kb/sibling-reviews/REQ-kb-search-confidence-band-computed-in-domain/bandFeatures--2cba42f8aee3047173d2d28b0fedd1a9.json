@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandFeatures",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Computes the features from the answer's scores and the null or prior statistics, with the fitted empty-answer default.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:4be15818f86da108df344b85cf9ac10043c84668f9ae1fef4237188a73606919",
+  "recordedAt": "2026-12-31T17:49:54.918Z"
+}

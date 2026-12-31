@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "readBandParams",
+  "verdict": "not_applicable",
+  "note": "Hands on the file's values or nothing; the two cuts on the probability are applied elsewhere.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:8e87e2fef5b525dbca64a96bd518f25cf29b05f6905ace0454bf44d8143d055e",
+  "recordedAt": "2026-12-31T18:03:22.705Z"
+}

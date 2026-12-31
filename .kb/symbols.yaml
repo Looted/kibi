@@ -78707,7 +78707,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-src-bands-null-stats
     title: nullStats
     sourceFile: packages/plugin-search-rerank/src/bands.ts
@@ -78720,7 +78720,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-src-bands-band-features
     title: bandFeatures
     sourceFile: packages/plugin-search-rerank/src/bands.ts
@@ -78733,7 +78733,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-bands-absent-probability
     title: absentProbability
     sourceFile: packages/plugin-search-rerank/src/bands.ts
@@ -78746,7 +78746,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-bands-band-of
     title: bandOf
     sourceFile: packages/plugin-search-rerank/src/bands.ts
@@ -78759,7 +78759,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-worker-score-null-job
     title: scoreNullJob
     sourceFile: packages/plugin-search-rerank/src/worker.ts
@@ -78774,7 +78774,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-doctor-check-search-rerank
     title: checkSearchRerank
     sourceFile: packages/cli/src/commands/doctor.ts
@@ -79415,9 +79415,11 @@ symbols:
       recorded_at: 2026-12-31T10:46:05.910Z
     relationships:
       - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-bands-erf
     title: erf
     status: active
@@ -79430,7 +79432,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-bands-linear-logit
     title: linearLogit
     status: active
@@ -79443,7 +79445,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-bands-band-label
     title: bandLabel
     status: active
@@ -79456,7 +79458,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-bands-null-prior
     title: NullPrior
     status: active
@@ -79469,7 +79471,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-bands-band
     title: Band
     status: active
@@ -79482,7 +79484,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-two-thresholds
   - id: SYM-pseudo-nulls-content-tokens
     title: contentTokens
     status: active
@@ -79497,7 +79499,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-pseudo-nulls-area-of
     title: areaOf
     status: active
@@ -79512,7 +79514,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-pseudo-nulls-pseudo-nulls
     title: pseudoNulls
     status: active
@@ -79527,7 +79529,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-pseudo-nulls-pseudo-null
     title: PseudoNull
     status: active
@@ -79540,7 +79542,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-pseudo-nulls-version
     title: PSEUDO_NULL_VERSION
     status: active
@@ -79553,7 +79555,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-pseudo-nulls-probes
     title: PSEUDO_NULL_PROBES
     status: active
@@ -79566,7 +79568,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-pseudo-nulls-distractors
     title: PSEUDO_NULL_DISTRACTORS
     status: active
@@ -79579,7 +79581,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-gating
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-bands-min-null-values
     title: MIN_NULL_VALUES
     status: active
@@ -79588,6 +79590,11 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T13:44:26.737Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-bands-spread-floor
     title: spreadFloor
     sourceFile: packages/plugin-search-rerank/src/bands.ts
@@ -79600,7 +79607,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-bands-knowledge-base-stats
     title: knowledgeBaseStats
     sourceFile: packages/plugin-search-rerank/src/bands.ts
@@ -79613,7 +79620,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
   - id: SYM-pseudo-nulls-shared-prefix
     title: sharedPrefix
     sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
@@ -79626,7 +79633,7 @@ symbols:
       - type: covered_by
         target: TEST-search-confidence-bands
       - type: implements
-        target: REQ-kb-search-confidence-band-computed-in-domain
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-test-kibi-test-plan-outcomes
     title: Test plan outcomes consumer suite
     status: active

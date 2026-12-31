@@ -629,13 +629,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c64f66886518
-  - type: implements
-    from: SYM-bands-spread-floor
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T13:44:35.476Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3c1d74ab1345
   - type: covered_by
     from: SYM-bands-spread-floor
     to: TEST-search-confidence-bands
@@ -643,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b03476735716
+  - type: implements
+    from: SYM-bands-spread-floor
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:25:29.220Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2fe00c826f7

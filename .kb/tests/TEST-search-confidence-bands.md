@@ -17,17 +17,17 @@ id: TEST-search-confidence-bands
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-41765373086ab11d2ca91864
+    receipt_id: PR-e6a279cd38213cdee98e1cf1
     test_id: TEST-search-confidence-bands
     scope: end_to_end
     outcome: passed
-    code_snapshot: a7561dd694b515a5921621fc9843fcffc07cf3df1d0b0f959478e15443b05289
+    code_snapshot: 45dc5d3ac3d8e3e43698d170b3623c930f5770a2b183bee03b884749df9a386b
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T14:40:38.527Z'
-    finished_at: '2026-12-31T14:40:38.668Z'
-    artifact_digest: ed690a417d068573cdcdc22ccf6f5302da22b445d05e915613174a1af24df3dd
+    started_at: '2026-12-31T18:13:05.837Z'
+    finished_at: '2026-12-31T18:13:05.946Z'
+    artifact_digest: a16f0c7207dfd7c64ce668a9ee5853e6306dc886050b3cb17cc60da30fb2a41f
     contract_hash: 9987987eadcbdb2f323a41fed9a144979c00de33e76fe18552e22f41ff1d9a1d
-    binding_hash: 1aeff9de616e1ace457ec6a39acb480c1ac6d16f790fb564d5d03a4e833894f2
+    binding_hash: ce43e68c62430622a0203ccd7f52ab2b79f82b67b244aeefc3ab589a9850ba8c
     fingerprint: ad75d95f698a2362267f69d2d00644fa320c3f28887fdc3280094e2b0d0643f6
     fingerprint_components:
       contract: 9987987eadcbdb2f323a41fed9a144979c00de33e76fe18552e22f41ff1d9a1d

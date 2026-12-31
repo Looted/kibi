@@ -356,13 +356,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4517b2e000cf
-  - type: implements
-    from: SYM-bands-absent-probability
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-80c0e2972ff0
   - type: covered_by
     from: SYM-bands-absent-probability
     to: TEST-search-confidence-bands
@@ -370,3 +363,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3d9f97eb3502
+  - type: implements
+    from: SYM-bands-absent-probability
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:28.757Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-181aa7945d2e

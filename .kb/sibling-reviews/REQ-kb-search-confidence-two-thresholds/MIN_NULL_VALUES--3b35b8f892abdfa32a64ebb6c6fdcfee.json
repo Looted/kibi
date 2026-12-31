@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "MIN_NULL_VALUES",
+  "verdict": "not_applicable",
+  "note": "Governs which null statistics are used, not either cut on the no-answer probability.",
+  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "codeHash": "sha256:c91edee00920ad287c6f2de5f39ce7879eade4e82549b1a0fb30950c9bad3c31",
+  "recordedAt": "2026-12-31T17:49:02.530Z"
+}

@@ -910,13 +910,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-626d8c4c0659
   - type: implements
-    from: SYM-bands-erf
-    to: REQ-kb-search-confidence-band-computed-in-domain
-    created_at: 2026-12-31T12:12:41.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fa67770e1c17
-  - type: implements
     from: SYM-core-quiet-values
     to: REQ-kibi-test-plan-outcomes
     created_at: 2026-12-30T23:10:43.209Z
@@ -930,3 +923,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4061e0e83de8
+  - type: implements
+    from: SYM-bands-erf
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:24.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-040500eefb69
