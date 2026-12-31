@@ -837,6 +837,28 @@ describe("executeUpsertRequest", () => {
     expect(goals.some((goal) => goal.includes("symbol"))).toBe(true);
   });
 
+  test("the default deps read the schema a migration belongs to", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-schema-deps-"));
+    try {
+      const schemas = [{ files: ["db/*.sql"], dialect: "postgresql" }];
+      writeFileSync(
+        join(root, "package.json"),
+        JSON.stringify({ kibi: { schemas } }),
+      );
+      mkdirSync(join(root, "db"));
+      writeFileSync(join(root, "db/001.sql"), "create table a (id int);\n");
+      // Without the plugin the schema is named as unread, not taken for code.
+      expect(
+        await IMPLEMENTED_BY_DEPS.schemaObjects(root, "db/001.sql"),
+      ).toMatchObject({ ok: false });
+      expect(
+        await IMPLEMENTED_BY_DEPS.schemaObjects(root, "src/a.ts"),
+      ).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("mints ids from trimmed names and records no role it cannot infer", async () => {
     const using = deps();
     const result = await executeUpsertRequest(
