@@ -85,6 +85,9 @@ describe("detectSignals", () => {
         detectSignals(prose).some((s) => s.kind === "numeric_cardinality"),
       ).toBe(false);
     }
+    expect(
+      chooseLane(detectSignals("Schema version 2.0 replaced the header.")),
+    ).toBe("none");
   });
 
   test("fires numeric_cardinality with explicit comparator, unit, or count context", () => {
@@ -141,6 +144,86 @@ describe("detectSignals", () => {
     expect(
       detectSignals("Can admins export logs?").map((s) => s.kind),
     ).toStrictEqual(["permission"]);
+  });
+
+  const laneOf = (prose: string) => chooseLane(detectSignals(prose));
+
+  test("keeps dimensions, plurals, and glued letters out of the strict lane", () => {
+    for (const prose of [
+      "Render 3D models.",
+      "Draw on the 2D canvas.",
+      "Handle 400s and 500s gracefully.",
+      "The 1990s archive format.",
+      "100m",
+      "Objects are placed within 3D space.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("none");
+    }
+    expect(laneOf("The preview must be 3D.")).toBe("observation_review");
+  });
+
+  test("reads a number running into other letters as a label, not a value", () => {
+    for (const prose of [
+      "Redirects must be 3xx.",
+      "The first entry shall be 1st.",
+      "Exports use at most 2x scaling.",
+    ]) {
+      expect(
+        detectSignals(prose).map((signal) => signal.kind),
+        prose,
+      ).not.toContain("numeric_cardinality");
+    }
+  });
+
+  test("keeps glued time units strict after a modal or bound cue", () => {
+    for (const prose of [
+      "The timeout must be 30s.",
+      "The timeout shall be 30 s.",
+      "The window should always be 5m",
+      "The lease shall be 7d",
+      "Retries stop after at most 5m.",
+      "Latency stays <= 30s.",
+      "Backoff lies between 1s and 5s.",
+      "The server responds within 30s.",
+      "Tokens expire after 24h.",
+      "The idle gap is 30 s.",
+      "Step controls adjust by 0.1s.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+  });
+
+  test("does not read arrows as comparators", () => {
+    expect(laneOf("Missing documents -> 404.")).toBe("none");
+    // "when" keeps this one conditional; the arrow adds no numeric signal.
+    expect(laneOf("Map input => 0 when absent.")).toBe("predicate");
+    expect(laneOf("Queue depth >= 5 raises an alarm.")).toBe("strict_property");
+    expect(laneOf("Queue depth>5 raises an alarm.")).toBe("strict_property");
+  });
+
+  test("reads a dotted schema version as a reference, not a bound", () => {
+    expect(laneOf("Schema version 2.0 replaced the header.")).toBe("none");
+    expect(laneOf("Schema version 12.1 replaced the header.")).toBe("none");
+    expect(
+      laneOf("Derived symbol coordinates shall start at KB schema version 13."),
+    ).toBe("strict_property");
+  });
+
+  test("reads `one of` as set membership, not a count", () => {
+    const signals = detectSignals(
+      "The key must be one of the configured values.",
+    );
+    expect(chooseLane(signals)).toBe("observation_review");
+    expect(signals.map((signal) => signal.kind)).toStrictEqual([
+      "normative_modal",
+    ]);
+    expect(laneOf("Data stays within one of the listed regions.")).toBe(
+      "none",
+    );
+    expect(laneOf("Exactly one of the two flags is set.")).toBe(
+      "strict_property",
+    );
+    expect(laneOf("The replica count must be one.")).toBe("strict_property");
   });
 
   test("preserves bare modal numeric, range, word-count, and version-bound strict signals", () => {

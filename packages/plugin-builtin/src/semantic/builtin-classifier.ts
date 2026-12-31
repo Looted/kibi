@@ -32,8 +32,42 @@ type SignalPattern = {
   readonly pattern: RegExp;
 };
 
-const NUMBER_OR_WORD =
-  "(?:(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)";
+const NUMBER = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?";
+const NUMBER_WORD = "(?:zero|one|two|three|four|five|six|seven|eight|nine|ten)";
+const NUMBER_OR_WORD = `(?:${NUMBER}|${NUMBER_WORD})`;
+/** `one of the values` names membership in a set, not a count. */
+const NUMBER_OR_UNCOUNTED_WORD = `(?:${NUMBER}|${NUMBER_WORD}(?!\\s+of\\b))`;
+/**
+ * A glued single-letter time unit (`30s`, `5m`) counts only after an explicit
+ * bound or modal cue; on its own it also reads as a plural (`400s`, `1990s`)
+ * or a label (`3D`).
+ */
+const SHORT_TIME_UNIT = "(?:ms|s|m|h|d)?";
+/** `2D`, `3D` and `4D` name dimensions, not days. */
+const NOT_DIMENSION = "(?![234]d(?![A-Za-z0-9_]))";
+const END_OF_TOKEN = "(?![A-Za-z0-9_])";
+
+const NUMERIC_CARDINALITY_BRANCHES = [
+  // Explicit bound: `at most 3`.
+  `\\b(?:at\\s+most|at\\s+least|exactly|no\\s+more\\s+than|no\\s+fewer\\s+than|no\\s+less\\s+than|fewer\\s+than|more\\s+than|less\\s+than|greater\\s+than|up\\s+to|(?:rate\\s+)?limited\\s+to|cap(?:s|ped)?\\s+at)\\s+${NUMBER_OR_WORD}${SHORT_TIME_UNIT}${END_OF_TOKEN}`,
+  // Modal exact value: `shall be 30s`.
+  `\\b(?:must|shall|should)\\s+(?:always\\s+)?be\\s+${NOT_DIMENSION}${NUMBER_OR_UNCOUNTED_WORD}${SHORT_TIME_UNIT}${END_OF_TOKEN}`,
+  // Range: `between 1 and 5`.
+  `\\bbetween\\s+${NUMBER}${SHORT_TIME_UNIT}\\s+and\\s+${NUMBER}${SHORT_TIME_UNIT}${END_OF_TOKEN}`,
+  // Comparator, but not the head of an arrow (`->`, `=>`).
+  `(?<![-=])(?:<=|>=|<|>)\\s*${NUMBER}${SHORT_TIME_UNIT}${END_OF_TOKEN}`,
+  // Fractional seconds: `0.1s`.
+  `(?<![A-Za-z0-9_#.-])\\d+\\.\\d+s${END_OF_TOKEN}`,
+  // A number with a percent sign, a unit, or a counted noun.
+  `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}(?:\\s*%(?!\\w)|\\s?(?:ms|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)${END_OF_TOKEN}|\\s+[smhd](?![A-Za-z0-9_'])|\\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b|\\s+(?:[a-z]+\\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b)`,
+];
+
+const NUMERIC_THRESHOLD_BRANCHES = [
+  `\\b(?:(?:maximum|minimum)(?:\\s+of)?|under|within|below|above|expires?(?:\\s+after)?|retained\\s+for)\\s+${NOT_DIMENSION}(?:\\d+${SHORT_TIME_UNIT}|${NUMBER_WORD}(?!\\s+of\\b))\\b`,
+  "\\b(?:older|newer)\\s+than\\s+(?:(?:version|schema)\\s+)?\\d+(?:\\.\\d+)*\\b",
+  // A whole schema version, not the major part of `2.0`.
+  "\\bschema\\s+version\\s+\\d+\\b(?!\\.\\d)",
+];
 
 /**
  * Same patterns as CLI analyze-prose SIGNAL_PATTERNS.
@@ -49,17 +83,13 @@ const SIGNAL_PATTERNS = [
     kind: "numeric_cardinality",
     candidateLane: "strict_property",
     confidence: 0.92,
-    pattern: new RegExp(
-      `(?:\\b(?:at\\s+most|at\\s+least|exactly|no\\s+more\\s+than|no\\s+fewer\\s+than|no\\s+less\\s+than|fewer\\s+than|more\\s+than|less\\s+than|greater\\s+than|up\\s+to|(?:rate\\s+)?limited\\s+to|cap(?:s|ped)?\\s+at|(?:must|shall|should)\\s+(?:always\\s+)?be)\\s+${NUMBER_OR_WORD}(?![A-Za-z0-9_])|\\bbetween\\s+(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?\\s+and\\s+(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?![A-Za-z0-9_])|(?:<=|>=|<|>)\\s*(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?![A-Za-z0-9_])|(?<![A-Za-z0-9_#.-])${NUMBER_OR_WORD}(?:\\s*%(?!\\w)|\\s?(?:ms|s|m|h|d|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)(?![A-Za-z0-9_])|\\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b|\\s+(?:[a-z]+\\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b))`,
-      "i",
-    ),
+    pattern: new RegExp(NUMERIC_CARDINALITY_BRANCHES.join("|"), "i"),
   },
   {
     kind: "numeric_threshold",
     candidateLane: "strict_property",
     confidence: 0.86,
-    pattern:
-      /\b(?:(?:maximum|minimum)(?:\s+of)?|under|within|below|above|expires?(?:\s+after)?|retained\s+for)\s+(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b|\b(?:older|newer)\s+than\s+(?:(?:version|schema)\s+)?\d+(?:\.\d+)*\b|\bschema\s+version\s+\d+\b/i,
+    pattern: new RegExp(NUMERIC_THRESHOLD_BRANCHES.join("|"), "i"),
   },
   {
     kind: "conditional",
