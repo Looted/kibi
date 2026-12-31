@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Still compiles into the repository-tracked packages/zcode/bin/hook-runner.mjs invoked by ZCode hooks without requiring a build step.",
+  "note": "Only Stop bookkeeping changes; the hooks still invoke the repository-tracked hook runner.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:64bd15bf272845542b62cc7985410967f3934084b7025458e104bd7635d2fd7e",
+  "codeHash": "sha256:c2515c4bb2fb0d5a43741b87ec844ab0ba1e6f59963d9aebf4758e35b5587f1c",
   "startLine": 1,
-  "endLine": 978,
-  "stripFrom": 978,
-  "recordedAt": "2026-12-28T11:34:17.857Z"
+  "endLine": 994,
+  "stripFrom": 994,
+  "recordedAt": "2026-12-30T08:38:33.471Z"
 }

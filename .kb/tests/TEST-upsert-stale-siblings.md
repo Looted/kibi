@@ -21,17 +21,17 @@ id: TEST-upsert-stale-siblings
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-0ddccc28450dee10039be360
+    receipt_id: PR-eff052507f062cebdb322c4f
     test_id: TEST-upsert-stale-siblings
     scope: end_to_end
     outcome: passed
-    code_snapshot: 9a325c7818d908f735a624d867a0375f81e05a09842100964fa5b95415095777
+    code_snapshot: 4b14ec9098f7ee345c693d525016ffea86677d9635a53e2fbf207bbd7457c187
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T13:22:50.267Z'
-    finished_at: '2026-12-31T13:22:57.942Z'
-    artifact_digest: 27544403a5618db2a66db2b5efb41a73deff2b5173b24bd058b0672509e5757d
+    started_at: '2026-12-31T15:23:56.852Z'
+    finished_at: '2026-12-31T15:24:05.240Z'
+    artifact_digest: 2d80e293cfec1813f089030f3f4b8dffa250a9cd2cc112a6b5e1ce421f723763
     contract_hash: 0aa301414728e0f94e16eed1c7c75bd624d2fc3da23d0d4a16f391fe0a524328
-    binding_hash: 0b669930204f3aba4de9eed779c75e563f904e9602135dc61ede572fddd8bdcf
+    binding_hash: 3a7c6522f4bafc6277e2442933fb67278f92fba38da02d93c691605d9f88f8da
     fingerprint: 57d323067b8fc3754212cd7d55ba4f67acceb1618f9d147bd5df9c85756037bc
     fingerprint_components:
       contract: 0aa301414728e0f94e16eed1c7c75bd624d2fc3da23d0d4a16f391fe0a524328

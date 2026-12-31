@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-hook-limits-v2",
+  "sourceFile": "packages/codex/src/hook-state.ts",
+  "symbol": "resolveWorkspaceStateDir",
+  "verdict": "keeps",
+  "note": "Stop still only asks the agent to continue; files past the tenth stay tracked in hook state outside .kb, and the state key only upper-cases a win32 drive letter. No new deny.",
+  "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
+  "codeHash": "sha256:54bd30de214059129753ff45dd94eefcf463733d286acf6555b015ce7c2e5bd2",
+  "startLine": 30,
+  "endLine": 47,
+  "recordedAt": "2026-12-30T08:38:33.471Z"
+}

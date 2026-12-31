@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-antigravity-guarded-change-warns-agent-v2",
+  "sourceFile": "packages/agent-core/src/level-guard.ts",
+  "symbol": "guardedChangeOfShellCommand",
+  "verdict": "keeps",
+  "note": "Body unchanged; the hint still matches the level's name, its settings object and both level values (test only as a quoted non-key string), and rewrites of the level file warn at any level.",
+  "statementHash": "sha256:9f03a652a7211b863f5f3445d8d20df700fbbf3f245ea5c0535f601a67d472dd",
+  "codeHash": "sha256:6a1cc80a0957d80389b66fe988b46845e6febaf82aac46129b1b163f6da7c486",
+  "startLine": 725,
+  "endLine": 789,
+  "recordedAt": "2026-12-30T08:41:49.667Z"
+}

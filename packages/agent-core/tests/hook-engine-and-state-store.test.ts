@@ -202,13 +202,13 @@ describe("session state store", () => {
       impactCheckedPaths: [],
       remindedPaths: [],
     });
-    expect(state.claimUncheckedReminders()).toEqual([]);
+    expect(state.claimUncheckedReminders(8)).toEqual({ files: [], total: 0 });
     expect(fs.existsSync(state.statePath)).toBe(false);
     state.recordEdit("src/a.ts");
     fs.writeFileSync(state.statePath, "{}");
     expect(state.read().editedFiles).toEqual([]);
     state.recordEdit("src/a.ts");
-    state.claimUncheckedReminders();
+    state.claimUncheckedReminders(8);
     expect(state.read().editedFiles).toEqual(["src/a.ts"]);
   });
 
@@ -231,7 +231,7 @@ describe("session state store", () => {
 
   test("clears the check and the reminder of a re-edited file", () => {
     const state = store();
-    expect(state.claimUncheckedReminders()).toEqual([]);
+    expect(state.claimUncheckedReminders(8)).toEqual({ files: [], total: 0 });
     state.recordEdit("src/a.ts");
     state.recordEdit("src/b.ts");
     state.recordImpactCheck(["src/a.ts", "src/b.ts"]);
@@ -242,10 +242,13 @@ describe("session state store", () => {
     state.recordImpactCheck(["src/a.ts"]);
     state.recordEdit("src/a.ts");
     state.recordEdit("src/b.ts");
-    expect(state.claimUncheckedReminders()).toEqual(["src/a.ts", "src/b.ts"]);
-    expect(state.claimUncheckedReminders()).toEqual([]);
+    expect(state.claimUncheckedReminders(8).files).toEqual([
+      "src/a.ts",
+      "src/b.ts",
+    ]);
+    expect(state.claimUncheckedReminders(8)).toEqual({ files: [], total: 0 });
     state.recordEdit("src/a.ts");
-    expect(state.claimUncheckedReminders()).toEqual(["src/a.ts"]);
+    expect(state.claimUncheckedReminders(8).files).toEqual(["src/a.ts"]);
   });
 
   test("keeps only the latest paths", () => {
@@ -957,6 +960,11 @@ describe("hook engine", () => {
     const reminder = advisoryOf(engine.onStop());
     expect(reminder).toContain("src/f7.ts and 2 more. Run");
     expect(reminder).not.toContain("src/f8.ts");
+    // The two it had no room for are named by the next one, then nothing is.
+    expect(advisoryOf(engine.onStop())).toContain(
+      "2 source files changed this session without a Kibi impact check: src/f8.ts, src/f9.ts. Run",
+    );
+    expect(engine.onStop()).toEqual({ action: "allow" });
   });
 
   test("warns and lets the call go on when its state cannot be stored", () => {

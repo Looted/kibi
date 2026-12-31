@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/snippets.ts",
   "symbol": "stopReminder",
   "verdict": "not_applicable",
-  "note": "stopReminder builds the stop-time reminder text about unchecked edits; it does not decide judging a base ref range as one commit.",
+  "note": "Only a literal became the shared constant of the same value; nothing this rule governs changes.",
   "statementHash": "sha256:d32028b5107b99d0397a88b372f16cb53fdff501aada1bdb43b147d57b392ef3",
-  "codeHash": "sha256:43dab09840bb8c3f9eea0ff4557b0d5b7321563d1bb7a4779ea37011e293bfec",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:5bcafe22c58e72c4fc0341b6f8e4192903281dc952c989bd7da83abce3b0642e",
+  "recordedAt": "2026-12-30T08:38:12.921Z"
 }

@@ -763,3 +763,53 @@ test("SessionStart offers a plugin that fits, once per release", async () => {
   expect(await start()).toContain("- @getkibi/plugin-ui (");
   expect(await start()).not.toContain("@getkibi/plugin-ui");
 });
+
+describe("a Stop reminder with more files than it names", () => {
+  test("names the files it left out at the next stop", async () => {
+    const { root, pluginData } = createKibiWorkspace();
+    const env = { KIBI_TELEMETRY: "0" };
+    const base = {
+      conversationId: "conv-many",
+      cwd: root,
+      workspacePaths: [root],
+    };
+    for (let index = 0; index < 10; index += 1) {
+      await runHook(
+        {
+          ...base,
+          hookEventName: "PostToolUse",
+          toolCall: {
+            id: `e${index}`,
+            name: "edit_file",
+            args: {
+              Path: path.join(root, "src", `file${index}.ts`),
+              Target: "a",
+              Replacement: "b",
+            },
+          },
+        },
+        { pluginData, env },
+      );
+    }
+    const stop = async () =>
+      (
+        await runHook(
+          {
+            ...base,
+            hookEventName: "Stop",
+            terminationReason: "NO_TOOL_CALL",
+            continuationActive: false,
+          },
+          { pluginData, env },
+        )
+      ).reason ?? "";
+
+    const first = await stop();
+    expect(first).toContain("src/file7.ts");
+    expect(first).not.toContain("src/file8.ts");
+    const second = await stop();
+    expect(second).toContain("src/file8.ts");
+    expect(second).toContain("src/file9.ts");
+    expect(second).not.toContain("src/file7.ts");
+  });
+});
