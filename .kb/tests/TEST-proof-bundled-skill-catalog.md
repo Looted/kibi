@@ -28,15 +28,15 @@ id: TEST-proof-bundled-skill-catalog
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-eb6890ee080a3d61cf3552e8
+    receipt_id: PR-4bdf9161049159fa6576cebc
     test_id: TEST-proof-bundled-skill-catalog
     scope: unit
     outcome: passed
-    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
+    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T20:25:40.832Z'
-    finished_at: '2026-12-30T21:18:49.284Z'
-    artifact_digest: fd81ae2a2b1fce79629f4da219453d0e7bc593c2c32a73f0219aaef26b9bb650
+    started_at: '2026-12-31T01:56:12.173Z'
+    finished_at: '2026-12-31T02:30:13.720Z'
+    artifact_digest: bbd2c39d31fe5bb47f4463977a8a2f4b8681d56cf10f8e58a0d9325ad41be4a5
     contract_hash: cf2a6810c9bc560df214ad492a2e00f0285bc94f66fdf18389140e72efd05930
     binding_hash: 06d7e1a17dd1f02772c7fd56ba8294894e1bf55765857057806f4e6d54241296
     fingerprint: 5c44b09789e7bafbe8b44c6981170230675318d446fe4137897ad59d456bf730

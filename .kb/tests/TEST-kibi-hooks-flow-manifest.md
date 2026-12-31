@@ -25,15 +25,15 @@ id: TEST-kibi-hooks-flow-manifest
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e269ce054f0a87ac3c0e700f
+    receipt_id: PR-6a541e5e9666f0aa8b01e12b
     test_id: TEST-kibi-hooks-flow-manifest
     scope: end_to_end
     outcome: passed
-    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
+    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T20:25:15.669Z'
-    finished_at: '2026-12-30T21:04:47.766Z'
-    artifact_digest: eb3b80791a715b0d3a52465531d7dfc1bbdc9336d26b60a26481bd5f983a92cc
+    started_at: '2026-12-31T01:55:38.805Z'
+    finished_at: '2026-12-31T02:31:18.411Z'
+    artifact_digest: 98dd25510568625ff610aa963ab652ee5699477f7bf5291645d75bce9be2f853
     contract_hash: 85094e4e0ce61e6255ddadc789ea8600f47914c88261a567f9efcad6d8ec61ed
     binding_hash: e8ce9866037b74ed17470d65f22989f83c67fc01987fd86872c0dc9b0bd419f9
     fingerprint: 6c9c09d97848fa1b7c0123cf767c46b952524174ee7f52236b9566a791ea56c4

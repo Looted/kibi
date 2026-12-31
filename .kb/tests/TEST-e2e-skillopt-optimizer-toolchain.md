@@ -33,15 +33,15 @@ id: TEST-e2e-skillopt-optimizer-toolchain
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-fdb816a423d15f4ab901ba79
+    receipt_id: PR-bd8ec927b1e100174679f9b6
     test_id: TEST-e2e-skillopt-optimizer-toolchain
     scope: end_to_end
     outcome: passed
-    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
+    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T20:25:40.832Z'
-    finished_at: '2026-12-30T21:18:49.284Z'
-    artifact_digest: fd81ae2a2b1fce79629f4da219453d0e7bc593c2c32a73f0219aaef26b9bb650
+    started_at: '2026-12-31T01:56:12.173Z'
+    finished_at: '2026-12-31T02:30:13.720Z'
+    artifact_digest: bbd2c39d31fe5bb47f4463977a8a2f4b8681d56cf10f8e58a0d9325ad41be4a5
     contract_hash: b977b8213d90a0216336d280a5005b90043306c1948949ef87399b30a41ee0d7
     binding_hash: bab21dcb17d0152229f08d2f0db46fe5a8b2d226c943906896e7709aca3a9c93
     fingerprint: f35b6b6d55cf486b0806960e8d9f553ef6ff877551997a36a52a7128b68aaff8

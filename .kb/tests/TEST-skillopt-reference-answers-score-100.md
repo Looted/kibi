@@ -28,15 +28,15 @@ id: TEST-skillopt-reference-answers-score-100
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-16d92c2e124ef441848b05a4
+    receipt_id: PR-3d46c165d5be8e1bddc57a48
     test_id: TEST-skillopt-reference-answers-score-100
     scope: end_to_end
     outcome: passed
-    code_snapshot: 85789cf8f3865195254440ec1290ba39828ecfde3a7fd0127db79693cec9b424
+    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-30T20:25:40.832Z'
-    finished_at: '2026-12-30T21:18:49.284Z'
-    artifact_digest: fd81ae2a2b1fce79629f4da219453d0e7bc593c2c32a73f0219aaef26b9bb650
+    started_at: '2026-12-31T01:56:12.173Z'
+    finished_at: '2026-12-31T02:30:13.720Z'
+    artifact_digest: bbd2c39d31fe5bb47f4463977a8a2f4b8681d56cf10f8e58a0d9325ad41be4a5
     contract_hash: 96bcbdd9512fc92fa7393a5eb84dbdc6d39a65921bd660fd29ed688186c0791d
     binding_hash: 1c26be4d4c62b7e65c319301bcf3d35f89832f6d179bda8957976a9b1082163c
     fingerprint: 7054fa99d5f3d75f4f54bf768620a6865072ef62dc4501a5254526905fdd326c
