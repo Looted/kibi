@@ -25,6 +25,7 @@ import {
   type DetachedReadOnlyDiagnostic,
   type InputRecovery,
   LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   type NoGitRepositoryDiagnostic,
   type NoGitStoreAdoptedDiagnostic,
   type OperationRuntime,
@@ -924,11 +925,16 @@ export function addTool<TProlog>(
             observed.notice(),
           );
           const envelope = refusalWithoutCopies(refused);
+          const baseText = `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message))}`;
+          const retryLine = refusalRetryText(server, envelope, baseText);
           return {
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${withoutCopies(withoutKeys(coded.message))}`,
+                text:
+                  retryLine === undefined
+                    ? baseText
+                    : `${baseText}\n${retryLine}`,
               },
             ],
             structuredContent: envelope,
@@ -996,6 +1002,43 @@ function withoutKeys(text: string): string {
   return redactCredentialValues(text, "<redacted>", "text");
 }
 
+/** Placeholder token in a retry input, excluding secret redaction markers. */
+const RETRY_PLACEHOLDER_TOKEN = /<(?!redacted>)[^>\n]+>/;
+
+/**
+ * Compact refusal retry line for text-only MCP hosts (and code-mode harnesses
+ * that surface only the error text). Lossy retries stay out of text (their
+ * reason explains what was left out), and placeholder retries are explicitly
+ * marked as requiring placeholders to be filled before sending.
+ */
+export function refusalRetryText(
+  server: McpServer | undefined,
+  envelope: { readonly nextActions?: readonly unknown[] },
+  baseText: string,
+): string | undefined {
+  if (!embedsStructuredText(server)) return undefined;
+  const first = envelope.nextActions?.[0] as
+    | { operation?: unknown; input?: unknown; reason?: unknown }
+    | undefined;
+  if (
+    typeof first?.operation !== "string" ||
+    first.input === undefined ||
+    typeof first.reason !== "string" ||
+    first.reason.startsWith(LOSSY_RETRY_REASON)
+  )
+    return undefined;
+  const serialized = JSON.stringify(first.input);
+  if (baseText.includes(serialized)) return undefined;
+  const needsFill = RETRY_PLACEHOLDER_TOKEN.test(serialized);
+  // A retry that keeps a value the caller has to correct says which.
+  const label = first.reason.startsWith(NOT_READY_PREFIX)
+    ? `Corrected input (${first.reason})`
+    : needsFill
+      ? "Corrected input (fill each <placeholder> before sending)"
+      : "Corrected input";
+  return `${label}: ${first.operation} ${serialized}`;
+}
+
 /** The corrected call a refusal carries, as the envelope's next action. */
 function retryNextActions(retry: RetryAction | undefined): {
   nextActions?: {
@@ -1049,7 +1092,8 @@ export function canonicalInputError(
           retry: retryAction(
             operation,
             prepared.retryInput,
-            prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+            prepared.retryReason ??
+              (prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON),
           ),
         }),
   });

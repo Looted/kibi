@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-reversed-relationship",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "not_applicable",
+  "note": "It touches no relationship rows, implementedBy entries or plannedFacts of a retry for reversed relationships.",
+  "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

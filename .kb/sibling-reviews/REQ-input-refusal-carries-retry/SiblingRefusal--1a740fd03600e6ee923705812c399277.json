@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/sibling-review.ts",
+  "symbol": "SiblingRefusal",
+  "verdict": "holds",
+  "testId": "TEST-kibi-sibling-rule-verdicts",
+  "note": "A refused sibling-verdict call still lists each failing review and carries a retry input.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:6c31a8708f56a029c8276268416637a71b6b91c3b00c4729835430f6dac19a51",
+  "recordedAt": "2026-12-30T14:50:58.840Z"
+}

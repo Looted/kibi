@@ -19,6 +19,10 @@ import {
   ENTITY_TYPES,
 } from "../../public/operations/specs/mutation-schemas.js";
 import entitySchema from "../../public/schemas/entity.js";
+import {
+  fixTypedValueProperties,
+  typedValueCorrection,
+} from "./strict-fact.js";
 
 /**
  * The shapes kb_upsert reads as the canonical input it advertises. The `.kb`
@@ -532,6 +536,23 @@ export function withRetryRelationships(
   };
 }
 
+/** What the facts of a refused upsert still hold that the caller corrects. */
+function correction(
+  input: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const lines = [
+    input,
+    ...(Array.isArray(input.plannedFacts) ? input.plannedFacts : []),
+  ]
+    .filter(isRecord)
+    .flatMap((payload) =>
+      entityOf(payload)?.type === "fact" && isRecord(payload.properties)
+        ? (typedValueCorrection(payload.properties) ?? [])
+        : [],
+    );
+  return lines.length === 0 ? undefined : lines.join(" ");
+}
+
 /**
  * A schema refusal's retry input, where the missing from and to of a
  * {type, target} row are filled by {@link retryRow} instead of by the plain
@@ -541,7 +562,13 @@ function refineRetry(
   retry: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const entity = entityOf(retry);
-  const planned = withPlanned(retry, refineRetry);
+  let planned = withPlanned(retry, refineRetry);
+  if (entity?.type === "fact" && isRecord(planned.properties)) {
+    const fixed = fixTypedValueProperties(planned.properties);
+    if (fixed !== undefined) {
+      planned = { ...planned, properties: fixed };
+    }
+  }
   if (entity === undefined || !Array.isArray(retry.relationships))
     return planned;
   // The schema's plain placeholders for a from and to the row lacked.
@@ -567,5 +594,6 @@ const UPSERT_PLACEHOLDERS = {
 export const upsertInputRecovery: InputRecovery = {
   normalize: normalizeUpsertInput,
   refineRetry,
+  correction,
   placeholders: UPSERT_PLACEHOLDERS,
 };

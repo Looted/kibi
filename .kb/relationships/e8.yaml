@@ -580,3 +580,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3a8ca50521b8
+  - type: covered_by
+    from: SYM-strict-fact-fix-typed-value-properties
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-29T09:36:56.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63eb083c2b64
+  - type: covered_by
+    from: SYM-strict-fact-fix-typed-value-properties
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T12:43:55.918Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5fd04a5bbb4e
+  - type: implements
+    from: SYM-strict-fact-fix-typed-value-properties
+    to: REQ-refusal-retry-typed-value-v2
+    created_at: 2026-12-30T05:48:37.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-233463d93756
