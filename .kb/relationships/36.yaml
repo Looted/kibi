@@ -944,3 +944,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3a91b6601a49
+  - type: assumes
+    from: SCEN-search-weak-answer-no-subject-keys
+    to: FACT-search-weak-answer-subject-keys-0
+    created_at: 2026-12-31T22:23:32.463Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7af75cb2dac
+  - type: verified_by
+    from: SCEN-search-weak-answer-no-subject-keys
+    to: TEST-search-subject-keys
+    created_at: 2026-12-31T22:23:38.623Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5eca112c12d7

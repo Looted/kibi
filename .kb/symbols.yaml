@@ -80194,3 +80194,65 @@ symbols:
         target: TEST-kibi-engine-scoring
       - type: implements
         target: REQ-kb-search-give-same-card-order
+  - id: SYM-decision-search-card-subject-keys
+    title: cardSubjectKeys
+    sourceFile: packages/cli/src/decision-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:18:02.015Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-subject-keys
+      - type: implements
+        target: REQ-weak-low-confidence-kb-search-decision
+  - id: SYM-decision-search-card-subjects-note
+    title: cardSubjectsNote
+    sourceFile: packages/cli/src/decision-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:18:05.247Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-subject-keys
+      - type: implements
+        target: REQ-weak-low-confidence-kb-search-decision
+  - id: SYM-test-search-subject-keys
+    title: search-subject-keys.test.ts
+    status: active
+    sourceFile: packages/cli/tests/search-subject-keys.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:07.859Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-subject-keys
+  - id: SYM-decision-search-card-subject-limit
+    title: CARD_SUBJECT_LIMIT
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:24.108Z
+  - id: SYM-decision-search-card-subjects-lead
+    title: CARD_SUBJECTS_LEAD
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:28.622Z
+  - id: SYM-decision-search-subject-relationships
+    title: SUBJECT_RELATIONSHIPS
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:33.226Z

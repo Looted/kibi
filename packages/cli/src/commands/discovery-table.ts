@@ -1,4 +1,5 @@
 import Table from "cli-table3";
+import { CARD_SUBJECTS_LEAD } from "../decision-search.js";
 
 import { negativePathTitle } from "../negative-path-facts.js";
 import { titleOfCardLine } from "../public/operations/discovery-executors.js";
@@ -107,6 +108,13 @@ function renderSearchTable(payload: Readonly<Record<string, unknown>>): string {
     ) {
       lines.push(
         `Not in any card: ${analysis.uncoveredTerms.map(String).join(", ")}.`,
+      );
+    }
+    if (Array.isArray(payload.notes)) {
+      lines.push(
+        ...payload.notes
+          .map(String)
+          .filter((note) => note.startsWith(CARD_SUBJECTS_LEAD)),
       );
     }
     const hints = fieldsFrom(analysis.hints);

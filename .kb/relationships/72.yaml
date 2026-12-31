@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-72f92d7a9538
+  - type: assumes
+    from: SCEN-search-weak-answer-eight-subject-keys
+    to: FACT-search-weak-answer-subject-keys-8
+    created_at: 2026-12-31T22:23:35.542Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2922a15bbf99
+  - type: verified_by
+    from: SCEN-search-weak-answer-eight-subject-keys
+    to: TEST-search-subject-keys
+    created_at: 2026-12-31T22:23:42.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8feb255a8257

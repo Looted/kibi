@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-weak-answer",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "cardSubjectKeys",
+  "verdict": "not_applicable",
+  "note": "It collects subject keys from relationships and writes no words of an answer and names nothing as governing.",
+  "statementHash": "sha256:0a6df9ebba62adab91cfeca80af809b95c2945861571ceeb63a8bc7b53dd4f08",
+  "codeHash": "sha256:ce879e5187c7faaef9c062781358dd5b419c575aeee1d023d9b04d1cd5e2f7cb",
+  "recordedAt": "2026-12-31T20:24:16.247Z"
+}

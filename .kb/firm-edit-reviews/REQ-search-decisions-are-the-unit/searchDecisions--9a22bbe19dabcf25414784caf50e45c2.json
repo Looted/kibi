@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Ranking, credit, rows and exposed fields are unchanged; only the reranker's input gained the workspace root and a wider fingerprint.",
+  "note": "Decisions are ranked and credited as before and weak matches stay explicit; the result only gains the subject keys of weak or low confidence cards.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:8cd2198852aa5507aea934c3055decde7564ce82d2073903e149da6261603a76",
-  "startLine": 415,
-  "endLine": 604,
-  "codeLines": 178,
-  "recordedAt": "2026-12-31T13:48:48.968Z"
+  "codeHash": "sha256:869cc5d51a55dda65fcb976cb27ab81de9bc2a4a6dc73fa851f28e05eed28d7c",
+  "startLine": 464,
+  "endLine": 664,
+  "codeLines": 187,
+  "recordedAt": "2026-12-31T20:22:41.139Z"
 }

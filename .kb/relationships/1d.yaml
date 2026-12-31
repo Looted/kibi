@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c90e292e5d94
+  - type: implements
+    from: SYM-decision-search-card-subjects-note
+    to: REQ-weak-low-confidence-kb-search-decision
+    created_at: 2026-12-31T20:18:07.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a18adea8d116
+  - type: covered_by
+    from: SYM-decision-search-card-subjects-note
+    to: TEST-search-subject-keys
+    created_at: 2026-12-31T20:19:45.774Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae8a14f4a393

@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only one sentence of the search FAQ text changed; publishing, report path, docs-sourced rendering and link checking are untouched.",
+  "note": "One clause about subject keys was added to the search FAQ text; how and where the site is published, built and link-checked is unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:bcf042917fbea57a45a57eef3c19461ea3a756544bcc4df34e78479adc8c7260",
+  "codeHash": "sha256:121d5ce8e5ec67ad72d7a5af03d53b43a950ff7013082b4b0d095b444351a049",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-31T19:56:12.228Z"
+  "recordedAt": "2026-12-31T20:21:53.612Z"
 }

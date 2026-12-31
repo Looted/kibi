@@ -790,3 +790,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6cae771921bf
+  - type: assumes
+    from: SCEN-search-weak-answer-names-subject-keys
+    to: FACT-search-weak-answer-names-card-subject-keys
+    created_at: 2026-12-31T20:19:13.201Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8801d007c2f
+  - type: verified_by
+    from: SCEN-search-weak-answer-names-subject-keys
+    to: TEST-search-subject-keys
+    created_at: 2026-12-31T20:19:13.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c439a102db8e
