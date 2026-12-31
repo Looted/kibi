@@ -17,15 +17,15 @@ id: TEST-cli-typed-values-read-back
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4d7e20f291ce33954c4f0840
+    receipt_id: PR-2ba14ba32ff0e19acfaa34e5
     test_id: TEST-cli-typed-values-read-back
     scope: end_to_end
     outcome: passed
-    code_snapshot: ed6195e3bfe4370fa565153ab2285f45aee6866d063d54bf5cdb788035a52f9b
+    code_snapshot: 05d6c1cbcc02d11394ab7c0f8719ed685838c40126f999e027f03bf67976297e
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T01:56:12.173Z'
-    finished_at: '2026-12-31T02:30:13.720Z'
-    artifact_digest: bbd2c39d31fe5bb47f4463977a8a2f4b8681d56cf10f8e58a0d9325ad41be4a5
+    started_at: '2026-12-31T10:35:12.174Z'
+    finished_at: '2026-12-31T11:05:43.580Z'
+    artifact_digest: 89eaeda49b63b1a078f8d445453aa3ed0b220615d0aa95056448eeacfd58bc67
     contract_hash: 2ae2e4b06042540db875cc57e67503d8b387f2738c5c5ed3f778df4c36b5192c
     binding_hash: 6149b5e4d42baf3f7a42415a63b6b6e8098d2e01518c5d1ce3dd662ed2525a0f
     fingerprint: dabe867ed4ddcab767ab5c3f976f21760b5858f8fd1ce8dff28808f5292bc782
