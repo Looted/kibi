@@ -7,7 +7,7 @@ import {
   openAssumptions,
   pullRequestRefusal,
 } from "@getkibi/agent-core/assumptions";
-import { claimStopDecisionNote } from "@getkibi/agent-core/decision-guard";
+import { claimWaitingNote } from "@getkibi/agent-core/decision-guard";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
 import { boot, fakeAgent } from "../../../dsh/tests/dsh-host.js";
 import { gateway } from "../../../openclaw/tests/fixtures.js";
@@ -301,8 +301,8 @@ describe("an assumption on a contested firm requirement", () => {
       stateDir: path.join(workspace.root, ".kb/recovery/state"),
       sessionId: "s",
     };
-    expect(claimStopDecisionNote(session, workspace.root)).toContain(QUESTION);
-    expect(claimStopDecisionNote(session, workspace.root)).toBeUndefined();
+    expect(claimWaitingNote(session, workspace.root)).toContain(QUESTION);
+    expect(claimWaitingNote(session, workspace.root)).toBeUndefined();
   }, 300_000);
 
   test("signoff lists it first, with a way to answer", () => {
