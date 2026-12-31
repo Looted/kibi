@@ -38,6 +38,7 @@ import {
   type ManifestSymbolEntry,
   enrichSymbolCoordinates,
 } from "../../extractors/symbols-coordinator.js";
+import { declaresExactly } from "../../operations/mutation/declarations.js";
 import {
   COARSE_GRANULARITY_REASONS,
   COARSE_GRANULARITY_REASONS_PARENTHESIZED,
@@ -68,6 +69,7 @@ interface ManifestDeps {
   writeFileSync: typeof writeFileSync;
   writeCoordinateArtifact: typeof writeCoordinateArtifact;
   resolveSymbolsManifestPaths: typeof resolveSymbolsManifestPaths;
+  declaresExactly: typeof declaresExactly;
 }
 
 function resolveDeps(overrides?: Partial<ManifestDeps>): ManifestDeps {
@@ -82,6 +84,7 @@ function resolveDeps(overrides?: Partial<ManifestDeps>): ManifestDeps {
     writeFileSync,
     writeCoordinateArtifact,
     resolveSymbolsManifestPaths,
+    declaresExactly,
     ...overrides,
   };
 }
@@ -413,6 +416,37 @@ export async function refreshManifestCoordinates(
     }
   }
 
+  // Promote durable pending symbols (`status: "pending"`) to `"active"` during
+  // explicit manifest/coordinate refresh once the declaration exists and exact
+  // coordinates resolve. Plain incremental `kibi sync` never mutates
+  // `.kb/symbols.yaml` (preserving REQ-symbol-coordinates-derived-locally).
+  // rationale: incremental never writes the manifest, so promoting there too
+  // changes nothing observable.
+  // Stryker disable next-line ConditionalExpression
+  if (!incremental) {
+    // rationale: one index past the end reads undefined, which never matches.
+    // Stryker disable next-line EqualityOperator
+    for (let i = 0; i < enriched.length; i++) {
+      const current = enriched[i];
+      if (
+        // rationale: every index in range holds an entry.
+        // Stryker disable next-line OptionalChaining
+        current?.status === "pending" &&
+        hasAllGeneratedCoordinates(current) &&
+        typeof current.coordinateRefreshFailure !== "string" &&
+        // A span may come from a text match; only the extractor's own
+        // resolution of the name shows that the declaration is written.
+        (await resolved.declaresExactly(
+          workspaceRoot,
+          String(current.sourceFile),
+          String(current.title),
+        ))
+      ) {
+        enriched[i] = { ...current, status: "active" };
+      }
+    }
+  }
+
   // Coordinates belong exclusively to the generated artifact. Always strip
   // them from the authored manifest so consecutive refreshes are idempotent.
   const strippedEnriched = enriched.map(withoutGeneratedFields);
@@ -460,13 +494,21 @@ export async function refreshManifestCoordinates(
       );
 
     // A missing source file is no refresh candidate, but an active symbol
-    // that names one still gets no coordinates, so it is reported.
+    // that names one still gets no coordinates, so it is reported. Durable
+    // pending symbols (`status: "pending"`) are expected to lack coordinates
+    // until their declaration is written (the commit gate enforces resolution).
+    const isPending = String(current.status) === "pending";
     const unreadable =
       !coarseAnchor &&
       !eligible &&
+      !isPending &&
       typeof current.coordinateRefreshFailure === "string" &&
       !INACTIVE_SYMBOL_STATUSES.has(String(current.status));
-    if ((eligible || unreadable) && !hasAllGeneratedCoordinates(current)) {
+    if (
+      !isPending &&
+      (eligible || unreadable) &&
+      !hasAllGeneratedCoordinates(current)
+    ) {
       failures.push({
         id: typeof current.id === "string" ? current.id : `#${i}`,
         reason: coarseAnchorFailureReason(current),

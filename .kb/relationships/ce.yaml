@@ -475,48 +475,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f14db3d2384
-  - type: specified_by
-    from: REQ-kb-upsert-implemented-by
-    to: SCEN-kb-upsert-implemented-by
-    created_at: 2026-11-16T07:14:06.534Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3be36ae814ec
-  - type: specified_by
-    from: REQ-kb-upsert-implemented-by
-    to: SCEN-NEG-kb-upsert-implemented-by-AMBIGUOUS
-    created_at: 2026-11-16T07:14:06.553Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ff315722c90f
-  - type: specified_by
-    from: REQ-kb-upsert-implemented-by
-    to: SCEN-NEG-kb-upsert-implemented-by-UNRESOLVED
-    created_at: 2026-11-16T07:14:06.569Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5ac23289b020
-  - type: specified_by
-    from: REQ-kb-upsert-implemented-by
-    to: SCEN-NEG-kb-upsert-implemented-by-FILE-LINK
-    created_at: 2026-11-16T07:14:06.587Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-dc64029b62eb
-  - type: verified_by
-    from: REQ-kb-upsert-implemented-by
-    to: TEST-kb-upsert-implemented-by
-    created_at: 2026-11-16T07:14:06.603Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e38e077eb4c1
-  - type: specified_by
-    from: REQ-kb-upsert-implemented-by
-    to: SCEN-NEG-kb-upsert-implemented-by-UNLINKED
-    created_at: 2026-11-16T07:17:15.520Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0934785a3b9d
   - type: implements
     from: SYM-cli-search-answer-requirement-reason
     to: REQ-search-answer-reason-source-order

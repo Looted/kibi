@@ -1,12 +1,13 @@
 ---
 title: kb_upsert links implementing code from a requirement write
-status: open
+status: closed
 priority: must
 required_evidence: tested
 tags:
+  - historical-status:superseded
+  - mcp
   - mutation
   - traceability
-  - mcp
 semantic_text: kb_upsert of a requirement must accept implementedBy entries that name a source file and a symbol, and record an implements link to the requirement from the symbol each entry resolves to. An implementedBy entry must resolve to exactly one declaration in that file that kb_upsert accepts as a granular symbol link. An entry that resolves to no symbol or to several must be refused with the candidate symbols. An implementedBy entry must never be recorded as a link from a whole file.
 semantic_clauses:
   - kb_upsert of a requirement must accept implementedBy entries that name a source file and a symbol, and record an implements link to the requirement from the symbol each entry resolves to.

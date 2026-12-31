@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-relationship-preflight",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "executeUpsertRequest",
+  "verdict": "holds",
+  "testId": "TEST-kb-upsert-implemented-by",
+  "note": "Unsourced relationships are refused before any write, and every symbol write is validated before the requirement is written. Judged by reading the code; the cited test covers this function, not this rule.",
+  "statementHash": "sha256:1c8ac8a39b75a0ad7fc84c5324b2f6c0845b39c8ee1acc648c2f2063f79744b6",
+  "codeHash": "sha256:3b2f0f565f3feac20d6c22a109823adc94cfdab7609b2a2c01c82d24ac21c54e",
+  "recordedAt": "2026-12-30T05:52:30.406Z"
+}

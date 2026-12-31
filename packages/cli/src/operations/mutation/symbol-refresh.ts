@@ -299,6 +299,7 @@ async function refreshUnlocked(
       found: true,
       outcome: "removed",
       publication,
+      unplaced: failure,
     };
   }
   // rationale: the analyzer placed the symbol by reading this file, so it is

@@ -186,6 +186,28 @@ describe("staged requirement statement drift", () => {
     ).toEqual([]);
   });
 
+  test("passes a body corrected to its pinned semantic_text", () => {
+    const corrected = `${edited}\n\n## Context\n\nMore.`;
+    expect(
+      statementDrift(pinned(edited, corrected), pinned(edited, original)),
+    ).toEqual([]);
+    expect(
+      statementDrift(
+        pinned(edited, `${edited} It is rounded.`),
+        pinned(edited, original),
+      ),
+    ).toHaveLength(1);
+  });
+
+  test("passes a context-only edit of a body that already differed", () => {
+    expect(
+      statementDrift(
+        pinned(edited, `${original}\n\n## Context\n\nMore.`),
+        pinned(edited, original),
+      ),
+    ).toEqual([]);
+  });
+
   test("passes context-only and whitespace-only body edits", () => {
     const withContext = `${original}\n\n## Context\n\nAdded after a billing review.`;
     expect(
