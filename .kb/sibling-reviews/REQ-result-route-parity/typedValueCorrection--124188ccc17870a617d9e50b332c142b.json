@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "typedValueCorrection",
+  "verdict": "holds",
+  "testId": "TEST-input-refusal-carries-retry",
+  "note": "CLI and MCP both take the retry reason from the shared input preparation, which calls this function, so the two results match.",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:d6ee39f73a6197241dda9293d75ce845e3d9a4223be0e27e81098917403ac1ef",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

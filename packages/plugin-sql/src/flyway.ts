@@ -17,6 +17,7 @@
 */
 
 import type { SchemaFileV1 } from "@getkibi/plugin-sdk";
+import type { Split } from "./prepare.js";
 import { splitStatements } from "./split.js";
 
 /** Flyway's versioned (V), baseline (B), repeatable (R) and undo (U) names. */
@@ -158,12 +159,13 @@ function duplicateConflict(
 /** A `${...}` Flyway would replace before it runs the file. */
 function placeholderConflict(
   files: readonly SchemaFileV1[],
+  split: Split,
 ): { path: string; message: string } | undefined {
   for (const { path, content } of files) {
     // rationale: equivalent, an entry that is no span leaves all the code in.
     // Stryker disable next-line ArrayDeclaration
     const comments: Array<readonly [number, number]> = [];
-    splitStatements(content, undefined, comments);
+    split(content, undefined, comments);
     // rationale: equivalent, text before the code holds no placeholder.
     // Stryker disable next-line StringLiteral
     let code = "";
@@ -188,6 +190,7 @@ function placeholderConflict(
  */
 export function flywayConflict(
   files: readonly SchemaFileV1[],
+  split: Split = splitStatements,
 ): { path: string; message: string } | undefined {
   const paths = files.map((file) => file.path);
   if (!namesFlyway(paths)) return undefined;
@@ -201,7 +204,7 @@ export function flywayConflict(
   const refused =
     baselineConflict(paths) ??
     duplicateConflict(paths) ??
-    placeholderConflict(files);
+    placeholderConflict(files, split);
   if (refused) return refused;
   let previous: { path: string; name: string; key: string } | undefined;
   let conflict: { path: string; message: string } | undefined;

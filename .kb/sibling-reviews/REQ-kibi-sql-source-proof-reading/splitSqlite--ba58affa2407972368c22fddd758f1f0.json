@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sql-source-proof-reading",
+  "sourceFile": "packages/plugin-sql/src/split-sqlite.ts",
+  "symbol": "splitSqlite",
+  "verdict": "not_applicable",
+  "note": "It only cuts SQL into statements; choosing the schemas entry and naming tables by schema happen elsewhere, unchanged here.",
+  "statementHash": "sha256:75d9c0fd4273949d697ab7e0747b07974e816660a20b1c6a5d8d42800a15c7c4",
+  "codeHash": "sha256:e6dd61981c28b7cc1422b710ae9c70203bb540d84f6d140f96bfb09380f2d9e7",
+  "recordedAt": "2026-12-31T16:07:39.360Z"
+}

@@ -141,6 +141,18 @@ describe("a tool's file runs as its tool runs it", () => {
   );
 });
 
+describe("a file PostgreSQL cannot parse", () => {
+  test("says that a psql meta command is not SQL", async () => {
+    expect(
+      await runSnapshot(input(["\\restrict abc\ncreate table a();"])),
+    ).toMatchObject({
+      status: "failed",
+      message:
+        'syntax error at or near "\\"; psql meta commands such as \\restrict are not SQL',
+    });
+  });
+});
+
 const passed = (paths: string[]) =>
   runSnapshot({
     dialect: "postgresql",
@@ -156,7 +168,6 @@ describe("the order the files are passed in", () => {
     [["V9__a.sql", "V10__b.sql"], "Flyway runs V9__a.sql before V10__b.sql"],
     // Path order is Flyway's, the given order is not.
     [["V2__b.sql", "V1__a.sql"], "Flyway runs V1__a.sql before V2__b.sql"],
-    [["9_a.up.sql", "10_b.up.sql"], "golang-migrate runs 9_a.up.sql before"],
     [["2_b.up.sql", "1_a.up.sql"], "golang-migrate runs 1_a.up.sql before"],
   ])("never runs a tool's files against its order: %j", async (paths, said) => {
     expect(await passed(paths)).toMatchObject({
@@ -165,6 +176,12 @@ describe("the order the files are passed in", () => {
       message: expect.stringContaining(said),
     });
   });
+
+  test("runs a tool's unpadded numbers in the tool's order", async () => {
+    expect(await passed(["9_a.up.sql", "10_b.up.sql"])).toMatchObject({
+      status: "ok",
+    });
+  }, 60_000);
 
   test("is the order files of no tool run in", async () => {
     expect(await passed(["b.sql", "a.sql"])).toMatchObject({ status: "ok" });

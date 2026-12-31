@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { notStatedDefinition } from "../../utils/subject-definition.js";
 import { previewCases } from "./case-preview.js";
-import { semanticClaimKey } from "./clauses.js";
+import { canonicalPredicateKey, semanticClaimKey } from "./clauses.js";
 import type {
   SemanticModelingSuggestion,
   SemanticPredicateClaim,
@@ -336,7 +336,7 @@ export function predicateSuggestion(
   polarity: "assert" | "deny" = "assert",
 ): SemanticModelingSuggestion {
   const claimText = statementOf(payload);
-  const canonicalKey = `${name}(${args.join(",")})`;
+  const canonicalKey = canonicalPredicateKey(name, args);
   const predicate: SemanticPredicateClaim = {
     predicate_name: name,
     predicate_args: args,

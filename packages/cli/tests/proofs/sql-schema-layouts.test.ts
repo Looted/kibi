@@ -295,22 +295,26 @@ describe("the listed patterns are followed either way", () => {
     expect(await required("m/1.sql")).toEqual(["users.id", "users.name"]);
   }, 120_000);
 
-  test("path order binds a tool's names whatever the patterns say", async () => {
+  test("path order binds Flyway's names whatever the patterns say", async () => {
     installPlugin();
-    for (const [first, second] of [
-      ["V9__a.sql", "V10__b.sql"],
-      ["9_a.up.sql", "10_b.up.sql"],
-    ] as const) {
-      write(`t/${first}`, INIT);
-      write(`t/${second}`, OPTIONAL);
-      entries(sql(`t/${first}`, `t/${second}`));
-      expect(await refused(`t/${first}`)).toContain("here it runs after it");
-      // Listed the other way round, the order is stated, and the tool's
-      // still binds it.
-      entries(sql(`t/${second}`, `t/${first}`));
-      expect(await refused(`t/${first}`)).toContain("here it runs after it");
-      rmSync(path.join(root, "t"), { recursive: true });
-    }
+    write("t/V9__a.sql", INIT);
+    write("t/V10__b.sql", OPTIONAL);
+    entries(sql("t/V9__a.sql", "t/V10__b.sql"));
+    expect(await refused("t/V9__a.sql")).toContain("here it runs after it");
+    // Listed the other way round, the order is stated, and Flyway's still
+    // binds it.
+    entries(sql("t/V10__b.sql", "t/V9__a.sql"));
+    expect(await refused("t/V9__a.sql")).toContain("here it runs after it");
+  }, 120_000);
+
+  test("unpadded golang-migrate numbers are read when listed in the tool's order", async () => {
+    installPlugin();
+    write("t/9_a.up.sql", INIT);
+    write("t/10_b.up.sql", OPTIONAL);
+    entries(sql("t/9_a.up.sql", "t/10_b.up.sql"));
+    expect(await required("t/9_a.up.sql")).toEqual(["users.id"]);
+    entries(sql("t/10_b.up.sql", "t/9_a.up.sql"));
+    expect(await refused("t/9_a.up.sql")).toContain("here it runs after it");
   }, 120_000);
 
   test("two databases each have their own entry", async () => {
