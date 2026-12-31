@@ -57,7 +57,13 @@ const FUNCTION_WORD =
 const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|people|children)\\b`;
 /** A number after one of these names a thing rather than counting it. */
 const LABEL_BEFORE =
-  "(?<!\\b(?:adr|appendix|case|chapter|code|example|exit|fig\\.?|figure|http|issue|item|java|kibi|level|line|milestone|mode|node|option|page|part|phase|port|pr|python|req|requirement|rfc|rule|scenario|schema|section|sprint|stage|status|step|table|test|ticket|tier|lane|version|windows)\\s+)";
+  "(?<!\\b(?:adr|appendix|chapter|code|example|exit|fig\\.?|figure|http|item|java|kibi|line|milestone|mode|node|page|phase|port|pr|python|req|requirement|rfc|scenario|schema|section|sprint|status|ticket|tier|lane|version|windows)\\s+)";
+/**
+ * These labels are verbs too (`we test 3 browsers`), so they name a thing only
+ * when capitalised. Matched case-sensitively, apart from the patterns.
+ */
+const VERB_LABEL_BEFORE_NUMBER =
+  /\b((?:Case|Issue|Level|Option|Part|Rule|Stage|Step|Table|Test)\s+)(?=\d|(?:two|three|four|five|six|seven|eight|nine|ten)\b)/g;
 /** Where a counted number may start: not inside a tag or after an arrow. */
 const COUNT_START = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)${LABEL_BEFORE}`;
 /** Whitespace on one line: a count never runs into the next line. */
@@ -192,11 +198,14 @@ function withoutQuestionSentences(prose: string): string {
 
 export function detectSignals(prose: string): readonly DetectedSignal[] {
   const nonQuestionProse = withoutQuestionSentences(prose);
+  // `Test 2` reads as `Test #2`, which no count pattern starts at. Only the
+  // count patterns read a label, so the other patterns see the same matches.
+  const unlabelled = prose.replace(VERB_LABEL_BEFORE_NUMBER, "$1#");
   // Each kind appears once in SIGNAL_PATTERNS, so every kind is reported at
   // most once without further de-duplication.
   return SIGNAL_PATTERNS.flatMap((candidate) => {
     const haystack =
-      candidate.kind === "normative_modal" ? nonQuestionProse : prose;
+      candidate.kind === "normative_modal" ? nonQuestionProse : unlabelled;
     const evidence = haystack.match(candidate.pattern)?.[0];
     if (!evidence) return [];
     return [

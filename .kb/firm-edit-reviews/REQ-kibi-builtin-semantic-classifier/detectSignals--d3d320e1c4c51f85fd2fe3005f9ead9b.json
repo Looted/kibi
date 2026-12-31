@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-builtin/src/semantic/builtin-classifier.ts",
   "symbol": "detectSignals",
   "verdict": "keeps",
-  "note": "Classification stays deterministic and offline: fixed patterns now also detect counts of one, skip labelled numbers and read a count from one line.",
+  "note": "Classification stays deterministic and offline: a fixed case-sensitive replacement marks numbers after a capitalised verb label before the fixed patterns run.",
   "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
-  "codeHash": "sha256:6cfd427976347377e8fe52cda1f49dae7cb7e5509836db6d579e2da28123f798",
-  "startLine": 193,
-  "endLine": 211,
-  "codeLines": 17,
-  "recordedAt": "2026-12-31T16:54:35.558Z"
+  "codeHash": "sha256:7d5db8a07220700a333c530867d226880e1b794c2dd906ddd785de93e1aa92c3",
+  "startLine": 199,
+  "endLine": 220,
+  "codeLines": 19,
+  "recordedAt": "2026-12-31T19:23:52.477Z"
 }

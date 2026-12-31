@@ -311,6 +311,44 @@ describe("detectSignals", () => {
     }
   });
 
+  test("reads a verb as a label before a number only when capitalised", () => {
+    for (const label of [
+      "Case",
+      "Issue",
+      "Level",
+      "Option",
+      "Part",
+      "Rule",
+      "Stage",
+      "Step",
+      "Table",
+      "Test",
+    ]) {
+      expect(laneOf(`${label} 2 covers the parser.`), label).toBe("none");
+      expect(laneOf(`See ${label} two workers.`), label).toBe("none");
+      const verb = label.toLowerCase();
+      expect(laneOf(`We ${verb} 3 browsers.`), verb).toBe("strict_property");
+    }
+    for (const prose of [
+      "We test 3 browsers.",
+      "Admins issue 3 tokens per user.",
+      "We test three browsers.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Test 2 covers the parser.",
+      "Test  2 covers the parser.",
+      "Example 2 shows the flow.",
+      "example 2 shows the flow.",
+      "adr 12 records the decision.",
+      "pr 1309 changes things.",
+      "fig. 3 shows the layout.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("none");
+    }
+  });
+
   test("keeps a count and its noun on one line", () => {
     const evidenceOf = (prose: string) =>
       detectSignals(prose).find((s) => s.kind === "numeric_cardinality")
