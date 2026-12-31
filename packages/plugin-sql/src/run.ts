@@ -334,7 +334,16 @@ export async function runSnapshot(
       return refused("input", { path, message: "the file is passed twice" });
     paths.add(path);
   }
-  const flyway = flywayConflict(input.files);
+  // The tools that number files are held to path order, however the caller
+  // ordered the input, and the input itself must not run against them either.
+  const byPath = <T extends { path: string }>(files: readonly T[]) =>
+    [...files].sort((left, right) =>
+      // rationale: equivalent, a path passed twice was refused above, so no two compare equal.
+      // Stryker disable next-line EqualityOperator
+      left.path < right.path ? -1 : 1,
+    );
+  const flyway =
+    flywayConflict(byPath(input.files)) ?? flywayConflict(input.files);
   if (flyway) return refused("order", flyway);
   const files: (ToolFile & Readonly<{ migration: Migration }>)[] = [];
   for (const file of input.files) {
@@ -345,7 +354,7 @@ export async function runSnapshot(
       return failure("migration", error, file.path);
     }
   }
-  const order = orderConflict(files);
+  const order = orderConflict(byPath(files)) ?? orderConflict(files);
   if (order) return refused("order", order);
   // Flyway starts every file in a new session itself.
   const carries = !namesFlyway([...paths]);
