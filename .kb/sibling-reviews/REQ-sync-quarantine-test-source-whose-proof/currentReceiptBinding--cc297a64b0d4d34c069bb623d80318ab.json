@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-sync-quarantine-test-source-whose-proof",
+  "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
+  "symbol": "currentReceiptBinding",
+  "verdict": "not_applicable",
+  "note": "Computes what a receipt is bound to and never compares committed receipt history.",
+  "statementHash": "sha256:007dd77f6727631bd97268a02e442e88d8e20047838213f6a6ed9b6a6a7a7b23",
+  "codeHash": "sha256:6f98bd0d8e61e40b7e1ac780bdcade2eaa3aa29d0d3b23c457d6c4b20ca9717e",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

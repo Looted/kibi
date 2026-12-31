@@ -720,13 +720,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cf3536c58221
-  - type: implements
-    from: SYM-cli-current-receipt-binding
-    to: REQ-kibi-source-proof-kinds
-    created_at: 2026-12-30T23:11:05.759Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d8eb97ada091
   - type: covered_by
     from: SYM-cli-current-receipt-binding
     to: TEST-kibi-receipt-stale-inputs
@@ -734,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-791fe4d9870c
+  - type: implements
+    from: SYM-cli-current-receipt-binding
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:17:55.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3e785716c22

@@ -678,17 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-995e29906fe7
-  - type: implements
-    from: SYM-code-scope-current-receipt-binding-hashes
-    to: REQ-kibi-verification-evidence-contract
-    created_at: 2026-12-30T23:20:03.808Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d538c40e552c
   - type: covered_by
     from: SYM-code-scope-current-receipt-binding-hashes
-    to: TEST-kibi-verification-evidence-contract
-    created_at: 2026-12-30T23:20:03.831Z
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:13:18.723Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-405d7bbe7736
+    id: rel-99b7c257a2cf
+  - type: implements
+    from: SYM-code-scope-current-receipt-binding-hashes
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:18:25.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06d6c689d828

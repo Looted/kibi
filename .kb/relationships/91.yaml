@@ -601,3 +601,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-612af624ab4f
+  - type: constrains
+    from: REQ-kibi-receipt-stale-on-input-change
+    to: FACT-SUBJECT-kibi-proof-receipts
+    created_at: 2026-12-31T02:17:10.312Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-985fa35e6186
+  - type: requires_property
+    from: REQ-kibi-receipt-stale-on-input-change
+    to: FACT-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:17:10.340Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd8288fd5fe1
+  - type: specified_by
+    from: REQ-kibi-receipt-stale-on-input-change
+    to: SCEN-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:17:10.370Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb8a36ccf248
+  - type: specified_by
+    from: REQ-kibi-receipt-stale-on-input-change
+    to: SCEN-NEG-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:17:10.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03f9289b33f7
+  - type: depends_on
+    from: REQ-kibi-receipt-stale-on-input-change
+    to: REQ-kibi-proof-receipt-freshness
+    created_at: 2026-12-31T02:17:10.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7cbf0c800be3

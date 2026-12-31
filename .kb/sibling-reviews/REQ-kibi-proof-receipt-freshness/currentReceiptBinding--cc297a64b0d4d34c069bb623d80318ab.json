@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
+  "symbol": "currentReceiptBinding",
+  "verdict": "holds",
+  "testId": "TEST-kibi-receipt-stale-inputs",
+  "note": "Binding files are located through normalized repository-relative paths, inside the workspace only.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:6f98bd0d8e61e40b7e1ac780bdcade2eaa3aa29d0d3b23c457d6c4b20ca9717e",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

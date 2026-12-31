@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/extractors/manifest.ts",
+  "symbol": "boundSymbolFiles",
+  "verdict": "holds",
+  "testId": "TEST-kibi-receipt-stale-inputs",
+  "note": "Binding files are located through normalized repository-relative paths, inside the workspace only.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:a9b886bcd609fcf5fbc5625e99cded809b659158059a132d3f81cf788a5a193f",
+  "recordedAt": "2026-12-31T02:20:03.437Z"
+}

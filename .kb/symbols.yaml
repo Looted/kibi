@@ -78070,7 +78070,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-source-proof-kinds
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-cli-proof-steps-digest
     title: proofStepsDigest
     status: active
@@ -78083,7 +78083,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-source-proof-kinds
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-cli-current-receipt-binding
     title: currentReceiptBinding
     status: active
@@ -78096,7 +78096,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-source-proof-kinds
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-binding-inputs-dependency-cache
     title: DependencyCache
     status: active
@@ -78131,9 +78131,9 @@ symbols:
       recorded_at: 2026-12-30T23:19:49.998Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-verification-evidence-contract
+        target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-verification-evidence-contract
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-code-scope-current-receipt-binding-hash
     title: currentReceiptBindingHash
     status: active
@@ -78144,9 +78144,9 @@ symbols:
       recorded_at: 2026-12-30T23:19:55.493Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-verification-evidence-contract
+        target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-verification-evidence-contract
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-code-scope-current-receipt-binding-hashes
     title: currentReceiptBindingHashes
     status: active
@@ -78157,9 +78157,9 @@ symbols:
       recorded_at: 2026-12-30T23:20:00.973Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-verification-evidence-contract
+        target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-verification-evidence-contract
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-proof-sources-import-closure
     title: importClosure
     status: active
@@ -78170,9 +78170,9 @@ symbols:
       recorded_at: 2026-12-30T23:20:07.794Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-source-proof-kinds
+        target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-source-proof-kinds
+        target: REQ-kibi-receipt-stale-on-input-change
   - id: SYM-proof-sources-script-imports
     title: scriptImports
     status: active
@@ -78183,6 +78183,6 @@ symbols:
       recorded_at: 2026-12-30T23:20:13.955Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-source-proof-kinds
+        target: TEST-kibi-receipt-stale-inputs
       - type: implements
-        target: REQ-kibi-source-proof-kinds
+        target: REQ-kibi-receipt-stale-on-input-change
