@@ -110,9 +110,9 @@ export const modelRequirementSpec = {
       requirementId: {
         type: "string",
         description:
-          "Optional requirement ID. The strict write set updates this requirement instead of minting a REQ-AUTO id, and a typed logic rule attaches its requires_rule relationship to it.",
+          "Optional requirement ID. The strict write set updates this requirement (left out, a strict claim gets a readable id from the statement), and a typed logic rule attaches its requires_rule relationship to it.",
         [ADVERTISED_DESCRIPTION]:
-          "Optional requirement ID the strict write set updates instead of minting a REQ-AUTO id.",
+          "Optional ID of the requirement the strict write set updates.",
       },
       claimKey: {
         type: "string",

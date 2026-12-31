@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import type { BaseEntity, FactFields } from "../types/entities.js";
 import type { BaseRelationship } from "../types/relationships.js";
+import { deriveTitle } from "./derive-title.js";
 import { CANONICAL_ENTITY_PATHS } from "./kb-paths.js";
 import { notStatedDefinition } from "./subject-definition.js";
 
@@ -51,7 +52,7 @@ export interface StrictModelInput {
   claim: SemanticClaim;
   statement: string;
   /**
-   * The requirement the write set updates. When set it replaces the minted
+   * The requirement the write set writes. When set it replaces the minted
    * REQ-AUTO-<hash> id; fact ids, subject_key and the claim stay derived from
    * the claim.
    */
@@ -208,7 +209,7 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
         id: ids.observationFactId,
         properties: {
           id: ids.observationFactId,
-          title: statement,
+          title: deriveTitle(statement).title,
           status: "active",
           source: buildEntitySourcePath(
             sourcePaths.facts,
@@ -237,7 +238,7 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
     id: ids.reqId,
     properties: {
       id: ids.reqId,
-      title: statement,
+      title: deriveTitle(statement).title,
       status: "open",
       source: buildEntitySourcePath(sourcePaths.requirements, ids.reqId),
       text_ref: textRef,
@@ -272,7 +273,8 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
     id: ids.propertyFactId,
     properties: {
       id: ids.propertyFactId,
-      title: buildPropertyFactTitle(ids.normalizedPropertyKey, input.claim),
+      // The claim's own words, never "<key> = <value>".
+      title: deriveTitle(statement).title,
       status: "active",
       source: buildEntitySourcePath(sourcePaths.facts, ids.propertyFactId),
       text_ref: textRef,
@@ -433,56 +435,8 @@ function buildUniqueTags(tags: string[]): string[] {
   return Array.from(new Set(tags));
 }
 
-function buildPropertyFactTitle(
-  normalizedPropertyKey: string,
-  claim: SemanticClaim,
-): string {
-  const label = humanizeKey(normalizedPropertyKey);
-
-  if (claim.operator === "polarity") {
-    return `${label} ${normalizePolarityValue(scalarValue(claim.value)) === "forbid" ? "forbidden" : "required"}`;
-  }
-
-  if (Array.isArray(claim.value)) {
-    const setLabel =
-      claim.operator === "includes"
-        ? "includes"
-        : claim.operator === "subset_of"
-          ? "within"
-          : claim.operator === "excludes"
-            ? "excludes"
-            : "=";
-    return `${label} ${setLabel} ${(claim.value as readonly string[]).join(", ")}`;
-  }
-  if (claim.operator === "matches")
-    return `${label} matches ${String(claim.value)}`;
-
-  const operatorLabel =
-    claim.operator === "bool"
-      ? "="
-      : claim.operator === "eq"
-        ? "="
-        : claim.operator === "neq"
-          ? "!="
-          : claim.operator === "gte"
-            ? ">="
-            : claim.operator === "gt"
-              ? ">"
-              : claim.operator === "lt"
-                ? "<"
-                : "<=";
-
-  return `${label} ${operatorLabel} ${String(claim.value)}`;
-}
-
 function buildPropertyFactFields(claim: SemanticClaim): Partial<FactFields> {
-  if (Array.isArray(claim.value))
-    return {
-      operator: claim.operator as FactFields["operator"],
-      value_type: "set",
-      value_set: [...new Set(claim.value as readonly string[])].sort(),
-    } as Partial<FactFields>;
-  // A "matches" pattern is a string value, typed by the last branch below.
+  // Before the set branch: a polarity is one word, so an array is refused.
   if (claim.operator === "polarity") {
     return {
       operator: "eq",
@@ -491,7 +445,13 @@ function buildPropertyFactFields(claim: SemanticClaim): Partial<FactFields> {
       polarity: normalizePolarityValue(scalarValue(claim.value)),
     };
   }
-
+  if (Array.isArray(claim.value))
+    return {
+      operator: claim.operator as FactFields["operator"],
+      value_type: "set",
+      value_set: [...new Set(claim.value as readonly string[])].sort(),
+    } as Partial<FactFields>;
+  // A "matches" pattern is a string value, typed by the last branch below.
   if (claim.operator === "bool") {
     return {
       operator: "eq",

@@ -392,7 +392,7 @@ High-confidence scalar claims (≥ 0.7) produce a strict write-set: one `req`, o
 - `subjectKey`, `propertyKey`, `operator`, and `value` (optional as a complete set): Explicit semantic claim fields. When all are supplied, heuristic extraction is skipped.
 - `provenance` (optional): Exact source anchor for the clause.
 - `existingLogicClaims` (optional): Existing requirement claim keys. The returned req update merges the new key rather than replacing previously modeled clauses.
-- `requirementId` (optional): The requirement the plan updates. The strict write set uses this id for the `req` step and its `constrains`/`requires_property` links instead of minting `REQ-AUTO-<hash>`; fact ids, `subject_key` and the claim key stay derived from the claim. A typed `logic` rule attaches its `requires_rule` link to it, and an untranslatable conditional records its `ontology_gap` on it.
+- `requirementId` (optional): The requirement the plan updates. The strict write set uses this id for the `req` step and its `constrains`/`requires_property` links; fact ids, `subject_key` and the claim key stay derived from the claim. Left out, a strict claim gets a readable id from the statement's words, as `kb_record` derives one, and a short title; a requirement already recorded for the same statement (including one with an earlier `REQ-AUTO-<hash>` id) keeps its id. A typed `logic` rule attaches its `requires_rule` link to it, and an untranslatable conditional records its `ontology_gap` on it.
 - `logic` (optional): Typed `kibi.logic.v1` IR. Kibi validates range restriction, modalities, units, temporal bounds, closed-world negation, and resource-safe structure before returning a rule plan.
 
 **Returns:**
@@ -1229,6 +1229,10 @@ default tool catalog is a fixed count of 19.
   that end it instead.
 - `origin`: `{kind, ref?, approved_by?}`. A firm rule needs `kind: "human"` and
   the person's words in `ref`.
+- `title` (optional): The new requirement's title. Left out, Kibi takes one
+  from the statement: its first sentence, or a whole phrase of it when that is
+  longer than 100 characters, never cut with `…`; the result's notes then ask
+  for a title.
 - `firmness` (optional): Defaults to the old requirement's firmness.
 - `rests_on` (optional): What the new rule rests on. Left out, the old
   assumptions are carried. One that the list leaves out (`[]` included) is put

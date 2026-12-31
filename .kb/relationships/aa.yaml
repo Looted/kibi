@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-136f9e8e99b9
+  - type: implements
+    from: SYM-derive-title-derive-title
+    to: REQ-title-kibi-derives-statement-kb-record
+    created_at: 2026-12-31T21:08:52.147Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c4d05464be1
+  - type: covered_by
+    from: SYM-derive-title-derive-title
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2026-12-31T21:20:34.446Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a014de5448d9

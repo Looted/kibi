@@ -776,3 +776,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-171a42bed22b
+  - type: executable_for
+    from: SYM-test-kibi-derived-titles
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2026-12-31T21:22:12.882Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a32523b4c398

@@ -398,4 +398,33 @@ describe("kb_supersede in process", () => {
       sync.mockRestore();
     }
   }, 120_000);
+
+  test("titles a long replacement with a whole phrase, or with the title sent", async () => {
+    const { cwd, oldId } = await fixture();
+    const statement =
+      "The invitation daily cap must be 50 per inviting user, counted over the calendar day of the workspace and reset when that day ends.";
+    const preview = async (extra: Json = {}) => {
+      const result = await operation(
+        cwd,
+        "kb_supersede",
+        "supersede",
+        replacement(oldId, { statement, ...extra }),
+      );
+      expect(result.status, result.message).toBe("success");
+      const step = stepOf(result, "REQ-invite-cap-50");
+      return {
+        title: String((step.properties as Json).title),
+        notes: JSON.stringify(result.data),
+      };
+    };
+    const derived = await preview();
+    expect(derived.title).toBe(
+      "The invitation daily cap must be 50 per inviting user",
+    );
+    expect(derived.title).not.toMatch(/…|\.\.\./);
+    expect(derived.notes).toContain("send title with this call");
+    const named = await preview({ title: "  Daily invitation cap is 50 " });
+    expect(named.title).toBe("Daily invitation cap is 50");
+    expect(named.notes).not.toContain("send title with this call");
+  }, 120_000);
 });

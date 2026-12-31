@@ -645,6 +645,8 @@ describe("mergeNotConsulted and providersNotRun", () => {
 function fakeProlog(claims: unknown[] = []): PrologPort {
   return {
     query: async (goal): Promise<PrologQueryResult> => {
+      // The store holds no entity, so a derived requirement id is free.
+      if (goal.startsWith("once(")) return { success: false, bindings: {} };
       if (goal.includes("subject_vocabulary_json")) {
         return {
           success: true,

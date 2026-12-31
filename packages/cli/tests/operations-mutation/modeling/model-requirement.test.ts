@@ -68,7 +68,9 @@ const PROVIDED = {
   operator: "lte",
   value: 7,
 };
-const prolog = { prolog: {} } as unknown as OperationContext;
+// The store holds no entity, so a derived requirement id is free.
+const store = { query: async () => ({ success: false, bindings: {} }) };
+const prolog = { prolog: store } as unknown as OperationContext;
 
 function aligned(subject: Row, redundancyCandidates: Row[] = []) {
   return {
@@ -595,6 +597,8 @@ describe("modeling a strict requirement", () => {
         ...PROVIDED,
       } as never).claim,
       statement: STATEMENT,
+      // Named from the title words, not the hash of the claim.
+      requirementId: "REQ-orders-kept-most-7-days",
     });
     const claimKey = semanticClaimKey(STATEMENT);
     const plan = strictWriteSetToApplyPlan(writeSet).map((step) =>
@@ -1040,7 +1044,7 @@ describe("the operation", () => {
     const calls = alignment(null);
     const context = {
       workspaceRoot: "/ws",
-      prolog: {},
+      prolog: store,
     } as unknown as OperationContext;
     await executeModelRequirement(
       { text: STATEMENT, source: "docs/r.md", ...PROVIDED } as never,
@@ -1086,7 +1090,7 @@ describe("providers that were not consulted", () => {
     },
   ];
   const withPrologAndPlugins = {
-    prolog: {},
+    prolog: store,
     ...configured,
   } as unknown as OperationContext;
 

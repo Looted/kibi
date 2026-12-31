@@ -147,7 +147,7 @@ describe("buildStrictWriteSet", () => {
         id: ids.reqId,
         properties: {
           id: ids.reqId,
-          title: "Sessions time out.",
+          title: "Sessions time out",
           status: "open",
           source: `.kb/requirements/${ids.reqId}.md`,
           text_ref: "docs/spec.md",
@@ -175,7 +175,7 @@ describe("buildStrictWriteSet", () => {
         id: ids.propertyFactId,
         properties: {
           id: ids.propertyFactId,
-          title: "Timeout <= 30",
+          title: "Sessions time out",
           status: "active",
           source: `.kb/facts/${ids.propertyFactId}.md`,
           text_ref: "docs/spec.md",
@@ -294,7 +294,6 @@ describe("property facts per operator", () => {
     });
     if (!set.isStrict) throw new Error("expected a strict write set");
     const {
-      title,
       operator,
       value_type,
       value_int,
@@ -306,7 +305,6 @@ describe("property facts per operator", () => {
     } = set.propertyFact.properties as Record<string, unknown>;
     return Object.fromEntries(
       Object.entries({
-        title,
         operator,
         value_type,
         value_int,
@@ -319,36 +317,35 @@ describe("property facts per operator", () => {
     );
   };
 
+  test("the fact is titled by the claim text, never by its key and value", () => {
+    const set = buildStrictWriteSet({
+      claim: claim({ operator: "eq", value: 3 }),
+      statement: "A login must be retried at most three times.",
+    });
+    expect(set.isStrict && set.propertyFact.properties.title).toBe(
+      "A login must be retried at most three times",
+    );
+  });
+
   test("comparison operators", () => {
-    for (const [operator, label] of [
-      ["eq", "="],
-      ["neq", "!="],
-      ["gte", ">="],
-      ["gt", ">"],
-      ["lt", "<"],
-      ["lte", "<="],
-    ] as const) {
+    for (const operator of ["eq", "neq", "gte", "gt", "lt", "lte"] as const) {
       expect(property({ operator, value: 3 })).toStrictEqual({
-        title: `Max Login Retry Count ${label} 3`,
         operator,
         value_type: "int",
         value_int: 3,
       });
     }
     expect(property({ operator: "eq", value: 2.5 })).toStrictEqual({
-      title: "Max Login Retry Count = 2.5",
       operator: "eq",
       value_type: "number",
       value_number: 2.5,
     });
     expect(property({ operator: "eq", value: "fast" })).toStrictEqual({
-      title: "Max Login Retry Count = fast",
       operator: "eq",
       value_type: "string",
       value_string: "fast",
     });
     expect(property({ operator: "neq", value: false })).toStrictEqual({
-      title: "Max Login Retry Count != false",
       operator: "neq",
       value_type: "bool",
       value_bool: false,
@@ -372,7 +369,6 @@ describe("property facts per operator", () => {
 
   test("bool, polarity and matches", () => {
     expect(property({ operator: "bool", value: " TRUE " })).toStrictEqual({
-      title: "Max Login Retry Count =  TRUE ",
       operator: "eq",
       value_type: "bool",
       value_bool: true,
@@ -388,15 +384,14 @@ describe("property facts per operator", () => {
     }
     expect(property({ operator: "polarity", value: " Forbid " })).toStrictEqual(
       {
-        title: "Max Login Retry Count forbidden",
         operator: "eq",
         value_type: "bool",
         value_bool: true,
         polarity: "forbid",
       },
     );
-    expect(property({ operator: "polarity", value: "require" }).title).toBe(
-      "Max Login Retry Count required",
+    expect(property({ operator: "polarity", value: "require" }).polarity).toBe(
+      "require",
     );
     expect(property({ operator: "polarity", value: true }).polarity).toBe(
       "require",
@@ -412,7 +407,6 @@ describe("property facts per operator", () => {
       );
     }
     expect(property({ operator: "matches", value: "^a+$" })).toStrictEqual({
-      title: "Max Login Retry Count matches ^a+$",
       operator: "matches",
       value_type: "string",
       value_string: "^a+$",
@@ -420,14 +414,13 @@ describe("property facts per operator", () => {
   });
 
   test("set values", () => {
-    for (const [operator, label] of [
-      ["includes", "includes"],
-      ["subset_of", "within"],
-      ["excludes", "excludes"],
-      ["eq", "="],
+    for (const operator of [
+      "includes",
+      "subset_of",
+      "excludes",
+      "eq",
     ] as const) {
       expect(property({ operator, value: ["b", "a", "b"] })).toStrictEqual({
-        title: `Max Login Retry Count ${label} b, a, b`,
         operator,
         value_type: "set",
         value_set: ["a", "b"],

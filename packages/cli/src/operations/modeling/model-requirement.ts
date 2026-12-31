@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
@@ -14,9 +14,11 @@ import {
 } from "../../plugins/provider-consultation.js";
 import {
   type StrictWriteSet,
+  buildStableRequirementIds,
   buildStrictWriteSet,
 } from "../../public/check-types.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
+import { deriveTitle } from "../../utils/derive-title.js";
 import { firstSentence } from "../../utils/first-sentence.js";
 import { readKbManifestStatus } from "../../utils/kb-manifest.js";
 import {
@@ -24,6 +26,8 @@ import {
   isConventionalSubjectKey,
   normalizeSubjectKey,
 } from "../../utils/strict-modeling.js";
+import { RECORD_DEPS } from "../mutation/record-execute.js";
+import { freeRecordId, statementKey } from "../mutation/record.js";
 import {
   modeledClaimRole,
   normalizeSemanticClause,
@@ -160,6 +164,53 @@ async function alignmentNotRun(
       detail,
     )),
   ];
+}
+
+/**
+ * The statement the authored requirement at `id` states: undefined without a
+ * file, "" for a file that does not parse, which still holds its id.
+ */
+function authoredStatement(
+  workspaceRoot: string,
+  id: string,
+): string | undefined {
+  const file = path.join(workspaceRoot, ".kb", "requirements", `${id}.md`);
+  if (!existsSync(file)) return undefined;
+  try {
+    const { entity } = extractFromMarkdownString(
+      readFileSync(file, "utf8"),
+      // Stryker disable next-line StringLiteral: the path only names the file in a parse error, which is caught below.
+      `.kb/requirements/${id}.md`,
+    );
+    return String(entity.semantic_text ?? entity.title);
+  } catch {
+    // Stryker disable next-line StringLiteral: any text no statement equals keeps the id taken.
+    return "";
+  }
+}
+
+/**
+ * The id of a requirement the caller named none for: a readable one from the
+ * statement's title words, as kb_record derives it. A requirement already
+ * authored for the same statement, under its readable id or the hashed id
+ * earlier releases minted, keeps its id, so modeling it again updates it.
+ */
+async function derivedRequirementId(
+  context: OperationContext | undefined,
+  workspaceRoot: string,
+  statement: string,
+  hashedId: string,
+): Promise<string> {
+  if (authoredStatement(workspaceRoot, hashedId) !== undefined) return hashedId;
+  const key = statementKey(statement);
+  const taken = context?.prolog
+    ? RECORD_DEPS.exists({ ...context, workspaceRoot })
+    : undefined;
+  return freeRecordId(deriveTitle(statement).title, async (id) => {
+    const stated = authoredStatement(workspaceRoot, id);
+    if (stated !== undefined) return statementKey(stated) !== key;
+    return taken !== undefined && (await taken(id));
+  });
 }
 
 /**
@@ -787,9 +838,16 @@ export async function handleKbModelRequirement(
       ),
     );
   const claimKey = semanticClaimKey(extracted.statement);
-  // A caller-named requirement keeps its id: the strict write set updates it
-  // instead of minting REQ-AUTO-<hash>.
-  const targetRequirementId = normalizeOptionalString(args.requirementId);
+  // A caller-named requirement keeps its id: the strict write set updates it.
+  // Without one, the id is readable, from the statement's title words.
+  const targetRequirementId =
+    normalizeOptionalString(args.requirementId) ??
+    (await derivedRequirementId(
+      context,
+      workspaceRoot,
+      extracted.statement,
+      buildStableRequirementIds(extracted.claim).reqId,
+    ));
   const aligned = await applyVocabularyAlignment(
     context,
     extracted,

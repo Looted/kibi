@@ -57469,6 +57469,8 @@ symbols:
         target: TEST-supersede-reason-carried-or-dropped
       - type: implements
         target: REQ-applied-supersede-plan-leave-no-link
+      - type: implements
+        target: REQ-title-kibi-derives-statement-kb-record
   - id: SYM-inventory-inventory-requirement-references
     title: inventoryRequirementReferences
     sourceFile: packages/cli/src/operations/supersede/inventory.ts
@@ -78550,3 +78552,78 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-derive-title-derive-title
+    title: deriveTitle
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:08:49.617Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-derived-titles-and-ids
+      - type: implements
+        target: REQ-title-kibi-derives-statement-kb-record
+  - id: SYM-strict-modeling-build-strict-write-set
+    title: buildStrictWriteSet
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:08:53.467Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-derived-titles-and-ids
+      - type: implements
+        target: REQ-title-kibi-derives-statement-kb-record
+  - id: SYM-model-requirement-derived-requirement-id
+    title: derivedRequirementId
+    sourceFile: packages/cli/src/operations/modeling/model-requirement.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:09:55.982Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-derived-titles-and-ids
+      - type: implements
+        target: REQ-kb-model-give-strict-requirement-was
+  - id: SYM-test-kibi-derived-titles
+    title: Derived titles consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/derived-titles.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:22:10.389Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-derived-titles-and-ids
+  - id: SYM-supersede-plan-supersede-input
+    title: SupersedeInput
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:24:39.191Z
+  - id: SYM-derive-title-max-title
+    title: MAX_TITLE
+    status: active
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:24:47.334Z
+  - id: SYM-derive-title-derived-title
+    title: DerivedTitle
+    status: active
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T21:24:55.335Z

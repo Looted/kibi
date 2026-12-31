@@ -117,18 +117,16 @@ describe("kb_record title and id", () => {
     expect(recordTitle("v1.2 is the floor")).toBe("v1.2 is the floor");
   });
 
-  test("a title over the limit is cut at a word with an ellipsis", () => {
+  test("a title over the limit is cut at a word, never with an ellipsis", () => {
     const exact = "a".repeat(MAX_TITLE);
     expect(MAX_TITLE).toBe(100);
     expect(recordTitle(exact)).toBe(exact);
-    const words = `${"word ".repeat(30)}end`;
-    const cut = recordTitle(words);
-    expect(cut).toBe(`${"word ".repeat(19).trimEnd()}…`);
+    const cut = recordTitle(`${"word ".repeat(30)}end`);
+    expect(cut).toBe("word ".repeat(20).trimEnd());
     expect(cut.length).toBeLessThanOrEqual(MAX_TITLE);
-    // One long word has no space to cut at.
-    expect(recordTitle("x".repeat(150))).toBe(`${"x".repeat(99)}…`);
-    // Leading space is trimmed before the cut.
-    expect(recordTitle(` ${"y".repeat(150)}`)).toBe(`${"y".repeat(99)}…`);
+    // One long word has no space to cut at, so it is never broken.
+    expect(recordTitle("x".repeat(150))).toBe("x".repeat(150));
+    expect(recordTitle(` ${"y".repeat(150)}`)).toBe("y".repeat(150));
   });
 
   test("the id is REQ- and the first six words that are not filler", () => {

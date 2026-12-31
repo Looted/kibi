@@ -1,4 +1,5 @@
 import { KbRejection } from "../../cli-errors.js";
+import { MAX_TITLE, deriveTitle } from "../../utils/derive-title.js";
 import { assertReasonFieldsPlaced } from "./reason-placement.js";
 import type { UpsertInput } from "./types.js";
 
@@ -65,8 +66,7 @@ export const RECORD_FIELDS = [
 
 const CODE_FIELDS = ["file", "symbol", "planned"] as const;
 
-/** The longest title a recorded requirement gets from its statement. */
-export const MAX_TITLE = 100;
+export { MAX_TITLE };
 
 /** How many words of the statement name a recorded requirement. */
 export const ID_WORDS = 6;
@@ -144,15 +144,9 @@ export function statementKey(statement: string): string {
     .trim();
 }
 
-/** The statement's first sentence, cut at a word to MAX_TITLE characters. */
+/** The title a requirement gets from its statement (see deriveTitle). */
 export function recordTitle(statement: string): string {
-  // split always yields a first part.
-  const first = statement.trim().split(/(?<=[.!?])\s/)[0] as string;
-  const sentence = first.replace(/[.!?]$/, "");
-  if (sentence.length <= MAX_TITLE) return sentence;
-  const cut = sentence.slice(0, MAX_TITLE - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${space === -1 ? cut : cut.slice(0, space)}…`;
+  return deriveTitle(statement).title;
 }
 
 /** REQ- and the first ID_WORDS words of the statement that are not filler. */

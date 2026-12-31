@@ -45,6 +45,13 @@ export const supersedeSpec = {
         description:
           "The new rule as one statement; it becomes the new requirement's body.",
       },
+      title: {
+        type: "string",
+        minLength: 1,
+        pattern: "\\S",
+        description:
+          "A short title for the new requirement. Left out, Kibi takes one from the statement.",
+      },
       why: {
         type: "string",
         minLength: 1,

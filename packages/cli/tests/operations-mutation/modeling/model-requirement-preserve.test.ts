@@ -22,12 +22,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import * as markdown from "../../../src/extractors/markdown.js";
 import * as logicModeling from "../../../src/operations/modeling/logic-modeling.js";
-import { handleKbModelRequirement } from "../../../src/operations/modeling/model-requirement.js";
+import {
+  extractRequirementClaim,
+  handleKbModelRequirement,
+} from "../../../src/operations/modeling/model-requirement.js";
+import * as vocabulary from "../../../src/operations/modeling/vocabulary-alignment.js";
+import { RECORD_DEPS } from "../../../src/operations/mutation/record-execute.js";
+import { buildStableRequirementIds } from "../../../src/public/check-types.js";
 import * as manifest from "../../../src/utils/kb-manifest.js";
 
 type Row = Record<string, unknown>;
 
 const TEXT = "Orders must be kept at most 7 days.";
+// The derived title: the statement without its full stop.
+const TITLE = "Orders must be kept at most 7 days";
 const PROVIDED = {
   subjectKey: "order.retention",
   propertyKey: "max_days",
@@ -139,7 +147,7 @@ describe("modeling an existing requirement keeps what its document authored", ()
       ]),
     );
     const props = reqStep(await plan("REQ-blank")).properties;
-    expect(props.title).toBe(TEXT);
+    expect(props.title).toBe(TITLE);
     expect(props.status).toBe("active");
     expect("text_ref" in props).toBe(false);
     expect(props.tags).toEqual([]);
@@ -152,7 +160,7 @@ describe("modeling an existing requirement keeps what its document authored", ()
       const steps = await plan(id);
       expect(steps.length).toBeGreaterThan(0);
       const props = reqStep(steps).properties;
-      expect(props.title).toBe(TEXT);
+      expect(props.title).toBe(TITLE);
       expect(props.status).toBe("open");
       expect(props.text_ref).toBe("docs/r.md");
       expect(props.tags).toContain("lane:strict");
@@ -175,7 +183,7 @@ describe("modeling an existing requirement keeps what its document authored", ()
         ]),
       );
       const props = reqStep(await plan(id)).properties;
-      expect([id, props.title, props.status]).toEqual([id, TEXT, "open"]);
+      expect([id, props.title, props.status]).toEqual([id, TITLE, "open"]);
     }
   });
 
@@ -186,9 +194,75 @@ describe("modeling an existing requirement keeps what its document authored", ()
     );
     for (const id of [undefined, "", null]) {
       const step = reqStep(await plan(id));
-      expect(step.id).toStartWith("REQ-AUTO-");
-      expect(step.properties.title).toBe(TEXT);
+      expect(step.id).toBe("REQ-orders-kept-most-7-days");
+      expect(step.properties.title).toBe(TITLE);
     }
+  });
+
+  test("a derived id is numbered past another rule's and keeps the same rule's", async () => {
+    const id = "REQ-orders-kept-most-7-days";
+    const stated = (title: string) =>
+      frontMatter([`id: ${id}`, "type: req", `title: ${title}`]);
+    // Another statement holds the readable id.
+    document(`${id}.md`, stated("Orders are kept for a month."));
+    expect(reqStep(await plan(undefined)).id).toBe(`${id}-2`);
+    // The same statement holds it, so modeling it again updates it.
+    document(
+      `${id}.md`,
+      frontMatter([
+        `id: ${id}`,
+        "type: req",
+        "title: Retention",
+        `semantic_text: ${TEXT}`,
+      ]),
+    );
+    expect(reqStep(await plan(undefined)).id).toBe(id);
+  });
+
+  test("a document that does not parse still holds its id", async () => {
+    const id = "REQ-orders-kept-most-7-days";
+    document(`${id}.md`, "---\n: [\n---\n");
+    expect(reqStep(await plan(undefined)).id).toBe(`${id}-2`);
+  });
+
+  test("a rule already recorded under its hashed id keeps it", async () => {
+    const hashed = buildStableRequirementIds(
+      extractRequirementClaim({
+        text: TEXT,
+        source: "docs/r.md",
+        ...PROVIDED,
+      } as never).claim,
+    ).reqId;
+    expect(hashed).toStartWith("REQ-AUTO-");
+    document(
+      `${hashed}.md`,
+      frontMatter([`id: ${hashed}`, "type: req", `title: ${TEXT}`]),
+    );
+    expect(reqStep(await plan(undefined)).id).toBe(hashed);
+  });
+
+  test("a derived id the store holds is numbered", async () => {
+    const held = spyOn(RECORD_DEPS, "exists").mockImplementation(
+      () => async (id) => id === "REQ-orders-kept-most-7-days",
+    );
+    const aligned = spyOn(
+      vocabulary,
+      "alignRequirementVocabulary",
+    ).mockImplementation((async () => null) as never);
+    restores.push(
+      () => held.mockRestore(),
+      () => aligned.mockRestore(),
+    );
+    const result = await handleKbModelRequirement(
+      undefined,
+      { text: TEXT, source: "docs/r.md", ...PROVIDED } as never,
+      dir,
+      { prolog: {} } as never,
+    );
+    expect(reqStep(result.applyPlan as unknown as Row[]).id).toBe(
+      "REQ-orders-kept-most-7-days-2",
+    );
+    expect(held.mock.calls[0]?.[0]).toMatchObject({ workspaceRoot: dir });
   });
 
   test("only the named requirement's step is rewritten", async () => {
@@ -308,7 +382,7 @@ describe("how the document is read", () => {
         : real(...parts)) as never);
     restores.push(() => resolve.mockRestore());
     const props = reqStep(await plan("REQ-esc")).properties;
-    expect(props.title).toBe(TEXT);
+    expect(props.title).toBe(TITLE);
     expect(props.status).toBe("open");
   });
 });

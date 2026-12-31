@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36b314015d14
+  - type: validates
+    from: TEST-kibi-derived-titles-and-ids
+    to: REQ-title-kibi-derives-statement-kb-record
+    created_at: 2026-12-31T21:19:59.254Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce4891d15850
+  - type: validates
+    from: TEST-kibi-derived-titles-and-ids
+    to: REQ-kb-model-give-strict-requirement-was
+    created_at: 2026-12-31T21:19:59.311Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eef3b0fd1b49

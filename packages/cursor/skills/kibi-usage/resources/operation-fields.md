@@ -68,7 +68,7 @@ Generated from the public `OperationSpec` catalog by `scripts/generate-operation
 - `value`: Optional extracted semantic claim value: a string, number or boolean, or a list of strings for a set claim. Example: ['requireAuth'] with operator includes.
 - `provenance`: Optional extracted text reference. Falls back to source when omitted. Example: '.kb/requirements/customer-retention.md#L1'.
 - `existingLogicClaims`: Existing requirement logic_claims values. The returned requirement update merges the new atomic claim key into this manifest instead of replacing prior claims.
-- `requirementId`: Optional requirement ID. The strict write set updates this requirement instead of minting a REQ-AUTO id, and a typed logic rule attaches its requires_rule relationship to it.
+- `requirementId`: Optional requirement ID. The strict write set updates this requirement (left out, a strict claim gets a readable id from the statement), and a typed logic rule attaches its requires_rule relationship to it.
 
 ## `kb_suggest_predicates` (`kibi suggest-predicates`)
 
@@ -86,7 +86,7 @@ Generated from the public `OperationSpec` catalog by `scripts/generate-operation
 - `interpretations`: Optional host-LLM typed kibi.logic.v1 interpretations. Kibi validates and canonicalizes them; raw Prolog is not accepted.
 - `type`: Entity type context for analysis. Requirement, domain-fact, and supporting prose all receive a proposition ledger; only requirements receive deterministic modeling suggestions.
 - `source`: Optional primary source path or provenance root used for stable IDs and text refs. Example: '.kb/requirements/customer-retention.md'.
-- `requirementId`: Optional requirement ID. The strict write set updates this requirement instead of minting a REQ-AUTO id, and a typed logic rule attaches its requires_rule relationship to it.
+- `requirementId`: Optional requirement ID. The strict write set updates this requirement (left out, a strict claim gets a readable id from the statement), and a typed logic rule attaches its requires_rule relationship to it.
 - `includeExistingSchemas`: Whether to include existing KB fact_kind=predicate_schema facts alongside Kibi's built-in predicate catalog. Default: true.
 - `schemaId`: Optional exact reviewed predicate schema ID. When supplied, Kibi selects that schema instead of lexical rank order and fails closed if it is unavailable.
 - `argumentBindings`: Optional exact predicate argument values keyed by a candidate schema's argument_names. Required before applying a candidate whose binding_status is incomplete; Kibi never substitutes guessed values for unbound arguments.
