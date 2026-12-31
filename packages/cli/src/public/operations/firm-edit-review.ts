@@ -754,7 +754,7 @@ export function nothingToConfirm(
         symbol,
         verdict: "holds",
         note: then?.note
-          ? String(quotable(then.note, ["note"]))
+          ? String(quotable(then.note))
           : "<why it holds, in your words>",
         requestQuote:
           then?.requestQuote || placeholder(REVIEW_PLACEHOLDERS.requestQuote),
