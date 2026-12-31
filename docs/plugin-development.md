@@ -437,6 +437,9 @@ object itself:
 - The symbol record holds the full name and the migration that last changed the
   object. When another entry runs that migration too, the record keeps the one
   you named.
+  What counts as a change is what the plugin reports: on PostgreSQL, a column
+  added to a table changes the column, not the table; on SQLite, the table's
+  definition is its whole `CREATE TABLE` text.
 - A new link of the object finds that record, brings it up to date and keeps its
   id, but only when the recorded file belongs to this entry alone: a migration no
   other entry runs, or a deleted path as below. When another entry has come to

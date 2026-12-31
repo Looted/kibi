@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ac8b9a5d711
+  - type: requires_property
+    from: REQ-kibi-schema-object-link-record
+    to: FACT-kibi-schema-object-link-record-gone
+    created_at: 2026-12-31T16:50:23.601Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-027d8b438634

@@ -8,11 +8,11 @@ operator: eq
 value_type: bool
 value_bool: true
 polarity: require
-claim_key: CLAIM-64C381FAE7B2094B
-claim_text: When none does, the link must make a new record
+claim_key: CLAIM-B5A3124EBBA614D0
+claim_text: When no such record exists, the link must make a new one
 origin:
   kind: agent
-  recorded_at: '2026-12-31T15:34:46.068Z'
+  recorded_at: '2026-12-31T16:49:59.372Z'
 id: FACT-kibi-schema-object-link-record-new
 type: fact
 ---
