@@ -100,10 +100,10 @@ export function orderConflict(files: readonly ToolFile[]): Refusal | undefined {
         message: `${kind} rejects two migrations of one version: ${before.name} and ${name}`,
       };
     // Within one number, which only sql-migrate takes twice, names decide.
-    // rationale: equivalent for "<=", a path is passed once, so no two names match.
     if (
       before &&
       (version < before.version ||
+        // rationale: equivalent for "<=", a path is passed once, so no two names match.
         // Stryker disable next-line EqualityOperator
         (version === before.version && name < before.name))
     )

@@ -159,7 +159,7 @@ export const qualifiedSchemaReaders = [
       "dist/index.js":
         "6ad6d8e741fbe86490c0031b253ed58f15365afdd1eaf86c46b21ff289a7fa3e",
       "dist/order.js":
-        "ebf3aad560ad0838d0c4324ddc0d41a6c75e046b4de7dedbc7be433e5dba1242",
+        "e76364b0fdc74321b6646c371f994fbcc6680bb739ed181853e5b56239509820",
       "dist/prepare.js":
         "00a8ce40ccb71480a2dba7c9e9b1729369348ef413d384305acd6d8a20e57d51",
       "dist/run.js":
@@ -169,7 +169,7 @@ export const qualifiedSchemaReaders = [
       "dist/split.js":
         "295bb5d4f7bcc6034654dad00eef71c09e395842e763c7ffab1ecb6bd3768b06",
       "dist/sqlite.js":
-        "2f4e6e287e19faf3eebfec1580df4aa5a27b538116c0cfc82e6503c156fad11d",
+        "bedc167a9190577596491951e00792a1b1b3dd88da0a7f6f7fe2cf426825218f",
       "dist/up-section.js":
         "a2c1bf377d4331bfd86a66da74c1daf6b10a97284e88255b65809a5408339a91",
       "dist/worker.js":

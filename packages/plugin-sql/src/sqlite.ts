@@ -660,7 +660,7 @@ export async function runSqlite(
       // Stryker disable next-line EqualityOperator
       left.name < right.name ? -1 : 1,
     );
-    // What follows only closes the database, which otherwise holds memory.
+    // rationale: what follows only closes the database, which holds memory.
     // Stryker disable BlockStatement,CallExpression: equivalent, nothing reads it again.
     return {
       contractVersion: CONTRACT,
