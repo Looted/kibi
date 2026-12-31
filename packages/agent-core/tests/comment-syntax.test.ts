@@ -3,7 +3,6 @@ import {
   type PlainCommentLanguage,
   codeLines,
   perlOrPrologByContent,
-  plainBlockComment,
   plainCommentLanguage,
   plainLineComment,
 } from "../src/declaration-text.js";
@@ -11,6 +10,16 @@ import {
   firmEditOwnCode,
   plainCommentOnlyEdit,
 } from "../src/firm-edit-review.js";
+
+/** Whether a one-line block comment alone on a line is taken out as plain. */
+function plainBlockComment(comment: string): boolean {
+  const language = comment.startsWith("<#")
+    ? "powershell"
+    : comment.startsWith("--")
+      ? "lua"
+      : "javascript";
+  return codeLines(comment, language)?.stripped[0] === null;
+}
 
 const stripped = (language: PlainCommentLanguage, ...lines: string[]) =>
   codeLines(lines.join("\n"), language)?.stripped;

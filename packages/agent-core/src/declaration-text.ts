@@ -325,7 +325,7 @@ const BLOCK_FORMS: readonly (readonly [string, string])[] = [
  * punctuation and no tool word. `/** doc *\/` and `/*! banner *\/` are never
  * plain.
  */
-export function plainBlockComment(comment: string): boolean {
+function plainBlockComment(comment: string): boolean {
   const form = BLOCK_FORMS.find(([open]) => comment.startsWith(`${open} `));
   if (form === undefined || comment.includes("\n")) return false;
   const body = comment.slice(form[0].length + 1, -form[1].length);

@@ -1170,9 +1170,9 @@ describe("edits of plain comments only", () => {
         files: ["src/a.ts", "src/b.ts", "src/keys.ts"],
         docs: ["docs/entity-schema.md"],
         message:
-          "The change edits only plain `// ` comments of code that implements a firm requirement, so no review was asked for: alpha in src/a.ts (REQ-key-expiry); alpha in src/a.ts (REQ-other); cfg in src/b.ts (REQ-key-expiry); zeta in src/keys.ts (REQ-key-expiry).",
+          "The change edits only plain comments of code that implements a firm requirement, so no review was asked for: alpha in src/a.ts (REQ-key-expiry); alpha in src/a.ts (REQ-other); cfg in src/b.ts (REQ-key-expiry); zeta in src/keys.ts (REQ-key-expiry).",
         suggestion:
-          "Nothing to do if these really are prose comments. A block or documentation comment, a decorator, a comment with a tool directive (`@`, `#`, `:`, eslint, ignore and the like) or a comment above the file's first declaration is code, and its edit still needs a review.",
+          "Nothing to do if these really are prose comments: plain line comments and one-line block comments, in any language Kibi reads. A documentation or multi-line block comment, a decorator, a comment with a tool directive (`@`, `#`, `:`, eslint, ignore and the like) or a comment above the file's first declaration is code, and its edit still needs a review.",
         evidence: {
           skipped: [
             {

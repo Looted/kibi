@@ -290,17 +290,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b79225c83c44
-  - type: implements
-    from: SYM-agent-core-lexed-language
-    to: REQ-kibi-plain-line-comment-classifier
-    created_at: 2026-12-31T18:24:20.293Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9c9e622a97c0
-  - type: covered_by
-    from: SYM-agent-core-lexed-language
-    to: TEST-kibi-staged-firm-edit-comment-only
-    created_at: 2026-12-31T18:27:31.371Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d9d9f9dee993
