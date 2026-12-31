@@ -46,7 +46,8 @@ function git(
   const result = spawnSync("git", args as string[], {
     cwd: workspaceRoot,
     encoding: "utf8",
-    // Stryker disable next-line ArrayDeclaration: only silences git's stderr.
+    // rationale: only silences git's stderr.
+    // Stryker disable next-line ArrayDeclaration
     stdio: ["ignore", "pipe", "ignore"],
     maxBuffer: 4 * 1024 * 1024,
   });
@@ -82,7 +83,8 @@ function neverWork(
   if (!COMMIT_ID.test(entry)) return "is not a commit id";
   const full = fullCommit(workspaceRoot, entry);
   if (full === undefined) return "is not a commit in this repository";
-  // Stryker disable next-line ConditionalExpression: Git finds no commit named undefined.
+  // rationale: Git finds no commit named undefined.
+  // Stryker disable next-line ConditionalExpression
   return behaviourCommit !== undefined &&
     isAncestor(workspaceRoot, full, behaviourCommit)
     ? `is ${behaviourCommit}, the commit whose behaviour this record is about, or older: reverting it would undo code that was there before the work`
@@ -104,7 +106,8 @@ function foreignCommit(
   if (!isAncestor(workspaceRoot, entry, "HEAD"))
     return "is not a commit of the current branch";
   const branch = recordedDefaultBranch(workspaceRoot);
-  // Stryker disable next-line ConditionalExpression: Git finds no commit named undefined.
+  // rationale: Git finds no commit named undefined.
+  // Stryker disable next-line ConditionalExpression
   return branch !== undefined && isAncestor(workspaceRoot, entry, branch)
     ? "is already on the default branch, so it is not this work's"
     : undefined;
@@ -145,7 +148,8 @@ function commitsSinceRecorded(
   tip: string,
 ): string[] {
   const { recordedHead, sourceFile } = work;
-  // Stryker disable next-line ConditionalExpression,LogicalOperator: without either, the git calls below find nothing.
+  // rationale: without either, the git calls below find nothing.
+  // Stryker disable next-line ConditionalExpression,LogicalOperator
   if (recordedHead === undefined || sourceFile === undefined) return [];
   if (!isAncestor(workspaceRoot, recordedHead, tip)) return [];
   const branch = recordedDefaultBranch(workspaceRoot);
@@ -222,7 +226,8 @@ export function workReverted(
     commits.length > 0 &&
     commits.every((commit) => {
       const full = fullCommit(workspaceRoot, commit);
-      // Stryker disable next-line ConditionalExpression: no revert names a commit that is not there.
+      // rationale: no revert names a commit that is not there.
+      // Stryker disable next-line ConditionalExpression
       if (full === undefined) return false;
       return Boolean(
         git(workspaceRoot, [
