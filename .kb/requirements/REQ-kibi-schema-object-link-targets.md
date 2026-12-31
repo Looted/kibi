@@ -5,7 +5,7 @@ priority: should
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-31T10:09:28.186Z'
+  recorded_at: '2026-12-31T13:24:32.053Z'
 semantic_text: kb_record and implementedBy must accept the name of an object of a configured SQL schema when the migrations leave that object in the schema. kb_record and implementedBy must refuse an unknown object name and list the nearest names.
 rationale: Migrations are only added to, so a rule linked to the migration that created a policy is not looked at again when a later migration replaces or drops it.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-EA6C1D105DB5CA8A
     claim_text: kb_record and implementedBy must accept the name of an object of a configured SQL schema when the migrations leave that object in the schema. kb_record and implementedBy must refuse an unknown object name and list the nearest names
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 231
