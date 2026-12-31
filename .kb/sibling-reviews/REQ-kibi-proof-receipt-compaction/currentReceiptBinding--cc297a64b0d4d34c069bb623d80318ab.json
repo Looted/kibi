@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
   "symbol": "currentReceiptBinding",
   "verdict": "not_applicable",
-  "note": "Names binding hashes and inputs only; compaction alone decides which receipts are kept.",
+  "note": "Changes only the binding hash inputs and import listing; compaction alone decides which receipts are kept.",
   "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
-  "codeHash": "sha256:6f98bd0d8e61e40b7e1ac780bdcade2eaa3aa29d0d3b23c457d6c4b20ca9717e",
-  "recordedAt": "2026-12-31T02:20:03.437Z"
+  "codeHash": "sha256:7e8b0cdd256531cd1ea40ed0b38cb4c7e1ecfbbcfad840307bb041850504d88b",
+  "recordedAt": "2026-12-31T11:04:55.543Z"
 }

@@ -9,5 +9,5 @@
 
 Technical summary:
 
-- Imports are followed through relative paths, re-exports and literal file paths; a path computed at run time is not seen.
+- Imports are followed through relative paths, re-exports, `import()` and `require.resolve` calls, `.d.ts` type files and literal file paths; a path computed at run time is not seen, and a link that leads out of the workspace is not followed.
 - Receipts written before this release stay current on their old binding until a newer receipt replaces it or they expire, at most seven days after they were written.

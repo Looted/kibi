@@ -519,8 +519,9 @@ export function sourceDependencies(
 }
 
 const IMPORT_SPECIFIER =
-  // `export * from` is read through its `from`.
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
+  // `export * from` is read through its `from`. A call may name its module in
+  // a template literal that holds no `${}`.
+  /(?:\bfrom\s*|\bimport\s+)["']([^"']+)["']|(?:\bimport|\brequire(?:\.resolve)?)\s*\(\s*(?:["']([^"']+)["']|`([^`$]+)`)/g;
 
 const MODULE_SUFFIXES = [
   "",
@@ -536,6 +537,9 @@ const MODULE_SUFFIXES = [
   "/index.tsx",
   "/index.js",
   "/index.mjs",
+  // Types alone, which a typecheck reads.
+  ".d.ts",
+  "/index.d.ts",
 ];
 
 type PathAliases = { base: string; paths: [string, string[]][] } | null;
@@ -788,7 +792,7 @@ export function scriptImports(
     const resolved = resolveModule(
       workspaceRoot,
       file,
-      match[1] as string,
+      (match[1] ?? match[2] ?? match[3]) as string,
       aliases,
     );
     return resolved === null ? [] : [resolved];

@@ -23,7 +23,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import {
   DEFAULT_PROOF_STEPS_DIR,
@@ -45,7 +45,8 @@ const PATH_LITERAL = /["'`]([^"'`\n\\]*[^"'`\n\\./]\.[A-Za-z0-9]{1,8})["'`]/g;
 // cannot reach into the import that follows it.
 const TYPE_ONLY_IMPORT =
   /^[ \t]*(?:import|export)\s+type\s+(?:\{[^{}]*\}|\*(?:\s*as\s+[\w$]+)?|[\w$]+)\s+from\s*["'][^"'\n]+["']/gm;
-const PYTHON_FROM = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n#]+)/gm;
+const PYTHON_FROM =
+  /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n#]+)/gm;
 const PYTHON_IMPORT = /^[ \t]*import[ \t]+([\w.]+(?:[ \t]*,[ \t]*[\w.]+)*)/gm;
 
 /**
@@ -55,13 +56,22 @@ const PYTHON_IMPORT = /^[ \t]*import[ \t]+([\w.]+(?:[ \t]*,[ \t]*[\w.]+)*)/gm;
  */
 function bound(root: string, candidate: string): string | null {
   const absolute = path.resolve(root, candidate);
-  const relative = path.relative(root, absolute).split(path.sep).join("/");
-  const parts = relative.split("/");
-  if (parts[0] === ".." || parts[0] === ".kb" || parts.includes("node_modules"))
+  if (within(root, absolute) === null) return null;
+  if (statSync(absolute, { throwIfNoEntry: false })?.isFile() !== true)
     return null;
-  return statSync(absolute, { throwIfNoEntry: false })?.isFile() === true
-    ? relative
-    : null;
+  // A link may lead out of the workspace, so the file it names decides.
+  return within(realpathSync(root), realpathSync(absolute));
+}
+
+// `file` relative to `root`, when that is a path Kibi may bind.
+function within(root: string, file: string): string | null {
+  const relative = path.relative(root, file).split(path.sep).join("/");
+  const parts = relative.split("/");
+  return parts[0] === ".." ||
+    parts[0] === ".kb" ||
+    parts.includes("node_modules")
+    ? null
+    : relative;
 }
 
 // A compiled file stands for its source: the source is what a person edits,
@@ -80,7 +90,8 @@ function sourceOf(root: string, file: string): string {
 // The directory of `file` and each one above it, up to the workspace root.
 function ancestors(file: string): string[] {
   const parts = file.split("/").slice(0, -1);
-  return parts.map((_, index) => parts.slice(0, parts.length - index).join("/"))
+  return parts
+    .map((_, index) => parts.slice(0, parts.length - index).join("/"))
     .concat("");
 }
 
@@ -144,7 +155,9 @@ function literalPaths(root: string, file: string, text: string): string[] {
     const literal = match[1] as string;
     const beside = bound(root, path.join(path.posix.dirname(file), literal));
     const fromRoot = literal.includes("/") ? bound(root, literal) : null;
-    return [beside, fromRoot].filter((found): found is string => found !== null);
+    return [beside, fromRoot].filter(
+      (found): found is string => found !== null,
+    );
   });
 }
 

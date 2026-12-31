@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -29,7 +35,10 @@ describe("the files code depends on", () => {
   test("follow imports and re-exports, leaving out the starting files", () => {
     write("src/env.ts", 'import { a } from "./barrel";\nimport "./env";\n');
     write("src/barrel.ts", 'export * from "./names";\n');
-    write("src/names.ts", 'import { a } from "./env";\nexport const names = [];\n');
+    write(
+      "src/names.ts",
+      'import { a } from "./env";\nexport const names = [];\n',
+    );
     write("src/unused.ts", "export const b = 1;\n");
 
     expect(dependencyClosure(root, ["src/env.ts"])).toEqual([
@@ -60,6 +69,53 @@ describe("the files code depends on", () => {
     expect(dependencyClosure(root, ["src/env.js"])).toEqual([]);
   });
 
+  test("judge a linked file by where it lies", () => {
+    mkdirSync(path.join(outside, "away"));
+    writeFileSync(path.join(outside, "away/secret.json"), "{}");
+    write("data/inside.json", "{}");
+    write(
+      "src/env.ts",
+      'read("./link/secret.json");\nread("./near/inside.json");\n',
+    );
+    symlinkSync(path.join(outside, "away"), path.join(root, "src/link"));
+    symlinkSync(path.join(root, "data"), path.join(root, "src/near"));
+
+    expect(dependencyClosure(root, ["src/env.ts"])).toEqual([
+      "data/inside.json",
+    ]);
+  });
+
+  test("follow a types file and the call forms of an import", () => {
+    write(
+      "src/env.ts",
+      [
+        'import type { T } from "./types";',
+        'import type { U } from "./shapes";',
+        "const a = import(`./plug`);",
+        'const b = require.resolve("./found");',
+        "const c = require(`./made`);",
+        "const d = import(`./part/${name}`);",
+      ].join("\n"),
+    );
+    for (const file of [
+      "types.d.ts",
+      "shapes/index.d.ts",
+      "plug.ts",
+      "found.js",
+      "made.ts",
+      "part.ts",
+    ])
+      write(`src/${file}`, "");
+
+    expect(dependencyClosure(root, ["src/env.ts"], new Map(), true)).toEqual([
+      "src/found.js",
+      "src/made.ts",
+      "src/plug.ts",
+      "src/shapes/index.d.ts",
+      "src/types.d.ts",
+    ]);
+  });
+
   test("include a file named by a path beside the module or from the root", () => {
     write(
       "src/env.ts",
@@ -85,7 +141,7 @@ describe("the files code depends on", () => {
         'import type C from "./c";',
         'import type * as D from "./d";',
         'export type * from "./e";',
-        '// import type {',
+        "// import type {",
         'import { f } from "./f";',
         'import { type G, g } from "./g";',
       ].join("\n"),
@@ -97,9 +153,9 @@ describe("the files code depends on", () => {
       "src/f.ts",
       "src/g.ts",
     ]);
-    expect(
-      dependencyClosure(root, ["src/env.ts"], new Map(), true),
-    ).toEqual(["a", "b", "c", "d", "e", "f", "g"].map((n) => `src/${n}.ts`));
+    expect(dependencyClosure(root, ["src/env.ts"], new Map(), true)).toEqual(
+      ["a", "b", "c", "d", "e", "f", "g"].map((n) => `src/${n}.ts`),
+    );
   });
 
   test("name the source a compiled file was built from", () => {
@@ -107,7 +163,10 @@ describe("the files code depends on", () => {
       "lib/tsconfig.json",
       '{"compilerOptions":{"outDir":"dist","rootDir":"src"}}',
     );
-    write("app.js", 'import "./lib/dist/one.js";\nimport "./lib/dist/two.js";\n');
+    write(
+      "app.js",
+      'import "./lib/dist/one.js";\nimport "./lib/dist/two.js";\n',
+    );
     write("lib/dist/one.js", "");
     write("lib/src/one.ts", "");
     // Nothing it could have been built from: the compiled file stands.
@@ -240,9 +299,9 @@ describe("the digest of a test's declared steps", () => {
     expect(run("folder")).not.toBe(standard);
     expect(run("folder")).not.toBe(run("custom/all.json"));
     // A word before run-steps is not its argument.
-    expect(
-      proofStepsDigest(root, "TEST-a", ["custom/all.json"]),
-    ).toBe(standard);
+    expect(proofStepsDigest(root, "TEST-a", ["custom/all.json"])).toBe(
+      standard,
+    );
   });
 
   test("is null when the test declares none", () => {

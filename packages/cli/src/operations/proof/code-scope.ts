@@ -22,11 +22,14 @@ import {
 } from "../../proof/integrations.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import { receiptBindingHash } from "../../public/proof-fingerprint.js";
-import { type SourceSpec, sourceDependencies } from "../../public/proof-sources.js";
 import {
   type ProofContract,
   optionalProofContractFields,
 } from "../../public/proof-protocol.js";
+import {
+  type SourceSpec,
+  sourceDependencies,
+} from "../../public/proof-sources.js";
 import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { resolveContainedSourcePath } from "../mutation/source-authoring.js";
 import {
@@ -136,7 +139,11 @@ export function contractCodeSymbolIds(contract: ProofContract): string[] {
   const ids = new Set<string>();
   const add = (entry: unknown) => {
     const row = record(entry);
-    if (row !== null && typeof row.symbol_id === "string" && row.symbol_id !== "")
+    if (
+      row !== null &&
+      typeof row.symbol_id === "string" &&
+      row.symbol_id !== ""
+    )
       ids.add(row.symbol_id);
   };
   add(contract.domain_source);
@@ -146,7 +153,8 @@ export function contractCodeSymbolIds(contract: ProofContract): string[] {
   // Stryker disable next-line ArrayDeclaration
   for (const entry of contract.value_source ?? []) add(entry);
   for (const entry of Object.values(contract.domains ?? {})) add(entry);
-  for (const entry of Object.values(contract.predicate_source ?? {})) add(entry);
+  for (const entry of Object.values(contract.predicate_source ?? {}))
+    add(entry);
   return [...ids].sort();
 }
 
@@ -327,6 +335,9 @@ export async function currentReceiptBinding(
       integrationCommand(input.workspaceRoot, contract.integration),
     );
     const scope = [
+      // A receipt written now never carries the hash of the earlier binding,
+      // also where there is nothing to import yet and no step to declare.
+      { symbolId: "binding-version", sourceHash: "2" },
       ...listed,
       ...imported,
       ...(steps === null
@@ -337,16 +348,14 @@ export async function currentReceiptBinding(
       receiptBindingHash(contract, withoutLinks, entries),
       receiptBindingHash(contract, withoutReceipts, entries),
     ];
-    const current = [...new Set(hashes(scope))];
-    const exclusive = roots.length > 0 || steps !== null;
-    if (scope.length === listed.length)
-      return { current, earlier: [], exclusive };
-    // A receipt proven on this binding carries its first hash.
-    return {
-      current: current.slice(0, 1),
-      earlier: [...new Set(hashes(listed))],
-      exclusive,
-    };
+    // A receipt proven on this binding carries the hash without links.
+    const proven = receiptBindingHash(contract, withoutLinks, scope);
+    const before = [...new Set(hashes(listed))];
+    // With no code to load and no step, the binding covers nothing the earlier
+    // one did not, so a receipt on either counts.
+    return roots.length === 0 && steps === null
+      ? { current: [proven, ...before], earlier: [], exclusive: false }
+      : { current: [proven], earlier: before, exclusive: true };
   }
   // rationale: an empty handler also returns undefined.
   // Stryker disable next-line BlockStatement

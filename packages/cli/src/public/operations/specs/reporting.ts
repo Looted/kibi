@@ -303,8 +303,8 @@ function prologBinding(binding: ReceiptBinding): string {
   // A binding with earlier hashes is always exclusive.
   if (binding.exclusive)
     return `_{current: ${list(binding.current)}, earlier: ${list(binding.earlier)}}`;
-  const [only, ...others] = binding.current as [string, ...string[]];
-  return others.length === 0 ? toPrologAtom(only) : list(binding.current);
+  // Otherwise the hash written now and the earlier ones count alike.
+  return list(binding.current);
 }
 
 /** Reserved key of the bindings dict that carries current fingerprint components. */

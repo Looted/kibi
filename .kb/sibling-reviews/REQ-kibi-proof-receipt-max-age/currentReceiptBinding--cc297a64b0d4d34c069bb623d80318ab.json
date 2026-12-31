@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/proof/code-scope.ts",
   "symbol": "currentReceiptBinding",
   "verdict": "not_applicable",
-  "note": "Computes what a receipt is bound to and reads no receipt age.",
+  "note": "Changes only the binding hash inputs and import listing; receipt age and expiry are untouched.",
   "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
-  "codeHash": "sha256:6f98bd0d8e61e40b7e1ac780bdcade2eaa3aa29d0d3b23c457d6c4b20ca9717e",
-  "recordedAt": "2026-12-31T02:20:03.437Z"
+  "codeHash": "sha256:7e8b0cdd256531cd1ea40ed0b38cb4c7e1ecfbbcfad840307bb041850504d88b",
+  "recordedAt": "2026-12-31T11:04:55.543Z"
 }
