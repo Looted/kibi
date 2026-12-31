@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06759749542e
+  - type: implements
+    from: SYM-proof-sources-script-imports
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-30T23:20:16.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e22d223c6b7d
+  - type: covered_by
+    from: SYM-proof-sources-script-imports
+    to: TEST-kibi-source-proof-kinds
+    created_at: 2026-12-30T23:20:16.908Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a2d47f6680b

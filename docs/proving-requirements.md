@@ -1680,9 +1680,24 @@ until any file in the workspace changes. Each receipt records a
   - the test's `proof_bindings`, and
   - every production symbol linked `covered_by` this test.
 
+The binding also covers:
+
+- what the code a contract loads depends on: every workspace file that the
+  `domain_source`, `value_source`, `domains`, `predicate_source`,
+  `harness_for`, `initial_source` and `pattern_source` symbols, or a source
+  module (routes, validator, drizzle schema), import or name by a literal
+  path, directly or not, tracked or Git-ignored. A type-only TypeScript import
+  counts only for a `typecheck` contract. A path the code computes at run time
+  is not seen.
+- the test's declared proof steps (`proof/steps/` or `proof/steps.json`, or the
+  source its integration's `run-steps` command names). Reformatting them
+  changes nothing.
+
 Editing any of those files (or deleting one) changes the binding, so that
 test's receipts go stale until `kibi prove` runs again. Edits elsewhere leave
-them fresh. Keep `covered_by` links accurate: they decide which production
+them fresh. A receipt written before imports and steps entered the binding
+stays current, on its old binding, until a newer receipt of the test carries
+another binding or it expires (seven days at most). Keep `covered_by` links accurate: they decide which production
 code a receipt vouches for. Set `KIBI_PROOF_BINDING_MODE=strict-snapshot` to
 instead bind every receipt to the whole-workspace snapshot it was proven on.
 

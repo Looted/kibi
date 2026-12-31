@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91c70b6a8858
+  - type: assumes
+    from: SCEN-NEG-kibi-test-plan-outcomes
+    to: FACT-NEG-test-plan-contradicted-expectation
+    created_at: 2026-12-30T23:16:36.191Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f89171b8fec
+  - type: verified_by
+    from: SCEN-NEG-kibi-test-plan-outcomes
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:16:36.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b2fbb3be4f0

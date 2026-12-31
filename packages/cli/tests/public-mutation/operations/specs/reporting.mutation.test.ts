@@ -284,6 +284,20 @@ describe("perContractTestBindings", () => {
     expect(await perContractTestBindings(noFs)).toBeNull();
   });
 
+  test("hands the engine current and earlier hashes apart for steps", async () => {
+    Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
+    const { ctx } = setup(
+      [["T-1", { source: "tests/T-1.md", proof_contract: contract }]],
+      {
+        "tests/T-1.md": "---\nid: T-1\n---\nBody.\n",
+        "proof/steps.json": '{"test_id":"T-1","steps":[]}',
+      },
+    );
+    expect(await perContractTestBindings(ctx)).toMatch(
+      /^_\{'T-1': _\{current: \['[0-9a-f]{64}'\], earlier: \['[0-9a-f]{64}'\]\}\}$/,
+    );
+  });
+
   test("carries the code-read domain members under the reserved key", async () => {
     Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
     const domainSpy = spyOn(

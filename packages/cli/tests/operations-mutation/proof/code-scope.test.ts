@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   contractCodeSymbolIds,
   contractSources,
+  currentReceiptBinding,
+  currentReceiptBindingHash,
   currentReceiptBindingHashes,
   loadCoveredBySymbolsByTest,
   receiptBindingContract,
   receiptCodeScopeSymbolIds,
 } from "../../../src/operations/proof/code-scope.js";
+import { receiptBindingHash } from "../../../src/public/proof-fingerprint.js";
 import type { ProofContract } from "../../../src/public/proof-protocol.js";
 
 describe("receipt code scope", () => {
@@ -237,5 +241,137 @@ describe("current receipt binding hashes", () => {
     expect(await scoped(edited, {})).toBe(await scoped({}, {}));
     const reading = { proof_contract: { ...base, kind: "value", source: { reader: "json", file: "data.json", path: "$.a" } } };
     expect(await scoped({ "data.json": '{"a":2}\n' }, reading)).not.toBe(await scoped({}, reading));
+  });
+
+  const binding = (root: string, fields: Record<string, unknown> = {}, id = "TEST-flow") =>
+    currentReceiptBinding({
+      workspaceRoot: root,
+      readFile: async (absolute) => readFileSync(absolute, "utf8"),
+      test: { id, source: ".kb/tests/TEST-flow.md", proof_contract: { ...base, ...fields } },
+      coveredBySymbols: [],
+    });
+  const current = async (files: Record<string, string>, fields: Record<string, unknown> = {}) =>
+    (await binding(checkout(files), fields))?.current[0];
+  const loads = { kind: "exhaustive", domain_source: { symbol_id: "SYM-flow" } };
+  const importing = {
+    "src/flow.ts": 'import { names } from "./names";\n',
+    "src/names.ts": "export const names = [1];\n",
+  };
+  const renamed = { ...importing, "src/names.ts": "export const names = [2];\n" };
+
+  test("cover what the code a contract loads imports, keeping the earlier hashes", async () => {
+    const plain = await binding(checkout(), loads);
+    expect(plain?.earlier).toEqual([]);
+    expect(plain?.exclusive).toBe(true);
+    const imports = await binding(checkout(importing), loads);
+    expect(imports?.current).toHaveLength(1);
+    expect(imports?.earlier).toHaveLength(1);
+    expect(imports?.exclusive).toBe(true);
+    const edited = await binding(checkout(renamed), loads);
+    expect(edited?.current).not.toEqual(imports?.current);
+    // The earlier hash is the one written before imports entered the binding.
+    expect(edited?.earlier).toEqual(imports?.earlier as string[]);
+    const root = checkout(importing);
+    const input = {
+      workspaceRoot: root,
+      readFile: async (absolute: string) => readFileSync(absolute, "utf8"),
+      test: { id: "TEST-flow", source: ".kb/tests/TEST-flow.md", proof_contract: { ...base, ...loads } },
+      coveredBySymbols: [],
+    };
+    expect(await currentReceiptBindingHashes(input)).toEqual([...(imports?.current ?? []), ...(imports?.earlier ?? [])]);
+    expect(await currentReceiptBindingHash(input)).toBe(imports?.current[0]);
+  });
+
+  test("leave the imports of merely covered code out", async () => {
+    const plain = await binding(checkout(importing));
+    expect(plain?.earlier).toEqual([]);
+    expect(plain?.exclusive).toBe(false);
+    const data = { kind: "value", source: { reader: "json", file: "data.json", path: "$.a" } };
+    expect((await binding(checkout(), data))?.exclusive).toBe(false);
+    expect((await binding(checkout(renamed)))?.current).toEqual(plain?.current as string[]);
+  });
+
+  // Only the closure of the loaded code sees a file named by a path.
+  const naming = { "src/flow.ts": 'const d = "./extra.json";\n', "src/extra.json": "1\n" };
+  const changed = { ...naming, "src/extra.json": "2\n" };
+  const read = (source: Record<string, unknown>) => ({ kind: "value", source });
+
+  test("load a harness's code and a source module beside the symbols", async () => {
+    for (const fields of [
+      { kind: "exhaustive", predicate_source: { p: { symbol_id: "SYM-other", harness_for: ["SYM-flow", "SYM-unknown"] } } },
+      read({ reader: "routes", file: "src/flow.ts" }),
+      read({ reader: "validator", file: "src/flow.ts" }),
+      read({ reader: "schema", format: "drizzle", file: "src/flow.ts" }),
+    ])
+      expect(await current(changed, fields)).not.toBe(await current(naming, fields));
+    for (const fields of [
+      read({ reader: "json", file: "src/flow.ts" }),
+      read({ reader: "schema", format: "prisma", file: "src/flow.ts" }),
+    ])
+      expect(await current(changed, fields)).toBe(await current(naming, fields));
+  });
+
+  test("name each bound input, and give one current hash once inputs are covered", async () => {
+    const steps = [{ argv: ["a"] }];
+    const doc = "---\nid: TEST-flow\nlinks:\n  - REQ-1\n---\nBody\n";
+    const root = checkout({
+      ...importing,
+      ".kb/tests/TEST-flow.md": doc,
+      "proof/steps.json": JSON.stringify({ test_id: "TEST-flow", steps }),
+    });
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    const fields = { ...base, ...loads };
+    const expected = receiptBindingHash(
+      receiptBindingContract(fields) as ProofContract,
+      "---\nid: TEST-flow\n---\nBody\n",
+      [
+        { symbolId: "SYM-flow", sourceHash: sha(importing["src/flow.ts"]) },
+        { symbolId: "dependency:src/names.ts", sourceHash: sha(importing["src/names.ts"]) },
+        { symbolId: "proof-steps", sourceHash: sha(JSON.stringify(steps)) },
+      ],
+    );
+    expect((await binding(root, loads))?.current).toEqual([expected]);
+  });
+
+  test("hash a file the contract also reads as a source once", async () => {
+    const both = {
+      ...loads,
+      value_source: [{ source: { reader: "json", file: "data.json", path: "$.a" } }],
+    };
+    const files = { "src/flow.ts": 'const data = "../data.json";\n' };
+    expect((await binding(checkout(files), both))?.earlier).toEqual([]);
+  });
+
+  test("read type-only imports for a typecheck alone", async () => {
+    const typed = {
+      "src/flow.ts": 'import type { N } from "./names";\n',
+      "src/names.ts": "export type N = 1;\n",
+    };
+    const widened = { ...typed, "src/names.ts": "export type N = 2;\n" };
+    expect(await current(widened, loads)).toBe(await current(typed, loads));
+    const typecheck = { kind: "typecheck", domain_source: { symbol_id: "SYM-flow" } };
+    expect(await current(widened, typecheck)).not.toBe(await current(typed, typecheck));
+  });
+
+  test("cover the test's proof steps, wherever its integration reads them", async () => {
+    const steps = (file: string, value: string) => ({
+      [file]: JSON.stringify({ test_id: "TEST-flow", steps: [{ argv: [value] }] }),
+    });
+    const standard = await binding(checkout(steps("proof/steps.json", "a")));
+    expect(standard).toMatchObject({ exclusive: true });
+    expect(standard?.current).toHaveLength(1);
+    expect(standard?.earlier).toHaveLength(1);
+    expect(await current(steps("proof/steps.json", "b"))).not.toBe(standard?.current[0]);
+
+    const named = (value: string) => ({
+      ...steps("custom.json", value),
+      ".kb/proof/integrations.json": JSON.stringify({
+        version: "kibi.proof-integration.v1",
+        integrations: [
+          { id: "self-proof", producer: "command", command: ["kibi", "proof", "run-steps", "custom.json"] },
+        ],
+      }),
+    });
+    expect(await current(named("a"))).not.toBe(await current(named("b")));
   });
 });

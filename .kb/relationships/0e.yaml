@@ -776,3 +776,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4ef50d0c49c9
+  - type: validates
+    from: TEST-kibi-receipt-stale-inputs
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-30T23:10:14.717Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b33390fcc1bf

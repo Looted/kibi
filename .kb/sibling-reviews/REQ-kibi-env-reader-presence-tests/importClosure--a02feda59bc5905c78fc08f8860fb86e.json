@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-env-reader-presence-tests",
+  "sourceFile": "packages/cli/src/public/proof-sources.ts",
+  "symbol": "importClosure",
+  "verdict": "not_applicable",
+  "note": "Follows imports and hashes files for a receipt binding; it reads no environment references and decides nothing about presence tests of the global object.",
+  "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
+  "codeHash": "sha256:eb36f77446286e013b04ba78fd2cdbac3f453e043d6126f5a4531d5d7e0f04dc",
+  "recordedAt": "2026-12-30T23:21:31.292Z"
+}

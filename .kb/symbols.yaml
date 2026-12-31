@@ -77969,3 +77969,220 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-test-kibi-test-plan-outcomes
+    title: Test plan outcomes consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/test-plan-outcomes.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:08.045Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-outcomes
+  - id: SYM-test-kibi-receipt-stale-inputs
+    title: Receipt staleness consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/proof-staleness.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:16.869Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-receipt-stale-inputs
+  - id: SYM-core-resolved-prediction
+    title: resolved_prediction
+    status: active
+    sourceFile: packages/core/src/cases.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:23.876Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-requirement-fact-cases
+    title: requirement_fact_cases
+    status: active
+    sourceFile: packages/core/src/cases.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:30.239Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-resolved-rule-prediction
+    title: resolved_rule_prediction
+    status: active
+    sourceFile: packages/core/src/test_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:35.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-quiet-values
+    title: quiet_values
+    status: active
+    sourceFile: packages/core/src/test_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:40.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-outcomes
+      - type: implements
+        target: REQ-kibi-test-plan-outcomes
+  - id: SYM-core-comparisons-consistent
+    title: comparisons_consistent
+    status: active
+    sourceFile: packages/core/src/test_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:46.133Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-obligation-coverage
+      - type: implements
+        target: REQ-kibi-test-obligation-coverage
+  - id: SYM-cli-dependency-closure
+    title: dependencyClosure
+    status: active
+    sourceFile: packages/cli/src/operations/proof/binding-inputs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:51.426Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-cli-proof-steps-digest
+    title: proofStepsDigest
+    status: active
+    sourceFile: packages/cli/src/operations/proof/binding-inputs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:10:57.190Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-cli-current-receipt-binding
+    title: currentReceiptBinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:11:03.040Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-receipt-stale-inputs
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-binding-inputs-dependency-cache
+    title: DependencyCache
+    status: active
+    sourceFile: packages/cli/src/operations/proof/binding-inputs.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:31.462Z
+  - id: SYM-code-scope-receipt-binding-input
+    title: ReceiptBindingInput
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:37.827Z
+  - id: SYM-code-scope-receipt-binding
+    title: ReceiptBinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:43.873Z
+  - id: SYM-manifest-bound-symbol-files
+    title: boundSymbolFiles
+    status: active
+    sourceFile: packages/cli/src/extractors/manifest.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:49.998Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-verification-evidence-contract
+      - type: implements
+        target: REQ-kibi-verification-evidence-contract
+  - id: SYM-code-scope-current-receipt-binding-hash
+    title: currentReceiptBindingHash
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:19:55.493Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-verification-evidence-contract
+      - type: implements
+        target: REQ-kibi-verification-evidence-contract
+  - id: SYM-code-scope-current-receipt-binding-hashes
+    title: currentReceiptBindingHashes
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-scope.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:20:00.973Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-verification-evidence-contract
+      - type: implements
+        target: REQ-kibi-verification-evidence-contract
+  - id: SYM-proof-sources-import-closure
+    title: importClosure
+    status: active
+    sourceFile: packages/cli/src/public/proof-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:20:07.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-source-proof-kinds
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-proof-sources-script-imports
+    title: scriptImports
+    status: active
+    sourceFile: packages/cli/src/public/proof-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:20:13.955Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-source-proof-kinds
+      - type: implements
+        target: REQ-kibi-source-proof-kinds

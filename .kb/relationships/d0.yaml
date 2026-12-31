@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-674adfb43255
+  - type: implements
+    from: SYM-core-resolved-rule-prediction
+    to: REQ-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:37.822Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-403fc33c5bc4
+  - type: covered_by
+    from: SYM-core-resolved-rule-prediction
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:37.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6173a8eb32dd

@@ -28,6 +28,7 @@ import {
   idListText,
   truncationSentence,
 } from "../result-budget.js";
+import type { ReceiptBinding } from "../../../operations/proof/code-scope.js";
 import type { OperationContext } from "../runtime-types.js";
 import {
   addCoordinateRepairEvidence,
@@ -293,6 +294,19 @@ export const findGapsSpec = {
  * KIBI_PROOF_BINDING_MODE=strict-snapshot opts out (receipts then match only
  * against the whole-workspace snapshot they were produced on).
  */
+// A test's bindings as the proof context reads them: one hash, a list of
+// the hashes a current receipt may carry, or, when a binding hash alone
+// decides, the current and earlier hashes apart.
+function prologBinding(binding: ReceiptBinding): string {
+  const list = (hashes: readonly string[]) =>
+    `[${hashes.map(toPrologAtom).join(", ")}]`;
+  // A binding with earlier hashes is always exclusive.
+  if (binding.exclusive)
+    return `_{current: ${list(binding.current)}, earlier: ${list(binding.earlier)}}`;
+  const [only, ...others] = binding.current as [string, ...string[]];
+  return others.length === 0 ? toPrologAtom(only) : list(binding.current);
+}
+
 /** Reserved key of the bindings dict that carries current fingerprint components. */
 export const FINGERPRINT_COMPONENTS_BINDING_KEY = "$fingerprint_components";
 
@@ -316,7 +330,7 @@ export async function perContractTestBindings(
   const { FINGERPRINT_COMPONENT_NAMES } = await import(
     "../../proof-fingerprint.js"
   );
-  const { currentReceiptBindingHashes, loadCoveredBySymbolsByTest } =
+  const { currentReceiptBinding, loadCoveredBySymbolsByTest } =
     await import("../../../operations/proof/code-scope.js");
   // Only the contract, scoped code, and authored source feed the binding
   // hash. The paged projection never materializes receipt histories, which
@@ -340,6 +354,7 @@ export async function perContractTestBindings(
   const fingerprintEntries: string[] = [];
   const integrations = loadProofIntegrations(context.workspaceRoot);
   const fs = context.fs;
+  const cache = new Map<string, readonly string[]>();
   for (const test of tests) {
     const testId = typeof test.id === "string" ? test.id : "";
     if (testId === "") continue;
@@ -359,7 +374,7 @@ export async function perContractTestBindings(
         `${toPrologAtom(testId)}: _{${parts.join(", ")}}`,
       );
     }
-    const bindings = await currentReceiptBindingHashes({
+    const binding = await currentReceiptBinding({
       workspaceRoot: context.workspaceRoot,
       readFile: (absolute) =>
         (fs as NonNullable<OperationContext["fs"]>).readFile(absolute),
@@ -367,15 +382,10 @@ export async function perContractTestBindings(
       // rationale: an unknown symbol id adds nothing to the code scope
       // Stryker disable next-line ArrayDeclaration
       coveredBySymbols: coveredBy.get(testId) ?? [],
+      cache,
     });
-    if (bindings !== undefined) {
-      // One hash, or the current and the earlier binding a receipt may carry.
-      const value =
-        bindings.length === 1
-          ? toPrologAtom(bindings[0] as string)
-          : `[${bindings.map(toPrologAtom).join(", ")}]`;
-      entries.push(`${toPrologAtom(testId)}: ${value}`);
-    }
+    if (binding !== undefined)
+      entries.push(`${toPrologAtom(testId)}: ${prologBinding(binding)}`);
   }
   if (fingerprintEntries.length > 0)
     entries.push(

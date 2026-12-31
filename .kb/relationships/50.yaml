@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-27fc598271dc
+  - type: implements
+    from: SYM-manifest-bound-symbol-files
+    to: REQ-kibi-verification-evidence-contract
+    created_at: 2026-12-30T23:19:52.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6aec8afe5ddd
+  - type: covered_by
+    from: SYM-manifest-bound-symbol-files
+    to: TEST-kibi-verification-evidence-contract
+    created_at: 2026-12-30T23:19:52.465Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2fb5418d1ab6

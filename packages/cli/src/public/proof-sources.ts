@@ -748,22 +748,32 @@ export function importClosure(workspaceRoot: string, file: string): string[] {
     const current = queue.pop() as string;
     const text = readText(workspaceRoot, current);
     if (text === null) continue;
-    const aliases = tsconfigAliases(workspaceRoot, current);
-    for (const match of text.matchAll(IMPORT_SPECIFIER)) {
-      const resolved = resolveModule(
-        workspaceRoot,
-        current,
-        match[1] as string,
-        aliases,
-      );
-      if (resolved !== null && !seen.has(resolved)) {
+    for (const resolved of scriptImports(workspaceRoot, current, text))
+      if (!seen.has(resolved)) {
         seen.add(resolved);
         queue.push(resolved);
       }
-    }
   }
   seen.delete(start);
   return [...seen].sort();
+}
+
+/** The workspace modules one TypeScript or JavaScript `file` imports itself. */
+export function scriptImports(
+  workspaceRoot: string,
+  file: string,
+  text: string,
+): string[] {
+  const aliases = tsconfigAliases(workspaceRoot, file);
+  return [...text.matchAll(IMPORT_SPECIFIER)].flatMap((match) => {
+    const resolved = resolveModule(
+      workspaceRoot,
+      file,
+      match[1] as string,
+      aliases,
+    );
+    return resolved === null ? [] : [resolved];
+  });
 }
 
 function sortedUnique(values: Iterable<string>): string[] {

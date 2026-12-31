@@ -895,3 +895,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16c066955489
+  - type: implements
+    from: SYM-code-scope-current-receipt-binding-hash
+    to: REQ-kibi-verification-evidence-contract
+    created_at: 2026-12-30T23:19:57.946Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f8eb1eadc33
+  - type: covered_by
+    from: SYM-code-scope-current-receipt-binding-hash
+    to: TEST-kibi-verification-evidence-contract
+    created_at: 2026-12-30T23:19:57.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c8406f78db79
