@@ -240,6 +240,145 @@ describe("detectSignals", () => {
     }
   });
 
+  test("keeps a count of one strict", () => {
+    for (const prose of [
+      "Each pull request requires 1 approval.",
+      "Each pull request requires one approval.",
+      "Every service needs 1 owner.",
+      "Each job gets 1 retry.",
+      "Allow 1 concurrent upload.",
+      "Keep 1 backup.",
+      "Each tenant requires 1 admin.",
+      "A service needs one owner.",
+      "A job gets one retry.",
+      "A node keeps one replica set.",
+      "A plan allows one concurrent upload.",
+      "A team has one lead.",
+      "Teams have only one lead.",
+      "The license permits one seat.",
+      "A release needs one or more approvals.",
+      "A release needs 1 or more approvals.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Each request uses one serializer for its output.",
+      "The report needs one of them.",
+      "The design allows one to choose.",
+      "Set the flag to 1 when ready.",
+      "The value 1 means success.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("does not count a number that follows a label", () => {
+    for (const label of [
+      "ADR",
+      "Appendix",
+      "Case",
+      "Chapter",
+      "Example",
+      "Fig.",
+      "Figure",
+      "Issue",
+      "Item",
+      "Kibi",
+      "Level",
+      "Milestone",
+      "Option",
+      "Part",
+      "Phase",
+      "PR",
+      "Rule",
+      "Scenario",
+      "Section",
+      "Sprint",
+      "Stage",
+      "Step",
+      "Table",
+      "Test",
+      "Ticket",
+      "Tier",
+    ]) {
+      for (const prose of [
+        `${label} 2 shows the flow.`,
+        `${label} 12 records the decision.`,
+        `${label} 1 requires a review.`,
+      ]) {
+        expect(laneOf(prose), prose).toBe("none");
+      }
+    }
+  });
+
+  test("reads a verb as a label before a number only when capitalised", () => {
+    for (const label of [
+      "Case",
+      "Issue",
+      "Level",
+      "Option",
+      "Part",
+      "Rule",
+      "Stage",
+      "Step",
+      "Table",
+      "Test",
+    ]) {
+      expect(laneOf(`${label} 2 covers the parser.`), label).toBe("none");
+      expect(laneOf(`See ${label} two workers.`), label).toBe("none");
+      const verb = label.toLowerCase();
+      expect(laneOf(`We ${verb} 3 browsers.`), verb).toBe("strict_property");
+    }
+    for (const prose of [
+      "We test 3 browsers.",
+      "Admins issue 3 tokens per user.",
+      "We test three browsers.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Test 2 covers the parser.",
+      "Test  2 covers the parser.",
+      "Example 2 shows the flow.",
+      "example 2 shows the flow.",
+      "adr 12 records the decision.",
+      "pr 1309 changes things.",
+      "fig. 3 shows the layout.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("none");
+    }
+  });
+
+  test("keeps a count and its noun on one line", () => {
+    const evidenceOf = (prose: string) =>
+      detectSignals(prose).find((s) => s.kind === "numeric_cardinality")
+        ?.evidence;
+    for (const [prose, evidence] of [
+      ["Pull requests need 2 approvals.\nPull requests", "2 approvals"],
+      ["Keep 3 backups.\r\nBackups", "3 backups"],
+      ["Run 3 workers\nalways", "3 workers"],
+      ["Keep 1 backup\nBackups", "1 backup"],
+      ["A team has one lead\nLeads", "has one lead"],
+      ["Wait 5 seconds\nplease", "5 seconds"],
+    ] as const) {
+      expect(evidenceOf(prose), prose).toBe(evidence);
+    }
+    for (const prose of [
+      "Retain 3\nbackups",
+      "Retain 3 nightly\nbackups",
+      "Retain 3 or\nmore backups",
+      "Retain 1\nbackup",
+      "It needs one\nowner",
+      "Retain 3\nrows",
+      "Retain 3\n%",
+      "Retain 3\nkb",
+      "Retain 3\nhours",
+      "Retain 3\nd",
+    ]) {
+      expect(evidenceOf(prose), prose).toBeUndefined();
+    }
+  });
+
   test("reads a number running into other letters as a label, not a value", () => {
     for (const prose of [
       "Redirects must be 3xx.",
