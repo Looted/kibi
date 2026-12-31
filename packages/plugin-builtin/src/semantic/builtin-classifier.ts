@@ -52,21 +52,34 @@ const PLURAL_COUNT =
   "(?:[1-9]\\d{0,2}(?:,\\d{3})+|[1-9]\\d+|[02-9]|zero|two|three|four|five|six|seven|eight|nine|ten)";
 /** Function words, which are neither the adjective nor the noun of a count. */
 const FUNCTION_WORD =
-  "(?:a|an|the|of|or|and|nor|to|in|on|at|by|for|from|with|without|as|is|are|was|be|if|when|where|which|whatever|while|until|before|after|outside|inside|within|under|over|also|instead|then|than|that|this|these|those|its|it|per|must|shall|should|may|can|will|not|no|but|so|has|does|do)\\b";
+  "(?:a|an|the|of|or|and|nor|to|in|on|at|by|for|from|with|without|as|is|are|was|be|if|when|where|which|whatever|while|until|before|after|outside|inside|within|under|over|also|instead|only|each|another|means|then|than|that|this|these|those|its|it|per|must|shall|should|may|can|will|not|no|but|so|has|does|do)\\b";
 /** Words ending in `s`; `status`, `access` and `analysis` are singular. */
-const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:means|always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|people|children)\\b`;
+const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|people|children)\\b`;
 /** A number after one of these names a thing rather than counting it. */
 const LABEL_BEFORE =
-  "(?<!\\b(?:version|schema|phase|step|option|section|chapter|line|page|figure|table|lane|tier|level|stage|rule|case|issue|pr|port|status|code|exit|mode|http|rfc|node|python|java|windows)\\s+)";
+  "(?<!\\b(?:adr|appendix|case|chapter|code|example|exit|fig\\.?|figure|http|issue|item|java|kibi|level|line|milestone|mode|node|option|page|part|phase|port|pr|python|req|requirement|rfc|rule|scenario|schema|section|sprint|stage|status|step|table|test|ticket|tier|lane|version|windows)\\s+)";
+/** Where a counted number may start: not inside a tag or after an arrow. */
+const COUNT_START = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)${LABEL_BEFORE}`;
+/** Whitespace on one line: a count never runs into the next line. */
+const GAP = "[^\\S\\r\\n]";
+const OR_MORE = `(?:${GAP}+or${GAP}+(?:more|fewer|less))?`;
 const STATUS_CODE =
   "(?:200|201|202|204|301|302|304|400|401|403|404|405|409|410|415|422|429|500|501|502|503|504)\\b";
 const NOT_STATUS_CODE = `(?!(?<=\\b(?:returns?|returned|returning|responds?\\s+with|fails?\\s+with)\\s+)${STATUS_CODE})(?!${STATUS_CODE}\\s+(?:[a-z-]+\\s+)?(?:errors?|responses?|codes?|status(?:es)?)\\b)`;
 const NOT_YEAR =
   "(?!(?<=\\b(?:in|since|from|during|of|the|until|before|after)\\s+)(?:19|20)\\d\\d\\b)";
+const WORD = `(?!${FUNCTION_WORD})[a-z][a-z-]*`;
 /** Words between a count and its noun: `three built-in Prolog rules`. */
-const MODIFIERS = `(?:(?!${FUNCTION_WORD})[a-z][a-z-]*\\s+){0,3}`;
+const MODIFIERS = `(?:${WORD}${GAP}+){0,3}?`;
 /** A plain count: `3 backups`, `five concurrent uploads`, `7 or more words`. */
-const COUNTED_PLURAL = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)${LABEL_BEFORE}${NOT_STATUS_CODE}${NOT_YEAR}${PLURAL_COUNT}(?:\\s+or\\s+(?:more|fewer|less))?\\s+${MODIFIERS}${PLURAL_NOUN}`;
+const COUNTED_PLURAL = `${COUNT_START}${NOT_STATUS_CODE}${NOT_YEAR}${PLURAL_COUNT}${OR_MORE}${GAP}+${MODIFIERS}${PLURAL_NOUN}`;
+/** A count of one written as a digit, before any noun: `1 approval`. */
+const COUNTED_DIGIT_ONE = `${COUNT_START}1${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+/**
+ * `one` is mostly an article, so it counts only after a requirement verb:
+ * `needs one owner`, but not `uses one serializer`.
+ */
+const COUNTED_WORD_ONE = `\\b(?:requires?|needs?|gets?|keeps?|allows?|have|has|permits?)${GAP}+(?:only${GAP}+)?one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
 
 const NUMERIC_CARDINALITY_BRANCHES = [
   // Explicit bound: `at most 3`.
@@ -79,11 +92,13 @@ const NUMERIC_CARDINALITY_BRANCHES = [
   `(?<![-=])(?:<=|>=|<|>)\\s*${NUMBER}${SHORT_TIME_UNIT}${END_OF_TOKEN}`,
   // Fractional seconds: `0.1s`.
   `(?<![A-Za-z0-9_#.-])\\d+\\.\\d+s${END_OF_TOKEN}`,
-  // A number with a percent sign, a unit, or a counted noun.
-  `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}(?:\\s*%(?!\\w)|\\s?(?:ms|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)${END_OF_TOKEN}|\\s+[smhd](?![A-Za-z0-9_'])|\\s+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b|\\s+(?:[a-z]+\\s+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b)`,
+  // A number with a percent sign or a unit.
+  `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}(?:${GAP}*%(?!\\w)|${GAP}?(?:ms|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)${END_OF_TOKEN}|${GAP}+[smhd](?![A-Za-z0-9_'])|${GAP}+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b)`,
+  // A number before a listed noun, unless it is labelled: not `ADR 2 records`.
+  `${COUNT_START}${NUMBER_OR_UNCOUNTED_WORD}${GAP}+(?:[a-z]+${GAP}+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b`,
   COUNTED_PLURAL,
-  // A single counted thing, written as a digit: `must have 1 reviewer`.
-  `\\b(?:must|shall|should|may)\\s+(?:have|keep|hold|retain|allow|run|use)\\s+1\\s+(?!${FUNCTION_WORD})[a-z]`,
+  COUNTED_DIGIT_ONE,
+  COUNTED_WORD_ONE,
   // A default: `defaults to 30`, `four by default`.
   `\\bdefaults?\\s+to\\s+${NUMBER_OR_UNCOUNTED_WORD}${SHORT_TIME_UNIT}(?!\\.?[A-Za-z0-9_])`,
   `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}\\s+by\\s+default\\b`,
@@ -108,7 +123,7 @@ const NUMERIC_THRESHOLD_BRANCHES = [
  * `numeric_cardinality` requires an explicit comparator/cardinality prefix,
  * modal exact numeric value (`shall be <number>`), numeric range
  * (`between <a> and <b>`), a number attached to a real unit/count noun, or a
- * count of a plural noun (`3 backups`), so
+ * count of a noun (`3 backups`, `1 approval`, `needs one owner`), so
  * bare references ("one", "404", "3xx", "v1", "2.0", "SHA-256", "#1099",
  * "-001") do not fire `strict_property`.
  */

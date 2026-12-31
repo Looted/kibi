@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-builtin/src/semantic/builtin-classifier.ts",
   "symbol": "detectSignals",
   "verdict": "keeps",
-  "note": "Classification stays deterministic and offline: fixed patterns now also detect counts of plural nouns, defaults and named measures.",
+  "note": "Classification stays deterministic and offline: fixed patterns now also detect counts of one, skip labelled numbers and read a count from one line.",
   "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
   "codeHash": "sha256:6cfd427976347377e8fe52cda1f49dae7cb7e5509836db6d579e2da28123f798",
-  "startLine": 178,
-  "endLine": 196,
+  "startLine": 193,
+  "endLine": 211,
   "codeLines": 17,
-  "recordedAt": "2026-12-31T15:22:01.917Z"
+  "recordedAt": "2026-12-31T16:54:35.558Z"
 }

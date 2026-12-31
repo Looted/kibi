@@ -200,6 +200,11 @@ describe("semantic-advisor --input", () => {
         "Each tenant may have 10 projects.",
         "A team must have 2 reviewers.",
         "Limit each user to 100 calls per minute.",
+        "Each pull request requires 1 approval.",
+        "Each pull request requires one approval.",
+        "Every service needs 1 owner.",
+        "Each job gets 1 retry.",
+        "Keep 1 backup.",
       ]) {
         const inputPath = path.join(root, "in.json");
         await writeFile(inputPath, JSON.stringify({ text }));
@@ -213,6 +218,27 @@ describe("semantic-advisor --input", () => {
           text,
         ).toBe("strict_property");
       }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("ends a count's evidence at the end of its line", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-semantic-line-"));
+    try {
+      const inputPath = path.join(root, "in.json");
+      await writeFile(
+        inputPath,
+        JSON.stringify({ text: "Pull requests need 2 approvals." }),
+      );
+      const proc = Bun.spawnSync(
+        ["bun", "run", BIN, "semantic-advisor", "--input", inputPath],
+        { cwd: root },
+      );
+      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+      expect(
+        JSON.parse(proc.stdout.toString()).data.receipt.signals[0].evidence,
+      ).toBe("2 approvals");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
