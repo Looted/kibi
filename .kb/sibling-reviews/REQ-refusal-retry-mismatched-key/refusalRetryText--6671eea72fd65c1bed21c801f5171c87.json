@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-mismatched-key",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "not_applicable",
+  "note": "It neither derives nor replaces claim_key or canonical_key, which the key retry handlers still set from the fact itself.",
+  "statementHash": "sha256:0f761a3834372048f65c90d750690a45f136be21a6d2398e3bcab7890b685076",
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

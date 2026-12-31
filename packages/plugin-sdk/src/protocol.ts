@@ -129,8 +129,8 @@ export type ProjectSchemaConfig = Readonly<{
    * other, that order has to be followed unless both are literal paths.
    */
   files: readonly string[];
-  /** The SQL dialect of the files; only PostgreSQL is read. */
-  dialect: "postgresql";
+  /** The SQL dialect of the files. */
+  dialect: "postgresql" | "sqlite";
   extensions?: readonly string[];
   /** Globs of files among them that never run, such as down migrations. */
   exclude?: readonly string[];

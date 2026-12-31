@@ -62,7 +62,7 @@
           "type": "boolean"
         },
         "kb": {
-          "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+          "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
           "maxLength": 64,
           "minLength": 1,
           "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
@@ -138,7 +138,7 @@
           "type": "object"
         },
         "workspaceRoot": {
-          "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+          "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
           "type": "string"
         }
       },

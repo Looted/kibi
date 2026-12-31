@@ -236,7 +236,8 @@ export async function executeOperation(
             : retryAction(
                 spec.name,
                 prepared.retryInput,
-                prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+                prepared.retryReason ??
+                  (prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON),
               ),
         ),
         spec,

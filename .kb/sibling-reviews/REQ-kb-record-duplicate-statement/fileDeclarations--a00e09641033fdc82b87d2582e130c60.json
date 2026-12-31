@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-statement",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "fileDeclarations",
+  "verdict": "not_applicable",
+  "note": "It only reads which declarations a file offers an implements link; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:342950207660d24a715770cfef85071f4ec762185d8fe4f418faecb66bcc0d0f",
+  "codeHash": "sha256:162b88e955235b76400c7246b5b96d170684bd999989e8325d87534a1d9dc4bc",
+  "recordedAt": "2026-12-31T09:39:06.991Z"
+}

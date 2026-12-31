@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-upsert-derives-fact-keys",
+  "sourceFile": "packages/cli/src/operations/mutation/derived-fields.ts",
+  "symbol": "withDerivedFactFields",
+  "verdict": "keeps",
+  "note": "Fills omitted claim_key on grounding facts and omitted canonical_key on predicate facts, reporting each in derivedFields while leaving mismatched sent keys untouched for refusal.",
+  "statementHash": "sha256:3d6e999f0c495fccc794cfeedcb6bcdac45f1e97d32d2cc125e6db6a07439298",
+  "codeHash": "sha256:36980f2182909bbed6fc2307243ebb53f720302376a348561c1928a71fea802b",
+  "startLine": 40,
+  "endLine": 91,
+  "recordedAt": "2026-12-29T11:24:08.856Z"
+}

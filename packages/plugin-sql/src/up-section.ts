@@ -16,6 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import type { Split } from "./prepare.js";
 import { splitStatements } from "./split.js";
 
 /**
@@ -106,8 +107,8 @@ function endsStatement(line: string): boolean {
 }
 
 /** Whether no string, body, comment or bracket is still open after `sql`. */
-function closed(sql: string): boolean {
-  return splitStatements(`${sql}\n;kibi`).at(-1)?.text === "kibi";
+function closed(sql: string, split: Split): boolean {
+  return split(`${sql}\n;kibi`).at(-1)?.text === "kibi";
 }
 
 /**
@@ -118,6 +119,7 @@ function checkStatements(
   tool: Tool,
   lines: readonly string[],
   markers: readonly Marker[],
+  split: Split,
 ): void {
   // rationale: equivalent, nothing is collected to cut before the first marker.
   // Stryker disable next-line BooleanLiteral
@@ -133,14 +135,14 @@ function checkStatements(
   };
   const sectionEnds = () => {
     if (block) unmatched();
-    if (splitStatements(chunk.join("\n")).length > 0)
+    if (split(chunk.join("\n")).length > 0)
       throw new Error(
         `${tool} rejects a statement that no line ends with a semicolon`,
       );
     chunk = [];
   };
   const cut = () => {
-    if (up && !closed(chunk.join("\n")))
+    if (up && !closed(chunk.join("\n"), split))
       throw new Error(
         `a line inside a body ends with a semicolon, where ${tool} cuts the statement; wrap it in StatementBegin and StatementEnd`,
       );
@@ -230,7 +232,10 @@ function checkOrder(tool: Tool, markers: readonly Marker[]): void {
  * or dbmate keeps its Up sections only; any other file is all Up. A file whose
  * tool would reject it, or whose tool cannot be told, is refused.
  */
-export function upSection(sql: string): Migration {
+export function upSection(
+  sql: string,
+  split: Split = splitStatements,
+): Migration {
   const marked = sql.startsWith("\uFEFF");
   const text = marked ? sql.slice(1) : sql;
   const lines: string[] = [];
@@ -249,7 +254,7 @@ export function upSection(sql: string): Migration {
   // rationale: equivalent, an entry that is no span holds no line.
   // Stryker disable next-line ArrayDeclaration
   const spans: Array<readonly [number, number]> = [];
-  splitStatements(text, spans);
+  split(text, spans);
   const quoted = (line: number) =>
     spans.some(([from, to]) => {
       const at = starts[line] as number;
@@ -267,7 +272,7 @@ export function upSection(sql: string): Migration {
   /** Whether no statement is open where the line `index` stands. */
   const betweenStatements = (index: number) =>
     (
-      splitStatements(`${text.slice(0, starts[index])}\nkibi`).pop() as {
+      split(`${text.slice(0, starts[index])}\nkibi`).pop() as {
         words: readonly string[];
       }
     ).words.length === 1;
@@ -312,12 +317,12 @@ export function upSection(sql: string): Migration {
   checkOrder(tool, markers);
   const before = text.slice(0, starts[first.line]);
   // sql-migrate runs nothing above its first marker; the others reject it.
-  if (tool !== "sql-migrate" && splitStatements(before).length > 0)
+  if (tool !== "sql-migrate" && split(before).length > 0)
     throw new Error(
       `${tool} rejects statements above the first section marker`,
     );
   refuse(lookalikes().find(({ line }) => OWN_PREFIX[tool].test(line))?.line);
-  if (tool !== "dbmate") checkStatements(tool, lines, markers);
+  if (tool !== "dbmate") checkStatements(tool, lines, markers, split);
   let up = false;
   const kept = lines.map((line, index) => {
     const marker = markers.find((entry) => entry.line === index);

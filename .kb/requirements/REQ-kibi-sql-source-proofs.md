@@ -60,7 +60,3 @@ Reason not stated
 ## Source
 
 > Maintainer decision, 2026-12-25, "Run migrations in the real database": "The SQL plugin runs them in embedded PostgreSQL or SQLite and proofs use that result. Without the plugin, or on MySQL, SQL proofs are refused."
-
-## Notes
-
-Only the `postgresql` dialect is accepted. SQLite, which the statement allows, is not implemented yet: a `kibi.schemas` entry cannot name it.

@@ -754,7 +754,11 @@ async function withSymbolRetry(
       file: declared.unplannable
         ? placeholder("a source file a symbol extractor reads")
         : entry.file,
-      symbol: symbolChoice(declared.names),
+      symbol: symbolChoice(
+        declared.names,
+        entry.symbol,
+        declared.behavioralCount,
+      ),
     });
   }
   return new KbRejection(

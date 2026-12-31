@@ -76504,6 +76504,129 @@ symbols:
         target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-derived-fields-with-derived-fact-fields
+    title: withDerivedFactFields
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:21:37.704Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-upsert-derives-fact-keys
+  - id: SYM-clauses-canonical-predicate-key
+    title: canonicalPredicateKey
+    sourceFile: packages/cli/src/operations/semantic-advisor/clauses.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:21:42.362Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-upsert-derives-fact-keys
+  - id: SYM-batch-upsert-assert-batch-payload
+    title: assertBatchPayload
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:21:55.681Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-batch-atomic
+      - type: implements
+        target: REQ-kb-upsert-plannedfacts-write-every-fact
+  - id: SYM-strict-fact-fix-typed-value-properties
+    title: fixTypedValueProperties
+    sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:19.387Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-typed-value-v2
+  - id: SYM-upsert-retries-build-upsert-retry-for-issues
+    title: buildUpsertRetryForIssues
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T14:59:06.990Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-issue-order
+  - id: SYM-strict-fact-stray-value-fields
+    title: strayValueFields
+    sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T15:36:47.820Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-typed-value-v2
+  - id: SYM-upsert-retries-upsert-retry-handlers
+    title: UPSERT_RETRY_HANDLERS
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:27.789Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-mismatched-key
+      - type: implements
+        target: REQ-refusal-retry-ungrounded-claim
+  - id: SYM-tools-refusal-retry-text
+    title: refusalRetryText
+    sourceFile: packages/mcp/src/server/tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T09:22:32.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-mcp-text-host-retry-line
+  - id: SYM-test-write-ergonomics-pr1
+    title: write-ergonomics-pr1 suite
+    status: active
+    sourceFile: packages/cli/tests/operations/write-ergonomics-pr1.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T10:06:05.639Z
+    relationships:
+      - type: executable_for
+        target: TEST-upsert-derives-fact-keys
   - id: SYM-proof-sources-source-dependencies
     title: sourceDependencies
     sourceFile: packages/cli/src/public/proof-sources.ts
@@ -76848,6 +76971,32 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-upsert-retries-build-source-mismatch-retry
+    title: buildSourceMismatchRetry
+    sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T12:44:27.508Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-reversed-relationship
+  - id: SYM-plugin-sql-prepare
+    title: prepare
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T19:35:57.863Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
   - id: SYM-symbol-granularity-narrower-symbols
     title: narrowerSymbols
     status: active
@@ -77446,6 +77595,22 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-batch-upsert-symbol-batch-issue
+    title: SYMBOL_BATCH_ISSUE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:55:48.681Z
+  - id: SYM-relationships-relationship-source-mismatch-issue
+    title: RELATIONSHIP_SOURCE_MISMATCH_ISSUE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/relationships.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T16:55:54.143Z
   - id: SYM-merge-dropped-links-merge-dropped-link-warning
     title: MergeDroppedLinkWarning
     status: active
@@ -77499,6 +77664,14 @@ symbols:
         target: TEST-cfamily-macro-reading
       - type: covered_by
         target: TEST-cfamily-staged-macros
+  - id: SYM-batch-upsert-staged-facts
+    title: StagedFacts
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T00:16:04.458Z
   - id: SYM-test-kibi-planned-symbol-link
     title: a planned implementedBy entry
     status: active
@@ -77555,7 +77728,11 @@ symbols:
       recorded_at: 2026-12-29T21:12:27.484Z
     relationships:
       - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: covered_by
         target: TEST-kibi-planned-symbol-link
+      - type: implements
+        target: REQ-kb-record-code-needs-symbol
       - type: implements
         target: REQ-kibi-planned-symbol-link
   - id: SYM-declarations-built-in-source
@@ -77641,6 +77818,52 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-strict-fact-typed-value-correction
+    title: typedValueCorrection
+    sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:40:25.657Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-upsert-derives-fact-keys
+      - type: implements
+        target: REQ-refusal-retry-typed-value-v2
+  - id: SYM-input-recovery-not-ready-prefix
+    title: NOT_READY_PREFIX
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:40:31.495Z
+  - id: SYM-sibling-review-sibling-fix
+    title: SiblingFix
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:08:06.669Z
+  - id: SYM-sibling-review-sibling-refusal
+    title: SiblingRefusal
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:08:18.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-retry-input-kb-review-firm-edit
   - id: SYM-bash-command-strip-shell-comments
     title: stripShellComments
     sourceFile: packages/agent-core/src/bash-command.ts
@@ -78029,6 +78252,44 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-source-receipt-ignored-files
+  - id: SYM-plugin-sql-sqlite-split-type
+    title: SqliteSplit
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:44:07.124Z
+  - id: SYM-plugin-sql-run-sqlite
+    title: runSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:42.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
+  - id: SYM-plugin-sql-split-sqlite
+    title: splitSqlite
+    status: active
+    sourceFile: packages/plugin-sql/src/split-sqlite.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:46.467Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-snapshot
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs-consumer
+      - type: implements
+        target: REQ-kibi-sql-source-proofs
   - id: SYM-symbol-legacy-links-plan-symbol-legacy-links
     title: planSymbolLegacyLinks
     sourceFile: packages/cli/src/operations/migration/symbol-legacy-links.ts
@@ -78572,3 +78833,29 @@ symbols:
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-imports
+  - id: SYM-plugin-sql-failure
+    title: failure
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:25.334Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-plugin-sql-split-type
+    title: Split
+    status: active
+    sourceFile: packages/plugin-sql/src/prepare.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:10:31.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-migration-tool-files
+      - type: implements
+        target: REQ-kibi-schema-migration-tool-files
