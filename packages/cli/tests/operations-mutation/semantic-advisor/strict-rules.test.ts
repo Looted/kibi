@@ -2140,31 +2140,35 @@ describe("a negation inside the subject", () => {
   });
 });
 
-describe("a version is never a number", () => {
+describe("a version written with a dot is never a number", () => {
   test.each([
     "The Python version must be 3.10.",
     "The schema version must be 2.0.",
     "The minimum Node version must be 18.10.",
-    "The version must be 2.",
-    "The API version must be at least 3.",
+    "The version must be 2.0.",
     "The version of the schema must be 2.0.",
-    "Schema version must be 4.",
     "The version number must be 3.10.",
     "The discount version must be 1.5.",
-    "The version cap limit must be 5.",
+    "The version cap limit must be 1.5.",
   ])("%s", (statement) => {
     expect(reading(statement)).toBe("null");
   });
 
   test.each([
-    ["The version check timeout must be 5 ms.", '"unit":"ms"'],
-    ["Clients must support at most 2 version.", '"property_key":"count"'],
-    ["The version retry count must be 5.", '"property_key":"count"'],
-    ["The version history cap must be 5.", '"property_key":"history_cap"'],
-    ["The conversion limit must be 5.", '"value_int":5'],
-    ["The versions2 limit must be 5.", '"value_int":5'],
-    ["The plan version shall be kibi.v2", '"value_string":"kibi.v2"'],
+    ["The sync cache version shall be 2", '"value_int":2'],
+    ["The version must be 2.", '"value_int":2'],
+    ["The API version must be at least 3.", '"value_int":3'],
+    ["The version check timeout must be 1.5 seconds.", '"value_number":1.5'],
+    ["The conversion limit must be 1.5.", '"value_number":1.5'],
+    ["The versions2 limit must be 1.5.", '"value_number":1.5'],
+    ["The plan version shall be kibi.v1.5", '"value_string":"kibi.v1.5"'],
   ])("keeps %s", (statement, part) => {
     expect(reading(statement)).toContain(part);
   });
+});
+
+test("reads a data-size bound no count rule takes", () => {
+  expect(reading("The queue must hold at most 10 MB.")).toContain(
+    '"property_key":"size"',
+  );
 });

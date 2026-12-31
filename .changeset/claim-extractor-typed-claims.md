@@ -10,8 +10,8 @@
 
 - `typed-claim-rules.ts` reads comparative bounds with units, exact numbers (negative, comma-grouped and decimal), unquoted identifiers and paths, and modal-bounded cardinality where no count rule applies, such as `at most 10 MB` (`size`).
 - A time or data-size unit is only in the claim's `unit`, never in its property key; characters, words, pixels, months, years and percent keep their suffix.
-- A version is never read as a number, so `3.10` does not equal `3.1`.
-- A hyphenated value with no path or dot is read only after `default to`, `reported as`, or a code, id, identifier, slug, command or version.
+- A version written with a dot is never read as a number, so `3.10` does not equal `3.1`.
+- A hyphenated value with no path or dot is read only after `default to`, `reported as`, or a code, id, identifier, slug, command or version; after a rule, fence, folder, file, name or key it needs three parts, such as `source-path-dangling`.
 - `strict-rules.ts` keeps its order: its own shapes (set claims first), then exact typed values, then count rules, then typed bounded cardinality. So the advisor still reads `The palette must have exactly 3 colors.` as `colors | count eq 3`, and `kb_model_requirement` leaves that sentence unstructured, as before.
 - `kb_model_requirement` takes no `_cap` claim, and an `active_count` claim only from one affirmative clause with one modal.
 - Data-size symbols are case-sensitive and written as `units.pl` knows them (`B`, `kB`, `MB`, `GB`, `TB`, `KiB`, `MiB`, `GiB`, `TiB`); spelled words keep their words (`megabytes`).

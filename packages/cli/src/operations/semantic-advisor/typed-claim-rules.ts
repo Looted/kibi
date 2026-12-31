@@ -111,7 +111,8 @@ const RESOURCE_CONNECTOR =
   /\b(?:and|or|if|when|unless|while|before|after|without|with)\b/i;
 
 // A hyphenated value with no path or dotted part reads as a description
-// ("append-only", "256-bit") unless the subject names an identifier.
+// ("append-only", "256-bit") unless the subject names an identifier, or a
+// thing with a compound name of three parts or more ("source-path-dangling").
 const BARE_HYPHENATED = /^[^._:/]*-[^._:/]*$/;
 const CODE_NOUNS: ReadonlySet<string> = new Set([
   "code",
@@ -121,9 +122,17 @@ const CODE_NOUNS: ReadonlySet<string> = new Set([
   "command",
   "version",
 ]);
+const COMPOUND_NOUNS: ReadonlySet<string> = new Set([
+  "rule",
+  "fence",
+  "folder",
+  "file",
+  "name",
+  "key",
+]);
 // Qualities and encodings, which even an identifier noun can be given.
 const ADJECTIVE_VALUE =
-  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|^(?:utf|iso)-\d/i;
+  /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|-(?:to|of|by|and|or)-|^(?:utf|iso)-\d/i;
 const NEGATIVE_NUMBER = /^-\.?\d/;
 const NUMERIC_RANGE = /^\d+(?:\.\d+)?[a-z%]*(?:-|\.{2,})\d+(?:\.\d+)?[a-z%]*$/i;
 const SLASHED_ALTERNATIVES = /^[a-z]+(?:\/[a-z]+)+$/i;
@@ -224,7 +233,11 @@ function isIdentifierValue(
     return true;
   }
   const noun = singularize(headTokens(subject).at(-1) as string);
-  return CODE_NOUNS.has(noun) && !ADJECTIVE_VALUE.test(value);
+  if (ADJECTIVE_VALUE.test(value)) return false;
+  return (
+    CODE_NOUNS.has(noun) ||
+    (COMPOUND_NOUNS.has(noun) && value.split("-").length > 2)
+  );
 }
 
 function stripDeterminer(subject: string): string {

@@ -900,3 +900,46 @@ test("does not repeat a unit the property already ends in", () => {
     property_key: "words",
   });
 });
+
+describe("a compound name after a rule, fence, folder, file, name or key", () => {
+  test.each(["rule", "fence", "folder", "file", "name", "key"])(
+    "reads three parts or more for a %s",
+    (noun) => {
+      expect(
+        claimOf(`The release ${noun} shall be branch-store-not-compiled.`),
+      ).toMatchObject({ value_string: "branch-store-not-compiled" });
+      expect(
+        claimOf(`The release ${noun} shall be source-path-dangling.`),
+      ).toMatchObject({ value_string: "source-path-dangling" });
+    },
+  );
+
+  test.each([
+    "well-formed",
+    "newline-terminated",
+    "single-column",
+    "lower-case",
+    "evidence-floor",
+    "very-well-formed",
+    "human-and-machine-readable",
+    "up-to-date",
+    "end-to-end",
+    "out-of-order",
+    "case-by-case",
+    "read-and-write",
+    "one-or-more",
+  ])("reads no description of a rule: %s", (value) => {
+    expect(
+      detectTypedStrictSuggestion(payload, `The rule must be ${value}.`),
+    ).toBeNull();
+  });
+
+  test("takes three parts only after those nouns", () => {
+    expect(
+      detectTypedStrictSuggestion(
+        payload,
+        "The release page shall be source-path-dangling.",
+      ),
+    ).toBeNull();
+  });
+});

@@ -290,15 +290,19 @@ const EXPIRY_STATEMENT =
 const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;
 
 const KEY_SEPARATOR = /[._ ]/;
-const COUNTING_PROPERTY = /(?:^|_)(?:count|cap)$/;
+const DOTTED_NUMBER = /\d\.\d/;
 
-// "3.10" read as a number equals "3.1", so a version is never one. A bound
-// with a unit, or a count of versions, is not a version.
-function isNumericVersion(claim: SemanticStrictPropertyClaim): boolean {
+// "3.10" read as a number equals "3.1", so a version written with a dot is
+// never one. Integers compare as they read, and a bound with a unit is not a
+// version.
+function isDottedVersion(
+  statement: string,
+  claim: SemanticStrictPropertyClaim,
+): boolean {
   return (
+    DOTTED_NUMBER.test(statement) &&
     (claim.value_int !== undefined || claim.value_number !== undefined) &&
     claim.unit === undefined &&
-    !COUNTING_PROPERTY.test(claim.property_key) &&
     `${claim.subject_key} ${claim.property_key}`
       .split(KEY_SEPARATOR)
       .includes("version")
@@ -317,7 +321,7 @@ export function detectStrictSuggestion(
   // A subject with no Latin letters or digits normalizes to no key.
   return found?.kind === "strict_property" &&
     (NAMELESS_SUBJECT.test(found.claim.subject_key) ||
-      isNumericVersion(found.claim))
+      isDottedVersion(statement, found.claim))
     ? null
     : found;
 }
