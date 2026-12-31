@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-reversed-relationship",
+  "sourceFile": "packages/cli/src/public/operations/sibling-review.ts",
+  "symbol": "SiblingRefusal",
+  "verdict": "not_applicable",
+  "note": "The class only carries one refused review's message and fix to the refusal builder and decides nothing about rewriting reversed relationships.",
+  "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
+  "codeHash": "sha256:6c31a8708f56a029c8276268416637a71b6b91c3b00c4729835430f6dac19a51",
+  "recordedAt": "2026-12-30T07:09:31.502Z"
+}

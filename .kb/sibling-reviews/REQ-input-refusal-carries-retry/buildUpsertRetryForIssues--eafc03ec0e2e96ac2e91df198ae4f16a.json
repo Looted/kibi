@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "One retry now applies every listed issue of every refused planned fact, with a placeholder at each field only the caller can fill. It now also drops planned from schema entries of the built retry.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:76d2b2fce60d48d9e32db491ecc65811708b858ca6e97f4b8731897f32dc954f",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

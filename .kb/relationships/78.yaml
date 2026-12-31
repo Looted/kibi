@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-928ba9585d3f
+  - type: assumes
+    from: SCEN-NEG-refusal-retry-ungrounded-claim
+    to: FACT-NEG-refusal-retry-ungrounded-claim
+    created_at: 2026-12-29T16:58:46.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47774bde7a9d
+  - type: verified_by
+    from: SCEN-NEG-refusal-retry-ungrounded-claim
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T16:58:46.221Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a931d7575d49

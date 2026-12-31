@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-capture",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "fileDeclarations",
+  "verdict": "not_applicable",
+  "note": "It only reads the names a file offers an implements link, declarations or schema objects; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:8fe10e8fcb86d8eb5ceeeb6a9d50903288ff0d26e46cb2f2604a694c113c1c65",
+  "codeHash": "sha256:96afe4466450909f8bc40f00a55f1defa504bdde6cdb6faf6b84b50602941a9c",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

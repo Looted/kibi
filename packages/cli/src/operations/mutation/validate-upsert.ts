@@ -26,6 +26,7 @@ import {
   buildUpsertContradictionPreviewGoal,
   upsertFailure,
 } from "./contradictions.js";
+import { withDerivedFactFields } from "./derived-fields.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { validateRelationshipSources } from "./relationships.js";
 import {
@@ -172,7 +173,8 @@ async function validateWithoutStore(
     throw new Error(
       "removeRelationships needs a KB store: the relationships are read from the current KB",
     );
-  const validated = validateUpsertInput(input, context.clock());
+  const derivedFact = withDerivedFactFields(input);
+  const validated = validateUpsertInput(derivedFact.input, context.clock());
   await validateAppendOnlyProofReceipts(validated.entity, context);
   validateRelationshipSources(input.id, validated.relationships);
   await validateSymbolGranularity(
@@ -181,7 +183,7 @@ async function validateWithoutStore(
     context,
   );
   const semantic = analyzeUpsertSemantics({
-    ...input,
+    ...derivedFact.input,
     relationships: validated.relationships,
   });
   return {
@@ -189,6 +191,9 @@ async function validateWithoutStore(
     semantic,
     targetPath: locateSourceDocument(input, validated.entity, context),
     storeWarnings: [],
+    ...(derivedFact.derived.length > 0
+      ? { derivedFields: derivedFact.derived }
+      : {}),
     staged: undefined,
   };
 }
@@ -267,7 +272,14 @@ async function validateWithStore(
     storeWarnings: [...coverageWarnings, ...idStyleWarnings],
     // The payload leaves an undefined list out.
     inventoryApplied: result.inventoryApplied,
-    derivedFields: result.derivedFields,
+    ...(result.derivedFields !== undefined || (facts?.derived.length ?? 0) > 0
+      ? {
+          derivedFields: [
+            ...(result.derivedFields ?? []),
+            ...(facts?.derived ?? []),
+          ],
+        }
+      : {}),
     staged,
   };
 }

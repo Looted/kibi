@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b676741a061
+  - type: assumes
+    from: SCEN-NEG-retry-input-sibling-refusal
+    to: FACT-NEG-retry-input-sibling-refusal
+    created_at: 2026-12-30T13:37:58.622Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c0fff30ebdc8
+  - type: verified_by
+    from: SCEN-NEG-retry-input-sibling-refusal
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-30T13:37:58.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4643402e27b3

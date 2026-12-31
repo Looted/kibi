@@ -60,7 +60,7 @@ import {
   recordUpsertPayload,
   statementKey,
 } from "./record.js";
-import { withoutSchemaPlanned } from "./schema-links.js";
+import { retrySymbol, withoutSchemaPlanned } from "./schema-links.js";
 import {
   SUPERSEDE_REASON_ISSUE,
   carriedReason,
@@ -759,7 +759,7 @@ async function withSymbolRetry(
       file: declared.unplannable
         ? placeholder("a source file a symbol extractor reads")
         : entry.file,
-      symbol: symbolChoice(declared.choices?.(entry.symbol) ?? declared.names),
+      symbol: retrySymbol(declared, entry.symbol, symbolChoice),
     });
   }
   return new KbRejection(

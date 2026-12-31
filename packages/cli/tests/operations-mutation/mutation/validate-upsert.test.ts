@@ -24,6 +24,7 @@ let goals: string[];
 let answers: Record<string, PrologQueryResult>;
 let commitCalls: { payload: Row; options: Row }[];
 let commitFailures: Record<string, unknown>;
+let commitDerived: Record<string, unknown[]>;
 let scopeCalls: unknown[][];
 let scope: { existing: Row | undefined } | null;
 let renderCalls: unknown[][];
@@ -56,6 +57,7 @@ beforeEach(() => {
   answers = {};
   commitCalls = [];
   commitFailures = {};
+  commitDerived = {};
   scopeCalls = [];
   scope = null;
   renderCalls = [];
@@ -93,6 +95,9 @@ beforeEach(() => {
           },
           relationships: [],
           semantic,
+          ...(payload.id in commitDerived
+            ? { derivedFields: commitDerived[payload.id] }
+            : {}),
         } as never;
       },
     ),
@@ -406,7 +411,7 @@ describe("planned facts", () => {
     commitFailures["FACT-1"] = new KbRejection(
       "ENTITY_VALIDATION_FAILED",
       "bad shape",
-      [{ rule: "r", field: "f" }],
+      [{ rule: "r", field: "f" }, { rule: "s" }],
     );
     expect(
       await run(
@@ -417,7 +422,10 @@ describe("planned facts", () => {
       invalid("planned fact FACT-1 is invalid: bad shape", {
         rejection: {
           code: "ENTITY_VALIDATION_FAILED",
-          issues: [{ rule: "r", field: "f" }],
+          issues: [
+            { rule: "r", field: "plannedFacts[0].f" },
+            { rule: "s", field: "plannedFacts[0]" },
+          ],
         },
       }),
     );
@@ -432,6 +440,18 @@ describe("planned facts", () => {
         errorCode: "VALIDATION_FAILED",
       }),
     );
+  });
+
+  test("list a key derived for one of them by its place", async () => {
+    answers["what-if-goal"] = whatIfResult({ introduced: [] });
+    commitDerived["FACT-2"] = [{ field: "claim_key", action: "filled" }];
+    const result = await run(
+      requirement({ plannedFacts: [fact("FACT-1"), fact("FACT-2")] }),
+      storeContext(),
+    );
+    expect(result.structuredContent.derivedFields).toStrictEqual([
+      { field: "plannedFacts[1].claim_key", action: "filled" },
+    ]);
   });
 
   test("are staged in order ahead of the payload", async () => {
@@ -643,6 +663,21 @@ describe("a dry run without a store", () => {
     expect(scopeCalls).toStrictEqual([]);
     expect(commitCalls).toStrictEqual([]);
     expect(coverageCalls).toStrictEqual([]);
+  });
+
+  test("previews and reports a fact key it derives", async () => {
+    const claimed = {
+      ...fact,
+      properties: { ...fact.properties, claim_text: "Keys expire" },
+    };
+    const result = await run(claimed, storelessContext({ fs: {} }));
+    expect(result.structuredContent).toMatchObject({
+      valid: true,
+      derivedFields: [{ field: "claim_key", action: "filled" }],
+    });
+    expect(semanticCalls[0]).toMatchObject({
+      properties: { claim_key: expect.stringMatching(/^CLAIM-/) },
+    });
   });
 
   test("locates no document without a source-first filesystem", async () => {

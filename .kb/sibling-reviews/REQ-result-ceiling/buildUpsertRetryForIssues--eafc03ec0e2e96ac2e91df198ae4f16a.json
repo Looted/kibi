@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "not_applicable",
+  "note": "It routes each issue to a retry builder and drops planned from schema entries, and governs no result paging, size budget, search text or input spelling.",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:76d2b2fce60d48d9e32db491ecc65811708b858ca6e97f4b8731897f32dc954f",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

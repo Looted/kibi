@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e42821ef702
+  - type: assumes
+    from: SCEN-NEG-mcp-text-host-retry-line
+    to: FACT-NEG-mcp-text-host-retry-line
+    created_at: 2026-12-29T16:57:37.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-313f7cf998a7
+  - type: verified_by
+    from: SCEN-NEG-mcp-text-host-retry-line
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T16:57:37.583Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-677bfc5f4d5b

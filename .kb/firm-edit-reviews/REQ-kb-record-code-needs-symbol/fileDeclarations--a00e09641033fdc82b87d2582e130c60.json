@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-code-needs-symbol",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "fileDeclarations",
+  "verdict": "keeps",
+  "note": "It never resolves an entry that names only a file: it returns every name kb_upsert accepts for that file, declarations ranked behavioral first, or for a schema migration every object of its schema, and picks none.",
+  "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
+  "codeHash": "sha256:96afe4466450909f8bc40f00a55f1defa504bdde6cdb6faf6b84b50602941a9c",
+  "startLine": 414,
+  "endLine": 473,
+  "recordedAt": "2026-12-31T20:55:46.832Z"
+}

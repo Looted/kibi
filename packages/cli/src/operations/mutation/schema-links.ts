@@ -96,6 +96,28 @@ export function withoutSchemaPlanned<T>(input: T, workspaceRoot: string): T {
   return out;
 }
 
+/**
+ * The symbol a retry offers for `requested`. The names a schema offers come
+ * from its own lookup, nearest first, so they are not ranked again.
+ */
+export function retrySymbol(
+  declared: Readonly<{
+    names: readonly string[];
+    behavioralCount?: number;
+    choices?: (symbol: string) => readonly string[];
+  }>,
+  requested: string,
+  choose: (
+    names: readonly string[],
+    requested?: string,
+    behavioralCount?: number,
+  ) => string,
+): string {
+  return declared.choices
+    ? choose(declared.choices(requested))
+    : choose(declared.names, requested, declared.behavioralCount);
+}
+
 /** What `asked` means among `objects`. */
 export type ObjectLookup =
   | Readonly<{ kind: "object"; object: SchemaObjectV1 }>

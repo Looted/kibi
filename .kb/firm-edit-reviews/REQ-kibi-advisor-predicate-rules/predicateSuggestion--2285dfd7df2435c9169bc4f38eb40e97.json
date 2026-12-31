@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-advisor-predicate-rules",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "predicateSuggestion",
+  "verdict": "keeps",
+  "note": "The suggestion is unchanged; its canonical key now comes from canonicalPredicateKey, which builds the same string.",
+  "statementHash": "sha256:1d16c1a05fb3713cf3b4634d55aa704291ca3473030659f21a73554003909cc3",
+  "codeHash": "sha256:81403d432544699b2f2fdc46c83d1e1b41b71e19c6c606213b800b1f3607ee9f",
+  "startLine": 330,
+  "endLine": 384,
+  "recordedAt": "2026-12-30T00:11:13.900Z"
+}
