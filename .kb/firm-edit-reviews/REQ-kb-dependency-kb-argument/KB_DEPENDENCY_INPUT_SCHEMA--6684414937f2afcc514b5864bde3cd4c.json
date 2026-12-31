@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-dependency-kb-argument",
+  "sourceFile": "packages/cli/src/dependencies/kb-dependency-scope.ts",
+  "symbol": "KB_DEPENDENCY_INPUT_SCHEMA",
+  "verdict": "keeps",
+  "note": "Only the advertised description text is shorter; the kb property, its type and the operations that accept it over MCP and the CLI are unchanged.",
+  "statementHash": "sha256:2e2a0bd0799dc76f5001db1a73839865eec5c36335d24888c7f6976edafab183",
+  "codeHash": "sha256:dbbe3af4eab2e8ff31bc1a5c2bfc7e3f1532faa8c2961d4410850e2987a6b273",
+  "startLine": 35,
+  "endLine": 45,
+  "recordedAt": "2026-12-31T21:15:15.335Z"
+}
