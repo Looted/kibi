@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "perlOrPrologByContent",
+  "verdict": "not_applicable",
+  "note": "perlOrPrologByContent: it judges no holds verdict and reads no commit history.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:5415892ac42b7e807aa2548a1f464e8c61f1ea0fc7c61db8dfdc4cf3f5e70266",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

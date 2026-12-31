@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v4",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "LexedLanguage",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-comment-only",
+  "note": "The type is the key set of the syntax table, covering every non-script language the gate strips comments for.",
+  "statementHash": "sha256:ebb2a6ea64affc76c48b2cb56288b781f51abfa1a9b2bf4f59cd2fb4440f3b22",
+  "codeHash": "sha256:a93e8bed8d85374e4f36bccc2206841e0e5ad30292fc327ab4aba2fb4f921703",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}
