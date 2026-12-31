@@ -3,9 +3,10 @@
   "requirementId": "REQ-retry-keeps-or-names-values",
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "buildUpsertRetryForIssues",
-  "verdict": "not_applicable",
-  "note": "It only routes each issue to a retry builder; the handlers derive, move and keep the values themselves. The planned-fact retry names each value it does not carry.",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "The planned-fact retry it routes to names every dropped or replaced value of each refused fact under Not carried.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:20ec8a9040989e46fe258a94b94e9be6198d9536e946d3569733d88a258d79b7",
-  "recordedAt": "2026-12-30T23:42:37.640Z"
+  "codeHash": "sha256:78a5f22199c3bfa43c1afccc4021caea2358a32f38949787e9086e9fbd59dccd",
+  "recordedAt": "2026-12-31T00:45:04.620Z"
 }

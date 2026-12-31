@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "not_applicable",
-  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
+  "note": "It maps kb_upsert refusal kinds to their retry builders and governs no result paging, size budget, search text, text-host line or input spelling.",
   "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
-  "codeHash": "sha256:f7c4f639b267eff30384ce13f2d4a83b8123acf7236b233156c4b46f1b09a706",
-  "recordedAt": "2026-12-30T00:12:16.912Z"
+  "codeHash": "sha256:69d9d5d912b7c5ca7e5475b5efbf4781b917e0a302bc7eddff25186f9f0287c6",
+  "recordedAt": "2026-12-31T00:45:04.620Z"
 }

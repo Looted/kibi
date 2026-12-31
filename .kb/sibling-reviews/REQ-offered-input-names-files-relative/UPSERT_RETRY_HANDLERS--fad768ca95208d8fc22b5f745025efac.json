@@ -5,8 +5,8 @@
   "symbol": "UPSERT_RETRY_HANDLERS",
   "verdict": "holds",
   "testId": "TEST-upsert-derives-fact-keys",
-  "note": "Handlers repeat sent paths, and every retry they build passes through the result envelope, which names them relative to the workspace.",
+  "note": "Where a handler offers a source file in its retry it names it relative to the workspace, and this change touched no file path.",
   "statementHash": "sha256:b59423825a6b4d2aec3abc9715364ec932d7a0816b1260414be922a86963adcb",
-  "codeHash": "sha256:f7c4f639b267eff30384ce13f2d4a83b8123acf7236b233156c4b46f1b09a706",
-  "recordedAt": "2026-12-30T01:14:33.118Z"
+  "codeHash": "sha256:69d9d5d912b7c5ca7e5475b5efbf4781b917e0a302bc7eddff25186f9f0287c6",
+  "recordedAt": "2026-12-31T00:45:04.620Z"
 }

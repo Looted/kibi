@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It maps kb_upsert refusal kinds to their retry builders and holds no kb_review_firm_edit handler.",
   "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
-  "codeHash": "sha256:f7c4f639b267eff30384ce13f2d4a83b8123acf7236b233156c4b46f1b09a706",
-  "recordedAt": "2026-12-30T14:50:58.840Z"
+  "codeHash": "sha256:69d9d5d912b7c5ca7e5475b5efbf4781b917e0a302bc7eddff25186f9f0287c6",
+  "recordedAt": "2026-12-31T00:45:04.620Z"
 }
