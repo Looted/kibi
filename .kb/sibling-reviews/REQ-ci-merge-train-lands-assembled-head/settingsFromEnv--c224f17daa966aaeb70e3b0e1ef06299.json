@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-lands-assembled-head",
+  "sourceFile": "actions/merge-train/merge-train.mts",
+  "symbol": "settingsFromEnv",
+  "verdict": "not_applicable",
+  "note": "The change only reads the re-prove workflow name; it does not decide when an open train is merged.",
+  "statementHash": "sha256:d9ad9099f6c4c46f535ed4e4328cf31ae91f60ea2e44d11235b2482ab8b4f9cd",
+  "codeHash": "sha256:7942da66564ef9087f79ae74a04ef17e9fbf24b3854c9f32702062f850519ff7",
+  "recordedAt": "2026-12-30T14:53:08.287Z"
+}

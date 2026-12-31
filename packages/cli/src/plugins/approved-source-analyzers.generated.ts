@@ -6,9 +6,9 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "6ca2741dc2474542362a47afd1cd639a827f646f425c03c9e6e49a570e0578f5",
+        "e7be13da23aae0d35c36bc93b401c5e162e8ae08e2da8c2c375e733301bf8230",
       "THIRD_PARTY_NOTICES.md":
-        "b4d2764a47259837aa2e7c25462c0143df8e62e7de42d2982ecba54e2acbfb66",
+        "89fb8d9f75ce15e876d9678ae8cbbd19ca1329cb2b7cca5e869e1395b6adbda9",
       "assets/queries/bash.scm":
         "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
       "assets/queries/c.scm":
@@ -39,6 +39,10 @@ export const qualifiedSourceAnalyzers = [
         "e57cebd00b65c843a134cab4fcde6ff67a8180b1e039aadf6d8ab29ebe4b23e2",
       "assets/queries/lua.scm":
         "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c",
+      "assets/queries/objc.scm":
+        "774ca67cfe23b0e0d1d3a4f01788049a822beb1311feee72b20a595a37be1e28",
+      "assets/queries/objcpp.scm":
+        "029731ca946e32f919491d9f76c85a50e5deb5ad1934e37fd6849312c0d4a705",
       "assets/queries/php.scm":
         "4ac5e30f99f3abe5417dcb42219e0790c66f9b4bb3be071bc60160dd012f3cd8",
       "assets/queries/powershell.scm":
@@ -62,15 +66,17 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/zig.scm":
         "28a2a6e45c210fd089093548c4fd4ec86cdf8e163ee328fc9087bfaacce9c0e7",
       "catalog.json":
-        "c25ec1fb1f389ed71766ef0472beb01a86f1b0e8e78d20c2fe0c5f8408fb181c",
+        "5d76d54e51798b2065b252cdd924dccb52f5fb226bc656c0dd3eaa136d00cb47",
       "dist/analysis-worker.js":
-        "3b267386569427a3166041b919085b02d9944e6b23e4ecb729f2892dee83cbc2",
+        "6ab3af70f6aae1537f34c4fda4644645b153f1dc674e08cb49a3f9e44586f799",
       "dist/catalog.js":
-        "34b4400664cbd933840a04cf242b4551f65457a870b0e4825b1e988b54271d18",
+        "b718f89ef71372bcc16c84cdacf11a75794d2c989b9b1ebba065233845bc7676",
       "dist/declarations-cfamily.js":
-        "8ed8c36ff96f19a847abae38a4d65cf274d70f149ef5c2f3b0f5a8eafa19def3",
+        "26ae84e291356fefcb0c981e8cc4c79e2e2eb68902f33096b62334248adb35a6",
       "dist/declarations-elixir.js":
         "302cd3d58c0c81ed1eeb6e9ccd23cae1b3742a27c4fec31e4e9ca1abecbf7614",
+      "dist/declarations-objc.js":
+        "c10de2a3380ad593e506e3e686e9e0a31c42b450106464589fc234a5027da3d1",
       "dist/declarations.js":
         "6f95640e64b64b403a4d944dbe36281e207e9df4817c7f16b4864e6c10f62654",
       "dist/extractor.js":
@@ -78,13 +84,15 @@ export const qualifiedSourceAnalyzers = [
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "f6dc4d7c2220c770270649e51cff4e001616854439079521e0c2ab20b1577c8d",
+        "84f82870c4dbd4e13a6088bda72a3495de0123bd39a28b5feaab6fe562d21220",
       "dist/macro-reading.js":
-        "0563dae3a549d48dd7bf70804c448054aa8ea42bd56bd7491ba4c9e2115eb801",
+        "9bb54e742eb27dc1778c647fbfe4c082e199632c1a79fd9191343fb2ed12f35d",
+      "dist/objc-reading.js":
+        "8538171ec2c10724208772eeff19a4220b748e566fde34ae62323e3c492df931",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
-        "244811d84dd4cac87df42974343613bcb450983c07127848df630caf95a73dd1",
+        "812222bcb753440b93b7159fc21c0ece2e9ec8d67ec0cf68214eca36a5271166",
       "dist/preprocessor-passes.js":
         "cdce3f58938a7dd1bf7c7d9224a87ea9eb6f6d62a8cfdb8a2cba23bdf4c04323",
       "dist/reference-nodes.js":
@@ -102,11 +110,11 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "a5f9f991100fa231d865511e4bc084a06cf01a6a33f3fe229fbfe6730dcbd917",
       "integrity.json":
-        "00e64d0ac74d149939c37da7fdbe3a028d4ba0026c34f0f25050ead6252374d9",
+        "853efad857d69fd237860c47223e5595b791a853239c35ddb099f0a92a4fc1a6",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "7697f7b971eb9807967368a773682c01ec66c1dc54a7808a712da3e4e3a2202a",
+        "a2db17001ae0b50dd2ecd05e660ceb19c2f113612bd4c12ffaea2f45f022231b",
     },
     dependencies: [
       {

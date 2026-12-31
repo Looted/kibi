@@ -235,18 +235,24 @@ describe("helpers", () => {
       location: { file: "src/keys.ts", startLine: 1, endLine: 10 },
       hunkRanges: [],
     });
-    const all = [outer, inner, twin];
+    // Unlinked and exported, so its lines are its own alone.
+    const own = inner;
+    const all = [outer, own, twin];
     expect(firmSymbolEdited(all, [])(symbol("f"))).toBe(true);
     expect(firmSymbolEdited(all, [])(outer)).toBe(false);
     // Lines removed between lines 1 and 2 are inside Store, outside rotate.
     expect(firmSymbolEdited(all, [1])(outer)).toBe(true);
-    expect(firmSymbolEdited(all, [1])(inner)).toBe(false);
+    expect(firmSymbolEdited(all, [1])(own)).toBe(false);
     // Removed between lines 4 and 5: inside rotate, so not Store's own.
-    expect(firmSymbolEdited(all, [4])(inner)).toBe(true);
+    expect(firmSymbolEdited(all, [4])(own)).toBe(true);
     expect(firmSymbolEdited(all, [4])(outer)).toBe(false);
     // After the last line or before the first is outside.
-    expect(firmSymbolEdited(all, [6])(inner)).toBe(false);
-    expect(firmSymbolEdited(all, [2])(inner)).toBe(false);
+    expect(firmSymbolEdited(all, [6])(own)).toBe(false);
+    expect(firmSymbolEdited(all, [2])(own)).toBe(false);
+    // Linked to a requirement, or unexported, it is changed for Store too.
+    const part = { ...inner, partOfEnclosing: true as const };
+    expect(firmSymbolEdited([outer, part], [4])(outer)).toBe(true);
+    expect(firmSymbolEdited([outer, part], [6])(outer)).toBe(true);
     // A twin with the same span is not nested.
     expect(firmSymbolEdited(all, [8])(outer)).toBe(true);
   });
@@ -755,7 +761,9 @@ describe("createFirmEditGateDiagnostics", () => {
     });
     expect(edited(clauses)).toBe(true);
     // A nested declaration with several clauses owns the line in one of them.
-    const nested = symbol("renderKey", { spans: [span(12, 13), span(4, 5)] });
+    const nested = symbol("renderKey", {
+      spans: [span(12, 13), span(4, 5)],
+    });
     expect(edited(clauses, [nested])).toBe(false);
     // The symbol's own inner clause does not take the line away from it.
     expect(
@@ -1598,5 +1606,72 @@ describe("open assumptions", () => {
     expect(both[0]?.message).toContain(
       `${describeAssumption(assumption())} Assumed until they answer: ${describeAssumption(assumption({ symbol: "renderKey" }))}`,
     );
+  });
+});
+
+describe("lines removed inside a nested declaration", () => {
+  const at = (
+    name: string,
+    startLine: number,
+    endLine: number,
+    extra: Partial<ExtractedSymbol> = {},
+  ) =>
+    symbol(name, {
+      location: { file: "src/keys.ts", startLine, endLine },
+      hunkRanges: [],
+      ...extra,
+    });
+  const part = (name: string, startLine: number, endLine: number) =>
+    at(name, startLine, endLine, { partOfEnclosing: true });
+  const edited = (
+    holder: ExtractedSymbol,
+    inner: ExtractedSymbol,
+    line: number,
+  ) => firmSymbolEdited([holder, inner], [line])(holder);
+
+  test("count from its first line up to, not after, its last", () => {
+    const holder = at("Store", 1, 10);
+    expect(edited(holder, part("inner", 3, 6), 3)).toBe(true);
+    expect(edited(holder, part("inner", 3, 6), 5)).toBe(true);
+    // Outside both the symbol and the declaration.
+    expect(edited(holder, part("inner", 3, 6), 20)).toBe(false);
+    // Ending with the symbol: after the last line is outside both.
+    expect(edited(holder, part("tail", 5, 10), 10)).toBe(false);
+    expect(edited(holder, part("tail", 5, 10), 7)).toBe(true);
+    // Starting with the symbol.
+    expect(edited(holder, part("head", 1, 5), 3)).toBe(true);
+    // Before the declaration, and outside the symbol.
+    expect(edited(at("Store", 5, 10), part("inner", 7, 9), 2)).toBe(false);
+  });
+
+  test("do not count for a declaration reaching outside the symbol", () => {
+    const holder = at("Store", 5, 10);
+    expect(edited(holder, part("before", 3, 7), 3)).toBe(false);
+    expect(edited(holder, part("after", 8, 12), 11)).toBe(false);
+  });
+
+  test("do not count for a declaration on the same lines", () => {
+    // The twin shares every line, so it is not nested in the symbol, and the
+    // removal inside the exported declaration is that declaration's own.
+    const first = at("first", 1, 10);
+    const all = [first, part("twin", 1, 10), at("child", 3, 6)];
+    expect(firmSymbolEdited(all, [4])(first)).toBe(false);
+  });
+
+  test("count in any one span of the symbol and of the declaration", () => {
+    const spans = [
+      { file: "src/keys.ts", startLine: 1, endLine: 4 },
+      { file: "src/keys.ts", startLine: 8, endLine: 12 },
+    ];
+    const holder = at("run", 1, 12, { spans });
+    expect(edited(holder, part("step", 9, 11), 9)).toBe(true);
+    const inner = at("step", 2, 11, {
+      partOfEnclosing: true,
+      spans: [
+        { file: "src/keys.ts", startLine: 2, endLine: 3 },
+        { file: "src/keys.ts", startLine: 9, endLine: 11 },
+      ],
+    });
+    expect(edited(at("run", 1, 12), inner, 9)).toBe(true);
   });
 });

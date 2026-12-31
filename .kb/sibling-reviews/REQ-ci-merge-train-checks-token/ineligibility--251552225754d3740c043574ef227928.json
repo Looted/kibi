@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ci-merge-train-checks-token",
+  "sourceFile": "scripts/receipt-refresh.ts",
+  "symbol": "ineligibility",
+  "verdict": "not_applicable",
+  "note": "This only decides whether a pull request may be re-proved; it does not decide which token reads check runs.",
+  "statementHash": "sha256:32ca652347fcf2325512458bb249b577abf078c4412ca5594f7faf5980a37ee4",
+  "codeHash": "sha256:0628356a814b9c30bddca4a86fb03af4a9033661ad4f554693f309a4dda663a5",
+  "recordedAt": "2026-12-30T17:26:07.203Z"
+}

@@ -488,6 +488,7 @@ inventory_entry_field(Entry, Key, Value) :-
 % without limit.
 :- dynamic pure_memo/3.
 :- dynamic pure_memo_size/1.
+:- dynamic pure_memo_slot/2.
 
 pure_memo_limit(32768).
 
@@ -505,20 +506,32 @@ pure_memo(Kind, Input, Goal, Output) :-
 pure_memo_remember(Key, Kind, Output) :-
     with_mutex(kibi_pure_memo, pure_memo_remember_(Key, Kind, Output)).
 
+% A full memo gives up one entry, picked at random, for the new one. Emptying
+% it, or dropping the oldest, makes a pass over more inputs than it holds miss
+% on every one; a random victim keeps most of them answered.
 pure_memo_remember_(Key, Kind, Output) :-
+    (   pure_memo(Key, Kind, _)
+    ->  true
+    ;   pure_memo_claim_slot(Slot),
+        assertz(pure_memo_slot(Slot, Key)),
+        assertz(pure_memo(Key, Kind, Output))
+    ).
+
+pure_memo_claim_slot(Slot) :-
     (   pure_memo_size(Size)
     ->  true
     ;   Size = 0
     ),
     pure_memo_limit(Limit),
-    (   Size >= Limit
-    ->  retractall(pure_memo(_, _, _)),
-        NextSize = 1
-    ;   NextSize is Size + 1
-    ),
-    retractall(pure_memo_size(_)),
-    assertz(pure_memo_size(NextSize)),
-    assertz(pure_memo(Key, Kind, Output)).
+    (   Size < Limit
+    ->  Slot = Size,
+        NextSize is Size + 1,
+        retractall(pure_memo_size(_)),
+        assertz(pure_memo_size(NextSize))
+    ;   Slot is random(Limit),
+        forall(retract(pure_memo_slot(Slot, Evicted)),
+               retractall(pure_memo(Evicted, _, _)))
+    ).
 
 inventory_entries(Raw, Entries) :-
     (   (atom(Raw) ; string(Raw))

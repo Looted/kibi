@@ -636,3 +636,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d152154e10d
+  - type: validates
+    from: TEST-ci-merge-train-receipt-conflict-refresh
+    to: REQ-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:24.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af38351e1bea
+  - type: validates
+    from: TEST-ci-merge-train-receipt-conflict-refresh
+    to: SCEN-ci-merge-train-receipt-conflict-refresh
+    created_at: 2026-12-30T14:48:24.813Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a40712f91a9e
+  - type: validates
+    from: TEST-ci-merge-train-receipt-conflict-refresh
+    to: SCEN-NEG-ci-merge-train-receipt-conflict-refresh-VIOLATED
+    created_at: 2026-12-30T14:48:24.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a2afe28569c

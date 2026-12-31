@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/declarations-cfamily.ts",
+  "symbol": "localVariable",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-local-variables-installed",
+  "note": "C and Objective-C return early and keep every declaration; in C++ and Objective-C++ it drops only what the approved exception covers, in any #if branch.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:f6c79b47dc88ca0484d30ef524682b788f2a8a4de0f1db2549cb04d88cf81ffa",
+  "recordedAt": "2026-12-30T07:47:11.890Z"
+}

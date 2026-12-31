@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  SnapshotDanglingRelationshipError,
+  readBaseSnapshotKnowledge,
   readSnapshotKnowledge,
   readWorkspaceKnowledge,
 } from "../../src/traceability/snapshot-knowledge.js";
@@ -283,6 +285,60 @@ describe("readSnapshotKnowledge", () => {
         "Snapshot relationship has a missing endpoint: SYM-gone -> REQ-a",
       ),
     );
+  });
+
+  test("names every missing endpoint at once, as data", () => {
+    let thrown: unknown;
+    try {
+      read([
+        { path: ".kb/symbols.yaml", content: SYMBOLS },
+        { path: ".kb/relationships/aa.yaml", content: SHARD },
+        {
+          path: ".kb/requirements/REQ-b.md",
+          content: req(
+            "REQ-b",
+            "links:\n  - type: relates_to\n    target: REQ-gone\n",
+          ),
+        },
+      ]);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(SnapshotDanglingRelationshipError);
+    const error = thrown as SnapshotDanglingRelationshipError;
+    expect(error.name).toBe("SnapshotDanglingRelationshipError");
+    expect(error.message).toBe(
+      "Snapshot relationship has a missing endpoint: SYM-a -> REQ-a, REQ-b -> REQ-gone",
+    );
+    expect(
+      error.relationships.map(({ type, from, to }) => [type, from, to]),
+    ).toStrictEqual([
+      ["implements", "SYM-a", "REQ-a"],
+      ["relates_to", "REQ-b", "REQ-gone"],
+    ]);
+  });
+
+  test("a compared-against side leaves dangling links out", () => {
+    const f = fake([
+      { path: ".kb/symbols.yaml", content: SYMBOLS },
+      { path: ".kb/relationships/aa.yaml", content: SHARD },
+      {
+        path: ".kb/requirements/REQ-b.md",
+        content: req(
+          "REQ-b",
+          "links:\n  - type: relates_to\n    target: REQ-gone\n  - type: relates_to\n    target: SYM-a\n",
+        ),
+      },
+    ]);
+    expect(
+      readBaseSnapshotKnowledge(f.readGit, "TREE").map((result) => [
+        result.entity.id,
+        result.relationships.map((link) => link.to),
+      ]),
+    ).toStrictEqual([
+      ["SYM-a", []],
+      ["REQ-b", ["SYM-a"]],
+    ]);
   });
 
   test("refuses entity links with a missing endpoint", () => {

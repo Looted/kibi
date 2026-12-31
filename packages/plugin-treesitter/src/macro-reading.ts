@@ -4,7 +4,12 @@
  * and contains a part that only its macros keep from parsing. Blanking keeps
  * every newline and column.
  */
+import type {
+  SourceAnalysisRangeV2,
+  SourceSymbolAnalysisV2,
+} from "@getkibi/plugin-sdk";
 import type { Node } from "web-tree-sitter";
+import type { ObjcClasses } from "./objc-reading.js";
 import { keepComments, readSource } from "./preprocessor-idioms.js";
 
 // `GUARDED_BY`, `__inline` and the `PyObject_HEAD` spelling.
@@ -95,7 +100,7 @@ const OUTER_MARKS = /[{}();]|\bnamespace\b|\bextern\b/g;
 const HEAD_REACH = 4_000;
 
 // What names an export macro, which a class body may be all that follows.
-const EXPORTS =
+export const EXPORTS =
   /(?<![A-Z])(?:API|EXPORTS?|DLL(?:EXPORT|IMPORT)?|PUBLIC|VISIBILITY|VISIBLE|ABI)(?![A-Z])/;
 // Only a class body holds an access label, or a brace after a function's
 // declarator or a constructor's initializers, whatever qualifies it.
@@ -144,6 +149,52 @@ export function opensClass(
   // A body cut off before anything told is left as written: it may as well be
   // a long initializer.
   return code.length <= at + HEAD_REACH;
+}
+
+// Template arguments, of which each `<` ends at one `>` only: a regex that
+// could end them at several would try every way through a chain of names.
+const TEMPLATE = String.raw`<(?:[^;{}()<>]|<(?:[^;{}()<>]|<[^;{}()<>]{0,200}>){0,200}>){0,200}>`;
+
+// `class Name FINAL {`: the macros stand after a name not spelled as one. It is
+// matched against `HEAD_REACH` of the code, with each repetition bounded.
+const AFTER = new RegExp(
+  String.raw`(class|struct|union)\s+((?:(?:[A-Z_]\w*(?:\s*${ARGUMENTS})?\s+|(?:${ATTRIBUTES})\s*)){0,16}?)(?!(?:[A-Z][A-Z0-9_]+|__\w+)\b)((?:[A-Za-z_]\w*\s*::\s*){0,16}[A-Za-z_]\w*(?:\s*${TEMPLATE})?)((?:\s+[A-Z_]\w*(?:\s*${ARGUMENTS})?){1,16})(?=\s*(?:final\b\s*)?(?:\{|:(?!:)))`,
+  "y",
+);
+const AFTER_MAYBE = /\b(?:class|struct|union)\s/g;
+
+/** Whether an access label stands in the braces that open at `from` itself. */
+function labelled(code: string, from: number): boolean {
+  let depth = 0;
+  let last = from;
+  const reach = code.slice(from, from + HEAD_REACH);
+  for (const { 0: mark, index } of reach.matchAll(/[{}]/g)) {
+    const at = from + index;
+    if (depth === 1 && LABEL.test(code.slice(last, at))) return true;
+    depth += mark === "{" ? 1 : -1;
+    last = at;
+    if (depth === 0) return false;
+  }
+  // No brace ends the last part that was read.
+  return depth === 1 && LABEL.test(reach.slice(last - from));
+}
+
+/**
+ * Whether the source settles that what follows a name and its macros is the
+ * body of a class. `Y {…}` in `struct X Y {…}` could be a variable, and with
+ * arguments `Y(…) {…}` a function that returns `struct X`.
+ */
+function settled(code: string, from: number, called: boolean): boolean {
+  let at = from + code.slice(from).search(/[{:]/);
+  if (code[at] === ":") {
+    const rest = code.slice(at, at + HEAD_REACH);
+    if (/^:\s*(?:virtual|public|private|protected)\b/.test(rest)) return true;
+    // The width of a bit field is no base.
+    const base = /^:\s*[A-Za-z_:][^;{}]*\{/.exec(rest);
+    if (base === null) return false;
+    at += base[0].length - 1;
+  }
+  return called ? labelled(code, at) : opensClass(code, at, false);
 }
 
 const readHeads = (text: string) => {
@@ -199,7 +250,64 @@ function classHeads(text: string) {
     )
       ranges.set(...range);
   }
-  return { read, ranges: [...ranges] };
+  const doubted: Contained["places"][number][] = [];
+  let rows: number[] | undefined;
+  for (const { index } of text.matchAll(AFTER_MAYBE)) {
+    read ??= readHeads(text);
+    const { code, source } = read;
+    AFTER.lastIndex = 0;
+    const match = AFTER.exec(code.slice(index, index + HEAD_REACH));
+    if (
+      match === null ||
+      /\benum\s+$/.test(code.slice(Math.max(0, index - 16), index))
+    )
+      continue;
+    const [head, keyword, before, name, after] = match as unknown as [
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    const macros = before.replace(BESIDE, "").match(/\S+/g) ?? [];
+    const trailing = after.replace(BESIDE, "").trim().split(/\s+/);
+    const own = String(String(name.split("<")[0]).split("::").at(-1)).trim();
+    const end = index + head.length;
+    const tail = end - after.length;
+    if (
+      isMacro(own) ||
+      !macros.every(isMacro) ||
+      !trailing.every(isMacro) ||
+      CUT_BY_DIRECTIVE.test(source.statements.slice(index, end))
+    )
+      continue;
+    const called = after.includes("(");
+    if (settled(code, end, called)) {
+      // And whatever stands before the name, if anything does.
+      ranges.set(index + keyword.length, tail - name.length);
+      ranges.set(tail, end);
+    } else if (!called && /^\s*(?:final\s*)?\{/.test(code.slice(end))) {
+      rows ??= rowsOf(code);
+      const row = rows[tail] as number;
+      doubted.push([row, row, trailing]);
+    }
+  }
+  return { read, ranges: [...ranges].sort(([a], [b]) => a - b), doubted };
+}
+
+/** The line of every offset of a text, from 0. */
+function rowsOf(text: string): number[] {
+  return text
+    .split("\n")
+    .flatMap((line, row) => new Array<number>(line.length + 1).fill(row));
+}
+
+/**
+ * The heads that a macro may follow the name of, or that may declare a
+ * variable instead: the source does not say, so each is a place not read.
+ */
+export function doubtedHeads(text: string): Contained["places"] {
+  return classHeads(text).doubted;
 }
 /**
  * Whether a place of the code stands in no block but namespaces and linkage.
@@ -405,6 +513,7 @@ export function split(
   code: string,
   from: number,
   to: number,
+  breaks?: ReadonlySet<number>,
 ): [number, number][] {
   const out: [number, number][] = [];
   let depth = 0;
@@ -416,6 +525,7 @@ export function split(
   };
   for (let at = from; at < to; at += 1) {
     const char = code[at];
+    if (depth === 0 && round === 0 && breaks?.has(at)) push(at);
     if (char === "(" || char === "[") round += 1;
     else if (char === ")" || char === "]") round = Math.max(0, round - 1);
     else if (char === "{") depth += 1;
@@ -463,6 +573,7 @@ export function causedByMacros(
   code: string,
   [before, after]: readonly [string, string],
   parses: (text: string) => boolean,
+  member: readonly string[] = [],
 ): boolean {
   if (!balanced(code)) return false;
   const found = macrosIn(code);
@@ -470,7 +581,7 @@ export function causedByMacros(
   return (
     found !== undefined &&
     found.size > 0 &&
-    [" ", "x", ";"].some((put) => {
+    [" ", "x", ";", ...member].some((put) => {
       const chars = piece.split("");
       for (const [from, to] of found) {
         for (let at = from; at < to; at += 1)
@@ -835,6 +946,8 @@ export function contain(
   errors: readonly (readonly [number, number])[],
   parses: (text: string) => boolean,
   ends?: readonly number[],
+  // Where the classes of an Objective-C file start, and their members.
+  classes?: ObjcClasses,
 ): Contained | undefined {
   const source = readSource(text);
   const directives = directiveRows(source);
@@ -852,23 +965,42 @@ export function contain(
   // Directives stay in the file, and out of what is parsed alone.
   const alone = withoutRows(text, directives);
   const parts: [number, number][] = [];
+  const enclosed = new Set<number>();
   const visit = (
     from: number,
     to: number,
     wrap: readonly [string, string],
     depth: number,
   ): boolean => {
-    for (const [start, end] of split(ended, from, to)) {
+    let inside = wrap;
+    for (const [start, end] of split(ended, from, to, classes?.breaks)) {
       const first = start + code.slice(start, end).search(/\S/);
+      // The lines that open and close a class are not parsed alone.
+      const opened = classes?.heads.get(first);
+      if (opened !== undefined) {
+        inside = opened;
+        continue;
+      }
       const top = lineOf(first);
       const bottom = lineOf(end - 1);
-      if (!errors.some(([low, high]) => low <= bottom && top <= high)) continue;
-      if (parses(wrap[0] + alone.slice(start, end) + wrap[1])) continue;
+      const here = inside;
+      // In a class one unread macro hides the errors of those that follow it.
+      const listed =
+        here[0].startsWith("@") &&
+        isMacro(String(code.slice(first).split(/\W/, 1)));
+      if (
+        !listed &&
+        !errors.some(([low, high]) => low <= bottom && top <= high)
+      )
+        continue;
+      if (parses(here[0] + alone.slice(start, end) + here[1])) continue;
+      const member = classes && here[0] !== "" ? ["- (void)x"] : [];
       const whole = () => {
         const piece = alone.slice(start, end);
-        if (!causedByMacros(piece, code.slice(start, end), wrap, parses))
-          return false;
+        const bare = code.slice(start, end);
+        if (!causedByMacros(piece, bare, here, parses, member)) return false;
         parts.push([first, end]);
+        if (member.length > 0) enclosed.add(first);
         return true;
       };
       const found = body(code, start, end);
@@ -878,7 +1010,7 @@ export function contain(
       if (
         !hollow ||
         depth === MAX_DEPTH ||
-        !parses(wrap[0] + hollow + wrap[1])
+        !parses(here[0] + hollow + here[1])
       ) {
         if (!whole()) return false;
         continue;
@@ -894,7 +1026,9 @@ export function contain(
   };
   if (!visit(0, text.length, ["", ""], 0) || parts.length === 0)
     return undefined;
-  if (mayPair(code, parts)) return undefined;
+  // In a class no macro can open something around its methods.
+  const open = parts.filter(([from]) => !enclosed.has(from));
+  if (mayPair(code, open)) return undefined;
   // A directive inside a part stays: the conditionals must still pair up.
   const written = text.split("\n");
   const out = blanked(text, parts, source)
@@ -941,6 +1075,246 @@ export function mayPair(
       bare.push(end);
   }
   return bare.length > 0 && /[;{}]/.test(code.slice(bare[0], bare.at(-1)));
+}
+
+// What follows a macro that annotates a function: a type, then its name.
+const TYPE_WORD = String.raw`[A-Za-z_]\w*(?:\s*${TEMPLATE})?`;
+const TYPE_THEN_NAME = new RegExp(
+  String.raw`\s*(?:(?!(?:return|else|case|goto|throw|new|delete|typedef|using|namespace)\b)${TYPE_WORD}(?:\s*::\s*${TYPE_WORD}){0,16}(?:\s*[*&]+\s*|\s+)){1,32}(?:${TYPE_WORD}\s*::\s*){0,16}(?:operator\b[^;{}(]{0,40}|~?[A-Za-z_]\w*)\s*\(`,
+  "y",
+);
+
+/**
+ * The file without each macro that stands alone on the line before a function,
+ * as `LIB_API` or `ATTRIBUTE(…)` may, where a type and a name follow it and
+ * those lines reach one of the `failing` ones, counted from 0. Undefined
+ * without any.
+ */
+export function pastLoneMacros(
+  text: string,
+  failing: readonly (readonly [number, number, ...unknown[]])[],
+): Contained | undefined {
+  const source = readSource(text);
+  const code = skeleton(text, source);
+  // As for a part that is left out: a macro here may open or close something
+  // around other lines, and then nothing is read past. The two lines of a pair
+  // that is read apart are no annotations.
+  const pairs = pairedMacros(text);
+  const open = pairs === undefined ? code : skeleton(pairs.blank);
+  const lone = loneMacros(open);
+  if (mayEnclose(open, unbalancedDefines(text)) || differ(open))
+    return undefined;
+  const rows = rowsOf(code);
+  const rowOf = (offset: number) => rows[offset] as number;
+  const read = lone.filter(({ start, to }) =>
+    failing.some(([low, high]) => low <= rowOf(to) && rowOf(start) <= high),
+  );
+  if (read.length === 0) return undefined;
+  return {
+    text: blanked(
+      text,
+      read.map(({ start, end }) => [start, end] as const),
+      source,
+    ),
+    places: read.map(
+      ({ name, start, end }) => [rowOf(start), rowOf(end), [name]] as const,
+    ),
+  };
+}
+
+interface Lone {
+  readonly name: string;
+  readonly start: number;
+  readonly end: number;
+  /** Where the name that follows the macro is. */
+  readonly to: number;
+}
+
+/** Each macro alone on its line with a type and a function name after it. */
+function loneMacros(code: string): Lone[] {
+  const found = Array.of<Lone>();
+  for (const match of code.matchAll(ALONE)) {
+    const name = match[1] as string;
+    const start = match.index + match[0].indexOf(name);
+    const end = match.index + match[0].trimEnd().length;
+    const before = code.slice(0, match.index).trimEnd();
+    // Where a statement starts, or under another such macro. A regex that
+    // ends at `$` would read all of `before` from each of its places.
+    const last = before.slice(-1);
+    if (
+      !isMacro(name) ||
+      !(
+        ";{}>".includes(last) ||
+        (last === ":" && before.at(-2) !== ":") ||
+        before.length === found.at(-1)?.end
+      )
+    )
+      continue;
+    TYPE_THEN_NAME.lastIndex = 0;
+    const next = TYPE_THEN_NAME.exec(code.slice(end, end + HEAD_REACH));
+    if (next !== null)
+      found.push({ name, start, end, to: end + next[0].length });
+  }
+  return found;
+}
+
+/**
+ * Whether two places of the code have different macros alone on their lines,
+ * so that one could open what the other closes. The same macros above two
+ * declarations annotate each of them.
+ */
+function differ(code: string): boolean {
+  const stacks = Array.of<string[]>();
+  let end = 0;
+  for (const match of code.matchAll(ALONE)) {
+    const name = match[1] as string;
+    const next = match.index + match[0].length;
+    // A macro before a body names what it opens, and an entry of a list
+    // opens nothing.
+    if (
+      !isMacro(name) ||
+      /[,=(]/.test(String(code.slice(0, match.index).trimEnd().at(-1))) ||
+      /^\s*[{]/.test(code.slice(next))
+    )
+      continue;
+    if (stacks.length === 0 || /[;{}]/.test(code.slice(end, match.index)))
+      stacks.push([name]);
+    else (stacks.at(-1) as string[]).push(name);
+    end = next;
+  }
+  return new Set(stacks.map((names) => names.sort().join(" "))).size > 1;
+}
+
+// The head of a class, struct or union with a body, its name among the words.
+// The character after the head tells whether its brace was reached.
+const CLASS_BODY = /\b(?:class|struct|union)\b([^;{}=]{0,2000})([\s\S]?)/g;
+
+/** Where each brace of the code closes, or the end of the code. */
+function closings(code: string): (open: number) => number {
+  const closed = new Map<number, number>();
+  const open = Array.of<number>();
+  for (const { 0: mark, index } of code.matchAll(/[{}]/g))
+    if (mark === "{") open.push(index);
+    else closed.set(open.pop() as number, index);
+  return (at) => closed.get(at) ?? code.length;
+}
+
+interface ClassBody {
+  readonly open: number;
+  readonly close: number;
+  readonly words: readonly string[] | null;
+}
+
+/**
+ * The braces of each class with a body, and the words of its head. A head past
+ * the bound is not read to its brace, so no name after it is known to have its
+ * class: it stands for a class that no locator has.
+ */
+function classesOf(code: string): ClassBody[] {
+  const close = closings(code);
+  return [...code.matchAll(CLASS_BODY)].flatMap(
+    ({ 0: head, 1: rest, 2: next, index }): ClassBody[] => {
+      if (next === "{") {
+        const open = index + head.length - 1;
+        const words: readonly string[] | null = String(rest).match(/\w+/g);
+        return [{ open, close: close(open), words }];
+      }
+      return ";}=".includes(next as string)
+        ? Array.of<ClassBody>()
+        : [{ open: index, close: code.length, words: Array.of<string>() }];
+    },
+  );
+}
+
+/** Whether `at` stands in the braces of a class that the locator lacks. */
+function unscoped(
+  classes: ReturnType<typeof classesOf>,
+  at: number,
+  locator: string,
+): boolean {
+  const path = String(locator.split("(")[0]).split(/\.|::/);
+  const scopes = new Set(path.slice(0, -1).join(" ").match(/\w+/g));
+  return classes.some(
+    ({ open, close, words }) =>
+      words !== null &&
+      at > open &&
+      at < close &&
+      !words.some((word) => scopes.has(word)),
+  );
+}
+
+/**
+ * Whether `after`, a reading of `text` in another spelling, is no worse than
+ * `before`: clean where that was, with every name that was listed at each place
+ * it stood (a place is told by its last line, as the lines of a declaration may
+ * start higher in the other reading), and none new that stands in the braces of a class its locator lacks. The names of the
+ * conversion functions that had specifiers, `respelled` as `blankForParsing`
+ * finds them, are the grammar's own: a conversion must be listed on each such
+ * line instead.
+ */
+export function keepsListed(
+  text: string,
+  before: readonly SourceSymbolAnalysisV2[],
+  after: readonly SourceSymbolAnalysisV2[],
+  [wasClean, isClean]: readonly [boolean, boolean],
+  respelled: ReadonlyMap<number, number> = new Map(),
+): boolean {
+  if (wasClean && !isClean) return false;
+  const lineStarts = [0];
+  for (const { index } of text.matchAll(/\n/g)) lineStarts.push(index + 1);
+  const offset = ({ nameRange }: SourceSymbolAnalysisV2) => {
+    const { startLine, startColumn } = nameRange as SourceAnalysisRangeV2;
+    return (lineStarts[startLine - 1] as number) + startColumn;
+  };
+  const spans = [...respelled].map(
+    ([start, from]) => [from, text.indexOf("(", start)] as const,
+  );
+  const places = (symbol: SourceSymbolAnalysisV2) => symbol.clauses ?? [symbol];
+  const stands = (symbols: readonly SourceSymbolAnalysisV2[], line: number) =>
+    symbols.some((symbol) =>
+      places(symbol).some(
+        ({ startLine, endLine }) => startLine <= line && line <= endLine,
+      ),
+    );
+  const listed = new Map<string, SourceSymbolAnalysisV2[]>();
+  for (const symbol of after) {
+    const name = symbol.qualifiedName as string;
+    const named = listed.get(name);
+    if (named === undefined) listed.set(name, [symbol]);
+    else named.push(symbol);
+  }
+  const conversions = after.filter(({ qualifiedName }) =>
+    /\boperator\b/.test(qualifiedName as string),
+  );
+  const owed = new Map<string, number>();
+  for (const symbol of before) {
+    const at = offset(symbol);
+    const name = symbol.qualifiedName as string;
+    if (!spans.some(([from, to]) => from <= at && at < to)) {
+      owed.set(name, (owed.get(name) ?? 0) + 1);
+      const named = listed.get(name) ?? Array.of<SourceSymbolAnalysisV2>();
+      if (!places(symbol).every(({ endLine }) => stands(named, endLine)))
+        return false;
+    } else if (
+      !stands(
+        conversions,
+        (symbol.nameRange as SourceAnalysisRangeV2).startLine,
+      )
+    )
+      return false;
+  }
+  // Each of these names is listed: it stands where it stood.
+  const counted = (name: string) =>
+    (listed.get(name) as SourceSymbolAnalysisV2[]).length;
+  if ([...owed].some(([name, count]) => counted(name) < count)) return false;
+  const classes = classesOf(skeleton(text));
+  return !after.some((symbol) => {
+    const name = symbol.qualifiedName as string;
+    return (
+      (listed.get(name)?.length as number) > (owed.get(name) ?? 0) &&
+      unscoped(classes, offset(symbol), name)
+    );
+  });
 }
 
 /** The braces of the body of a statement. */

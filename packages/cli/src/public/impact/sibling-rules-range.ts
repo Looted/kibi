@@ -1,7 +1,10 @@
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import type { GitChangeSnapshot } from "../../traceability/git-change-snapshot.js";
-import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
+import {
+  readBaseSnapshotKnowledge,
+  readSnapshotKnowledge,
+} from "../../traceability/snapshot-knowledge.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import {
   type ExtractedSymbol,
@@ -64,7 +67,7 @@ export function rangeSiblingRuleDiagnostics(
       snapshot.readBlobs,
     ),
     readBaseKnowledge: () =>
-      readSnapshotKnowledge(
+      readBaseSnapshotKnowledge(
         snapshot.readGit,
         snapshot.baseTree,
         snapshot.readBlobs,
@@ -125,7 +128,7 @@ export function siblingReviewListing(
       extractSymbolsFromStagedFileAsync(
         { path: file, status: "A", content, hunkRanges: [] },
         undefined,
-        {},
+        { includeInternal: true },
       ),
     ...(snapshot.mergeInherited === undefined
       ? {}
@@ -146,7 +149,11 @@ export function readBaseKnowledgeForSnapshot(
 ): ExtractionResult[] {
   const readTree = (tree: string): ExtractionResult[] => {
     try {
-      return readSnapshotKnowledge(snapshot.readGit, tree, snapshot.readBlobs);
+      return readBaseSnapshotKnowledge(
+        snapshot.readGit,
+        tree,
+        snapshot.readBlobs,
+      );
     } catch {
       return [];
     }

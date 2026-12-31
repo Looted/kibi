@@ -113,6 +113,55 @@ describe("stagedFirmEditGateOptions", () => {
     }
   });
 
+  test("a declaration the change stops exporting is judged once, as removed", async () => {
+    const record = (title: string, file = "src/a.ts") =>
+      result(
+        { id: `SYM-${title}`, type: "symbol", title },
+        [{ type: "implements", from: `SYM-${title}`, to: "REQ-a" }],
+        file,
+      );
+    const internal = (name: string) => ({ ...sym(name), exported: false });
+    const gate = await options({
+      sourceFiles: [
+        { path: "src/a.ts", status: "M", hunkRanges: [], content: "x" },
+      ] as StagedFile[],
+      knowledge: [
+        result(requirement()),
+        record("hidden"),
+        record("private"),
+        // Its record moves to another file, which leaves the code here.
+        record("moved", "src/c.ts"),
+      ],
+      changedPaths: new Set([".kb/symbols.yaml"]),
+      readBaseKnowledge: () => [
+        record("hidden"),
+        record("private"),
+        record("moved"),
+      ],
+      extractAll: async () =>
+        [
+          internal("hidden"),
+          internal("private"),
+          sym("moved"),
+          internal("unrecorded"),
+        ] as unknown as ExtractedSymbol[],
+      extractBase: async () =>
+        [
+          sym("hidden"),
+          internal("private"),
+          sym("moved"),
+          sym("unrecorded"),
+        ] as unknown as ExtractedSymbol[],
+    });
+    expect(gate.removedSymbols).toEqual([
+      { sourceFile: "src/a.ts", symbol: "hidden", requirementIds: ["REQ-a"] },
+      { sourceFile: "src/a.ts", symbol: "moved", requirementIds: ["REQ-a"] },
+    ]);
+    expect(
+      gate.symbolsByFile.get("src/a.ts")?.map((symbol) => symbol.name),
+    ).toEqual(["private", "moved", "unrecorded"]);
+  });
+
   test("a kept record whose declaration the change removes is judged as removed", async () => {
     const record = (title: string, file: string, to = "REQ-a") =>
       result(

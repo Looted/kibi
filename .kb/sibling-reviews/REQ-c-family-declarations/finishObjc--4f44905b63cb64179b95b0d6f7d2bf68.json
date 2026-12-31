@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-c-family-declarations",
+  "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
+  "symbol": "finishObjc",
+  "verdict": "holds",
+  "testId": "TEST-cfamily-objc-reading",
+  "note": "It joins classes and properties with their getters and drops no declared name.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:9d54909146e8a1cce8ce26f46e599972c91dad5437f34a3c660678124089f78d",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
+}

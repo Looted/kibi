@@ -17,13 +17,13 @@ import {
   fingerprintImpactEvaluator,
   prepareImpactReview,
 } from "../../traceability/impact-evaluator.js";
+import { readTreeKnowledge } from "../../traceability/impact-knowledge.js";
 import {
   IMPACT_EVALUATOR_VERSION,
   IMPACT_REVIEW_PATH,
   IMPACT_REVIEW_VERSION,
   canonicalJson,
 } from "../../traceability/impact-review.js";
-import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import { assertGitWorkspace } from "../../vcs/git-boundary.js";
 import type { OperationContext } from "./runtime-types.js";
 import type { OperationResult } from "./types.js";
@@ -172,20 +172,18 @@ function entityMap(
   tree: string,
 ): Map<string, SnapshotEntity> {
   return new Map(
-    readSnapshotKnowledge(snapshot.readGit, tree, snapshot.readBlobs).map(
-      (row) => [
-        row.entity.id,
-        {
-          entity: row.entity as unknown as Readonly<Record<string, unknown>>,
-          relationships: row.relationships.map(({ type, from, to }) => ({
-            type,
-            from,
-            to,
-          })),
-          ...(row.sourceFile ? { sourceFile: row.sourceFile } : {}),
-        },
-      ],
-    ),
+    readTreeKnowledge(snapshot, tree).map((row) => [
+      row.entity.id,
+      {
+        entity: row.entity as unknown as Readonly<Record<string, unknown>>,
+        relationships: row.relationships.map(({ type, from, to }) => ({
+          type,
+          from,
+          to,
+        })),
+        ...(row.sourceFile ? { sourceFile: row.sourceFile } : {}),
+      },
+    ]),
   );
 }
 

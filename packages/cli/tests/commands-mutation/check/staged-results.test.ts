@@ -111,6 +111,12 @@ describe("snapshot symbols for granularity", () => {
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
     ]);
+    // Both reads list the declarations the file does not export too.
+    expect(
+      h.calls.extractSymbolsFromStagedFileAsync
+        ?.slice(1)
+        .map((call) => (call[2] as { includeInternal?: true }).includeInternal),
+    ).toEqual([true, true]);
     expect(
       gitCalls.filter(
         (args) =>
@@ -324,7 +330,7 @@ describe("snapshot symbols for granularity", () => {
       ":(literal)src/a.ts",
     ]);
     let base: unknown[] = [];
-    h.set("readSnapshotKnowledge", (_git, tree) => {
+    h.set("readBaseSnapshotKnowledge", (_git, tree) => {
       base = [tree];
       return [{ tree }];
     });
@@ -332,7 +338,7 @@ describe("snapshot symbols for granularity", () => {
       { tree: "BASE" },
     ]);
     expect(base).toEqual(["BASE"]);
-    h.set("readSnapshotKnowledge", () => {
+    h.set("readBaseSnapshotKnowledge", () => {
       throw new Error("base does not compile");
     });
     expect((input.readBaseKnowledge as () => unknown)()).toEqual([]);

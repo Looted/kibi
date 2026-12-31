@@ -559,3 +559,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-654c8ae5f3b3
+  - type: verified_by
+    from: SCEN-kibi-staged-manifest-layout
+    to: TEST-kibi-staged-manifest-layout
+    created_at: 2026-12-29T12:02:49.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d01ac961f174

@@ -531,3 +531,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cf56150a1a80
+  - type: implements
+    from: SYM-macro-reading-doubted-heads
+    to: REQ-cfamily-class-heads
+    created_at: 2026-12-30T08:54:35.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e32f66055216
+  - type: covered_by
+    from: SYM-macro-reading-doubted-heads
+    to: TEST-cfamily-class-heads
+    created_at: 2026-12-30T08:54:35.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcf36849607e
+  - type: covered_by
+    from: SYM-macro-reading-doubted-heads
+    to: TEST-cfamily-staged-class-heads
+    created_at: 2026-12-30T08:54:35.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-701d7e65370a

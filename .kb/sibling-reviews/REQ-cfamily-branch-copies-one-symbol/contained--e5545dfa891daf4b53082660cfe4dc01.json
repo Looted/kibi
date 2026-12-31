@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "contained",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Branch merging runs unchanged on the trees it returns. Shown by the test \"has a clause for each branch\".",
+  "testId": "TEST-cfamily-staged-macros",
+  "note": "Locators outside an omitted part are kept, so copies still merge alike.",
   "statementHash": "sha256:27b421b56d4fc9985b15c8584f4dc793c92c878bf5111bb2139f30cb01fa1b82",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "codeHash": "sha256:1a25b6c79ac17bcf3d30f5bd5ff8d77c2e9c6d9f87c63c42188111e26e0c3c39",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

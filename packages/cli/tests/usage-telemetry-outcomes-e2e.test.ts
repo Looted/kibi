@@ -55,6 +55,10 @@ async function runKibi(
       HOME: cwd,
       LANG: "C.UTF-8",
       LC_ALL: "C.UTF-8",
+      // The changeset claims check sets this to see which routes a test ran.
+      ...(process.env.KIBI_ROUTE_TRACE === undefined
+        ? {}
+        : { KIBI_ROUTE_TRACE: process.env.KIBI_ROUTE_TRACE }),
       ...env,
     },
     stdin: input === undefined ? "ignore" : new Blob([input]),
@@ -114,7 +118,7 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
           properties: { title: "Secret customer rule", status: "bogus" },
         }),
       );
-      expect(invalid.exitCode).toBe(1);
+      expect(invalid.exitCode).toBe(2);
       // The JSON route prints the error once, in the result on stdout, and
       // points stderr at it.
       expect(invalid.stdout).toContain("Entity validation failed");
@@ -146,7 +150,7 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
           ],
         }),
       );
-      expect(retried.exitCode).toBe(1);
+      expect(retried.exitCode).toBe(2);
       for (const query of ["zebra quantum ledger", "zebra quantum ledger"]) {
         await runKibi(["search", query, "--format", "json"], workspace, env);
       }
@@ -162,9 +166,9 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
         .filter((event) => event.operation === "upsert")
         .map((event) => [event.status, event.error_category, event.exit_code]);
       expect(outcomes).toEqual([
-        ["rejected", "entity_validation_failed", 1],
+        ["rejected", "entity_validation_failed", 2],
         ["rejected", "validation_failed", 2],
-        ["rejected", "entity_validation_failed", 1],
+        ["rejected", "entity_validation_failed", 2],
       ]);
       const upserts = events.filter((event) => event.operation === "upsert");
       expect(upserts[0]).toMatchObject({
@@ -237,7 +241,7 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
           env,
           payload,
         );
-        expect(refused.exitCode).toBe(1);
+        expect(refused.exitCode).toBe(2);
       }
 
       const recentFile = path.join(state, "telemetry-recent.json");
@@ -264,6 +268,90 @@ describe("kibi CLI telemetry outcomes (end to end)", () => {
       const sent = JSON.stringify(collector.batches);
       expect(sent).not.toContain("REQ-private-retry-target");
       expect(sent).not.toContain(marker);
+    } finally {
+      collector.stop();
+    }
+  }, 240_000);
+
+  test("kibi proof run-steps validation failures and kb_model composite refusals are rejected, not errors", async () => {
+    const workspace = gitWorkspace();
+    const state = temporaryDirectory("kibi-outcome-state-");
+    const collector = startCollector();
+    try {
+      const env = {
+        KIBI_TELEMETRY: "1",
+        KIBI_TELEMETRY_DIR: state,
+        KIBI_TELEMETRY_HOST: collector.url,
+      };
+      expect(
+        (await runKibi(["init", "--no-hooks"], workspace, env)).exitCode,
+      ).toBe(0);
+      const stepsDir = path.join(workspace, "proof", "steps");
+      fs.mkdirSync(stepsDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(stepsDir, "TEST-ok.json"),
+        JSON.stringify({
+          test_id: "TEST-ok",
+          steps: [["node", "-e", "process.exit(0)"]],
+        }),
+      );
+      fs.writeFileSync(
+        path.join(stepsDir, "TEST-wrong.json"),
+        JSON.stringify({
+          test_id: "TEST-other",
+          steps: [["node", "-e", "process.exit(0)"]],
+        }),
+      );
+      const okSingle = await runKibi(
+        ["proof", "run-steps", "proof/steps/TEST-ok.json"],
+        workspace,
+        env,
+      );
+      expect(okSingle.exitCode).toBe(0);
+      const badSingle = await runKibi(
+        ["proof", "run-steps", "proof/steps/TEST-wrong.json"],
+        workspace,
+        env,
+      );
+      expect(badSingle.exitCode).toBe(1);
+      expect(badSingle.stderr).toContain("Error [VALIDATION_FAILED]:");
+      const badModel = await runKibi(
+        ["model", "--input", "-"],
+        workspace,
+        env,
+        JSON.stringify({ mode: "predicates" }),
+      );
+      expect(badModel.exitCode).toBe(2);
+      const modelEnvelope = JSON.parse(badModel.stdout);
+      expect(modelEnvelope.error).toMatchObject({
+        code: "VALIDATION_FAILED",
+        message: "text is required when mode is predicates",
+        retryable: false,
+      });
+      // Twenty queued events make the next command's flush due.
+      for (let index = 0; index < 17; index += 1) {
+        await runKibi(["status"], workspace, env);
+      }
+      const events = collector.batches
+        .flatMap((batch) => batch.batch)
+        .map((event) => event.properties);
+      const proofFailure = events.find(
+        (event) =>
+          event.operation === "proof run-steps" && event.status !== "success",
+      );
+      expect(proofFailure).toMatchObject({
+        status: "rejected",
+        error_category: "validation_failed",
+        error_class: null,
+      });
+      const modelFailure = events.find((event) => event.operation === "model");
+      expect(modelFailure).toMatchObject({
+        status: "rejected",
+        error_category: "validation_failed",
+        error_class: null,
+        validation_rule: "required",
+        validation_field: "text",
+      });
     } finally {
       collector.stop();
     }

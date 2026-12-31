@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged check runs the same rules and exit codes; its contradiction finding also names the commit behind the code, beside the macro place refusal from the base branch.",
+  "note": "The merged check runs the same rules in full and staged mode with non-zero exit and violation logs; the contradiction finding names the commit behind the code, and the base branch adds manifest layout, dangling link and merge-dropped link reporting.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:d8ffccd3ecd8a6b4beb34d7bcd77ee3e59470e1a3dcfdb70feca3f4a9fd0d751",
-  "startLine": 1054,
-  "endLine": 2376,
-  "codeLines": 1234,
-  "recordedAt": "2026-12-30T03:50:03.354Z"
+  "codeHash": "sha256:4d736548b2a041de4b5665bf57126b2f876ff5d10a5530afcc05546aa9753a28",
+  "startLine": 1065,
+  "endLine": 2450,
+  "codeLines": 1290,
+  "recordedAt": "2026-12-31T00:34:25.095Z"
 }

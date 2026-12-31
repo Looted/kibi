@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "conditionalOmissions",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "It only reports branches and removes no declaration. Shown by the test \"reads every way the branches that are cut can come out\".",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "It only reports conditionals and removes no declaration of any branch.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:ec6228d2716966ae1763cc1949fd3d51ff4f54efb86bc73cceb11832d7fe61e7",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

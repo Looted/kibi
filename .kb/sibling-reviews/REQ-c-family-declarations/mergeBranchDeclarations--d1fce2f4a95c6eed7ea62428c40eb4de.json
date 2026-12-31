@@ -4,9 +4,9 @@
   "sourceFile": "packages/plugin-treesitter/src/analysis-worker.ts",
   "symbol": "mergeBranchDeclarations",
   "verdict": "holds",
-  "testId": "TEST-cfamily-conditional-passes",
-  "note": "Merging keeps a clause for every branch's declaration. Shown by the test \"has a clause for each branch\".",
-  "statementHash": "sha256:23739d9d279a764787e3357894cc1bc78a913fc42f2ec1e95aa4ac3a696dae35",
-  "codeHash": "sha256:9b0baaa08b387c778f9fc4ce38007bb54da5dcf22a6e2fd76e98488544367262",
-  "recordedAt": "2026-12-29T12:56:27.584Z"
+  "testId": "TEST-cfamily-staged-branches",
+  "note": "Copies from different branches become one symbol, so each declared name is still reported.",
+  "statementHash": "sha256:91875538543976c0bd187828c3d56316ec66f7b2b42b8255078acba5aa5fbe75",
+  "codeHash": "sha256:247b5061d26ce83c151909896bc040ce2a52d262993bd57a5c8d871cf8e0943d",
+  "recordedAt": "2026-12-30T14:14:48.431Z"
 }

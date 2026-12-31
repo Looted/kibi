@@ -21,6 +21,8 @@ const blankHeaderIdioms = (content: string): string =>
 await import("../dist/declarations-cfamily.js");
 await import("../dist/preprocessor-passes.js");
 await import("../dist/macro-reading.js");
+await import("../dist/declarations-objc.js");
+await import("../dist/objc-reading.js");
 const extractor = createTreeSitterSymbolExtractor();
 
 async function analyze(
@@ -893,5 +895,95 @@ describe("where blanking stops", () => {
     const both = `${disabled}\n${template}`;
     assert.equal(blankForParsing(both, "c"), `     \n \n      \n${template}`);
     assert.equal(blankForParsing(both, "cpp").trim(), "");
+  });
+});
+
+describe("specifiers before a conversion function defined outside its class", () => {
+  /** The text the grammar is given, and where the specifiers were taken. */
+  const conversions = (content: string, language: "c" | "cpp" = "cpp") => {
+    const found = new Map<number, number>();
+    const text = blankForParsing(content, language, false, found);
+    return { text, found: [...found] };
+  };
+  const rest = "S::operator bool() const { return h; }";
+  /** `content` with each of these words blank. */
+  const without = (content: string, ...words: string[]) =>
+    words.reduce(
+      (text, word) => text.replace(word, " ".repeat(word.length)),
+      content,
+    );
+
+  it("are blank, and each place is told", () => {
+    for (const word of [
+      "inline",
+      "__inline",
+      "__inline__",
+      "__forceinline",
+      "constexpr",
+      "consteval",
+      "static",
+      "extern",
+      "explicit",
+      "explicit(sizeof(int) > 2)",
+    ]) {
+      const source = `int x;\n${word} ${rest}`;
+      assert.deepEqual(
+        conversions(source),
+        {
+          text: without(source, word),
+          found: [[8 + word.length, 7]],
+        },
+        word,
+      );
+    }
+    const two = "inline constexpr ::n::T<int>::operator int() { return 0; }";
+    assert.equal(conversions(two).text, without(two, "inline", "constexpr"));
+  });
+
+  it("are found past a comment or a block that is not compiled", () => {
+    for (const between of [" // c\n", " /* c */ ", "\n#if 0\nx\n#endif\n"]) {
+      const source = `inline${between}${rest}`;
+      assert.deepEqual(
+        conversions(source),
+        {
+          text: without(source, "inline"),
+          found: [[6 + between.length, 0]],
+        },
+        between,
+      );
+    }
+  });
+
+  it("are taken from no comment or directive, nor from before one", () => {
+    for (const source of [
+      `// not static\n${rest}`,
+      `int x = 0; // made explicit\n${rest}`,
+      `#define API inline\n${rest}`,
+      `#define API \\\n  inline\n${rest}`,
+      `static\n#ifdef A\n#endif\n${rest}`,
+      `const char* s = "inline S::operator T";`,
+    ])
+      assert.deepEqual(
+        conversions(source),
+        { text: source, found: [] },
+        source,
+      );
+  });
+
+  it("stay where no conversion function follows, and in C", () => {
+    for (const source of [
+      "struct S { inline operator bool() const; };",
+      "static void* S::operator new(size_t n) { return 0; }",
+      "static void S::operator delete(void* p) {}",
+      "inline bool S::ok() const { return true; }",
+    ])
+      assert.deepEqual(
+        conversions(source),
+        { text: source, found: [] },
+        source,
+      );
+    const source = `inline ${rest}`;
+    assert.deepEqual(conversions(source, "c"), { text: source, found: [] });
+    assert.equal(blankForParsing(source, "cpp"), source);
   });
 });
