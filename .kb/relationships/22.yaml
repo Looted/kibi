@@ -1014,3 +1014,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9addb93d5076
+  - type: implements
+    from: SYM-anchor-anchor-band
+    to: REQ-when-search-names-file-requirement-implemented
+    created_at: 2026-12-31T10:41:01.051Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49e631a60186
+  - type: covered_by
+    from: SYM-anchor-anchor-band
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:41:01.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f497363e3cd

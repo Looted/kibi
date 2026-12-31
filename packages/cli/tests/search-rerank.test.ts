@@ -17,7 +17,7 @@ import {
 } from "@getkibi/plugin-sdk";
 
 import { checkSearchRerank } from "../src/commands/doctor.js";
-import { searchDecisions } from "../src/decision-search.js";
+import { rerankRequirements, searchDecisions } from "../src/decision-search.js";
 import { composeSearchRerank } from "../src/plugins/compose-search-rerank.js";
 import { allowsExternalSearchRerank } from "../src/plugins/external-allowlist.js";
 import type { LoadedPlugin } from "../src/plugins/load-plugin.js";
@@ -145,7 +145,7 @@ const request: SearchRerankInput = {
     nearFile: false,
     superseded: false,
   })),
-  candidatesFor: async () => [],
+  requirements: () => [],
 };
 
 describe("search rerank composition", () => {
@@ -252,8 +252,6 @@ describe("search rerank reach", () => {
 });
 
 describe("decision reranker report", () => {
-  const meaning = async () => undefined;
-
   test("says nothing when the provider left the answer alone", async () => {
     for (const result of [
       { state: "unavailable", reason: "no model" },
@@ -261,7 +259,6 @@ describe("decision reranker report", () => {
     ] as const) {
       const reranker = providerDecisionReranker(
         resolution(provider(() => result)),
-        meaning,
       );
       await reranker.rerank(request);
       expect(reranker.analysis()).toBeUndefined();
@@ -273,7 +270,6 @@ describe("decision reranker report", () => {
       resolution(
         provider((input) => ({ state: "reranked", order: reversed(input) })),
       ),
-      meaning,
     );
     await ordered.rerank(request);
     expect(ordered.analysis()).toEqual({ provider: stamp, applied: true });
@@ -291,7 +287,6 @@ describe("decision reranker report", () => {
           confidence: "governing",
         })),
       ),
-      meaning,
     );
     await labelled.rerank(request);
     expect(labelled.analysis("governing")).toEqual({
@@ -306,7 +301,6 @@ describe("decision reranker report", () => {
           throw new Error("boom");
         }),
       ),
-      meaning,
     );
     expect(await failed.rerank(request)).toBeUndefined();
     expect(failed.analysis()?.applied).toBe(false);
@@ -328,7 +322,6 @@ describe("decision search with a reranker", () => {
   test("its order rearranges the cards, and its label is on the first page only", async () => {
     const seen: SearchRerankInput[] = [];
     const reranker = {
-      probeMeaning: flat,
       async rerank(input: SearchRerankInput) {
         seen.push(input);
         return {
@@ -369,14 +362,109 @@ describe("decision search with a reranker", () => {
     expect(alpha?.text).not.toContain("SCEN-two");
     expect(alpha?.text.length).toBeLessThanOrEqual(900);
 
-    const probed = await input.candidatesFor("something else entirely");
-    expect(probed.map((c) => c.id)).toContain("REQ-alpha");
+    expect(alpha?.folded).toEqual([]);
+    expect(input.contextPaths).toBeUndefined();
+    const listed = input.requirements();
+    expect(listed.map((r) => r.id)).toContain("REQ-alpha");
+  });
+
+  test("it is told the files the search is about", async () => {
+    const seen: SearchRerankInput[] = [];
+    const reranker = {
+      async rerank(input: SearchRerankInput) {
+        seen.push(input);
+        return undefined;
+      },
+    };
+    const query = "export writes files";
+    await searchDecisions(root, {
+      query,
+      meaning: flat,
+      reranker,
+      paths: ["src/export.ts"],
+    });
+    await searchDecisions(root, {
+      query,
+      meaning: flat,
+      reranker,
+      paths: [],
+    });
+    expect(seen.map((input) => input.contextPaths)).toEqual([
+      ["src/export.ts"],
+      undefined,
+    ]);
+  });
+
+  test("it calibrates on every requirement with its links", () => {
+    const entity = (id: string, type: string, fields: object = {}) => ({
+      id,
+      type,
+      title: `${id} title`,
+      ...fields,
+    });
+    const listed = rerankRequirements(
+      [
+        entity("REQ-new", "req", {
+          semantic_text: " Stated. ",
+          body: "Body.",
+          status: " Open ",
+        }),
+        entity("REQ-old", "req", { body: "Old body.", status: "retired" }),
+        entity("REQ-bare", "req"),
+        entity("ADR-1", "adr"),
+        entity("FACT-s", "fact", { subject_key: "billing.tax" }),
+        entity("FACT-p", "fact", { subject_key: "" }),
+        entity("SYM-a", "symbol", { sourceFile: "src/a.ts" }),
+        entity("SYM-b", "symbol", { sourceFile: "src/a.ts" }),
+        entity("SYM-none", "symbol"),
+      ],
+      [
+        { relationship: "constrains", from: "REQ-new", to: "FACT-s" },
+        { relationship: "constrains", from: "REQ-new", to: "FACT-p" },
+        { relationship: "constrains", from: "REQ-new", to: "FACT-gone" },
+        { relationship: "requires_property", from: "REQ-old", to: "FACT-s" },
+        { relationship: "supersedes", from: "REQ-new", to: "REQ-old" },
+        { relationship: "implements", from: "SYM-a", to: "REQ-new" },
+        { relationship: "implements", from: "SYM-b", to: "REQ-new" },
+        { relationship: "implements", from: "SYM-none", to: "REQ-new" },
+        { relationship: "implements", from: "SYM-gone", to: "REQ-new" },
+        { relationship: "covered_by", from: "SYM-a", to: "REQ-bare" },
+      ],
+    );
+    expect(listed).toEqual([
+      {
+        id: "REQ-new",
+        title: "REQ-new title",
+        statement: "Stated.",
+        status: "open",
+        subjects: ["billing.tax"],
+        supersedes: ["REQ-old"],
+        sourceFiles: ["src/a.ts"],
+      },
+      {
+        id: "REQ-old",
+        title: "REQ-old title",
+        statement: "Old body.",
+        status: "retired",
+        subjects: [],
+        supersedes: [],
+        sourceFiles: [],
+      },
+      {
+        id: "REQ-bare",
+        title: "REQ-bare title",
+        statement: "",
+        status: "",
+        subjects: [],
+        supersedes: [],
+        sourceFiles: [],
+      },
+    ]);
   });
 
   test("it is not asked when no meaning ranking was fused", async () => {
     let calls = 0;
     const reranker = {
-      probeMeaning: flat,
       async rerank() {
         calls += 1;
         return undefined;

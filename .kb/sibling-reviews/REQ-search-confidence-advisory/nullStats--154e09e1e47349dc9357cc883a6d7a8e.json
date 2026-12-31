@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
   "symbol": "nullStats",
   "verdict": "not_applicable",
-  "note": "It computes a number or a label and handles no result that could be hidden or dropped.",
+  "note": "It works on scores, pairs or the label and cannot hide or drop any result.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:e6973bcac3134cbd314c9f55a23d90af052eb4e08012274d8ed0b10dfc01a3ae",
-  "recordedAt": "2026-12-30T18:40:15.376Z"
+  "codeHash": "sha256:aa9796fb94d13997875b5c081ecb3dc82214bb6b6cb6dfec9de8472819e539c8",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
 }

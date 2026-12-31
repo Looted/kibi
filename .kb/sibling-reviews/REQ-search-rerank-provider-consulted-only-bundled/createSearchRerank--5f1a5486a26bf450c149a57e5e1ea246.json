@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/index.ts",
   "symbol": "createSearchRerank",
   "verdict": "not_applicable",
-  "note": "This builds the bundled provider; the host decides which provider kb_search consults.",
+  "note": "This is the bundled provider itself; which provider is consulted is decided by the host.",
   "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
-  "codeHash": "sha256:e64ab3742759e166b8255fc0408b8e3d83d84f319711f3f8aa46ef04460a214b",
-  "recordedAt": "2026-12-30T23:36:12.840Z"
+  "codeHash": "sha256:1f9e756d3c75ae75d80bed9102d22b34174940fe8c84f58b859f69b67b3654b6",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
 }

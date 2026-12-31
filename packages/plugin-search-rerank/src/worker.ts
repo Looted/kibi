@@ -25,9 +25,8 @@ import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { bandScores } from "./policy.js";
 import { installRuntime } from "./runtime-store.js";
-import { type Scorer, createScorer } from "./runtime.js";
+import { QueryTooLongError, type Scorer, createScorer } from "./runtime.js";
 import { downloadModel, refreshLock } from "./store.js";
 
 /** What a null probe scoring job reads. */
@@ -56,10 +55,14 @@ export async function scoreNullJob(
     for (const probe of job.probes) {
       if (probe.documents.length === 0) continue;
       refreshLock(job.lock);
-      const logits = await bandScores(score, probe.query, probe.documents);
-      values.push(Math.max(...logits));
+      try {
+        values.push(Math.max(...(await score(probe.query, probe.documents))));
+      } catch (error) {
+        // A title too long to be asked is left out; the others still count.
+        if (!(error instanceof QueryTooLongError)) throw error;
+      }
     }
-    // No values is an answer too: this knowledge base gives no label.
+    // No values is an answer too: this knowledge base keeps the prior.
     writeResult(job.output, { values });
   } catch (error) {
     // Recorded so that searches do not start the same job again at once.

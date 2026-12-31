@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "normalizePath",
+  "verdict": "not_applicable",
+  "note": "It only matches file paths and cannot hide or drop any result.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:df61694064b863e029a01565b544de5267432b1aa6d0f843367295d84cd3b8f0",
+  "recordedAt": "2026-12-31T11:20:15.243Z"
+}

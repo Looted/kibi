@@ -538,3 +538,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d01ac961f174
+  - type: implements
+    from: SYM-pseudo-nulls-pseudo-nulls
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-31T10:46:49.113Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ebb31c5d342
+  - type: covered_by
+    from: SYM-pseudo-nulls-pseudo-nulls
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:46:49.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f2e921045ef
+  - type: implements
+    from: SYM-pseudo-nulls-version
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-31T10:46:59.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-542d12909d98
+  - type: covered_by
+    from: SYM-pseudo-nulls-version
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:49:04.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0d10621ceaf

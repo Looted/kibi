@@ -762,3 +762,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-160f7615d85f
+  - type: implements
+    from: SYM-pseudo-nulls-content-tokens
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-31T10:46:39.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49fad53c6cc6
+  - type: covered_by
+    from: SYM-pseudo-nulls-content-tokens
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:46:39.059Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-966ae5364ed0

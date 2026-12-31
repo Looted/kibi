@@ -34,6 +34,7 @@ import {
   type SearchHintsEntity,
   type SearchRerankCandidate,
   type SearchRerankInput,
+  type SearchRerankRequirement,
 } from "@getkibi/plugin-sdk";
 
 import {
@@ -154,8 +155,6 @@ export type RerankDecision = Readonly<{
 
 export type DecisionReranker = Readonly<{
   rerank(input: SearchRerankInput): Promise<RerankDecision | undefined>;
-  /** Meaning scores for a reranker's own questions, apart from the search's. */
-  probeMeaning: MeaningRanker;
 }>;
 
 export type MeaningItem = Readonly<{
@@ -233,6 +232,41 @@ function vectorText(entity: CorpusEntity): string {
     0,
     VECTOR_TEXT_CHARS,
   );
+}
+
+/** Every requirement, as a reranker calibrates on it. */
+export function rerankRequirements(
+  entities: readonly CorpusEntity[],
+  edges: readonly CorpusEdge[],
+): SearchRerankRequirement[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const subjects = new Map<string, Set<string>>();
+  const supersedes = new Map<string, Set<string>>();
+  const sourceFiles = new Map<string, Set<string>>();
+  const add = (map: Map<string, Set<string>>, id: string, value: unknown) => {
+    if (typeof value === "string" && value !== "")
+      map.set(id, (map.get(id) ?? new Set<string>()).add(value));
+  };
+  for (const { relationship, from, to } of edges) {
+    if (relationship === "constrains")
+      add(subjects, from, byId.get(to)?.subject_key);
+    else if (relationship === "supersedes") add(supersedes, from, to);
+    else if (relationship === "implements")
+      add(sourceFiles, to, byId.get(from)?.sourceFile);
+  }
+  return entities
+    .filter((entity) => entity.type === "req")
+    .map((entity) => ({
+      id: entity.id,
+      title: entity.title,
+      statement: String(entity.semantic_text ?? entity.body ?? "").trim(),
+      status: String(entity.status ?? "")
+        .trim()
+        .toLowerCase(),
+      subjects: [...(subjects.get(entity.id) ?? [])],
+      supersedes: [...(supersedes.get(entity.id) ?? [])],
+      sourceFiles: [...(sourceFiles.get(entity.id) ?? [])],
+    }));
 }
 
 function prepare(
@@ -397,6 +431,7 @@ export async function searchDecisions(
       // no such field), so both stay off until an evaluation sets them.
       nearFile: false,
       superseded: false,
+      folded: card.folded,
     }));
   // Without a meaning ranking the search ranks by words alone, and nothing
   // reorders it.
@@ -405,12 +440,11 @@ export async function searchDecisions(
     query: input.query,
     candidates: candidatesOf(query),
     corpusFingerprint: fingerprint,
-    // A probe reads the whole knowledge base, whatever narrowed this search,
-    // so its scores serve every later one.
-    candidatesFor: async (probe) =>
-      candidatesOf(
-        asked(probe, await creditedMeaning(probe, reranker.probeMeaning), {}),
-      ),
+    // Read from the whole knowledge base, whatever narrowed this search.
+    requirements: () => rerankRequirements(corpus.entities, corpus.edges),
+    ...(input.paths && input.paths.length > 0
+      ? { contextPaths: input.paths }
+      : {}),
   });
   const retrieval = retrieve(index, {
     ...query,

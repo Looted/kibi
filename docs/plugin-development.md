@@ -488,10 +488,16 @@ Turn it off with `KIBI_SEARCH_RERANK=0`, or per project:
 ```
 
 The plugin also labels an answer `governing`, `weak` or `low confidence`. The
-label is advisory and hides nothing. It needs the knowledge base's scores for a
-fixed set of unrelated questions, computed in the background, so the first
-search of a changed knowledge base has none. See
+label is advisory and hides nothing. It compares the model's best score with the
+scores the knowledge base's own requirement titles get from requirements of
+other areas, computed in the background; until those exist a fixed prior stands
+in, so every search is labelled. A leading requirement implemented in a file the
+search names raises the label, and the lack of such a link lowers nothing. See
 [packages/plugin-search-rerank/README.md](../packages/plugin-search-rerank/README.md).
+
+A provider gets `requirements()`, every requirement of the knowledge base with
+its subject keys, superseded ids and implementing files, and `contextPaths`, the
+files the search is about.
 
 ## Optional Jev provider
 

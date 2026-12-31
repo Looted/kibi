@@ -2184,9 +2184,6 @@ async function executeDecisionSearch(
       try {
         reranker = providerDecisionReranker(
           await plugins.resolveSearchRerank(),
-          // A ranker of its own, so a probe never replaces the report of the
-          // search's meaning ranking.
-          providerMeaningRanker(resolved, context.workspaceRoot).rank,
         );
       } catch {
         // A reranker that cannot load leaves the order as it is; kibi doctor

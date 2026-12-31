@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-search-confidence-anchor",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/plugin-search-rerank/tests/anchor.test.ts"
+    ]
+  ]
+}

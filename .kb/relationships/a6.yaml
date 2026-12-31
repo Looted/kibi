@@ -860,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c698a2875c0e
+  - type: executable_for
+    from: SYM-test-search-confidence-anchor
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:40:51.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b7e3adebaa93

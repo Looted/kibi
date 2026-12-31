@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "pseudoNulls",
+  "verdict": "not_applicable",
+  "note": "It reads no code link; anchorBand alone raises the computed band afterwards.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:68078f7029f9dda71e26528340c73eb81e095eba239ed3c4e340950678ca030c",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
+}

@@ -17,44 +17,59 @@
 */
 
 /**
- * The advisory three-band confidence: a logistic model over the shape of the
- * model scores and over how the best score compares with the scores that
- * questions the knowledge base cannot answer get from it (its null probes).
- * The label never hides a result.
+ * The advisory three-band confidence: a logistic model over how the best model
+ * score of a question compares with the scores of in-domain questions no rule
+ * of the same knowledge base answers (its pseudo-nulls) and over how far it
+ * stands above the tail. The label never hides a result.
  */
 
 import { readFileSync } from "node:fs";
 
-import type { SearchConfidence } from "@getkibi/plugin-sdk";
+import {
+  SEARCH_CONFIDENCE_LOW_BAND,
+  type SearchConfidence,
+} from "@getkibi/plugin-sdk";
 
 /** The inputs of the logistic model, in the order of its coefficients. */
 export const BAND_FEATURES = [
-  "z_null",
-  "diff_p90",
-  "pct_null",
-  "gap_m",
-  "gap12",
-  "gap13",
-  "std10",
+  "z_in_null",
+  "diff_in_p90",
+  "pct_in_null",
+  "top1_minus_tail6_10",
+  "top1",
 ] as const;
 
+/** The spread and reach of the scores of questions no rule answers. */
+export type NullPrior = Readonly<{ mean: number; std: number; p90: number }>;
+
+export type NullStats = NullPrior &
+  Readonly<{
+    /**
+     * The scores the statistics were taken from. A prior has none, and the
+     * share of null scores below the best one is read off a normal curve.
+     */
+    values?: readonly number[];
+  }>;
+
 export type BandParams = Readonly<{
-  version: "kibi.a1-bands.v1";
+  version: "kibi.s4-bands.v1";
+  /** What was frozen, and when. */
+  provenance: Readonly<{ frozenAtUtc: string; configSha256: string }>;
   features: readonly string[];
+  /** The floor on the spread of the null scores. */
+  stdFloor: number;
+  /** The score a question without any candidate counts as. */
+  emptyDefaultLogit: number;
+  /** Stands in until the knowledge base has pseudo-null scores of its own. */
+  freshKbNull: NullPrior;
   scaler: Readonly<{ mean: readonly number[]; scale: readonly number[] }>;
   coef: readonly number[];
   intercept: number;
   thresholds: Readonly<{ t_low: number; t_high: number }>;
-  /** Questions no knowledge base answers. */
-  probes: readonly string[];
 }>;
 
-export type NullStats = Readonly<{
-  mean: number;
-  std: number;
-  p90: number;
-  values: readonly number[];
-}>;
+/** The band the model itself decides, before it is named for the answer. */
+export type Band = "governing" | "weak" | "no_rule";
 
 const isNumbers = (value: unknown): value is number[] =>
   Array.isArray(value) &&
@@ -65,17 +80,21 @@ const isNumbers = (value: unknown): value is number[] =>
 export function parseBandParams(value: unknown): BandParams | undefined {
   const params = value as Partial<BandParams> | null;
   if (
-    params?.version !== "kibi.a1-bands.v1" ||
+    params?.version !== "kibi.s4-bands.v1" ||
+    typeof params.provenance?.frozenAtUtc !== "string" ||
+    typeof params.provenance.configSha256 !== "string" ||
     params.features?.join() !== BAND_FEATURES.join() ||
+    !Number.isFinite(params.stdFloor) ||
+    !Number.isFinite(params.emptyDefaultLogit) ||
+    !Number.isFinite(params.freshKbNull?.mean) ||
+    !Number.isFinite((params.freshKbNull as NullPrior).std) ||
+    !Number.isFinite((params.freshKbNull as NullPrior).p90) ||
     !isNumbers(params.scaler?.mean) ||
     !isNumbers(params.scaler.scale) ||
     !isNumbers(params.coef) ||
     !Number.isFinite(params.intercept) ||
     !Number.isFinite(params.thresholds?.t_low) ||
-    !Number.isFinite((params.thresholds as { t_high?: number }).t_high) ||
-    !Array.isArray(params.probes) ||
-    params.probes.length === 0 ||
-    !params.probes.every((probe) => typeof probe === "string")
+    !Number.isFinite((params.thresholds as { t_high?: number }).t_high)
   )
     return undefined;
   return params as BandParams;
@@ -109,42 +128,74 @@ export function percentile(values: readonly number[], rank: number): number {
   return lower + (upper - lower) * (at - low);
 }
 
-/** The floor on the spread of the null scores. */
-const MIN_STD = 0.25;
-
-/** The score a question without any candidate counts as. */
-const EMPTY_LOGIT = -10;
-
 /** The statistics of each probe's best score; undefined without any. */
-export function nullStats(values: readonly number[]): NullStats | undefined {
+export function nullStats(
+  values: readonly number[],
+  stdFloor: number,
+): NullStats | undefined {
   if (values.length === 0) return undefined;
   return {
     mean: mean(values),
-    std: Math.max(deviation(values), MIN_STD),
+    std: Math.max(deviation(values), stdFloor),
     p90: percentile(values, 90),
     values,
   };
 }
 
+/**
+ * The error function, from its series of positive terms, so that nothing
+ * cancels.
+ */
+export function erf(x: number): number {
+  const size = Math.abs(x);
+  // Beyond six the value is one to the last digit of a double.
+  if (size >= 6) return Math.sign(x);
+  let term = size;
+  let sum = size;
+  for (let n = 1; term > sum * Number.EPSILON; n += 1) {
+    term *= (2 * size * size) / (2 * n + 1);
+    sum += term;
+  }
+  return Math.sign(x) * (2 / Math.sqrt(Math.PI)) * Math.exp(-size * size) * sum;
+}
+
 export function bandFeatures(
   logits: readonly number[],
   stats: NullStats,
+  params: BandParams,
 ): number[] {
-  const scores = [...(logits.length > 0 ? logits : [EMPTY_LOGIT])]
+  const scores = [...(logits.length > 0 ? logits : [params.emptyDefaultLogit])]
     .sort((a, b) => b - a)
     .slice(0, 10);
   const top = scores[0] as number;
-  const second = scores[1] ?? top;
-  const third = scores[2] ?? second;
+  // Ranks six to ten; a shorter list gives its lower half.
+  const tail = scores.slice(
+    scores.length >= 6 ? 5 : Math.floor(scores.length / 2),
+  );
+  const z = (top - stats.mean) / stats.std;
   return [
-    (top - stats.mean) / stats.std,
+    z,
     top - stats.p90,
-    mean(stats.values.map((value) => (value <= top ? 1 : 0))),
-    top - mean(scores),
-    top - second,
-    top - third,
-    deviation(scores),
+    stats.values === undefined
+      ? 0.5 * (1 + erf(z / Math.SQRT2))
+      : mean(stats.values.map((value) => (value <= top ? 1 : 0))),
+    top - mean(tail),
+    top,
   ];
+}
+
+export function linearLogit(
+  features: readonly number[],
+  params: BandParams,
+): number {
+  return features.reduce(
+    (sum, feature, at) =>
+      sum +
+      (params.coef[at] as number) *
+        ((feature - (params.scaler.mean[at] as number)) /
+          (params.scaler.scale[at] as number)),
+    params.intercept,
+  );
 }
 
 /** The probability that no rule in the knowledge base answers the question. */
@@ -153,23 +204,16 @@ export function absentProbability(
   stats: NullStats,
   params: BandParams,
 ): number {
-  const z = bandFeatures(logits, stats).reduce(
-    (sum, feature, at) =>
-      sum +
-      (params.coef[at] as number) *
-        ((feature - (params.scaler.mean[at] as number)) /
-          (params.scaler.scale[at] as number)),
-    params.intercept,
-  );
-  return 1 / (1 + Math.exp(-z));
+  const z = linearLogit(bandFeatures(logits, stats, params), params);
+  return 1 / (1 + Math.exp(-Math.min(40, Math.max(-40, z))));
 }
 
-export function bandOf(
-  logits: readonly number[],
-  stats: NullStats,
-  params: BandParams,
-): SearchConfidence {
-  const absent = absentProbability(logits, stats, params);
+export function bandOf(absent: number, params: BandParams): Band {
   if (absent < params.thresholds.t_low) return "governing";
-  return absent >= params.thresholds.t_high ? "low confidence" : "weak";
+  return absent >= params.thresholds.t_high ? "no_rule" : "weak";
+}
+
+/** The name the answer gives a band. */
+export function bandLabel(band: Band): SearchConfidence {
+  return band === "no_rule" ? SEARCH_CONFIDENCE_LOW_BAND : band;
 }

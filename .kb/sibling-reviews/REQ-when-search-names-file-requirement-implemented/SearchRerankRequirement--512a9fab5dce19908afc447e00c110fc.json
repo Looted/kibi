@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/search-rerank.ts",
+  "symbol": "SearchRerankRequirement",
+  "verdict": "not_applicable",
+  "note": "It reads no code link; anchorBand alone raises the computed band afterwards.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:8bd382dca3a1e5d1f18261c1c35562fc4046284fabcd7a4bdefbd7dab45d7a27",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
+}

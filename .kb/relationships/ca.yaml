@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce4a9c9a2a11
+  - type: implements
+    from: SYM-pseudo-nulls-pseudo-null
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-31T10:46:54.895Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-365be93809bc
+  - type: covered_by
+    from: SYM-pseudo-nulls-pseudo-null
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:48:58.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9991164038d1

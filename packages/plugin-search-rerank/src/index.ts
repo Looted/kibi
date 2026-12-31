@@ -48,15 +48,17 @@ import {
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
+import { anchorBand, contextFiles, linkedRequirements } from "./anchor.js";
 import {
   type BandParams,
   type NullStats,
+  absentProbability,
+  bandLabel,
   bandOf,
   nullStats,
   readBandParams,
 } from "./bands.js";
 import {
-  BAND_CANDIDATES,
   DOWNLOAD_SPAWN_GRACE_MS,
   IDLE_RELEASE_MS,
   MODEL_LABEL,
@@ -64,6 +66,7 @@ import {
   RERANK_TOP_K,
 } from "./config.js";
 import { bandScores, isClear, rerankOrder } from "./policy.js";
+import { PSEUDO_NULL_VERSION, pseudoNulls } from "./pseudo-nulls.js";
 import {
   HOST_PLATFORM,
   isRuntimePresent,
@@ -88,9 +91,11 @@ import {
 } from "./store.js";
 import type { NullJob } from "./worker.js";
 
+export * from "./anchor.js";
 export * from "./bands.js";
 export * from "./config.js";
 export * from "./policy.js";
+export * from "./pseudo-nulls.js";
 export * from "./runtime-store.js";
 export * from "./runtime.js";
 export * from "./store.js";
@@ -104,7 +109,7 @@ export const SEARCH_RERANK_ENV = "KIBI_SEARCH_RERANK";
 
 /** The file the fitted confidence parameters ship in. */
 export const BAND_PARAMS_FILE = fileURLToPath(
-  new URL("../assets/a1-bands.json", import.meta.url),
+  new URL("../assets/s4-bands.json", import.meta.url),
 );
 
 /** Null probe results kept, newest first. */
@@ -226,10 +231,13 @@ function digest(value: unknown): string {
 
 /**
  * The recorded outcome of a knowledge base's null job: its statistics, `null`
- * for no label (no probe found a candidate, or the job failed too recently to
- * run again), or undefined when a job has to run.
+ * when the prior stays (no pair could be scored, or the job failed too
+ * recently to run again), or undefined when a job has to run.
  */
-function readNullStats(file: string): NullStats | null | undefined {
+function readNullStats(
+  file: string,
+  stdFloor: number,
+): NullStats | null | undefined {
   try {
     const result = JSON.parse(readFileSync(file).toString()) as {
       values: number[];
@@ -237,7 +245,7 @@ function readNullStats(file: string): NullStats | null | undefined {
     };
     if (result.failedAt !== undefined)
       return Date.now() - result.failedAt < FAILURE_RETRY_MS ? null : undefined;
-    return nullStats(result.values) ?? null;
+    return nullStats(result.values, stdFloor) ?? null;
   } catch {
     // No result yet, or a damaged one.
   }
@@ -331,30 +339,26 @@ export function createSearchRerank(
   /** When this process last started a download. */
   let downloadStartedAt = Number.NEGATIVE_INFINITY;
 
-  /** The null statistics of this knowledge base, or a job that computes them. */
-  const statsFor = async (
+  /**
+   * The null statistics of this knowledge base. Until a detached job has
+   * scored its pseudo-nulls, the frozen prior stands in.
+   */
+  const statsFor = (
     directory: string,
     params: BandParams,
     input: SearchRerankInput,
-  ): Promise<NullStats | null | undefined> => {
+  ): NullStats => {
     const nulls = path.join(directory, "nulls");
     const output = path.join(
       nulls,
-      `${digest([input.corpusFingerprint, MODEL_REVISION, params.probes])}.json`,
+      `${digest([input.corpusFingerprint, MODEL_REVISION, PSEUDO_NULL_VERSION])}.json`,
     );
-    const stats = readNullStats(output);
-    if (stats !== undefined) return stats;
+    const stats = readNullStats(output, params.stdFloor);
+    if (stats !== undefined) return stats ?? params.freshKbNull;
     const lock = `${output}.lock`;
-    if (!acquireLock(lock)) return undefined;
+    if (!acquireLock(lock)) return params.freshKbNull;
     try {
-      const probes: NullJob["probes"][number][] = [];
-      for (const query of params.probes)
-        probes.push({
-          query,
-          documents: (await input.candidatesFor(query))
-            .slice(0, BAND_CANDIDATES)
-            .map((candidate) => candidate.text),
-        });
+      const probes = pseudoNulls(input.requirements());
       mkdirSync(nulls, { recursive: true, mode: 0o700 });
       prune(nulls);
       const jobFile = `${output}.job`;
@@ -374,7 +378,30 @@ export function createSearchRerank(
       // Stryker disable next-line BooleanLiteral,ObjectLiteral
       rmSync(lock, { force: true });
     }
-    return undefined;
+    return params.freshKbNull;
+  };
+
+  /** The label of an answer whose cards are in `order`. */
+  const confidenceOf = (
+    params: BandParams,
+    stats: NullStats,
+    logits: readonly number[],
+    order: readonly string[],
+    input: SearchRerankInput,
+  ) => {
+    const absent = absentProbability(logits, stats, params);
+    let band = bandOf(absent, params);
+    const files = contextFiles(input.contextPaths);
+    if (files.length > 0) {
+      const byId = new Map(input.candidates.map((c) => [c.id, c]));
+      band = anchorBand(
+        band,
+        absent,
+        order.map((id) => byId.get(id) as SearchRerankCandidate),
+        linkedRequirements(files, input.requirements()),
+      );
+    }
+    return bandLabel(band);
   };
 
   return {
@@ -409,11 +436,9 @@ export function createSearchRerank(
       const candidates = input.candidates;
       const clear = isClear(candidates);
       const stats =
-        bands === undefined
-          ? undefined
-          : ((await statsFor(directory, bands, input)) ?? undefined);
+        bands === undefined ? undefined : statsFor(directory, bands, input);
       const order = candidates.map((candidate) => candidate.id);
-      if (clear && stats === undefined) return { state: "kept", order };
+      if (clear && bands === undefined) return { state: "kept", order };
       let logits: number[] = [];
       // rationale: the value is read only after it was replaced.
       // Stryker disable next-line ArrayDeclaration
@@ -424,7 +449,7 @@ export function createSearchRerank(
           scoreWith(directory, query, texts);
         if (documents.length > 0)
           logits = await score(input.query, documents.slice(0, RERANK_TOP_K));
-        if (stats !== undefined)
+        if (bands !== undefined)
           labelled = await bandScores(score, input.query, documents, logits);
       } catch (error) {
         return {
@@ -433,11 +458,20 @@ export function createSearchRerank(
             error instanceof QueryTooLongError ? error.message : String(error),
         };
       }
+      const ranked = clear ? order : rerankOrder(candidates, logits);
       return {
         state: clear ? "kept" : "reranked",
-        order: clear ? order : rerankOrder(candidates, logits),
-        ...(bands && stats
-          ? { confidence: bandOf(labelled, stats, bands) }
+        order: ranked,
+        ...(stats
+          ? {
+              confidence: confidenceOf(
+                bands as BandParams,
+                stats,
+                labelled,
+                ranked,
+                input,
+              ),
+            }
           : {}),
       };
     },

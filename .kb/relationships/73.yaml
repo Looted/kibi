@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-48d053a91de9
+  - type: implements
+    from: SYM-search-rerank-confidence-low-band
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-31T10:46:08.615Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1d7555c40e4
+  - type: covered_by
+    from: SYM-search-rerank-confidence-low-band
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:49:10.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74daec5ec108

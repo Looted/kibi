@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-fitted",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "linkedRequirements",
+  "verdict": "not_applicable",
+  "note": "It only matches file paths to requirements and computes no confidence band.",
+  "statementHash": "sha256:a33a7b820dd7dc57615b814a3135f7a73760be54aa1a90f0bc648bb2c88cc680",
+  "codeHash": "sha256:aacbdce93ddde8b4cada8637ee61434cfc3bea6f66a9987b7344a83c276da9f8",
+  "recordedAt": "2026-12-31T11:20:15.243Z"
+}

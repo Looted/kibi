@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef2d12d7a2c2
+  - type: verified_by
+    from: SCEN-search-confidence-anchor
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:47:21.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd4a6d8bc8f4

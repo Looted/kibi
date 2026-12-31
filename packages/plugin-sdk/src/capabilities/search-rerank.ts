@@ -25,6 +25,22 @@ export interface SearchRerankCandidate {
   readonly scope: "in" | "unscoped" | "distant" | "other";
   readonly nearFile: boolean;
   readonly superseded: boolean;
+  /** Ids of the decisions folded into this card. */
+  readonly folded?: readonly string[];
+}
+
+/** A requirement of the knowledge base, as a provider calibrates on it. */
+export interface SearchRerankRequirement {
+  readonly id: string;
+  readonly title: string;
+  readonly statement: string;
+  readonly status: string;
+  /** Subject keys of the subject facts it constrains. */
+  readonly subjects: readonly string[];
+  /** Ids of the requirements it supersedes. */
+  readonly supersedes: readonly string[];
+  /** Workspace-relative files of the symbols that implement it. */
+  readonly sourceFiles: readonly string[];
 }
 
 export interface SearchRerankInput {
@@ -34,17 +50,22 @@ export interface SearchRerankInput {
   /** Changes whenever the searched knowledge base changes. */
   readonly corpusFingerprint: string;
   /**
-   * The candidates the same first stage gives another question, for providers
-   * that calibrate themselves against the knowledge base.
+   * Every requirement of the knowledge base, for providers that calibrate
+   * themselves against it.
    */
-  candidatesFor(query: string): Promise<readonly SearchRerankCandidate[]>;
+  requirements(): readonly SearchRerankRequirement[];
+  /** Workspace files the search is about. */
+  readonly contextPaths?: readonly string[];
 }
+
+/** The name of the lowest confidence band. */
+export const SEARCH_CONFIDENCE_LOW_BAND = "low confidence" as const;
 
 /** An advisory label of the answer. It never hides or drops a result. */
 export const SEARCH_CONFIDENCE_BANDS = [
   "governing",
   "weak",
-  "low confidence",
+  SEARCH_CONFIDENCE_LOW_BAND,
 ] as const;
 export type SearchConfidence = (typeof SEARCH_CONFIDENCE_BANDS)[number];
 

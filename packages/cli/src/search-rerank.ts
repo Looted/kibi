@@ -22,7 +22,7 @@ import type {
   SearchRerankV1,
 } from "@getkibi/plugin-sdk";
 
-import type { DecisionReranker, MeaningRanker } from "./decision-search.js";
+import type { DecisionReranker } from "./decision-search.js";
 import { composeSearchRerank } from "./plugins/compose-search-rerank.js";
 import type { SemanticClassifierDiagnostic } from "./plugins/compose-semantic-classifier.js";
 import type { CapabilityModeResolution } from "./plugins/registry.js";
@@ -44,13 +44,11 @@ export type SearchRerankAnalysis = Readonly<{
  */
 export function providerDecisionReranker(
   resolution: CapabilityModeResolution<SearchRerankV1>,
-  probeMeaning: MeaningRanker,
 ): DecisionReranker & {
   analysis(confidence?: SearchConfidence): SearchRerankAnalysis | undefined;
 } {
   let report: SearchRerankAnalysis | undefined;
   return {
-    probeMeaning,
     async rerank(input) {
       const composed = await composeSearchRerank(
         resolution,

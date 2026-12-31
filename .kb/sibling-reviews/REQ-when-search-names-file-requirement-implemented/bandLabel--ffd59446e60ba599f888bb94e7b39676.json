@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandLabel",
+  "verdict": "not_applicable",
+  "note": "It reads no code link; anchorBand alone raises the computed band afterwards.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:ed5ae18d790f67d252e6e6257a22d626bec12678d051264b0f2e8f2ee0e9f1d5",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
+}

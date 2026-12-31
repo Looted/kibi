@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-265e000d422b
+  - type: implements
+    from: SYM-anchor-linked-requirements
+    to: REQ-when-search-names-file-requirement-implemented
+    created_at: 2026-12-31T10:41:04.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4936ef9fb7e9
+  - type: covered_by
+    from: SYM-anchor-linked-requirements
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:41:04.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a446807b5cdf

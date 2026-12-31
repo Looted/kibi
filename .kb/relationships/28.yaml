@@ -654,3 +654,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a4f043c61d30
+  - type: implements
+    from: SYM-pseudo-nulls-area-of
+    to: REQ-kb-search-confidence-band-computed-fitted
+    created_at: 2026-12-31T10:46:44.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74dc7661efb6
+  - type: covered_by
+    from: SYM-pseudo-nulls-area-of
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:46:44.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9209daddcd58

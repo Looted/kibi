@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Requirements and ADRs are still the ranked decisions with the same credited words; reranking only reorders those cards, deterministically for a given model, and rows, scores and weak states are reported as before.",
+  "note": "Ranking, crediting, rows and scores are unchanged; only the reranker input gained folded ids, requirements and the searched files.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:344e8942271731761839da9aa39af64f95ef9ded95090492548ea926b6b3d479",
-  "startLine": 325,
-  "endLine": 511,
-  "codeLines": 174,
-  "recordedAt": "2026-12-30T12:02:38.714Z"
+  "codeHash": "sha256:4e3e41f05195563792fa96464b3a6bc48e4076d2646ed5f49a830c079f57d58a",
+  "startLine": 359,
+  "endLine": 545,
+  "codeLines": 175,
+  "recordedAt": "2026-12-31T11:20:21.008Z"
 }

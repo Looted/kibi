@@ -79208,3 +79208,262 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-search-rerank-gating
+  - id: SYM-test-search-confidence-anchor
+    title: anchor.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/anchor.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:40:49.621Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-confidence-anchor
+  - id: SYM-anchor-anchor-band
+    title: anchorBand
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:40:58.693Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-anchor-linked-requirements
+    title: linkedRequirements
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:41:01.914Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-anchor-context-files
+    title: contextFiles
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:41:04.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-anchor-normalize-path
+    title: normalizePath
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:41:07.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-decision-search-rerank-requirements
+    title: rerankRequirements
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:45:55.855Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-search-rerank-requirement
+    title: SearchRerankRequirement
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:00.967Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-search-rerank-confidence-low-band
+    title: SEARCH_CONFIDENCE_LOW_BAND
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:05.910Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-bands-erf
+    title: erf
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:11.034Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-bands-linear-logit
+    title: linearLogit
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:16.250Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-bands-band-label
+    title: bandLabel
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:21.101Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-bands-null-prior
+    title: NullPrior
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:26.061Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-bands-band
+    title: Band
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:31.223Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-content-tokens
+    title: contentTokens
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:36.436Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-area-of
+    title: areaOf
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:41.410Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-pseudo-nulls
+    title: pseudoNulls
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:46.570Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-pseudo-null
+    title: PseudoNull
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:52.140Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-version
+    title: PSEUDO_NULL_VERSION
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:57.270Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-probes
+    title: PSEUDO_NULL_PROBES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:47:02.492Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted
+  - id: SYM-pseudo-nulls-distractors
+    title: PSEUDO_NULL_DISTRACTORS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:47:07.543Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-fitted

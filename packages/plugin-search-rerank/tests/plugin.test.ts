@@ -9,6 +9,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -26,6 +27,7 @@ import path from "node:path";
 import type {
   SearchRerankCandidate,
   SearchRerankInput,
+  SearchRerankRequirement,
 } from "@getkibi/plugin-sdk";
 import { validateKibiPlugin } from "@getkibi/plugin-sdk";
 
@@ -38,12 +40,14 @@ import {
   DOWNLOAD_SPAWN_GRACE_MS,
   FAILURE_RETRY_MS,
   IDLE_RELEASE_MS,
+  MODEL_REVISION,
   QueryTooLongError,
   type SearchRerankOptions,
   createSearchRerank,
   kibiPlugin,
   mayDownload,
   modelDirectory,
+  pseudoNulls,
   rerankOffReason,
   runtimeDirectory,
   startWorker,
@@ -64,13 +68,29 @@ const candidate = (id: string, score = 0.03): SearchRerankCandidate => ({
   nearFile: false,
   superseded: false,
 });
+const requirement = (
+  id: string,
+  title: string,
+  sourceFiles: string[] = [],
+): SearchRerankRequirement => ({
+  id,
+  title,
+  statement: "",
+  status: "open",
+  subjects: [],
+  supersedes: [],
+  sourceFiles,
+});
 const input = (
   overrides: Partial<SearchRerankInput> = {},
 ): SearchRerankInput => ({
   query: "q",
   candidates: [candidate("a"), candidate("b", 0.0299)],
   corpusFingerprint: "kb-1",
-  candidatesFor: async (query) => [candidate(`probe ${query}`)],
+  requirements: () => [
+    requirement("REQ-alpha-one", "alpha export writes ledger files"),
+    requirement("REQ-bravo-one", "bravo login refuses expired tokens"),
+  ],
   ...overrides,
 });
 /** A clear first stage: it leads and covers the question. */
@@ -81,14 +101,18 @@ const clear = input({
   ],
 });
 
+/** Every score is governing: the intercept leaves no doubt. */
 const PARAMS: BandParams = {
-  version: "kibi.a1-bands.v1",
+  version: "kibi.s4-bands.v1",
+  provenance: { frozenAtUtc: "2026-01-01T00:00:00Z", configSha256: "abc" },
   features: BAND_FEATURES,
-  scaler: { mean: Array(7).fill(0), scale: Array(7).fill(1) },
-  coef: Array(7).fill(0),
+  stdFloor: 0.25,
+  emptyDefaultLogit: -10,
+  freshKbNull: { mean: 0, std: 1, p90: 0 },
+  scaler: { mean: Array(5).fill(0), scale: Array(5).fill(1) },
+  coef: Array(5).fill(0),
   intercept: -5,
   thresholds: { t_low: 0.3, t_high: 0.7 },
-  probes: ["moon"],
 };
 
 let cache: string;
@@ -339,23 +363,33 @@ describe("reranking", () => {
     expect(scored).toEqual([]);
   });
 
-  test("labels an answer once the knowledge base's null scores exist", async () => {
-    const { plugin, started, scored } = setup({ bands: PARAMS });
-    // The first search starts the null scoring and gives no label.
+  test("labels from the prior at once and from the knowledge base later", async () => {
+    // Only how far the best score stands above the null scores counts.
+    const bands: BandParams = {
+      ...PARAMS,
+      coef: [1, 0, 0, 0, 0],
+      intercept: 0,
+    };
+    const { plugin, started, scored } = setup({ bands });
+    // The best score, 5, stands far above the prior: the logit is high.
     expect(await plugin.rerank(input())).toEqual({
       state: "reranked",
       order: ["b", "a"],
+      confidence: "low confidence",
     });
     expect(started).toHaveLength(1);
     const [command, jobFile] = started[0] as [string, string];
     expect(command).toBe("nulls");
-    expect(JSON.parse(readFileSync(jobFile, "utf8")).probes).toEqual([
-      { query: "moon", documents: ["probe moon"] },
-    ]);
-    // A job in progress is not started twice.
-    await plugin.rerank(input());
+    expect(JSON.parse(readFileSync(jobFile, "utf8")).probes).toEqual(
+      pseudoNulls(input().requirements()),
+    );
+    // A job in progress is not started twice, and the prior still labels.
+    expect((await plugin.rerank(input())) as object).toMatchObject({
+      confidence: "low confidence",
+    });
     expect(started).toHaveLength(1);
-    await scoreNullJob(jobFile, async () => async () => [-3]);
+    // Against its own null scores the same best score is low.
+    await scoreNullJob(jobFile, async () => async () => [20]);
     expect(await plugin.rerank(input())).toMatchObject({
       confidence: "governing",
       order: ["b", "a"],
@@ -376,11 +410,14 @@ describe("reranking", () => {
   test("releases the null job's lock when preparing it fails", async () => {
     const { plugin, started } = setup({ bands: PARAMS });
     const failing = input({
-      candidatesFor: async () => {
-        throw new Error("no stage one");
+      requirements: () => {
+        throw new Error("no corpus");
       },
     });
-    expect((await plugin.rerank(failing)).state).toBe("reranked");
+    expect(await plugin.rerank(failing)).toMatchObject({
+      state: "reranked",
+      confidence: "governing",
+    });
     await plugin.rerank(input());
     expect(started).toHaveLength(1);
   });
@@ -397,6 +434,59 @@ describe("reranking", () => {
     expect(existsSync(path.join(nulls, "old-0.json"))).toBe(false);
     expect(existsSync(path.join(nulls, "old-24.json"))).toBe(true);
     expect(readdirSync(nulls).length).toBeLessThan(25);
+  });
+});
+
+describe("the code anchor of an answer", () => {
+  /** Every answer lands in the named band. */
+  const forced = (intercept: number): BandParams => ({
+    ...PARAMS,
+    intercept,
+  });
+  const linked = (id: string, file: string) =>
+    input({
+      requirements: () => [requirement(id, id, [file])],
+      contextPaths: ["./src/a.ts"],
+    });
+
+  test("reads the cards in their new order", async () => {
+    // Weak, leaning to governing; "b" leads after reranking.
+    const { plugin } = setup({ bands: forced(-0.2) });
+    expect(await plugin.rerank(linked("b", "src/a.ts"))).toMatchObject({
+      order: ["b", "a"],
+      confidence: "governing",
+    });
+    expect(await plugin.rerank(linked("a", "src/a.ts"))).toMatchObject({
+      confidence: "weak",
+    });
+  });
+
+  test("lifts low confidence for a linked leading card only", async () => {
+    const { plugin } = setup({ bands: forced(5) });
+    expect(await plugin.rerank(linked("a", "src/a.ts"))).toMatchObject({
+      confidence: "weak",
+    });
+    expect(await plugin.rerank(linked("a", "src/other.ts"))).toMatchObject({
+      confidence: "low confidence",
+    });
+    expect(
+      await plugin.rerank({ ...linked("a", "src/a.ts"), contextPaths: [""] }),
+    ).toMatchObject({ confidence: "low confidence" });
+  });
+
+  test("reads no requirements when the search names no file", async () => {
+    const { plugin } = setup({ bands: forced(5) });
+    await plugin.rerank(input());
+    let reads = 0;
+    await plugin.rerank(
+      input({
+        requirements: () => {
+          reads += 1;
+          return [];
+        },
+      }),
+    );
+    expect(reads).toBe(0);
   });
 });
 
@@ -446,15 +536,9 @@ describe("the plugin's details", () => {
   const many = Array.from({ length: 20 }, (_, at) =>
     candidate(`c${at}`, 0.03 - at / 100000),
   );
-  /** Labels depend on how far the best score is above the null scores. */
-  const SENSITIVE: BandParams = {
-    ...PARAMS,
-    coef: [1, 0, 0, 0, 0, 0, 0],
-    intercept: 0,
-  };
 
   test("ships its parameters beside the code and asks nothing more", () => {
-    expect(BAND_PARAMS_FILE).toEndWith(path.join("assets", "a1-bands.json"));
+    expect(BAND_PARAMS_FILE).toEndWith(path.join("assets", "s4-bands.json"));
     expect(validateKibiPlugin(kibiPlugin).permissions).toEqual({
       network: true,
       metered: false,
@@ -498,16 +582,19 @@ describe("the plugin's details", () => {
     ).toContain("Cannot find module");
   }, 20000);
 
-  test("writes a private job of the first fifteen candidates", async () => {
+  test("writes a private job named after the knowledge base", async () => {
     const { plugin, started } = setup({ bands: PARAMS });
-    await plugin.rerank(input({ candidatesFor: async () => many }));
+    await plugin.rerank(input());
     const jobFile = (started[0] as string[])[1] as string;
     expect(statSync(jobFile).mode & 0o777).toBe(0o600);
     const job = JSON.parse(readFileSync(jobFile, "utf8"));
-    expect(job.probes[0].documents).toEqual(
-      many.slice(0, 15).map((entry) => entry.text),
-    );
-    expect(path.basename(job.output)).toMatch(/^[0-9a-f]{24}\.json$/);
+    const name = createHash("sha256")
+      .update(
+        JSON.stringify(["kb-1", MODEL_REVISION, "kibi.cross-area-nulls.v1"]),
+      )
+      .digest("hex")
+      .slice(0, 24);
+    expect(path.basename(job.output)).toBe(`${name}.json`);
   });
 
   test("keeps exactly the twenty newest null results", async () => {
@@ -548,15 +635,10 @@ describe("the plugin's details", () => {
     expect(scored.map((batch) => batch.length)).toEqual([10]);
   });
 
-  test("labels from the scores, and a question with no card from none", async () => {
-    const { plugin, started, scored } = setup({ bands: SENSITIVE });
-    await plugin.rerank(input());
-    const jobFile = (started[0] as string[])[1] as string;
-    await scoreNullJob(jobFile, async () => async () => [-3]);
-    // The best score of "b" is far above the null scores.
-    expect(await plugin.rerank(input())).toMatchObject({
-      confidence: "low confidence",
-    });
+  test("labels with the fifteen leading scores, and none for no card", async () => {
+    const { plugin, scored } = setup({ bands: PARAMS });
+    await plugin.rerank(input({ candidates: many }));
+    expect(scored.map((batch) => batch.length)).toEqual([10, 5]);
     scored.length = 0;
     expect(await plugin.rerank(input({ candidates: [] }))).toEqual({
       state: "kept",
@@ -591,45 +673,43 @@ describe("searches that run together or keep failing", () => {
 
   test("leave a question that is too long as it was, unlabelled", async () => {
     let asked = 0;
-    const { plugin, started } = setup({
+    const { plugin } = setup({
       bands: PARAMS,
       scorer: async () => async () => {
         asked += 1;
         throw new QueryTooLongError();
       },
     });
-    await plugin.rerank(input());
-    const jobFile = (started[0] as string[])[1] as string;
-    await scoreNullJob(jobFile, async () => async () => [-3]);
     for (const search of [input(), clear])
       expect(await plugin.rerank(search)).toEqual({
         state: "unavailable",
         reason: "query_too_long",
       });
-    expect(asked).toBe(3);
+    expect(asked).toBe(2);
   });
 
-  test("do not score the probes again when they find no candidate", async () => {
+  test("keep the prior when the knowledge base gives no pair", async () => {
     const { plugin, started } = setup({ bands: PARAMS });
-    let probed = 0;
-    const empty = input({
-      candidatesFor: async () => {
-        probed += 1;
+    let read = 0;
+    const lone = input({
+      requirements: () => {
+        read += 1;
         return [];
       },
     });
-    await plugin.rerank(empty);
+    await plugin.rerank(lone);
     await scoreNullJob(
       (started[0] as string[])[1] as string,
       async () => async () => [1],
     );
     for (let at = 0; at < 2; at += 1)
-      expect(await plugin.rerank(empty)).toEqual({
+      expect(await plugin.rerank(lone)).toEqual({
         state: "reranked",
         order: ["b", "a"],
+        confidence: "governing",
       });
     expect(started).toHaveLength(1);
-    expect(probed).toBe(1);
+    expect(read).toBe(1);
   });
 
   test("do not start a failed null job again before its retry time", async () => {
@@ -645,6 +725,7 @@ describe("searches that run together or keep failing", () => {
     expect(await plugin.rerank(input())).toEqual({
       state: "reranked",
       order: ["b", "a"],
+      confidence: "governing",
     });
     expect(started).toHaveLength(1);
     setSystemTime(new Date(1_000_000 + FAILURE_RETRY_MS));

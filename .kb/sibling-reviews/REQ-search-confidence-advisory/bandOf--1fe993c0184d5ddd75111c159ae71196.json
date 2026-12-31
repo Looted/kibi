@@ -3,10 +3,9 @@
   "requirementId": "REQ-search-confidence-advisory",
   "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
   "symbol": "bandOf",
-  "verdict": "holds",
-  "testId": "TEST-search-rerank-order",
-  "note": "It returns only a label word; the order and the set of cards are built without it, so renaming the third band hides nothing.",
+  "verdict": "not_applicable",
+  "note": "It works on scores, pairs or the label and cannot hide or drop any result.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:4b51736b47590655789d0b2b77f2e1d6ec13c1ba1197c94b070149712e304436",
-  "recordedAt": "2026-12-30T20:24:38.628Z"
+  "codeHash": "sha256:d09dbff131d4ba96be52d9af6c26b94aedc134d8c768de7a10817cd9db406e8c",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
 }

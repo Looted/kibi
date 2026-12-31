@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { MODEL_FILES } from "../src/config.js";
+import { QueryTooLongError } from "../src/runtime.js";
 import { DOWNLOAD_LOCK } from "../src/store.js";
 import { runWorker, scoreNullJob } from "../src/worker.js";
 import { installFake } from "./fake-runtime.js";
@@ -60,6 +61,35 @@ describe("the worker", () => {
     expect(existsSync(jobFile)).toBe(false);
     expect(existsSync(lock)).toBe(false);
     expect(statSync(path.join(directory, "n.json")).mode & 0o777).toBe(0o600);
+  });
+
+  test("leaves out a probe whose question is too long", async () => {
+    const { jobFile } = job();
+    const long = JSON.parse(readFileSync(jobFile, "utf8"));
+    long.probes = [
+      { query: "long", documents: ["a"] },
+      { query: "one", documents: ["bb"] },
+    ];
+    writeFileSync(jobFile, JSON.stringify(long));
+    await scoreNullJob(jobFile, async () => async (query, documents) => {
+      if (query === "long") throw new QueryTooLongError();
+      return documents.map((document) => document.length);
+    });
+    expect(
+      JSON.parse(readFileSync(path.join(directory, "n.json"), "utf8")),
+    ).toEqual({ values: [2] });
+  });
+
+  test("fails the job when a probe cannot be scored", async () => {
+    const { jobFile } = job();
+    await expect(
+      scoreNullJob(jobFile, async () => async () => {
+        throw new Error("broken model");
+      }),
+    ).rejects.toThrow("broken model");
+    expect(
+      JSON.parse(readFileSync(path.join(directory, "n.json"), "utf8")).reason,
+    ).toBe("Error: broken model");
   });
 
   test("does not mind a lock that is already gone", async () => {
