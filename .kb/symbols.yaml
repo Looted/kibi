@@ -78453,6 +78453,61 @@ symbols:
         target: TEST-kibi-receipt-stale-inputs
       - type: implements
         target: REQ-kibi-receipt-stale-on-input-change
+  - id: SYM-stryker-conf-test-files-for
+    title: testFilesFor
+    sourceFile: stryker.conf.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:58:12.721Z
+    relationships:
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
+      - type: implements
+        target: REQ-mutation-lane-job-partition
+  - id: SYM-stryker-conf-order-test-files
+    title: orderTestFiles
+    sourceFile: stryker.conf.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:58:21.991Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
+      - type: implements
+        target: REQ-mutation-lane-job-partition
+  - id: SYM-dead-receipts-create-dead-receipt-diagnostics
+    title: createDeadReceiptDiagnostics
+    sourceFile: packages/cli/src/public/impact/dead-receipts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:04:52.509Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-dead-review-receipts
+      - type: implements
+        target: REQ-kibi-staged-names-dead-review-removal
+  - id: SYM-test-kibi-dead-review-receipts
+    title: Dead review receipt test suite
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T23:06:31.856Z
+    sourceFile: packages/cli/tests/public/impact/dead-receipts.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-dead-review-receipts
   - id: SYM-header-language-tests
     title: header
     status: active

@@ -430,11 +430,19 @@ function equals(scope: ConditionScope, name: string, literal: string): Truth {
     const include = scope.matrix?.include;
     const values = [
       ...[scope.matrix?.[key] ?? []].flat(),
-      ...(Array.isArray(include) ? include : []).flatMap((row) =>
-        row?.[key] === undefined ? [] : [row[key]],
-      ),
+      ...(Array.isArray(include) ? include : [include ?? []])
+        .flat()
+        .flatMap((row) =>
+          typeof row === "string"
+            ? [row]
+            : row?.[key] === undefined
+              ? []
+              : [row[key]],
+        ),
     ].map(String);
-    if (values.length === 0) return "unknown";
+    // A value or a row written as an expression is known only when CI runs.
+    if (values.length === 0 || values.some((value) => value.includes("${{")))
+      return "unknown";
     if (!values.includes(literal)) return "no";
     return values.every((value) => value === literal) ? "yes" : "maybe";
   }

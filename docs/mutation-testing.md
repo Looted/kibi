@@ -58,7 +58,9 @@ Scope rules:
 - Each lane with scope gets one Stryker run, with only the tests the lane
   maps to the scoped modules (the module's own tests, or the lane's test list
   for a whole package), the lane's own settings, and a thresholds gate of
-  100. The configuration is `stryker.staged.conf.mjs`, which wraps the lane's
+  100. The tests are given in the order the lane's dispatched run gives them,
+  since the first test file to import a module decides when its constants are
+  built. The configuration is `stryker.staged.conf.mjs`, which wraps the lane's
   config; the script passes it the scope through `KIBI_STAGED_MUTATION_*`
   environment variables. The report goes to `reports/mutation/staged/`, and the
   sandbox copy ignores `.stryker-tmp*` directories, `.kb/branches/**` and

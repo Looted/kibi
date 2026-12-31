@@ -69,6 +69,8 @@ export interface Lane {
   defaultTests: string[];
   /** Modules with explicit test mappings, by repo-relative path. */
   modules: Record<string, LaneModule>;
+  /** The order the lane's dispatched run gives its tests, when it sets one. */
+  orderTests?: (tests: string[]) => string[];
 }
 
 export interface LaneScope {
@@ -393,9 +395,9 @@ export function resolveScope(
     lanesScope.push({
       lane: lane.name,
       mutate,
-      // A lane's own order is kept: its first test file decides when a module's
+      // The dispatched lane's order: its first test file decides when a module's
       // constants are built, and so whether their mutants can be killed.
-      tests: [...tests],
+      tests: lane.orderTests?.([...tests]) ?? [...tests],
       modules,
     });
   }
@@ -910,6 +912,7 @@ export async function loadLanes(root: string): Promise<Lane[]> {
       name: "main",
       mutate: main.default.mutate,
       defaultTests: main.packageTestFiles(),
+      orderTests: main.orderTestFiles,
       modules: Object.fromEntries(
         Object.entries(explicit).map(([module, tests]) => [
           module,

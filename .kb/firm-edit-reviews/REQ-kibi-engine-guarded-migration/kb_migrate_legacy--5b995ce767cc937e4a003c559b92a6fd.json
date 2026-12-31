@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Migration guards unchanged; only the attach-time duplicate check and repair bookkeeping in this file change.",
+  "note": "Only the store-repair helpers inside this symbol's range changed (a kept given-up record lets a deleted pending record retry the duplicate repair once); commit, save, journal and migration paths are unchanged.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:56807fbb8e6d55e066fbfb0d0102d69ab059817970bfd6094398339b115b29a4",
+  "codeHash": "sha256:b87d14c5d35c9b4f8617ceebd456c79285d0bec27336f9e21d85e81323e0c93a",
   "startLine": 1,
-  "endLine": 4334,
-  "stripFrom": 4334,
-  "recordedAt": "2026-12-30T08:57:58.790Z"
+  "endLine": 4420,
+  "stripFrom": 4420,
+  "recordedAt": "2026-12-31T10:53:45.588Z"
 }
