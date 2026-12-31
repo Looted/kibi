@@ -301,6 +301,42 @@ describe("lane scope", () => {
     expect(scope.lanes[0]?.tests).toEqual(order as string[]);
   });
 
+  test("orders the tests as the dispatched lane does when it sets an order", () => {
+    const module = "packages/ts/src/references-c.ts";
+    const lane: Lane = {
+      ...TREE,
+      orderTests: (tests) => [...tests].sort(),
+      modules: {
+        [module]: { ownerTests: [], runTests: ["t/z.test.ts", "t/a.test.ts"] },
+      },
+    };
+    const scope = resolveScope([module], [lane], () => [{ start: 1, end: 1 }]);
+    expect(scope.lanes[0]?.tests).toEqual(["t/a.test.ts", "t/z.test.ts"]);
+  });
+
+  test("the main lane's commit check and dispatched run order tests alike", async () => {
+    const [main] = await loadLanes(ROOT);
+    const module = Object.entries(main?.modules ?? {}).find(
+      ([, { runTests }]) =>
+        runTests.length > 1 && `${runTests}` !== `${[...runTests].sort()}`,
+    )?.[0];
+    const unit = module ?? "packages/cli/src/cli-input.ts";
+    const scope = resolveScope([unit], [main as Lane], () => [
+      { start: 1, end: 1 },
+    ]);
+    const { testFilesFor, MUTATION_SHARDS } = await import(
+      join(ROOT, "stryker.conf.mjs")
+    );
+    const shard = MUTATION_SHARDS.findIndex((units: string[]) =>
+      units.includes(unit),
+    );
+    const dispatched: string[] = testFilesFor(
+      String(shard < 0 ? MUTATION_SHARDS.length + 1 : shard + 1),
+    );
+    const staged = (scope.lanes[0]?.tests ?? []).map((test) => `./${test}`);
+    expect(dispatched.filter((test) => staged.includes(test))).toEqual(staged);
+  });
+
   test("a changed test of a whole package is not expanded, and says so", () => {
     const scope = resolveScope(
       ["packages/runtime/tests/a.test.ts", "packages/ts/tests/x.test.js"],

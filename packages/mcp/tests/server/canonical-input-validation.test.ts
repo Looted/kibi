@@ -41,6 +41,34 @@ async function withClient(
 }
 
 describe("MCP canonical input validation", () => {
+  test("a typed value kept as sent comes back marked not ready, naming the field", async () => {
+    await withClient(async (client) => {
+      const result = (await client.callTool({
+        name: "kb_upsert",
+        arguments: {
+          type: "fact",
+          id: "FACT-limit",
+          properties: {
+            title: "Limit",
+            status: "active",
+            fact_kind: "property_value",
+            subject_key: "api.key",
+            property_key: "max_count",
+            operator: "lte",
+            value_int: "365",
+          },
+        },
+      })) as ToolResult;
+      expect(result.structuredContent?.nextActions).toMatchObject([
+        {
+          input: { properties: { value_type: "int", value_int: "365" } },
+          reason:
+            "Not ready to send: Correct value_int: it must be an integer.",
+        },
+      ]);
+    });
+  });
+
   test("a field the operation contract does not define is refused, not dropped", async () => {
     await withClient(async (client) => {
       const result = (await client.callTool({

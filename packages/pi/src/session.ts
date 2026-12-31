@@ -84,6 +84,7 @@ import {
 } from "@getkibi/agent-core/snippets";
 import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 
+import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
 import {
   FILE_TOOLS,
   type ToolFields,
@@ -150,7 +151,9 @@ export class KibiSession {
     this.stateDir = path.join(
       stateRoot,
       "decisions",
-      createHash("sha256").update(path.resolve(workspaceRoot)).digest("hex"),
+      createHash("sha256")
+        .update(stateKeyPath(path.resolve(workspaceRoot)))
+        .digest("hex"),
     );
     this.session = {
       stateDir: this.stateDir,

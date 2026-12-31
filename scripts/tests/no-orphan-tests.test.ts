@@ -160,7 +160,7 @@ function ownedFiles(root: string): string[] {
  * Whether the step behind `condition` owns its test, in a job that has an env,
  * a matrix, a job that runs and one that never does.
  */
-function holds(condition: unknown): boolean {
+function holds(condition: unknown, matrix?: unknown): boolean {
   const workflow = {
     on: "pull_request",
     env: {
@@ -172,7 +172,7 @@ function holds(condition: unknown): boolean {
       off: { if: false, steps: [] },
       a: {
         strategy: {
-          matrix: {
+          matrix: matrix ?? {
             shard: [1, 2],
             node: ["22"],
             include: [{ os: "ubuntu-latest" }, { os: "windows-2025" }],
@@ -198,6 +198,17 @@ function holds(condition: unknown): boolean {
 }
 
 describe("a step owns its tests only when its `if:` can hold on a pull request", () => {
+  // A matrix CI computes has values the audit cannot read.
+  test.each([
+    { shard: "${{ fromJSON(needs.build.outputs.shards) }}" },
+    { shard: [1, "${{ needs.build.outputs.last }}"] },
+    { shard: [1], include: "${{ fromJSON(needs.build.outputs.rows) }}" },
+    { shard: [1], include: [{ shard: "${{ needs.build.outputs.last }}" }] },
+  ])("matrix %j decides no condition", (matrix) => {
+    for (const condition of ["matrix.shard == 1", "matrix.shard != 1"])
+      expect(holds(condition, matrix)).toBe(false);
+  });
+
   test.each([
     null,
     true,

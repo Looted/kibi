@@ -853,3 +853,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a845ccc8aac7
+  - type: implements
+    from: SYM-core-quiet-values
+    to: REQ-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:43.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f00da1af732
+  - type: covered_by
+    from: SYM-core-quiet-values
+    to: TEST-kibi-test-plan-outcomes
+    created_at: 2026-12-30T23:10:43.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4061e0e83de8

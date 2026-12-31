@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-capture-ask-once",
+  "sourceFile": "packages/zcode/src/hook-state.ts",
+  "symbol": "resolveWorkspaceStateDir",
+  "verdict": "not_applicable",
+  "note": "Only the workspace path is normalised (Windows drive letter) before hashing the state directory name; what the hooks decide is unchanged.",
+  "statementHash": "sha256:f501be2e41605f088e4440fd5ce8fa1c36348a7d3d0c774f48106f206610b58d",
+  "codeHash": "sha256:113e7b317c60a17ea4f8332be85f309b139efe33829c991cf4f4942522329881",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

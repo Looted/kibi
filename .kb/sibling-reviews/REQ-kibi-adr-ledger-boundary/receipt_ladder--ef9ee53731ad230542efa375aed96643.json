@@ -4,8 +4,8 @@
   "sourceFile": "packages/core/src/requirement_proof.pl",
   "symbol": "receipt_ladder",
   "verdict": "not_applicable",
-  "note": "The change only chooses which proof receipts count as current; it reads no ADR proposition ledger and no ADR statement.",
+  "note": "The merge changes only receipt selection and fact-case rows; nothing it reaches reads an ADR proposition ledger or an ADR statement.",
   "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
-  "codeHash": "sha256:5ed91723925d922adb4dcdd85b954659a0390ccb91a38682339f7e8ed5861963",
-  "recordedAt": "2026-12-31T02:08:48.226Z"
+  "codeHash": "sha256:edd261c5ca4f62af7100e7013fc04890ed6a05fbc9e13884439313ee6f8faa63",
+  "recordedAt": "2026-12-31T08:28:01.620Z"
 }

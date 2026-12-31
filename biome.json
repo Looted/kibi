@@ -8,6 +8,8 @@
   "files": {
     "ignore": [
       "packages/cli/src/schemas/entity.schema.json",
+      "**/*.golden.json",
+      "packages/plugin-onboarding/assets/parity.json",
       "packages/codex/bin/hook-runner.mjs",
       "packages/cursor/bin/hook-runner.mjs",
       "packages/cursor/agent-plugin/bin/hook-runner.mjs",
@@ -29,6 +31,16 @@
     "enabled": true
   },
   "overrides": [
+    {
+      "include": ["**/tests/proofs/claims/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExportsInTest": "off"
+          }
+        }
+      }
+    },
     {
       "include": [
         "**/packages/plugin-jev/src/**",

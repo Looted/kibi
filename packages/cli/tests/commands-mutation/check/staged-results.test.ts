@@ -122,7 +122,9 @@ describe("snapshot symbols for granularity", () => {
         (args) =>
           args[0] === "ls-tree" &&
           args[5] !== ".kb/decision-approvals" &&
-          args[5] !== ".kb/assumptions",
+          args[5] !== ".kb/assumptions" &&
+          // The staged check looks for receipts that removed code left behind.
+          args[6] !== ".kb/firm-edit-reviews",
       ),
     ).toEqual([
       ["ls-tree", "HEAD", "--", ":(literal)src/active.ts"],

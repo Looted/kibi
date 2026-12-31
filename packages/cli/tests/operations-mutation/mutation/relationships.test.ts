@@ -883,3 +883,22 @@ describe("existingRelationships", () => {
     ]);
   });
 });
+
+describe("validateRelationshipSources issues", () => {
+  test("names the rule each refusal is retried by", () => {
+    const issuesOf = (from: string, type: string, to: string) => {
+      try {
+        validateRelationshipSources("REQ-1", [{ type, from, to }]);
+      } catch (error) {
+        return (error as { issues: unknown }).issues;
+      }
+      throw new Error("expected a refusal");
+    };
+    expect(issuesOf("REQ-2", "depends_on", "REQ-3")).toStrictEqual([
+      { rule: "relationship_source_mismatch", field: "relationships.*.from" },
+    ]);
+    expect(issuesOf("REQ-1", "supersedes", "REQ-1")).toStrictEqual([
+      { rule: "relationship_self_reference", field: "relationships.*.to" },
+    ]);
+  });
+});

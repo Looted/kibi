@@ -4,7 +4,11 @@
 import * as vscode from "vscode";
 import { KIBI_REFRESH_TREE_COMMAND, KIBI_VIEW_ID } from "../extensionIds";
 import { debounce } from "../shared/debounce";
-import { CANONICAL_ENTITY_PATHS, KibiTreeDataProvider } from "../treeProvider";
+import {
+  CANONICAL_ENTITY_PATHS,
+  KibiTreeDataProvider,
+  RELATIONSHIPS_DIR,
+} from "../treeProvider";
 
 export interface TreeViewRegistrationResult {
   treeDataProvider: KibiTreeDataProvider;
@@ -37,7 +41,8 @@ export function registerTreeView(
     },
   );
 
-  // Refresh on what the tree reads (entity documents and the symbol files),
+  // Refresh on what the tree reads (entity documents, relationship records and
+  // the symbol files),
   // and on a branch store's head pointer, which moves with each KB write.
   const watched = [
     "branches/*/CURRENT",
@@ -46,6 +51,7 @@ export function registerTreeView(
     ...Object.values(CANONICAL_ENTITY_PATHS).map(
       (dir) => `${dir.slice(".kb/".length)}/*.md`,
     ),
+    `${RELATIONSHIPS_DIR.slice(".kb/".length)}/*.yaml`,
   ];
   const watcher = vscode.workspace.createFileSystemWatcher(
     new vscode.RelativePattern(

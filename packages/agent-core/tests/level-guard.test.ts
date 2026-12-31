@@ -1170,3 +1170,81 @@ describe("an origin sent beside properties", () => {
     ).toBeUndefined();
   });
 });
+
+describe("a shell edit of the file that records the level", () => {
+  const scripts = (kibi?: string) =>
+    workspace({
+      "package.json": `${JSON.stringify({
+        name: "x",
+        scripts: { test: "jest" },
+        ...(kibi ? { kibi: { level: kibi } } : {}),
+      })}\n`,
+    });
+
+  test.each([
+    `sed -i 's/"test": "jest"/"test": "vitest"/' package.json`,
+    `sed -i "s/\"test\": \"jest\"/\"test\": \"tap\"/" package.json`,
+    `sed -i 's/jest/bun test/' package.json`,
+    `sed -i "s/'test' : 'jest'/'test' : 'ava'/" package.json`,
+  ])(
+    "says nothing for an edit that only names a test script: %s",
+    (command) => {
+      for (const level of [undefined, "test"])
+        expect(
+          guardedChangeOfShellCommand(scripts(level), command),
+        ).toBeUndefined();
+    },
+  );
+
+  test.each([
+    `sed -i 's/"test"/"remember"/' package.json`,
+    `sed -i "s/\"test\"/\"other\"/" package.json`,
+    "sed -i s/test/remember/ package.json",
+    `sed -i 's/"test"/"other"/' package.json`,
+    `sed -i "s/'test'/'other'/" package.json`,
+    `sed -i 's/"test"/"to:other"/' package.json`,
+  ])("reports an in-place edit of the level's value: %s", (command) => {
+    expect(guardedChangeOfShellCommand(scripts("test"), command)).toMatchObject(
+      { kind: "level", from: "test", to: "remember" },
+    );
+  });
+
+  // `sed -i` rewrites in place, so only what the command names can report it.
+  test.each([
+    `sed -i 's/"kibi"/"kibo"/' package.json`,
+    "npm  pkg   delete   kibi && sed -i s/a/b/ package.json",
+    'npm pkg delete "kibi.other" && sed -i s/a/b/ package.json',
+  ])(
+    "reports an in-place edit that names the settings object: %s",
+    (command) => {
+      expect(
+        guardedChangeOfShellCommand(scripts("test"), command),
+      ).toMatchObject({ kind: "level", from: "test", to: "remember" });
+    },
+  );
+
+  test("reports a replaced file at the default level too", () => {
+    for (const level of [undefined, "test"])
+      expect(
+        guardedChangeOfShellCommand(
+          scripts(level),
+          "cat new.json > package.json",
+        ),
+      ).toMatchObject({ kind: "level", from: "test", to: "remember" });
+  });
+
+  test.each([
+    `sed -i 's/"level":"test"/"level":"remember"/' package.json`,
+    `jq '.kibi.level="remember"' package.json > p.json && mv p.json package.json`,
+    `jq '. + {"kibi": {}}' package.json > p.json && mv p.json package.json`,
+    "npm pkg set kibi.level=remember && touch package.json > package.json",
+    "jq 'del(.kibi)' package.json > p.json && mv p.json package.json",
+    "npm pkg delete kibi > package.json",
+    "npm  pkg   set   kibi={} > package.json",
+    'npm pkg delete "kibi.other" > package.json',
+  ])("reports one that names the setting: %s", (command) => {
+    expect(guardedChangeOfShellCommand(scripts("test"), command)).toMatchObject(
+      { kind: "level", from: "test", to: "remember" },
+    );
+  });
+});

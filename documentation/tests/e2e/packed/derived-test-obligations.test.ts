@@ -438,7 +438,6 @@ if (RUN_NODE_TEST_SUITE) {
             predicate_name: name,
             predicate_args: ["ann"],
             polarity,
-            canonical_key: `${name}(ann)#${polarity}`,
           },
           document: { body: "A state of one user." },
         });

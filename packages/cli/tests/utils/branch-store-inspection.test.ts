@@ -344,6 +344,26 @@ describe("store lock reasons", () => {
 });
 
 describe("store repair notice", () => {
+  test("a repair whose snapshot Kibi gave up writing is reported while pending", () => {
+    const s = fresh();
+    const pending = path.join(s, ".kibi-store-repair.pending.json");
+    const at = "2026-11-17T08:50:24Z";
+    write(pending, "null");
+    expect(storeRepairReason(s)).toBeNull();
+    write(pending, JSON.stringify({ attempts: 2, reported: true }));
+    expect(storeRepairReason(s)).toBeNull();
+    write(pending, JSON.stringify({ gaveUp: true, attempts: 5, at }));
+    expect(storeRepairReason(s)).toStrictEqual({
+      code: "branch_store_repair_unwritten",
+      path: pending,
+      entityIds: [],
+      blocking: false,
+      at,
+      attempts: 5,
+      detail: `Kibi repaired this branch store in memory and in its journal, but gave up rewriting the snapshot at ${at} after 5 attempts. Answers are correct. Check the free space and permissions of ${s}, then delete ${pending} to try again.`,
+    });
+  });
+
   test("a duplicate-triple repair is visible for a week after it happened", () => {
     const s = fresh();
     const at = "2026-11-17T08:50:24Z";

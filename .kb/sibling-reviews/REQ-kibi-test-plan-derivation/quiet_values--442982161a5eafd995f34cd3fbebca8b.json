@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-test-plan-derivation",
+  "sourceFile": "packages/core/src/test_obligations.pl",
+  "symbol": "quiet_values",
+  "verdict": "not_applicable",
+  "note": "Decides the outcome expected of a case or value; it drafts no writes, templates or symbol list of a derived test plan.",
+  "statementHash": "sha256:c6f2690b2052a048720ca37b15498a6d9e59355ffb2398c334eab1a0e3180ea8",
+  "codeHash": "sha256:b636bee42fabb9fa0c911c880f1a957204bf5f343255882fa916ada7f43c342e",
+  "recordedAt": "2026-12-30T23:21:31.292Z"
+}

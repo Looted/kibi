@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "strayValueFields",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "The retry still applies each fix Kibi can make: a fitting declared value stays, other value fields go, and placeholders stand for what only the caller knows.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:e20b6f8ef3ad60923623720aea8619f51f24b83ba7752a4c001b7cd0ad3a6e82",
+  "recordedAt": "2026-12-29T16:47:09.770Z"
+}

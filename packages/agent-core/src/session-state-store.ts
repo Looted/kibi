@@ -27,6 +27,8 @@ export interface SessionStateSnapshot {
   readonly editedFiles: readonly string[];
   readonly impactCheckedPaths: readonly string[];
   readonly remindedPaths: readonly string[];
+  /** Tracked files already gone when the running shell command started. */
+  readonly deletedBefore?: readonly string[];
 }
 
 export interface SessionStateStoreOptions {
@@ -37,6 +39,19 @@ export interface SessionStateStoreOptions {
 
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
+}
+
+/**
+ * The spelling of a workspace path that keys its hook state. Windows ignores
+ * the case of a drive letter, so `c:\x` and `C:\x` share one state there.
+ */
+export function stateKeyPath(
+  workspaceRoot: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  return platform === "win32"
+    ? workspaceRoot.replace(/^[a-z]:/, (drive) => drive.toUpperCase())
+    : workspaceRoot;
 }
 
 /** One base per user: a shared temp directory would lock out every other UID. */
@@ -111,8 +126,14 @@ export interface SessionStateStore {
   recordEdit(relativePath: string): SessionStateSnapshot;
   recordImpactCheck(relativePaths: readonly string[]): SessionStateSnapshot;
   getUncheckedEdits(): readonly string[];
-  /** The unchecked edits not yet reminded about, marked as reminded. */
-  claimUncheckedReminders(): readonly string[];
+  /**
+   * Up to `limit` of the unchecked edits not yet reminded about, marked as
+   * reminded, and how many there are in all. The rest stay to be reminded.
+   */
+  claimUncheckedReminders(limit: number): {
+    readonly files: readonly string[];
+    readonly total: number;
+  };
 }
 
 /**
@@ -125,7 +146,7 @@ export function createSessionStateStore(
   const workspaceRoot = path.resolve(options.workspaceRoot);
   const sessionId = options.sessionId.trim() || "default";
   const baseDir = path.resolve(options.baseDir ?? defaultStateBaseDir());
-  const workspaceHash = sha256Hex(workspaceRoot).slice(0, 24);
+  const workspaceHash = sha256Hex(stateKeyPath(workspaceRoot)).slice(0, 24);
   const sessionHash = sha256Hex(sessionId).slice(0, 24);
   const workspaceDir = path.join(baseDir, workspaceHash);
   const sessionsDir = path.join(workspaceDir, "sessions");
@@ -254,6 +275,9 @@ export function createSessionStateStore(
         editedFiles: strings(parsed.editedFiles),
         impactCheckedPaths: strings(parsed.impactCheckedPaths),
         remindedPaths: strings(parsed.remindedPaths),
+        ...(parsed.deletedBefore
+          ? { deletedBefore: strings(parsed.deletedBefore) }
+          : {}),
       };
     } catch {
       return emptySnapshot();
@@ -329,23 +353,28 @@ export function createSessionStateStore(
       const checked = new Set(state.impactCheckedPaths);
       return state.editedFiles.filter((file) => !checked.has(file));
     },
-    claimUncheckedReminders(): readonly string[] {
+    claimUncheckedReminders(limit: number) {
       let claimed: string[] = [];
+      let total = 0;
       // A session that edited nothing needs no write.
-      if (read().editedFiles.length === 0) return claimed;
+      if (read().editedFiles.length === 0) return { files: claimed, total };
       update((current) => {
         const settled = new Set([
           ...current.impactCheckedPaths,
           ...current.remindedPaths,
         ]);
-        claimed = current.editedFiles.filter((file) => !settled.has(file));
+        const unreminded = current.editedFiles.filter(
+          (file) => !settled.has(file),
+        );
+        total = unreminded.length;
+        claimed = unreminded.slice(0, limit);
         let reminded = [...current.remindedPaths];
         for (const file of claimed) {
           reminded = boundedAppend(reminded, file, MAX_SESSION_PATHS);
         }
         return { ...current, remindedPaths: reminded };
       });
-      return claimed;
+      return { files: claimed, total };
     },
   };
 }

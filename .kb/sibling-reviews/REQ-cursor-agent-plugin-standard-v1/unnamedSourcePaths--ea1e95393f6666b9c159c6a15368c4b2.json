@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-agent-plugin-standard-v1",
+  "sourceFile": "packages/cursor/src/messages.ts",
+  "symbol": "unnamedSourcePaths",
+  "verdict": "not_applicable",
+  "note": "Only keeps the edited files a Stop follow-up had no room to name for the next follow-up; packaging, plans and worktree surface are untouched.",
+  "statementHash": "sha256:2de66b6fe287a8edb302d4f82e28830b5ecaff8cb0d94d10c6c20d60e39e70f3",
+  "codeHash": "sha256:1c9bd94d062a6808b0c39b6475dd077c5ffbb2de89149417b9042cce139994a0",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

@@ -58,7 +58,9 @@ Scope rules:
 - Each lane with scope gets one Stryker run, with only the tests the lane
   maps to the scoped modules (the module's own tests, or the lane's test list
   for a whole package), the lane's own settings, and a thresholds gate of
-  100. The configuration is `stryker.staged.conf.mjs`, which wraps the lane's
+  100. The tests are given in the order the lane's dispatched run gives them,
+  since the first test file to import a module decides when its constants are
+  built. The configuration is `stryker.staged.conf.mjs`, which wraps the lane's
   config; the script passes it the scope through `KIBI_STAGED_MUTATION_*`
   environment variables. The report goes to `reports/mutation/staged/`, and the
   sandbox copy ignores `.stryker-tmp*` directories, `.kb/branches/**` and
@@ -327,8 +329,6 @@ production runtime; the remaining excluded mutants fall into these groups:
 | Where | Equivalence argument |
 | --- | --- |
 | `packages/runtime/src/skill-operations.ts` | — (killed: an interaction test now pins the `hash.update(body, "utf8")` call via a crypto spy). |
-| `packages/runtime/src/skill-system/validation.ts` | `"utf8"` read encoding is identical to Bun's empty encoding (verified). |
-| `packages/runtime/src/skill-system/loader.ts` | Module-init skills-directory literal (per-test coverage attribution impossible; behavior pinned by the canonical-usage test); `listRoots` directory filter and the empty declared-resources fallback are observationally equivalent. |
 | `packages/codex/src/hook-input.ts`, `packages/cursor/src/hook-input.ts` | `isRecord` type-check removal and stdin chunk buffering are unobservable through `parseHookInput`/`readStdin`; the empty-event guard is inert for empty strings. |
 | `packages/codex/src/hook-runner.ts`, `packages/cursor/src/hook-runner.ts` | The codex dirty-path clear term is implied by the kb-check flag; cursor write-bucket literals and the mutation-tool clear term are subsumed by equivalent branches. |
 | `packages/codex/src/hook-runner.ts`, `packages/cursor/src/hook-runner.ts` (telemetry and context guards) | The telemetry opt-in guard repeats the one `appendHookUsageRows` applies (it only skips loading the index); the codex no-target early return only skips loading the index; the codex focus lookup always has one target, because only Edit-style input carries `old_string`; the missing-prompt and missing-session-id fallback literals are never observable; the cursor `"read"` snippet surface is equivalent to any non-`"edit"` value. |

@@ -875,6 +875,119 @@ test(attach_keeps_checking_until_the_clean_snapshot_is_written,
     rdf_unload_graph(Graph),
     assertion(Reloaded =:= Distinct).
 
+ks_pending(Path, Record) :-
+    setup_call_cleanup(open(Path, read, Stream),
+                       json_read_dict(Stream, Record),
+                       close(Stream)).
+
+% A flush that never writes the snapshot, or that throws, is tried a bounded
+% number of times; then the pending record says so and no attach flushes again
+% until something else has rewritten the snapshot.
+test(attach_stops_retrying_a_snapshot_that_cannot_be_written,
+     [setup(cleanup_test_kb), cleanup(cleanup_test_kb),
+      forall(member(Flush, [fail, throw(error(resource_error(disk), _))]))]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='stuck-req',
+        title="Snapshot stuck",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_detach,
+    kb:write_pending_store_repair(Dir, 14, 7, 7),
+    atom_concat(Dir, '/.kibi-store-repair.pending.json', Pending),
+    setup_call_cleanup(
+        wrap_predicate(kb:collect_store_garbage, kb_plt_stuck, _, Flush),
+        ( ks_stderr(( kb_attach(Dir), kb_detach ), _),
+          ks_pending(Pending, First),
+          assertion(First.attempts =:= 1),
+          assertion(\+ get_dict(gaveUp, First, _)),
+          % The fifth attempt is the last.
+          kb:write_json_replacing(Pending, First.put(attempts, 4)),
+          ks_stderr(( kb_attach(Dir), kb_detach ), Last),
+          assertion(sub_string(Last, _, _, _, "gave up rewriting the snapshot")),
+          ks_pending(Pending, After),
+          assertion(After.gaveUp == true),
+          assertion(After.attempts =:= 5),
+          ks_stderr(( kb_attach(Dir), kb_detach ), Quiet),
+          assertion(\+ sub_string(Quiet, _, _, _, "gave up")),
+          ks_pending(Pending, Still),
+          assertion(Still =@= After)
+        ),
+        unwrap_predicate(kb:collect_store_garbage/0, kb_plt_stuck)),
+    % A later save writes the snapshot, and the next attach drops the record.
+    kb_attach(Dir),
+    kb_storage_compact,
+    kb_detach,
+    kb_attach(Dir),
+    kb_detach,
+    assertion(\+ exists_file(Pending)),
+    atom_concat(Dir, '/.kibi-store-repair.given-up.json', Kept),
+    assertion(\+ exists_file(Kept)).
+
+% Deleting the pending record of a repair Kibi gave up on tries the snapshot
+% again, although the journal already holds the repair and the graph loads with
+% every triple once.
+test(deleting_the_given_up_record_writes_the_snapshot_again,
+     [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='retried-req',
+        title="Snapshot retried",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_storage_compact,
+    kb:kb_graph(Graph),
+    aggregate_all(count, rdf(_, _, _, Graph), Distinct),
+    kb_detach,
+    store_snapshot_file(Dir, Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_save_db(Snapshot, Graph),
+    rdf_unload_graph(Graph),
+    atom_concat(Dir, '/.kibi-store-repair.pending.json', Pending),
+    atom_concat(Dir, '/.kibi-store-repair.given-up.json', Kept),
+    setup_call_cleanup(
+        wrap_predicate(kb:collect_store_garbage, kb_plt_full, _, fail),
+        ( ks_stderr(( kb_attach(Dir), kb_detach ), _),
+          ks_pending(Pending, First),
+          kb:write_json_replacing(Pending, First.put(attempts, 4)),
+          ks_stderr(( kb_attach(Dir), kb_detach ), Last),
+          assertion(sub_string(Last, _, _, _, "gave up rewriting the snapshot")),
+          assertion(exists_file(Kept)),
+          % Deleted while the store still cannot be written: tried once more.
+          delete_file(Pending),
+          ks_stderr(( kb_attach(Dir), kb_detach ), _),
+          ks_pending(Pending, Again),
+          assertion(Again.attempts =:= 1),
+          assertion(\+ get_dict(gaveUp, Again, _))
+        ),
+        unwrap_predicate(kb:collect_store_garbage/0, kb_plt_full)),
+    kb:write_json_replacing(Pending, Again.put(attempts, 4)),
+    setup_call_cleanup(
+        wrap_predicate(kb:collect_store_garbage, kb_plt_full, _, fail),
+        ks_stderr(( kb_attach(Dir), kb_detach ), _),
+        unwrap_predicate(kb:collect_store_garbage/0, kb_plt_full)),
+    % The space is freed and the record deleted, as the advice says.
+    delete_file(Pending),
+    ks_stderr(( kb_attach(Dir), kb_detach ), Written),
+    assertion(\+ sub_string(Written, _, _, _, "repaired branch store")),
+    assertion(\+ exists_file(Pending)),
+    assertion(\+ exists_file(Kept)),
+    rdf_load_db(Snapshot),
+    aggregate_all(count, rdf(_, _, _, Graph), Reloaded),
+    rdf_unload_graph(Graph),
+    assertion(Reloaded =:= Distinct).
+
 % A store that holds every triple once is attached without a repair record.
 test(attach_leaves_clean_snapshot_unrecorded, [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
     test_kb_dir(Dir),
