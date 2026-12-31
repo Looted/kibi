@@ -785,8 +785,8 @@ relationships:
     id: rel-b807880414e3
   - type: implements
     from: SYM-cli-firm-symbol-edited
-    to: REQ-kibi-staged-firm-edit-gate-v3
-    created_at: 2026-12-26T06:48:12.599Z
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2026-12-31T18:25:00.589Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-6cae771921bf
+    id: rel-ab949dbe3d12

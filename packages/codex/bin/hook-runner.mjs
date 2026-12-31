@@ -92,9 +92,9 @@ var require_identity = __commonJS(function(exports) {
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS(function(exports) {
   var identity = require_identity();
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove node");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove node");
   function visit(node, visitor) {
     const visitor_ = initVisitor(visitor);
     if (identity.isDocument(node)) {
@@ -763,7 +763,7 @@ var require_createNode = __commonJS(function(exports) {
           ref.node = node;
         return node;
       }
-      tagObj = value instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value) ? schema[identity.SEQ] : schema[identity.MAP];
+      tagObj = value instanceof Map ? schema[identity.MAP] : (Symbol.iterator in Object(value)) ? schema[identity.SEQ] : schema[identity.MAP];
     }
     if (onTagObj) {
       onTagObj(tagObj);
@@ -5186,7 +5186,7 @@ var require_cst_scalar = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS(function(exports) {
-  var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
+  var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
     switch (token.type) {
       case "block-scalar": {
@@ -5244,9 +5244,9 @@ var require_cst_stringify = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS(function(exports) {
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove item");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove item");
   function visit(cst, visitor) {
     if ("type" in cst && cst.type === "document")
       cst = { start: cst.start, value: cst.value };
@@ -5310,7 +5310,7 @@ var require_cst = __commonJS(function(exports) {
   var DOCUMENT = "\x02";
   var FLOW_END = "\x18";
   var SCALAR = "\x1F";
-  var isCollection = (token) => !!token && "items" in token;
+  var isCollection = (token) => !!token && ("items" in token);
   var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
   function prettyToken(token) {
     switch (token) {
@@ -7082,7 +7082,7 @@ var require_ignore = __commonJS(function(exports, module) {
       }
     ]
   ];
-  var regexCache = /* @__PURE__ */ Object.create(null);
+  var regexCache = Object.create(null);
   var makeRegex = (pattern, ignoreCase) => {
     let source = regexCache[pattern];
     if (!source) {
@@ -8745,6 +8745,262 @@ import { createHash } from "node:crypto";
 import fs3 from "node:fs";
 import path5 from "node:path";
 
+// ../agent-core/dist/comment-syntax.js
+var STRING = String.raw`"(?!"")(?:\\[\s\S]|[^"\\\n])*"`;
+var CHAR = String.raw`'(?!'')(?:\\[\s\S]|[^'\\\n])*'`;
+var LONG_STRING = String.raw`"(?:\\[\s\S]|[^"\\])*"`;
+var LONG_CHAR = String.raw`'(?:\\[\s\S]|[^'\\])*'`;
+var TRIPLE_STRING = String.raw`"""(?!")(?:\\[\s\S]|[^\\])*?"""(?!")`;
+var TRIPLE_CHAR = String.raw`'''(?!')(?:\\[\s\S]|[^\\])*?'''(?!')`;
+var C_BLOCK = String.raw`/\*[\s\S]*?\*/`;
+var C_UNCLOSED = String.raw`/\*`;
+var C = {
+  literals: [
+    String.raw`\d(?:'?[\w.])*`,
+    STRING,
+    CHAR
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'`,
+  splices: true
+};
+var CPP = {
+  ...C,
+  literals: [
+    String.raw`(?:u8|[uUL])?R"([^\s()\\]{0,16})\([\s\S]*?\)\1"`,
+    ...C.literals
+  ],
+  refuse: [C_UNCLOSED, String.raw`(?:u8|[uUL])?R"`]
+};
+var CSHARP = {
+  literals: [
+    String.raw`"""(?!")[\s\S]*?"""(?!")`,
+    String.raw`(?:\$@|@\$)"(?:""|\{[^{}"']*\}|[^"{}])*"`,
+    String.raw`@"(?:""|[^"])*"`,
+    String.raw`\$"(?!")(?:\{\{|\}\}|\\.|\{[^{}"'\n]*\}|[^"\\\n{}])*"`,
+    STRING,
+    CHAR
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, String.raw`[$@]+"`],
+  line: "//",
+  quotes: `"'`
+};
+var JAVA = {
+  ...C,
+  literals: [TRIPLE_STRING, STRING, CHAR],
+  splices: false
+};
+var GO = {
+  literals: [STRING, CHAR, String.raw`\x60[^\x60]*\x60`],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'\``
+};
+var RUST = {
+  literals: [
+    String.raw`[bc]?r(#*)"[\s\S]*?"\1`,
+    String.raw`b?'(?:\\.[^'\n]*|[^'\\\n])'`,
+    String.raw`'[\p{L}_][\p{L}\p{N}_]*(?!')`,
+    LONG_STRING
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED, String.raw`[bc]?r#*"`],
+  line: "//",
+  quotes: `"'`
+};
+var SWIFT = {
+  literals: [
+    String.raw`(#+)"""[\s\S]*?"""\1`,
+    String.raw`(#+)"(?!"")[^\n]*?"\1`,
+    String.raw`"""(?:\\\((?:[^()"]|\([^()"]*\))*\)|\\[^(]|[^\\])*?"""`,
+    String.raw`"(?!"")(?:\\\((?:[^()"\n]|\([^()"\n]*\))*\)|\\[^(\n]|[^"\\\n])*"`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [
+    C_UNCLOSED,
+    String.raw`#+/`,
+    String.raw`/(?![/*\s])(?:\\.|[^/\\\n])*["'](?:\\.|[^/\\\n])*/`
+  ],
+  line: "//",
+  quotes: `"'`
+};
+var PLAIN_INTERPOLATION = String.raw`\$\{[^{}"'\n]*\}`;
+var KOTLIN = {
+  literals: [
+    String.raw`"""(?:${PLAIN_INTERPOLATION}|(?!\$\{)[\s\S])*?"""(?!")`,
+    String.raw`"(?!"")(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^"\\\n])*"`,
+    CHAR,
+    String.raw`\x60[^\x60\n]*\x60`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'\``
+};
+var SCALA = {
+  ...KOTLIN,
+  refuse: [C_UNCLOSED, 'raw"']
+};
+var DART_SINGLE = String.raw`'(?!'')(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^'\\\n])*'`;
+var DART = {
+  literals: [
+    String.raw`r"""[\s\S]*?"""`,
+    String.raw`r'''[\s\S]*?'''`,
+    String.raw`r"(?!"")[^"\n]*"`,
+    String.raw`r'(?!'')[^'\n]*'`,
+    String.raw`"""(?:\\[\s\S]|${PLAIN_INTERPOLATION}|(?!\$\{)[^\\])*?"""`,
+    String.raw`'''(?:\\[\s\S]|${PLAIN_INTERPOLATION}|(?!\$\{)[^\\])*?'''`,
+    String.raw`"(?!"")(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^"\\\n])*"`,
+    DART_SINGLE
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'`
+};
+var ZIG = {
+  literals: [String.raw`\\\\[^\n]*`, STRING, CHAR],
+  line: "//",
+  quotes: `"'`
+};
+var PYTHON = {
+  literals: [
+    String.raw`[rR]?[fFtT][rR]?(["'])(?!\1\1)(?:\{\{|\\[\s\S]|\{(?:(?!\1)[^{}\n#]|\{[^{}\n]*\})*\}|(?!\1)[^\\\n{}])*\1`,
+    TRIPLE_STRING,
+    TRIPLE_CHAR,
+    STRING,
+    CHAR
+  ],
+  refuse: [String.raw`[rR]?[fFtT][rR]?["'](?!["'])`],
+  line: "#",
+  quotes: `"'`
+};
+var HASH_INTERPOLATION = String.raw`#\{(?:[^{}"'\x60]|'[^'"{}\\]*'|"[^"'{}\\#]*")*\}`;
+var HASH_STRING = String.raw`"(?:\\[\s\S]|${HASH_INTERPOLATION}|(?!#\{)[^"\\])*"`;
+var HASH_CHAR = String.raw`'(?:\\[\s\S]|${HASH_INTERPOLATION}|(?!#\{)[^'\\])*'`;
+var RUBY = {
+  literals: [
+    String.raw`^=begin\b[\s\S]*?^=end\b.*`,
+    HASH_STRING,
+    LONG_CHAR,
+    String.raw`%[wWiI](?:\[[^[\]\\"'\x60]*\]|\([^()\\"'\x60]*\)|\{[^{}\\"'\x60]*\})`,
+    String.raw`/(?![ \t=])(?:\\.|\[(?:\\.|[^\]\\\n"'\x60])*\]|#\{[^{}"'\x60/\n]*\}|[^/\\\n\["'\x60])*/`
+  ],
+  refuse: [
+    "^=begin",
+    "^__END__",
+    String.raw`<<[~-]?["'\x60]?[A-Za-z_]`,
+    String.raw`%[qQwWiIxrs]?[^\w\s=]`,
+    String.raw`\?["'#\x60\\/]`,
+    String.raw`\$["'\x60#/]`,
+    String.raw`/(?![ \t=])(?:\\.|[^/\\\n])*["'\x60](?:\\.|[^/\\\n])*/`,
+    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`
+  ],
+  line: "#",
+  quotes: `"'\``
+};
+var ELIXIR = {
+  literals: [
+    String.raw`"""(?:\\[\s\S]|#\{[^{}"']*\}|(?!#\{)[^\\])*?"""`,
+    String.raw`'''(?:\\[\s\S]|#\{[^{}"']*\}|(?!#\{)[^\\])*?'''`,
+    String.raw`~[A-Za-z]+(?:/[^/\\\n"'#]*/|\([^()\\\n"'#]*\)|\[[^[\]\\\n"'#]*\]|\{[^{}\\\n"'#]*\}|\|[^|\\\n"'#]*\||<[^<>\\\n"'#]*>|"(?!"")[^"\\\n#]*")`,
+    String.raw`(?<![\p{L}\p{N}_])\?(?:\\.|\S)`,
+    `(?!""")${HASH_STRING}`,
+    `(?!''')${HASH_CHAR}`
+  ],
+  refuse: [String.raw`~[A-Za-z]`, `"""`, "'''"],
+  line: "#",
+  quotes: `"'`
+};
+var SHELL_PARAMETER = String.raw`\$\{[^{}"'\x60\n(\\$]*\}`;
+function shellString(depth) {
+  const command = depth === 0 ? "" : String.raw`|\$\((?:[^()"'\x60#\\]|'[^']*'|\([^()"'\x60#\\]*\)|${shellString(depth - 1)})*\)`;
+  return String.raw`"(?:\\[\s\S]|\$\{[^{}"'\x60]*\}${command}|(?!\$[({])[^"\\\x60])*"`;
+}
+var BASH = {
+  literals: [
+    String.raw`\\[\s\S]`,
+    String.raw`\$#`,
+    SHELL_PARAMETER,
+    String.raw`\$'(?:\\[\s\S]|[^'\\])*'`,
+    String.raw`'[^']*'`,
+    shellString(3),
+    String.raw`\x60[^\x60"'#\\]*\x60`
+  ],
+  refuse: [String.raw`(?<!<)<<(?!<)`],
+  line: String.raw`(?<![^\s;&|()<>])#`,
+  quotes: `"'\``
+};
+var POWERSHELL = {
+  literals: [
+    String.raw`@"[ \t]*\n[\s\S]*?\n"@`,
+    String.raw`@'[ \t]*\n[\s\S]*?\n'@`,
+    String.raw`\x60[\s\S]`,
+    String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
+    String.raw`'(?:''|[^'])*'`
+  ],
+  block: String.raw`<#[\s\S]*?#>`,
+  refuse: [
+    "<#",
+    `@["']`,
+    String.raw`[\u2018-\u201f]`,
+    "--%",
+    String.raw`(?<=[^\s;|&(){}])#`
+  ],
+  line: "#",
+  quotes: `"'`
+};
+var LUA = {
+  literals: [String.raw`\[(=*)\[[\s\S]*?\]\1\]`, LONG_STRING, LONG_CHAR],
+  block: String.raw`--\[(=*)\[[\s\S]*?\]\1\]`,
+  refuse: [String.raw`--\[=*\[`, String.raw`\[=*\[`],
+  line: "--",
+  quotes: `"'`
+};
+var HCL = {
+  literals: [
+    String.raw`"(?:\\.|\$\$\{|%%\{|[$%]\{(?:[^{}"\n]|"(?:\\.|[^"\\\n{}$])*")*\}|(?![$%]\{)[^"\\\n])*"`
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, String.raw`<<-?[A-Za-z_]`],
+  line: "#|//",
+  quotes: `"'`
+};
+var PHP = {
+  literals: [
+    String.raw`"(?:\\[\s\S]|\{\$[^{}"']*\}|\$\{[^{}"']*\}|(?!\{\$|\$\{)[^"\\])*"`,
+    LONG_CHAR,
+    String.raw`\x60[^\x60"'#\\]*\x60`
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, "<<<"],
+  line: "//|#(?!\\[)",
+  quotes: `"'\``
+};
+var PROLOG = {
+  literals: [
+    String.raw`0'(?:''|\\x[0-9a-fA-F]+\\|\\[0-7]+\\|\\[\s\S]|[\s\S])`,
+    String.raw`\d+'[0-9a-zA-Z]+`,
+    String.raw`"(?:""|\\[\s\S]|[^"\\])*"`,
+    String.raw`'(?:''|\\[\s\S]|[^'\\])*'`,
+    String.raw`\x60(?:\x60\x60|\\[\s\S]|[^\x60\\])*\x60`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED, String.raw`\{\|`],
+  line: "%",
+  quotes: `"'\``
+};
+var WORD = String.raw`[\p{L}\p{N}_]+`;
+
 // ../agent-core/dist/declaration-text.js
 var C_STYLE_LANGUAGES = new Set([
   "c",
@@ -8760,6 +9016,10 @@ var C_STYLE_LANGUAGES = new Set([
   "typescript"
 ]);
 var REGEX_LITERAL_LANGUAGES = new Set(["javascript", "typescript"]);
+var SCRIPT_LANGUAGES = new Set([
+  "javascript",
+  "typescript"
+]);
 var memo = new Map;
 
 // ../agent-core/dist/firm-edit-review.js

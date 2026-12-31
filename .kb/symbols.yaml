@@ -41292,7 +41292,7 @@ symbols:
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-firm-edit-review-state
     title: reviewState
     status: active
@@ -41309,7 +41309,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-test-kibi-signoff-firm-edit-receipts
     title: Signoff firm-edit receipt suite
     status: active
@@ -45082,7 +45082,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-firm-requirement-restated
     title: firmRequirementRestated
     status: active
@@ -45099,7 +45099,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-firm-symbol-edited
     title: firmSymbolEdited
     status: active
@@ -45116,7 +45116,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-removed-symbol-records
     title: removedSymbolRecords
     status: active
@@ -45133,7 +45133,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-removed-firm-symbol
     title: RemovedFirmSymbol
     status: active
@@ -45172,7 +45172,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-staged-firm-edit-input
     title: StagedFirmEditInput
     status: active
@@ -45257,7 +45257,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-merge-train-settings-from-env
     title: settingsFromEnv
     status: active
@@ -78473,3 +78473,81 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-agent-core-lex-comments
+    title: lexComments
+    status: active
+    sourceFile: packages/agent-core/src/comment-syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T18:24:07.605Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-lexed-comment
+    title: Comment
+    status: active
+    sourceFile: packages/agent-core/src/comment-syntax.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T18:24:12.854Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-lexed-language
+    title: LexedLanguage
+    status: active
+    sourceFile: packages/agent-core/src/comment-syntax.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T18:24:17.964Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-plain-block-comment
+    title: plainBlockComment
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T18:24:22.933Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-plain-comment-language-type
+    title: PlainCommentLanguage
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T18:24:27.922Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-perl-or-prolog-by-content
+    title: perlOrPrologByContent
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T18:24:32.937Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier

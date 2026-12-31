@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57bbadf62fbf
+  - type: implements
+    from: SYM-agent-core-lexed-comment
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-31T18:24:15.259Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-792d60805828
+  - type: covered_by
+    from: SYM-agent-core-lexed-comment
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-31T18:27:26.377Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-271a4f0f2f6a

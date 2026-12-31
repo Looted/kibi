@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-90b2e8eb6a49
+  - type: implements
+    from: SYM-agent-core-perl-or-prolog-by-content
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-31T18:24:35.240Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56661ffcd004
+  - type: covered_by
+    from: SYM-agent-core-perl-or-prolog-by-content
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-31T18:24:35.267Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ae64105186d

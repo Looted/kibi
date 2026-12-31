@@ -1,6 +1,6 @@
 ---
 title: kibi check --staged blocks an edit of firm code until it keeps the rule or an open assumption covers it
-status: open
+status: closed
 priority: must
 required_evidence: tested
 semantic_text: Apart from the exception in the next sentence, kibi check --staged must block a staged change inside a symbol that implements a current firm requirement unless a matching keeps receipt exists for that requirement and symbol. kibi check --staged must not treat a change inside a symbol of JS or TS code as an edit of firm code when the symbol's code is the same before and after with plain line comments removed. A line comment is plain only when it is `//` followed by a space and prose with no directive punctuation or tool keyword; block comments, documentation comments, decorators and comments before the file's first declaration are always code. A changes verdict must keep the change blocked until the requirement is superseded with the person's words in origin.ref, unless an open assumption for the requirement names the symbol. Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state.

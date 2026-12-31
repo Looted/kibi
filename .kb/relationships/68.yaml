@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f53724e57f4d
+  - type: implements
+    from: SYM-agent-core-plain-block-comment
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-31T18:24:25.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-503e47e1b11b
+  - type: covered_by
+    from: SYM-agent-core-plain-block-comment
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-31T18:24:25.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c6b80e06032

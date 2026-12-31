@@ -295,7 +295,7 @@ export type FirmEditGateOptions = {
   readonly removedSymbols?: readonly RemovedFirmSymbol[];
   /**
    * Symbols of `symbolsByFile` whose edit only adds, removes or rewords
-   * plain `// ` prose comments (see `plainCommentOnlyChange`): not an edit
+   * plain prose comments (see `plainCommentOnlyChange`): not an edit
    * of the code, so no review is asked for, and the check notes each.
    */
   readonly plainCommentOnly?: ReadonlySet<ExtractedSymbol>;
