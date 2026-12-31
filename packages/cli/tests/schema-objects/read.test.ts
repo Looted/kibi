@@ -1,0 +1,266 @@
+/*
+ Kibi — repo-local, per-branch, queryable long-term memory for software projects
+ Copyright (C) 2026 Piotr Franczyk
+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+
+ You should have received a copy of the GNU Affero General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/* The schema a Git tree builds, read through a stub in the plugin's place. */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { readEntrySchema } from "../../src/plugins/schema-sources.js";
+import { matchWorkspaceFiles } from "../../src/public/proof-sources.js";
+import {
+  type Side,
+  definitionHash,
+  definitionsOf,
+  pluginsOf,
+  running,
+  treeConfig,
+  treeReader,
+} from "../../src/schema-objects/read.js";
+import {
+  ENTRY,
+  OTHER,
+  commit,
+  configure,
+  installed,
+  reader,
+  reads,
+  removeRepo,
+  root,
+  rows,
+  setUpRepo,
+  sha,
+  store,
+  write,
+} from "./stub.js";
+
+beforeEach(setUpRepo);
+afterEach(removeRepo);
+
+const sideOf = (tree: string): Side => ({
+  tree,
+  config: treeConfig(reader, tree),
+});
+
+/** A reader of what HEAD holds once the working tree is committed. */
+const committed = () => {
+  const side = sideOf(commit());
+  return treeReader({
+    git: reader,
+    side,
+    workspaceRoot: root,
+    plugins: side.config.kibi,
+  });
+};
+
+describe("what a tree configures", () => {
+  test("is its package.json, whatever the working tree holds", () => {
+    const tree = commit();
+    write("package.json", "{");
+    expect(treeConfig(reader, tree).problem).toBeUndefined();
+    expect(treeConfig(reader, tree).kibi.schemas).toEqual([ENTRY]);
+  });
+
+  test("is nothing without one, and a problem where it cannot be read", () => {
+    write("package.json", "{");
+    expect(treeConfig(reader, commit())).toEqual({
+      kibi: {},
+      problem: expect.stringContaining("package.json cannot be read: "),
+    });
+    rmSync(`${root}/package.json`);
+    expect(treeConfig(reader, commit())).toEqual({ kibi: {} });
+  });
+
+  test("names the base's plugins, or the change's where the base has none", () => {
+    const listed = sideOf(commit()).config;
+    configure([ENTRY], []);
+    const none = sideOf(commit()).config;
+    expect(pluginsOf(listed, none)).toBe(listed.kibi);
+    expect(pluginsOf(none, listed)).toBe(listed.kibi);
+    expect(pluginsOf({ kibi: {} }, listed)).toBe(listed.kibi);
+  });
+
+  test("runs a file in each entry that takes it, in one order", () => {
+    const all = { files: ["**/*.sql"], dialect: "postgresql" as const };
+    const config = (schemas: unknown[]) => {
+      configure(schemas);
+      return sideOf(commit()).config;
+    };
+    const one = running(config([ENTRY, OTHER, all]), "db/001.sql");
+    expect(one).toEqual(running(config([all, ENTRY]), "db/001.sql"));
+    expect(one).toHaveLength(2);
+    expect(running({ kibi: {} }, "db/001.sql")).toEqual([]);
+  });
+});
+
+describe("the objects a tree's migrations leave", () => {
+  test("are read once for each entry, from the tree and not the disk", async () => {
+    const read = committed();
+    write("db/001.sql", "fail");
+    const first = await read([ENTRY]);
+    expect(first).toEqual([
+      [
+        { name: "table a", definition: "a(x)", file: "db/001.sql" },
+        { name: "table b", definition: "b(x)", file: "db/001.sql" },
+      ],
+    ]);
+    expect(await read([ENTRY])).toEqual(first);
+    expect(reads()).toEqual([["db/001.sql"]]);
+  });
+
+  test("need no second copy once an entry is read", async () => {
+    const side = sideOf(commit());
+    let asked = 0;
+    const read = treeReader({
+      git: {
+        ...reader,
+        readGit: (args) => {
+          asked += 1;
+          return reader.readGit(args);
+        },
+      },
+      side,
+      workspaceRoot: root,
+      plugins: side.config.kibi,
+    });
+    await read([ENTRY]);
+    const before = asked;
+    await read([ENTRY]);
+    expect(asked).toBe(before);
+  });
+
+  test("are refused where the tree configures no list of entries", async () => {
+    const side = sideOf(commit());
+    const read = treeReader({
+      git: reader,
+      side: { ...side, config: { kibi: {} } },
+      workspaceRoot: root,
+      plugins: side.config.kibi,
+    });
+    expect(await read([ENTRY])).toMatchObject({
+      reason: expect.stringContaining("neither run by an entry"),
+    });
+  });
+
+  test("keep nothing between reads of a folder, and check the plugin each time", async () => {
+    const side = sideOf(commit());
+    // A time set twice, so the rewrite below keeps its size and its time.
+    const entry = `${store}/dist/index.js`;
+    utimesSync(entry, 1000, 1000);
+    const once = () =>
+      readEntrySchema({
+        root,
+        pluginRoot: root,
+        plugins: side.config.kibi,
+        schemas: [ENTRY],
+        entry: ENTRY,
+        match: (patterns, exclude) =>
+          matchWorkspaceFiles(root, patterns, exclude),
+      });
+    expect(await once()).toMatchObject({ ok: true });
+    expect(await once()).toMatchObject({ ok: true });
+    expect(reads()).toHaveLength(2);
+    writeFileSync(
+      entry,
+      readFileSync(entry, "utf8").replace("stub.schema", "stub.schemb"),
+    );
+    utimesSync(entry, 1000, 1000);
+    expect(await once()).toMatchObject({ ok: false, plugin: true });
+  });
+
+  test("are a refusal where a migration does not run", async () => {
+    write("db/002.sql", "fail here");
+    expect(await committed()([ENTRY])).toEqual({
+      ok: false,
+      reason: expect.stringContaining("fail here"),
+      plugin: false,
+    });
+  });
+
+  test("are a refusal that names the plugin where none may read", async () => {
+    rmSync(installed());
+    expect(await committed()([ENTRY])).toMatchObject({
+      ok: false,
+      plugin: true,
+    });
+    configure([ENTRY], []);
+    expect(await committed()([ENTRY])).toMatchObject({
+      plugin: true,
+      reason: expect.stringContaining("the commit check runs the migrations"),
+    });
+  });
+
+  test("are a refusal for an entry whose files or order cannot be told", async () => {
+    write("db/002.sql", rows());
+    const gone = { files: ["gone/*.sql"], dialect: "postgresql" as const };
+    configure([ENTRY, gone]);
+    expect(await committed()([gone])).toMatchObject({
+      ok: false,
+      plugin: false,
+    });
+    write("loose.sql", rows());
+    configure();
+    expect(await committed()([ENTRY])).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("loose.sql"),
+    });
+    rmSync(`${root}/loose.sql`);
+    write("db/10.sql", rows());
+    write("db/9.sql", rows());
+    expect(await committed()([ENTRY])).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("db/10.sql"),
+      plugin: false,
+    });
+    expect(reads()).toEqual([]);
+  });
+
+  test("are a refusal where the copy cannot be made", async () => {
+    const side = sideOf(commit());
+    const read = treeReader({
+      git: {
+        ...reader,
+        readGit: () => {
+          throw new Error("no tree");
+        },
+      },
+      side,
+      workspaceRoot: root,
+      plugins: side.config.kibi,
+    });
+    expect(await read([ENTRY])).toEqual({
+      ok: false,
+      reason: "no tree",
+      plugin: false,
+    });
+  });
+});
+
+describe("the hash of an object", () => {
+  test("is over its definition in each entry, and none where no entry has it", () => {
+    const object = (definition: string) => ({
+      name: "table a",
+      definition,
+      file: "db/001.sql",
+    });
+    const one = definitionsOf([[object("a")]], "table a");
+    expect(definitionHash(one)).toBe(sha("a"));
+    const two = definitionsOf([[object("a")], []], "table a");
+    expect(definitionHash(two)).toBe(sha(JSON.stringify(["a", null])));
+    expect(definitionHash([null, null])).toBeUndefined();
+    const second = { ...object("b"), name: "table b" };
+    expect(definitionsOf([[object("a"), second]], "table b")).toEqual([second]);
+  });
+});

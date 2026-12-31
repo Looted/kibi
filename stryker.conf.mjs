@@ -1425,6 +1425,13 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/plugins/schema-sources.ts": [
     "packages/cli/tests/proofs/sql-schema-reader.test.ts",
+    "packages/cli/tests/schema-objects/read.test.ts",
+  ],
+  "packages/cli/src/schema-objects/read.ts": [
+    "packages/cli/tests/schema-objects/read.test.ts",
+  ],
+  "packages/cli/src/schema-objects/tree.ts": [
+    "packages/cli/tests/schema-objects/tree.test.ts",
   ],
   "packages/cli/src/operations/proof/prolog-source-reader.ts": [
     "packages/cli/tests/operations-mutation/proof/prolog-source-reader.test.ts",

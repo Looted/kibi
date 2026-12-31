@@ -185,6 +185,7 @@ const CLI_SUPPORT_TEST_DIRECTORIES = [
   "./packages/cli/tests/kibi-levels",
   "./packages/cli/tests/vcs",
   "./packages/cli/tests/env",
+  "./packages/cli/tests/schema-objects",
 ];
 const CLI_SUPPORT_TESTS = CLI_SUPPORT_TEST_DIRECTORIES.flatMap((directory) =>
   readdirSync(directory, { recursive: true, encoding: "utf8" })

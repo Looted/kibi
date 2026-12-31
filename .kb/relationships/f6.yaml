@@ -678,3 +678,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f3c4679e95bb
+  - type: constrains
+    from: REQ-kibi-staged-schema-object-gate
+    to: FACT-SUBJ-kibi-schema-object-gate
+    created_at: 2026-12-31T18:19:25.711Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d75e8ae7ac47
+  - type: requires_property
+    from: REQ-kibi-staged-schema-object-gate
+    to: FACT-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:19:25.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a2946ddb81c
+  - type: specified_by
+    from: REQ-kibi-staged-schema-object-gate
+    to: SCEN-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:19:25.864Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-997699bc927e
+  - type: verified_by
+    from: REQ-kibi-staged-schema-object-gate
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:19:25.934Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b61f642262a3
+  - type: executable_for
+    from: SYM-schema-stub-installed
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:21:25.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a591bd98f06d

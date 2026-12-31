@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce4a9c9a2a11
+  - type: executable_for
+    from: SYM-schema-stub-rows
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:21:12.934Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-401c128bca59

@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-93a8496910b2
+  - type: implements
+    from: SYM-read-definition-hash
+    to: REQ-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:19:44.920Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-59166ee6cb84
+  - type: covered_by
+    from: SYM-read-definition-hash
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:19:44.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9a2d3492302

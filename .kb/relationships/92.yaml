@@ -643,3 +643,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a15fdf27d3ec
+  - type: executable_for
+    from: SYM-schema-stub-store
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:31:50.969Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73030a3ba220

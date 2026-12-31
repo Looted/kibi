@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Asks whether patterns take in a gone path; it neither accepts nor refuses a name.",
   "statementHash": "sha256:09185dd61f68bfc6041d0ba40707c6c2490f83136501a9c11652a85cbfb86d9f",
-  "codeHash": "sha256:48174a1b44cae7035bc39c760b57345af0ebf91e2a49b3acad3a9e85cb248aa8",
-  "recordedAt": "2026-12-31T16:10:20.827Z"
+  "codeHash": "sha256:371c07847c6a6027d84de65b1ac6c07bb22b6a03845c5736185a0e33294d94f9",
+  "recordedAt": "2026-12-31T18:21:56.250Z"
 }

@@ -5,8 +5,8 @@
   "symbol": "readSchema",
   "verdict": "holds",
   "testId": "TEST-kibi-sql-source-proofs",
-  "note": "It reads by running the migrations through the SQL plugin and returns a refusal when no plugin qualifies for the dialect.",
+  "note": "readSchema still runs the migrations through the SQL plugin; the run was moved into a shared helper with the same refusals.",
   "statementHash": "sha256:f40f9622a3893a4861ed3eac8d1f4c4fa62de49d2ab720a9a766f02657374086",
-  "codeHash": "sha256:15e264298b30b3cb322d54d4b6c50a3bad403b70f3bc1fe2ec46546222af5217",
-  "recordedAt": "2026-12-31T15:37:48.558Z"
+  "codeHash": "sha256:07a31aaf5a22f1bedba5624a7cde2900bf7697bf854829ee20f10c9192dd806d",
+  "recordedAt": "2026-12-31T18:21:56.250Z"
 }

@@ -101,6 +101,11 @@ const LINK_WORDING: Wording = {
   excluded: "name as sourceFile a migration that an entry runs",
 };
 
+const GATE_WORDING: Wording = {
+  ...LINK_WORDING,
+  subject: "the commit check",
+};
+
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -1161,21 +1166,32 @@ async function readSchema(
         ),
       ].join("; "),
     );
+  return runEntry(workspaceRoot, workspaceRoot, reader, found, wording);
+}
+
+/** Run the migrations of one entry, which `root` holds, through `reader`. */
+async function runEntry(
+  root: string,
+  pluginRoot: string,
+  reader: QualifiedSchemaReader,
+  found: SchemaEntry,
+  wording: Wording,
+): Promise<SchemaRead> {
   const { dialect, extensions } = found.entry;
   const files: { path: string; content: string }[] = [];
   for (const file of found.files) {
-    const readFile = readMigrationFile(workspaceRoot, file);
+    const readFile = readMigrationFile(root, file);
     if ("problem" in readFile) return refusal(readFile.problem);
     files.push({ path: file, content: readFile.content });
   }
   const key = createHash("sha256")
     .update(JSON.stringify([reader.fingerprint, dialect, extensions, files]))
     .digest("hex");
-  const slot = JSON.stringify([workspaceRoot, found.entry.files]);
+  const slot = JSON.stringify([root, found.entry.files]);
   const latest = reads.get(slot);
   let read = latest?.key === key ? latest.read : undefined;
   if (read === undefined) {
-    read = loadSchemaReader(workspaceRoot, reader).then(async (provider) =>
+    read = loadSchemaReader(pluginRoot, reader).then(async (provider) =>
       validateSchemaSnapshotResult(
         await provider.snapshot({
           dialect,
@@ -1281,7 +1297,7 @@ export type MigrationSchema =
  * be there: fast-glob matches them over a folder tree that holds that path
  * alone, so no disk is read.
  */
-function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
+export function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
   const root = path.resolve(sep);
   const full = path.join(root, file);
   // A path that is not on the way to the file is a folder of nothing: a match
@@ -1367,4 +1383,59 @@ export async function readMigrationSchema(
         .flatMap((entry) => match(entry.files, entry.exclude)),
     ),
   };
+}
+
+/** Why one entry cannot be read; `plugin` when no reader may run it. */
+export type EntryRead =
+  | Readonly<{ ok: true; objects: readonly SchemaObjectV1[] }>
+  | Readonly<{ ok: false; reason: string; plugin: boolean }>;
+
+/**
+ * The schema one `kibi.schemas` entry builds from the files `root` holds, which
+ * may be a copy of a Git tree. The plugin is the one installed in `pluginRoot`,
+ * chosen by `plugins`. Nothing of the read is kept: a copy is gone after it.
+ */
+export async function readEntrySchema(input: {
+  root: string;
+  pluginRoot: string;
+  plugins: ProjectKibiConfig;
+  schemas: readonly ProjectSchemaConfig[];
+  entry: ProjectSchemaConfig;
+  match: MatchFiles;
+}): Promise<EntryRead> {
+  const { root, pluginRoot, entry, match } = input;
+  const reader = qualifiedSchemaReader(
+    pluginRoot,
+    input.plugins,
+    true,
+    GATE_WORDING,
+  );
+  if ("problem" in reader)
+    return { ok: false, reason: reader.problem, plugin: true };
+  const entries = input.schemas.map((each) => ({
+    entry: each,
+    files: match(each.files, each.exclude),
+  }));
+  // rationale: equivalent, a claimed file that no pattern finds adds nothing.
+  // Stryker disable next-line ArrayDeclaration
+  const claimed: string[] = [];
+  const problem =
+    patternProblem(root, entry, match) ??
+    unaccountedProblem(root, entries, match, claimed, GATE_WORDING);
+  if (problem !== undefined)
+    return { ok: false, reason: problem, plugin: false };
+  const run = runOrder(entry, match);
+  if ("problem" in run)
+    return { ok: false, reason: run.problem, plugin: false };
+  const read = await runEntry(
+    root,
+    pluginRoot,
+    reader,
+    { entry, files: run.files },
+    GATE_WORDING,
+  );
+  reads.delete(JSON.stringify([root, entry.files]));
+  return read.ok
+    ? { ok: true, objects: read.objects }
+    : { ok: false, reason: read.reason, plugin: false };
 }

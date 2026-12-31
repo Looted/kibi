@@ -895,3 +895,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bc5b2cc8a018
+  - type: validates
+    from: TEST-kibi-staged-schema-object-gate
+    to: SCEN-kibi-staged-schema-object-gate
+    created_at: 2026-12-31T18:19:13.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac10f63ebf0f
