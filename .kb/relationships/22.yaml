@@ -1028,3 +1028,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f497363e3cd
+  - type: implements
+    from: SYM-bash-command-strip-shell-comments
+    to: REQ-agent-hosts-shell-edits-count
+    created_at: 2026-12-30T10:16:31.180Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23f9151926db
+  - type: covered_by
+    from: SYM-bash-command-strip-shell-comments
+    to: TEST-agent-hosts-shell-edits-count
+    created_at: 2026-12-30T10:16:31.248Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5d8c2ba46ac

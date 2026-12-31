@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-tokenizer-preprocessing",
+  "sourceFile": "packages/plugin-onboarding/src/runtime.ts",
+  "symbol": "loadVerifiedKlomBundle",
+  "verdict": "not_applicable",
+  "note": "Only adds a digest check before loading the model; feature extraction and tokenizing are untouched.",
+  "statementHash": "sha256:28957c12356431dff16bf1cec4badfa1978974744780190427bfd4bb8c65b7c7",
+  "codeHash": "sha256:7e4cca0bcd0515f711de0ff67cda159eb563ce5153f6d97758134d70cb428961",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}

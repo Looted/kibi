@@ -2101,3 +2101,21 @@ describe("Kibi level and required evidence warning", () => {
     expect(raised).toBeUndefined();
   });
 });
+
+describe("a Stop reminder with more files than it names", () => {
+  test("names the files it left out at the next stop", async () => {
+    const fixture = createKibiWorkspace();
+    const { post, stop } = session(fixture);
+    const files = Array.from({ length: 10 }, (_, i) => `src/file${i}.ts`);
+    for (const file of files) {
+      await post("Edit", { file_path: path.join(fixture.root, file) });
+    }
+    const first = await stop();
+    expect(first).toContain("src/file7.ts");
+    expect(first).not.toContain("src/file8.ts");
+    const second = await stop();
+    expect(second).toContain("src/file8.ts");
+    expect(second).toContain("src/file9.ts");
+    expect(second).not.toContain("src/file7.ts");
+  });
+});

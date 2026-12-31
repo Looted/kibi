@@ -678,6 +678,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-217fd3248b89
+  - type: implements
+    from: SYM-runtime-load-verified-klom-bundle
+    to: REQ-optional-getkibi-plugin-onboarding-plugin
+    created_at: 2026-12-30T08:54:43.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5ebcfe7d7a6
+  - type: covered_by
+    from: SYM-runtime-load-verified-klom-bundle
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-30T08:54:43.640Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-021c6455bbcb
   - type: covered_by
     from: SYM-cli-dependency-closure
     to: TEST-kibi-receipt-stale-inputs

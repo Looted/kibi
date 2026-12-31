@@ -3,10 +3,9 @@
   "requirementId": "REQ-dsh-agent-wiring",
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession",
-  "verdict": "holds",
-  "testId": "TEST-dsh-plugin",
-  "note": "The session brief, MCP server and skills are given as before; the brief gained only the plugin offer note.",
+  "verdict": "not_applicable",
+  "note": "Only how a shell call is passed to the hook engine changes; the brief, MCP server, skills, compaction reminder and upgrade notice are untouched.",
   "statementHash": "sha256:ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a",
-  "codeHash": "sha256:eacecdc7ce6f9e691fd55318fc1baabd43193a3022069b9994a68b4f62f16f36",
-  "recordedAt": "2026-12-26T08:50:17.066Z"
+  "codeHash": "sha256:9943fb1db784eb413a32d60a72c87b04a4bfd118b13797e2ac7293ee781ebbd2",
+  "recordedAt": "2026-12-30T08:38:12.921Z"
 }

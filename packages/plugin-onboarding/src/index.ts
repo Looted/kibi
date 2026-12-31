@@ -27,11 +27,12 @@ import {
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
-import { type LoadedKlomEngine, loadKlomBundle } from "./runtime.js";
+import { type LoadedKlomEngine, loadVerifiedKlomBundle } from "./runtime.js";
 
 export {
   type LoadedKlomEngine,
   loadKlomBundle,
+  loadVerifiedKlomBundle,
   verifyBundleIntegrityAndParity,
 } from "./runtime.js";
 export { WordPieceTokenizer } from "./tokenizer.js";
@@ -53,7 +54,7 @@ export function createOnboardingPlugin(
 ): KibiPluginV1 {
   let cached: LoadedKlomEngine | undefined;
   const ensureEngine = (): LoadedKlomEngine => {
-    cached ??= loadKlomBundle(bundleDir);
+    cached ??= loadVerifiedKlomBundle(bundleDir);
     return cached;
   };
 

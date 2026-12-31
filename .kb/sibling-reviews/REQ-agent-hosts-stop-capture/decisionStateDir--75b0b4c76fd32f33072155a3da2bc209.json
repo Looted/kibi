@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-stop-capture",
+  "sourceFile": "packages/opencode/src/decision-hooks.ts",
+  "symbol": "decisionStateDir",
+  "verdict": "not_applicable",
+  "note": "Only the workspace path is normalised (Windows drive letter) before hashing the state directory name; what the hooks decide is unchanged.",
+  "statementHash": "sha256:de9f2fe1de6f56cbedfc2b349c2c6356b64f2d20aea7da771b054a8f34521435",
+  "codeHash": "sha256:af480c79bb01ebe71f12af02801ed80adb5a31840e2be1832439cef380944ce8",
+  "recordedAt": "2026-12-30T09:05:34.743Z"
+}
