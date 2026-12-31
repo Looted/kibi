@@ -685,3 +685,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0508ceb5aece
+  - type: constrains
+    from: REQ-kb-upsert-implemented-by-v2
+    to: FACT-SUBJ-REQ-MCP-RELATIONSHIP-PREFLIGHT
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69d6f83ab4bb
+  - type: requires_property
+    from: REQ-kb-upsert-implemented-by-v2
+    to: FACT-kb-upsert-implemented-by-links-0fe92aa2
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1026f245bc9c
+  - type: requires_property
+    from: REQ-kb-upsert-implemented-by-v2
+    to: FACT-kb-upsert-implemented-by-no-file-links-dc0efd12
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-afa650ced28a
+  - type: requires_property
+    from: REQ-kb-upsert-implemented-by-v2
+    to: FACT-kb-upsert-implemented-by-one-declaration-de507876
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-40f321d67419
+  - type: requires_property
+    from: REQ-kb-upsert-implemented-by-v2
+    to: FACT-kb-upsert-implemented-by-refuses-unresolved-except-planned
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9614404f6dff
+  - type: specified_by
+    from: REQ-kb-upsert-implemented-by-v2
+    to: SCEN-kb-upsert-implemented-by
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c719ffa62edd
+  - type: specified_by
+    from: REQ-kb-upsert-implemented-by-v2
+    to: SCEN-NEG-kb-upsert-implemented-by-AMBIGUOUS
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad18e6b022c1
+  - type: specified_by
+    from: REQ-kb-upsert-implemented-by-v2
+    to: SCEN-NEG-kb-upsert-implemented-by-FILE-LINK
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d4a7c50a43b4
+  - type: specified_by
+    from: REQ-kb-upsert-implemented-by-v2
+    to: SCEN-NEG-kb-upsert-implemented-by-UNLINKED
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec4379bff8f2
+  - type: specified_by
+    from: REQ-kb-upsert-implemented-by-v2
+    to: SCEN-NEG-kb-upsert-implemented-by-UNRESOLVED
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-498122c18e6e
+  - type: supersedes
+    from: REQ-kb-upsert-implemented-by-v2
+    to: REQ-kb-upsert-implemented-by
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3301832c379d
+  - type: verified_by
+    from: REQ-kb-upsert-implemented-by-v2
+    to: TEST-kb-upsert-implemented-by
+    created_at: 2026-12-30T05:46:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df00514ccf24

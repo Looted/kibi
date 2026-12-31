@@ -2106,3 +2106,105 @@ describe("a refusal whose retry does not carry what was sent", () => {
     expect(error.retry?.reason).toBe(LOSSY_RETRY_REASON);
   });
 });
+
+describe("planned code entries", () => {
+  const unwritten = (unplannable: boolean, names: string[] = []) => ({
+    declarations: async (
+      file: string,
+      _id: string,
+      _context: OperationContext,
+      planned?: boolean,
+    ): Promise<FileDeclarations> => ({
+      file,
+      names,
+      resolves: () => false,
+      ...(planned === true && unplannable
+        ? { unplannable: true as const }
+        : {}),
+    }),
+  });
+
+  async function refused(
+    code: RecordInput["code"],
+    overrides: Partial<RecordDeps>,
+  ): Promise<KbRejection> {
+    const { deps: base } = deps();
+    return (await executeRecord({ ...INPUT, code }, CONTEXT, {
+      ...base,
+      ...overrides,
+    }).catch((failure: unknown) => failure)) as KbRejection;
+  }
+
+  const unresolved = async (): Promise<never> => {
+    throw new KbRejection("VALIDATION_FAILED", "unresolved", [
+      { rule: "implemented_by_unresolved", field: "implementedBy" },
+    ]);
+  };
+
+  test("a planned entry without a symbol asks for the name to be written", async () => {
+    const error = await refused(
+      [{ file: "src/new.ts", planned: true }],
+      unwritten(false),
+    );
+    expect(error.message).toBe(
+      "kb_record code[0] names src/new.ts without a symbol. A planned entry still names the declaration that will implement the rule.",
+    );
+    expect(error.issues[0]).toMatchObject({
+      rule: "record_code_symbol_required",
+      field: "code",
+    });
+    expect(error.retry?.input.code).toStrictEqual([
+      {
+        file: "src/new.ts",
+        symbol: "<the declaration you will write>",
+        planned: true,
+      },
+    ]);
+  });
+
+  test("a planned entry without a symbol for a file nothing reads asks for another file", async () => {
+    const error = await refused(
+      [{ file: "src/new.txt", planned: true }],
+      unwritten(true),
+    );
+    expect(error.message).toStartWith(
+      "kb_record code[0] names src/new.txt without a symbol. No symbol extractor can read a declaration there.",
+    );
+    expect(error.retry?.input.code).toStrictEqual([
+      {
+        file: "<a source file a symbol extractor reads>",
+        symbol: "<the declaration you will write>",
+        planned: true,
+      },
+    ]);
+  });
+
+  test("a file with declarations lists them for a planned and a plain entry alike", async () => {
+    for (const planned of [{ planned: true }, {}]) {
+      const error = await refused(
+        [{ file: "src/one.ts", ...planned }],
+        unwritten(false, ["only"]),
+      );
+      expect(error.retry?.input.code).toStrictEqual([
+        { file: "src/one.ts", symbol: "<one of only>", ...planned },
+      ]);
+    }
+    const plain = await refused([{ file: "src/one.ts" }], unwritten(false));
+    expect(plain.message).toContain("kb_record never picks the declaration");
+  });
+
+  test("a refused planned symbol stays planned in the retry", async () => {
+    for (const [unplannable, file] of [
+      [false, "src/one.ts"],
+      [true, "<a source file a symbol extractor reads>"],
+    ] as const) {
+      const error = await refused(
+        [{ file: "src/one.ts", symbol: "Wide", planned: true }],
+        { ...unwritten(unplannable, ["only"]), upsert: unresolved },
+      );
+      expect(error.retry?.input.code).toStrictEqual([
+        { file, symbol: "<one of only>", planned: true },
+      ]);
+    }
+  });
+});

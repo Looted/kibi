@@ -1,3 +1,8 @@
+import {
+  meaningOf,
+  pluginDeclarations,
+  readContent,
+} from "../operations/mutation/declarations.js";
 import type { QualityDiagnostic } from "../public/impact/types.js";
 import { SYMBOL_ROLES } from "../public/symbol-granularity.js";
 import {
@@ -11,6 +16,7 @@ import {
 export type KibiImpactDiagnosticId =
   | "kibi_impact_evidence_missing"
   | "symbols_manifest_stale"
+  | "pending_symbol_unresolved"
   | "symbol_granularity_violation"
   | "symbol_semantic_review_needed"
   | "source_file_unowned"
@@ -287,6 +293,94 @@ export function createAmbiguousManifestEntryDiagnostics(
         candidateIds: [...entry.ids],
         title: entry.title,
         sourceFile: entry.sourceFile,
+      },
+    });
+  }
+  return diagnostics;
+}
+
+/** Why a pending symbol's declaration cannot be linked, though it is there. */
+export type PendingBlocker = Readonly<{
+  /** What the staged file holds under the symbol's title. */
+  found: string;
+  /** The names the file offers instead. */
+  names: readonly string[];
+}>;
+
+/**
+ * For each pending symbol whose staged file has its title but no extractor
+ * resolves it to one declaration: what is there, so the diagnostic does not
+ * ask for code that is already written.
+ */
+export async function pendingSymbolBlockers(
+  workspaceRoot: string,
+  authoredSymbols: Parameters<typeof createPendingSymbolDiagnostics>[0],
+  readStaged: (file: string) => string | null,
+  deps: Readonly<{ pluginDeclarations: typeof pluginDeclarations }> = {
+    pluginDeclarations,
+  },
+): Promise<Map<string, PendingBlocker>> {
+  const blockers = new Map<string, PendingBlocker>();
+  for (const { entity, sourceFile } of authoredSymbols) {
+    if (entity.status !== "pending" || sourceFile === undefined) continue;
+    const content = readStaged(sourceFile);
+    if (content === null) continue;
+    const read = await readContent(workspaceRoot, sourceFile, content, deps);
+    const meaning = meaningOf(read, entity.title);
+    if (meaning.kind === "coarse" || meaning.kind === "several")
+      blockers.set(entity.id, {
+        found:
+          meaning.kind === "coarse"
+            ? `declares ${entity.title} only as a coarse declaration, which a link cannot name`
+            : `declares several things named ${entity.title}`,
+        names: meaning.candidates,
+      });
+  }
+  return blockers;
+}
+
+/**
+ * Blocking diagnostics for durable planned symbols (`status: "pending"`) that
+ * have not yet been implemented and resolved by `kibi sync`.
+ */
+export function createPendingSymbolDiagnostics(
+  authoredSymbols: readonly {
+    entity: { id: string; title: string; status?: string };
+    sourceFile?: string;
+  }[],
+  symbolsManifestPath: string,
+  blockers: ReadonlyMap<string, PendingBlocker> = new Map(),
+): KibiImpactDiagnostic[] {
+  const diagnostics: KibiImpactDiagnostic[] = [];
+  for (const record of authoredSymbols) {
+    if (record.entity.status !== "pending") continue;
+    const sourceFile = record.sourceFile ?? "(unknown file)";
+    const blocker = blockers.get(record.entity.id);
+    const names = blocker?.names.join(", ");
+    diagnostics.push({
+      id: "pending_symbol_unresolved",
+      severity: "error",
+      blocking: true,
+      category: "symbol",
+      entityId: record.entity.id,
+      source: symbolsManifestPath,
+      files: record.sourceFile
+        ? [record.sourceFile, symbolsManifestPath]
+        : [symbolsManifestPath],
+      docs: ["docs/symbol-traceability-taxonomy.md"],
+      message:
+        blocker === undefined
+          ? `Planned symbol ${record.entity.id} (${record.entity.title} in ${sourceFile}) is still pending and cannot be committed until its declaration exists and is resolved.`
+          : `Planned symbol ${record.entity.id} (${record.entity.title} in ${sourceFile}) is still pending: ${sourceFile} ${blocker.found}. Names it can link: ${names}.`,
+      suggestion:
+        blocker === undefined
+          ? `Implement ${record.entity.title} in ${sourceFile} and run 'kibi sync --refresh-symbol-coordinates' (which promotes ${record.entity.id} to active with exact coordinates), or delete/re-point ${record.entity.id} before committing.`
+          : `Re-point ${record.entity.id} to the one that implements the requirement (upsert the symbol with that name as its title) and run 'kibi sync --refresh-symbol-coordinates', or delete ${record.entity.id} before committing.`,
+      evidence: {
+        symbolId: record.entity.id,
+        title: record.entity.title,
+        sourceFile,
+        ...(blocker === undefined ? {} : { linkableNames: blocker.names }),
       },
     });
   }

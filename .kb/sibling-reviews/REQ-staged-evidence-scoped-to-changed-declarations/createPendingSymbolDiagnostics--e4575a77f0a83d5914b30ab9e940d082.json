@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-staged-evidence-scoped-to-changed-declarations",
+  "sourceFile": "packages/cli/src/traceability/staged-diagnostics.ts",
+  "symbol": "createPendingSymbolDiagnostics",
+  "verdict": "not_applicable",
+  "note": "createPendingSymbolDiagnostics raises and suppresses no kibi_impact_evidence_missing finding.",
+  "statementHash": "sha256:d7763ea13eb7535b2758256ee2551580e9fcf1031557b118555b899f977d32e2",
+  "codeHash": "sha256:6b85b893fa523df5b42c41cdab02e64264dbe4719b314276153683ab20d0066a",
+  "recordedAt": "2026-12-30T07:08:40.107Z"
+}

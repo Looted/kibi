@@ -143,6 +143,12 @@ describe("validateSymbolGranularity", () => {
     });
   });
 
+  test("accepts a pending symbol, whose declaration is not written yet", async () => {
+    expect(
+      await outcome(symbol({ status: "pending" }), { stored: "none" }),
+    ).toStrictEqual({ result: "ok", calls: [] });
+  });
+
   test("judges an unknown title against every behavioral symbol", async () => {
     expect(
       (await outcome(symbol({ title: "Other" }), { stored: "none" })).result,
