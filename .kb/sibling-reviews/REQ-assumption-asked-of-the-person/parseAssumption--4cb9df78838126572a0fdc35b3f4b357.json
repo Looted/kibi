@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-asked-of-the-person",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "Records of the new kinds parse with their question, so the shared listing includes them.",
+  "verdict": "not_applicable",
+  "note": "parseAssumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "codeHash": "sha256:d483daf52436557233a774f210d2c21656c1f8b35d9df9bb8f519f7ce233a9a3",
+  "recordedAt": "2026-12-31T10:03:45.673Z"
 }

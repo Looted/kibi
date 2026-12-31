@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-pull-request-refused",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "Records of the new kinds parse, so the pull request gate lists and refuses them too.",
+  "verdict": "not_applicable",
+  "note": "parseAssumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "codeHash": "sha256:d483daf52436557233a774f210d2c21656c1f8b35d9df9bb8f519f7ce233a9a3",
+  "recordedAt": "2026-12-31T10:03:45.673Z"
 }

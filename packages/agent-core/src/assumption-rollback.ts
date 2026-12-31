@@ -17,15 +17,14 @@
 */
 
 /**
- * How the work of an assumption is undone. Only the work's own commits are
- * ever reverted: never the commit whose behaviour the record is about, its
- * ancestors, or anything already on origin's default branch. Kibi finds the
- * commits itself; work that no commit holds yet is undone in the work tree.
+ * How the work of an assumption is undone. A command names only commits this
+ * checkout made on the branch's own line since the assumption was recorded,
+ * never one from a merged side, a fast-forward, or origin's default branch.
+ * Work that no commit holds yet is undone in the work tree; where the commits
+ * cannot be told apart, Kibi says so and names none.
  */
 
 import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import { recordedDefaultBranch } from "./code-drift.js";
 
 /** What of a record says which commits are its own. */
@@ -94,35 +93,96 @@ function neverWork(
 }
 
 /**
+ * The commits this checkout made itself, as HEAD's reflog tells them. A commit
+ * that arrived by a fetch, a merge, a fast-forward or a rebase is not one.
+ */
+function madeHere(workspaceRoot: string): Set<string> {
+  const log = String(
+    git(workspaceRoot, ["log", "-g", "--format=%H%x1f%gs", "HEAD", "--"]),
+  );
+  return new Set(
+    log
+      .split("\n")
+      .map((line) => line.split("\x1f"))
+      .filter(([, how]) =>
+        /^(commit|cherry-pick)( \([^)]*\))?:/.test(how as string),
+      )
+      .map(([full]) => full as string),
+  );
+}
+
+/**
+ * The commits of the line `tip` itself has followed since `recordedHead`, which
+ * the default branch lacks, newest first: no merge commit, nothing that only a
+ * merged side holds, and no revert. With `file`, the ones that touch it.
+ */
+function lineSinceRecorded(
+  workspaceRoot: string,
+  recordedHead: string,
+  tip: string,
+  file?: string,
+): { short: string; full: string }[] {
+  const branch = recordedDefaultBranch(workspaceRoot);
+  // A failed log reads "undefined", which is no commit's three fields.
+  return String(
+    git(workspaceRoot, [
+      "log",
+      "--first-parent",
+      "--no-merges",
+      "--full-history",
+      "--format=%h%x1f%H%x1f%B%x1e",
+      `${recordedHead}..${tip}`,
+      ...(branch === undefined ? [] : [`^${branch}`]),
+      "--",
+      ...(file === undefined ? [] : [file]),
+    ]),
+  )
+    .split("\x1e")
+    .map((block) => block.trim().split("\x1f"))
+    .filter((fields) => fields.length === 3)
+    .filter(
+      ([, , body]) => !/This reverts commit [0-9a-f]{40}/.test(body as string),
+    )
+    .map(([short, full]) => ({ short: short as string, full: full as string }));
+}
+
+/**
  * Why `entry` is not a commit the work has made so far; undefined when it is.
- * Asked as the assumption is recorded: later the work may be on the default
- * branch, or reverted on a branch being merged in.
+ * The work starts at `recordedHead`, HEAD as the assumption is first recorded.
  */
 function foreignCommit(
   workspaceRoot: string,
   entry: string,
   behaviourCommit: string | undefined,
+  recordedHead: string,
 ): string | undefined {
   const never = neverWork(workspaceRoot, entry, behaviourCommit);
   if (never !== undefined) return never;
+  if (fullCommit(workspaceRoot, `${entry}^2`) !== undefined)
+    return "is a merge commit";
   if (!isAncestor(workspaceRoot, entry, "HEAD"))
     return "is not a commit of the current branch";
+  if (isAncestor(workspaceRoot, entry, recordedHead))
+    return "was already on the branch before the assumption was recorded";
   const branch = recordedDefaultBranch(workspaceRoot);
   // rationale: Git finds no commit named undefined.
   // Stryker disable next-line ConditionalExpression
-  return branch !== undefined && isAncestor(workspaceRoot, entry, branch)
-    ? "is already on the default branch, so it is not this work's"
-    : undefined;
+  if (branch !== undefined && isAncestor(workspaceRoot, entry, branch))
+    return "is already on the default branch, so it is not this work's";
+  return madeHere(workspaceRoot).has(fullCommit(workspaceRoot, entry) as string)
+    ? undefined
+    : "was not made in this checkout, so Kibi cannot tell that it is this work's";
 }
 
 /**
- * The refusal of a `rollback` an agent sent with anything but its own
- * commits; undefined when every entry is one.
+ * The refusal of a `rollback` an agent sent with anything but its own commits
+ * since the assumption was first recorded; undefined when every entry is one.
  */
 export function rollbackRefusal(
   workspaceRoot: string,
   rollback: unknown,
   behaviourCommit?: string,
+  recordedHead = "HEAD",
 ): string | undefined {
   const given = rollback ?? [];
   if (
@@ -131,7 +191,12 @@ export function rollbackRefusal(
   )
     return "rollback must be a list of commit ids";
   for (const entry of given as string[]) {
-    const reason = foreignCommit(workspaceRoot, entry, behaviourCommit);
+    const reason = foreignCommit(
+      workspaceRoot,
+      entry,
+      behaviourCommit,
+      recordedHead,
+    );
     if (reason !== undefined)
       return `rollback lists only commits that carry your own work, and ${JSON.stringify(entry)} ${reason}. Send it again without rollback: Kibi works out how to undo the work itself, from your commits that touch the file or, before there are any, from the work tree`;
   }
@@ -139,40 +204,25 @@ export function rollbackRefusal(
 }
 
 /**
- * The commits made since `recordedHead` that touch the record's file and are
- * not on the default branch: up to the one that committed the record at
- * `recordFile`, since the work is committed with it, else up to `tip`.
+ * The commits since `recordedHead` that touch the record's file: up to the one
+ * that committed the record at `recordFile`, since the work is committed with
+ * it, else up to `tip`.
  */
-function commitsSinceRecorded(
+function touchingWork(
   workspaceRoot: string,
   work: RolledWork,
   recordFile: string,
   tip: string,
-): string[] {
+): { short: string; full: string }[] {
   const { recordedHead, sourceFile } = work;
   // rationale: without either, the git calls below find nothing.
   // Stryker disable next-line ConditionalExpression,LogicalOperator
   if (recordedHead === undefined || sourceFile === undefined) return [];
   if (!isAncestor(workspaceRoot, recordedHead, tip)) return [];
-  const branch = recordedDefaultBranch(workspaceRoot);
-  const touching = (to: string) =>
-    // A failed log reads "undefined", which is no commit's three fields.
-    String(
-      git(workspaceRoot, [
-        "log",
-        "--no-merges",
-        "--format=%h%x1f%H%x1f%B%x1e",
-        `${recordedHead}..${to}`,
-        ...(branch === undefined ? [] : [`^${branch}`]),
-        "--",
-        sourceFile,
-      ]),
-    )
-      .split("\x1e")
-      .map((block) => block.trim().split("\x1f"))
-      .filter((fields) => fields.length === 3);
   const committed = git(workspaceRoot, [
     "log",
+    "--first-parent",
+    "--full-history",
     "--diff-filter=A",
     "--format=%H",
     `${recordedHead}..${tip}`,
@@ -182,27 +232,17 @@ function commitsSinceRecorded(
     ?.trim()
     .split("\n")
     .pop();
-  const upToRecord = committed ? touching(committed) : [];
-  const found = upToRecord.length > 0 ? upToRecord : touching(tip);
-  // A revert of the work is not work to revert again.
-  const all = touching(tip);
-  const reverts = new Set(
-    all
-      .filter(([, , body]) =>
-        /This reverts commit [0-9a-f]{40}/.test(body as string),
-      )
-      .map(([, full]) => full),
-  );
-  return found
-    .filter(([, full]) => !reverts.has(full))
-    .map(([short]) => short as string);
+  const upTo = (to: string) =>
+    lineSinceRecorded(workspaceRoot, recordedHead, to, sourceFile);
+  const upToRecord = committed ? upTo(committed) : [];
+  return upToRecord.length > 0 ? upToRecord : upTo(tip);
 }
 
 /**
- * The commits that carry a record's work under `tip`: the ones the record
- * names that are its own, and those Git shows were made for it since.
+ * The commits that may carry a record's work under `tip`, however they got
+ * there: what has to be reverted before the record counts as undone.
  */
-export function workCommits(
+export function recordedCommits(
   workspaceRoot: string,
   work: RolledWork,
   recordFile: string,
@@ -213,8 +253,49 @@ export function workCommits(
       (entry) =>
         neverWork(workspaceRoot, entry, work.behaviourCommit) === undefined,
     ),
-    found: commitsSinceRecorded(workspaceRoot, work, recordFile, tip),
+    found: touchingWork(workspaceRoot, work, recordFile, tip).map(
+      (commit) => commit.short,
+    ),
   };
+}
+
+/**
+ * The commits Kibi may name as the work under `tip`: made in this checkout on
+ * the branch's own line since the record, the ones it names and the ones that
+ * touch its file. `unclear` says commits may carry the work and none can be
+ * told to.
+ */
+export function workCommits(
+  workspaceRoot: string,
+  work: RolledWork,
+  recordFile: string,
+  tip = "HEAD",
+): { named: string[]; found: string[]; unclear: boolean } {
+  const { recordedHead } = work;
+  const mine = madeHere(workspaceRoot);
+  // With no starting point, `tip..tip` holds no commit.
+  const since = lineSinceRecorded(workspaceRoot, recordedHead ?? tip, tip).map(
+    (commit) => commit.full,
+  );
+  const own = new Set(since.filter((full) => mine.has(full)));
+  const named = work.rollback.filter(
+    (entry) =>
+      neverWork(workspaceRoot, entry, work.behaviourCommit) === undefined &&
+      own.has(fullCommit(workspaceRoot, entry) as string),
+  );
+  const touching = touchingWork(workspaceRoot, work, recordFile, tip);
+  const found = touching
+    .filter((commit) => own.has(commit.full))
+    .map((commit) => commit.short);
+  // A starting point the line no longer holds was rewritten away.
+  const unclear =
+    named.length === 0 &&
+    found.length === 0 &&
+    (work.rollback.length > 0 ||
+      touching.length > 0 ||
+      (recordedHead !== undefined &&
+        !isAncestor(workspaceRoot, recordedHead, tip)));
+  return { named, found, unclear };
 }
 
 /** True when every commit of the work has been reverted under one of `refs`. */
@@ -249,14 +330,59 @@ function shellWord(file: string): string {
   return /^[\w./@-]+$/.test(file) ? file : `'${file.replaceAll("'", "'\\''")}'`;
 }
 
+/** The paths a staged rename joins to `file`: the old name, then the new. */
+function stagedRename(
+  workspaceRoot: string,
+  file: string,
+): string[] | undefined {
+  const fields = String(
+    git(workspaceRoot, [
+      "diff",
+      "--cached",
+      "--name-status",
+      "-M",
+      "-z",
+      "HEAD",
+    ]),
+  ).split("\0");
+  // A status, then its path, or both paths of a rename; a NUL ends the last.
+  // rationale: the empty field after the last NUL is no rename.
+  // Stryker disable next-line EqualityOperator
+  while (fields.length > 1) {
+    const renamed = (fields.shift() as string).startsWith("R");
+    const paths = fields.splice(0, renamed ? 2 : 1);
+    if (renamed && paths.includes(file)) return paths;
+  }
+  return undefined;
+}
+
+/** How to drop what no commit holds yet of `file`; undefined when nothing. */
+function dropUncommitted(
+  workspaceRoot: string,
+  file: string,
+  status: string,
+): string | undefined {
+  const renamed = stagedRename(workspaceRoot, file);
+  if (renamed !== undefined)
+    return `undo the staged rename of ${renamed[0]} to ${renamed[1]} with git restore --source=HEAD --staged --worktree -- ${renamed.map(shellWord).join(" ")} (it drops every uncommitted change to those files)`;
+  if (status === "") return undefined;
+  if (git(workspaceRoot, ["cat-file", "-e", `HEAD:${file}`]) !== undefined)
+    return `discard the uncommitted changes to ${file} with git restore --source=HEAD --staged --worktree -- ${shellWord(file)} (it drops every uncommitted change to that file)`;
+  return status.startsWith("??")
+    ? `delete ${file}, which no commit holds yet`
+    : `remove ${file}, which no commit holds yet, with git rm -f -- ${shellWord(file)}`;
+}
+
 /**
  * What to run to undo the work: a revert of its commits, newest first, and
- * the way to drop what no commit holds yet of its file.
+ * the way to drop what no commit holds yet of its file. With `unclear`, say
+ * that the commits of the work cannot be told instead of naming any.
  */
 export function undoWork(
   workspaceRoot: string,
   sourceFile: string | undefined,
   commits: readonly string[],
+  unclear = false,
 ): string {
   // Newest first, so each revert applies over the one before.
   const ordered = [...commits].sort((left, right) =>
@@ -264,7 +390,9 @@ export function undoWork(
   );
   const revert =
     ordered.length === 0 ? undefined : `git revert ${ordered.join(" ")}`;
-  const unknown = revert ?? "undo the uncommitted edit";
+  const untold =
+    "Kibi cannot tell which commits are the work, so it names none";
+  const unknown = revert ?? (unclear ? untold : "undo the uncommitted edit");
   if (sourceFile === undefined) return unknown;
   const status = git(workspaceRoot, [
     "status",
@@ -273,19 +401,15 @@ export function undoWork(
     sourceFile,
   ]);
   if (status === undefined) return unknown;
-  const inHead =
-    git(workspaceRoot, ["cat-file", "-e", `HEAD:${sourceFile}`]) !== undefined;
-  const uncommitted =
-    status === ""
-      ? undefined
-      : inHead
-        ? `discard the uncommitted changes to ${sourceFile} with git restore --source=HEAD --staged --worktree -- ${shellWord(sourceFile)} (it drops every uncommitted change to that file)`
-        : fs.existsSync(path.join(workspaceRoot, sourceFile))
-          ? `delete ${sourceFile}, which no commit holds yet`
-          : undefined;
+  const uncommitted = dropUncommitted(workspaceRoot, sourceFile, status);
   if (revert !== undefined)
     return uncommitted === undefined
       ? revert
       : `${uncommitted}, then ${revert}`;
-  return uncommitted ?? `nothing to undo: ${sourceFile} has no change`;
+  if (unclear)
+    return uncommitted === undefined ? untold : `${uncommitted}; ${untold}`;
+  return (
+    uncommitted ??
+    `nothing to undo since the assumption was recorded: ${sourceFile} has no change`
+  );
 }

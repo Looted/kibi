@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
   "verdict": "not_applicable",
-  "note": "parseAssumption reads a record and rejects one that lacks required fields; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "note": "parseAssumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:d483daf52436557233a774f210d2c21656c1f8b35d9df9bb8f519f7ce233a9a3",
+  "recordedAt": "2026-12-31T10:03:45.673Z"
 }

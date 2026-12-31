@@ -929,7 +929,7 @@ describe("the commit behind contradicted code", () => {
     expect(await assumedAfterContradicted(host, added, "resend")).toBe(wrote);
   }, 120_000);
 
-  test("is asked for before code in no commit is assumed about", async () => {
+  test("names no commit for code that is in none", async () => {
     const { host } = historyWorkspace(SOURCE("manual"));
     const added = "src/resend.ts";
     writeFileSync(
@@ -942,9 +942,9 @@ describe("the commit behind contradicted code", () => {
         .replaceAll(FILE, added)
         .replaceAll("deliver", "resend"),
     );
-    await expect(
-      assumedAfterContradicted(host, added, "resend"),
-    ).rejects.toThrow("is in no commit yet");
+    expect(
+      await assumedAfterContradicted(host, added, "resend"),
+    ).toBeUndefined();
   }, 120_000);
 
   test("is the code's last one for code written after the rule", () => {

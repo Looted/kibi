@@ -78449,3 +78449,16 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-assumption-rollback-recorded-commits
+    title: recordedCommits
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:07.830Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work

@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { undoWork, workCommits, workReverted } from "./assumption-rollback.js";
+import {
+  recordedCommits,
+  undoWork,
+  workCommits,
+  workReverted,
+} from "./assumption-rollback.js";
 import { commandOpensPullRequest, shellToolCommand } from "./bash-command.js";
 import {
   type DecisionApproval,
@@ -205,7 +210,8 @@ export function parseAssumption(
     record.kind === CODE_CONTRADICTION_KIND &&
     (!isText(record.symbol) ||
       !isText(record.sourceFile) ||
-      !isText(record.behaviourCommit) ||
+      (record.behaviourCommit !== undefined &&
+        !isText(record.behaviourCommit)) ||
       (record.side !== "keep_code" && record.side !== "make_change"))
   )
     return undefined;
@@ -308,7 +314,7 @@ export function assumptionReversed(
     .filter((oid): oid is string => oid !== undefined);
   return workReverted(
     workspaceRoot,
-    workCommits(workspaceRoot, record, assumptionFile(record)),
+    recordedCommits(workspaceRoot, record, assumptionFile(record)),
     ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads],
   );
 }
@@ -417,38 +423,48 @@ export function assumptionWaiting(
   );
 }
 
-/** The commits that carry the record's work, and the one that added the record. */
-function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
-  const file = assumptionFile(record);
-  const added = (
-    git(workspaceRoot, [
-      "log",
-      "--diff-filter=A",
-      "--format=%h",
-      "HEAD",
-      "--",
-      file,
-    ]) ?? ""
-  )
-    .split("\n")
-    .filter(Boolean);
-  const { named, found } = workCommits(workspaceRoot, record, file);
-  return [...new Set([...named, ...found, ...added])];
-}
-
 /**
  * A record with the commits that carry its work and how to undo it, as the
- * workspace holds them now. A record read from a Git tree names neither.
+ * workspace holds them now. A record read from a Git tree names neither. The
+ * commit that added the record is one of them when it is the work's own.
  */
 export function withRollback(
   workspaceRoot: string,
   record: Assumption,
+  tip = "HEAD",
 ): Assumption {
-  const rollback = carryingCommits(workspaceRoot, record);
+  const file = assumptionFile(record);
+  const added = String(
+    git(workspaceRoot, [
+      "log",
+      "--diff-filter=A",
+      "--format=%h",
+      tip,
+      "--",
+      file,
+    ]) ?? "",
+  )
+    .split("\n")
+    .filter(Boolean);
+  const { named, found, unclear } = workCommits(
+    workspaceRoot,
+    {
+      ...record,
+      rollback: [...record.rollback, ...added],
+      // A record written before the start of work was kept: the commit that
+      // added it is the first the work is known by.
+      recordedHead:
+        record.recordedHead ??
+        (added.length === 0 ? undefined : `${added.at(-1)}^`),
+    },
+    file,
+    tip,
+  );
+  const rollback = [...new Set([...named, ...found])];
   return {
     ...record,
     rollback,
-    undo: undoWork(workspaceRoot, record.sourceFile, rollback),
+    undo: undoWork(workspaceRoot, record.sourceFile, rollback, unclear),
   };
 }
 
@@ -533,9 +549,12 @@ export function firmEditAssumed(
 /** How to undo the work of an assumption. */
 export function assumptionRollbackText(record: Assumption): string {
   if (record.undo !== undefined) return record.undo;
-  return record.rollback.length === 0
-    ? "undo the uncommitted edit"
-    : `git revert ${record.rollback.join(" ")}`;
+  if (record.rollback.length === 0) return "undo the uncommitted edit";
+  // Kibi derives an unapproved requirement's commits itself; a record read
+  // without the workspace names commits nothing has checked.
+  return record.kind === UNAPPROVED_REQUIREMENT_KIND
+    ? `git revert ${record.rollback.join(" ")}`
+    : "Kibi cannot tell which commits are the work, so it names none";
 }
 
 /** What a record is about: its requirement, or the change it names. */

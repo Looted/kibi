@@ -315,6 +315,7 @@ describe("what an assumption is recorded against", () => {
   }, 120_000);
 
   test("the rollback commits given are recorded when they are the work's", async () => {
+    structured(await review(assumed));
     write("src/naming.ts", "export const PREFIX = 'download-';\n");
     const work = commit("feat(files): name downloads");
     const { assumptions } = structured(

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import {
-  workCommits,
+  recordedCommits,
   workReverted,
 } from "@getkibi/agent-core/assumption-rollback";
 import {
@@ -15,6 +15,7 @@ import {
   derivedAssumptions,
   describeAssumption,
   openAssumptions,
+  withRollback,
 } from "@getkibi/agent-core/assumptions";
 import { defaultBranches, gitText } from "@getkibi/agent-core/default-branch";
 import { requirementStatementFromDocument } from "@getkibi/agent-core/firm-edit-review";
@@ -78,7 +79,7 @@ function assumptionReversedInCommit(
   }
   return workReverted(
     root,
-    workCommits(root, record, assumptionFile(record), commit),
+    recordedCommits(root, record, assumptionFile(record), commit),
     [commit],
   );
 }
@@ -244,15 +245,7 @@ function assumptionsInCommit(root: string, commit: string): Assumption[] {
     );
   });
   // Named as the pushed commit holds the work, never as the record was sent.
-  return open.map((record) => {
-    const { named, found } = workCommits(
-      root,
-      record,
-      assumptionFile(record),
-      commit,
-    );
-    return { ...record, rollback: [...new Set([...named, ...found])] };
-  });
+  return open.map((record) => withRollback(root, record, commit));
 }
 
 type Push = Readonly<{ commit: string; remoteRef: string }>;

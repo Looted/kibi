@@ -6,8 +6,9 @@
   "verdict": "keeps",
   "note": "The refusal still lists each assumption with how to roll it back, now a command that reverts only the work.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:155fc60fdfc1dd5aab9eb453b729be52137493ac0d5500d96afb0070c6eed799",
-  "startLine": 537,
-  "endLine": 543,
-  "recordedAt": "2026-12-30T07:50:25.085Z"
+  "codeHash": "sha256:38fe7d2e086fbfb88130468915443bb349ed59fdba8b10a0717772d992f4b0e5",
+  "startLine": 548,
+  "endLine": 557,
+  "codeLines": 8,
+  "recordedAt": "2026-12-31T02:41:08.217Z"
 }

@@ -101,10 +101,6 @@ function git(...args: string[]): string {
   }).trim();
 }
 
-function headCommit(): string {
-  return git("rev-parse", "--short", "HEAD");
-}
-
 function commit(message: string): string {
   git("add", "-A");
   git("commit", "-q", "-m", message);
@@ -219,7 +215,7 @@ describe("an assumption, start to finish", () => {
     const recorded = await review({
       conflictQuestion: QUESTION,
       side: "keep_code",
-      rollback: [headCommit()],
+      rollback: [],
     });
     expect(recorded).toContain("assumptions");
     // The agent's choice leaves the requirement as the person has it.
@@ -497,7 +493,7 @@ describe("what an assumption is recorded against", () => {
     const recorded = await review({
       ...changes,
       conflictQuestion: QUESTION,
-      rollback: [headCommit()],
+      rollback: [],
     });
     expect(recorded).toContain("assumptions");
     const [first] = openAssumptions(root);
@@ -737,27 +733,6 @@ describe("what an assumption is recorded against", () => {
         ...extra,
       }),
     );
-
-  test("a recorded contradiction of code in no commit asks for the commit", async () => {
-    const symbols = readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8");
-    write("src/new.ts", SERVE("attachment"));
-    write(
-      ".kb/symbols.yaml",
-      symbols.replace("sourceFile: src/serve.ts", "sourceFile: src/new.ts"),
-    );
-    writeContradiction("src/new.ts", "serveDocument");
-    const said = await review({ ...assumed, sourceFile: "src/new.ts" });
-    rmSync(path.join(root, "src/new.ts"));
-    rmSync(
-      path.join(
-        root,
-        codeContradictionPath(ID, "src/new.ts", "serveDocument") as string,
-      ),
-    );
-    write(".kb/symbols.yaml", symbols);
-    expect(said).toContain("is in no commit yet");
-    expect(said).not.toContain("no contradiction is recorded");
-  }, 120_000);
 
   const OTHER = "export function other(): number {\n  return 1;\n}\n";
 
@@ -1008,12 +983,12 @@ describe("what an assumption is recorded against", () => {
     const { structured } = await answerOf({
       ...assumed,
       note: "  Keep them.  ",
-      rollback: [headCommit()],
+      rollback: [],
     });
     expect(structured.receipts).toEqual([]);
     expect(structured.assumptions[0]).toMatchObject({
       recommendation: "Keep them.",
-      rollback: [headCommit()],
+      rollback: [],
       baseFileHash: assumptionFileHash(SERVE("attachment")),
     });
   }, 120_000);
@@ -1033,7 +1008,7 @@ describe("what an assumption is recorded against", () => {
             ...(verdict === "assumption" ? { side: "keep_code" as const } : {}),
             note: "Drop serving.",
             conflictQuestion: QUESTION,
-            rollback: verdict === "changes" ? [headCommit()] : [],
+            rollback: [],
           },
         ],
         dryRun: true,
@@ -1049,9 +1024,8 @@ describe("what an assumption is recorded against", () => {
 
   test("a rule change answers with its rollback and only the files there are", async () => {
     unlinkSync(path.join(root, "src/serve.ts"));
-    const work = headCommit();
     const removed = await plannedChange();
-    expect(removed.rollback).toEqual([work]);
+    expect(removed.rollback).toEqual([]);
     expect(removed).not.toHaveProperty("workFileHash");
     git("rm", "-q", "--cached", "src/serve.ts");
     git("commit", "-q", "-m", "chore: stop tracking the server");
@@ -1186,4 +1160,81 @@ describe("what an assumption is recorded against", () => {
       errors.mockRestore();
     }
   }, 120_000);
+});
+
+/** The exit code of the commit gate over what is staged now. */
+async function staged(): Promise<{ exit: number; said: string }> {
+  git("add", "-A");
+  const cwd = process.cwd();
+  const said: string[] = [];
+  const log = spyOn(console, "log").mockImplementation((...args) => {
+    said.push(args.join(" "));
+  });
+  const error = spyOn(console, "error").mockImplementation((...args) => {
+    said.push(args.join(" "));
+  });
+  process.chdir(root);
+  try {
+    const result = await checkCommand({ staged: true });
+    return { exit: result.exitCode, said: said.join("\n") };
+  } finally {
+    process.chdir(cwd);
+    log.mockRestore();
+    error.mockRestore();
+  }
+}
+
+describe("contradicted code that no commit holds yet", () => {
+  beforeAll(olderThanItsRule);
+
+  test("passes the commit gate on an assumption, which then reverts the work", async () => {
+    write("src/new.ts", SERVE("attachment"));
+    write(
+      ".kb/symbols.yaml",
+      readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8").replace(
+        "sourceFile: src/serve.ts",
+        "sourceFile: src/new.ts",
+      ),
+    );
+    const place = { sourceFile: "src/new.ts" };
+    expect(
+      await review({
+        ...place,
+        verdict: "contradicted",
+        note: "New documents are sent as attachments.",
+      }),
+    ).not.toContain("refused");
+    const blocked = await staged();
+    expect(blocked.said).toContain("[ERROR firm_requirement_contradicted]");
+    expect(blocked.exit).toBe(1);
+
+    const assumed = {
+      ...place,
+      side: "keep_code" as const,
+      conflictQuestion: QUESTION,
+    };
+    expect(await review(assumed)).not.toContain("refused");
+    const [open] = openAssumptions(root);
+    expect(open?.behaviourCommit).toBeUndefined();
+    expect(open?.undo).toContain("src/new.ts, which no commit holds yet");
+    const passed = await staged();
+    // The finding now only warns; what else blocks here is not about it.
+    expect(passed.said).toContain("[WARNING firm_requirement_contradicted]");
+    expect(passed.said).not.toContain("[ERROR firm_requirement_contradicted]");
+
+    const work = commit("feat: send new documents as attachments");
+    // Recorded again, it still names no commit behind the code, also where
+    // the contradiction record is gone and only the assumption remembers it.
+    rmSync(
+      path.join(
+        root,
+        codeContradictionPath(ID, "src/new.ts", "serveDocument") as string,
+      ),
+    );
+    expect(await review(assumed)).not.toContain("refused");
+    const [committed] = openAssumptions(root);
+    expect(committed?.behaviourCommit).toBeUndefined();
+    expect(committed?.behaviourSubject).toBeUndefined();
+    expect(committed?.undo).toBe(`git revert ${work}`);
+  }, 240_000);
 });

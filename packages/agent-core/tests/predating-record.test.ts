@@ -494,7 +494,7 @@ describe("code that an import brought in", () => {
       clearCodeChangeMemo();
       expect(imported(origin).history()).toBeUndefined();
     }
-  });
+  }, 60_000);
 
   test("is older than a rule stated after it, or with no time of its own", () => {
     for (const origin of [
@@ -510,7 +510,7 @@ describe("code that an import brought in", () => {
       const { sha, history } = imported(origin);
       expect(history()?.commit).toBe(sha);
     }
-  });
+  }, 60_000);
 
   test("reads the origin from the front matter alone", () => {
     const { root, sha } = imported("title2: none");

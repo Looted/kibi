@@ -1056,6 +1056,16 @@ describe("kibi signoff --assume", () => {
     const out = capture();
     const written = assume([level, evidence, supersede], out);
     expect(written).toHaveLength(3);
+    // Each record keeps where the work started, for its rollback.
+    const head = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    for (const file of written)
+      expect(
+        JSON.parse(nodeFs.readFileSync(path.join(root, file), "utf8"))
+          .recordedHead,
+      ).toBe(head);
     expect(written[0]).toStartWith(".kb/assumptions/_level/");
     expect(written[1]).toStartWith(".kb/assumptions/REQ-refunds-audit/");
     expect(written[2]).toStartWith(".kb/assumptions/REQ-refunds-approval/");

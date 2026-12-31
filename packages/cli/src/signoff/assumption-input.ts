@@ -11,6 +11,7 @@ import {
   assumptionPath,
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
+import { gitText } from "@getkibi/agent-core/default-branch";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { InputError } from "../cli-errors.js";
 import { assertNoCredentialValue } from "../credential-values.js";
@@ -125,7 +126,9 @@ function assumptionOf(
     throw invalid(`${where}.rollback must list commits`);
   const refusal = rollbackRefusal(workspaceRoot, rollback);
   if (refusal !== undefined) throw invalid(`${where}: ${refusal}.`);
+  const head = gitText(workspaceRoot, ["rev-parse", "--verify", "-q", "HEAD"]);
   const common = {
+    ...(head ? { recordedHead: head } : {}),
     version: ASSUMPTION_VERSION,
     kind,
     question: text(

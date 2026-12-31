@@ -1096,9 +1096,15 @@ function ownRollback(
   rollback: readonly string[] | undefined,
   requirementId: string,
   name: string,
-  behaviourCommit?: string,
+  behaviourCommit: string | undefined,
+  existing: Assumption | undefined,
 ): string[] {
-  const refusal = rollbackRefusal(workspaceRoot, rollback, behaviourCommit);
+  const refusal = rollbackRefusal(
+    workspaceRoot,
+    rollback,
+    behaviourCommit,
+    existing?.recordedHead,
+  );
   if (refusal !== undefined)
     refuse(
       `The assumption about ${name} for ${requirementId}: ${refusal}. Nothing was recorded.`,
@@ -1165,22 +1171,25 @@ async function planAssumption(input: {
     requirementId,
     statement,
   ).filter((each) => each.sourceFile === sourceFile && each.symbol === name);
+  // An assumption already recorded keeps what it names: once the agent commits
+  // its work, that commit is not the one behind the contradicted behaviour.
   const origin =
     history ??
-    (existing?.behaviourCommit === undefined
-      ? undefined
-      : {
-          commit: existing.behaviourCommit,
-          subject: existing.behaviourSubject ?? "",
-        }) ??
-    (contradiction === undefined
-      ? undefined
-      : contradictionOrigin(workspaceRoot, contradiction));
-  if (origin === undefined && contradiction !== undefined)
-    refuse(
-      `${requirementId} is recorded as contradicted by the code of ${name}, but that code is in no commit yet, so there is none to name. Commit it, then record the assumption.`,
-    );
-  if (origin === undefined)
+    (existing === undefined
+      ? contradiction && contradictionOrigin(workspaceRoot, contradiction)
+      : existing.behaviourCommit === undefined
+        ? undefined
+        : {
+            commit: existing.behaviourCommit,
+            subject: existing.behaviourSubject ?? "",
+          });
+  // Contradicted code in no commit has no commit behind it, so the record
+  // names none and its roll back is the work tree.
+  if (
+    origin === undefined &&
+    existing === undefined &&
+    contradiction === undefined
+  )
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
     );
@@ -1210,14 +1219,19 @@ async function planAssumption(input: {
         entry.rollback,
         requirementId,
         name,
-        origin.commit,
+        origin?.commit,
+        existing,
       ),
       recordedAt: input.recordedAt,
       ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
-      behaviourCommit: origin.commit,
-      behaviourSubject: origin.subject,
+      ...(origin === undefined
+        ? {}
+        : {
+            behaviourCommit: origin.commit,
+            behaviourSubject: origin.subject,
+          }),
       side,
       ...(base === undefined ? {} : { baseFileHash: base }),
       ...(input.content === undefined
@@ -1276,7 +1290,14 @@ function planRuleChange(input: {
       statementHash: firmEditStatementHash(input.statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: ownRollback(workspaceRoot, entry.rollback, requirementId, name),
+      rollback: ownRollback(
+        workspaceRoot,
+        entry.rollback,
+        requirementId,
+        name,
+        undefined,
+        existing,
+      ),
       recordedAt: input.recordedAt,
       ...recordedHead(workspaceRoot, existing),
       sourceFile,
