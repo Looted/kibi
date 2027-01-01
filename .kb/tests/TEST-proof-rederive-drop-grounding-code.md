@@ -26,17 +26,17 @@ id: TEST-proof-rederive-drop-grounding-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-75ca7690039579957a7837bc
+    receipt_id: PR-d05d39ef6b6a9fe13dcf6924
     test_id: TEST-proof-rederive-drop-grounding-code
     scope: unit
     outcome: passed
-    code_snapshot: 16bac43d8d160911da027e1d9f169703051a64ad3e2e4649ab6fae321bd900dd
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T02:25:21.243Z'
-    finished_at: '2027-01-01T02:33:54.445Z'
-    artifact_digest: 0124059cbb4d7e2f39a5354903f02c06b7e7d5c4979648864a5f3cc79f96a11f
+    code_snapshot: 3c21a83c36c6be10e77d678775c16ed69101e8047c21e1cc9bbb0684b8601d4d
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2027-01-01T03:45:45.548Z'
+    finished_at: '2027-01-01T03:54:32.475Z'
+    artifact_digest: e6feb38694fa194410645d3b629bfc1044de0cb7491761b7c41aef4dc017c13a
     contract_hash: eeb75be579f09d7da080d253280d2805d6f6094ce5f16012a771b009f0aebf64
-    binding_hash: d6dacee7f5b5aa85edeb6388d2e5e304e15717f546378cf57a1a09551b8263df
+    binding_hash: f7972c37725235439e2f5ab8127e3e8a033f520a60005c20135ac997e1ad16aa
     fingerprint: 03e0308b3fa0c1408446fc8a1f9b191801eab7c939e6beb007d8c7054b0dd02d
     fingerprint_components:
       contract: eeb75be579f09d7da080d253280d2805d6f6094ce5f16012a771b009f0aebf64
