@@ -31,6 +31,7 @@ import {
 import { matchWorkspaceFiles } from "../../src/public/proof-sources.js";
 import {
   type Side,
+  type Snapshot,
   definitionHash,
   definitionsOf,
   pluginsOf,
@@ -343,6 +344,31 @@ describe("an entry reaches into a folder", () => {
 });
 
 describe("the hash of an object", () => {
+  test("leaves out no entry that runs the object's file", async () => {
+    const more = { ...ENTRY, files: ["db/001.sql", "later/*.sql"] };
+    configure([ENTRY, more]);
+    const hashed = async (definition: string) => {
+      write("later/9.sql", rows(["table a", definition]));
+      const side = sideOf(commit());
+      const entries = running(side.config, "db/001.sql");
+      expect(entries).toEqual([ENTRY, more]);
+      const read = treeReader({
+        git: reader,
+        side,
+        workspaceRoot: root,
+        plugins: side.config.kibi,
+      });
+      const snapshots = (await read(entries)) as Snapshot[];
+      return definitionHash(definitionsOf(snapshots, "table a"));
+    };
+    const both = await hashed("a(y)");
+    expect(both).toBe(sha(JSON.stringify(["a(x)", "a(y)"])));
+    expect(both).not.toBe(sha("a(x)"));
+    expect(both).not.toBe(sha("a(y)"));
+    // Only the second entry's definition changes.
+    expect(await hashed("a(z)")).not.toBe(both);
+  });
+
   test("is over its definition in each entry, and none where no entry has it", () => {
     const object = (definition: string) => ({
       name: "table a",

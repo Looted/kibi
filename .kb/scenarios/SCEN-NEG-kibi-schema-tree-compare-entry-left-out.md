@@ -1,5 +1,5 @@
 ---
-title: A hash that leaves an entry out does not stand for the object
+title: A hash that leaves out a running entry is never produced
 status: active
 expects: rejection
 tags:
@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-kibi-schema-tree-compare-entry-left-out
 type: scenario
 ---
-Given two entries that run a file and a hash over one of their definitions, when the hash of the object is taken, then that hash is not it.
+Given two entries that run a file and give its object different definitions, when the hash of the object is taken, then a hash that leaves one of those definitions out is never produced.

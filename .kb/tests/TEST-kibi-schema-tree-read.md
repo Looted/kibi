@@ -2,7 +2,7 @@
 title: A schema read from a Git tree agrees with the disk read of the real SQL plugin
 status: active
 sourceFile: packages/cli/tests/schema-objects/tree-plugin.test.ts
-verification_scope: end_to_end
+verification_scope: integration
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
