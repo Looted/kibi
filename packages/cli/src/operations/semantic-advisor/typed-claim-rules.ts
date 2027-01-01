@@ -187,16 +187,17 @@ const DATE_TOKEN = /yyyy|yy|mm|ddd|dd|hh|ss|ww|qq|t/gi;
 const YEAR_OR_HOUR: ReadonlySet<string> = new Set(["yyyy", "yy", "hh"]);
 const FOUR_YEARS = /^yyyy$/i;
 // "NNNN-title.md", "RFC-XXXX.md", "release-MAJOR.MINOR", "orders.vN".
-const COUNTER_GROUP = /^(?:N{2,}|n{3,}|X{3,}|vN|v?(?:MAJOR|MINOR|PATCH))$/;
-// "ADR-name.md" beside capitals and with no digit may be a pattern.
+const COUNTER_GROUP = /^(?:N{2,}|n{3,}|X{3,}|v[NX]|v?(?:MAJOR|MINOR|PATCH))$/;
+// "kibi-ENV-logs", "cli:VERSION": capitals beside lower case stand for a value.
+// A digit elsewhere ("en_US.UTF-8") shows a real one, unless a whole part of a
+// path or address is capitals ("s3://BUCKET/backups").
 const CAPITAL_RUN = /[A-Z]{3,}/;
+const CAPITAL_PART = /^[A-Z_]{3,}$/;
+const PART_SEPARATOR = /[/:.]/;
 const LOWER_CASE = /[a-z]/;
-const PATTERN_PRONE_NOUNS: ReadonlySet<string> = new Set([
-  "name",
-  "file",
-  "tag",
-  "path",
-]);
+// "release-Major.Minor", "/sitemap-N.xml".
+const VERSION_WORDS = /(?<![A-Za-z])(?:major\.minor|minor\.patch)(?![A-Za-z])/i;
+const NUMBERED_FILE = /[-.]N\.[a-z]+$/;
 const SHORT_DATE_GROUP = /^(?:yy|mm|dd|hh|ss)$/i;
 const CAPITALS = /^[A-Z]+$/;
 // "ALL_CAPS", "lower_camel", "dot.separated": a style named in words.
@@ -407,6 +408,15 @@ function holdsDatePlaceholder(groups: string[]): boolean {
   );
 }
 
+/** Whether a value writes a placeholder in capitals beside lower-case text. */
+function holdsCapitalPlaceholder(value: string): boolean {
+  return (
+    LOWER_CASE.test(value) &&
+    ((!/\d/.test(value) && CAPITAL_RUN.test(value)) ||
+      value.split(PART_SEPARATOR).some((part) => CAPITAL_PART.test(part)))
+  );
+}
+
 /** Whether a value describes the shape of values rather than being one. */
 function isFormatValue(value: string): boolean {
   const groups = value.split(/[^A-Za-z]/);
@@ -420,6 +430,9 @@ function isFormatValue(value: string): boolean {
     holdsDatePlaceholder(groups) ||
     groups.some((group) => COUNTER_GROUP.test(group)) ||
     DOTTED_PLACEHOLDER.test(value) ||
+    VERSION_WORDS.test(value) ||
+    NUMBERED_FILE.test(value) ||
+    holdsCapitalPlaceholder(value) ||
     STYLE_WORD.test(value) ||
     ENCODING_NAME.test(value) ||
     // A lone lowercase letter ("1.5x", "1-2x_y") is no placeholder by itself.
@@ -438,10 +451,6 @@ function isIdentifierValue(
   const noun = singularize(headTokens(subject).at(-1) as string);
   if (
     (isFormatValue(value) && !FORMAT_NOUNS.has(noun)) ||
-    (PATTERN_PRONE_NOUNS.has(noun) &&
-      !/\d/.test(value) &&
-      CAPITAL_RUN.test(value) &&
-      LOWER_CASE.test(value)) ||
     NEGATIVE_NUMBER.test(value) ||
     NUMERIC_RANGE.test(value) ||
     TIME_RANGE.test(value) ||

@@ -653,6 +653,23 @@ describe("semantic-advisor --input", () => {
     });
   }, 180_000);
 
+  test("upsert takes an image pattern beside an image", async () => {
+    await withKb(async (upsertAll) => {
+      expect(
+        await upsertAll(
+          "The Docker image must be ghcr.io/kibi/cli:VERSION.",
+          "docs/a.md",
+        ),
+      ).not.toContain("error");
+      expect(
+        await upsertAll(
+          "The Docker image must be ghcr.io/kibi/cli:2.48.0.",
+          "docs/b.md",
+        ),
+      ).not.toContain("conflict");
+    });
+  }, 180_000);
+
   test("upsert compares bounded sizes of one verb only", async () => {
     await withKb(async (upsertAll) => {
       const held = await upsertAll(

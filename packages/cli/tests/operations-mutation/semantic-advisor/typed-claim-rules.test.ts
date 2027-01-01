@@ -1570,8 +1570,8 @@ describe("a pattern with a literal part, or a style named in words", () => {
   });
 
   test.each([
-    "app-YYYYx.log",
-    "ADDR.log",
+    "app1-YYYYx.log",
+    "ADDR1.log",
     "x.Next",
     "kibi.Y2",
     "snakes.v1",
@@ -1721,9 +1721,9 @@ describe("date runs and counters beside literal parts", () => {
     "xyyyymm.log",
     "nn.v1",
     "xx.v1a",
-    "MAJORS.v1",
+    "MAJORS1.v1",
     "xMAJOR.v1",
-    "ANNA.v1",
+    "ANNA1.v1",
     "ABC-1.md",
     "ABC.MD",
     "Ab-cd.md",
@@ -1731,12 +1731,6 @@ describe("date runs and counters beside literal parts", () => {
     expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
       value_string: value,
     });
-  });
-
-  test("keeps capitals beside text under another noun", () => {
-    expect(
-      claimOf("The release branch must be release.ABC-title."),
-    ).toMatchObject({ value_string: "release.ABC-title" });
   });
 });
 
@@ -1763,5 +1757,68 @@ describe("capitals with no digit under each noun that holds patterns", () => {
         "The release code must be aa-bb-cc.v-ready.",
       ),
     ).toBeNull();
+  });
+});
+
+describe("a capitalised placeholder under any noun", () => {
+  test.each([
+    "The Docker image must be ghcr.io/kibi/cli:VERSION.",
+    "The container image must be kibi:VERSION.",
+    "The image must be registry.example.com/app:TAG.",
+    "The object key must be logs/ENV/app.log.",
+    "The S3 key must be backups/DATE/dump.sql.",
+    "The log directory must be /var/log/APP_NAME.",
+    "The config directory must be /etc/SERVICE.",
+    "The topic must be events.ENV.orders.",
+    "The hostname must be SERVICE.internal.",
+    "The backup URL must be s3://BUCKET/backups.",
+    "The prefix must be tenants/TENANT_ID/.",
+    "The callback URL must be https://HOST/callback.",
+    "The redirect URI must be http://localhost:PORT/callback.",
+    "The webhook URL must be https://hooks.example.com/services/TOKEN.",
+    "The endpoint must be /api/VERSION/users.",
+    "The endpoint must be /api/v2/VERSION.",
+    "The artifact must be kibi-OS-ARCH.tar.gz.",
+    "The archive must be kibi-PLATFORM.zip.",
+    "The role ARN must be arn:aws:iam::ACCOUNT_ID:role/kibi.",
+    "The database must be app_ENV.",
+    "The release tag must be release-major.minor.patch.",
+    "The release tag must be release-Major.Minor.",
+    "The release tag must be release-Minor.Patch.",
+    "The Kafka topic must be orders.vX.",
+    "The module path must be example.com/mod/vX.",
+    "The sitemap path must be /sitemap-N.xml.",
+    "The sitemap path must be /sitemap.N.xml.",
+    "The release tag must be release-MAJOR-1.log.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "en_US.UTF-8",
+    "TLSv1.2",
+    "Apache-2.0",
+    "docs/adr/ADR-0012-use-kibi.md",
+    "s3://kibi-logs/v2",
+    "db/KIBI_HOME2/x",
+    "a1/AB/c",
+    "a/ABCx1/c",
+    "a/xABC1/c",
+    "xmajor.minor",
+    "major.minors.v1",
+    "sitemap-N.xml.bak1",
+    "sitemap-xN.xml",
+    "A.B2",
+    "x2/UNITS2.md",
+  ])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release code must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+
+  test("keeps capitals that a format names", () => {
+    expect(
+      claimOf("The image format must be ghcr.io/kibi/cli:VERSION."),
+    ).toMatchObject({ value_string: "ghcr.io/kibi/cli:VERSION" });
   });
 });
