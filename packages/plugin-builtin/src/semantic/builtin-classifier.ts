@@ -30,6 +30,8 @@ type SignalPattern = {
   readonly candidateLane: SemanticLane;
   readonly confidence: number;
   readonly pattern: RegExp;
+  /** Cues where letter case matters, tried when `pattern` finds nothing. */
+  readonly casedPattern?: RegExp;
 };
 
 const NUMBER = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?";
@@ -53,14 +55,14 @@ const PLURAL_COUNT =
 /** Function words, which are neither the adjective nor the noun of a count. */
 const FUNCTION_WORD =
   "(?:a|an|the|of|or|and|nor|to|in|on|at|by|for|from|with|without|as|is|are|was|be|if|when|where|which|whatever|while|until|before|after|outside|inside|within|under|over|also|instead|only|each|another|means|then|than|that|this|these|those|its|it|per|must|shall|should|may|can|will|not|no|but|so|has|does|do)\\b";
-/**
- * Words ending in `s`; `status`, `access` and `analysis` are singular. Acronym
- * plurals that end in `Us` and irregular plurals are listed.
- */
-const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|(?:v?cpu|gpu|tpu|npu|dpu|sku|psu|mcu|mtu)s|people|children|women|men|criteria|indices|matrices)\\b`;
+/** Words ending in `s`; `status`, `access` and `analysis` are singular. */
+const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|people|children|women|men|criteria|indices|matrices)\\b`;
 /** A number after one of these names a thing rather than counting it. */
-const LABEL_BEFORE =
-  "(?<!\\b(?:adr|appendix|chapter|code|example|exit|fig\\.?|figure|http|item|java|kibi|line|milestone|mode|node|page|phase|port|pr|python|req|requirement|rfc|scenario|schema|section|sprint|status|ticket|tier|lane|version|windows)\\s+)";
+const LABEL_WORD =
+  "(?:adr|appendix|chapter|code|example|exit|fig\\.?|figure|http|item|java|kibi|line|milestone|mode|node|page|phase|port|pr|python|req|requirement|rfc|scenario|schema|section|sprint|status|ticket|tier|lane|version|windows)";
+const LABEL_BEFORE = `(?<!\\b${LABEL_WORD}\\s+)`;
+/** `Phase 2` reads as `Phase #2` to the cues that keep letter case. */
+const NUMBER_AFTER_LABEL = new RegExp(`\\b(${LABEL_WORD}\\s+)(?=\\d)`, "gi");
 /** Where a counted number may start: not inside a tag or after an arrow. */
 const COUNT_START = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)${LABEL_BEFORE}`;
 /** Whitespace on one line: a count never runs into the next line. */
@@ -97,6 +99,9 @@ const COUNTED_WORD_ONE = `\\b(?:${MODAL_VERB}|${REQUIREMENT_VERB})${GAP}+(?:(?:o
  */
 const IMPERATIVE_ONE = `(?<=(?:^|[.!?;]\\s|\\n)\\s*(?:[-*]\\s+)?)(?!${FUNCTION_WORD}|(?:any|day|either|every|neither|some)\\b)[a-z]+${GAP}+(?:(?:only|exactly)${GAP}+)?${LABEL_BEFORE}one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
 
+/** `Only one instance` opening a sentence or a list item is a bound. */
+const LEADING_ONLY_ONE = `(?<=(?:^|[.!?;]\\s|\\n)\\s*(?:[-*]\\s+)?)only${GAP}+one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+
 /**
  * The one value a sentence assigns: `12`, `0.8`, `30s`. `one` must end its
  * clause, and a version, a ratio, `3D` or `1990s` is not a value.
@@ -107,10 +112,28 @@ const MEASURE_NOUN =
   "(?:attempts|budget|capacity|concurrency|confidence|count|default|delay|depth|duration|height|interval|length|limit|max|maximum|min|minimum|parallelism|period|probability|quota|rate|ratio|replicas|retries|score|similarity|size|threshold|timeout|ttl|weight|width|workers)";
 
 /**
- * A number joined to its unit or noun: `30-second timeout`, `3-node cluster`.
- * `64-bit` names an architecture and `2-10` is a range.
+ * A number word joined to a unit: `three-member quorum`. Other nouns are not
+ * counts here: `two-factor`, `three-way`.
  */
-const HYPHENATED_COUNT = `(?<![A-Za-z0-9_#.,$-])${LABEL_BEFORE}(?:${NUMBER}|(?!one\\b)${NUMBER_WORD})-(?:nanosecond|microsecond|millisecond|second|minute|hour|day|week|month|year|byte|kb|kib|mb|mib|gb|gib|tb|ms|pixel|character|char|word|line|node|member|replica|item|entry|row|record|request|user|seat|key|file)\\b`;
+const HYPHENATED_WORD_COUNT = `\\b(?!one\\b|zero\\b)${NUMBER_WORD}-(?:nanosecond|microsecond|millisecond|second|minute|hour|day|week|month|year|byte|node|member|replica|character|word|line|item|row|record|request|user|seat|key|file)\\b`;
+
+/**
+ * Digits joined to a lowercase word that modifies the next one: `6-digit
+ * code`, `256-bit AES`. Not `2-d` or `3-dimensional`, a range, a version, an identifier with more
+ * parts, or the `24-hour format` of a clock.
+ */
+const HYPHENATED_COUNT = `(?<![A-Za-z0-9_#.,$-])(?!24-hour${GAP}+(?:format|clock|notation)\\b)(?:\\d{1,3}(?:,\\d{3})+|\\d+)-(?!dimensional\\b)[a-z]{2,}(?=${GAP}+[A-Za-z])`;
+
+/**
+ * A count of an acronym plural: `2 CPUs`, `1,000 MAUs`, `4 vGPUs`. Letter case
+ * tells `CPUs` from `status`.
+ */
+const ACRONYM_COUNT = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)(?!(?<=\\b(?:[Ii]n|[Ss]ince|[Ff]rom|[Dd]uring|[Oo]f|[Tt]he|[Uu]ntil|[Bb]efore|[Aa]fter)\\s+)(?:19|20)\\d\\d\\b)${PLURAL_COUNT}\\+?${GAP}+(?:[a-z]+${GAP}+){0,2}?[a-z]?[A-Z]{2,}s\\b`;
+
+const CURRENCY_CODE =
+  "(?:AUD|BRL|CAD|CHF|CNY|CZK|DKK|EUR|GBP|HKD|HUF|INR|JPY|KRW|MXN|NOK|NZD|PLN|SEK|SGD|USD|ZAR)";
+/** An amount with an ISO 4217 code: `EUR 10,000`, `50 EUR`. */
+const CODED_AMOUNT = `\\b${CURRENCY_CODE}${GAP}?${NUMBER}(?![A-Za-z0-9_])|(?<![A-Za-z0-9_#.,-])${NUMBER}${GAP}?${CURRENCY_CODE}\\b`;
 
 /**
  * An amount of money: `$1,000`, `€50`. A single digit after `$` is a shell
@@ -157,7 +180,8 @@ const NUMERIC_CARDINALITY_BRANCHES = [
   COUNTED_DIGIT_ONE,
   COUNTED_WORD_ONE,
   IMPERATIVE_ONE,
-  HYPHENATED_COUNT,
+  LEADING_ONLY_ONE,
+  HYPHENATED_WORD_COUNT,
   MONEY_AMOUNT,
   // An assignment: `set to 8`, but not a flag `set to 1 when ready`.
   `\\bsets?${GAP}+(?:[a-z][a-z_-]*${GAP}+){0,4}?to${GAP}+(?![01]${GAP}+(?:when\\b|${ADVERB}))${SINGLE_VALUE}`,
@@ -201,6 +225,9 @@ const SIGNAL_PATTERNS = [
     candidateLane: "strict_property",
     confidence: 0.92,
     pattern: new RegExp(NUMERIC_CARDINALITY_BRANCHES.join("|"), "i"),
+    casedPattern: new RegExp(
+      [HYPHENATED_COUNT, ACRONYM_COUNT, CODED_AMOUNT].join("|"),
+    ),
   },
   {
     kind: "numeric_threshold",
@@ -265,10 +292,15 @@ export function detectSignals(prose: string): readonly DetectedSignal[] {
   const unlabelled = prose.replace(VERB_LABEL_BEFORE_NUMBER, "$1#");
   // Each kind appears once in SIGNAL_PATTERNS, so every kind is reported at
   // most once without further de-duplication.
-  return SIGNAL_PATTERNS.flatMap((candidate) => {
+  return SIGNAL_PATTERNS.flatMap((candidate: SignalPattern) => {
     const haystack =
       candidate.kind === "normative_modal" ? nonQuestionProse : unlabelled;
-    const evidence = haystack.match(candidate.pattern)?.[0];
+    const evidence =
+      haystack.match(candidate.pattern)?.[0] ??
+      (candidate.casedPattern &&
+        haystack
+          .replace(NUMBER_AFTER_LABEL, "$1#")
+          .match(candidate.casedPattern)?.[0]);
     if (!evidence) return [];
     return [
       {

@@ -353,12 +353,20 @@ describe("detectSignals", () => {
       expect(laneOf(prose), prose).toBe("strict_property");
     }
     for (const prose of [
-      "Build a 64-bit binary.",
       "Run 2-10 replicas.",
       "See RFC 7-day notes.",
       "The id is 4-2-day.",
       "Render a 3D-node graph.",
       "Use a one-line summary.",
+      "Treat zero-day reports as critical.",
+      "Use two-factor authentication.",
+      "Display times in 24-hour format.",
+      "Build a 2-d array.",
+      "Rotate the 3-D model.",
+      "Ship the 2.0-compatible client.",
+      "Keep the 12-factor-app rules.",
+      "Read the Phase 2-style plan.",
+      "The code is 6-digit.",
     ]) {
       expect(laneOf(prose), prose).not.toBe("strict_property");
     }
@@ -410,6 +418,89 @@ describe("detectSignals", () => {
       "Each request uses only one serializer.",
     ]) {
       expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("keeps digits hyphenated to any lowercase modifier strict", () => {
+    for (const prose of [
+      "Send a 6-digit code by SMS.",
+      "Use a 4-digit PIN.",
+      "Encrypt data at rest with 256-bit AES.",
+      "Use 4096-bit RSA keys.",
+      "Require a 2-person review.",
+      "Build agents must use 8-core machines.",
+      "Use 2-space indentation.",
+      "Run a 3-broker Kafka cluster.",
+      "Use a 1,000-row page.",
+      "Use a 24-hour window.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+  });
+
+  test("keeps an amount with a currency code strict", () => {
+    for (const prose of [
+      "Transfers above EUR 10,000 require review.",
+      "Withdrawals are capped by GBP 200 per day.",
+      "Payments over USD 1,000 need approval.",
+      "The limit is EUR 500.",
+      "Refunds over 50 EUR are manual.",
+      "Charge 1,000JPY once.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Use the EUR sign.",
+      "See eur 5 in the notes.",
+      "Read the ABC 500 guide.",
+      "Open USD5x files.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("counts only one at the start of a sentence", () => {
+    for (const prose of [
+      "Only one instance may run at a time.",
+      "Only one deploy runs per environment.",
+      "Deploys queue. Only one migration runs at a time.",
+      "- Only one leader exists.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Only one of them wins.",
+      "We saw that only one serializer runs.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("counts any acronym plural after a number", () => {
+    for (const prose of [
+      "Each VM gets 2 vGPUs.",
+      "The free tier allows 1,000 MAUs.",
+      "Bill per 1000 DAUs.",
+      "Each rack has 4 PDUs.",
+      "Install 2 ECUs per vehicle.",
+      "Reserve 2 spare GPUs.",
+      "Keep 12+ SKUs.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Read Phase 2 GPUs notes.",
+      "Demand peaked in 2025 GPUs shortages.",
+      "Map input -> 404 URLs.",
+      "See #12 APIs.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("keeps a plus sign before a percent or short unit", () => {
+    for (const prose of ["Keep 90+ % uptime.", "Wait 30+ s before retrying."]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
     }
   });
 
