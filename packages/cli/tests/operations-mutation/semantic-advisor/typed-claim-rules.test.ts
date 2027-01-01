@@ -1594,3 +1594,72 @@ describe("a pattern with a literal part, or a style named in words", () => {
     ).toMatchObject({ value_string: "app-YYYY-MM-DD.log" });
   });
 });
+
+describe("a placeholder in either case, and a version wildcard", () => {
+  test.each([
+    "The log file name must be app-yyyy-mm-dd.log.",
+    "The log file name must be app-yyyy-MM-dd.log.",
+    "The log file name must be app-yyyymmdd.log.",
+    "The log file must be app-yyyy-mm-dd.log.",
+    "The backup file name must be backup-yyyymmdd.tar.gz.",
+    "The export file name must be orders_yyyy_mm_dd.csv.",
+    "The index name must be logs-yyyy.mm.dd.",
+    "The archive name must be export-yyyy-mm.zip.",
+    "The archive name must be export-yyyy.zip.",
+    "The archive name must be export-yyyymm.zip.",
+    "The archive name must be export-yymmdd.zip.",
+    "The dump file must be db-hhmm.sql.",
+    "The dump file must be db-hhmmss.sql.",
+    "The report file must be report-mm-dd.csv.",
+    "The report file must be report-yy.mm.csv.",
+    "The report file must be report-hh_ss.csv.",
+    "The rotated log file name must be app.log.n.",
+    "The git tag must be release-x.y.z.",
+    "The image tag must be vx.y.z-alpine.",
+    "The release branch must be release/x.y.",
+    "The Node.js version must be 20.x.",
+    "The Node.js version must be 18.x.",
+    "The Node.js runtime must be 20.x.",
+    "The Python version must be 3.x.",
+    "The Kubernetes version must be 1.29.x.",
+    "The library version must be 4.x.x.",
+    "The release tag must be v2.x.",
+    "The release tag must be 18.x.",
+    "The release branch must be release/2.x.",
+    "The release branch must be release-2.x.",
+    "The maintenance branch must be 1.x.",
+    "The Node.js version must default to 20.x.",
+    "The phone number must be E.164.",
+    "Phone numbers must be E.164.",
+    "The release file must be mm.log.",
+    "The release tag must be yy.1.",
+    "The release tag must be dd.1.",
+    "The release tag must be hh.1.",
+    "The release tag must be ss.1.",
+    "The MAC address must be XX:XX:XX:XX:XX:XX.",
+    "The MAC address must be xx:xx:xx.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "comm-dd.v1",
+    "comm.hh",
+    "ssl.mmap",
+    "mm-1.v1",
+    "app.log.nn",
+    "app-mM.log",
+    "app-Mm.log",
+    "x.y1",
+    "E.164a",
+    "xE.164",
+    "core.xml",
+    "ayyyy.log",
+    "yyyya.log",
+    "XXXXX:1",
+  ])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+});

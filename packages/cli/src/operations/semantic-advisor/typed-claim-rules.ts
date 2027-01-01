@@ -173,15 +173,16 @@ const CASE_STYLE = /[_-][Cc][Aa][Ss][Ee]$|[a-z]Case$/;
 // "AES-256", "BCP-47": a standard or an algorithm. Other capitals followed by
 // numbers ("REQ-001") are ids.
 const STANDARD_NAME =
-  /^(?:ISO|IEC|RFC|AES|SHA|RSA|BCP|FIPS|PEP|HS|ES|PS|TLS|SSL|UTF|IEEE|NIST|OWASP|PCI|SOC|X|ECDSA|ED|UUID|ULID|GUID|POSIX)(?:[-_]?\d)+$/;
+  /^(?:ISO|IEC|RFC|AES|SHA|RSA|BCP|FIPS|PEP|HS|ES|PS|TLS|SSL|UTF|IEEE|NIST|OWASP|PCI|SOC|X|ECDSA|ED|UUID|ULID|GUID|POSIX)(?:[-_]?\d)+$|^E\.\d+$/;
 // The letter groups of "vX.Y.Z", "HH:MM" and "YYYY-MM-DD" stand for a value.
 const PLACEHOLDER =
-  /^v?(?:x|y{1,4}|z|n|m{1,2}|d{1,2}|h{1,2}|s{1,3}|ddthh|major|minor|patch)$/i;
+  /^v?(?:x{1,4}|y{1,4}|z|n|m{1,2}|d{1,2}|h{1,2}|s{1,3}|ddthh|major|minor|patch)$/i;
 // A pattern keeps its placeholders beside literal parts: "app-YYYY-MM-DD.log",
-// "release-X.Y.Z", "app.log.N".
-const DATE_PLACEHOLDER =
-  /(?<![A-Za-z])(?:YYYY(?:MM(?:DD)?)?|YY|HHMM(?:SS)?|MM|DD|HH|SS)(?![A-Za-z])/;
-const DOTTED_PLACEHOLDER = /\.[XYZN](?![A-Za-z0-9])/;
+// "release-x.y.z", "app.log.n". "20.x" is a wildcard of the same kind.
+const DOTTED_PLACEHOLDER = /\.[xyzn](?![A-Za-z0-9])/i;
+const LONG_DATE_GROUP = /^(?:yyyy(?:mm(?:dd)?)?|yymmdd|hhmm(?:ss)?)$/i;
+const SHORT_DATE_GROUP = /^(?:yy|mm|dd|hh|ss)$/i;
+const CAPITALS = /^[A-Z]+$/;
 // "ALL_CAPS", "lower_camel", "dot.separated": a style named in words.
 const STYLE_WORD =
   /(?<![A-Za-z])(?:caps|snake|camel|kebab|pascal)(?![A-Za-z])|^dot[._-](?:case|separated)$/i;
@@ -367,6 +368,20 @@ function isSlashChoice(value: string): boolean {
   );
 }
 
+/**
+ * Whether a value holds a date or time placeholder as a whole letter group.
+ * A lone lower-case pair ("comm-dd") may be a word, so it counts only in
+ * capitals or beside another pair.
+ */
+function holdsDatePlaceholder(groups: string[]): boolean {
+  const pairs = groups.filter((group) => SHORT_DATE_GROUP.test(group));
+  return (
+    groups.some((group) => LONG_DATE_GROUP.test(group)) ||
+    pairs.some((pair) => CAPITALS.test(pair)) ||
+    pairs.length > 1
+  );
+}
+
 /** Whether a value describes the shape of values rather than being one. */
 function isFormatValue(value: string): boolean {
   const words = value
@@ -376,7 +391,7 @@ function isFormatValue(value: string): boolean {
   return (
     CASE_STYLE.test(value) ||
     STANDARD_NAME.test(value) ||
-    DATE_PLACEHOLDER.test(value) ||
+    holdsDatePlaceholder(value.split(/[^A-Za-z]/)) ||
     DOTTED_PLACEHOLDER.test(value) ||
     STYLE_WORD.test(value) ||
     ENCODING_NAME.test(value) ||

@@ -625,6 +625,17 @@ describe("semantic-advisor --input", () => {
     });
   }, 180_000);
 
+  test("upsert takes a version wildcard beside a release", async () => {
+    await withKb(async (upsertAll) => {
+      expect(
+        await upsertAll("The Node.js version must be 20.x.", "docs/a.md"),
+      ).not.toContain("error");
+      expect(
+        await upsertAll("The Node.js version must be 20.11.1.", "docs/b.md"),
+      ).not.toContain("conflict");
+    });
+  }, 180_000);
+
   test("upsert compares bounded sizes of one verb only", async () => {
     await withKb(async (upsertAll) => {
       const held = await upsertAll(
