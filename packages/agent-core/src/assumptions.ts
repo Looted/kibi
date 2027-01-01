@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   COMMIT_ID,
+  copyReversed,
   recordedCommits,
   undoWork,
   workCommits,
@@ -328,10 +329,14 @@ export function assumptionReversed(
   const gitHeads = Object.keys(process.env)
     .map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1])
     .filter((oid): oid is string => oid !== undefined);
-  return workReverted(
-    workspaceRoot,
-    recordedCommits(workspaceRoot, record, assumptionFile(record)),
-    ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads],
+  return (
+    workReverted(
+      workspaceRoot,
+      recordedCommits(workspaceRoot, record, assumptionFile(record)),
+      ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads],
+    ) &&
+    // A copy Kibi kept holds what no commit did: reverts alone can leave it.
+    (record.snapshotBlob === undefined || copyReversed(workspaceRoot, record))
   );
 }
 
@@ -571,6 +576,14 @@ export function firmEditAssumed(
 
 /** How to undo the work of an assumption. */
 export function assumptionRollbackText(record: Assumption): string {
+  const kept =
+    record.snapshotBlob === undefined
+      ? ""
+      : " (putting the copy back does not close the assumption: only the person's answer, or a full reversal by revert, does)";
+  return `${rollbackSteps(record)}${kept}`;
+}
+
+function rollbackSteps(record: Assumption): string {
   if (record.undo !== undefined) return record.undo;
   if (record.rollback.length === 0) return "undo the uncommitted edit";
   // Kibi derives an unapproved requirement's commits itself; a record read
@@ -616,7 +629,7 @@ export const ASSUME_AND_CARRY_ON =
 
 /** How the person answers an open assumption. */
 export const ASSUMPTION_ANSWER_STEPS =
-  'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.';
+  "To confirm one, record verdict \"holds\" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption: only the person's answer, or a full reversal by revert, does.";
 
 function record(value: unknown): Record<string, unknown> | undefined {
   // rationale: every field read from a value that is no object is undefined,

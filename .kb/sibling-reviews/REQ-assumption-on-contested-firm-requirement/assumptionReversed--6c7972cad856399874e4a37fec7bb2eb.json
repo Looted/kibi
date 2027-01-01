@@ -5,8 +5,8 @@
   "symbol": "assumptionReversed",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "It reads work as reversed when every named commit is reverted, or, with no kept copy, when the file is back to what it was before; a kept copy put back leaves the assumption open.",
+  "note": "It reads work as reversed when every named commit is reverted and, with a kept copy, none of the copy's changes remain; with none, also when the file is back.",
   "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
-  "codeHash": "sha256:b4e40787e0ffaa9f26c5c3e5bc8f6a69d6bf4aac12e399f0b64f5784ca6b4b07",
-  "recordedAt": "2027-01-01T01:34:58.260Z"
+  "codeHash": "sha256:f4e8a71ee664ef45a246676dcf07f59c03d4b4427ba261e543c9af4f2eb9210b",
+  "recordedAt": "2027-01-01T02:57:20.567Z"
 }

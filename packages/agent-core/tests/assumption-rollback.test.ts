@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  copyReversed,
   recordedCommits,
   rollbackRefusal,
   undoWork,
@@ -22,6 +23,8 @@ import {
 } from "../src/assumption-rollback.js";
 import {
   type Assumption,
+  assumptionFileHash,
+  assumptionReversed,
   assumptionRollbackText,
   parseAssumption,
   withRollback,
@@ -1168,6 +1171,133 @@ describe("undoing commits made after a snapshot", () => {
     const work = commit("feat: work", FILE, `${HELD}more\n`);
     expect(undoWork(root, FILE, [work], false, gone)).toBe(
       `take the work out of ${FILE} by hand (Kibi's copy from when the assumption was recorded is gone; do not git revert ${work}: that would also remove what ${FILE} held before)`,
+    );
+  });
+});
+
+describe("whether a kept copy's changes are all gone", () => {
+  const BASE = "a\nb\nc\nd\n";
+  const keep = (text: string) => {
+    write(FILE, text);
+    return git("hash-object", "-w", "--no-filters", "--", FILE);
+  };
+  const gone = (blob: string, over: object = {}) =>
+    copyReversed(root, {
+      rollback: [],
+      recordedHead: start,
+      sourceFile: FILE,
+      snapshotBlob: blob,
+      ...over,
+    });
+
+  beforeEach(() => {
+    start = commit("feat: base", FILE, BASE);
+  });
+
+  test("is so when the file is as the start had it, or changed elsewhere", () => {
+    const blob = keep("a\nb work\nc\nd\n");
+    write(FILE, BASE);
+    expect(gone(blob)).toBe(true);
+    write(FILE, `${BASE}other\n`);
+    expect(gone(blob)).toBe(true);
+  });
+
+  test("is not so while any of the tip, index or tree holds the change", () => {
+    const blob = keep("a\nb work\nc\nd\n");
+    expect(gone(blob)).toBe(false);
+    git("add", FILE);
+    write(FILE, BASE);
+    expect(gone(blob)).toBe(false);
+    git("commit", "-q", "-m", "feat: work");
+    git("add", FILE);
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("is not so after an edit where the copy removed or added lines", () => {
+    const removed = keep("a\nc\nd\n");
+    write(FILE, "a\nc\nd\n");
+    expect(gone(removed)).toBe(false);
+    const added = keep("a\nb\nwork\nc\nd\n");
+    write(FILE, "a\nb\n  work\nc\nd\n");
+    expect(gone(added)).toBe(false);
+    write(FILE, "a\nb\nc\nd\n  work\n");
+    expect(gone(added)).toBe(false);
+  });
+
+  test("is not told without the start, the copy or the file", () => {
+    const blob = keep("a\nb work\nc\nd\n");
+    write(FILE, BASE);
+    for (const missing of [
+      { sourceFile: undefined },
+      { recordedHead: undefined },
+      { snapshotBlob: undefined },
+      { snapshotBlob: "0123456789012345678901234567890123456789" },
+    ])
+      expect(gone(blob, missing)).toBe(false);
+    rmSync(path.join(root, FILE));
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("is not told for what is not text", () => {
+    const blob = keep("a\0work\n");
+    write(FILE, "a\0other\n");
+    git("add", FILE);
+    git("commit", "-q", "-m", "feat: bytes");
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("is so for a file only the work had, once it is nowhere", () => {
+    const own = "src/new.ts";
+    write(own, "work\n");
+    const blob = git("hash-object", "-w", "--no-filters", "--", own);
+    expect(gone(blob, { sourceFile: own })).toBe(false);
+    rmSync(path.join(root, own));
+    expect(gone(blob, { sourceFile: own })).toBe(true);
+  });
+});
+
+describe("reverting commits of work taken with a kept copy", () => {
+  const LINES = "one\ntwo\nthree\nfour\nfive\n";
+  const W1 = LINES.replace("one", "one W1");
+  const BOTH = W1.replace("five", "five W2");
+  const record = () => {
+    write(FILE, W1);
+    return {
+      version: 1,
+      kind: "code_contradiction",
+      requirementId: "REQ-a",
+      sourceFile: FILE,
+      symbol: "client",
+      rollback: [],
+      recordedHead: start,
+      snapshotBlob: git("hash-object", "-w", "--no-filters", "--", FILE),
+      baseFileHash: assumptionFileHash(W1),
+      workFileHash: assumptionFileHash(W1),
+    } as unknown as Assumption;
+  };
+  const work = (text: string) => {
+    write(FILE, text);
+    git("commit", "-q", "-m", "feat: work", "--", FILE);
+    git("revert", "--no-edit", "HEAD");
+  };
+
+  beforeEach(() => {
+    start = commit("feat: lines", FILE, LINES);
+  });
+
+  test("closes when all of it was committed and is reverted", () => {
+    const taken = record();
+    work(BOTH);
+    expect(assumptionReversed(root, taken)).toBe(true);
+  });
+
+  test("stays open when only the later part was committed and is reverted", () => {
+    const taken = record();
+    work(LINES.replace("five", "five W2"));
+    write(FILE, W1);
+    expect(assumptionReversed(root, taken)).toBe(false);
+    expect(assumptionRollbackText(taken)).toBe(
+      "undo the uncommitted edit (putting the copy back does not close the assumption: only the person's answer, or a full reversal by revert, does)",
     );
   });
 });

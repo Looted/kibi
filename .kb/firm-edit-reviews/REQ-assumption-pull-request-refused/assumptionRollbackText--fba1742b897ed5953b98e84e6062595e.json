@@ -4,11 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionRollbackText",
   "verdict": "keeps",
-  "note": "The refusal still lists each assumption with how to roll it back, now a command that reverts only the work.",
+  "note": "Still says how to roll each assumption back, adding what does not close one with a kept copy.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:38fe7d2e086fbfb88130468915443bb349ed59fdba8b10a0717772d992f4b0e5",
-  "startLine": 548,
-  "endLine": 557,
-  "codeLines": 8,
-  "recordedAt": "2026-12-31T02:41:08.217Z"
+  "codeHash": "sha256:48013917db78934d7d3855c70ff95451623964fe42495672a0801c9023d995e4",
+  "startLine": 577,
+  "endLine": 584,
+  "recordedAt": "2027-01-01T02:57:42.088Z"
 }

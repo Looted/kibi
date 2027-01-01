@@ -1314,4 +1314,85 @@ describe("contradicted code that no commit holds yet", () => {
       }),
     ).toContain(QUESTION);
   }, 240_000);
+
+  /** The work's copy is W1, uncommitted, in a file no commit holds yet. */
+  describe("reverting commits of work taken with a kept copy", () => {
+    const header = (limit: number) =>
+      `export const limit = ${limit};\n// one\n// two\n// three\n`;
+    const W1 = `${header(1)}${SERVE("attachment")}`;
+    const place = { sourceFile: "src/new.ts" };
+    const commitFile = (message: string) => {
+      git("add", "src/new.ts");
+      git("commit", "-q", "-m", message);
+    };
+    const refusal = () =>
+      pullRequestRefusal(root, "Bash", { command: "gh pr create --fill" });
+    const pushed = () => {
+      git("add", "-A", ".kb");
+      git("commit", "-q", "-m", "chore: keep the records");
+      return (
+        assumptionGuardRefusal(root, "pre-push", {
+          args: ["origin"],
+          input: `refs/heads/x ${git("rev-parse", "HEAD")} refs/heads/main ${"0".repeat(40)}\n`,
+        }) ?? ""
+      );
+    };
+
+    beforeEach(async () => {
+      olderThanItsRule();
+      write(
+        ".kb/symbols.yaml",
+        readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8").replace(
+          "sourceFile: src/serve.ts",
+          "sourceFile: src/new.ts",
+        ),
+      );
+      write("src/new.ts", W1);
+      await review({ ...place, verdict: "contradicted", note: "Attached." });
+      expect(
+        await review({
+          ...place,
+          side: "keep_code" as const,
+          conflictQuestion: QUESTION,
+        }),
+      ).not.toContain("refused");
+      expect(openAssumptions(root)[0]?.snapshotBlob).toMatch(/^[0-9a-f]{40}$/);
+      expect(refusal()).toContain(
+        "putting the copy back does not close the assumption",
+      );
+    }, 240_000);
+
+    const together = () => {
+      write("src/new.ts", `${header(2)}${SERVE("attachment")}`);
+      commitFile("feat: attach them, and raise the limit");
+      git("revert", "--no-edit", "HEAD");
+    };
+
+    test("closes when all of it was committed and is reverted", () => {
+      together();
+      expect(openAssumptions(root)).toHaveLength(0);
+      expect(refusal()).toBeUndefined();
+      expect(pushed()).not.toContain(QUESTION);
+    }, 240_000);
+
+    test("stays open when only the later part was committed and is reverted", () => {
+      write("src/new.ts", header(2));
+      commitFile("feat: raise the limit");
+      git("revert", "--no-edit", "HEAD");
+      write("src/new.ts", W1);
+      expect(openAssumptions(root)).toHaveLength(1);
+      expect(refusal()).toContain(QUESTION);
+      expect(pushed()).toContain(QUESTION);
+    }, 240_000);
+
+    test("stays open when a line of the copy is found elsewhere", () => {
+      together();
+      write(
+        "src/new.ts",
+        SERVE("attachment").replace("serveDocument", "serveCopy"),
+      );
+      expect(openAssumptions(root)).toHaveLength(1);
+      expect(refusal()).toContain(QUESTION);
+    }, 240_000);
+  });
 });

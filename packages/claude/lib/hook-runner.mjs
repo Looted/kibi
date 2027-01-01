@@ -7251,7 +7251,7 @@ import path14 from "node:path";
 
 // ../agent-core/dist/assumption-rollback.js
 import { spawnSync as spawnSync2 } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path4 from "node:path";
 
@@ -9010,6 +9010,66 @@ function snapshotBlobs(workspaceRoot, file, snapshot) {
   })?.trim();
   return new Set([snapshot, clean ?? snapshot]);
 }
+function lineCounts(text) {
+  const counts = new Map;
+  for (const line of String(text).split(`
+`))
+    if (/[\p{L}\p{N}]/u.test(line))
+      counts.set(line.trim(), (counts.get(line.trim()) ?? 0) + 1);
+  return counts;
+}
+function changedSpans(workspaceRoot, from, to) {
+  const patch = String(git2(workspaceRoot, [
+    "diff",
+    "-U0",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    from,
+    to
+  ]));
+  return [...patch.matchAll(/^@@ -(\d+)(?:,(\d+))? /gm)].map((hunk) => {
+    const first = Number(hunk[1]);
+    const count = Number(hunk[2] ?? 1);
+    return [first, count === 0 ? first + 1 : first + count - 1];
+  });
+}
+function copyReversed(workspaceRoot, work, tip = "HEAD") {
+  const { sourceFile: file } = work;
+  const start = revision(work.recordedHead);
+  const snapshot = revision(work.snapshotBlob);
+  if (file === undefined || start === undefined || snapshot === undefined)
+    return false;
+  const text = git2(workspaceRoot, ["cat-file", "blob", snapshot]);
+  if (text === undefined)
+    return false;
+  const blob = (args, input) => git2(workspaceRoot, args, input === undefined ? {} : { input })?.trim();
+  const at = (name) => blob(["rev-parse", "--verify", "--quiet", "--end-of-options", name]);
+  const before = at(`${start}:./${file}`);
+  const now = [
+    at(`${tip}:./${file}`),
+    at(`:./${file}`),
+    existsSync(path4.resolve(workspaceRoot, file)) ? blob(["hash-object", "-w", "--", file]) : undefined
+  ];
+  if (before === undefined)
+    return now.every((each) => each === undefined);
+  const copy = blob(["hash-object", "-w", `--path=${file}`, "--stdin"], text);
+  const lines = (id) => lineCounts(git2(workspaceRoot, ["cat-file", "blob", id]));
+  const started = lines(before);
+  const added = [...lines(copy)].filter(([line, count]) => count > (started.get(line) ?? 0));
+  const changed = changedSpans(workspaceRoot, before, copy);
+  return now.every((each) => {
+    if (each === undefined)
+      return false;
+    if (each === before)
+      return true;
+    const since = changedSpans(workspaceRoot, before, each);
+    if (changed.length === 0 || since.length === 0)
+      return false;
+    const there = lines(each);
+    return changed.every(([first, last]) => since.every(([from, to]) => to < first || from > last)) && added.every(([line]) => (there.get(line) ?? 0) <= (started.get(line) ?? 0));
+  });
+}
 function restoreSnapshot(workspaceRoot, file, snapshot, renamedTo, staged) {
   if (git2(workspaceRoot, ["cat-file", "-e", `${snapshot}^{blob}`]) === undefined)
     return;
@@ -10510,7 +10570,7 @@ function readWorkspaceApprovals(workspaceRoot) {
 }
 
 // ../agent-core/dist/kibi-level.js
-import { existsSync, readFileSync as readFileSync2 } from "node:fs";
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
 import * as path9 from "node:path";
 var DEFAULT_KIBI_LEVEL = "test";
 function isKibiLevel(value) {
@@ -10549,7 +10609,7 @@ function kibiLevelInSettings(text, source) {
 }
 function readKibiLevel(workspaceRoot) {
   const packagePath = path9.join(workspaceRoot, "package.json");
-  if (existsSync(packagePath))
+  if (existsSync2(packagePath))
     return kibiLevelInSettings(readText4(packagePath), "package.json");
   return kibiLevelInSettings(readText4(path9.join(workspaceRoot, ".kb", "setup.json")), "setup.json");
 }
@@ -12890,7 +12950,7 @@ function assumptionReversed(workspaceRoot, record) {
     "MERGE_HEAD"
   ])?.trim();
   const gitHeads = Object.keys(process.env).map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1]).filter((oid) => oid !== undefined);
-  return workReverted(workspaceRoot, recordedCommits(workspaceRoot, record, assumptionFile(record)), ["HEAD", ...mergeHead ? [mergeHead] : [], ...gitHeads]);
+  return workReverted(workspaceRoot, recordedCommits(workspaceRoot, record, assumptionFile(record)), ["HEAD", ...mergeHead ? [mergeHead] : [], ...gitHeads]) && (record.snapshotBlob === undefined || copyReversed(workspaceRoot, record));
 }
 function assumptionUnanswered(record, statement, supersededBy) {
   if (record.kind === LEVEL_KIND || record.kind === EVIDENCE_KIND)
@@ -12979,6 +13039,10 @@ function openAssumptions(workspaceRoot) {
   return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 function assumptionRollbackText(record) {
+  const kept = record.snapshotBlob === undefined ? "" : " (putting the copy back does not close the assumption: only the person's answer, or a full reversal by revert, does)";
+  return `${rollbackSteps(record)}${kept}`;
+}
+function rollbackSteps(record) {
   if (record.undo !== undefined)
     return record.undo;
   if (record.rollback.length === 0)
@@ -13003,7 +13067,7 @@ function describeAssumption(record) {
   return `${assumptionSubject(record)}${where}${behind}. Question: ${record.question} Recommendation: ${record.recommendation} Roll back: ${assumptionRollbackText(record)}.`;
 }
 var ASSUME_AND_CARRY_ON = 'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
-var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.`;
+var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption: only the person's answer, or a full reversal by revert, does.`;
 function record(value) {
   return value !== null && typeof value === "object" ? value : undefined;
 }

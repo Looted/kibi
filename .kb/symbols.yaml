@@ -78790,3 +78790,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T17:33:34.666Z
+  - id: SYM-assumption-rollback-copy-reversed
+    title: copyReversed
+    status: active
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T02:55:04.089Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-closes-on-answer-or-reversal

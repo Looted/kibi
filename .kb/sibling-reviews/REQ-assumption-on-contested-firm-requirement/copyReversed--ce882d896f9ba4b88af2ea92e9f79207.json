@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-on-contested-firm-requirement",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "copyReversed",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It keeps a record open until none of the copy's changes remain, so work no commit held is not counted as reversed.",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
+  "codeHash": "sha256:a8a1bb0b636d4f7b9f9392a36188b91c0fe9fa9eea0a4d4b5c3693ba3aea7c56",
+  "recordedAt": "2027-01-01T03:04:52.539Z"
+}

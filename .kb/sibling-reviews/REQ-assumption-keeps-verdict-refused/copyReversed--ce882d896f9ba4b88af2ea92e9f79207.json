@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-keeps-verdict-refused",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "copyReversed",
+  "verdict": "not_applicable",
+  "note": "copyReversed only tells whether a kept copy's changes are all gone; it decides no verdict and records nothing for the person.",
+  "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
+  "codeHash": "sha256:a8a1bb0b636d4f7b9f9392a36188b91c0fe9fa9eea0a4d4b5c3693ba3aea7c56",
+  "recordedAt": "2027-01-01T03:04:52.539Z"
+}

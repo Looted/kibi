@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import {
+  copyReversed,
   recordedCommits,
   workReverted,
 } from "@getkibi/agent-core/assumption-rollback";
@@ -78,10 +79,13 @@ function assumptionReversedInCommit(
     if (text !== undefined && assumptionFileHash(text) === record.baseFileHash)
       return true;
   }
-  return workReverted(
-    root,
-    recordedCommits(root, record, assumptionFile(record), commit),
-    [commit],
+  return (
+    workReverted(
+      root,
+      recordedCommits(root, record, assumptionFile(record), commit),
+      [commit],
+    ) &&
+    (record.snapshotBlob === undefined || copyReversed(root, record, commit))
   );
 }
 

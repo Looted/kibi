@@ -27,7 +27,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { recordedDefaultBranch } from "./code-drift.js";
@@ -726,6 +726,103 @@ function snapshotBlobs(
     },
   )?.trim();
   return new Set([snapshot, clean ?? snapshot]);
+}
+
+/** The lines of `text` that hold a word, each with how often it is there. */
+function lineCounts(text: string | undefined): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of String(text).split("\n"))
+    if (/[\p{L}\p{N}]/u.test(line))
+      counts.set(line.trim(), (counts.get(line.trim()) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * The lines of blob `from` that blob `to` changes, each span as first and last;
+ * an insertion spans the lines on both its sides.
+ */
+function changedSpans(
+  workspaceRoot: string,
+  from: string,
+  to: string,
+): [number, number][] {
+  const patch = String(
+    git(workspaceRoot, [
+      "diff",
+      "-U0",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-color",
+      from,
+      to,
+    ]),
+  );
+  return [...patch.matchAll(/^@@ -(\d+)(?:,(\d+))? /gm)].map((hunk) => {
+    const first = Number(hunk[1]);
+    const count = Number(hunk[2] ?? 1);
+    return [first, count === 0 ? first + 1 : first + count - 1];
+  });
+}
+
+/**
+ * True when nothing the kept copy changed since the record's start is still in
+ * `file`, in `tip`, the index or the work tree: each holds the start's lines
+ * wherever the copy changed them, and no line the copy added more often than
+ * the start did. False where that cannot be told.
+ */
+export function copyReversed(
+  workspaceRoot: string,
+  work: RolledWork,
+  tip = "HEAD",
+): boolean {
+  const { sourceFile: file } = work;
+  const start = revision(work.recordedHead);
+  const snapshot = revision(work.snapshotBlob);
+  if (file === undefined || start === undefined || snapshot === undefined)
+    return false;
+  const text = git(workspaceRoot, ["cat-file", "blob", snapshot]);
+  if (text === undefined) return false;
+  const blob = (args: readonly string[], input?: string) =>
+    git(workspaceRoot, args, input === undefined ? {} : { input })?.trim();
+  const at = (name: string) =>
+    blob(["rev-parse", "--verify", "--quiet", "--end-of-options", name]);
+  const before = at(`${start}:./${file}`);
+  const now = [
+    at(`${tip}:./${file}`),
+    at(`:./${file}`),
+    existsSync(path.resolve(workspaceRoot, file))
+      ? blob(["hash-object", "-w", "--", file])
+      : undefined,
+  ];
+  // A file the start did not have held nothing but the work.
+  if (before === undefined) return now.every((each) => each === undefined);
+  const copy = blob(
+    ["hash-object", "-w", `--path=${file}`, "--stdin"],
+    text,
+  ) as string;
+  const lines = (id: string) =>
+    lineCounts(git(workspaceRoot, ["cat-file", "blob", id]));
+  const started = lines(before);
+  const added = [...lines(copy)].filter(
+    ([line, count]) => count > (started.get(line) ?? 0),
+  );
+  const changed = changedSpans(workspaceRoot, before, copy);
+  return now.every((each) => {
+    if (each === undefined) return false;
+    if (each === before) return true;
+    const since = changedSpans(workspaceRoot, before, each);
+    // Two blobs that differ with no span to show are not text.
+    if (changed.length === 0 || since.length === 0) return false;
+    const there = lines(each);
+    return (
+      changed.every(([first, last]) =>
+        since.every(([from, to]) => to < first || from > last),
+      ) &&
+      added.every(
+        ([line]) => (there.get(line) ?? 0) <= (started.get(line) ?? 0),
+      )
+    );
+  });
 }
 
 /**

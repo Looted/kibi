@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Never reports reversal where the named work may remain: a file back to Kibi's copy still holds what the copy held. Named commits all reverted still closes.",
+  "note": "Closes on reverted named commits; with a kept copy, only once none of its changes remain, so what no commit held is not counted as reversed.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:b4e40787e0ffaa9f26c5c3e5bc8f6a69d6bf4aac12e399f0b64f5784ca6b4b07",
-  "startLine": 291,
-  "endLine": 336,
-  "codeLines": 43,
-  "recordedAt": "2027-01-01T01:35:07.344Z"
+  "codeHash": "sha256:f4e8a71ee664ef45a246676dcf07f59c03d4b4427ba261e543c9af4f2eb9210b",
+  "startLine": 292,
+  "endLine": 341,
+  "codeLines": 47,
+  "recordedAt": "2027-01-01T02:57:42.088Z"
 }
