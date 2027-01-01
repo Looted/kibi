@@ -81204,3 +81204,24 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:52:56.383Z
+  - id: SYM-edited-files-edited-files
+    title: editedFiles
+    sourceFile: packages/cli/src/edited-files.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T09:55:49.884Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-search-confidence-label-also-read-links
+  - id: SYM-edited-files-max-edited-files
+    title: MAX_EDITED_FILES
+    status: active
+    sourceFile: packages/cli/src/edited-files.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T09:58:36.751Z

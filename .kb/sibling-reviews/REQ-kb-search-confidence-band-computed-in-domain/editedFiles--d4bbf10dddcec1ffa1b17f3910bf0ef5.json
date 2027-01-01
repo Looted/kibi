@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/cli/src/edited-files.ts",
+  "symbol": "editedFiles",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-anchor",
+  "note": "editedFiles only widens the files whose code links may raise the band afterwards; the band itself is still computed from the fitted parameters and null scores.",
+  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "codeHash": "sha256:83880095a6b3fc88ad0a24bcc5d6d3e388fc0d2fbe03ada24447c3998d7c81bb",
+  "recordedAt": "2027-01-01T09:59:58.221Z"
+}

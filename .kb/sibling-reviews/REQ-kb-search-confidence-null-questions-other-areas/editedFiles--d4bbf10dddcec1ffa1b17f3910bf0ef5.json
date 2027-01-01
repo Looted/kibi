@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/cli/src/edited-files.ts",
+  "symbol": "editedFiles",
+  "verdict": "not_applicable",
+  "note": "editedFiles lists uncommitted files from Git and builds no null question.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:83880095a6b3fc88ad0a24bcc5d6d3e388fc0d2fbe03ada24447c3998d7c81bb",
+  "recordedAt": "2027-01-01T09:59:58.221Z"
+}

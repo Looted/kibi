@@ -61,6 +61,12 @@ export interface SearchRerankInput {
    * workspace root or absolute. A provider ignores any outside the root.
    */
   readonly contextPaths?: readonly string[];
+  /**
+   * Files with uncommitted edits in the workspace, relative to its root, read
+   * when called. Evidence for a label beside `contextPaths`; not named by the
+   * caller.
+   */
+  editedPaths?(): readonly string[];
 }
 
 /** The name of the lowest confidence band. */

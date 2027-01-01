@@ -510,3 +510,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9787cb7209fc
+  - type: verified_by
+    from: REQ-search-confidence-label-also-read-links
+    to: TEST-search-confidence-anchor
+    created_at: 2027-01-01T09:55:48.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a414404f220
+  - type: constrains
+    from: REQ-search-confidence-label-also-read-links
+    to: FACT-search-confidence-subject
+    created_at: 2027-01-01T09:57:12.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d051f3fda472
+  - type: requires_property
+    from: REQ-search-confidence-label-also-read-links
+    to: FACT-search-confidence-reads-edited-files
+    created_at: 2027-01-01T09:57:12.574Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2752c293cf9

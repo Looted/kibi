@@ -42,6 +42,7 @@ import {
   type CorpusEntity,
   loadDecisionCorpus,
 } from "./decision-corpus.js";
+import { editedFiles } from "./edited-files.js";
 import { tokenSourceHash } from "./search-token-cache.js";
 
 /**
@@ -553,6 +554,7 @@ export async function searchDecisions(
     ...(input.paths && input.paths.length > 0
       ? { contextPaths: input.paths }
       : {}),
+    editedPaths: () => editedFiles(path.resolve(workspaceRoot)),
   });
   const retrieval = retrieve(index, {
     ...query,

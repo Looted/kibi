@@ -392,7 +392,11 @@ export function createSearchRerank(
     const absent = absentProbability(logits, stats, params);
     let band = bandOf(absent, params);
     const system = platform.split("-")[0] as string;
-    const files = contextFiles(input.contextPaths, input.workspaceRoot, system);
+    const files = contextFiles(
+      [...(input.contextPaths ?? []), ...(input.editedPaths?.() ?? [])],
+      input.workspaceRoot,
+      system,
+    );
     if (files.length > 0) {
       const byId = new Map(input.candidates.map((c) => [c.id, c]));
       band = anchorBand(

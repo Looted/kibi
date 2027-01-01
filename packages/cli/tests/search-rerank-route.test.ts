@@ -87,10 +87,10 @@ beforeAll(() => {
     id: "test.rerank",
     model: "test",
     limit: 1,
-    rerank: async ({ candidates }) => ({
+    rerank: async ({ candidates, editedPaths }) => ({
       state: process.env.TEST_RERANK,
       order: candidates.map(({ id }) => id).reverse(),
-      confidence: "weak",
+      confidence: editedPaths().includes("src/a.ts") ? "governing" : "weak",
     }),
     status: async () => ({ state: "ready" }),
   }`,
@@ -138,5 +138,15 @@ describe("kibi search with a configured rerank provider", () => {
     const answer = search("kept");
     expect(ids(answer)).toEqual(["REQ-alpha", "REQ-beta"]);
     expect(answer.queryAnalysis.rerank.applied).toBe(false);
+  }, 120_000);
+
+  test("hands the provider the files with uncommitted edits", () => {
+    const clean = search("kept");
+    expect(clean.queryAnalysis.rerank.confidence).toBe("weak");
+    mkdirSync(path.join(root, "src"), { recursive: true });
+    writeFileSync(path.join(root, "src", "a.ts"), "export const a = 1;\n");
+    const edited = search("kept");
+    expect(edited.queryAnalysis.rerank.confidence).toBe("governing");
+    expect(ids(edited)).toEqual(ids(clean));
   }, 120_000);
 });
