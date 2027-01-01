@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Only replaced hardcoded 120s Prolog timeout with getPrologTimeoutMs(); sync compilation and failed-source quarantine behavior are unchanged.",
+  "note": "Only the error code thrown when the branch cannot be resolved changed, before any source is read; quarantine and publication are untouched.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:6953f0b1591ca1071cce7964ea69f5d82ac7bbab518bf9b208fe19a84d9ea5c8",
+  "codeHash": "sha256:737b1bca1a76bd9c578208a5aec7086cf7563dc0e7cc1e7cdff1ee74846d9d8d",
   "startLine": 661,
-  "endLine": 2050,
-  "codeLines": 1284,
-  "recordedAt": "2026-12-28T11:29:40.839Z"
+  "endLine": 2054,
+  "codeLines": 1286,
+  "recordedAt": "2026-12-31T23:27:12.803Z"
 }

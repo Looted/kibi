@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "PlainCommentLanguage",
+  "verdict": "not_applicable",
+  "note": "PlainCommentLanguage: it records no receipt and does not match receipts to code.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:29f15bbd14a17fbd84a143d4a913bf022d98d15698073876e12017f84d08f42e",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

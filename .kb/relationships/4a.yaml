@@ -351,11 +351,11 @@ relationships:
     id: rel-4517b2e000cf
   - type: implements
     from: SYM-cli-firm-edit-review-state
-    to: REQ-kibi-staged-firm-edit-gate-imports
-    created_at: 2026-12-31T22:08:37.025Z
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2026-12-31T18:24:45.567Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-733ed39e0fd0
+    id: rel-d7e5a5f727f7
   - type: covered_by
     from: SYM-cli-firm-edit-review-state
     to: TEST-kibi-staged-firm-edit-import-change

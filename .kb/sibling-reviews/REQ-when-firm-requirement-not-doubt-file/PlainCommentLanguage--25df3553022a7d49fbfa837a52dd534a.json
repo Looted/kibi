@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "PlainCommentLanguage",
+  "verdict": "not_applicable",
+  "note": "PlainCommentLanguage: it builds no pre-edit note and reads no commit history.",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
+  "codeHash": "sha256:29f15bbd14a17fbd84a143d4a913bf022d98d15698073876e12017f84d08f42e",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

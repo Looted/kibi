@@ -85,8 +85,11 @@ describe("plainCommentOnlyChange", () => {
     expect(change(BASE)).toBe(false);
     expect(change(BASE.replace("return 1", "return 3"))).toBe(false);
     expect(change(BASE.replace("// one", "// one: x"))).toBe(false);
-    expect(change(BASE.replace("  // see REQ-a", "  /* see REQ-a */"))).toBe(
+    expect(change(BASE.replace("  // see REQ-a", "  /** see REQ-a */"))).toBe(
       false,
+    );
+    expect(change(BASE.replace("  // see REQ-a", "  /* see REQ-a */"))).toBe(
+      true,
     );
     expect(change(BASE.replace("  // see REQ-a", "  // eslint-disable"))).toBe(
       false,
@@ -142,22 +145,22 @@ describe("plainCommentOnlyChange", () => {
     expect(inMember).toBe(true);
   });
 
-  test("a file in another language, or one it cannot read, says no", () => {
-    const python = (text: string) =>
+  test("a file Kibi reads whole says no", () => {
+    const sheet = (text: string) =>
       plainCommentOnlyChange({
         symbol: symbol("a", 1, 2, {
-          location: { file: "src/a.py", startLine: 1, endLine: 2 },
+          location: { file: "src/a.css", startLine: 1, endLine: 2 },
         }),
         content: text,
         symbols: [],
         baseContent: "a()\n# x",
         baseSymbols: [
           symbol("a", 1, 2, {
-            location: { file: "src/a.py", startLine: 1, endLine: 2 },
+            location: { file: "src/a.css", startLine: 1, endLine: 2 },
           }),
         ],
       });
-    expect(python("a()\n# y")).toBe(false);
+    expect(sheet("a()\n# y")).toBe(false);
   });
 });
 
@@ -209,10 +212,10 @@ describe("whole-file records", () => {
     expect(none(FILE.replace("// one", "// uno"))).toBe(false);
   });
 
-  test("another language is read as written", () => {
+  test("a file Kibi reads whole is read as written", () => {
     expect(
       plainCommentOnlyFileChange({
-        filePath: "src/s.py",
+        filePath: "src/s.css",
         content: "a  # x",
         declarations: [],
         baseContent: "a  # y",
@@ -360,7 +363,7 @@ describe("stagedFirmEditGateOptions finds plain-comment-only edits", () => {
     const other = await options(
       BASE.replace("see REQ-a", "see REQ-b"),
       BASE,
-      "src/a.py",
+      "src/a.css",
     );
     expect([...(other.plainCommentOnly ?? [])]).toEqual([]);
   });

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-code-contradiction-store",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "LexedLanguage",
+  "verdict": "not_applicable",
+  "note": "LexedLanguage: it stores no code contradiction records and reads none.",
+  "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
+  "codeHash": "sha256:a93e8bed8d85374e4f36bccc2206841e0e5ad30292fc327ab4aba2fb4f921703",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

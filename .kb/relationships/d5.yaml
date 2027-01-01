@@ -629,3 +629,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c64f66886518
+  - type: implements
+    from: SYM-pack-packages-build-commit-of
+    to: REQ-usage-telemetry-event-carry-build-commit
+    created_at: 2026-12-31T23:13:40.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-adbc9903a7a0
+  - type: covered_by
+    from: SYM-pack-packages-build-commit-of
+    to: TEST-kibi-anonymous-usage-telemetry
+    created_at: 2026-12-31T23:24:16.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c67229509f3c
+  - type: covered_by
+    from: SYM-pack-packages-build-commit-of
+    to: TEST-kibi-telemetry-build-commit
+    created_at: 2027-01-01T00:41:25.305Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a96fdaff991

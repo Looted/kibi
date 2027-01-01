@@ -5,7 +5,7 @@
   "symbol": "unfilledFields",
   "verdict": "not_applicable",
   "note": "unfilledFields only says which fields of a review still hold a placeholder Kibi offered; it does not decide which line comments count as plain.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:c6204bf200b9c88cd93913a3e95d5b1e81941f896ef71db11abacba13bfb02e0",
-  "recordedAt": "2027-01-01T01:43:43.547Z"
+  "recordedAt": "2027-01-01T14:05:30.227Z"
 }

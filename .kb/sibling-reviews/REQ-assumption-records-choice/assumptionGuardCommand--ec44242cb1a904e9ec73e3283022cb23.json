@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardCommand",
   "verdict": "not_applicable",
-  "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; recording the choice is done by the review operation and the record type, not by this symbol.",
+  "note": "This command records no assumption and no choice for the person.",
   "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
+  "recordedAt": "2026-12-31T23:30:09.058Z"
 }

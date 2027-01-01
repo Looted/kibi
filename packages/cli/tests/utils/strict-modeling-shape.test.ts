@@ -38,7 +38,11 @@ describe("key normalizers", () => {
     expect(normalizeSubjectKey("._a._")).toBe("a");
     expect(normalizeSubjectKey("a_ -b")).toBe("a_b");
     expect(() => normalizeSubjectKey(" ._ ")).toThrow(
-      "Semantic claim subjectKey must normalize to a non-empty value",
+      expect.objectContaining({
+        code: "VALIDATION_FAILED",
+        message:
+          "Semantic claim subjectKey must normalize to a non-empty value",
+      }),
     );
   });
 
@@ -47,7 +51,11 @@ describe("key normalizers", () => {
     expect(normalizePropertyKey("a__-b")).toBe("a_b");
     expect(normalizePropertyKey("_a_")).toBe("a");
     expect(() => normalizePropertyKey(" -- ")).toThrow(
-      "Semantic claim propertyKey must normalize to a non-empty value",
+      expect.objectContaining({
+        code: "VALIDATION_FAILED",
+        message:
+          "Semantic claim propertyKey must normalize to a non-empty value",
+      }),
     );
   });
 

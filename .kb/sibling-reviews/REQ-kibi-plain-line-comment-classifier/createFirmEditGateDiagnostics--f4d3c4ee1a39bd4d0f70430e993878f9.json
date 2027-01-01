@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-comment-only",
-  "note": "A symbol is skipped as comment-only unless it also uses a swapped import, which is then more than a comment edit.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "note": "It skips a symbol only when the classifier reports a comment-only edit and no imported name it uses was swapped.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:a77f73ad8037d2960e57213641cc99b80398ec07f3d5eb93fc71628c1d631080",
-  "recordedAt": "2027-01-01T04:44:15.108Z"
+  "recordedAt": "2027-01-01T13:53:20.176Z"
 }

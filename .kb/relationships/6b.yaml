@@ -615,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc8f5ecf90e0
+  - type: executable_for
+    from: SYM-test-kibi-claim-key-validation-failed
+    to: TEST-kibi-claim-key-validation-failed
+    created_at: 2027-01-01T01:52:39.168Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9f63e73366e

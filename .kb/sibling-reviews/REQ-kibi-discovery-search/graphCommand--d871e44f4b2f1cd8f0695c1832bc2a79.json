@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-discovery-search",
+  "sourceFile": "packages/cli/src/commands/graph.ts",
+  "symbol": "graphCommand",
+  "verdict": "not_applicable",
+  "note": "The graph command traverses links and offers no free-text search.",
+  "statementHash": "sha256:e1e721fa0db725280a53988c3824251591578b7546fffec1ccc17404ae9bc55a",
+  "codeHash": "sha256:f6099921bfdbfd7db56c2eb99873b690b1783e8e1085997261f1e2b9ca7f514f",
+  "recordedAt": "2026-12-31T23:31:43.398Z"
+}

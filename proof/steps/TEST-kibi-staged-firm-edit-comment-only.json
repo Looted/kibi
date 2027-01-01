@@ -9,7 +9,9 @@
       "./packages/cli/tests/consumer/firm-edit-comment-only.test.ts",
       "./packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
       "./packages/cli/tests/public-mutation/impact/firm-edit-staged.mutation.test.ts",
+      "./packages/cli/tests/commands/check-staged-comment-languages.test.ts",
       "./packages/agent-core/tests/declaration-text.test.ts",
+      "./packages/agent-core/tests/comment-syntax.test.ts",
       "./packages/agent-core/tests/firm-edit-review.test.ts",
       "./packages/plugin-builtin/tests/symbols-extractor.test.ts",
       "./packages/plugin-builtin/tests/symbols-enrichment.test.ts"

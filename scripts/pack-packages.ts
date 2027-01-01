@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type PackageCatalogSlice, dirsForSlice } from "./package-catalog";
@@ -60,10 +60,47 @@ function devSuffixFromArgv(
   return value;
 }
 
+/**
+ * The commit the packed packages are built from, stamped into each manifest as
+ * `kibiBuildCommit` for usage telemetry. Undefined outside a Git checkout of
+ * this repository, so a tarball build never takes a surrounding project's.
+ */
+function buildCommitOf(repoRoot: string): string | undefined {
+  const git = spawnSync("git", ["rev-parse", "--show-toplevel", "HEAD"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  if (git.status !== 0) return undefined;
+  const [top, commit] = git.stdout.trim().split("\n");
+  return top && commit && realpathSync(top) === realpathSync(repoRoot)
+    ? commit
+    : undefined;
+}
+
 type PackageManifest = Record<string, unknown> & {
   name: string;
   version: string;
 };
+
+/**
+ * Whether a package sends usage telemetry, and so needs `kibiBuildCommit`:
+ * agent-core and every package built on it. The installed CLI and MCP server
+ * depend on it; a bundled hook runner reads the manifest of the plugin that
+ * carries it, which lists agent-core among its build dependencies. Other
+ * packages keep their manifests as authored, which their asset checks require.
+ */
+function sendsTelemetry(manifest: PackageManifest): boolean {
+  const agentCore = "@getkibi/agent-core";
+  return (
+    manifest.name === agentCore ||
+    [
+      manifest.dependencies,
+      manifest.devDependencies,
+      manifest.peerDependencies,
+      manifest.optionalDependencies,
+    ].some((deps) => Object.hasOwn(Object(deps), agentCore))
+  );
+}
 
 const DEPENDENCY_FIELDS = [
   "dependencies",
@@ -117,12 +154,14 @@ export function packCatalogPackages(
   const dirs = dirsForSlice(slice);
   const manifestPath = (dir: string) =>
     join(repoRoot, "packages", dir, "package.json");
+  const buildCommit = buildCommitOf(repoRoot);
   const originals = new Map<string, string>();
   const stamped = new Map<string, string>();
-  if (options.devSuffix !== undefined) {
+  if (options.devSuffix !== undefined || buildCommit !== undefined) {
     for (const dir of dirs) {
       const raw = readFileSync(manifestPath(dir), "utf8");
       originals.set(dir, raw);
+      if (options.devSuffix === undefined) continue;
       const manifest = JSON.parse(raw) as PackageManifest;
       stamped.set(
         manifest.name,
@@ -136,9 +175,14 @@ export function packCatalogPackages(
       const original = originals.get(dir);
       if (original !== undefined) {
         const manifest = JSON.parse(original) as PackageManifest;
+        const commit = sendsTelemetry(manifest) ? buildCommit : undefined;
+        const packed = {
+          ...stampDevVersion(manifest, stamped),
+          ...(commit === undefined ? {} : { kibiBuildCommit: commit }),
+        };
         writeFileSync(
           manifestPath(dir),
-          `${JSON.stringify(stampDevVersion(manifest, stamped), null, 2)}\n`,
+          `${JSON.stringify(packed, null, 2)}\n`,
         );
       }
       const args = ["pack"];

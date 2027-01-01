@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-CLASSIFIER
 type: scenario
 ---
-Given an edit of a comment with directive punctuation or a tool keyword, a block or documentation comment or a decorator, when the classifier compares the symbol's code before and after, then the change is an edit of the code. packages/agent-core/tests/declaration-text.test.ts exercises it.
+Given an edit of a comment with directive punctuation or a tool keyword, a documentation or multi-line block comment or a decorator, when the classifier compares the symbol's code before and after, then the change is an edit of the code. packages/agent-core/tests/declaration-text.test.ts and packages/agent-core/tests/comment-syntax.test.ts exercise it.

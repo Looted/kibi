@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { type Document, type YAMLMap, isMap, isSeq, parseDocument } from "yaml";
 import type { CommandResult } from "../cli-command.js";
+import { noteCliErrorCategory } from "../usage-telemetry.js";
 import { keepCanonicalManifest } from "../utils/symbols-manifest-canonical.js";
 
 /**
@@ -338,5 +339,6 @@ export async function mergeDriverCommand(
     ],
     { stdio: "inherit" },
   );
+  noteCliErrorCategory("MERGE_CONFLICT");
   return { exitCode: 1 };
 }
