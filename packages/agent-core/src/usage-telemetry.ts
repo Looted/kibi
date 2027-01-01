@@ -37,7 +37,7 @@ export {
  * PostHog project so maintainers can see which operations people run, how
  * long they take and how they fail. Events carry only fixed vocabulary
  * (operation and command names, statuses, error categories, path kinds),
- * durations, versions and platform; never paths, queries, entity ids, KB
+ * durations, versions, the commit Kibi was built from and platform; never paths, queries, entity ids, KB
  * content, repository names or error messages. The install id is random and
  * the host session id is hashed.
  *
@@ -156,6 +156,10 @@ export const TELEMETRY_EVENT_VERSION = 2;
  * or the workspace was refused, or a check reported what it found.
  */
 const REJECTED_CATEGORIES: ReadonlySet<string> = new Set([
+  "acceptance_failed",
+  "ambiguous_attachment",
+  "assumption_open",
+  "bootstrap_plan_invalid",
   "bootstrap_plan_rejected",
   "branch_identity_mismatch",
   "branch_migration_approval",
@@ -166,38 +170,70 @@ const REJECTED_CATEGORIES: ReadonlySet<string> = new Set([
   "check_violations",
   "coarse_symbol_linkage",
   "conflicting_input",
+  "credential_value_in_knowledge",
+  "credential_value_refused",
+  "delete_plan_hash_mismatch",
   "detached_head",
+  "document_path_required",
+  "empty_input",
   "entity_not_found",
   "entity_validation_failed",
+  "env_override",
+  "external_hooks_dir",
   "firm_decision_locked",
   "generated_artifacts_stale",
   "git_conflicts_unresolved",
   "git_not_available",
   "git_repository_unreadable",
   "git_required",
+  "impact_policy_missing",
   "incomplete_propositions",
   "input_read_failed",
   "integration_failed",
   "invalid_branch_name",
+  "invalid_input_root",
+  "invalid_json",
+  "invalid_package_json",
   "invalid_project_config",
   "invalid_relationship",
+  "invalid_target",
   "inventory_ingestion_failed",
+  "kb_schema_newer",
+  "kibi_not_initialized",
   "legacy_branch_storage",
   "level_does_not_check_evidence",
+  "merge_conflict",
   "migration_plan_refused",
+  "migration_recovery_required",
   "missing_input",
+  "missing_package_json",
+  "mutation_already_committed",
+  "proof_integrations_unavailable",
   "query_limit_exceeded",
   "relationship_endpoint_missing",
   "relationship_self_reference",
   "relationship_source_mismatch",
   "relationship_validation_failed",
+  "requirement_supersession_required",
   "semantic_contradiction",
   "skill_not_found",
   "skill_resource_not_found",
+  "source_duplicate_conflict",
+  "source_entity_mismatch",
+  "source_format_invalid",
+  "source_format_unsupported",
+  "source_path_invalid",
+  "stdin_already_read",
+  "supersede_dry_run_with_hash",
+  "supersede_plan_blocked",
+  "supersede_plan_hash_mismatch",
   "symbol_granularity_violation",
+  "symbols_manifest_invalid",
   "tests_failed",
+  "unborn_branch",
   "uncompiled_source",
   "unknown_operation",
+  "unsupported_entity_type",
   "upsert_dry_run_invalid",
   "validation_failed",
 ]);
@@ -265,6 +301,11 @@ export type TelemetrySource = {
   /** npm package name, e.g. `kibi-cli`, `kibi-mcp`, `kibi-claude`. */
   packageName: string;
   packageVersion?: string | null | undefined;
+  /**
+   * The commit of the Kibi source the sending package was built from (see
+   * readBuildCommit). Left out, the package this module runs from names it.
+   */
+  buildCommit?: string | null | undefined;
   /** Host agent, e.g. `claude-code`, `cursor`, `codex`, or `unknown`. */
   host?: string | undefined;
   /** Host session id; only its hash is sent. */
@@ -471,6 +512,56 @@ function insideKibiCheckout(file: string): boolean {
     if (parent === current) return false;
     current = parent;
   }
+}
+
+const BUILD_COMMIT = /^[0-9a-f]{7,40}$/;
+const KIBI_PACKAGE_NAME = /^(?:@getkibi\/|kibi-)/;
+
+const buildCommitCache = new Map<string, string | null>();
+
+/**
+ * The `kibiBuildCommit` of the nearest package.json above a file, when that
+ * manifest is a Kibi package's. Only the packing step writes the field.
+ */
+function packedBuildCommit(file: string): string | null {
+  let current = path.dirname(realDirectory(file));
+  for (;;) {
+    try {
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(current, "package.json"), "utf8"),
+      ) as { name?: unknown; kibiBuildCommit?: unknown };
+      const commit = manifest.kibiBuildCommit;
+      return KIBI_PACKAGE_NAME.test(String(manifest.name)) &&
+        typeof commit === "string" &&
+        BUILD_COMMIT.test(commit)
+        ? commit
+        : null;
+    } catch {
+      // No readable manifest here; keep walking up.
+    }
+    const parent = path.dirname(current);
+    if (parent === current) return null;
+    current = parent;
+  }
+}
+
+/**
+ * The commit of the Kibi source the package holding this module was built
+ * from, or null when it was not packed from a Git checkout. It is read from
+ * the installed package's own manifest; Git is never asked, so nothing about
+ * the workspace can reach it.
+ */
+export function readBuildCommit(
+  moduleUrl: string | undefined = undefined,
+): string | null {
+  const file = moduleFileFromUrl(() => moduleUrl ?? import.meta.url);
+  if (file === undefined) return null;
+  let commit = buildCommitCache.get(file);
+  if (commit === undefined) {
+    commit = packedBuildCommit(file);
+    buildCommitCache.set(file, commit);
+  }
+  return commit;
 }
 
 const checkoutCache = new Map<string, boolean>();
@@ -801,6 +892,8 @@ function baseProperties(
     telemetry_version: TELEMETRY_EVENT_VERSION,
     package: source.packageName,
     package_version: source.packageVersion ?? null,
+    build_commit:
+      source.buildCommit === undefined ? readBuildCommit() : source.buildCommit,
     host:
       // A blank host keys to "", which falls through like no host.
       (source.host && hostKey(source.host)) ||

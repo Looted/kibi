@@ -70,6 +70,8 @@ export type HookUsageRow = {
   packageName?: string | undefined;
   /** Version of the adapter package that wrote the row, when known. */
   packageVersion?: string | null | undefined;
+  /** The commit the adapter package was built from, when it is not bundled. */
+  buildCommit?: string | null | undefined;
   workspaceRoot: string;
   event: string;
   sessionId: string | undefined;
@@ -105,6 +107,7 @@ export function appendHookUsage(
     {
       packageName: row.packageName ?? adapterPackage(row.host),
       packageVersion: row.packageVersion,
+      buildCommit: row.buildCommit,
       host: row.host,
       sessionId: row.sessionId,
     },

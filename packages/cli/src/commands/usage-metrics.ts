@@ -8,6 +8,7 @@ import {
   analyzeTelemetryAcceptance,
   parseTelemetryUsageLog,
 } from "../public/telemetry-acceptance.js";
+import { noteCliErrorCategory } from "../usage-telemetry.js";
 
 export interface UsageMetricsOptions {
   format?: "json" | "table";
@@ -84,12 +85,14 @@ export async function usageMetricsCommand(
   const limit = Number.parseInt(options.limit || "10", 10);
   if (!Number.isFinite(limit) || limit < 1) {
     console.error("Error: --limit must be a positive integer");
+    noteCliErrorCategory("VALIDATION_FAILED");
     return { exitCode: 1 };
   }
 
   const usageLogPath = currentUsageLogPath(process.cwd());
   if (!existsSync(usageLogPath)) {
     console.error(`Error: usage log not found at ${usageLogPath}`);
+    noteCliErrorCategory("MISSING_INPUT");
     return { exitCode: 1 };
   }
 
@@ -99,6 +102,7 @@ export async function usageMetricsCommand(
     options.requireAcceptance === true && report.acceptance.status !== "passed"
       ? { exitCode: 1 as const }
       : undefined;
+  if (gateResult) noteCliErrorCategory("ACCEPTANCE_FAILED");
 
   if (options.format === "json") {
     console.log(JSON.stringify(report, null, 2));

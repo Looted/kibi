@@ -56,7 +56,7 @@ export type WorkspaceVcs =
       readonly reason: string;
     };
 
-const GIT_MISSING_WITH_MARKER = /^Git is unavailable, but a \.git entry/;
+const GIT_MISSING_WITH_MARKER = /^Git could not be run, but /;
 
 /**
  * Classify the workspace. Only Git's own absence answer (or a missing Git),

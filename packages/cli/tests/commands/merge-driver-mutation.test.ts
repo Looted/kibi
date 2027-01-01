@@ -1,10 +1,18 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
 import {
   type KbManifestMergeResult,
   canonical,
+  mergeDriverCommand,
   mergeKbManifests,
 } from "../../src/commands/merge-driver.js";
+import * as telemetry from "../../src/usage-telemetry.js";
 import { SYMBOLS_MANIFEST_COMMENT_BLOCK } from "../../src/utils/symbols-manifest-canonical.js";
+import {
+  createTempDir,
+  removeTempDir,
+} from "../helpers/in-process-workspace.js";
 
 const merged = (content: string): KbManifestMergeResult => ({
   status: "merged",
@@ -387,5 +395,30 @@ describe("what a merge keeps of the current file", () => {
     expect(result).toEqual(
       merged(list("  # hand note", "  - id: a", "  - id: b")),
     );
+  });
+});
+
+describe("mergeDriverCommand", () => {
+  test("names a left conflict for the exit event", async () => {
+    const root = createTempDir("kibi-merge-driver-mut-");
+    const noted = spyOn(telemetry, "noteCliErrorCategory").mockImplementation(
+      () => {},
+    );
+    const error = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const [base, ours, theirs] = ["base", "ours", "theirs"].map((title) => {
+        const file = path.join(root, title);
+        writeFileSync(file, symbols({ id: "a", title }));
+        return file;
+      }) as [string, string, string];
+      expect(await mergeDriverCommand(base, ours, theirs)).toEqual({
+        exitCode: 1,
+      });
+      expect(noted.mock.calls).toEqual([["MERGE_CONFLICT"]]);
+    } finally {
+      noted.mockRestore();
+      error.mockRestore();
+      removeTempDir(root);
+    }
   });
 });
