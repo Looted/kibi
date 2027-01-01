@@ -496,3 +496,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3f14795fb9af
+  - type: verified_by
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: TEST-kibi-anonymous-usage-telemetry-cli
+    created_at: 2027-01-01T12:28:43.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0241112ddfaa
+  - type: constrains
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: FACT-SUBJ-kibi-telemetry-notice
+    created_at: 2027-01-01T12:30:29.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1855121e0453
+  - type: requires_property
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: FACT-kibi-telemetry-notice-names-commit
+    created_at: 2027-01-01T12:30:29.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c79768a84215

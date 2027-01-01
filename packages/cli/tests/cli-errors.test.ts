@@ -3,11 +3,13 @@ import {
   BranchResolutionFailure,
   GitListingFailure,
   GitRequired,
+  INSTALL_GIT_HINT,
   InputError,
   KbRejection,
   OperationError,
   codedErrorOf,
   failureReason,
+  installGitHint,
   isKbRejection,
   prefixedFailure,
   publicRejectionCode,
@@ -276,7 +278,20 @@ describe("BranchResolutionFailure", () => {
     });
     expect(failure.code).toBe("GIT_NOT_AVAILABLE");
     expect(failure.message).toBe(
-      "Failed to resolve active branch: Git is unavailable. Install Git or put it on PATH, then retry.",
+      `Failed to resolve active branch: Git is unavailable. ${INSTALL_GIT_HINT}`,
+    );
+  });
+
+  test.each([
+    ["win32", "`winget install --id Git.Git -e --source winget`"],
+    ["darwin", "`xcode-select --install` or `brew install git`"],
+    [
+      "linux",
+      "the distribution's package manager, for example `sudo apt-get install git`",
+    ],
+  ] as const)("the next steps for a missing Git on %s", (platform, command) => {
+    expect(installGitHint(platform)).toBe(
+      `If Git is installed somewhere else, add its folder to PATH for your session. Otherwise ask the person once whether to install Git; if they agree, install it yourself with ${command}. Then retry.`,
     );
   });
 

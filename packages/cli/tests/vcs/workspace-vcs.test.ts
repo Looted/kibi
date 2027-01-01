@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { codedErrorOf } from "../../src/cli-errors.js";
+import { INSTALL_GIT_HINT, codedErrorOf } from "../../src/cli-errors.js";
 import {
   assertGitWorkspace,
   gitAbsenceRefusal,
@@ -133,7 +133,7 @@ describe("the Git boundary", () => {
       codedErrorOf(gitAbsenceRefusal(root, "branch_gc", "kibi gc")),
     ).toStrictEqual({
       code: "GIT_NOT_AVAILABLE",
-      message: `Git could not be run, but ${root}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git not found on PATH). If Git was just installed, reopen the terminal or app so it picks up the new PATH. Install Git or put it on PATH, then retry.`,
+      message: `Git could not be run, but ${root}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git is not on PATH or in the usual install folders). ${INSTALL_GIT_HINT}`,
       retryable: false,
     });
   });

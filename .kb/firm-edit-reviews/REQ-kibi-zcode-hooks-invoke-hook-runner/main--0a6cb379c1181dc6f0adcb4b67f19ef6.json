@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hooks still start the repository-tracked bundle, rebuilt from the merged source.",
+  "note": "The hook runner stays the repository-tracked bundle, rebuilt here; main only adds a PATH lookup for Git before handling the event.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:6681ae516497de074b9a8101afe9c1f1b82e9099079db1c63a1df274385cbba7",
+  "codeHash": "sha256:103beae7cc7e052d264c092cc4c28289ad380aa37cafba2f51fdd5b446fafe3d",
   "startLine": 1,
-  "endLine": 995,
-  "stripFrom": 995,
-  "recordedAt": "2026-12-31T17:12:11.951Z"
+  "endLine": 997,
+  "stripFrom": 997,
+  "recordedAt": "2027-01-01T12:10:47.377Z"
 }

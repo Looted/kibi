@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Stop still only asks the agent to continue, with the waiting note ahead of the reminders; no new denial and no write to .kb, and unnamed source files stay tracked.",
+  "note": "main only adds a PATH lookup for Git before handling the event; it denies no tool call and writes nothing under .kb.",
   "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
-  "codeHash": "sha256:afb91daf85eb6b2616398ed43deb1c30676c201b81a3cc20050ed662d50afdb9",
+  "codeHash": "sha256:79878d7f2a5e4a97d8b1e469bc08cfea54deae5660a00ebf6e7be0d40cb1122d",
   "startLine": 1,
-  "endLine": 1072,
-  "stripFrom": 1072,
-  "recordedAt": "2026-12-31T17:12:11.951Z"
+  "endLine": 1074,
+  "stripFrom": 1074,
+  "recordedAt": "2027-01-01T12:10:47.377Z"
 }

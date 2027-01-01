@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 
 /**
  * Temporary workspaces for the version-control tests: a directory outside
@@ -26,6 +27,7 @@ export function cleanup(): void {
     fs.rmSync(dir, { recursive: true, force: true });
   restoreEnv("GIT_CEILING_DIRECTORIES", savedCeiling);
   restoreEnv("KIBI_BRANCH", savedBranch);
+  overrideGitLookup({});
   if (savedPath !== undefined) {
     process.env.PATH = savedPath;
     savedPath = undefined;
@@ -54,6 +56,8 @@ export function gitRepository(): string {
 /** Hide Git from this process until cleanup. */
 export function hideGit(): void {
   savedPath ??= process.env.PATH;
+  // Nor may Kibi find the installed one outside PATH.
+  overrideGitLookup({ locations: () => [] });
   process.env.PATH = plainDirectory("kibi-vcs-nopath-");
 }
 

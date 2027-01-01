@@ -29,6 +29,10 @@ const KIBI_MCP = path.join(REPO_ROOT, "packages/mcp/bin/kibi-mcp");
 type Json = Record<string, unknown>;
 
 const workspaces: string[] = [];
+const NO_GIT_OUTSIDE_PATH = path.join(
+  REPO_ROOT,
+  "packages/cli/tests/helpers/git-locations-preload.ts",
+);
 const clients: Client[] = [];
 
 afterEach(async () => {
@@ -175,6 +179,9 @@ describe("kb_check changed:true over MCP", () => {
           env: {
             ...sandboxEnv(),
             ...(code === "GIT_NOT_AVAILABLE" ? { PATH: emptyPath } : {}),
+            // Nor may the server, or the CLI it starts for a changed check,
+            // find the installed Git outside PATH.
+            BUN_OPTIONS: `--preload ${NO_GIT_OUTSIDE_PATH}`,
             KIBI_BRANCH: "main",
             GIT_CEILING_DIRECTORIES: path.dirname(dir),
           },

@@ -636,3 +636,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d39196c87fea
+  - type: verified_by
+    from: REQ-before-kibi-treats-git-missing-look
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T10:34:34.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd2580c77f85
+  - type: constrains
+    from: REQ-before-kibi-treats-git-missing-look
+    to: FACT-SUBJ-kibi-git-lookup
+    created_at: 2027-01-01T10:36:02.275Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5eb383be1237
+  - type: requires_property
+    from: REQ-before-kibi-treats-git-missing-look
+    to: FACT-kibi-git-lookup-install-locations
+    created_at: 2027-01-01T10:36:02.301Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52d86958f310
+  - type: specified_by
+    from: REQ-before-kibi-treats-git-missing-look
+    to: SCEN-kibi-git-found-outside-path
+    created_at: 2027-01-01T10:46:21.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4446a833c04
+  - type: specified_by
+    from: REQ-before-kibi-treats-git-missing-look
+    to: SCEN-NEG-kibi-git-lookup-skipped
+    created_at: 2027-01-01T12:15:54.666Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-123778863382

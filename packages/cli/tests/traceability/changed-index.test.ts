@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import { telemetryRootError } from "@getkibi/agent-core/usage-telemetry";
 import { GitRequired, OperationError } from "../../src/cli-errors.js";
 import {
@@ -282,6 +283,7 @@ describe("prepareChangedIndex", () => {
     const emptyPath = mkdtempSync(path.join(tmpdir(), "kibi-empty-path-"));
     mkdirSync(path.join(broken, ".git"));
     const previous = process.env.PATH;
+    overrideGitLookup({ locations: () => [] });
     process.env.PATH = emptyPath;
     try {
       const refusal = (() => {
@@ -297,9 +299,10 @@ describe("prepareChangedIndex", () => {
         code: "GIT_NOT_AVAILABLE",
         retryable: false,
       });
-      expect((refusal as Error).message).toContain("Install Git");
+      expect((refusal as Error).message).toContain("whether to install Git");
     } finally {
       process.env.PATH = previous;
+      overrideGitLookup({});
       rmSync(broken, { recursive: true, force: true });
       rmSync(emptyPath, { recursive: true, force: true });
     }

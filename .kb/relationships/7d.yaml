@@ -545,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4e1fb7d1618f
+  - type: assumes
+    from: SCEN-NEG-kibi-git-lookup-skipped
+    to: FACT-NEG-kibi-git-lookup-install-locations
+    created_at: 2027-01-01T12:15:53.289Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf734c507691

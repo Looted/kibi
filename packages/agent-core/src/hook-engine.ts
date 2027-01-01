@@ -18,6 +18,7 @@ import {
   shellKibiChecks,
   shellToolCommand,
 } from "./bash-command.js";
+import { ensureGitOnPath } from "./git-executable.js";
 import {
   canonicalKbToolName,
   isKibiMcpToolName,
@@ -143,6 +144,8 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
   const resolved = resolveKibiWorkspace(options.cwd, options.env);
   const workspaceRoot = realPathOf(resolved.root);
   const optedIn = resolved.optedIn;
+  // The session's guards read Git, which may not be on this host's PATH.
+  if (optedIn) ensureGitOnPath();
   const sessionCwd = options.cwd?.trim() || workspaceRoot;
   const stateStore = createSessionStateStore({
     workspaceRoot,

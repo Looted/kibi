@@ -142,6 +142,10 @@
       "types": "./dist/workspace-optin.d.ts",
       "default": "./dist/workspace-optin.js"
     },
+    "./git-executable": {
+      "types": "./dist/git-executable.d.ts",
+      "default": "./dist/git-executable.js"
+    },
     "./version-control": {
       "types": "./dist/version-control.d.ts",
       "default": "./dist/version-control.js"
