@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "The finding only gains the accepted verdicts and a matching blank input; the code history line of the pre-edit note stays as it was.",
   "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
-  "codeHash": "sha256:0e23b64212b52e4e2a801f56de3ed48863bc9cd3e20d493200e3bdd57ec4dbcb",
-  "recordedAt": "2026-12-31T18:33:16.568Z"
+  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
+  "recordedAt": "2027-01-01T01:06:00.736Z"
 }

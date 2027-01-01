@@ -64,6 +64,14 @@ export const INPUT_GIVEN_TWICE = "input_given_twice";
 export type InputRecovery = Readonly<{
   normalize?: (input: Record<string, unknown>) => NormalizedInput;
   /**
+   * A recovery that knows what only the workspace says about the refused
+   * input; both routes ask for it before they answer a refusal.
+   */
+  informed?: (
+    input: Readonly<Record<string, unknown>>,
+    workspaceRoot: string,
+  ) => Promise<InputRecovery>;
+  /**
    * Corrects the retry input {@link retryFromSchemaErrors} built where the
    * operation knows a better fix than its plain placeholder.
    */

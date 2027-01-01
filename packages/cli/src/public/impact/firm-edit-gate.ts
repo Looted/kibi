@@ -915,7 +915,8 @@ function blankReview(
       conflictQuestion: "",
       note: "",
     };
-  return { verdict: "", note: "", statementVersion: "" };
+  // Left out of the input, so it has no other blank to fill.
+  return { verdict: "" };
 }
 
 /** One review to record: the verdict, note and statement version are the agent's to fill. */

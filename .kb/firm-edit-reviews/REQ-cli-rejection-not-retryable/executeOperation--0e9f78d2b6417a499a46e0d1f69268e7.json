@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/cli-protocol.ts",
   "symbol": "executeOperation",
   "verdict": "keeps",
-  "note": "In the merged body, refused input and shape refusals return an InputError with retryable false, and other errors are retryable only when they are not a KbRejection. The branch changes only the reason text of the offered retry.",
+  "note": "The change only words a refused input again with what the workspace says; the refusal is still built by errorResult as VALIDATION_FAILED with retryable false, including KB rejections, and retryable true stays for the failures that were retryable before.",
   "statementHash": "sha256:def748cf8c661c50b8a9c3ba47e300f3f3cc93aa42811db0859aaa0d1d41fcc3",
-  "codeHash": "sha256:c07d91a49b7c544da60f1832fc4414764192999522cb1b539686c5ac1a1d00bb",
+  "codeHash": "sha256:9045d652779a6aefa50860bf51c3d1bbb38891180cd0c71f4ab49d8ad1c7dda2",
   "startLine": 200,
-  "endLine": 369,
-  "codeLines": 153,
-  "recordedAt": "2026-12-30T22:35:03.186Z"
+  "endLine": 377,
+  "codeLines": 160,
+  "recordedAt": "2027-01-01T00:59:48.086Z"
 }

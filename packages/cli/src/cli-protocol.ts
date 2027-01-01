@@ -219,11 +219,19 @@ export async function executeOperation(
       ? input
       : undefined;
   return withCallSecrets(sent, async () => {
-    const prepared = prepareOperationInput(
+    let prepared = prepareOperationInput(
       input,
       spec.businessInputSchema,
       spec.inputRecovery,
     );
+    const informed = spec.inputRecovery?.informed;
+    // A refusal is worded again with what the workspace says about it.
+    if (!prepared.valid && informed !== undefined)
+      prepared = prepareOperationInput(
+        input,
+        spec.businessInputSchema,
+        await informed(input as Record<string, unknown>, context.workspaceRoot),
+      );
     if (!prepared.valid) {
       const message = `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`;
       return errorResult(

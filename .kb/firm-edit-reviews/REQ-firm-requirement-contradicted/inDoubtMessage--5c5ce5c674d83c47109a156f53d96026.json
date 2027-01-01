@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "inDoubtMessage",
   "verdict": "keeps",
-  "note": "Unchanged from origin/develop merge; PR #1277 only merges relationship shards in indexedWorkspaceSymbols.",
+  "note": "It still refuses keeps of a requirement in doubt, names each recorded contradiction and says that only the person can say which holds and how holds or a superseding rule settles it; the change only words what to do where Kibi records no assumption.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:f8e7dc47284d70a142a1843a56bcca6239f6ce1cb3f0a136d3e546d24830823c",
-  "startLine": 1291,
-  "endLine": 1308,
-  "recordedAt": "2026-12-28T19:32:00.415Z"
+  "codeHash": "sha256:24fb83e80c1ffbe2da371c948b6561574cf3bf508b39bf3785d3ec7bb1726180",
+  "startLine": 1766,
+  "endLine": 1787,
+  "recordedAt": "2027-01-01T01:29:30.464Z"
 }

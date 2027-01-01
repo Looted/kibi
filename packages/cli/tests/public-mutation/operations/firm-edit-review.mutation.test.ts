@@ -2028,7 +2028,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
       entry({ symbol: "renderKey" }),
     ]);
     expect(both.split("\n")[0]).toBe(
-      'One call records both "contradicted" and "keeps" for REQ-key-expiry. A requirement the code contradicts is in doubt until the person says which holds; record the contradiction alone and ask them.',
+      'One call cannot record both "contradicted" and "keeps" for REQ-key-expiry: a requirement the code contradicts is in doubt, and keeps is refused until the person says which holds. Record the contradiction alone and ask them; send the keeps of renderKey by itself once that is settled.',
     );
     expect(existsSync(path.join(root, ".kb/code-contradictions"))).toBe(false);
   });

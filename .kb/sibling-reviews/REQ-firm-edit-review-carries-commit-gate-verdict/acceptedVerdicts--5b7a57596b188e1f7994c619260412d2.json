@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedVerdicts",
+  "verdict": "not_applicable",
+  "note": "acceptedVerdicts only reads which verdicts to list for a review that names no known verdict; it does not decide the commit gate verdict in a written review result.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:45b0473bbbc3ba9e1f4846832877018ddcce15fbb9f2085bd3c1d8ce3d4ebb52",
+  "recordedAt": "2027-01-01T01:12:01.410Z"
+}

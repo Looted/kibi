@@ -78838,3 +78838,39 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-firm-edit-review-unfilled-fields
+    title: unfilledFields
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:32:50.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review
+  - id: SYM-firm-edit-review-send-instead
+    title: sendInstead
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:32:55.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review
+  - id: SYM-firm-edit-review-accepted-verdicts
+    title: acceptedVerdicts
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:33:00.165Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review

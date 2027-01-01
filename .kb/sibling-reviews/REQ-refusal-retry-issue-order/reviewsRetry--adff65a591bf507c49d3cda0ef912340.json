@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-issue-order",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only puts the corrected reviews of a refused firm-edit call back among its reviews as the retry; it takes nothing from the kb_upsert retry registry.",
+  "statementHash": "sha256:501f741ad4fbe185c0c8772b4b8a58decbaae2c2e927eda42ed4326bf66397af",
+  "codeHash": "sha256:8efd33c783e333cad643e667c6669cfbc838ec35ecf1898ca413b57ad3cbfd80",
+  "recordedAt": "2027-01-01T01:30:07.507Z"
+}

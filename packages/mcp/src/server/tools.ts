@@ -643,7 +643,7 @@ export function addTool<TProlog>(
       if (businessInputSchema !== undefined) {
         businessArgs = withInputAliases(businessArgs, businessInputSchema);
       }
-      const inputError =
+      let inputError =
         businessInputSchema === undefined
           ? undefined
           : canonicalInputError(
@@ -652,6 +652,17 @@ export function addTool<TProlog>(
               name,
               inputRecovery,
             );
+      // A refusal is worded again with what the workspace says about it.
+      // rationale: a valid call worded again is still valid, so asking the
+      // workspace for it would only cost the reads.
+      // Stryker disable next-line ConditionalExpression
+      if (inputError !== undefined && inputRecovery?.informed !== undefined)
+        inputError = canonicalInputError(
+          businessArgs,
+          businessInputSchema as object,
+          name,
+          await inputRecovery.informed(businessArgs, resolveWorkspaceRoot()),
+        );
       const handlerPromise =
         inputError === undefined
           ? executeOperation(observed.runtime, operationSpec, businessArgs, {

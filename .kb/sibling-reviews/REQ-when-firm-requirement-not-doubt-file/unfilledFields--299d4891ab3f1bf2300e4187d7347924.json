@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "unfilledFields",
+  "verdict": "not_applicable",
+  "note": "unfilledFields only says which fields of a review still hold a placeholder Kibi offered; it does not decide the code history line of the pre-edit note.",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
+  "codeHash": "sha256:c6204bf200b9c88cd93913a3e95d5b1e81941f896ef71db11abacba13bfb02e0",
+  "recordedAt": "2027-01-01T01:43:43.547Z"
+}

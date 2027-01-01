@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "unfilledFields",
+  "verdict": "not_applicable",
+  "note": "unfilledFields only says which fields of a review still hold a placeholder Kibi offered; it does not decide which line comments count as plain.",
+  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "codeHash": "sha256:c6204bf200b9c88cd93913a3e95d5b1e81941f896ef71db11abacba13bfb02e0",
+  "recordedAt": "2027-01-01T01:43:43.547Z"
+}

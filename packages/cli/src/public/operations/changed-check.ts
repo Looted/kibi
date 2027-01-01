@@ -389,20 +389,58 @@ const CHANGED_PAGE_HINT =
 const CHANGED_LAST_PAGE_HINT =
   "The commit gate's findings were cut to the size budget: blocking entries come first and truncation.lists names how many entries each list left out (staged.diagnostics, which repeats diagnostics, is left out). Narrow with sourceFiles to see the rest.";
 
+type SymbolRow = Readonly<{
+  requirementId?: unknown;
+  sourceFile?: unknown;
+  symbol?: unknown;
+}>;
+
+const symbolKey = (row: SymbolRow): string =>
+  JSON.stringify([row.requirementId, row.sourceFile, row.symbol]);
+
 /**
- * The verdict rows of a result that is being cut: without their reasons, and
- * left out when they would still take a large part of the budget. The plan
- * already leads each review with a verdict Kibi takes.
+ * The verdict rows of a result that is being cut: without their reasons, and,
+ * when they would still take a large part of the budget, grouped by the
+ * verdicts they name. A group points at its reviews by their position in the
+ * plan, which is never cut, and spells out the symbols the plan leaves out.
+ * No symbol loses its verdicts.
  */
 function cutVerdicts(
   verdicts: unknown,
+  plan: unknown,
   budget: number,
 ): { firmEditReviewVerdicts?: unknown } {
   if (!Array.isArray(verdicts)) return {};
   const rows = verdicts.map(
     ({ why: _why, ...row }: Record<string, unknown>) => row,
   );
-  return sizeOf(rows) > budget / 6 ? {} : { firmEditReviewVerdicts: rows };
+  if (sizeOf(rows) <= budget / 6) return { firmEditReviewVerdicts: rows };
+  const planned = (plan as { reviews?: readonly SymbolRow[] } | undefined)
+    ?.reviews;
+  const positions = new Map(
+    planned?.map((review, index) => [symbolKey(review), index]),
+  );
+  const groups = new Map<
+    string,
+    { allowedVerdicts: unknown; plan: number[]; others: unknown[] }
+  >();
+  for (const { allowedVerdicts, ...row } of rows) {
+    const key = JSON.stringify(allowedVerdicts);
+    const group = groups.get(key) ?? { allowedVerdicts, plan: [], others: [] };
+    groups.set(key, group);
+    const position = positions.get(symbolKey(row));
+    if (position === undefined) group.others.push(row);
+    else group.plan.push(position);
+  }
+  return {
+    firmEditReviewVerdicts: [...groups.values()].map(
+      ({ allowedVerdicts, plan: at, others }) => ({
+        allowedVerdicts,
+        ...(at.length > 0 ? { plan: at } : {}),
+        ...(others.length > 0 ? { others } : {}),
+      }),
+    ),
+  };
 }
 
 /**
@@ -473,12 +511,12 @@ export function fitChangedCheckToBudget(
               : {}),
           },
         };
-  // firmEditReviewPlan rides in `content` and is counted in the base below:
-  // the lists give way to it, it is never cut.
+  // firmEditReviewPlan and the verdicts of its reviews ride in the base
+  // below: the lists give way to them, neither loses a symbol.
   const { firmEditReviewVerdicts: verdicts, ...uncut } = content;
   const base: ChangedCheckContent = {
     ...uncut,
-    ...cutVerdicts(verdicts, budget),
+    ...cutVerdicts(verdicts, uncut.firmEditReviewPlan, budget),
     violations: [],
     diagnostics: [],
     qualityDiagnostics: [],

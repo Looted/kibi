@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -41,6 +44,50 @@ async function withClient(
 }
 
 describe("MCP canonical input validation", () => {
+  test("a refused verdict is retried with those the workspace takes", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-mcp-verdict-"));
+    mkdirSync(path.join(root, ".kb/requirements"), { recursive: true });
+    writeFileSync(path.join(root, ".kb/manifest.json"), "{}\n");
+    writeFileSync(
+      path.join(root, ".kb/requirements/REQ-x.md"),
+      "---\nid: REQ-x\ntitle: x\ntype: req\nstatus: open\n---\n\nx\n",
+    );
+    const before = process.env.KIBI_WORKSPACE;
+    process.env.KIBI_WORKSPACE = root;
+    try {
+      await withClient(async (client) => {
+        const result = (await client.callTool({
+          name: "kb_review_firm_edit",
+          arguments: {
+            reviews: [
+              {
+                requirementId: "REQ-x",
+                sourceFile: "src/a.ts",
+                symbol: "a",
+                verdict: "keep",
+                note: "n",
+              },
+            ],
+          },
+        })) as ToolResult;
+        expect(result.structuredContent?.nextActions).toMatchObject([
+          {
+            input: {
+              reviews: [
+                { verdict: "<one of sibling_holds, sibling_not_applicable>" },
+              ],
+            },
+          },
+        ]);
+      });
+    } finally {
+      if (before === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_WORKSPACE");
+      else process.env.KIBI_WORKSPACE = before;
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("a typed value kept as sent comes back marked not ready, naming the field", async () => {
     await withClient(async (client) => {
       const result = (await client.callTool({

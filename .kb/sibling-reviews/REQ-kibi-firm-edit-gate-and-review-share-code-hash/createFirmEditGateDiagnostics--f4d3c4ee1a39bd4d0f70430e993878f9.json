@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "The finding only gains the accepted verdicts and a matching blank input; the shared function that hashes reviewed code stays as it was.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:0e23b64212b52e4e2a801f56de3ed48863bc9cd3e20d493200e3bdd57ec4dbcb",
-  "recordedAt": "2026-12-31T18:33:16.568Z"
+  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
+  "recordedAt": "2027-01-01T01:06:00.736Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "sendInstead",
+  "verdict": "not_applicable",
+  "note": "sendInstead only writes one review, with the dryRun and staged of its call, as a kb_review_firm_edit call with secrets redacted; it does not decide how a recorded contradiction is accepted and blocks.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:7ad50e64595bc729a81bdc7699a3b7a99cec74df76546b0f2063d2dd9b12c2ef",
+  "recordedAt": "2027-01-01T01:14:12.158Z"
+}

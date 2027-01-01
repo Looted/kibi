@@ -1192,9 +1192,51 @@ describe("the verdict rows of a firm-edit review", () => {
     );
   });
 
-  test("lose their reasons when cut, and are left out past a sixth of the budget", () => {
+  test("lose their reasons when cut, and group past a sixth of the budget", () => {
     const limit = JSON.stringify(bare).length * 6;
     expect(cut(limit).firmEditReviewVerdicts).toStrictEqual(bare);
-    expect(cut(limit - 1)).not.toHaveProperty("firmEditReviewVerdicts");
+    expect(cut(limit - 1).firmEditReviewVerdicts).not.toStrictEqual(bare);
+  });
+
+  test("keeps the verdicts of every symbol, by its place in the plan", () => {
+    const named = (symbol: string) => ({
+      requirementId: "REQ-a",
+      sourceFile: "src/a.ts",
+      symbol,
+    });
+    const row = (symbol: string, allowedVerdicts: string[]) => ({
+      ...named(symbol),
+      allowedVerdicts,
+      why: "because",
+    });
+    const plan = { reviews: [named("a"), named("b"), named("c")] };
+    const grouped = fitChangedCheckToBudget(
+      content({
+        firmEditReviewPlan: plan,
+        firmEditReviewVerdicts: [
+          row("a", ["keeps"]),
+          row("b", ["changes"]),
+          row("c", ["keeps"]),
+          row("d", ["changes"]),
+          row("e", []),
+        ],
+      }),
+      1,
+      600,
+    );
+    expect(grouped.firmEditReviewPlan).toEqual(plan);
+    expect(grouped.firmEditReviewVerdicts).toStrictEqual([
+      { allowedVerdicts: ["keeps"], plan: [0, 2] },
+      { allowedVerdicts: ["changes"], plan: [1], others: [named("d")] },
+      { allowedVerdicts: [], others: [named("e")] },
+    ]);
+    // Without a plan every symbol is spelled out.
+    expect(
+      fitChangedCheckToBudget(
+        content({ firmEditReviewVerdicts: [row("a", ["keeps"])] }),
+        1,
+        60,
+      ).firmEditReviewVerdicts,
+    ).toStrictEqual([{ allowedVerdicts: ["keeps"], others: [named("a")] }]);
   });
 });

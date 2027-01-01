@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "keeps",
-  "note": "Only the advisory verdict sentence changed (says none when the list is empty); what blocks and what passes is unchanged.",
+  "note": "The gate blocks the same edits on the same review states and still needs a matching keeps receipt; the change only words the finding with the verdicts Kibi takes and shapes the input it offers.",
   "statementHash": "sha256:763c2975f082c3247b290083b50335314943c8866269c197fd18e7670039ceb0",
-  "codeHash": "sha256:0e23b64212b52e4e2a801f56de3ed48863bc9cd3e20d493200e3bdd57ec4dbcb",
+  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
   "startLine": 561,
-  "endLine": 784,
-  "codeLines": 219,
-  "recordedAt": "2026-12-31T14:33:09.512Z"
+  "endLine": 799,
+  "codeLines": 233,
+  "recordedAt": "2027-01-01T01:29:55.184Z"
 }

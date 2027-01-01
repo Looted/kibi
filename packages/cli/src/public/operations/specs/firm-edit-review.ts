@@ -2,6 +2,7 @@ import type { ErrorObject } from "ajv";
 
 import {
   REVIEW_PLACEHOLDERS,
+  acceptedVerdicts,
   executeReviewFirmEdit,
   sendInstead,
   unfilledFields,
@@ -11,7 +12,8 @@ import {
   redactedInput,
   retryFromSchemaErrors,
 } from "../input-recovery.js";
-import { reviewInputRecovery } from "../review-input.js";
+import type { InputRecovery } from "../input-recovery.js";
+import { normalizeReviewInput, reviewInputRecovery } from "../review-input.js";
 import type { AnyOperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
@@ -28,6 +30,7 @@ function explainReviews(
   input: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
   schema: object,
+  accepted: Accepted,
 ): { lines: string[] } {
   const said = reviewInputRecovery.explain?.(input, errors);
   const refused = [
@@ -45,22 +48,111 @@ function explainReviews(
       (line) => `reviews[${index}].${line}`,
     ),
   );
-  const retry = retryFromSchemaErrors(
+  const built = retryFromSchemaErrors(
     input,
     errors,
     REVIEW_PLACEHOLDERS,
     schema,
   );
+  const taken = refused.flatMap((index) => {
+    const verdicts = accepted.get(index);
+    return verdicts === undefined
+      ? []
+      : [
+          verdicts.length === 0
+            ? `reviews[${index}]: Kibi takes no verdict for this symbol now, so the retry leaves it out.`
+            : `reviews[${index}].verdict: Kibi takes ${verdicts.join(", ")} for this review.`,
+        ];
+  });
   const tooLarge =
-    retry !== undefined &&
-    JSON.stringify(redactedInput(retry)).length > RETRY_MAX_CHARS;
+    built !== undefined &&
+    JSON.stringify(redactedInput(withAccepted(built, accepted))).length >
+      RETRY_MAX_CHARS;
   const instead = tooLarge
-    ? refused.map(
-        (index) =>
-          `Review ${index + 1}, send instead: ${sendInstead((retry.reviews as unknown[])[index], retry)}`,
-      )
+    ? refused.flatMap((index) => {
+        const next = narrowed(
+          (built.reviews as unknown[])[index],
+          accepted.get(index),
+        );
+        return next === undefined
+          ? []
+          : [`Review ${index + 1}, send instead: ${sendInstead(next, built)}`];
+      })
     : [];
-  return { lines: [...(said?.lines ?? []), ...unfilled, ...instead] };
+  return {
+    lines: [...(said?.lines ?? []), ...unfilled, ...taken, ...instead],
+  };
+}
+
+/** The verdicts taken for each review whose verdict the schema refused. */
+type Accepted = ReadonlyMap<number, readonly string[]>;
+
+/** A verdict Kibi asks for: missing, or not one of the schema's. */
+const ASKS_VERDICT = /^<(?:one of [^<>]*|verdict)>$/u;
+
+/**
+ * A retried review with an asked verdict narrowed to those taken for it, and
+ * undefined where none is.
+ */
+function narrowed(
+  review: unknown,
+  verdicts: readonly string[] | undefined,
+): unknown {
+  if (verdicts === undefined) return review;
+  return verdicts.length === 0
+    ? undefined
+    : { ...(review as object), verdict: `<one of ${verdicts.join(", ")}>` };
+}
+
+/** The retry with each of its reviews narrowed, or left out. */
+function withAccepted(
+  retry: Record<string, unknown>,
+  accepted: Accepted,
+): Record<string, unknown> {
+  if (accepted.size === 0) return retry;
+  return {
+    ...retry,
+    reviews: (retry.reviews as unknown[]).flatMap(
+      (review, index) => narrowed(review, accepted.get(index)) ?? [],
+    ),
+  };
+}
+
+/** The recovery of a refused call, given the verdicts its workspace takes. */
+function reviewRecovery(accepted: Accepted): InputRecovery {
+  return {
+    ...reviewInputRecovery,
+    placeholders: REVIEW_PLACEHOLDERS,
+    explain: (input, errors) =>
+      explainReviews(input, errors, businessInputSchema, accepted),
+    refineRetry: (retry) => withAccepted(retry, accepted),
+    // With every review left out there is nothing to send.
+    ...(accepted.size > 0 &&
+    [...accepted.values()].every((verdicts) => verdicts.length === 0)
+      ? { noRetry: true }
+      : {}),
+  };
+}
+
+/** Reads the verdicts taken for each review that asks for one. */
+async function informedRecovery(
+  input: Readonly<Record<string, unknown>>,
+  workspaceRoot: string,
+): Promise<InputRecovery> {
+  const sent = normalizeReviewInput({ ...input }).input;
+  const reviews = Array.isArray(sent.reviews) ? sent.reviews : [];
+  const accepted = new Map<number, readonly string[]>();
+  for (const [index, review] of reviews.entries()) {
+    const entry = Object(review) as Record<string, unknown>;
+    // Where the workspace cannot be read, the refusal stands as it was.
+    const verdicts = await acceptedVerdicts(
+      workspaceRoot,
+      entry,
+      sent.staged === true,
+    ).catch(() => undefined);
+    if (verdicts !== undefined) accepted.set(index, verdicts);
+  }
+  return reviewRecovery(accepted);
 }
 
 const businessInputSchema = {
@@ -136,10 +228,8 @@ export const reviewFirmEditSpec = {
   cliName: "review-firm-edit",
   description: REVIEW_FIRM_EDIT_DESCRIPTION,
   inputRecovery: {
-    ...reviewInputRecovery,
-    explain: (input, errors) =>
-      explainReviews(input, errors, businessInputSchema),
-    placeholders: REVIEW_PLACEHOLDERS,
+    ...reviewRecovery(new Map()),
+    informed: informedRecovery,
   },
   businessInputSchema,
   requiresProlog: false,

@@ -220,6 +220,26 @@ describe("a changes review on the kept side", () => {
   }, 300_000);
 });
 
+describe("a verdict placeholder", () => {
+  const verdictOf = (answer: Answer) => offered(answer).reviews[0]?.verdict;
+
+  test("lists only what Kibi takes for the symbol", () => {
+    // The code contradicted this rule above: keeps is out, holds is in.
+    expect(verdictOf(review(preview(serve({ verdict: "keep" }))))).toBe(
+      "<one of assumption, contradicted, changes, holds>",
+    );
+    // Nothing is recorded against this one, so holds has nothing to confirm.
+    expect(verdictOf(review(preview(show({ verdict: "keep" }))))).toBe(
+      "<one of keeps, changes, contradicted>",
+    );
+    expect(
+      verdictOf(
+        review(preview(show({ verdict: "holds", requestQuote: "Keep it." }))),
+      ),
+    ).toBe("<keeps | changes | contradicted>");
+  }, 300_000);
+});
+
 describe("a mixed batch", () => {
   test("leaves out the keeps of a requirement it also contradicts", () => {
     const version = versionOf(part(1, { verdict: "keeps" }));

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-mismatched-key",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only puts the corrected reviews of a refused firm-edit call back among its reviews as the retry; it offers no kb_upsert retry for a mismatched key.",
+  "statementHash": "sha256:0f761a3834372048f65c90d750690a45f136be21a6d2398e3bcab7890b685076",
+  "codeHash": "sha256:8efd33c783e333cad643e667c6669cfbc838ec35ecf1898ca413b57ad3cbfd80",
+  "recordedAt": "2027-01-01T01:30:07.507Z"
+}

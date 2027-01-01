@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-reversed-relationship",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only puts the corrected reviews of a refused firm-edit call back among its reviews as the retry; it offers no kb_upsert retry for a reversed relationship.",
+  "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
+  "codeHash": "sha256:8efd33c783e333cad643e667c6669cfbc838ec35ecf1898ca413b57ad3cbfd80",
+  "recordedAt": "2027-01-01T01:30:07.507Z"
+}

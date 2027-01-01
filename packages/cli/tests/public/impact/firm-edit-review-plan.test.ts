@@ -216,9 +216,17 @@ describe("the verdict rows of a changed check", () => {
         allowedVerdicts: ["keeps", "changes"],
       })),
     );
+    // Too many to list row by row: grouped, and every symbol still named.
     expect(
       fitChangedCheckToBudget(content(60), 1, 4_000).firmEditReviewVerdicts,
-    ).toBeUndefined();
+    ).toEqual([
+      {
+        allowedVerdicts: ["keeps", "changes"],
+        others: Array.from({ length: 60 }, (_, index) => ({
+          symbol: `s${index}`,
+        })),
+      },
+    ]);
     expect(
       fitChangedCheckToBudget(content(0), 1, 4_000).firmEditReviewVerdicts,
     ).toEqual([]);

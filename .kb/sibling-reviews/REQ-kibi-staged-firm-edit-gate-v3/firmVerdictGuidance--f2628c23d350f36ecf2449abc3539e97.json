@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "firmVerdictGuidance only advises on or words firm-edit reviews; it does not decide which staged firm edits the commit gate blocks.",
   "statementHash": "sha256:763c2975f082c3247b290083b50335314943c8866269c197fd18e7670039ceb0",
-  "codeHash": "sha256:7ed7ce5b7e1072081bbc92bf8ae7e04836d6f343cc7100338f8fbf80bf4caa51",
-  "recordedAt": "2026-12-31T18:33:16.568Z"
+  "codeHash": "sha256:cbbe2eba339e021a0a28ad5113e80c68c024cd6ff6c8ee10f832184fac0fbf2e",
+  "recordedAt": "2027-01-01T01:09:53.928Z"
 }

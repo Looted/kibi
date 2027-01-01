@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-input-kb-review-firm-edit",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only puts the corrected reviews of a refused firm-edit call back among its reviews as the retry; the retry of a call refused for its sibling-rule verdicts is built elsewhere, and this one carries sibling verdicts over as sent.",
+  "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
+  "codeHash": "sha256:8efd33c783e333cad643e667c6669cfbc838ec35ecf1898ca413b57ad3cbfd80",
+  "recordedAt": "2027-01-01T01:30:07.507Z"
+}

@@ -747,3 +747,25 @@ describe("budgetedOperationResult", () => {
     });
   });
 });
+
+describe("a refusal worded with what the workspace says", () => {
+  test("asks the recovery for it, and only for a refused input", async () => {
+    const asked: unknown[] = [];
+    stubSpec({
+      required: ["q"],
+      inputRecovery: {
+        informed: async (input: unknown, root: string) => {
+          asked.push([input, root]);
+          return { placeholders: { q: "the question this workspace asks" } };
+        },
+      },
+      execute: async () => ({ content: [], structuredContent: {} }),
+    });
+    const refused = await executeOperation("kb_status", {}, context());
+    expect(json(refused.stdout).nextActions[0].input).toEqual({
+      q: "<the question this workspace asks>",
+    });
+    await executeOperation("kb_status", { q: "x" }, context());
+    expect(asked).toEqual([[{}, "/ws"]]);
+  });
+});
