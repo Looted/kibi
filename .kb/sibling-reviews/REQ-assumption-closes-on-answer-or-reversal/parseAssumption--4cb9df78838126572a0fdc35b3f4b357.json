@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
   "verdict": "not_applicable",
-  "note": "parseAssumption parses and validates an assumption record file; it does not decide when an assumption closes.",
+  "note": "parseAssumption only reads a record, dropping a recordedHead, behaviourCommit or snapshotBlob that is no commit id; this rule is decided elsewhere.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-27T17:55:35.372Z"
+  "codeHash": "sha256:a519b0f4657bcf12a2b41458004f7a36cc347925d8114829a53f74b54e540bae",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
 }

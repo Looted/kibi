@@ -5,10 +5,10 @@
   "symbol": "assumptionPath",
   "verdict": "keeps",
   "note": "Computes deterministic paths under .kb/assumptions/ for contested firm requirements and person-only kinds.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
   "codeHash": "sha256:25c832aa5fbb5b803c71fcc62954c67bf8d58b7d6a8cfefd431b2feff6ade615",
-  "startLine": 122,
-  "endLine": 156,
+  "startLine": 138,
+  "endLine": 172,
   "codeLines": 33,
-  "recordedAt": "2026-12-28T12:09:41.288Z"
+  "recordedAt": "2026-12-31T17:37:19.492Z"
 }

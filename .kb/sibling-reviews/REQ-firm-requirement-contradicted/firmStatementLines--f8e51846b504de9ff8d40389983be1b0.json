@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmStatementLines",
+  "verdict": "not_applicable",
+  "note": "Merge of two reviewed changes to this code; what this rule requires is decided elsewhere and neither side changes it.",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
+  "codeHash": "sha256:f4e3b6d5b84aa51177059c34e3d3d05f570f2232c4bfc8457a9e80fb40ba47e6",
+  "recordedAt": "2026-12-31T06:32:22.692Z"
+}

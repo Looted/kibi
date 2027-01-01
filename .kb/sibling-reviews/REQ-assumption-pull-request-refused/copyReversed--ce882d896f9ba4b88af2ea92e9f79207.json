@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "copyReversed",
+  "verdict": "not_applicable",
+  "note": "copyReversed only tells whether a kept copy's changes are all gone; it refuses no pull request; the hooks ask what is open.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:adc3d0245d5d23e4f60335d4060b0f645a9fbb6000e3d3f019a228ac0172ec42",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
+}

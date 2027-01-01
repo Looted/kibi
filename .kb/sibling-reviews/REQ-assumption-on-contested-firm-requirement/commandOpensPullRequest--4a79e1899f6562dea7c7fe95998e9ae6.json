@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
   "note": "commandOpensPullRequest recognises shell commands that open or ready a pull request; it is a part of the whole rule, moved to the requirement that quotes that part.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
   "codeHash": "sha256:f685b59d9394742392c7cc1c06117d30e36d5feff54786a2936f07948926f2b5",
-  "recordedAt": "2026-12-27T18:54:36.333Z"
+  "recordedAt": "2026-12-31T22:20:17.452Z"
 }

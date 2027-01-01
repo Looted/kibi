@@ -5,7 +5,7 @@
   "symbol": "reviewState",
   "verdict": "not_applicable",
   "note": "reviewState decides the state of one stored receipt from its hashes; it has no part in contradicted verdicts or doubt.",
-  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
   "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

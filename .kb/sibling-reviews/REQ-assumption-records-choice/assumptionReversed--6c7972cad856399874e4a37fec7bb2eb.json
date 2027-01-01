@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "not_applicable",
-  "note": "The git option guard changes no outcome that REQ-assumption-records-choice decides about assumptions.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:39a9c475932975078b85470cb8637ef3e83fab560ee02d9388a55818c55aa128",
-  "recordedAt": "2026-12-30T05:35:48.534Z"
+  "note": "assumptionReversed only tells whether the recorded work was reversed; it records no choice; it only reads Git and the file.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:f4e8a71ee664ef45a246676dcf07f59c03d4b4427ba261e543c9af4f2eb9210b",
+  "recordedAt": "2027-01-01T02:57:20.567Z"
 }

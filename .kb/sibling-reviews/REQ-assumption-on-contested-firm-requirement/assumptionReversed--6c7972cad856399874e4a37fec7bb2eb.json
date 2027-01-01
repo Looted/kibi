@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "not_applicable",
-  "note": "The git option guard changes no outcome that REQ-assumption-on-contested-firm-requirement decides about assumptions.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:39a9c475932975078b85470cb8637ef3e83fab560ee02d9388a55818c55aa128",
-  "recordedAt": "2026-12-30T05:35:48.534Z"
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It reads work as reversed when every named commit is reverted and, with a kept copy, none of the copy's changes remain; with none, also when the file is back.",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
+  "codeHash": "sha256:f4e8a71ee664ef45a246676dcf07f59c03d4b4427ba261e543c9af4f2eb9210b",
+  "recordedAt": "2027-01-01T02:57:20.567Z"
 }

@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-default-branch-guarded",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "Records of the new kinds parse, so the hooks see them and refuse while they are open.",
+  "verdict": "not_applicable",
+  "note": "parseAssumption only reads a record, dropping a recordedHead, behaviourCommit or snapshotBlob that is no commit id; this rule is decided elsewhere.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
-  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "recordedAt": "2026-12-26T07:13:45.936Z"
+  "codeHash": "sha256:a519b0f4657bcf12a2b41458004f7a36cc347925d8114829a53f74b54e540bae",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
 }
