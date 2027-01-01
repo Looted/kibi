@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-builtin-semantic-classifier",
+  "sourceFile": "packages/plugin-builtin/src/semantic/builtin-classifier.ts",
+  "symbol": "detectSignals",
+  "verdict": "keeps",
+  "note": "Signals are still fixed regular expressions with the same lane precedence; the status-code guard is deterministic and uses no network.",
+  "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
+  "codeHash": "sha256:5c71508282aabec3382c0b7fe53272d1ca95d6e50656b40ded758acea67814e5",
+  "importsHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "startLine": 300,
+  "endLine": 328,
+  "codeLines": 26,
+  "recordedAt": "2027-01-01T08:42:15.186Z"
+}
