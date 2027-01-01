@@ -1625,6 +1625,7 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/engine.ts": [
     "packages/cli/tests/engine-mutation.test.ts",
     "packages/cli/tests/engine-read-scheduling.test.ts",
+    "packages/cli/tests/engine-score.test.ts",
   ],
 };
 
