@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-kibi-git-found-outside-path",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/agent-core/tests/git-executable.test.ts",
+      "./packages/cli/tests/consumer/outside-git.test.ts"
+    ]
+  ]
+}

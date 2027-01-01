@@ -106,6 +106,7 @@ describe("kibi CLI anonymous usage telemetry (end to end)", () => {
       );
       expect(notices).toHaveLength(1);
       expect(notices[0]).toContain("kibi telemetry disable");
+      expect(notices[0]).toContain("the commit Kibi was built from");
 
       expect(collector.batches).toHaveLength(1);
       const sent = collector.batches[0];

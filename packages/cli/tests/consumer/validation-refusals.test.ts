@@ -17,22 +17,32 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
+/** Keeps the CLI under test from finding the installed Git outside PATH. */
+const GIT_ONLY_AT = path.join(
+  import.meta.dir,
+  "../helpers/git-locations-preload.ts",
+);
+
 function kibi(
   root: string,
   args: string[],
   input?: string,
   env: NodeJS.ProcessEnv = {},
 ) {
-  const result = spawnSync(process.execPath, [KIBI_CLI, ...args], {
-    cwd: root,
-    encoding: "utf8",
-    env: isolatedCliSandboxEnv({
-      GIT_CEILING_DIRECTORIES: path.dirname(root),
-      KIBI_TELEMETRY: "0",
-      ...env,
-    }),
-    ...(input === undefined ? {} : { input }),
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--preload", GIT_ONLY_AT, KIBI_CLI, ...args],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: isolatedCliSandboxEnv({
+        GIT_CEILING_DIRECTORIES: path.dirname(root),
+        KIBI_TELEMETRY: "0",
+        ...env,
+      }),
+      ...(input === undefined ? {} : { input }),
+    },
+  );
   return {
     status: result.status,
     stdout: String(result.stdout),

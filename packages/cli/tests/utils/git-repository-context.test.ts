@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import {
   type GitRepositoryContext,
   resolveGitRepository,
@@ -275,8 +276,10 @@ describe("resolveGitRepository", () => {
     mkdirSync(standalone);
     mkdirSync(emptyPath);
     const previousPath = process.env.PATH;
+    overrideGitLookup({ locations: () => [] });
     process.env.PATH = emptyPath;
     envRestores.push(() => {
+      overrideGitLookup({});
       if (previousPath === undefined) {
         Reflect.deleteProperty(process.env, "PATH");
       } else {
@@ -307,6 +310,7 @@ describe("resolveGitRepository", () => {
     const previousPath = process.env.PATH;
     process.env.PATH = `${shimDir}${path.delimiter}${previousPath ?? ""}`;
     envRestores.push(() => {
+      overrideGitLookup({});
       if (previousPath === undefined) {
         Reflect.deleteProperty(process.env, "PATH");
       } else {

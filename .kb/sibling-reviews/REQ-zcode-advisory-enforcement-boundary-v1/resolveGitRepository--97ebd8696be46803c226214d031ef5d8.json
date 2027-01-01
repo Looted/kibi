@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-zcode-advisory-enforcement-boundary-v1",
+  "sourceFile": "packages/cli/src/utils/git-repository-context.ts",
+  "symbol": "resolveGitRepository",
+  "verdict": "not_applicable",
+  "note": "The CLI repository resolver is no ZCode adapter asset or hook output; that boundary is untouched.",
+  "statementHash": "sha256:623340d8a961e9cc08b394ee476fc87b91482c124433739017129ab02c8953a4",
+  "codeHash": "sha256:7cd71ba8db7b5308ade0e261028c660da7508fd76349e58e7f614acb0b0c4565",
+  "recordedAt": "2027-01-01T12:10:42.733Z"
+}

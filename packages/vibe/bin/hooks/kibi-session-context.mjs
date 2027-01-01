@@ -12,6 +12,7 @@ import {
   runKibi,
 } from "./kibi-common.mjs";
 import {
+  ensureGitOnPath,
   kbSchemaGate,
   pluginOfferSessionNote,
   recordRoute,
@@ -19,6 +20,8 @@ import {
 } from "./kibi-guard.mjs";
 
 try {
+  // The hook reads Git, which may not be on the host's PATH.
+  ensureGitOnPath();
   recordRoute("hook", "vibe:session-context");
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);

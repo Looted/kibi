@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { readFileSync, realpathSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import * as kibiLevel from "@getkibi/agent-core/kibi-level";
 import * as pluginOffers from "@getkibi/agent-core/plugin-offers";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
@@ -57,16 +65,31 @@ describe("startServer", () => {
     const setRouter = spyOn(router, "setWorkspaceRouter");
     spies.push(setRouter);
 
+    // An installed Git that is not on PATH: starting the server adds it.
+    const gitHome = mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-git-"));
+    const git = path.join(gitHome, "git");
+    writeFileSync(git, "#!/bin/sh\necho git version 9.9.9\n", { mode: 0o755 });
+    overrideGitLookup({ locations: () => [git] });
+    const savedPath = process.env.PATH;
+    const empty = path.join(gitHome, "empty");
+    process.env.PATH = empty;
+    let startedPath: string | undefined;
+
     const profile = process.env.KIBI_MCP_TOOLS;
     process.env.KIBI_MCP_TOOLS = "core";
     try {
       await startServer();
+      startedPath = process.env.PATH;
     } finally {
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+      rmSync(gitHome, { recursive: true, force: true });
       if (profile === undefined)
         Reflect.deleteProperty(process.env, "KIBI_MCP_TOOLS");
       else process.env.KIBI_MCP_TOOLS = profile;
     }
 
+    expect(startedPath).toBe(`${empty}${path.delimiter}${gitHome}`);
     expect(order).toStrictEqual([
       "keepStdoutForProtocol",
       "loadDefaultEnvFile",

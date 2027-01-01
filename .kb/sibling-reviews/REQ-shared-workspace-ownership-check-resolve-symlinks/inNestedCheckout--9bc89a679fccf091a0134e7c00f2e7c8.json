@@ -4,8 +4,8 @@
   "sourceFile": "packages/cursor/src/hook-runner.ts",
   "symbol": "inNestedCheckout",
   "verdict": "not_applicable",
-  "note": "The function is the same on both merged sides; this rule about the shared ownership check is untouched.",
+  "note": "The function body is unchanged; this change only adds a Git PATH lookup at hook start.",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:204c1838137e12b9b47044804e43c3a18b3bf3cb0b15a261458585fe8f3e1069",
-  "recordedAt": "2026-12-31T17:12:05.198Z"
+  "codeHash": "sha256:13407eb71bd6d2d71205b358e73dcdac8af5735e128c5d9a9704455e03ce173a",
+  "recordedAt": "2027-01-01T12:10:42.733Z"
 }

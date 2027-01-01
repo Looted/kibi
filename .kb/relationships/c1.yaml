@@ -496,3 +496,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3f14795fb9af
+  - type: verified_by
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: TEST-kibi-anonymous-usage-telemetry-cli
+    created_at: 2027-01-01T12:28:43.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0241112ddfaa
+  - type: constrains
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: FACT-SUBJ-kibi-telemetry-notice
+    created_at: 2027-01-01T12:30:29.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1855121e0453
+  - type: requires_property
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: FACT-kibi-telemetry-notice-names-commit
+    created_at: 2027-01-01T12:30:29.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c79768a84215
+  - type: specified_by
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: SCEN-first-run-telemetry-notice-names-commit
+    created_at: 2027-01-01T13:56:29.327Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71de1a2f4f9a
+  - type: specified_by
+    from: REQ-first-run-telemetry-notice-name-commit
+    to: SCEN-NEG-first-run-telemetry-notice-omits-commit
+    created_at: 2027-01-01T13:56:29.351Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a497e222c92

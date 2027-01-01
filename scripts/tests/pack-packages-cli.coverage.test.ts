@@ -365,6 +365,19 @@ describe("the build commit stamp", () => {
     expect(stamped).not.toContain("plugin-builtin");
   });
 
+  test("an unstamped manifest is packed byte for byte as authored", () => {
+    const { bin, log } = fakeBin();
+    const repoRoot = fakeRepo("default-install");
+    const authored = '{ "name": "@getkibi/core", "files": ["a", "b"] }\n';
+    writeFileSync(
+      path.join(repoRoot, "packages", "core", "package.json"),
+      authored,
+    );
+    fakeGitAnswer(bin, repoRoot);
+    packCatalogPackages({ slice: "default-install", repoRoot });
+    expect(readFileSync(log, "utf8")).toContain(`pack\n${authored}\n`);
+  });
+
   test("is left out when the repository sits inside another checkout", () => {
     const { packed } = packedManifests((repoRoot) => path.dirname(repoRoot));
     expect(packed).not.toContain("kibiBuildCommit");

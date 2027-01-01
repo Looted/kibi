@@ -1,5 +1,6 @@
 import * as path from "node:path";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import {
   PLUGIN_OFFER_HOOK_ENV,
   currentPluginOfferNote,
@@ -361,6 +362,7 @@ const kibiOpencodePlugin: Plugin = async (
   input: PluginInput,
 ): Promise<Hooks> => {
   markV1Loaded();
+  ensureGitOnPath();
   // sendToast and notifyStartup only call the host's own functions on it.
   const makeToastClient = (
     client: NonNullable<typeof input.client>,

@@ -18,6 +18,7 @@
 
 import { execFileSync } from "node:child_process";
 import * as path from "node:path";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import { findRepositoryMarker } from "@getkibi/agent-core/version-control";
 
 export interface GitRepositoryContext {
@@ -129,7 +130,7 @@ function runGitChecked(cwd: string, args: string[]): GitInvocation {
 function versionProbeFailure(probe: GitInvocation): string {
   const failed = "`git --version` failed:";
   if (probe.cause === "ENOENT")
-    return `${failed} ENOENT (git not found on PATH). If Git was just installed, reopen the terminal or app so it picks up the new PATH.`;
+    return `${failed} ENOENT (git is not on PATH or in the usual install folders).`;
   const stderr = probe.failure === null ? "" : `: ${probe.failure}`;
   return `${failed} ${probe.cause}${stderr}.`;
 }
@@ -176,7 +177,11 @@ function resolveAgainstCwd(candidate: string, cwd: string): string {
 export function resolveGitRepository(
   cwd: string = process.cwd(),
 ): GitRepositoryResolution {
-  const versionProbe = runGitChecked(cwd, ["--version"]);
+  let versionProbe = runGitChecked(cwd, ["--version"]);
+  // Git may be installed without being on this process's PATH: look for it
+  // before calling it missing.
+  if (versionProbe.cause === "ENOENT" && ensureGitOnPath() !== null)
+    versionProbe = runGitChecked(cwd, ["--version"]);
   if (versionProbe.output === null) {
     const marker = findRepositoryMarker(cwd);
     if (marker !== null) {

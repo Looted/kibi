@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -1018,6 +1019,7 @@ export async function runHook(
 
 export async function main(): Promise<void> {
   recordRoute("hook", "cursor");
+  ensureGitOnPath();
   const result = await runHook(parseStdinJson(await readStdin()), {
     workspaceTrusted: process.argv.includes("--trusted-workspace"),
   });

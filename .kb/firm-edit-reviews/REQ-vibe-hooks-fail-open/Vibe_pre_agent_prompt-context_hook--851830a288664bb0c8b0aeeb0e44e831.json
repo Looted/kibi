@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-prompt-context.mjs",
   "symbol": "Vibe pre_agent prompt-context hook",
   "verdict": "keeps",
-  "note": "The added route-trace call sits inside the existing try, writes nothing unless KIBI_ROUTE_TRACE is set, swallows its own errors and prints nothing, so workspace resolution and the exit-0-with-no-output rule are unchanged.",
+  "note": "The Git lookup now runs first inside the hook's try block; it writes nothing, its errors are caught there, and workspace and path resolution are unchanged.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:97ca0de83604c85f42ca4c819ea7f2ce19ecdb270be50734987ee360b3deaba9",
+  "codeHash": "sha256:c5c4be40062356d66755dcea07f7f0c25733666768731c8793d578bdb4f080a7",
   "startLine": 1,
-  "endLine": 33,
-  "stripFrom": 33,
-  "recordedAt": "2026-12-19T16:04:31.669Z"
+  "endLine": 40,
+  "stripFrom": 40,
+  "recordedAt": "2027-01-01T14:17:21.937Z"
 }

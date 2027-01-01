@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8b09b1bc07f4
+  - type: implements
+    from: SYM-git-executable-override-git-lookup
+    to: REQ-before-kibi-treats-git-missing-look
+    created_at: 2027-01-01T12:08:07.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b35fb71dda01
+  - type: covered_by
+    from: SYM-git-executable-override-git-lookup
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T12:08:07.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70c22bdf7cd5
