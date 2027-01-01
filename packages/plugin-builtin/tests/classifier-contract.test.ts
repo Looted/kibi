@@ -519,6 +519,7 @@ describe("detectSignals", () => {
       "Redirect 301 URLs permanently.",
       "Handle at most 200 VMs.",
       "Send traffic to 300 VMs.",
+      "Return under 200 VMs.",
       "The service must handle 500 RPCs per second.",
       "Return 100 IDs per page.",
       "Handle 200  VMs  per  host.",
