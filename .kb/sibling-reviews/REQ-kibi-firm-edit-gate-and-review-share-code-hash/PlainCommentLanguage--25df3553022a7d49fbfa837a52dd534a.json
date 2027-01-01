@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-gate-and-review-share-code-hash",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "PlainCommentLanguage",
+  "verdict": "not_applicable",
+  "note": "PlainCommentLanguage: it computes no hash; gate and review both reach it through the one shared code function.",
+  "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
+  "codeHash": "sha256:29f15bbd14a17fbd84a143d4a913bf022d98d15698073876e12017f84d08f42e",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

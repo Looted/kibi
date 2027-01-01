@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/traceability/git-staged.ts",
   "symbol": "parseDeletionPoints",
   "verdict": "not_applicable",
-  "note": "parseDeletionPoints lists where a diff only removed lines; it does not decide which comments count as plain or where a declaration starts.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "note": "It lists where a diff only removed lines and classifies no comments.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:1f92bb372f0ba98e59ed0d0c1d13d1e4cb0ed9215be75b809490b3a08330f27a",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "recordedAt": "2026-12-31T21:57:08.075Z"
 }

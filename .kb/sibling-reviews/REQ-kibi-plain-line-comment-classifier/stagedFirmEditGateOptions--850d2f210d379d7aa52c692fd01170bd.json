@@ -3,10 +3,9 @@
   "requirementId": "REQ-kibi-plain-line-comment-classifier",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
-  "verdict": "holds",
-  "testId": "TEST-kibi-staged-firm-edit-comment-only",
-  "note": "Plain-comment detection runs before the import-only check and is unchanged.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "verdict": "not_applicable",
+  "note": "It collects gate inputs and delegates comment classification to plainCommentOnlyChange.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "recordedAt": "2027-01-01T06:08:43.566Z"
 }

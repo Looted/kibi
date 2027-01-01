@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "LexedLanguage",
+  "verdict": "not_applicable",
+  "note": "LexedLanguage: it writes no receipts and returns no commit gate verdict.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:a93e8bed8d85374e4f36bccc2206841e0e5ad30292fc327ab4aba2fb4f921703",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

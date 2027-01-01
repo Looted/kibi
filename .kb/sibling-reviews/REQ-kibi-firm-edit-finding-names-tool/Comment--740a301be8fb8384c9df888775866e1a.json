@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "Comment",
+  "verdict": "not_applicable",
+  "note": "Comment: it produces no firm_edit_unreviewed finding and names no tool.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:201f9af7e4336def5725844d181f570a117a7b0e0bcadc6dc1049daa422de921",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

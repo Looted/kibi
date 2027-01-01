@@ -312,7 +312,7 @@ export type FirmEditGateOptions = {
   readonly removedSymbols?: readonly RemovedFirmSymbol[];
   /**
    * Symbols of `symbolsByFile` whose edit only adds, removes or rewords
-   * plain `// ` prose comments (see `plainCommentOnlyChange`): not an edit
+   * plain prose comments (see `plainCommentOnlyChange`): not an edit
    * of the code, so no review is asked for, and the check notes each.
    */
   readonly plainCommentOnly?: ReadonlySet<ExtractedSymbol>;
@@ -903,13 +903,13 @@ function commentOnlyNote(
       category: "requirement",
       files,
       docs: ["docs/entity-schema.md"],
-      message: `The change edits only plain \`// \` comments of code that implements a firm requirement, so no review was asked for: ${sorted
+      message: `The change edits only plain comments of code that implements a firm requirement, so no review was asked for: ${sorted
         .map(
           ({ id, symbol }) => `${symbol.name} in ${symbol.sourceFile} (${id})`,
         )
         .join("; ")}.`,
       suggestion:
-        "Nothing to do if these really are prose comments. A block or documentation comment, a decorator, a comment with a tool directive (`@`, `#`, `:`, eslint, ignore and the like) or a comment above the file's first declaration is code, and its edit still needs a review.",
+        "Nothing to do if these really are prose comments: plain line comments and one-line block comments, in any language Kibi reads. A documentation or multi-line block comment, a decorator, a comment with a tool directive (`@`, `#`, `:`, eslint, ignore and the like) or a comment above the file's first declaration is code, and its edit still needs a review.",
       evidence: {
         skipped: sorted.map(({ id, symbol }) => ({
           requirement: id,
