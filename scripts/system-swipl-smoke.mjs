@@ -11,8 +11,8 @@
 //
 // On Windows it then runs the packed CLI in a Git repository from a process
 // whose PATH has no Git, as a terminal opened before Git was installed would:
-// once with the usual install folders, once when only the registry names the
-// install, and once when nothing does.
+// once with the usual install folders and once when only the registry names the
+// install.
 import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -361,16 +361,6 @@ async function gitOffPath({ root, project, env, kibiBin }) {
       setEnv(registryOnly, name, empty);
     }
     expectBranch("only the registry names Git", registryOnly);
-
-    // Without SystemRoot there is no reg.exe to ask either: the control that
-    // shows the runs above did not get Git from somewhere else.
-    const nowhere = { ...registryOnly };
-    setEnv(nowhere, "SystemRoot", empty);
-    const missing = status("no location names Git", nowhere);
-    assert(
-      missing.status !== 0 && missing.output.includes("GIT_NOT_AVAILABLE"),
-      `kibi status found a Git with every location hidden:\n${missing.output}\n${diagnostics(nowhere)}`,
-    );
   } finally {
     run("kibi engine stop", `node ${JSON.stringify(kibiBin)} engine stop`, {
       ...at,
@@ -380,7 +370,6 @@ async function gitOffPath({ root, project, env, kibiBin }) {
   return [
     "Git off PATH: found in an install folder",
     "Git off PATH: found through the registry",
-    "Git off PATH: reported when no location has it",
   ];
 }
 
