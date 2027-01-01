@@ -3,6 +3,7 @@ import {
   type TelemetrySource,
   detectTelemetryHost,
   flushTelemetry,
+  readBuildCommit,
   recordOperationTelemetry,
   takeTelemetryNotice,
   telemetryEnabled,
@@ -45,6 +46,7 @@ function telemetrySource(clientName: string | undefined): TelemetrySource {
   return {
     packageName: "kibi-mcp",
     packageVersion,
+    buildCommit: readBuildCommit(import.meta.url),
     host: detectTelemetryHost() ?? clientName,
     workspaceRoot: resolveWorkspaceRoot(),
   };

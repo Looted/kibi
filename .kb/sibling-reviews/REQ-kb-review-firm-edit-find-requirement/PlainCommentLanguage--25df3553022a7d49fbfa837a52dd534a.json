@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "PlainCommentLanguage",
+  "verdict": "not_applicable",
+  "note": "PlainCommentLanguage: it does not look up requirement documents by their id.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:29f15bbd14a17fbd84a143d4a913bf022d98d15698073876e12017f84d08f42e",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

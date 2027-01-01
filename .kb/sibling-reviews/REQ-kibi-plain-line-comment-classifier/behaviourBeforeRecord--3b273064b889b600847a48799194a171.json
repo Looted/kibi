@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/code-drift.ts",
   "symbol": "behaviourBeforeRecord",
   "verdict": "not_applicable",
-  "note": "It only names the commit a contradiction reports; it decides nothing that REQ-kibi-plain-line-comment-classifier states about reviews, receipts, gates or doubt.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "note": "It only finds the commit a code contradiction names; it classifies no comments and computes no declaration spans.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:43317a4e896255eca9fdc0f29113cee94edbf8b3c41db26766fd422b555623eb",
-  "recordedAt": "2026-12-30T17:46:42.362Z"
+  "recordedAt": "2027-01-01T06:55:34.501Z"
 }
