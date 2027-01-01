@@ -120,13 +120,19 @@ export function kbFilesOnDisk(root: string): string[] {
 }
 
 /**
- * The `.kb` files on disk that the index does not list, when no Git
- * executable can be found; null in every other workspace. Ignore rules are
- * not read: sync leaves an ignored file out just the same.
+ * The `.kb` files on disk under `folders` that the index does not list, when
+ * no Git executable can be found; none in every other workspace. Ignore rules
+ * are not read: sync leaves an ignored file out just the same.
  */
-export function untrackedWithoutGit(root: string): string[] | null {
+export function untrackedWithoutGit(
+  root: string,
+  folders: readonly string[] = [".kb"],
+): string[] {
   const indexed = trackedWithoutGit(root);
-  return indexed === null
-    ? null
-    : kbFilesOnDisk(root).filter((file) => !indexed.has(file));
+  if (indexed === null) return [];
+  return kbFilesOnDisk(root).filter(
+    (file) =>
+      !indexed.has(file) &&
+      folders.some((folder) => file.startsWith(`${folder}/`)),
+  );
 }

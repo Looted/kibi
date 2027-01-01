@@ -225,7 +225,7 @@ describe("the CLI where no Git executable can be found", () => {
   test("a healthy or missing repository reads no files", () => {
     const root = repository();
     expect(trackedWithoutGit(root)).toBeNull();
-    expect(untrackedWithoutGit(root)).toBeNull();
+    expect(untrackedWithoutGit(root)).toEqual([]);
     const plain = temporary();
     withoutGit();
     expect(trackedWithoutGit(plain)).toBeNull();

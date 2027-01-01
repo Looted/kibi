@@ -595,16 +595,13 @@ export function rewritePendingSourceReceiptPaths(
 }
 
 /** Workspace-relative paths Git tracks, or null outside a repository. */
-function gitTrackedFiles(cwd: string): Set<string> | null {
+function gitTrackedFiles(cwd: string): ReadonlySet<string> | null {
   // spawnSync captures stderr, so a non-repository stays quiet.
   const result = spawnSync("git", ["-C", cwd, "ls-files", "--cached", "-z"], {
     maxBuffer: 64 * 1024 * 1024,
     timeout: 30_000,
   });
-  if (result.status !== 0) {
-    const indexed = trackedWithoutGit(cwd);
-    return indexed === null ? null : new Set(indexed);
-  }
+  if (result.status !== 0) return trackedWithoutGit(cwd);
   // Git prints forward slashes on every platform; the empty name after the
   // final separator matches no move.
   return new Set(result.stdout.toString().split("\0"));

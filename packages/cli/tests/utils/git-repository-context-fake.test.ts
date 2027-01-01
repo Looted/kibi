@@ -467,6 +467,7 @@ describe("resolveGitRepository without git", () => {
     mkdirSync(path.join(repo, ".git"));
     expect(resolveGitRepository(repo)).toStrictEqual({
       status: "git-refused",
+      gitMissing: true,
       reason: `Git could not be run, but ${repo}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git is not on PATH or in the usual install folders).`,
     });
     const looped = dir();
@@ -475,6 +476,7 @@ describe("resolveGitRepository without git", () => {
     const start = path.join(looped, "a", "x");
     expect(resolveGitRepository(start)).toStrictEqual({
       status: "git-refused",
+      gitMissing: true,
       reason: `Git could not be run, but ${start}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git is not on PATH or in the usual install folders).`,
     });
     const file = path.join(dir(), "file.txt");

@@ -89,7 +89,7 @@ function powershellInstallPath(
     HKLM: "HKEY_LOCAL_MACHINE",
     HKCU: "HKEY_CURRENT_USER",
   };
-  const value = `Registry::${key.replace(/^HK(?:LM|CU)/, (hive) => hives[hive] as string)}`;
+  const value = `Registry::${key.replace(/HK(?:LM|CU)/, (hive) => hives[hive] as string)}`;
   const output = host.run(
     path.win32.join(
       root,
@@ -159,12 +159,10 @@ function runForOutput(file: string, args: readonly string[]): string | null {
       // Stryker disable next-line BooleanLiteral
       windowsHide: true,
     });
-    // rationale: an emptied catch block returns undefined, which both callers
-    // read as they read null: no InstallPath line and no version answer.
-    // Stryker disable next-line BlockStatement
   } catch {
-    return null;
+    // No answer.
   }
+  return null;
 }
 
 const SYSTEM_HOST: GitLookupHost = {
@@ -175,14 +173,19 @@ const SYSTEM_HOST: GitLookupHost = {
   locations: gitInstallLocations,
 };
 
-let overrides: Partial<GitLookupHost> = {};
+// Packages bundled with their own copy of this module share one override per
+// process, so a test that replaces the machine replaces it for all of them.
+// rationale: any key names the shared slot.
+// Stryker disable next-line StringLiteral
+const OVERRIDES: unique symbol = Symbol.for("kibi.git-lookup-override");
+const shared = globalThis as { [OVERRIDES]?: Partial<GitLookupHost> };
 
 /**
  * Replace parts of the machine the lookup reads, for tests; `{}` restores it.
  * No environment variable or setting reaches this.
  */
 export function overrideGitLookup(replaced: Partial<GitLookupHost>): void {
-  overrides = replaced;
+  shared[OVERRIDES] = replaced;
 }
 
 /** The PATH variable's name: a copied Windows environment spells it `Path`. */
@@ -217,7 +220,7 @@ function gitOnPath(host: GitLookupHost): boolean {
  * remembered: a long-running server finds a Git installed after it started.
  */
 export function ensureGitOnPath(
-  host: GitLookupHost = { ...SYSTEM_HOST, ...overrides },
+  host: GitLookupHost = { ...SYSTEM_HOST, ...shared[OVERRIDES] },
 ): string | null {
   if (gitOnPath(host)) return null;
   const { delimiter, dirname } =
@@ -243,7 +246,7 @@ export function ensureGitOnPath(
  * not on PATH. With `git` on PATH this spawns nothing.
  */
 export function gitAvailable(
-  host: GitLookupHost = { ...SYSTEM_HOST, ...overrides },
+  host: GitLookupHost = { ...SYSTEM_HOST, ...shared[OVERRIDES] },
 ): boolean {
   return gitOnPath(host) || ensureGitOnPath(host) !== null;
 }

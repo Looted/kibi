@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-records-to-branch-store",
+  "sourceFile": "packages/cli/src/vcs/source-inventory.ts",
+  "symbol": "untrackedWithoutGit",
+  "verdict": "keeps",
+  "note": "Still lists from the repository index the .kb files Git does not track; it only returns an empty list instead of null and can narrow to folders.",
+  "statementHash": "sha256:c7076280b87b51de7baa05c74b12c3dbb01c8e9a250e8171b38261d1a461951e",
+  "codeHash": "sha256:f58719a51c52ab49809b881f7c387a4014b947e53097181831709095a10999b5",
+  "importsHash": "sha256:d497853c410fb73ee21081c93ddf73065ef71d443ea2a65098c8d9113709143e",
+  "startLine": 122,
+  "endLine": 138,
+  "recordedAt": "2027-01-01T19:28:54.644Z"
+}

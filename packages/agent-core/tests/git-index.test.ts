@@ -154,6 +154,8 @@ describe("the tracked paths read from a Git index", () => {
 
   test("an optional extension is skipped and a required one refused", () => {
     expect(parseGitIndex(built(2, 0, extension("TREE", 3)), 20)).toEqual([]);
+    // Only the first letter says whether an extension may be skipped.
+    expect(parseGitIndex(built(2, 0, extension("Tree", 3)), 20)).toEqual([]);
     refusal(built(2, 0, extension("sdir", 0)), 'the "sdir" extension');
   });
 
@@ -184,5 +186,45 @@ describe("the tracked paths read from a Git index", () => {
     const long = extension("TREE", 0);
     long.writeUInt32BE(99, 4);
     refusal(built(2, 0, long), "ends inside an entry");
+    // A cut-off extension is not read as one, whatever its first letters say.
+    refusal(built(2, 0, Buffer.from("tree")), "ends inside an entry");
+  });
+
+  test("an entry that fits only by misreading its bytes is refused", () => {
+    const entry = (flags: number, rest: string) =>
+      Buffer.concat([fixed(flags), Buffer.from(rest, "latin1")]);
+    // The stated length ends inside the name, and the padding hides it.
+    refusal(built(2, 1, entry(1, "ab")), "ends inside an entry");
+    refusal(built(2, 1, entry(1, "abcdefg\0\0\0")), "ends inside an entry");
+    // A version 4 name with no end must not restart the file from its top,
+    // even where the bytes there would then add up.
+    const unterminated = entry(0, "\x00abc");
+    unterminated.writeUInt32BE(12 + unterminated.length - 20, 4);
+    const bytes = built(4, 1, unterminated);
+    expect(bytes.subarray(-20).includes(0)).toBe(false);
+    refusal(bytes, "ends inside an entry");
+    // Flags that fill the last two bytes are read.
+    refusal(built(2, 1, fixed(0x4000)), "extended flags");
+    // Flags cut off are not read from the checksum, even when its first byte
+    // would say "extended".
+    const short = Buffer.alloc(60);
+    let cut = built(2, 1, short);
+    for (let salt = 1; ((cut.at(-20) as number) & 0x40) === 0; salt += 1) {
+      short.writeUInt32BE(salt, 0);
+      cut = built(2, 1, short);
+    }
+    refusal(cut, "ends inside an entry");
+    // A magic with no room for a header is not an index.
+    const stub = Buffer.alloc(24);
+    stub.write("DIRC", 0, "latin1");
+    refusal(stub, "not a Git index");
+  });
+
+  test("a checksum with a zero byte in it is still compared", () => {
+    const damaged = built(2, 0, Buffer.alloc(0));
+    damaged.fill(1, damaged.length - 20);
+    damaged[damaged.length - 1] = 0;
+    refusal(damaged, "checksum does not match");
+    expect(new GitIndexUnreadable("x").name).toBe("GitIndexUnreadable");
   });
 });

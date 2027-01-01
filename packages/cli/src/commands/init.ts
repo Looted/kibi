@@ -294,8 +294,7 @@ export async function initCommand(
   const resolution = resolveGitRepository(process.cwd());
   // A repository whose Git executable cannot be found is initialized from its
   // own files; the branch resolver below refuses when they are not certain.
-  const gitMissing =
-    resolution.status === "git-refused" && resolution.gitMissing === true;
+  const { gitMissing = false } = resolution as { gitMissing?: boolean };
   if (resolution.status === "git-refused" && !gitMissing) {
     noteCliErrorCategory("GIT_REPOSITORY_UNREADABLE");
     console.error(`Error: ${resolution.reason}`);
@@ -316,7 +315,9 @@ export async function initCommand(
   const { context: repoContext = null } = resolution as {
     context?: GitRepositoryContext;
   };
-  const marker = gitMissing ? findRepositoryMarker(process.cwd()) : null;
+  // With no Git context, a marker (there only when Git is missing) names the
+  // project root.
+  const marker = findRepositoryMarker(process.cwd());
   const projectRoot =
     repoContext?.worktreeRoot ??
     (marker === null ? process.cwd() : path.dirname(marker));

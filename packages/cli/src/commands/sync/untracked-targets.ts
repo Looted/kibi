@@ -84,9 +84,7 @@ export function findUntrackedDocumentMatches(
     // The empty tail after the last NUL fails the extension check below.
     untracked = output.split("\0");
   } catch {
-    const unindexed = untrackedWithoutGit(workspaceRoot);
-    if (unindexed === null) return matches;
-    untracked = unindexed;
+    untracked = untrackedWithoutGit(workspaceRoot);
   }
   const remaining = new Set(missingIds);
   for (const relative of untracked) {
@@ -133,9 +131,9 @@ export function untrackedAuthoredSourceReasons(
   deps: Partial<UntrackedTargetsDeps> = {},
 ): Record<string, unknown>[] {
   const resolved = { ...defaultDeps, ...deps };
-  let output: string;
+  let listed: string[];
   try {
-    output = resolved.execFileSync(
+    const output = resolved.execFileSync(
       "git",
       [
         "-C",
@@ -149,16 +147,11 @@ export function untrackedAuthoredSourceReasons(
       ],
       { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: "pipe" },
     );
+    listed = output.split("\0");
   } catch {
-    const lanes = Object.values(KB_PATHS.lanes);
-    const unindexed = untrackedWithoutGit(workspaceRoot);
-    if (unindexed === null) return [];
-    output = unindexed
-      .filter((file) => lanes.some((lane) => file.startsWith(`${lane}/`)))
-      .join("\0");
+    listed = untrackedWithoutGit(workspaceRoot, Object.values(KB_PATHS.lanes));
   }
-  return output
-    .split("\0")
+  return listed
     .map((relative) => relative.replaceAll("\\", "/"))
     .filter((relative) => relative.endsWith(".md"))
     .filter(

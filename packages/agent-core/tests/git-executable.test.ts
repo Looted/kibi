@@ -541,7 +541,16 @@ describe("ensureGitOnPath on this machine", () => {
     overrideGitLookup({ locations: () => [git] });
     const empty = tempRoot();
     process.env.PATH = empty;
-    ensureGitForKibiProject({ cwd: " " }, { CLAUDE_PROJECT_DIR: root });
+    // A blank cwd must not be taken for the folder the hook happens to run in.
+    const elsewhere = tempRoot();
+    mkdirSync(path.join(elsewhere, ".git"));
+    const here = process.cwd();
+    process.chdir(elsewhere);
+    try {
+      ensureGitForKibiProject({ cwd: " " }, { CLAUDE_PROJECT_DIR: root });
+    } finally {
+      process.chdir(here);
+    }
     expect(process.env.PATH).toBe(`${empty}:${path.dirname(git)}`);
   });
 

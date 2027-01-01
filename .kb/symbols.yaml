@@ -81547,3 +81547,11 @@ symbols:
         target: TEST-kibi-git-missing
       - type: implements
         target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-source-code-readers-type-script-installs
+    title: typeScriptInstalls
+    status: active
+    sourceFile: packages/cli/src/operations/proof/source-code-readers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T19:31:39.302Z

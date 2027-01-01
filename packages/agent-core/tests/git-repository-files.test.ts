@@ -363,7 +363,7 @@ describe("a repository read from its own files", () => {
     withoutGit();
     Reflect.deleteProperty(process.env, "KIBI_BRANCH");
     expect(checkoutSessionNote(root)).toBe(gitMissingAdvisory("main"));
-    process.env.KIBI_BRANCH = "named";
+    process.env.KIBI_BRANCH = " named ";
     expect(checkoutSessionNote(root)).toBe(gitMissingAdvisory("named"));
     Reflect.deleteProperty(process.env, "KIBI_BRANCH");
     writeFileSync(path.join(root, ".git", "HEAD"), "nonsense\n");

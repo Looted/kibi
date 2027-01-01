@@ -61,8 +61,9 @@ export function parseGitIndex(index: Buffer, hashBytes: 20 | 32): string[] {
 
   const truncated = () => new GitIndexUnreadable("it ends inside an entry");
   const nameEnd = (from: number): number => {
-    const found = index.indexOf(0, from);
-    if (found === -1 || found >= end) throw truncated();
+    // Searched before the checksum, whose bytes end no name.
+    const found = index.subarray(0, end).indexOf(0, from);
+    if (found === -1) throw truncated();
     return found;
   };
 
@@ -104,7 +105,8 @@ export function parseGitIndex(index: Buffer, hashBytes: 20 | 32): string[] {
       const length = flags & NAME_LENGTH_MASK;
       // A name too long for the flags field ends at its first NUL.
       const stop = length === NAME_LENGTH_MASK ? nameEnd(at) : at + length;
-      if (stop >= end || index[stop] !== 0) throw truncated();
+      // A stop past the entries leaves `at` past `end`, refused below.
+      if (index[stop] !== 0) throw truncated();
       name = index.subarray(at, stop);
       // One to eight NULs pad the entry to a multiple of eight bytes.
       at = start + Math.floor((stop - start) / 8) * 8 + 8;

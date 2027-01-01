@@ -125,7 +125,10 @@ export function workspaceWithoutGit(workspaceRoot: string): NoGitReason | null {
   let probe = ask();
   // Git may be installed without being on this process's PATH.
   const missing = (probe.error as NodeJS.ErrnoException | undefined)?.code;
-  if (missing === "ENOENT" && ensureGitOnPath() !== null) probe = ask();
+  if (missing === "ENOENT") {
+    ensureGitOnPath();
+    probe = ask();
+  }
   if (probe.status === 0) return null;
   if (findRepositoryMarker(workspaceRoot) !== null) return null;
   if (

@@ -4,10 +4,14 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import { csharpProjectUsings } from "../../src/operations/proof/source-code-readers.js";
 
 const roots: string[] = [];
+const savedPath = process.env.PATH;
 afterEach(() => {
+  overrideGitLookup({});
+  process.env.PATH = savedPath;
   for (const root of roots.splice(0))
     fs.rmSync(root, { recursive: true, force: true });
 });
@@ -54,6 +58,21 @@ describe("C# project-wide usings", () => {
     const bare = fs.mkdtempSync(path.join(tmpdir(), "kibi-cs-nogit-"));
     roots.push(bare);
     expect(csharpProjectUsings(bare)).toEqual([]);
+  });
+
+  it("reads the tracked project files from the index where Git cannot be found", () => {
+    const root = project({
+      "Usings.cs": "global using Serilog;\n",
+      "App.csproj": '<Project><Using Include="Polly" /></Project>',
+      "Common.props": '<Project><Using Include="Dapper" /></Project>',
+      "notes.txt": '<Using Include="Not.A.Project.File" />',
+      "Old.csproj.bak": '<Project><Using Include="Backup.Only" /></Project>',
+    });
+    const empty = fs.mkdtempSync(path.join(tmpdir(), "kibi-cs-no-git-"));
+    roots.push(empty);
+    process.env.PATH = empty;
+    overrideGitLookup({ locations: () => [] });
+    expect(csharpProjectUsings(root)).toEqual(["Dapper", "Polly", "Serilog"]);
   });
 
   it("skips a tracked file that is gone from the work tree", () => {

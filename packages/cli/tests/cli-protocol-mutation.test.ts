@@ -464,6 +464,33 @@ describe("executeOperation", () => {
     expect(search.diagnostics).toStrictEqual([]);
   });
 
+  test("without a Git executable every operation's result warns", async () => {
+    stubSpec({
+      name: "kb_search",
+      cliName: "search",
+      execute: async () => ({}),
+    });
+    const gitMissing = context({
+      branchAttachment: {
+        kbBranch: "main",
+        storePath: "/s",
+        gitMissing: { notice: "Git is missing here." },
+      },
+    } as unknown as Partial<CliContext>);
+    const search = json(
+      (await executeOperation("kb_search", {}, gitMissing)).stdout,
+    );
+    expect(search.diagnostics).toMatchObject([
+      { severity: "warning", message: "Git is missing here." },
+    ]);
+    // With no attachment at all there is nothing to say.
+    const bare = json(
+      (await executeOperation("kb_search", {}, context())).stdout,
+    );
+    expect(bare.status).toBe("success");
+    expect(bare.diagnostics).toStrictEqual([]);
+  });
+
   test("a status that resolved its own attachment carries the advisory from its versionControl", async () => {
     const detail = {
       versionControl: "none",

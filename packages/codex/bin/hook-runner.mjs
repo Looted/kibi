@@ -11364,7 +11364,7 @@ function powershellInstallPath(host, root, key) {
     HKLM: "HKEY_LOCAL_MACHINE",
     HKCU: "HKEY_CURRENT_USER"
   };
-  const value = `Registry::${key.replace(/^HK(?:LM|CU)/, (hive) => hives[hive])}`;
+  const value = `Registry::${key.replace(/HK(?:LM|CU)/, (hive) => hives[hive])}`;
   const output = host.run(path10.win32.join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), [
     "-NoProfile",
     "-NonInteractive",
@@ -11410,9 +11410,8 @@ function runForOutput(file, args) {
       timeout: 5000,
       windowsHide: true
     });
-  } catch {
-    return null;
-  }
+  } catch {}
+  return null;
 }
 var SYSTEM_HOST = {
   platform: process.platform,
@@ -11421,7 +11420,8 @@ var SYSTEM_HOST = {
   run: runForOutput,
   locations: gitInstallLocations
 };
-var overrides = {};
+var OVERRIDES = Symbol.for("kibi.git-lookup-override");
+var shared = globalThis;
 function pathKey(env) {
   return env.PATH === undefined && env.Path !== undefined ? "Path" : "PATH";
 }
@@ -11431,7 +11431,7 @@ function gitOnPath(host) {
   const names = windows ? ["git.exe", "git.com"] : ["git"];
   return (host.env[pathKey(host.env)] ?? "").split(delimiter).map((entry) => windows ? entry.replaceAll('"', "") : entry).some((entry) => isAbsolute(entry) && names.some((name) => host.isExecutable(join(entry, name))));
 }
-function ensureGitOnPath(host = { ...SYSTEM_HOST, ...overrides }) {
+function ensureGitOnPath(host = { ...SYSTEM_HOST, ...shared[OVERRIDES] }) {
   if (gitOnPath(host))
     return null;
   const { delimiter, dirname } = host.platform === "win32" ? path10.win32 : path10.posix;
@@ -11447,7 +11447,7 @@ function ensureGitOnPath(host = { ...SYSTEM_HOST, ...overrides }) {
   }
   return null;
 }
-function gitAvailable(host = { ...SYSTEM_HOST, ...overrides }) {
+function gitAvailable(host = { ...SYSTEM_HOST, ...shared[OVERRIDES] }) {
   return gitOnPath(host) || ensureGitOnPath(host) !== null;
 }
 
@@ -14213,8 +14213,10 @@ function workspaceWithoutGit(workspaceRoot) {
   });
   let probe = ask();
   const missing = probe.error?.code;
-  if (missing === "ENOENT" && ensureGitOnPath() !== null)
+  if (missing === "ENOENT") {
+    ensureGitOnPath();
     probe = ask();
+  }
   if (probe.status === 0)
     return null;
   if (findRepositoryMarker(workspaceRoot) !== null)
