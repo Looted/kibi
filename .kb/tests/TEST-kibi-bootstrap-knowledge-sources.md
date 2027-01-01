@@ -17,17 +17,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-f273e745963c4b70e647c148
+    receipt_id: PR-2fc55cf805cf8c292c10b685
     test_id: TEST-kibi-bootstrap-knowledge-sources
     scope: end_to_end
     outcome: passed
-    code_snapshot: 623fd2acca5523b769a140a27c01b355696da3484d9d8da6f1c8229e1f2e449b
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T21:21:13.547Z'
-    finished_at: '2026-12-31T21:49:13.512Z'
-    artifact_digest: 3162aae5e3fe2d3055c69df7901f7c7a16620d992da0ea2c6433412913eab0b2
+    code_snapshot: 73b204f62dd642c278a4e54fbe2f4c6270223b8c0478e0fe8527d2aebc4979a7
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2027-01-01T10:59:50.566Z'
+    finished_at: '2027-01-01T11:22:04.305Z'
+    artifact_digest: 58a2ed122babda95e1eb8a582defebfa47eb00ec416483027ae9c10be9ddeacd
     contract_hash: 3d128a63c4325d14a97c40cb5918cbfdd44628f5232df93aca528205bbf34ab9
-    binding_hash: 14ace3e75a6d9c28dda451d06c7cf33c7aa418ee4f5e8ca3d613b458206fd2e1
+    binding_hash: 63827553b3fa20ae55dc88042634ce564f8b38f11205b434ab2a062cf6686c73
     fingerprint: fa4bdaff830ce5c978d5f23947fe09dc55f88bd8e0ea3d35c51414448bb1c9d5
     fingerprint_components:
       contract: 3d128a63c4325d14a97c40cb5918cbfdd44628f5232df93aca528205bbf34ab9
@@ -49,45 +49,6 @@ proof_receipts:
         binding: aggregate_run
         attempts:
           status: unavailable
-    kind: e2e
-    evidence_level: tested
-  - version: kibi.proof-receipt.v2
-    receipt_id: PR-9ef532d1c34f64633b148fda
-    test_id: TEST-kibi-bootstrap-knowledge-sources
-    scope: end_to_end
-    outcome: failed
-    code_snapshot: d1a85542a5c624c2671bd7fe16ba5902a7d57c93b29381ca5441e8a1610ac97b
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T04:46:58.363Z'
-    finished_at: '2027-01-01T06:04:39.235Z'
-    artifact_digest: 1d6bab1f04295a3392d2b8477e26407eeb903432d0da2cb6bcbb0bdea89cdef4
-    contract_hash: 3d128a63c4325d14a97c40cb5918cbfdd44628f5232df93aca528205bbf34ab9
-    binding_hash: 1c7b6cf02743d3de05c854de2434f11cf69260430069f72a46ed1f327b180a9a
-    fingerprint: fa4bdaff830ce5c978d5f23947fe09dc55f88bd8e0ea3d35c51414448bb1c9d5
-    fingerprint_components:
-      contract: 3d128a63c4325d14a97c40cb5918cbfdd44628f5232df93aca528205bbf34ab9
-      integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
-      command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
-      bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-      producer: 3f1ef45ea6f7a150dff44ba43ea098e729d8dcd4e35f67bb455191a7f38609be
-    integration_id: self-proof
-    producer:
-      name: kibi-command-producer
-    command_argv:
-      - node
-      - scripts/run-proof-producer.mjs
-    run_outcome: failed
-    proof_results:
-      - symbol_id: SYM-test-kibi-bootstrap-knowledge-sources
-        target: default
-        outcome: failed
-        binding: aggregate_run
-        attempts:
-          status: unavailable
-    gaps:
-      - symbol_id: SYM-test-kibi-bootstrap-knowledge-sources
-        target: default
-        reason: "run did not pass (outcome: failed, phase: execution); this obligation's own result outcome is 'failed'; failing member result(s): SYM-e2e-init-sync-check (failed)"
     kind: e2e
     evidence_level: tested
 origin:
