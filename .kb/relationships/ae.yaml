@@ -713,13 +713,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-46298b88fbd0
-  - type: implements
-    from: SYM-cli-removed-symbol-records
-    to: REQ-kibi-staged-firm-edit-gate-v3
-    created_at: 2026-12-26T06:48:16.500Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-12d812c512a6
   - type: executable_for
     from: SYM-secret-echo-calls-answer
     to: TEST-answers-never-repeat-sent-secrets
@@ -727,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-18bfe05f8f8b
+  - type: implements
+    from: SYM-cli-removed-symbol-records
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2026-12-31T18:25:05.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8dec0c57d22f

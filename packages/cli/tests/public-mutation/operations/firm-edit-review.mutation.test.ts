@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -13,8 +14,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  type CodeContradiction,
   codeContradictionPath,
   parseCodeContradiction,
+  serializeCodeContradiction,
 } from "@getkibi/agent-core/code-contradictions";
 import {
   FIRM_EDIT_REMOVED_CODE_HASH,
@@ -216,6 +219,8 @@ describe("executeReviewFirmEdit", () => {
       requestQuote: "fix the off-by-one",
       statementHash: firmEditStatementHash(STATEMENT),
       codeHash: firmEditCodeHash(SOURCE, 1, 3),
+      // The file imports nothing: the hash of an empty list.
+      importsHash: `sha256:${createHash("sha256").update("").digest("hex")}`,
       startLine: 1,
       endLine: 3,
       recordedAt: "2026-11-16T10:00:00.000Z",
@@ -1966,6 +1971,68 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
     );
   });
 
+  test("keeps the question and the commit an open record already names", async () => {
+    const root = workspace();
+    const file = path.join(root, contradictionFile("expireKey"));
+    const stored = () => parseCodeContradiction(readFileSync(file, "utf8"));
+    const run = async (extra: Partial<FirmEditReviewEntry> = {}) =>
+      executeReviewFirmEdit(
+        { reviews: [contradicted(extra)] },
+        context(root),
+        deps,
+      );
+    const asked = await run({ conflictQuestion: " Ninety\n  days? " });
+    expect(stored()?.conflictQuestion).toBe("Ninety\n  days?");
+    expect((asked.content[0] as { text: string }).text.split("\n")).toContain(
+      "REQ-key-expiry recorded. (question for the person: Ninety days?) Stops and kibi signoff put it to them.",
+    );
+    expect(asked.structuredContent).toMatchObject({
+      contradictions: [{ conflictQuestion: "Ninety\n  days?" }],
+    });
+    for (const behaviourSubject of ["feat: expire keys", undefined]) {
+      write(
+        root,
+        contradictionFile("expireKey"),
+        serializeCodeContradiction({
+          ...(stored() as CodeContradiction),
+          behaviourCommit: "abc1234",
+          behaviourSubject,
+        }),
+      );
+      await run();
+      expect(stored()).toMatchObject({
+        behaviourCommit: "abc1234",
+        behaviourSubject: behaviourSubject ?? "",
+      });
+    }
+    write(
+      root,
+      contradictionFile("expireKey"),
+      serializeCodeContradiction({
+        ...(stored() as CodeContradiction),
+        behaviourSubject: undefined,
+      }),
+    );
+    const assumed = await executeReviewFirmEdit(
+      {
+        reviews: [
+          entry({
+            verdict: "assumption",
+            statementVersion: undefined,
+            side: "keep_code",
+            conflictQuestion: "Ninety days?",
+            note: "Keep the code.",
+          }),
+        ],
+      },
+      context(root),
+      deps,
+    );
+    expect(assumed.structuredContent).toMatchObject({
+      assumptions: [{ behaviourCommit: "abc1234", behaviourSubject: "" }],
+    });
+  });
+
   test("names several doubted requirements together, and a dry run writes nothing", async () => {
     const root = workspace();
     const result = await executeReviewFirmEdit(
@@ -2040,7 +2107,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         ...extra,
       });
     expect(await refusal(root, [holds({ requestQuote: "Keep it." })])).toBe(
-      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
+      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds only confirms an open contradiction or assumption. If your edit keeps REQ-key-expiry, send verdict "keeps" with statementVersion "${firmEditStatementVersion(STATEMENT)}" (read the full statement below); if it changes it, send "changes". Only if the code BEFORE this edit already contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT}\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].verdict = "holds".`,
     );
     await executeReviewFirmEdit(
       { reviews: [contradicted()] },
@@ -2154,7 +2221,6 @@ describe("what a review's verdict does not record", () => {
     ]);
     expect(await ignoredBy(root, "contradicted")).toEqual([
       line("requestQuote", "contradicted"),
-      line("conflictQuestion", "contradicted"),
       line("testId", "contradicted"),
     ]);
     write(
@@ -2282,7 +2348,7 @@ describe("a refused reviews call", () => {
       await refusal(root, [
         entry({ verdict: "holds", requestQuote: "Keep it." }),
       ]),
-    ).toContain(`]: ${STATEMENT} If nothing contradicts it`);
+    ).toContain(`]: ${STATEMENT}\nKibi does not take these as sent`);
   });
 
   test("a symbol nothing implements in the file says no review is due", async () => {
@@ -2422,5 +2488,38 @@ describe("REVIEW_FIRM_EDIT_DEPS.indexedSymbols", () => {
     expect(
       REVIEW_FIRM_EDIT_DEPS.indexedSymbols(root, "src/missing.ts"),
     ).toEqual([]);
+  });
+});
+
+describe("the retry of a holds with nothing to confirm", () => {
+  const retryOf = async (entries: FirmEditReviewEntry[]) => {
+    const root = workspace();
+    try {
+      await executeReviewFirmEdit({ reviews: entries }, context(root), deps);
+    } catch (error) {
+      return (error as KbRejection).retry;
+    }
+    throw new Error("expected a refusal");
+  };
+
+  test("asks for the verdict, with the statement version filled, and is marked not ready", async () => {
+    const retry = await retryOf([
+      entry({
+        verdict: "holds",
+        requestQuote: "Keep it.",
+        statementVersion: undefined,
+      }),
+    ]);
+    expect(retry?.input).toMatchObject({
+      reviews: [
+        {
+          verdict: "<keeps | changes | contradicted>",
+          statementVersion: VERSION,
+        },
+      ],
+    });
+    expect(retry?.reason).toStartWith(
+      "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. The same reviews with Kibi's fixes applied",
+    );
   });
 });

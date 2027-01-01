@@ -25,17 +25,17 @@ id: TEST-multilingual-language-catalog
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cf8423b1de9739247b99e84c
+    receipt_id: PR-c145ac8cd50f3f9e11585acc
     test_id: TEST-multilingual-language-catalog
     scope: end_to_end
     outcome: passed
-    code_snapshot: 7dd1b747330362078a1a048f52c49fd31ea289822437a2c84bf50e7130752c0f
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-30T21:06:22.751Z'
-    finished_at: '2026-12-30T21:07:47.916Z'
-    artifact_digest: 86565f42269034a5d7352052dfdc041a4a1c420aac4f6ea0586d34ebea4e8e9f
+    code_snapshot: 471d1a6651ab0b95ed017dd4469b2532912e538b7dc06bc9fab97ad2f44b2b91
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2027-01-01T07:32:52.332Z'
+    finished_at: '2027-01-01T07:40:13.998Z'
+    artifact_digest: 4cfaab15dd315747f9543f7e55851921a213478d5123268df8dfe60ce4590eac
     contract_hash: a69787cbf535c57bd0c0e77661b09e2d2799d7b6f45dc98d1a7821caa0095cc0
-    binding_hash: 020a64338435eaa9a1fa6067038c334e8fc2268d0bab87c5831bcec5fc3c6f1a
+    binding_hash: c906299125c107e71d3a602d65e49a0c0225786067d7c624bf0bc58c9a7abf38
     fingerprint: 7d0c7665f816207139ec0499619ab287ca7a3b1baf3a599ca2e4b34bc52527a9
     fingerprint_components:
       contract: a69787cbf535c57bd0c0e77661b09e2d2799d7b6f45dc98d1a7821caa0095cc0

@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Stop still only asks the agent to continue; files past the tenth stay tracked in hook state outside .kb, and the state key only upper-cases a win32 drive letter. No new deny.",
+  "note": "Stop still only asks the agent to continue, with the waiting note ahead of the reminders; no new denial and no write to .kb, and unnamed source files stay tracked.",
   "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
-  "codeHash": "sha256:e908fc60ceb159cc70c9053e63aaa9420d6afc28a6fb49f73a772335bc098559",
+  "codeHash": "sha256:afb91daf85eb6b2616398ed43deb1c30676c201b81a3cc20050ed662d50afdb9",
   "startLine": 1,
-  "endLine": 1065,
-  "stripFrom": 1065,
-  "recordedAt": "2026-12-30T08:38:33.471Z"
+  "endLine": 1072,
+  "stripFrom": 1072,
+  "recordedAt": "2026-12-31T17:12:11.951Z"
 }

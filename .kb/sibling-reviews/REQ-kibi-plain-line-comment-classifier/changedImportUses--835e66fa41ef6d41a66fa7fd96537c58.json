@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "changedImportUses",
+  "verdict": "not_applicable",
+  "note": "It lists swapped imported names each declaration uses and classifies no comments.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
+  "codeHash": "sha256:cbbb98d0287efe1ed4c679b2eea17d63952dc7d4b6a622f42e1a160e1503f05b",
+  "recordedAt": "2027-01-01T06:08:43.566Z"
+}

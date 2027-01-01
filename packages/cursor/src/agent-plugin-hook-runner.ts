@@ -38,6 +38,7 @@ import {
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditAfterNotice,
   firmRequirementsTouched,
@@ -721,13 +722,17 @@ function stop(
     // Stryker disable next-line ConditionalExpression
     ...(event.sessionId === undefined ? {} : { sessionId: event.sessionId }),
   }).onStop().advisory;
-  const reason = [capture, signoff, unchecked]
-    .filter((part) => part !== undefined)
-    .join("\n");
+  const parts = [capture, signoff, unchecked].filter(
+    (part): part is string => part !== undefined,
+  );
+  // What only the person can decide is said first.
+  const waiting = claimWaitingNote(session, workspaceRoot, parts.length > 0);
+  if (waiting !== undefined) parts.unshift(waiting);
+  const reason = parts.join("\n");
   if (reason === "") return undefined;
   trace.action = capture
     ? "stop_capture_reminder"
-    : signoff
+    : signoff || waiting
       ? "stop_signoff_reminder"
       : "stop_reminder";
   return { decision: "continue", reason };

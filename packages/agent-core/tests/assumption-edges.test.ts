@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -27,19 +28,29 @@ import {
 } from "../src/assumptions.js";
 import { commandOpensPullRequest } from "../src/bash-command.js";
 import {
+  type CodeContradiction,
   codeContradictionPath,
+  parseCodeContradiction,
   serializeCodeContradiction,
 } from "../src/code-contradictions.js";
-import { editTouchesStatement } from "../src/code-drift.js";
 import {
+  contradictedCodeNote,
+  editTouchesStatement,
+} from "../src/code-drift.js";
+import {
+  awaitsPerson,
   claimDecisionFlag,
   claimStopDecisionNote,
+  claimWaitingNote,
+  describeContradiction,
   firmStatementLines,
+  waitingContradictions,
 } from "../src/decision-guard.js";
 import {
   firmEditReceiptPath,
   firmEditStatementHash,
 } from "../src/firm-edit-review.js";
+import { readEntitySummary } from "../src/knowledge-index.js";
 
 const ID = "REQ-inline";
 const OTHER = "REQ-other";
@@ -110,7 +121,7 @@ function save(record: Assumption, name?: string): void {
 function contradict(
   id: string,
   symbol: string,
-  extra: { confirmed?: { quote: string; recordedAt: string } } = {},
+  extra: Partial<CodeContradiction> = {},
 ): void {
   write(
     codeContradictionPath(id, "src/serve.ts", symbol) as string,
@@ -141,6 +152,72 @@ beforeEach(() => {
 });
 
 afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+describe("a contradiction record", () => {
+  test("is refused when its question or commit is not text", () => {
+    const record = {
+      version: 1,
+      requirementId: ID,
+      sourceFile: "src/serve.ts",
+      symbol: "serve",
+      note: "Attachment.",
+      statementHash: "sha256:a",
+      codeHash: "sha256:b",
+      startLine: 1,
+      endLine: 3,
+      recordedAt: "2026-01-01",
+    } as const;
+    const asked = { ...record, conflictQuestion: "Which?" };
+    expect(parseCodeContradiction(serializeCodeContradiction(asked))).toEqual(
+      asked,
+    );
+    for (const field of ["conflictQuestion", "behaviourSubject"])
+      expect(
+        parseCodeContradiction(JSON.stringify({ ...record, [field]: 7 })),
+      ).toBeUndefined();
+  });
+
+  test("keeps a commit only when it is an object id, as Git reads it", () => {
+    const record = {
+      version: 1,
+      requirementId: ID,
+      sourceFile: "src/serve.ts",
+      symbol: "serve",
+      note: "Attachment.",
+      statementHash: "sha256:a",
+      codeHash: "sha256:b",
+      startLine: 1,
+      endLine: 3,
+      recordedAt: "2026-01-01",
+    } as const;
+    const read = (behaviourCommit: unknown) =>
+      parseCodeContradiction(
+        JSON.stringify({
+          ...record,
+          behaviourCommit,
+          behaviourSubject: "fix: attach",
+        }),
+      );
+    for (const commit of ["abc1", "ABC1234", "0".repeat(64)])
+      expect(read(commit)).toEqual({
+        ...record,
+        behaviourCommit: commit,
+        behaviourSubject: "fix: attach",
+      });
+    for (const commit of [
+      "--output=pwned",
+      "-abc1234",
+      "abc1234..HEAD",
+      "abc1234 ",
+      "HEAD",
+      "abc",
+      "0".repeat(65),
+      7,
+      ["abc1234"],
+    ])
+      expect(read(commit)).toStrictEqual({ ...record });
+  });
+});
 
 describe("an assumption record", () => {
   test("is refused when any part is missing or of another kind", () => {
@@ -351,6 +428,9 @@ describe("notes while choices are open", () => {
     "Kibi: the person has not decided something this work depends on. Ask for no signoff and offer no one-line approval yet.";
   const unassumed = (ids: string, them: string) =>
     `${ids}: the code is recorded as contradicting ${them}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`;
+  // Each contradiction's own line: where, the commit behind it, the note.
+  const lines = (...ids: string[]) =>
+    ids.map((id) => expect.stringContaining(`- ${id}: serve in src/serve.ts`));
   const assumedLines = () => [
     "End your final message with each assumption: the question, what you recommend and did, and how to roll it back. No pull request opens until they answer.",
     ...openAssumptions(root).map((each) => `- ${describeAssumption(each)}`),
@@ -359,27 +439,171 @@ describe("notes while choices are open", () => {
   test("speak of contradictions, assumptions, or both", () => {
     requirement(OTHER);
     contradict(ID, "serve");
-    expect(claimStopDecisionNote(session("one"), root)).toBe(
-      [HEAD, unassumed(ID, "it")].join("\n"),
-    );
+    const said = (sessionId: string) =>
+      claimWaitingNote(session(sessionId), root)?.split("\n");
+    expect(said("one")).toEqual([HEAD, unassumed(ID, "it"), ...lines(ID)]);
     contradict(OTHER, "serve");
-    expect(claimStopDecisionNote(session("two"), root)).toBe(
-      [HEAD, unassumed(`${ID}, ${OTHER}`, "them")].join("\n"),
-    );
+    expect(said("two")).toEqual([
+      HEAD,
+      unassumed(`${ID}, ${OTHER}`, "them"),
+      ...lines(ID, OTHER),
+    ]);
     save(conflict);
-    expect(claimStopDecisionNote(session("mixed"), root)).toBe(
-      [HEAD, ...assumedLines(), unassumed(OTHER, "it")].join("\n"),
-    );
+    expect(said("mixed")).toEqual([
+      HEAD,
+      ...assumedLines(),
+      unassumed(OTHER, "it"),
+      ...lines(OTHER),
+    ]);
     contradict(OTHER, "serve", {
       confirmed: { quote: "Keep.", recordedAt: "2026-01-02" },
     });
     const only = session("only");
-    expect(claimStopDecisionNote(only, root)).toBe(
+    expect(claimWaitingNote(only, root)).toBe(
       [HEAD, ...assumedLines()].join("\n"),
     );
-    expect(claimDecisionFlag(only, "assumption-asked")).toBe(false);
+    expect(claimWaitingNote(only, root)).toBeUndefined();
+    // The signoff view is never asked for while a choice waits.
+    expect(claimStopDecisionNote(only, root)).toBeUndefined();
+    // Said again beside whatever else a stop says.
+    expect(claimWaitingNote(only, root, true)).toBe(
+      [HEAD, ...assumedLines()].join("\n"),
+    );
+    // Without a state directory nothing can be remembered, so nothing is said.
+    expect(
+      claimWaitingNote({ ...session("nowhere"), stateDir: "" }, root),
+    ).toBeUndefined();
     // The session keeps its other flags apart from that one.
     expect(claimDecisionFlag(only, "requirement-recorded")).toBe(true);
+    // Though the session now has a requirement to show, not while one waits.
+    expect(claimStopDecisionNote(only, root)).toBeUndefined();
+  });
+
+  test("ask about each contradicted symbol until its own answer", () => {
+    contradict(ID, "serve", {
+      conflictQuestion: "Inline or\n  attached?",
+      behaviourCommit: "abc1234",
+      behaviourSubject: "fix: attach",
+    });
+    contradict(ID, "send", { behaviourCommit: "def5678" });
+    // With no assumption at all, an open contradiction alone waits for the
+    // person, so the stop asks for no signoff view though one is due.
+    expect(awaitsPerson(root)).toBe(true);
+    const due = session("due");
+    expect(claimDecisionFlag(due, "requirement-recorded")).toBe(true);
+    expect(claimStopDecisionNote(due, root)).toBeUndefined();
+    // An assumption about an edit of that code answers no contradiction.
+    save(assumption({ sourceFile: "src/serve.ts", symbol: "send" }));
+    expect(waitingContradictions(root, openAssumptions(root))).toHaveLength(2);
+    // Nor does one about the same symbol in another file.
+    save({ ...conflict, sourceFile: "src/other.ts", symbol: "send" });
+    expect(waitingContradictions(root, openAssumptions(root))).toHaveLength(2);
+    // An assumption about one symbol leaves the other one waiting.
+    save(conflict);
+    expect(
+      waitingContradictions(root, openAssumptions(root)).map(
+        (record) => record.symbol,
+      ),
+    ).toEqual(["send"]);
+    const note = claimWaitingNote(session("asked"), root) as string;
+    expect(note).toContain(
+      `- ${ID}: send in src/serve.ts (contradicted behaviour from def5678 ""): Attachment.`,
+    );
+    expect(claimWaitingNote(session("asked"), root)).toBeUndefined();
+    const second = waitingContradictions(root, [])[1] as CodeContradiction;
+    expect(describeContradiction(root, second)).toContain(
+      "(question for the person: Inline or attached?)",
+    );
+    // A superseded requirement leaves nothing to ask.
+    requirement(OTHER);
+    write(
+      `.kb/requirements/${OTHER}.md`,
+      `---\nid: ${OTHER}\ntitle: New\ntype: req\nstatus: open\nlinks:\n  - type: supersedes\n    target: ${ID}\n---\n`,
+    );
+    expect(waitingContradictions(root, [])).toEqual([]);
+    expect(awaitsPerson(root)).toBe(false);
+    expect(claimWaitingNote(session("after"), root)).toBeUndefined();
+  });
+
+  test("say the choices again when a question changes, not otherwise", () => {
+    const asked = session("changes");
+    const said = () => claimWaitingNote(asked, root);
+    const marker = () =>
+      readdirSync(path.join(root, ".kb/recovery/state"), {
+        recursive: true,
+      }).filter((name) => String(name).endsWith("waiting-said"));
+    mkdirSync(path.join(root, ".kb/recovery/state"), { recursive: true });
+    // Nothing is open, so nothing is said or remembered.
+    expect(said()).toBeUndefined();
+    expect(marker()).toEqual([]);
+    contradict(ID, "serve", { conflictQuestion: "Inline or attached?" });
+    expect(said()).toContain("Inline or attached?");
+    expect(said()).toBeUndefined();
+    contradict(ID, "serve", { conflictQuestion: "Keep it inline?" });
+    expect(said()).toContain("Keep it inline?");
+    save(conflict);
+    expect(said()).toContain(conflict.question);
+    save({ ...conflict, question: "Attach every document?" });
+    expect(said()).toContain("Attach every document?");
+    // Every choice answered: nothing to say, and a choice opened again is said.
+    rmSync(path.join(root, ".kb"), { recursive: true, force: true });
+    mkdirSync(path.join(root, ".kb/recovery/state"), { recursive: true });
+    requirement(ID);
+    contradict(ID, "serve", { conflictQuestion: "Keep it inline?" });
+    expect(said()).toContain("Keep it inline?");
+    contradict(ID, "serve", {
+      confirmed: { quote: "Keep.", recordedAt: "2026-01-02" },
+    });
+    expect(said()).toBeUndefined();
+    contradict(ID, "serve", { conflictQuestion: "Keep it inline?" });
+    expect(said()).toContain("Keep it inline?");
+  });
+
+  test("say nothing that cannot be remembered", () => {
+    contradict(ID, "serve");
+    write("state-file", "");
+    expect(
+      claimWaitingNote(
+        { stateDir: path.join(root, "state-file"), sessionId: "s" },
+        root,
+      ),
+    ).toBeUndefined();
+  });
+
+  test("words a contradiction with its commit, note and question", () => {
+    write("src/serve.ts", "attach\n");
+    const made = commit("fix: attach");
+    contradict(ID, "serve", {
+      note: "  Sends\n\n  attachment.  ",
+      conflictQuestion: "  Inline  or\n attached?  ",
+      behaviourCommit: made,
+      behaviourSubject: "fix: attach",
+    });
+    const [record] = waitingContradictions(root, []) as [CodeContradiction];
+    const asked = " (question for the person: Inline or attached?)";
+    const note = ` (current behaviour from ${made} "fix: attach")`;
+    expect(describeContradiction(root, record)).toBe(
+      `${ID}: serve in src/serve.ts${note}: Sends attachment.${asked}`,
+    );
+    expect(readEntitySummary(root, ID).contradicted).toEqual({
+      symbol: "serve",
+      sourceFile: "src/serve.ts",
+      note: "  Sends\n\n  attachment.  ",
+      conflictQuestion: "  Inline  or\n attached?  ",
+      madeBy: note,
+    });
+    // A commit elsewhere leaves it current; one to the file does not.
+    write("src/other.ts", "x\n");
+    commit("elsewhere");
+    expect(contradictedCodeNote(root, record)).toBe(note);
+    write("src/serve.ts", "inline\n");
+    commit("fix: inline");
+    expect(contradictedCodeNote(root, record)).toBe(
+      ` (contradicted behaviour from ${made} "fix: attach")`,
+    );
+    expect(
+      contradictedCodeNote(root, { ...record, behaviourSubject: undefined }),
+    ).toBe(` (contradicted behaviour from ${made} "")`);
   });
 
   test("lead the edit note with every requirement in doubt", () => {

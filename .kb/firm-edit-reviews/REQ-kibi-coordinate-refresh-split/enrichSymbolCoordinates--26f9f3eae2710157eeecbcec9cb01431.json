@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/extractors/symbols-coordinator.ts",
   "symbol": "enrichSymbolCoordinates",
   "verdict": "keeps",
-  "note": "Only which range is written to the generated coordinates changed; it follows from the source alone, so refreshes stay idempotent and authored metadata is untouched.",
+  "note": "Schema object records get the same generated location fields, worked out from the file and configuration alone, so authored metadata stays put and repeated refreshes give the same result.",
   "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
-  "codeHash": "sha256:7c34420429928627c0edd17bd4bf77c6d57342b61b6acb56fd9dfedf0c1d9e57",
-  "startLine": 300,
-  "endLine": 452,
-  "codeLines": 147,
-  "recordedAt": "2026-12-26T09:04:28.127Z"
+  "codeHash": "sha256:3ffbcbf60676c035c3646fcaf0a6d3c4c28f168b78ff2e01121b5069f7c7912d",
+  "startLine": 304,
+  "endLine": 481,
+  "codeLines": 168,
+  "recordedAt": "2026-12-31T15:37:56.884Z"
 }

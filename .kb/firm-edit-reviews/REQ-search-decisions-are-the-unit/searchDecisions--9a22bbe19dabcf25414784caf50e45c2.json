@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Decisions are ranked and credited as before and weak matches stay explicit; the result only gains the subject keys of weak or low confidence cards.",
+  "note": "Cards are still requirements and ADRs credited with fact and symbol words, other types only when filtered, with rank scores, evidence, sources and the weak state; the reranker only reorders, and weak or low confidence answers additionally name card subject keys.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
   "codeHash": "sha256:869cc5d51a55dda65fcb976cb27ab81de9bc2a4a6dc73fa851f28e05eed28d7c",
+  "importsHash": "sha256:4909ba32a0a9b05dac8606ff01c57b5d61816935a93fd5abc60f3fabb412bdc9",
   "startLine": 464,
   "endLine": 664,
   "codeLines": 187,
-  "recordedAt": "2026-12-31T20:22:41.139Z"
+  "recordedAt": "2027-01-01T18:28:17.408Z"
 }

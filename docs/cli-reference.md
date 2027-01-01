@@ -963,6 +963,12 @@ words) or waiting for the person's answer; the JSON view carries them as
 lookup, which runs a full coverage pass and can take tens of seconds on a
 large knowledge base.
 
+Open choices come first: the assumptions waiting for you, then each firm
+requirement the code was recorded as contradicting that no assumption covers,
+with what contradicts it, the commit behind that code and the question the
+agent recorded (`conflictQuestion` on the `contradicted` review); the JSON view
+carries them as `assumptions` and `contradictions`.
+
 **Questions view (`--questions`):** reads JSON from a file or stdin (`-`):
 `{"questions":[{"id"?, "title"?, "statement", "quote"?, "firmness"?, "governs"?, "conflictsWith"?, "question"?, "answer"?}]}`
 or a bare array. Each decision is numbered, and the view quotes the recorded
@@ -1058,11 +1064,31 @@ change (`firm_edit_unreviewed`) until every edited symbol has a current
 The blocking finding prints the exact input to send, with the requirement,
 file and symbol filled and the note left empty.
 
-In JS and TS files, a change that only edits plain line comments (`//` followed
-by a space and prose, with no directive punctuation or tool keyword) needs no
-receipt. `kibi check` lists those files in a non-blocking note
-(`firm_edit_comment_only_skipped`). Block comments, documentation comments,
-decorators and comments before the file's first declaration still count as code.
+In the languages Kibi reads declarations from (JavaScript, TypeScript and the
+`kibi-lang-*` packs), a change that only edits plain comments needs no receipt.
+A comment is plain when it is a line comment, or a block comment that opens and
+closes on one line, whose marker (`//`, `#`, `--`, `%`, `/*`, `<#` or `--[[`) is
+followed by a space and prose with no directive punctuation or tool keyword.
+`kibi check` lists those files in a non-blocking note
+(`firm_edit_comment_only_skipped`). Documentation comments, multi-line block
+comments, decorators and comments before the file's first declaration still
+count as code. Comments a documentation tool reads count as documentation: in Go
+and Ruby a comment on or directly above a declaration outside a function body, in
+Terraform and HCL a comment directly above a top-level block, and a whole run of
+comment lines that holds a PowerShell help keyword (`# .SYNOPSIS`), an LDoc
+`---` or a shell `# @` line. A file whose comments Kibi cannot tell apart for certain (a shell
+or Ruby heredoc, an unclosed string, a `.pl` file that is not clearly Prolog) is
+compared as written, as are files Kibi reads whole (CSS, SQL, JSON).
+
+In JS and TS files, imports are judged by the code that uses them. A declaration
+that uses an imported name needs a review when a change binds that name to
+another module or export, and its receipt records what its imported names stand
+for. Top-level variables that take a module or one of its exports by name from
+`require` or `await import` count as imports here. A name
+the file declared itself and now imports counts as a move, not a swap. A record
+that stands for a whole file needs none when the change only
+reorders imports or adds or removes imports nothing uses; `kibi check` notes it
+(`firm_edit_import_only_skipped`).
 
 **Syntax:**
 ```bash

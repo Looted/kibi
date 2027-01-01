@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-paging-notice",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildSourceMismatchRetry",
+  "verdict": "not_applicable",
+  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
+  "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
+  "codeHash": "sha256:4e98675e13b338ac9d9bfcf43ede59a5f056c267892bb9d2bc2e100287c62cfb",
+  "recordedAt": "2026-12-30T00:12:16.912Z"
+}

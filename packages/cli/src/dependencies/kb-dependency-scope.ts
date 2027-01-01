@@ -41,7 +41,7 @@ export const KB_DEPENDENCY_INPUT_SCHEMA = {
   description:
     "Optional KB dependency to read instead of this project's own KB: a name declared in .kb/dependencies.json and pinned in .kb/dependencies.lock.json. The answer comes from that repository's own read-only KB at the pinned commit, kept apart from this project's KB. Omit it to read this project's KB.",
   [ADVERTISED_DESCRIPTION]:
-    "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+    "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
 } as const;
 
 /** The `kb` value of an operation input, or undefined when it names none. */

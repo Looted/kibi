@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "readImports",
+  "verdict": "not_applicable",
+  "note": "It keeps commented import statements as written and decides nothing about plain comments or spans.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
+  "codeHash": "sha256:c45778c999cd8a9900c06ed42b2201a6b0a188b2b039ac6467d64c5b5e208ccb",
+  "recordedAt": "2027-01-01T06:08:43.566Z"
+}

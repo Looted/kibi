@@ -687,8 +687,9 @@ Details that decide what a reader sees:
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
 - **SQL migrations.** Kibi reads no SQL itself. `@getkibi/plugin-sql` runs
-  the migrations in an embedded PostgreSQL (PGlite), and the proof is decided
-  on the tables, columns and foreign keys of the database they leave. Install
+  the migrations in an embedded PostgreSQL (PGlite), or in SQLite for an entry
+  whose `dialect` is `sqlite`, and the proof is decided on the tables, columns
+  and foreign keys of the database they leave. Install
   it, activate it and name the migrations in `package.json`:
 
   ```json
@@ -735,16 +736,20 @@ Details that decide what a reader sees:
   this Kibi release did not qualify, the read is refused and nothing is
   imported. MySQL is refused. So are migrations that do not run, take over 300
   seconds or leave no table. A receipt goes stale when a migration, the entry or
-  the plugin changes, also one Git does not see; a changed plugin is refused.
+  the plugin changes, also one Git does not see; a changed plugin is refused. A
+  checkout without the SQL plugin installed shows SQL receipts as stale.
 
   What the members mean: a column is `nullable` when neither it nor its domain
   is declared `NOT NULL` (a primary key and an identity column are), so a
   `CHECK (c IS NOT NULL)` leaves it nullable. A foreign key is listed even where
   its triggers are disabled. A partition is a table of its own, unquoted names
   fold to lower case, and `table: "user*"` also matches `user_data.x` of another
-  schema, because `*` crosses the dot. The database runs today: migrations that
-  build names or rows from `now()` or `random()` build another schema on another
-  day, and neither the read nor its receipt notices.
+  schema, because `*` crosses the dot. SQLite differs in two things: a primary
+  key may hold null unless it is the row id, is declared `NOT NULL` or belongs
+  to a `STRICT` or `WITHOUT ROWID` table, and names keep the case they were
+  declared in. The database runs today: migrations that build names or rows from
+  `now()` or `random()` build another schema on another day, and neither the
+  read nor its receipt notices.
 - **Middleware names.** `names_from` modules name middleware by the export it
   is, or by the export that makes it: a zero-argument factory such as
   `requireAuthentication()` that returns a fresh function per route is

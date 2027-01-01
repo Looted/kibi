@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-offered-input-names-files-relative",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "strayValueFields",
+  "verdict": "not_applicable",
+  "note": "Returns only names of value fields to leave out and never handles a file path.",
+  "statementHash": "sha256:b59423825a6b4d2aec3abc9715364ec932d7a0816b1260414be922a86963adcb",
+  "codeHash": "sha256:e20b6f8ef3ad60923623720aea8619f51f24b83ba7752a4c001b7cd0ad3a6e82",
+  "recordedAt": "2026-12-30T01:14:33.118Z"
+}

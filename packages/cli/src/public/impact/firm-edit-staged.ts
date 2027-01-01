@@ -25,6 +25,10 @@ import {
   implementedRequirementIds,
   removedSymbolRecords,
 } from "./firm-edit-gate.js";
+import {
+  changedImportUses,
+  unusedImportOnlyChange,
+} from "./import-bindings.js";
 
 /**
  * The firm-edit gate's view of a staged change (`kibi check --staged`):
@@ -94,6 +98,8 @@ async function vanishedDeclarations(
   vanished: RemovedFirmSymbol[];
   /** File-level records whose file changed only in plain comments. */
   commentOnly: RemovedFirmSymbol[];
+  /** Those whose file changed only in imports nothing uses. */
+  importOnly: RemovedFirmSymbol[];
 }> {
   const current = new Map(
     input.knowledge
@@ -106,6 +112,7 @@ async function vanishedDeclarations(
   );
   const vanished: RemovedFirmSymbol[] = [];
   const commentOnly: RemovedFirmSymbol[] = [];
+  const importOnly: RemovedFirmSymbol[] = [];
   const byFile = new Map<
     string,
     { result: ExtractionResult; requirementIds: string[] }[]
@@ -184,6 +191,17 @@ async function vanishedDeclarations(
           })
         )
           commentOnly.push(entry);
+        else if (
+          text !== undefined &&
+          baseText !== undefined &&
+          unusedImportOnlyChange({
+            filePath: file.path,
+            content: text,
+            baseContent: baseText,
+          })
+        )
+          // Named where the file now is, should the change rename it.
+          importOnly.push({ ...entry, sourceFile: file.path });
         else vanished.push(entry);
         continue;
       }
@@ -198,11 +216,11 @@ async function vanishedDeclarations(
       );
     }
   }
-  return { vanished, commentOnly };
+  return { vanished, commentOnly, importOnly };
 }
 
 /**
- * The symbols of the change whose edit only touches plain `// ` comments:
+ * The symbols of the change whose edit only touches plain comments:
  * each implements a requirement, is edited by the change's hunks, and has
  * the same code before and after without those comments.
  */
@@ -239,6 +257,34 @@ async function plainCommentOnlySymbols(
         })
       )
         found.add(symbol);
+  }
+  return found;
+}
+
+/**
+ * The symbols that implement a requirement and use a name the change imports
+ * from somewhere else: no hunk is theirs, and what they do changed.
+ */
+async function importChangedSymbols(
+  input: StagedFirmEditInput,
+  symbolsByFile: ReadonlyMap<string, readonly ExtractedSymbol[]>,
+): Promise<Map<ExtractedSymbol, readonly string[]>> {
+  const found = new Map<ExtractedSymbol, readonly string[]>();
+  for (const file of input.sourceFiles) {
+    const symbols = (symbolsByFile.get(file.path) ?? []).filter(
+      (symbol) => implementedRequirementIds(symbol).length > 0,
+    );
+    if (symbols.length === 0) continue;
+    const content = input.readContent(file.path);
+    const baseContent = input.readBase(file.oldPath ?? file.path);
+    if (content === undefined || baseContent === undefined) continue;
+    for (const [symbol, names] of changedImportUses({
+      filePath: file.path,
+      content,
+      baseContent,
+      symbols,
+    }))
+      found.set(symbol, names);
   }
   return found;
 }
@@ -483,6 +529,8 @@ export async function stagedFirmEditGateOptions(
     removedSymbols,
     plainCommentOnly,
     plainCommentOnlyRecords: vanishedResult.commentOnly,
+    importChanged: await importChangedSymbols(input, symbolsByFile),
+    importOnlyRecords: vanishedResult.importOnly,
     supersededBy: (id) => currentSuccessor(input.knowledge, id),
     readContent: input.readContent,
     readRequirement: (id) =>

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-typed-value-v2",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "It applies the typed-value fixes to each refused planned fact, keeping the declared type and placing a placeholder where the value does not fit. It now also drops planned from schema entries of the built retry.",
+  "statementHash": "sha256:bd2f8feb27ff9aaf3f0f81b50f22dd065ce466c0a47e0399347a702cea808842",
+  "codeHash": "sha256:76d2b2fce60d48d9e32db491ecc65811708b858ca6e97f4b8731897f32dc954f",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

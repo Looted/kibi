@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/record-execute.ts",
   "symbol": "codeProblems",
   "verdict": "keeps",
-  "note": "An entry without a symbol is still refused and never linked; its retry lists the file's declarations, and a planned entry whose file has none asks for the name to be written.",
+  "note": "A file-only entry is still refused and never linked. For a migration the refusal and retry list the object names of its schema; a schema that cannot be read is refused as it is, since there is no declaration to list.",
   "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
-  "codeHash": "sha256:78134cd68f2db3e220aed8fb57f84bd45b3d6c6d79e2c6d0558ef84909112e0b",
-  "startLine": 642,
-  "endLine": 729,
-  "recordedAt": "2026-12-29T21:12:32.801Z"
+  "codeHash": "sha256:297ac0330fa8de725d692dde118333d07dc4d512f24ae27f39e8049eb62f3a5f",
+  "startLine": 643,
+  "endLine": 733,
+  "recordedAt": "2026-12-31T10:53:14.510Z"
 }

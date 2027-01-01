@@ -5,7 +5,7 @@
   "symbol": "PSEUDO_NULL_DISTRACTORS",
   "verdict": "not_applicable",
   "note": "Counts candidate texts per question, unrelated to the thresholds on the no-answer probability.",
-  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
   "codeHash": "sha256:c195121c23df1675ddd1da16cc0d616d48c02f38295901e279e01ec17b657b12",
-  "recordedAt": "2026-12-31T17:43:13.594Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

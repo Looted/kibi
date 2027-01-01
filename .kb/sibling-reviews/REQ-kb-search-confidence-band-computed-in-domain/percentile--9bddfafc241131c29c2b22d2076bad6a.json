@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-search-confidence-bands",
   "note": "Interpolates the 90th percentile of the null scores that one of the fitted model's features reads.",
-  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
   "codeHash": "sha256:09e2e72972d9b52b26eff81bdeb1fd6930985093c12c2a9f5681e8b326c4117b",
-  "recordedAt": "2026-12-31T17:44:49.798Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { stillRestedOnTexts } from "@getkibi/agent-core/assumption-text";
+import { contradictionQuestionText } from "@getkibi/agent-core/code-contradictions";
 import {
   describeCodeChange,
   describeCodeOrigin,
@@ -1602,10 +1603,17 @@ export async function executeQuery(
  * its code; any other failure keeps the error underneath as its cause.
  */
 export function queryFailure(error: unknown): unknown {
+  return executionFailure("Query", error);
+}
+
+function executionFailure(operation: string, error: unknown): unknown {
   if (error instanceof KbRejection || codedErrorOf(error) !== null)
     return error;
   const message = error instanceof Error ? error.message : String(error);
-  return new Error(`Query execution failed: ${message}`, { cause: error });
+  const prefix = `${operation} execution failed:`;
+  // A failure that already carries the prefix is not wrapped again.
+  if (message.startsWith(prefix)) return error;
+  return new Error(`${prefix} ${message}`, { cause: error });
 }
 
 // The body is read from the entity's authored document inside the
@@ -2045,7 +2053,7 @@ function doubtOf(summary: EntitySummary): Doubt | undefined {
   const record = summary.contradicted;
   if (record !== undefined)
     return {
-      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}${record.madeBy ?? ""}: ${record.note.replace(/\s+/g, " ").trim()}); not support for a change: ask the person which holds`,
+      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}${record.madeBy ?? ""}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}); not support for a change: ask the person which holds`,
       brief: "the code was recorded as contradicting it",
     };
   if (summary.codeChanged !== undefined) {
@@ -2522,7 +2530,7 @@ export async function executeSearch(
     answer,
   } = input;
   if (!query.trim()) {
-    throw new Error(
+    throw queryRefusal(
       "Search execution failed: query must be a non-empty string",
     );
   }
@@ -2716,9 +2724,7 @@ export async function executeSearch(
       },
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.startsWith("Search execution failed:")) throw error;
-    throw new Error(`Search execution failed: ${message}`);
+    throw executionFailure("Search", error);
   }
 }
 
@@ -3123,8 +3129,6 @@ export async function executeStatus(
     };
   } catch (error) {
     // A coded refusal reaches the caller with its code and its own message.
-    if (error instanceof OperationError) throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Status execution failed: ${message}`);
+    throw executionFailure("Status", error);
   }
 }

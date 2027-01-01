@@ -791,6 +791,71 @@ describe("migration journal recovery", () => {
 });
 
 describe("branch recover", () => {
+  const recoverError = (cwd: string) =>
+    branchRecoverCommand({ workspaceRoot: cwd, apply: true }).then(
+      () => undefined,
+      (error: Error & { code?: string }) => error,
+    );
+
+  test("refuses a detached head with its code", async () => {
+    const cwd = workspace();
+    git(cwd, "commit --allow-empty -m c");
+    git(cwd, "checkout --detach");
+    git(cwd, "commit --allow-empty -m d");
+    expect(await recoverError(cwd)).toMatchObject({ code: "DETACHED_HEAD" });
+  });
+
+  test("an unresolved branch keeps the resolver's refusal", async () => {
+    const cwd = workspace();
+    process.env.KIBI_BRANCH = "kibi-internal/reserved";
+    expect(await recoverError(cwd)).toMatchObject({
+      code: "BRANCH_UNRESOLVED",
+      message: expect.stringContaining("Failed to resolve active branch"),
+    });
+  });
+
+  test("refuses a legacy attachment with its code", async () => {
+    const cwd = workspace();
+    legacyStore(cwd);
+    expect(await recoverError(cwd)).toMatchObject({
+      code: "LEGACY_BRANCH_STORAGE",
+    });
+  });
+
+  test("refuses another attachment that is not exact", async () => {
+    const cwd = workspace();
+    process.env.KIBI_BRANCH = "other";
+    expect(await recoverError(cwd)).toMatchObject({
+      code: "BRANCH_UNRESOLVED",
+    });
+  });
+
+  test("refuses a missing store with its code", async () => {
+    const cwd = workspace();
+    expect(await recoverError(cwd)).toMatchObject({
+      code: "BRANCH_STORE_NOT_FOUND",
+    });
+  });
+
+  test.each([
+    [[false], "did not complete successfully"],
+    [[true, false], "could not establish a fresh checkpoint"],
+  ])("a rebuild that fails is a coded failure", async (results, message) => {
+    const cwd = workspace();
+    await branchEnsureCommand({ workspaceRoot: cwd });
+    writeFileSync(
+      path.join(branchStorePath(cwd, "main"), "kb.rdf"),
+      "<rdf:RDF>\n",
+    );
+    const sync = spy(syncModule, "syncCommand");
+    for (const success of results)
+      sync.mockResolvedValueOnce({ success } as never);
+    expect(await recoverError(cwd)).toMatchObject({
+      code: "OPERATION_FAILED",
+      message: expect.stringContaining(message),
+    });
+  });
+
   test("previews a corrupt store with its error code", async () => {
     const cwd = workspace();
     await branchEnsureCommand({ workspaceRoot: cwd });

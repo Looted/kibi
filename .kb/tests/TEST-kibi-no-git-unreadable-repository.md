@@ -22,17 +22,17 @@ id: TEST-kibi-no-git-unreadable-repository
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-efedccd34da04f26a3a45a29
+    receipt_id: PR-5c5da5897ec21866f3e012e5
     test_id: TEST-kibi-no-git-unreadable-repository
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4b14ec9098f7ee345c693d525016ffea86677d9635a53e2fbf207bbd7457c187
+    code_snapshot: 21590dfdefe25e45805bb649fc64220824967db46945b18451082c46071d98d8
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T15:12:22.055Z'
-    finished_at: '2026-12-31T15:12:41.728Z'
-    artifact_digest: 856ace7556d39c80b6d33ead999a7095f7e755a8a7f36987669bf3335eb001ee
+    started_at: '2027-01-01T09:59:35.120Z'
+    finished_at: '2027-01-01T09:59:47.643Z'
+    artifact_digest: dbfe1dae671d6cba15d78ffcb70583d7f76883c6128fc9fb65ce7af2caaba6a9
     contract_hash: 1d106bebcc23b1dfede84330f191bc5200c30cb5640f87051b979c81c37851c6
-    binding_hash: 772d0d15c1d95c9c54f82034054e35efe1e43a3de0320b05cebc110d61ffe415
+    binding_hash: a9db4980bddac4afb3bddd92e95dc03559f32b92c8a1a8939f1ba42f8aef9bed
     fingerprint: dea140c13018408a7c2dd5d7f77b434bc1b3c2d106fa36b2816521b99432a6d3
     fingerprint_components:
       contract: 1d106bebcc23b1dfede84330f191bc5200c30cb5640f87051b979c81c37851c6

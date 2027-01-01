@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/sibling-review.ts",
+  "symbol": "SiblingRefusal",
+  "verdict": "not_applicable",
+  "note": "The class only carries one refused review's message and fix to the refusal builder and decides nothing about the size of an operation result.",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:6c31a8708f56a029c8276268416637a71b6b91c3b00c4729835430f6dac19a51",
+  "recordedAt": "2026-12-30T07:09:31.502Z"
+}

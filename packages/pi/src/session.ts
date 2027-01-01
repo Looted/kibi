@@ -25,6 +25,7 @@ import {
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -82,6 +83,7 @@ import {
   implementedRequirementIds,
   snippetSlotTaken,
 } from "@getkibi/agent-core/snippets";
+import { readBuildCommit } from "@getkibi/agent-core/usage-telemetry";
 import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 
 import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
@@ -335,7 +337,14 @@ export class KibiSession {
         ].filter((part): part is string => part !== undefined);
     if (unrecorded.length > 0) claimSnippetSlot(this.stateDir, slot);
     const decisions = claimStopDecisionNote(this.session, this.workspaceRoot);
+    // What only the person can decide is said first.
+    const waiting = claimWaitingNote(
+      this.session,
+      this.workspaceRoot,
+      unrecorded.length > 0,
+    );
     const parts = [
+      ...(waiting === undefined ? [] : [waiting]),
       ...unrecorded,
       ...(decisions === undefined ? [] : [decisions]),
     ];
@@ -509,6 +518,7 @@ export class KibiSession {
     return {
       host: "pi",
       packageVersion: this.packageVersion,
+      buildCommit: readBuildCommit(import.meta.url),
       workspaceRoot: this.workspaceRoot,
       event,
       sessionId: this.session.sessionId,

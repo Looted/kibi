@@ -4,10 +4,11 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "One clause about subject keys was added to the search FAQ text; how and where the site is published, built and link-checked is unchanged.",
+  "note": "The merged landing page differs only in FAQ wording (the reranker kept by the engine, subject keys, develop's SQL sentence); the publish branch and root, the report path, rendering from docs/ and the link check are not touched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:121d5ce8e5ec67ad72d7a5af03d53b43a950ff7013082b4b0d095b444351a049",
+  "codeHash": "sha256:ddaf4b9f2c22a207508fa60651fdb7d48099df700577da8e50480b7c1afe1b2e",
+  "importsHash": "sha256:ae06b4a167438143a0a7c6d7c6cf45fbc797c7b4c0caa4f9c9e9bc1be1410ed3",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-31T20:21:53.612Z"
+  "recordedAt": "2027-01-01T18:28:17.408Z"
 }

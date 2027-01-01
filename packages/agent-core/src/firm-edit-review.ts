@@ -30,6 +30,12 @@ export type FirmEditReceipt = {
   requestQuote?: string;
   statementHash: string;
   codeHash: string;
+  /**
+   * Hash of what each imported name the symbol's code uses stands for (JS and
+   * TS declarations). The commit check reads it where a change swaps such an
+   * import; the hooks do not.
+   */
+  importsHash?: string;
   /** The symbol's 1-based line span when the receipt was recorded. */
   startLine: number;
   endLine: number;
@@ -92,8 +98,9 @@ export function firmEditStatementVersion(statement: string): string {
 /** How the code of a span is read for hashing. */
 export type FirmEditCodeOptions = {
   /**
-   * The file's path. The text of a JS or TS file is hashed without its plain
-   * `// ` prose comments (see `plainLineComment`); any other file as written.
+   * The file's path. The text of a file in a language Kibi reads is hashed
+   * without its plain prose comments (see `plainLineComment` and
+   * `plainBlockComment`); any other file as written.
    */
   path?: string | undefined;
   /**
@@ -121,9 +128,9 @@ export type FirmEditCode = {
 
 /**
  * The lines of a span as they are hashed: as written (trailing whitespace
- * dropped), except that from `stripFrom` on a plain `// ` comment is taken
- * out of a JS or TS file, and a line left empty by it is dropped. Undefined
- * when the span is not inside the text.
+ * dropped), except that from `stripFrom` on a plain comment is taken out of
+ * a file in a language Kibi reads, and a line left empty by it is dropped.
+ * Undefined when the span is not inside the text.
  */
 function firmEditCodeSpanLines(
   content: string,
@@ -170,8 +177,8 @@ function firmEditCodeSpanLines(
 
 /**
  * Hash of the code on lines `startLine`..`endLine` (1-based, inclusive) of
- * `content`, ignoring line endings, trailing whitespace and, in a JS or TS
- * file, plain `// ` prose comments (see `FirmEditCodeOptions`). Undefined
+ * `content`, ignoring line endings, trailing whitespace and, in a language
+ * Kibi reads, plain prose comments (see `FirmEditCodeOptions`). Undefined
  * when the span is not inside the text.
  */
 export function firmEditCode(
@@ -236,8 +243,8 @@ export function firmEditFileHash(
 /**
  * A symbol's own code in two forms, as written and without plain comments,
  * leaving out the lines of declarations nested in it. Undefined when the
- * span is not inside the text or the file is not JS or TS that reads
- * cleanly.
+ * span is not inside the text or the file's comments cannot be read
+ * reliably.
  */
 export function firmEditOwnCode(
   content: string,
@@ -274,10 +281,10 @@ export function firmEditOwnCode(
 }
 
 /**
- * Whether two versions of a symbol's code differ only in plain `// `
+ * Whether two versions of a symbol's code differ only in plain
  * comments (see `firmEditOwnCode`): they differ as written, and are the same
- * without those comments. A block or documentation comment, a decorator, a
- * directive comment or any change to code is not a plain-comment edit, and
+ * without those comments. A documentation or multi-line block comment, a
+ * decorator, a directive comment or any change to code is not a plain-comment edit, and
  * neither is anything in a file whose comments cannot be read reliably.
  */
 export function plainCommentOnlyEdit(
@@ -451,6 +458,8 @@ export function serializeFirmEditReceipt(receipt: FirmEditReceipt): string {
     requestQuote: receipt.requestQuote as string,
     statementHash: receipt.statementHash,
     codeHash: receipt.codeHash,
+    // JSON.stringify leaves out a hash that is undefined.
+    importsHash: receipt.importsHash as string,
     startLine: receipt.startLine,
     endLine: receipt.endLine,
     // JSON.stringify leaves out a count that is undefined.

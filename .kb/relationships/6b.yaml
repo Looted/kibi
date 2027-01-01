@@ -587,6 +587,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c628c6a613d7
+  - type: implements
+    from: SYM-upsert-retries-build-source-mismatch-retry
+    to: REQ-refusal-retry-reversed-relationship
+    created_at: 2026-12-29T12:44:30.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-926c2cd8501f
+  - type: covered_by
+    from: SYM-upsert-retries-build-source-mismatch-retry
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T12:44:30.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d22b5111e26
   - type: executable_for
     from: SYM-staged-names-staged-fixture
     to: TEST-cfamily-declarations-installed
@@ -601,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc8f5ecf90e0
+  - type: executable_for
+    from: SYM-test-kibi-claim-key-validation-failed
+    to: TEST-kibi-claim-key-validation-failed
+    created_at: 2027-01-01T01:52:39.168Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9f63e73366e

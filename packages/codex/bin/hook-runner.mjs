@@ -8745,6 +8745,273 @@ import { createHash } from "node:crypto";
 import fs3 from "node:fs";
 import path5 from "node:path";
 
+// ../agent-core/dist/comment-syntax.js
+var STRING = String.raw`"(?!"")(?:\\[\s\S]|[^"\\\n])*"`;
+var CHAR = String.raw`'(?!'')(?:\\[\s\S]|[^'\\\n])*'`;
+var LONG_STRING = String.raw`"(?:\\[\s\S]|[^"\\])*"`;
+var LONG_CHAR = String.raw`'(?:\\[\s\S]|[^'\\])*'`;
+var TRIPLE_STRING = String.raw`"""(?!")(?:\\[\s\S]|[^\\])*?"""(?!")`;
+var TRIPLE_CHAR = String.raw`'''(?!')(?:\\[\s\S]|[^\\])*?'''(?!')`;
+var C_BLOCK = String.raw`/\*[\s\S]*?\*/`;
+var C_UNCLOSED = String.raw`/\*`;
+var C_HEADER = String.raw`(?:#[ \t]*(?:include|include_next|import)|__has_include(?:_next)?[ \t]*\()[ \t]*<[^<>\n]*>`;
+var C = {
+  literals: [
+    C_HEADER,
+    String.raw`\d(?:'?[\w.])*`,
+    STRING,
+    CHAR
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'`,
+  splices: true
+};
+var CPP = {
+  ...C,
+  literals: [
+    String.raw`(?:u8|[uUL])?R"([^\s()\\]{0,16})\([\s\S]*?\)\1"`,
+    ...C.literals
+  ],
+  refuse: [C_UNCLOSED, String.raw`(?:u8|[uUL])?R"`]
+};
+var CSHARP = {
+  literals: [
+    String.raw`"""(?!")[\s\S]*?"""(?!")`,
+    String.raw`(?:\$@|@\$)"(?:""|\{[^{}"']*\}|[^"{}])*"`,
+    String.raw`@"(?:""|[^"])*"`,
+    String.raw`\$"(?!")(?:\{\{|\}\}|\\.|\{[^{}"'\n]*\}|[^"\\\n{}])*"`,
+    STRING,
+    CHAR
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, String.raw`[$@]+"`],
+  line: "//",
+  quotes: `"'`
+};
+var JAVA = {
+  ...C,
+  literals: [TRIPLE_STRING, STRING, CHAR],
+  splices: false
+};
+var GO = {
+  literals: [STRING, CHAR, String.raw`\x60[^\x60]*\x60`],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'\``
+};
+var RUST = {
+  literals: [
+    String.raw`[bc]?r(#*)"[\s\S]*?"\1`,
+    String.raw`b?'(?:\\.[^'\n]*|[^'\\\n])'`,
+    String.raw`'[\p{L}_][\p{L}\p{N}_]*(?!')`,
+    LONG_STRING
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED, String.raw`[bc]?r#*"`],
+  line: "//",
+  quotes: `"'`
+};
+var SWIFT = {
+  literals: [
+    String.raw`(#+)"""[\s\S]*?"""\1`,
+    String.raw`(#+)"(?!"")[^\n]*?"\1`,
+    String.raw`"""(?:\\\((?:[^()"]|\([^()"]*\))*\)|\\[^(]|[^\\])*?"""`,
+    String.raw`"(?!"")(?:\\\((?:[^()"\n]|\([^()"\n]*\))*\)|\\[^(\n]|[^"\\\n])*"`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [
+    C_UNCLOSED,
+    String.raw`#+/`,
+    String.raw`/(?![/*\s])[^\n]*?\[[^\]\n]*(?://|/\*)`,
+    String.raw`/(?![/*\s])(?:[^/\\\n]|\\[^\n])*\\/`,
+    String.raw`/(?![/*\s])(?:\\.|[^/\\\n])*["'](?:\\.|[^/\\\n])*/`
+  ],
+  line: "//",
+  quotes: `"'`
+};
+var PLAIN_INTERPOLATION = String.raw`\$\{[^{}"'\n]*\}`;
+var KOTLIN = {
+  literals: [
+    String.raw`"""(?:${PLAIN_INTERPOLATION}|(?!\$\{)[\s\S])*?"""(?!")`,
+    String.raw`"(?!"")(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^"\\\n])*"`,
+    CHAR,
+    String.raw`\x60[^\x60\n]*\x60`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'\``
+};
+var SCALA = {
+  ...KOTLIN,
+  refuse: [C_UNCLOSED, 'raw"']
+};
+var DART_SINGLE = String.raw`'(?!'')(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^'\\\n])*'`;
+var DART = {
+  literals: [
+    String.raw`r"""[\s\S]*?"""`,
+    String.raw`r'''[\s\S]*?'''`,
+    String.raw`r"(?!"")[^"\n]*"`,
+    String.raw`r'(?!'')[^'\n]*'`,
+    String.raw`"""(?:\\[\s\S]|${PLAIN_INTERPOLATION}|(?!\$\{)[^\\])*?"""`,
+    String.raw`'''(?:\\[\s\S]|${PLAIN_INTERPOLATION}|(?!\$\{)[^\\])*?'''`,
+    String.raw`"(?!"")(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^"\\\n])*"`,
+    DART_SINGLE
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'`
+};
+var ZIG = {
+  literals: [String.raw`\\\\[^\n]*`, STRING, CHAR],
+  line: "//",
+  quotes: `"'`
+};
+var PYTHON = {
+  literals: [
+    String.raw`[rR]?[fFtT][rR]?(["'])(?!\1\1)(?:\{\{|\\[\s\S]|\{(?:(?!\1)[^{}\n#]|\{[^{}\n]*\})*\}|(?!\1)[^\\\n{}])*\1`,
+    TRIPLE_STRING,
+    TRIPLE_CHAR,
+    STRING,
+    CHAR
+  ],
+  refuse: [String.raw`[rR]?[fFtT][rR]?["'](?!["'])`],
+  line: "#",
+  quotes: `"'`
+};
+var HASH_INTERPOLATION = String.raw`#\{(?:[^{}"'\x60]|'[^'"{}\\]*'|"[^"'{}\\#]*")*\}`;
+var HASH_STRING = String.raw`"(?:\\[\s\S]|${HASH_INTERPOLATION}|(?!#\{)[^"\\])*"`;
+var HASH_CHAR = String.raw`'(?:\\[\s\S]|${HASH_INTERPOLATION}|(?!#\{)[^'\\])*'`;
+var RUBY = {
+  literals: [
+    String.raw`^=begin\b[\s\S]*?^=end\b.*`,
+    HASH_STRING,
+    LONG_CHAR,
+    String.raw`%[wWiI](?:\[[^[\]\\"'\x60]*\]|\([^()\\"'\x60]*\)|\{[^{}\\"'\x60]*\})`,
+    String.raw`/(?![ \t=])(?:\\.|\[(?:\\.|[^\]\\\n"'\x60])*\]|#\{[^{}"'\x60/\n]*\}|[^/\\\n\["'\x60])*/`
+  ],
+  refuse: [
+    "^=begin",
+    "^__END__",
+    String.raw`<<[~-]?["'\x60]?[A-Za-z_]`,
+    String.raw`%[qQwWiIxrs]?[^\w\s=]`,
+    String.raw`\?["'#\x60\\/]`,
+    String.raw`\$["'\x60#/]`,
+    String.raw`/(?![ \t=])(?:\\.|[^/\\\n])*["'\x60](?:\\.|[^/\\\n])*/`,
+    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`,
+    String.raw`/(?=[ \t=])(?:\\.|[^/\\\n])*#(?:\\.|[^/\\\n])*/`
+  ],
+  line: "#",
+  quotes: `"'\``
+};
+var ELIXIR = {
+  literals: [
+    String.raw`"""(?:\\[\s\S]|#\{[^{}"']*\}|(?!#\{)[^\\])*?"""`,
+    String.raw`'''(?:\\[\s\S]|#\{[^{}"']*\}|(?!#\{)[^\\])*?'''`,
+    String.raw`~[A-Za-z]+(?:/[^/\\\n"'#]*/|\([^()\\\n"'#]*\)|\[[^[\]\\\n"'#]*\]|\{[^{}\\\n"'#]*\}|\|[^|\\\n"'#]*\||<[^<>\\\n"'#]*>|"(?!"")[^"\\\n#]*")`,
+    String.raw`(?<![\p{L}\p{N}_])\?(?:\\.|\S)`,
+    `(?!""")${HASH_STRING}`,
+    `(?!''')${HASH_CHAR}`
+  ],
+  refuse: [String.raw`~[A-Za-z]`, `"""`, "'''"],
+  line: "#",
+  quotes: `"'`
+};
+var SHELL_PARAMETER = String.raw`\$\{(?:\\[^\n]|'[^'{}\n]*'|"[^"{}\\\x60$\n]*"|\$(?![{(])|\$\{[^{}"'\x60\n(\\$]*\}|[^{}"'\x60\n(\\$])*\}`;
+function shellString(depth) {
+  const command = depth === 0 ? "" : String.raw`|\$\((?:[^()"'\x60#\\]|'[^']*'|\([^()"'\x60#\\]*\)|${shellString(depth - 1)})*\)`;
+  return String.raw`"(?:\\[\s\S]|\$\{[^{}"'\x60]*\}${command}|(?!\$[({])[^"\\\x60])*"`;
+}
+var BASH = {
+  literals: [
+    String.raw`\\[\s\S]`,
+    String.raw`\$#`,
+    SHELL_PARAMETER,
+    String.raw`\$'(?:\\[\s\S]|[^'\\])*'`,
+    String.raw`'[^']*'`,
+    shellString(3),
+    String.raw`\x60[^\x60"'#\\]*\x60`
+  ],
+  refuse: [
+    String.raw`(?<!<)<<(?!<)`,
+    String.raw`\$\{`,
+    String.raw`(?<=[)<>])#`,
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`,
+    String.raw`[?*+@!]\((?:[^()]|\([^()]*\))*#`
+  ],
+  line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
+  quotes: `"'\``
+};
+var POWERSHELL = {
+  literals: [
+    String.raw`@"[ \t]*\n[\s\S]*?\n"@`,
+    String.raw`@'[ \t]*\n[\s\S]*?\n'@`,
+    String.raw`\x60[\s\S]`,
+    String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
+    String.raw`'(?:''|[^'])*'`
+  ],
+  block: String.raw`(?<![^\s;|&(){}[])(?<!\x60[ \t])<#[\s\S]*?#>`,
+  refuse: [
+    "<#",
+    `@["']`,
+    String.raw`[\u2018-\u201f]`,
+    "--%",
+    String.raw`(?<=[^\s;|&(){}])#`
+  ],
+  line: String.raw`(?<!\x60[ \t])#`,
+  quotes: `"'`
+};
+var LUA = {
+  literals: [String.raw`\[(=*)\[[\s\S]*?\]\1\]`, LONG_STRING, LONG_CHAR],
+  block: String.raw`--\[(=*)\[[\s\S]*?\]\1\]`,
+  refuse: [String.raw`--\[=*\[`, String.raw`\[=*\[`],
+  line: "--",
+  quotes: `"'`
+};
+var HCL = {
+  literals: [
+    String.raw`"(?:\\.|\$\$\{|%%\{|[$%]\{(?:[^{}"\n]|"(?:\\.|[^"\\\n{}$])*")*\}|(?![$%]\{)[^"\\\n])*"`
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, String.raw`<<-?[A-Za-z_]`],
+  line: "#|//",
+  quotes: `"'`
+};
+var PHP = {
+  literals: [
+    String.raw`"(?:\\[\s\S]|\{\$[^{}"']*\}|\$\{[^{}"']*\}|(?!\{\$|\$\{)[^"\\])*"`,
+    LONG_CHAR,
+    String.raw`\x60[^\x60"'#\\]*\x60`
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, "<<<"],
+  line: "//|#(?!\\[)",
+  quotes: `"'\``
+};
+var PROLOG = {
+  literals: [
+    String.raw`0'(?:''|\\x[0-9a-fA-F]+\\|\\[0-7]+\\|\\[\s\S]|[\s\S])`,
+    String.raw`\d+'[0-9a-zA-Z]+`,
+    String.raw`"(?:""|\\[\s\S]|[^"\\])*"`,
+    String.raw`'(?:''|\\[\s\S]|[^'\\])*'`,
+    String.raw`\x60(?:\x60\x60|\\[\s\S]|[^\x60\\])*\x60`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED, String.raw`\{\|`],
+  line: "%",
+  quotes: `"'\``
+};
+var WORD = String.raw`[\p{L}\p{N}_]+`;
+
 // ../agent-core/dist/declaration-text.js
 var C_STYLE_LANGUAGES = new Set([
   "c",
@@ -8760,6 +9027,10 @@ var C_STYLE_LANGUAGES = new Set([
   "typescript"
 ]);
 var REGEX_LITERAL_LANGUAGES = new Set(["javascript", "typescript"]);
+var SCRIPT_LANGUAGES = new Set([
+  "javascript",
+  "typescript"
+]);
 var memo = new Map;
 
 // ../agent-core/dist/firm-edit-review.js
@@ -9124,6 +9395,7 @@ var REQUIREMENT_ID2 = /^REQ-[A-Za-z0-9._-]+$/;
 function isText(value) {
   return typeof value === "string" && value.length > 0;
 }
+var OBJECT_ID = /^[0-9a-f]{4,64}$/i;
 function readText4(file) {
   try {
     return fs4.readFileSync(file, "utf8");
@@ -9140,9 +9412,13 @@ function parseCodeContradiction(text) {
   } catch {}
   const record = value ?? {};
   const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || ![record.conflictQuestion, record.behaviourSubject].every((field) => field === undefined || typeof field === "string") || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
     return;
-  return record;
+  const { behaviourCommit, behaviourSubject, ...rest } = record;
+  return typeof behaviourCommit === "string" && OBJECT_ID.test(behaviourCommit) ? record : rest;
+}
+function contradictionQuestionText(record) {
+  return record.conflictQuestion ? ` (question for the person: ${record.conflictQuestion.replace(/\s+/g, " ").trim()})` : "";
 }
 function openCodeContradictions(records, requirementId, statement) {
   const hash = firmEditStatementHash(statement);
@@ -9607,7 +9883,7 @@ function isFormattingOnly(patch) {
 `) === sorted(removed).join(`
 `);
 }
-function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
+function lastTouching(workspaceRoot, sourceFile, spans, statementTerms, revision = "HEAD") {
   const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
   const format = "--format=\x1E%h\x1F%cs\x1F%s";
   const count = `-n${HISTORY_COMMITS}`;
@@ -9625,7 +9901,7 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
     return { cited: cited?.header ?? last, last, span };
   };
   if (ranges.length > 0) {
-    const found = select(git(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]), true);
+    const found = select(git(workspaceRoot, ["log", count, format, ...ranges, revision]), true);
     if (found)
       return found;
   }
@@ -9635,7 +9911,7 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
     format,
     "-p",
     "--unified=0",
-    "HEAD",
+    revision,
     "--",
     sourceFile
   ]), false);
@@ -9645,7 +9921,7 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
     "log",
     "-1",
     "--format=%h\x1F%cs\x1F%s",
-    "HEAD",
+    revision,
     "--",
     sourceFile
   ])?.trim();
@@ -9716,16 +9992,112 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
 function describeCodeOrigin(origin) {
   return `${origin.commit} "${origin.subject}"`;
 }
-function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
-  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)));
+function codeOriginOf(workspaceRoot, sourceFile, spans, statement, revision = "HEAD") {
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)), revision);
   if (found === undefined)
     return;
   const [commit, date, ...subject] = found.cited.split("\x1F");
   return { commit, date, subject: subject.join("\x1F") };
 }
+function lineBefore(hunks, line, edge) {
+  let shift = 0;
+  for (const [was, removed, now, added] of hunks) {
+    if (line >= now && line < now + added) {
+      if (removed === 0)
+        return edge === "start" ? was + 1 : was;
+      return edge === "start" ? was : was + removed - 1;
+    }
+    if (line <= now)
+      break;
+    shift += added - removed;
+  }
+  return line - shift;
+}
+function pathIn(workspaceRoot, from, sourceFile) {
+  const renames = git(workspaceRoot, [
+    "diff",
+    "--name-status",
+    "-z",
+    "-M",
+    "--relative",
+    "--diff-filter=R",
+    "--end-of-options",
+    from,
+    "HEAD"
+  ]);
+  const fields = (renames ?? "").split("\x00");
+  for (let at = 0;at + 2 < fields.length; at += 3)
+    if (fields[at + 2] === sourceFile)
+      return fields[at + 1];
+  return sourceFile;
+}
+function originAt(workspaceRoot, revision, code, statement) {
+  const { sourceFile, startLine, endLine } = code;
+  const before = pathIn(workspaceRoot, revision, sourceFile);
+  const diff = git(workspaceRoot, [
+    "diff",
+    "-U0",
+    "-M",
+    "--no-ext-diff",
+    "--end-of-options",
+    revision,
+    "HEAD",
+    "--",
+    before,
+    sourceFile
+  ]);
+  const hunks = [
+    ...(diff ?? "").matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)
+  ].map(([, was, removed = "1", now, added = "1"]) => [Number(was), Number(removed), Number(now), Number(added)]);
+  const line = lineBefore(hunks, startLine, "start");
+  const end = lineBefore(hunks, endLine, "end");
+  return end < line ? undefined : codeOriginOf(workspaceRoot, before, [{ line, endLine: end }], statement, revision);
+}
+function laterSharedOrigin(workspaceRoot, anchor, code, statement) {
+  const branch = recordedDefaultBranch(workspaceRoot);
+  if (branch === undefined)
+    return;
+  const shared = git(workspaceRoot, ["merge-base", "HEAD", branch])?.trim();
+  if (!shared)
+    return;
+  const origin = originAt(workspaceRoot, shared, code, statement);
+  if (origin === undefined)
+    return;
+  const recorded = git(workspaceRoot, [
+    "merge-base",
+    "--is-ancestor",
+    origin.commit,
+    anchor
+  ]);
+  return recorded === undefined ? origin : undefined;
+}
+function behaviourBeforeRecord(workspaceRoot, code) {
+  const { requirementId, sourceFile, startLine, endLine } = code;
+  const document = readRequirementDocument(workspaceRoot, requirementId);
+  const anchor = document === undefined ? undefined : recordAnchor(workspaceRoot, requirementId, document);
+  const statement = readRequirementStatement(workspaceRoot, requirementId) ?? "";
+  const known = anchor && (laterSharedOrigin(workspaceRoot, anchor.commit, code, statement) ?? originAt(workspaceRoot, anchor.commit, code, statement));
+  return known ?? codeOriginOf(workspaceRoot, sourceFile, [{ line: startLine, endLine }], statement);
+}
+function contradictionOrigin(workspaceRoot, record) {
+  return record.behaviourCommit === undefined ? behaviourBeforeRecord(workspaceRoot, record) : {
+    commit: record.behaviourCommit,
+    subject: record.behaviourSubject ?? ""
+  };
+}
 function contradictedCodeNote(workspaceRoot, record) {
-  const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
-  return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+  const origin = contradictionOrigin(workspaceRoot, record);
+  if (origin === undefined)
+    return "";
+  const current = record.behaviourCommit === undefined ? codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "")?.commit === origin.commit : git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    "--end-of-options",
+    `${origin.commit}..HEAD`,
+    "--",
+    record.sourceFile
+  ])?.trim() === "0";
+  return ` (${current ? "current" : "contradicted"} behaviour from ${describeCodeOrigin(origin)})`;
 }
 function isUncommittedRecord(workspaceRoot, requirementId, documentText) {
   return REQUIREMENT_ID3.test(requirementId) && recordAnchor(workspaceRoot, requirementId, documentText) === undefined;
@@ -10658,6 +11030,7 @@ function readDoubt(workspaceRoot, entityId) {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note,
+        ...open.conflictQuestion ? { conflictQuestion: open.conflictQuestion } : {},
         ...madeBy === "" ? {} : { madeBy }
       }
     };
@@ -12120,6 +12493,7 @@ function assumptionReversed(workspaceRoot, record) {
       "rev-parse",
       "--verify",
       "--quiet",
+      "--end-of-options",
       `${commit}^{commit}`
     ])?.trim();
     if (full === undefined)
@@ -13833,7 +14207,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(open)})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
@@ -14365,13 +14739,17 @@ function mtimeMs(file) {
   } catch {}
   return time;
 }
-function unassumedContradictions(workspaceRoot, assumed) {
-  const covered = new Set(assumed.filter((each) => each.kind === CODE_CONTRADICTION_KIND).map((each) => each.requirementId));
+function waitingContradictions(workspaceRoot, assumed) {
+  const covered = (record) => assumed.some((each) => each.kind === CODE_CONTRADICTION_KIND && each.requirementId === record.requirementId && each.sourceFile === record.sourceFile && each.symbol === record.symbol);
   return [
     ...new Set(workspaceCodeContradictions(workspaceRoot).map((record) => record.requirementId))
-  ].filter((id) => !covered.has(id) && openWorkspaceContradictions(workspaceRoot, id).length > 0);
+  ].filter((id) => supersedingRequirement(workspaceRoot, id) === undefined && isCurrentFirmSummary(readEntitySummary(workspaceRoot, id, { doubt: false }))).flatMap((id) => openWorkspaceContradictions(workspaceRoot, id)).filter((record) => !covered(record));
 }
-function assumptionReminder(assumed, unassumed) {
+function describeContradiction(workspaceRoot, record) {
+  return `${record.requirementId}: ${record.symbol} in ${record.sourceFile}${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}`;
+}
+function assumptionReminder(workspaceRoot, assumed, unassumed) {
+  const ids = [...new Set(unassumed.map((record) => record.requirementId))];
   return [
     "Kibi: the person has not decided something this work depends on. Ask for no signoff and offer no one-line approval yet.",
     ...assumed.length > 0 ? [
@@ -14379,16 +14757,61 @@ function assumptionReminder(assumed, unassumed) {
       ...assumed.map((each) => `- ${describeAssumption(each)}`)
     ] : [],
     ...unassumed.length > 0 ? [
-      `${unassumed.join(", ")}: the code is recorded as contradicting ${unassumed.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`
+      `${ids.join(", ")}: the code is recorded as contradicting ${ids.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`,
+      ...unassumed.map((record) => `- ${describeContradiction(workspaceRoot, record)}`)
     ] : []
   ].join(`
 `);
 }
-function claimStopDecisionNote(session, workspaceRoot) {
+function waitingDigest(assumed, unassumed) {
+  const choices = [
+    ...assumed.map((each) => [
+      each.kind,
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.change,
+      each.question
+    ]),
+    ...unassumed.map((each) => [
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.conflictQuestion
+    ])
+  ];
+  return choices.length === 0 ? "" : createHash5("sha256").update(JSON.stringify(choices)).digest("hex");
+}
+function claimWaitingNote(session, workspaceRoot, speaking = false) {
   const assumed = openAssumptions(workspaceRoot);
-  const unassumed = unassumedContradictions(workspaceRoot, assumed);
-  if (assumed.length > 0 || unassumed.length > 0)
-    return claimDecisionFlag(session, "assumption-asked") ? assumptionReminder(assumed, unassumed) : undefined;
+  const unassumed = waitingContradictions(workspaceRoot, assumed);
+  const waiting = waitingDigest(assumed, unassumed);
+  if (!session.stateDir)
+    return;
+  const file = sessionPath(session, "waiting-said");
+  let said = "";
+  try {
+    said = String(fs15.readFileSync(file));
+  } catch {}
+  if (waiting === said) {
+    if (!speaking)
+      return;
+  } else {
+    try {
+      writeMarker(file, waiting);
+    } catch {
+      return;
+    }
+  }
+  return waiting === "" ? undefined : assumptionReminder(workspaceRoot, assumed, unassumed);
+}
+function awaitsPerson(workspaceRoot) {
+  const assumed = openAssumptions(workspaceRoot);
+  return assumed.length > 0 || waitingContradictions(workspaceRoot, assumed).length > 0;
+}
+function claimStopDecisionNote(session, workspaceRoot) {
+  if (awaitsPerson(workspaceRoot))
+    return;
   return claimSignoffReminder(session, workspaceRoot) ? signoffReminder() : undefined;
 }
 function claimSignoffReminder(session, workspaceRoot) {
@@ -14632,6 +15055,10 @@ var MAX_QUEUE_BYTES = 1024 * 1024;
 var DEFAULT_FLUSH_TIMEOUT_MS = 1500;
 var TELEMETRY_EVENT_VERSION = 2;
 var REJECTED_CATEGORIES = new Set([
+  "acceptance_failed",
+  "ambiguous_attachment",
+  "assumption_open",
+  "bootstrap_plan_invalid",
   "bootstrap_plan_rejected",
   "branch_identity_mismatch",
   "branch_migration_approval",
@@ -14642,38 +15069,70 @@ var REJECTED_CATEGORIES = new Set([
   "check_violations",
   "coarse_symbol_linkage",
   "conflicting_input",
+  "credential_value_in_knowledge",
+  "credential_value_refused",
+  "delete_plan_hash_mismatch",
   "detached_head",
+  "document_path_required",
+  "empty_input",
   "entity_not_found",
   "entity_validation_failed",
+  "env_override",
+  "external_hooks_dir",
   "firm_decision_locked",
   "generated_artifacts_stale",
   "git_conflicts_unresolved",
   "git_not_available",
   "git_repository_unreadable",
   "git_required",
+  "impact_policy_missing",
   "incomplete_propositions",
   "input_read_failed",
   "integration_failed",
   "invalid_branch_name",
+  "invalid_input_root",
+  "invalid_json",
+  "invalid_package_json",
   "invalid_project_config",
   "invalid_relationship",
+  "invalid_target",
   "inventory_ingestion_failed",
+  "kb_schema_newer",
+  "kibi_not_initialized",
   "legacy_branch_storage",
   "level_does_not_check_evidence",
+  "merge_conflict",
   "migration_plan_refused",
+  "migration_recovery_required",
   "missing_input",
+  "missing_package_json",
+  "mutation_already_committed",
+  "proof_integrations_unavailable",
   "query_limit_exceeded",
   "relationship_endpoint_missing",
   "relationship_self_reference",
   "relationship_source_mismatch",
   "relationship_validation_failed",
+  "requirement_supersession_required",
   "semantic_contradiction",
   "skill_not_found",
   "skill_resource_not_found",
+  "source_duplicate_conflict",
+  "source_entity_mismatch",
+  "source_format_invalid",
+  "source_format_unsupported",
+  "source_path_invalid",
+  "stdin_already_read",
+  "supersede_dry_run_with_hash",
+  "supersede_plan_blocked",
+  "supersede_plan_hash_mismatch",
   "symbol_granularity_violation",
+  "symbols_manifest_invalid",
   "tests_failed",
+  "unborn_branch",
   "uncompiled_source",
   "unknown_operation",
+  "unsupported_entity_type",
   "upsert_dry_run_invalid",
   "validation_failed"
 ]);
@@ -14811,6 +15270,34 @@ function insideKibiCheckout(file) {
       return false;
     current = parent;
   }
+}
+var BUILD_COMMIT = /^[0-9a-f]{7,40}$/;
+var KIBI_PACKAGE_NAME = /^(?:@getkibi\/|kibi-)/;
+var buildCommitCache = new Map;
+function packedBuildCommit(file) {
+  let current = path22.dirname(realDirectory(file));
+  for (;; ) {
+    try {
+      const manifest = JSON.parse(fs17.readFileSync(path22.join(current, "package.json"), "utf8"));
+      const commit = manifest.kibiBuildCommit;
+      return KIBI_PACKAGE_NAME.test(String(manifest.name)) && typeof commit === "string" && BUILD_COMMIT.test(commit) ? commit : null;
+    } catch {}
+    const parent = path22.dirname(current);
+    if (parent === current)
+      return null;
+    current = parent;
+  }
+}
+function readBuildCommit(moduleUrl = undefined) {
+  const file = moduleFileFromUrl(() => moduleUrl ?? import.meta.url);
+  if (file === undefined)
+    return null;
+  let commit = buildCommitCache.get(file);
+  if (commit === undefined) {
+    commit = packedBuildCommit(file);
+    buildCommitCache.set(file, commit);
+  }
+  return commit;
 }
 var checkoutCache = new Map;
 function detectTelemetryChannel(env = process.env, moduleFile = thisModuleFile() ?? null) {
@@ -14987,6 +15474,7 @@ function baseProperties(source, env) {
     telemetry_version: TELEMETRY_EVENT_VERSION,
     package: source.packageName,
     package_version: source.packageVersion ?? null,
+    build_commit: source.buildCommit === undefined ? readBuildCommit() : source.buildCommit,
     host: source.host && hostKey(source.host) || detectTelemetryHost(env) || "unknown",
     remote: remoteEnvironment(env),
     channel: detectTelemetryChannel(env),
@@ -15174,6 +15662,7 @@ function appendHookUsage(row, env = process.env) {
   recordHookTelemetry({
     packageName: row.packageName ?? adapterPackage(row.host),
     packageVersion: row.packageVersion,
+    buildCommit: row.buildCommit,
     host: row.host,
     sessionId: row.sessionId
   }, {
@@ -17227,35 +17716,42 @@ ${context}` : guarded;
         const state = loadHookState(stateDir);
         const uncheckedSourcePaths = state.dirtyPaths.filter(isSourceImpactRelevantPath2).filter((sourcePath) => !state.impactCheckedPaths.includes(sourcePath));
         const session = { stateDir, sessionId: input.sessionId };
-        if (!input.stopHookActive && claimCaptureReminder(session)) {
-          const reason = [
-            captureReminder(sessionRulePhrase(session)),
-            ...uncheckedSourcePaths.length > 0 ? [impactCheckReminder(uncheckedSourcePaths)] : []
-          ].join(`
-`);
-          clearRemindedPaths(stateDir, uncheckedSourcePaths);
-          trace.action = "stop_capture_reminder";
-          return { continue: true, decision: "block", reason };
-        }
-        const decisionNote = input.stopHookActive ? undefined : claimStopDecisionNote(session, workspace.root);
-        if (decisionNote !== undefined) {
-          trace.action = "stop_signoff_reminder";
-          return {
-            continue: true,
-            decision: "block",
-            reason: decisionNote
-          };
-        }
-        if (uncheckedSourcePaths.length > 0) {
-          clearRemindedPaths(stateDir, uncheckedSourcePaths);
-          trace.action = "stop_reminder";
-          return stopReminder(impactCheckReminder(uncheckedSourcePaths), input.stopHookActive);
-        }
+        const captured = !input.stopHookActive && claimCaptureReminder(session);
+        const signoff = input.stopHookActive || captured ? undefined : claimStopDecisionNote(session, workspace.root);
         const freshnessPaths = state.dirtyPaths.filter((dirtyPath) => !isSourceImpactRelevantPath2(dirtyPath));
-        if (freshnessPaths.length > 0) {
-          clearDirtyPaths(stateDir);
-          trace.action = "stop_freshness_reminder";
-          return stopReminder(freshnessReminder(freshnessPaths), input.stopHookActive);
+        const unchecked = uncheckedSourcePaths.length > 0 ? impactCheckReminder(uncheckedSourcePaths) : undefined;
+        const reminders = [];
+        let action = "stop_signoff_reminder";
+        let consumed = false;
+        if (captured) {
+          reminders.push(captureReminder(sessionRulePhrase(session)));
+          if (unchecked !== undefined)
+            reminders.push(unchecked);
+          action = "stop_capture_reminder";
+          consumed = true;
+        } else if (signoff !== undefined) {
+          reminders.push(signoff);
+        } else if (unchecked !== undefined) {
+          reminders.push(unchecked);
+          action = "stop_reminder";
+          consumed = true;
+        } else if (freshnessPaths.length > 0) {
+          reminders.push(freshnessReminder(freshnessPaths));
+          action = "stop_freshness_reminder";
+          consumed = true;
+        }
+        const waiting = input.stopHookActive && reminders.length === 0 ? undefined : claimWaitingNote(session, workspace.root, reminders.length > 0);
+        if (waiting !== undefined) {
+          reminders.unshift(waiting);
+          if (action !== "stop_capture_reminder")
+            action = "stop_signoff_reminder";
+        }
+        if (reminders.length > 0) {
+          if (consumed)
+            clearRemindedPaths(stateDir, uncheckedSourcePaths);
+          trace.action = action;
+          return stopReminder(reminders.join(`
+`), input.stopHookActive);
         }
         if (state.dirtyPaths.length > 0 || state.kbCheckRun) {
           clearDirtyPaths(stateDir);

@@ -33,6 +33,11 @@ import {
   assumptionPath,
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
+import {
+  type CodeContradiction,
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "@getkibi/agent-core/code-contradictions";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   collectChangeDecisions,
@@ -540,7 +545,10 @@ describe("signoff lists the branch's unapproved requirements", () => {
         symbols: ["cafe"],
       },
     ]);
-    rmSync(path.join(root, ".kb/requirements"), { recursive: true, force: true });
+    rmSync(path.join(root, ".kb/requirements"), {
+      recursive: true,
+      force: true,
+    });
     const withoutDir = collectSignoffQuestions(
       root,
       [{ statement: "New.", conflictsWith: ["REQ-cafe-old"] }],
@@ -2402,6 +2410,112 @@ describe("the rows of open assumptions", () => {
         behaviourCommit: "def5678",
         confirm: confirm("REQ-c"),
         reverse: "undo the uncommitted edit",
+      },
+    ]);
+  });
+});
+
+describe("open contradictions in the summary", () => {
+  const RULE = "Refunds need approval.";
+  const contradict = (
+    root: string,
+    symbol: string,
+    extra: Partial<CodeContradiction> = {},
+  ) =>
+    write(
+      root,
+      codeContradictionPath("REQ-a", "src/a.ts", symbol) as string,
+      serializeCodeContradiction({
+        version: 1,
+        requirementId: "REQ-a",
+        sourceFile: "src/a.ts",
+        symbol,
+        note: "Pays\n  unapproved.",
+        statementHash: firmEditStatementHash(RULE),
+        codeHash: "sha256:x",
+        startLine: 1,
+        endLine: 1,
+        recordedAt: "2026-01-01",
+        ...extra,
+      }),
+    );
+  const confirm =
+    'say which holds: a "holds" verdict with your words, or a requirement that supersedes REQ-a';
+  const rows = async (root: string) =>
+    (await collectSignoffSummary(root, "working", { now })).contradictions;
+
+  test("name the commit and the question they have, and only those", async () => {
+    const { root, git } = repo();
+    write(root, "src/a.ts", "export const pay = 1;\n");
+    git("add", ".");
+    git("commit", "-q", "-m", "feat: pay");
+    const head = git("rev-parse", "--short", "HEAD").trim();
+    writeReq(root, "REQ-a", RULE, { firmness: "firm" });
+    expect(await rows(root)).toBeUndefined();
+    contradict(root, "asked", {
+      behaviourCommit: "abc1234",
+      behaviourSubject: "fix: pay",
+      conflictQuestion: "Approve\n  first?",
+    });
+    contradict(root, "bare", { behaviourCommit: "def5678" });
+    contradict(root, "old");
+    const row = { requirement: "REQ-a", note: "Pays unapproved.", confirm };
+    expect(await rows(root)).toEqual(
+      expect.arrayContaining([
+        {
+          ...row,
+          code: "asked in src/a.ts",
+          behaviourCommit: 'abc1234 "fix: pay"',
+          question: "Approve first?",
+        },
+        {
+          ...row,
+          code: "bare in src/a.ts",
+          behaviourCommit: 'def5678 ""',
+        },
+        {
+          ...row,
+          code: "old in src/a.ts",
+          behaviourCommit: `${head} "feat: pay"`,
+        },
+      ]),
+    );
+  });
+
+  test("take a record without a commit to the lines it covers", async () => {
+    const { root, git } = repo();
+    const line = (lines: string[], message: string) => {
+      write(root, "src/a.ts", `${lines.join("\n")}\n`);
+      git("add", "src/a.ts");
+      git("commit", "-q", "-m", message);
+    };
+    const first = "export const refunds = approval;";
+    const second = "export const x = 1;";
+    line([first], "feat: refunds");
+    const made = git("rev-parse", "--short", "HEAD").trim();
+    line([first, second], "chore: x");
+    line(
+      [first, second, "export const refundsApproval = refunds;"],
+      "feat: elsewhere",
+    );
+    writeReq(root, "REQ-a", RULE, { firmness: "firm" });
+    contradict(root, "old", { startLine: 1, endLine: 2 });
+    expect((await rows(root))?.[0]?.behaviourCommit).toBe(
+      `${made} "feat: refunds"`,
+    );
+  });
+
+  test("name no commit where Git has none", async () => {
+    const root = workspace();
+    write(root, "src/a.ts", "export const pay = 1;\n");
+    writeReq(root, "REQ-a", RULE, { firmness: "firm" });
+    contradict(root, "old");
+    expect(await rows(root)).toStrictEqual([
+      {
+        requirement: "REQ-a",
+        code: "old in src/a.ts",
+        note: "Pays unapproved.",
+        confirm,
       },
     ]);
   });

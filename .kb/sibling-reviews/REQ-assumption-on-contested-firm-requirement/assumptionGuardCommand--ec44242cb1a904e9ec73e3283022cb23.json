@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardCommand",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "verdict": "not_applicable",
+  "note": "This command does not choose whether an agent may act on a contested requirement.",
   "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
+  "recordedAt": "2026-12-31T23:30:09.058Z"
 }

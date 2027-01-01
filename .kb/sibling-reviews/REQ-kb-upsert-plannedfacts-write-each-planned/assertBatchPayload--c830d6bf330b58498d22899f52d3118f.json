@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-plannedfacts-write-each-planned",
+  "sourceFile": "packages/cli/src/operations/mutation/batch-upsert.ts",
+  "symbol": "assertBatchPayload",
+  "verdict": "not_applicable",
+  "note": "assertBatchPayload only validates that symbol upserts are not batched and never writes planned fact documents to disk.",
+  "statementHash": "sha256:913d8e96c77b601bcb7a1260722bfeef4a56772ef290e0906c395a6636485ebd",
+  "codeHash": "sha256:dcb3cf386b4278f614aeaadb2be018a98c6562c1b513e1528717a622787a3d7e",
+  "recordedAt": "2026-12-29T09:44:19.398Z"
+}

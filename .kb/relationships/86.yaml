@@ -503,6 +503,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-34f053819462
+  - type: implements
+    from: SYM-upsert-retries-build-upsert-retry-for-issues
+    to: REQ-refusal-retry-issue-order
+    created_at: 2026-12-29T14:59:09.110Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7da8ad834d20
+  - type: covered_by
+    from: SYM-upsert-retries-build-upsert-retry-for-issues
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T14:59:09.125Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da7f62763ca3
   - type: executable_for
     from: SYM-e2e-objc-declaration-names
     to: TEST-objc-declaration-names-installed
@@ -510,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c78467a6949b
+  - type: covered_by
+    from: SYM-import-bindings-read-imports
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:32:16.515Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3cb6ec7d36e
+  - type: implements
+    from: SYM-import-bindings-read-imports
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2027-01-01T02:50:08.010Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba03e11810ff

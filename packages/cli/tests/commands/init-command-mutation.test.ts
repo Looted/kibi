@@ -296,7 +296,7 @@ describe("initCommand repository checks", () => {
       [
         "GIT_NOT_AVAILABLE",
         "GIT_NOT_AVAILABLE",
-        "boom. Install Git (or put it on PATH), then retry.",
+        "boom. Install Git or put it on PATH, then retry.",
       ],
       [
         "GIT_REPOSITORY_UNREADABLE",

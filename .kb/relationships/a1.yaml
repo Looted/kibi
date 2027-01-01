@@ -580,3 +580,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b5e3a21af89
+  - type: implements
+    from: SYM-schema-links-distance
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T10:09:43.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-230c9130d864
+  - type: covered_by
+    from: SYM-schema-links-distance
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:43.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3a356cee8bc
+  - type: implements
+    from: SYM-schema-links-lookup-object
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T10:09:49.330Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91b24ccaa81a
+  - type: covered_by
+    from: SYM-schema-links-lookup-object
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:49.342Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b5cb66f5c85

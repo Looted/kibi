@@ -454,6 +454,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d44e910b550
+  - type: executable_for
+    from: SYM-test-write-ergonomics-pr1
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T10:06:06.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f786a3faa4b
   - type: specified_by
     from: REQ-kibi-staged-merge-judged
     to: SCEN-kibi-staged-merge-judged
@@ -566,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86a745f0946e
+  - type: covered_by
+    from: SYM-import-bindings-unused-import-only-change
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:32:26.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7cf54f61c8ab
+  - type: implements
+    from: SYM-import-bindings-unused-import-only-change
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2027-01-01T02:50:03.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81ebacb42cc3

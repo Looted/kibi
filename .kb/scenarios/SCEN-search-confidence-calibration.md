@@ -8,4 +8,4 @@ origin:
 id: SCEN-search-confidence-calibration
 type: scenario
 ---
-Given readable band parameters, when a search is answered, then its label comes from how far the best card stands above the knowledge base's null scores, or above the frozen prior while none exist, and above the lower-ranked cards.
+Given readable band parameters, when a search is answered, then its label comes from how far the best card stands above the knowledge base's null scores, or above the frozen prior while fewer than ten of those scores exist, and above the lower-ranked cards.

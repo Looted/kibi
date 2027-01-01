@@ -461,3 +461,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4957f6c13305
+  - type: executable_for
+    from: SYM-test-cli-consumer-sql-schema-object-links
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:06.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-26074bef4289

@@ -35,6 +35,8 @@ import { evaluateSourceCode } from "../../src/operations/proof/source-code-reade
 import { APPROVED_SCHEMA_READERS } from "../../src/plugins/approved-source-analyzers.js";
 import {
   SCHEMA_READ_TIMEOUT_MS,
+  isSchemaMigration,
+  readMigrationSchema,
   readSqlSchema,
   schemaDependencies,
   schemaReaderApprovals,
@@ -695,7 +697,7 @@ describe("each refusal and receipt row says exactly what it is about", () => {
       ],
     });
     expect(await refusal()).toBe(
-      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\` and add ${JSON.stringify(PLUGIN_ROW)} to package.json#kibi.plugins; no entry of package.json#kibi.schemas runs db/001.sql; format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": "db/*.sql" (1 file, such as db/001.sql). If these are your migrations, add {"files":["db/*.sql"],"dialect":"postgresql"} to package.json#kibi.schemas; if they never run, name them in an entry's "exclude".`,
+      `no release-qualified SQL schema reader is installed (first is not a release-qualified schema reader; second is not a release-qualified schema reader): run \`npm install --save-dev ${PACKAGE}@1.0.0\` and add ${JSON.stringify(PLUGIN_ROW)} to package.json#kibi.plugins; no entry of package.json#kibi.schemas runs db/001.sql; format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": "db/*.sql" (1 file, such as db/001.sql). If these are your migrations, add {"files":["db/*.sql"],"dialect":"postgresql"} to package.json#kibi.schemas, with "sqlite" as the dialect of SQLite migrations; if they never run, name them in an entry's "exclude".`,
     );
     expect(await refusal({ files: ["a/*.sql", "b/*.sql"] })).toBe(
       "a/*.sql, b/*.sql matches no file",
@@ -1067,7 +1069,7 @@ describe("every .sql file of the workspace is run or excluded", () => {
   };
   const start =
     'format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": ';
-  const choose = ` Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. Files run in the order listed, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
+  const choose = ` Look at the files and choose, Kibi cannot tell: each pattern goes in "files" of the entry for its database, or in an entry's "exclude" if those files never run. An entry is one database, so files of different databases go in different entries. The patterns above are listed by name, which is not a run order. Files run in the order an entry lists them, so put each pattern where its files belong, not simply at the end. A file listed by its own path runs exactly where it stands.`;
   const listed = (reason: string): string[] =>
     [...reason.matchAll(/("(?:[^"\\]|\\.)*") \(\d+ files?, such as /g)].map(
       (found) => JSON.parse(found[1] as string) as string,
@@ -1490,7 +1492,7 @@ describe("the order the files of an entry run in", () => {
       ["m/[0-9].sql", "m/[0-9][0-9].sql"],
     );
     expect(reason).toBe(
-      `the "files" of an entry in package.json#kibi.schemas run m/10.sql before m/2.sql, but by their names m/2.sql comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. If the numbers are the order, replace the entry's "files" with ["m/[0-9].sql","m/[0-9][0-9].sql"], in that order. Otherwise list the files in "files" one by one in the order they run. Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow: pad them then.`,
+      `the "files" of an entry in package.json#kibi.schemas run m/10.sql before m/2.sql, but by their names m/2.sql comes first: where two paths first differ in a number, or one name starts the other, that decides unless "files" names both by their own paths. If the numbers are the order, replace the entry's "files" with ["m/[0-9].sql","m/[0-9][0-9].sql"], in that order. Otherwise list the files in "files" one by one in the order they run. Where a migration tool reads those numbers, the SQL plugin also refuses an order the tool would not follow.`,
     );
     // A later migration lands in its place; a wider number is not run unsaid.
     migrations("m/11.sql");
@@ -1911,6 +1913,7 @@ describe("the order the files of an entry run in", () => {
     for (const files of [
       ["m/01.sql", "m/2.sql", "m/10.sql"],
       ["m/1/1.sql", "m/1/10.sql", "m/2/1.sql", "m/10/1.sql"],
+      // No pattern Kibi writes names a file under a backslash.
       ["m\\x/2.sql", "m\\x/10.sql"],
     ]) {
       migrations(...files);
@@ -1920,6 +1923,47 @@ describe("the order the files of an entry run in", () => {
       expect(reason).not.toContain("replace the entry");
       for (const file of files) rmSync(path.join(root, file));
     }
+  });
+
+  test("where naming the two files is enough, only they are asked for", async () => {
+    migrations("a/schema.sql", "m/2.sql", "m/10.sql", "m/11.sql");
+    ready([entry("a/schema.sql", "m/*.sql")]);
+    const claim = { files: "m/2.sql" };
+    expect(await refusal(claim)).toContain(
+      `Otherwise put ["m/10.sql","m/2.sql"] before "m/*.sql" in the entry's "files", these two in the order they run.`,
+    );
+    // Followed, in the order these two run.
+    ready([entry("a/schema.sql", "m/2.sql", "m/10.sql", "m/*.sql")]);
+    await members(claim);
+    expect(ran()).toEqual(["a/schema.sql", "m/2.sql", "m/10.sql", "m/11.sql"]);
+  });
+
+  test("the two files are written as patterns that name them", async () => {
+    migrations("m(x)/2.sql", "m(x)/10.sql");
+    ready([entry("m*/*.sql")]);
+    const claim = { files: "m*/*.sql" };
+    const reason = await refusal(claim);
+    const offered = /put (\[.*\]) before "m\*\/\*\.sql"/.exec(reason)?.[1];
+    const [later, earlier] = JSON.parse(offered ?? "[]") as string[];
+    ready([entry(earlier as string, later as string, "m*/*.sql")]);
+    await members(claim);
+    expect(ran()).toEqual(["m(x)/2.sql", "m(x)/10.sql"]);
+  });
+
+  test.each([
+    // Naming them would move them past a file that no number places.
+    [["m/-a.sql", "m/10.sql", "m/2.sql"], ["m/*.sql"]],
+    // One of them already stands where the entry says.
+    [
+      ["m/10.sql", "m/2.sql"],
+      ["m/1*.sql", "m/2.sql"],
+    ],
+  ])("%p is not settled by naming two files", async (files, patterns) => {
+    migrations(...files);
+    ready([entry(...patterns)]);
+    const reason = await refusal({ files: "m/2.sql" });
+    expect(reason).toContain(`list the files in "files" one by one`);
+    expect(reason).not.toContain(' before "m/');
   });
 
   test("links that lead nowhere are named together, in number order", async () => {
@@ -1992,5 +2036,174 @@ describe("the order the files of an entry run in", () => {
     const reason = await refusal({ files: "m/1.sql" });
     expect(reason).toContain("run m/10.sql before m/2.sql");
     expect(way(reason)).toEqual([]);
+  });
+});
+
+describe("the schema a migration belongs to, for a link", () => {
+  const match = (patterns: readonly string[], exclude?: readonly string[]) =>
+    matchWorkspaceFiles(root, patterns, exclude);
+  const migration = (file: string) => readMigrationSchema(root, file, match);
+  const rows = (...names: string[]) =>
+    JSON.stringify(names.map((name) => [name]));
+
+  test("is read for a .sql file an entry names, and for no other file", async () => {
+    write("db/001.sql", rows("table a"));
+    write("other/001.sql", rows("table b"));
+    write("db/keys.ts", "");
+    ready([
+      ENTRY,
+      { files: ["other/*.sql"], dialect: "postgresql" },
+      { files: ["db/keys.ts"], dialect: "postgresql" },
+    ]);
+    expect(isSchemaMigration(root, "db/001.sql", match)).toBe(true);
+    expect(isSchemaMigration(root, "db/keys.ts", match)).toBe(false);
+    write("db/keys.sqlite", "");
+    configure({
+      schemas: [{ files: ["db/keys.sqlite"], dialect: "postgresql" }],
+    });
+    expect(isSchemaMigration(root, "db/keys.sqlite", match)).toBe(false);
+    configure({});
+    expect(isSchemaMigration(root, "db/001.sql", match)).toBe(false);
+    ready([ENTRY, { files: ["other/*.sql"], dialect: "postgresql" }]);
+    expect(await migration("nowhere/001.sql")).toBeUndefined();
+    expect(await migration("db/keys.ts")).toBeUndefined();
+  });
+
+  test("gives its objects, its migrations and those another entry runs too", async () => {
+    write("db/001.sql", rows("table a"));
+    write("db/002.SQL", rows("policy a.p"));
+    write("shared/0.sql", rows("enum e"));
+    write("other/001.sql", rows("table b"));
+    ready([
+      { files: ["shared/0.sql", "db/*.[sS][qQ][lL]"], dialect: "postgresql" },
+      { files: ["shared/0.sql", "other/*.sql"], dialect: "postgresql" },
+    ]);
+    const read = await migration("db/001.sql");
+    if (read === undefined || !read.ok) throw new Error(JSON.stringify(read));
+    expect(read.objects.map((row) => row.name)).toEqual([
+      "enum e",
+      "table a",
+      "policy a.p",
+    ]);
+    expect([...read.files]).toEqual([
+      "shared/0.sql",
+      "db/001.sql",
+      "db/002.SQL",
+    ]);
+    expect([...read.shared].sort()).toEqual(["other/001.sql", "shared/0.sql"]);
+    expect(await migration("shared/0.sql")).toEqual({
+      ok: false,
+      reason:
+        "2 entries of package.json#kibi.schemas run these files: name as sourceFile a migration that only the meant entry runs",
+    });
+  });
+
+  test("tells by its patterns alone whether a gone path was its migration", async () => {
+    write("db/001.sql", rows("table a"));
+    write("prisma/1/m.sql", rows("table p"));
+    write("more/001.sql", rows("table b"));
+    write("shared/0.sql", rows("enum e"));
+    ready([
+      {
+        files: [
+          "shared/0.sql",
+          "db/*.sql",
+          "prisma/*/*.sql",
+          "{gone,old}/**/*.sql",
+          "deep/**",
+        ],
+        exclude: ["db/*.down.sql"],
+        dialect: "postgresql",
+      },
+      {
+        files: ["shared/*.sql", "more/*.sql", "old/b/*.sql"],
+        dialect: "postgresql",
+      },
+    ]);
+    // A pattern that matches no file refuses the read, so give each one.
+    write("gone/1.sql", rows("table g"));
+    write("deep/a/1.sql", rows("table d"));
+    write("old/b/1.sql", rows("table o"));
+    const read = await migration("db/001.sql");
+    if (read === undefined || !read.ok) throw new Error(JSON.stringify(read));
+    const held = (...files: string[]) =>
+      files.filter((file) => read.held(file));
+    expect(
+      held(
+        "db/000.sql",
+        "prisma/0_init/m.sql",
+        "gone/x/y/0.sql",
+        "old/a/0.sql",
+        "deep/x/0.sql",
+        "deep/.hidden/0.sql",
+      ),
+    ).toEqual([
+      "db/000.sql",
+      "prisma/0_init/m.sql",
+      "gone/x/y/0.sql",
+      "old/a/0.sql",
+      "deep/x/0.sql",
+      "deep/.hidden/0.sql",
+    ]);
+    expect(
+      held(
+        "other/000.sql",
+        "db/sub/000.sql",
+        "db/000.down.sql",
+        // Another entry's alone, or both entries'.
+        "more/000.sql",
+        "shared/1.sql",
+        "old/b/0.sql",
+      ),
+    ).toEqual([]);
+  });
+
+  test("judges a gone path by braces and by a literal list", async () => {
+    write("db/2.sql", rows("table a"));
+    write("b/2.sql", rows("table b"));
+    ready([
+      { files: ["db/{001,2,3}.sql"], dialect: "postgresql" },
+      { files: ["b/1.sql", "b/2.sql"], dialect: "postgresql" },
+    ]);
+    const read = await migration("db/2.sql");
+    if (read === undefined || !read.ok) throw new Error(JSON.stringify(read));
+    expect(read.held("db/3.sql")).toBe(true);
+    expect(read.held("b/1.sql")).toBe(false);
+  });
+
+  test("says why it cannot be read, in the words of a link", async () => {
+    write("db/001.sql", rows("table a"));
+    write("loose.sql", "");
+    ready();
+    expect(await migration("db/001.sql")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining(
+        "linking a schema object is refused while .sql files",
+      ),
+    });
+    rmSync(path.join(root, "loose.sql"));
+    ready([{ ...ENTRY, exclude: ["db/001.sql"] }]);
+    expect(await migration("db/001.sql")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining(
+        "name as sourceFile a migration that an entry runs",
+      ),
+    });
+    configure({ schemas: [ENTRY] });
+    expect(await migration("db/001.sql")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining(
+        "linking a schema object runs the migrations through the SQL plugin",
+      ),
+    });
+    write("package.json", "{");
+    expect(await migration("db/001.sql")).toMatchObject({ ok: false });
+    rmSync(path.join(root, "package.json"));
+    ready();
+    write("db/001.sql", "fail on purpose");
+    expect(await migration("db/001.sql")).toEqual({
+      ok: false,
+      reason: "the migrations do not run at db/001.sql: fail on purpose",
+    });
   });
 });

@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c673bc2d8b16
+  - type: covered_by
+    from: SYM-import-bindings-symbol-imports-hash
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:32:30.460Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c952de6f28cf
+  - type: implements
+    from: SYM-import-bindings-symbol-imports-hash
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2027-01-01T02:49:49.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5eb66f01d51d

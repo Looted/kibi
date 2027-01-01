@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-search-confidence-bands",
   "note": "Derives the floor from the fitted coefficients and scale, so knowledge base scores are read through the band parameters.",
-  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
-  "codeHash": "sha256:9a5d2422f2f4f85fd305d9c7220e1b2e720ecad62d645173a7a151baef650fd4",
-  "recordedAt": "2026-12-31T17:46:31.061Z"
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

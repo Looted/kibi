@@ -664,3 +664,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c294f679a43f
+  - type: constrains
+    from: REQ-mcp-text-host-retry-line
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-29T12:44:52.326Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-746d13071096
+  - type: requires_property
+    from: REQ-mcp-text-host-retry-line
+    to: FACT-PROP-mcp-text-host-retry-line
+    created_at: 2026-12-29T12:44:52.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-559b081aeb7a
+  - type: specified_by
+    from: REQ-mcp-text-host-retry-line
+    to: SCEN-mcp-text-host-retry-line
+    created_at: 2026-12-29T12:44:52.476Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c2855f1ce46
+  - type: verified_by
+    from: REQ-mcp-text-host-retry-line
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T12:44:52.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a7a07aa18f5
+  - type: specified_by
+    from: REQ-mcp-text-host-retry-line
+    to: SCEN-NEG-mcp-text-host-retry-line
+    created_at: 2026-12-29T16:57:41.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-354bd7a5c6e9

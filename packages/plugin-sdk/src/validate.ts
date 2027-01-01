@@ -717,9 +717,9 @@ function validateSchemas(value: unknown): ProjectSchemaConfig[] | undefined {
     const files = validateGlobs(entry.files, `${field}.files`);
     if (files.length === 0) configError(`${field}.files must name a glob`);
     const { dialect } = entry;
-    if (dialect !== "postgresql")
+    if (dialect !== "postgresql" && dialect !== "sqlite")
       configError(
-        `${field}.dialect must be "postgresql", the only one Kibi reads; SQL proofs are refused on MySQL`,
+        `${field}.dialect must be "postgresql" or "sqlite", the ones Kibi reads; SQL proofs are refused on MySQL`,
       );
     if (entry.extensions !== undefined && !Array.isArray(entry.extensions))
       configError(`${field}.extensions must be an array of extension names`);

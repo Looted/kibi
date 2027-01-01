@@ -3,9 +3,10 @@
   "requirementId": "REQ-code-contradiction-store",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
-  "verdict": "not_applicable",
-  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide storing or reading code contradiction files.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "The diff only adds importChanged and importOnlyRecords; recorded contradictions are still read from the staged tree as before.",
   "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
-  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
-  "recordedAt": "2026-12-29T05:05:04.113Z"
+  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

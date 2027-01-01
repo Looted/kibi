@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-input-kb-review-firm-edit",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "UPSERT_RETRY_HANDLERS",
+  "verdict": "not_applicable",
+  "note": "It maps kb_upsert refusal kinds to their retry builders and holds no kb_review_firm_edit handler.",
+  "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
+  "codeHash": "sha256:b232dbaf5c6c85628be1eab9dd227b8687df30aca1226fa308411e85747ebd37",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

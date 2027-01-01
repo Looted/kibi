@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Derives the narrowest null spread from the weights; it returns one number for the label.",
   "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
-  "codeHash": "sha256:9a5d2422f2f4f85fd305d9c7220e1b2e720ecad62d645173a7a151baef650fd4",
-  "recordedAt": "2026-12-31T14:15:22.605Z"
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "recordedAt": "2027-01-01T09:33:12.013Z"
 }

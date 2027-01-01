@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardCommand",
   "verdict": "not_applicable",
-  "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "note": "This command records no firm edit verdict of any kind.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
+  "recordedAt": "2026-12-31T23:30:09.058Z"
 }
