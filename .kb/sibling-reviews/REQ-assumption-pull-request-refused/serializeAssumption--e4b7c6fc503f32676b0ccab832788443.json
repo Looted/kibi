@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "serializeAssumption",
   "verdict": "not_applicable",
-  "note": "serializeAssumption writes a record as its file text; refusing a pull request is decided by toolOpensPullRequest and pullRequestRefusal, not by this symbol.",
+  "note": "serializeAssumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:d03e5c1caeae684ed818465a913bd371a744b5b679d81a09bb0fb73a59b584de",
-  "recordedAt": "2026-12-26T05:05:01.664Z"
+  "codeHash": "sha256:592e336a77ccfac5916f46fc0604934307475bbf90641b642f50f00c76ddbb2b",
+  "recordedAt": "2026-12-30T07:49:39.366Z"
 }

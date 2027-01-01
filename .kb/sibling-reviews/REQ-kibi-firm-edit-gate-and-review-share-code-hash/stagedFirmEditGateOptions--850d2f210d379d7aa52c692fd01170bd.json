@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-import-change",
   "note": "Passes the same staged text to the gate that the review hashes, and computes no hash of its own for declarations.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before, and it still runs the validation rules, can be limited to rules or staged changes, and fails with a non-zero exit and violation logs.",
+  "note": "The command still runs the chosen or staged rules and fails with violation logs; it only hands the gate the way to read an assumption's rollback.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:1804d62c70f5a07bcc5d7c2bfe8b9217ac4f93286ff3205237c012ce07154ba7",
-  "importsHash": "sha256:6e114a99afb21efefc80328f50cf7e0454cfb127b3172b4924dd590ca68b0973",
-  "startLine": 1084,
-  "endLine": 2491,
-  "codeLines": 1312,
-  "recordedAt": "2027-01-01T04:07:51.414Z"
+  "codeHash": "sha256:a81621ee8d0203dd7bee2bac09a824212f92188a9092cd04d7ceaef6fc9fb172",
+  "importsHash": "sha256:7621aa1007887735e2fd509792f075d9618784947c451f9c25c17152ffaa742f",
+  "startLine": 1085,
+  "endLine": 2494,
+  "codeLines": 1316,
+  "recordedAt": "2027-01-01T14:45:11.685Z"
 }

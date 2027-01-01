@@ -5,8 +5,8 @@
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "The diff only adds importChanged and importOnlyRecords; recorded contradictions are still read from the staged tree as before.",
+  "note": "Adds import fields and the rollback reader for assumption texts; recorded contradictions are still read from the staged tree as before.",
   "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
-  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

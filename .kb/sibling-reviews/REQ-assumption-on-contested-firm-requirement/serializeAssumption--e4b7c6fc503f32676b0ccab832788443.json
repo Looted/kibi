@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "serializeAssumption",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "serializeAssumption writes a record as its file text; it is a part of the whole rule, moved to the requirement that quotes that part.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:d03e5c1caeae684ed818465a913bd371a744b5b679d81a09bb0fb73a59b584de",
-  "recordedAt": "2026-12-27T18:54:36.333Z"
+  "verdict": "not_applicable",
+  "note": "serializeAssumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
+  "codeHash": "sha256:592e336a77ccfac5916f46fc0604934307475bbf90641b642f50f00c76ddbb2b",
+  "recordedAt": "2026-12-31T22:20:17.452Z"
 }

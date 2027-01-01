@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "assumptionRollbackText",
+  "verdict": "keeps",
+  "note": "Still says how to roll each assumption back, adding that putting a kept copy back does not close it.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:0d172caf7b335f997d68f8c95b54b2caab72fc2fe1cc3b96c2052fb4433af85d",
+  "startLine": 577,
+  "endLine": 584,
+  "recordedAt": "2027-01-01T04:14:05.979Z"
+}

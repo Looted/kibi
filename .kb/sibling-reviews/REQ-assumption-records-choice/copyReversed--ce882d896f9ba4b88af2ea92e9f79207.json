@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "copyReversed",
+  "verdict": "not_applicable",
+  "note": "copyReversed only tells whether a kept copy's changes are all gone; it records no choice; it only reads Git and the file.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:adc3d0245d5d23e4f60335d4060b0f645a9fbb6000e3d3f019a228ac0172ec42",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
+}

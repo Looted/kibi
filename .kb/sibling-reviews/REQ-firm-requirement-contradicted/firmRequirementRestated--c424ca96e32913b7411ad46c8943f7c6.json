@@ -5,7 +5,7 @@
   "symbol": "firmRequirementRestated",
   "verdict": "not_applicable",
   "note": "firmRequirementRestated tells whether the change rewords a firm requirement; it does not decide recording or reporting a contradicted requirement.",
-  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
   "codeHash": "sha256:d9eab6e5de032cbc72e5e75131a3ac233294b0244dcd17068916b770a127ab80",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "recordedAt": "2026-12-30T23:39:41.519Z"
 }

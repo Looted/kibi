@@ -112,6 +112,43 @@ export function originRef(documentText: string): string | undefined {
   return ref?.[2]?.trim() || undefined;
 }
 
+/**
+ * When the person stated the requirement, from its origin's `recorded_at`;
+ * NaN, which is neither before nor after anything, when it names no time.
+ */
+function originRecordedAt(documentText: string): number {
+  const head = documentText.split("\n---", 1)[0] as string;
+  const written =
+    /^origin:(?:\s*\{[^}]*?|\s*\n(?:[ \t].*\n)*?[ \t]+)\brecorded_at:\s*['"]?([^,'"}\s]+)/m.exec(
+      head,
+    )?.[1];
+  return Date.parse(written as string);
+}
+
+/**
+ * True when `commit` has no parent and was authored after the requirement was
+ * stated: an import of work whose history Git does not hold (a squashed or
+ * one-commit copy), which says nothing about which came first. A root commit
+ * made before the statement still shows code that was there before it.
+ */
+export function isLaterRootCommit(
+  workspaceRoot: string,
+  commit: string,
+  documentText: string,
+): boolean {
+  const shown = git(workspaceRoot, [
+    "show",
+    "-s",
+    "--format=%aI%x1f%P",
+    commit,
+  ]);
+  const [authored, parents] = String(shown).trim().split("\x1f");
+  return (
+    parents === "" &&
+    Date.parse(authored as string) > originRecordedAt(documentText)
+  );
+}
+
 /** Commits a reference names: pull request numbers (`#892`) and commit ids. */
 function resolveAnchor(
   workspaceRoot: string,
@@ -690,6 +727,13 @@ export function codeHistoryBeforeRecord(
   // was not made before it, so only a strictly older commit is history.
   if (!strictlyBefore(workspaceRoot, commit, anchor.commit)) return undefined;
   if (isUnmerged(workspaceRoot, commit)) return undefined;
+  // A statement restated since is current as of that commit, not as of the
+  // day it was first stated.
+  if (
+    !anchor.label.startsWith("restated") &&
+    isLaterRootCommit(workspaceRoot, commit, documentText)
+  )
+    return undefined;
   return {
     file: sourceFile,
     span: found.span,

@@ -225,6 +225,11 @@ describe("an assumption record", () => {
     expect(
       parseAssumption(JSON.stringify({ ...conflict, side: "make_change" })),
     ).toBeDefined();
+    // Contradicted code in no commit has no commit behind it to name.
+    const { behaviourCommit: _none, ...uncommitted } = conflict;
+    expect(
+      parseAssumption(JSON.stringify({ ...uncommitted, side: "keep_code" })),
+    ).toBeDefined();
     const broken: Array<Record<string, unknown>> = [
       { version: 2 },
       { kind: "" },
@@ -289,9 +294,9 @@ describe("an assumption record", () => {
     expect(describeAssumption(conflict)).toBe(
       `${ID}, serve in src/serve.ts (code from abc1234 "fix: attach"). Question: Stay attachments? Recommendation: Keep them. Roll back: ${assumptionRollbackText(conflict)}.`,
     );
-    expect(
-      assumptionRollbackText(assumption({ rollback: ["a1", "b2"] })),
-    ).toContain("git revert a1 b2");
+    expect(assumptionRollbackText(assumption({ rollback: ["a1", "b2"] }))).toBe(
+      "Kibi cannot tell which commits are the work, so it names none",
+    );
   });
 
   test("stays unanswered only while its rule stands as it was", () => {
