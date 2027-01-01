@@ -22,6 +22,7 @@
  * lack of such a link is evidence of nothing, so it never lowers a band.
  */
 
+import { realpathSync } from "node:fs";
 import path from "node:path";
 
 import type {
@@ -35,13 +36,13 @@ import type { Band } from "./bands.js";
 const ANCHOR_ABSENT = 0.5;
 
 /**
- * A file as its path from the workspace root, with forward slashes; empty when
- * it lies outside the root or is the root. Windows paths ignore case.
+ * A path from the workspace root as it is written, with forward slashes; empty
+ * when it lies outside the root or is the root. Windows paths ignore case.
  */
-export function normalizePath(
+function lexicalPath(
   file: string,
   workspaceRoot: string,
-  system: string = process.platform,
+  system: string,
 ): string {
   const flavour = system === "win32" ? path.win32 : path.posix;
   const relative = flavour.relative(
@@ -53,6 +54,42 @@ export function normalizePath(
   if (key === ".." || key.startsWith("../") || flavour.isAbsolute(relative))
     return "";
   return system === "win32" ? key.toLowerCase() : key;
+}
+
+/** The path with its symlinks followed; undefined when nothing is there. */
+function physicalPath(file: string): string | undefined {
+  try {
+    return realpathSync(file);
+  } catch {
+    // A missing file can only be read as it is written.
+  }
+  return undefined;
+}
+
+/**
+ * A file as its path from the workspace root. A file that exists must also lie
+ * inside the root once symlinks are followed. An absolute path that reaches the
+ * root only through symlinks, as in a symlinked workspace, is read where it
+ * really is.
+ */
+export function normalizePath(
+  file: string,
+  workspaceRoot: string,
+  system: string = process.platform,
+): string {
+  const written = lexicalPath(file, workspaceRoot, system);
+  // The disk is the host's, whatever system the paths are compared as.
+  const found = physicalPath(
+    path.resolve(workspaceRoot, file.replaceAll("\\", "/")),
+  );
+  if (found === undefined) return written;
+  const real = lexicalPath(
+    found,
+    physicalPath(workspaceRoot) ?? workspaceRoot,
+    system,
+  );
+  if (real === "") return "";
+  return written || (path.isAbsolute(file) ? real : "");
 }
 
 /** The named files inside the workspace, as paths from its root. */
@@ -71,14 +108,15 @@ export function linkedRequirements(
   files: readonly string[],
   requirements: readonly SearchRerankRequirement[],
   workspaceRoot: string,
-  system?: string,
+  system: string = process.platform,
 ): Set<string> {
+  // The named files are already checked on disk; a recorded source is a path.
   const named = new Set(files);
   return new Set(
     requirements
       .filter((requirement) =>
         requirement.sourceFiles.some((source) =>
-          named.has(normalizePath(source, workspaceRoot, system)),
+          named.has(lexicalPath(source, workspaceRoot, system)),
         ),
       )
       .map((requirement) => requirement.id),

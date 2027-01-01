@@ -4,10 +4,12 @@
   "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
   "symbol": "linkedRequirements",
   "verdict": "keeps",
-  "note": "Links each requirement implemented in a named file, matched by its whole path; anchorBand's raise and never-lower rules are unchanged.",
+  "note": "Still links a requirement whose recorded source path equals a named file's path; the named files are already checked on disk, and anchorBand, which never lowers a band, is unchanged.",
   "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
-  "codeHash": "sha256:df2b0ae0023e6cabb932646aab97416eb104ecad2cabffa2c0c94c39e6053ae4",
-  "startLine": 70,
-  "endLine": 87,
-  "recordedAt": "2026-12-31T13:48:48.968Z"
+  "codeHash": "sha256:22b0aef9705a0631621911bff878e6943083d33f9655ad20848d834706c7f5a0",
+  "importsHash": "sha256:d4881643962f38c035b756e8996896c57a5e4bd3257b77c96eb9f9713189b272",
+  "startLine": 106,
+  "endLine": 124,
+  "codeLines": 18,
+  "recordedAt": "2027-01-01T09:19:31.523Z"
 }

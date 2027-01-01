@@ -7,6 +7,7 @@ import { SEARCH_CONFIDENCE_LOW_BAND } from "@getkibi/plugin-sdk";
 
 import { anchorBand } from "../src/anchor.js";
 import {
+  BAND_FEATURES,
   type BandParams,
   MIN_NULL_VALUES,
   type NullStats,
@@ -140,7 +141,7 @@ describe("confidence bands", () => {
     );
   });
 
-  test("never turns a far higher score into a worse label for close scores", () => {
+  test("floors the spread so that z_in_null takes back at most half of a higher score's gain", () => {
     const close = Array.from({ length: 20 }, (_, at) => -2 - at / 200);
     const absent = (stats: NullStats, best: number) =>
       absentProbability(
@@ -154,6 +155,17 @@ describe("confidence bands", () => {
     expect(absent(raw, 8)).toBeGreaterThan(shipped.thresholds.t_high);
     const read = knowledgeBaseStats(close, shipped) as NullStats;
     expect(read.std).toBe(spreadFloor(shipped));
+    // Per unit of best score: what z_in_null adds, and what the others take.
+    const weight = (name: (typeof BAND_FEATURES)[number]) => {
+      const at = BAND_FEATURES.indexOf(name);
+      return (
+        (shipped.coef[at] as number) / (shipped.scaler.scale[at] as number)
+      );
+    };
+    expect(weight("z_in_null") / read.std).toBeCloseTo(
+      -(weight("diff_in_p90") + weight("top1")) / 2,
+      12,
+    );
     expect(absent(read, 8)).toBeLessThan(shipped.thresholds.t_low);
     expect(absent(read, -8)).toBeGreaterThan(absent(read, 8));
   });

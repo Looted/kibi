@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-search-confidence-bands",
   "note": "Pairs each probe's title only with entries whose area differs, which is where the in-domain scores the parent names come from.",
-  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
   "codeHash": "sha256:b7647c316b280c9d8bf9db52c597c93a0950672bfb16b67515d64a8e6a45763b",
-  "recordedAt": "2026-12-31T17:37:41.910Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

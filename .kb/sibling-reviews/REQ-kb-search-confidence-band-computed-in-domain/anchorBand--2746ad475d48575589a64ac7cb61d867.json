@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-search-confidence-anchor",
   "note": "Only raises an already computed band, for a linked leading card, which the rule names as the code-link raise.",
-  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
   "codeHash": "sha256:d214d8fce8ac2ddbffb8e2c77fb1dfd750ed0238e02275a3dbaa1da906ce999b",
-  "recordedAt": "2026-12-31T13:47:33.685Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

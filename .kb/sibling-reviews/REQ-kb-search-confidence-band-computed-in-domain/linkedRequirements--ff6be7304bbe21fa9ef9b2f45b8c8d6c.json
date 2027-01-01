@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-search-confidence-anchor",
   "note": "Supplies the code links that may raise the band afterwards; it computes and lowers nothing.",
-  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
-  "codeHash": "sha256:df2b0ae0023e6cabb932646aab97416eb104ecad2cabffa2c0c94c39e6053ae4",
-  "recordedAt": "2026-12-31T13:47:33.685Z"
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:22b0aef9705a0631621911bff878e6943083d33f9655ad20848d834706c7f5a0",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

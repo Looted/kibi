@@ -152,11 +152,14 @@ export function nullStats(
 export const MIN_NULL_VALUES = 10;
 
 /**
- * The narrowest spread the model can be read with. A higher best score lowers
- * the probability of no rule through `top1` and `diff_in_p90` and raises it
- * through `z_in_null`, the more the narrower the null scores are. Under this
- * spread the `z` term takes back more than half of what the others give, and
- * far higher scores end up labelled as further from any rule.
+ * The narrowest spread the null scores are read with. A higher best score
+ * lowers the probability of no rule through `top1` and `diff_in_p90` and raises
+ * it through `z_in_null`, the more the narrower the null scores are. The floor
+ * bounds that one term: for any gap between two best scores, `z_in_null` takes
+ * back at most half of what `top1` and `diff_in_p90` together give. It says
+ * nothing about `pct_in_null`, which still steps up with each null score the
+ * best score passes, so a slightly higher score within the null range can read
+ * as further from a rule.
  */
 export function spreadFloor(params: BandParams): number {
   const weight = (at: number) =>

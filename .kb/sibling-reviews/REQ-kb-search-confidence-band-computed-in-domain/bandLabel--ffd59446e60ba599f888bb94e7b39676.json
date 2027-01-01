@@ -5,7 +5,7 @@
   "symbol": "bandLabel",
   "verdict": "not_applicable",
   "note": "Only renames the lowest band for the answer; nothing is computed from parameters or scores here.",
-  "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
   "codeHash": "sha256:ed5ae18d790f67d252e6e6257a22d626bec12678d051264b0f2e8f2ee0e9f1d5",
-  "recordedAt": "2026-12-31T17:54:07.370Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

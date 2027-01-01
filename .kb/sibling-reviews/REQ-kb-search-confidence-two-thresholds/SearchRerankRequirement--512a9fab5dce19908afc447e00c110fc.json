@@ -5,7 +5,7 @@
   "symbol": "SearchRerankRequirement",
   "verdict": "not_applicable",
   "note": "Holds requirement fields, none of them a score feature, probability or threshold.",
-  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
   "codeHash": "sha256:8bd382dca3a1e5d1f18261c1c35562fc4046284fabcd7a4bdefbd7dab45d7a27",
-  "recordedAt": "2026-12-31T18:03:48.566Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

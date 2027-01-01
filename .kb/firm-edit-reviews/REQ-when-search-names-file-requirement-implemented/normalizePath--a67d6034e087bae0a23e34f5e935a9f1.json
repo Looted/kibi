@@ -4,11 +4,12 @@
   "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
   "symbol": "normalizePath",
   "verdict": "keeps",
-  "note": "An empty, outside or root path still yields no key and only an exact workspace file matches, so nothing lowers a label.",
+  "note": "A file inside the workspace still reads as its path from the root, and a logical absolute path through symlinks now reads too; only a path that really resolves outside the workspace is dropped, which raises nothing and lowers nothing.",
   "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
-  "codeHash": "sha256:8cef6669c0f5ec7c23ba45935d20fd0c893b273c31484ff6c6d095a6242bc316",
-  "startLine": 37,
-  "endLine": 56,
-  "codeLines": 19,
-  "recordedAt": "2026-12-31T14:15:28.081Z"
+  "codeHash": "sha256:6580c3cc4cb8267feb4a0cf664cbba0e1b846b08cfde95d70a6dd56172b4bfdc",
+  "importsHash": "sha256:2e6b934ca8e4daedd4cc10d061803ec407618cfe73137cd15e40e8abdca38fb9",
+  "startLine": 69,
+  "endLine": 93,
+  "codeLines": 24,
+  "recordedAt": "2027-01-01T09:41:19.519Z"
 }

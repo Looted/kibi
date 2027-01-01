@@ -5,7 +5,7 @@
   "symbol": "sharedPrefix",
   "verdict": "not_applicable",
   "note": "Works on subject keys alone and takes no part in naming a band.",
-  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
   "codeHash": "sha256:92ecdffccf08fc418d6735c9c0682fe42449a99e78c8c77cc5c9fdc27269f5e0",
-  "recordedAt": "2026-12-31T17:39:14.470Z"
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }

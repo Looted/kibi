@@ -36,7 +36,7 @@ A null score stands for what a question gets when the cards do not answer it, an
 
 ## Context
 
-pseudoNulls in the bundled reranking plugin samples up to twenty current requirements and pairs each title with the three requirements of other areas that share the most words with it, never one of its own supersession chain. A probe with fewer than three such requirements gives no pair. sharedPrefix finds the leading key segments that at least nine keys in ten start with, and areaOf reads the next one. A requirement without a subject key takes its area from its id in the same way, and one without a title is asked by its statement.
+pseudoNulls in the bundled reranking plugin samples up to twenty current requirements and pairs each title with the three requirements of other areas that share the most words with it, never one of its own supersession chain. A probe with fewer than three such requirements gives no pair. sharedPrefix finds the leading key segments that at least eight keys in ten start with, and areaOf reads the next one. A requirement without a subject key takes its area from its id: that same prefix, found from subject keys only, is skipped over the id's words and the next word is read. One without a title is asked by its statement.
 
 ## Source
 

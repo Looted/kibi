@@ -1,5 +1,15 @@
 // executable_for TEST-search-confidence-anchor
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 import type { SearchRerankRequirement } from "@getkibi/plugin-sdk";
 
@@ -129,6 +139,53 @@ describe("path matching", () => {
     expect(links(["packages\\cli\\src\\index.ts"], repo, "darwin")).toEqual([
       "deep",
     ]);
+  });
+});
+
+describe("symlinked paths", () => {
+  const base = realpathSync(mkdtempSync(path.join(tmpdir(), "anchor-links-")));
+  const root = path.join(base, "repo");
+  const logical = path.join(base, "logical");
+  const outside = path.join(base, "outside");
+  mkdirSync(path.join(root, "src"), { recursive: true });
+  mkdirSync(outside);
+  writeFileSync(path.join(root, "src", "a.ts"), "");
+  writeFileSync(path.join(outside, "secret.ts"), "");
+  // A junction needs no privilege on Windows; elsewhere the type is ignored.
+  symlinkSync(root, logical, "junction");
+  symlinkSync(outside, path.join(root, "escape"), "junction");
+  symlinkSync(path.join(root, "src"), path.join(root, "alias"), "junction");
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+
+  test("reads a logical absolute path in a symlinked workspace", () => {
+    const named = path.join(logical, "src", "a.ts");
+    expect(normalizePath(named, root)).toBe("src/a.ts");
+    // The workspace root may be the logical one too.
+    expect(normalizePath(path.join(root, "src", "a.ts"), logical)).toBe(
+      "src/a.ts",
+    );
+    const files = contextFiles([named], root);
+    expect([
+      ...linkedRequirements(files, [requirement("a", "src/a.ts")], root),
+    ]).toEqual(["a"]);
+    // Only an absolute path is looked up where it really is.
+    expect(normalizePath("../logical/src/a.ts", root)).toBe("");
+    // A file that is not there is read as written.
+    expect(normalizePath(path.join(logical, "src", "new.ts"), root)).toBe("");
+    expect(normalizePath("src/new.ts", root)).toBe("src/new.ts");
+  });
+
+  test("drops a path that really lies outside the workspace", () => {
+    for (const named of [
+      "escape/secret.ts",
+      "escape\\secret.ts",
+      path.join(root, "escape", "secret.ts"),
+      path.join(logical, "escape", "secret.ts"),
+      path.join(outside, "secret.ts"),
+    ])
+      expect(normalizePath(named, root)).toBe("");
+    // A link that stays inside keeps the path as written.
+    expect(normalizePath("alias/a.ts", root)).toBe("alias/a.ts");
   });
 });
 

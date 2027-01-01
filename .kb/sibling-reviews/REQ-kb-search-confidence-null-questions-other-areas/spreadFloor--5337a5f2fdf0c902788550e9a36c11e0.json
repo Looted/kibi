@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Computes a number from model weights and never looks at a requirement or its area.",
   "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
-  "codeHash": "sha256:9a5d2422f2f4f85fd305d9c7220e1b2e720ecad62d645173a7a151baef650fd4",
-  "recordedAt": "2026-12-31T17:46:31.061Z"
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
 }
