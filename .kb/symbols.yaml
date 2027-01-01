@@ -8048,25 +8048,6 @@ symbols:
         target: REQ-kibi-advisor-predicate-rules
       - type: covered_by
         target: TEST-mcp-semantic-advisor-preflight
-  - id: SYM-semantic-advisor-strictSuggestion
-    title: strictSuggestion
-    status: active
-    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-strict-modeling-surface
-      - type: implements
-        target: REQ-kibi-advisor-strict-suggestions
-      - type: covered_by
-        target: TEST-kibi-logical-requirement-coverage
-      - type: covered_by
-        target: TEST-kibi-proposition-complete-ingestion
-      - type: covered_by
-        target: TEST-mcp-semantic-advisor-preflight
-      - type: implements
-        target: REQ-kibi-logical-requirement-coverage
   - id: SYM-SemanticLogicCoverageStatus
     title: SemanticLogicCoverageStatus
     sourceFile: packages/cli/src/operations/semantic-advisor/types.ts
@@ -78876,3 +78857,18 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-strict-count-rules-number-token
+    title: numberToken
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/strict-count-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T00:43:06.450Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-advisor-strict-suggestions
