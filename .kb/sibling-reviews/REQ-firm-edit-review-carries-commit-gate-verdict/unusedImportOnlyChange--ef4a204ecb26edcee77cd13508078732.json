@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "unusedImportOnlyChange",
+  "verdict": "not_applicable",
+  "note": "unusedImportOnlyChange says whether a file differs only in reordered or unused imports; the review result and its verdict are assembled elsewhere.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:1d20a1a71d8f3bcd8a93cef4f8b1f21ccce9c4ab101b7ef09c1662d2c7289d7f",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

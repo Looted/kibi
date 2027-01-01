@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "symbolImportsHash",
+  "verdict": "keeps",
+  "note": "Hashes every binding the declaration lines use, so a swap leaves an earlier receipt stale.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:849694d747709d8e0e45bad8834e70c1a55d02604b5bc7add880fdb420abfce0",
+  "importsHash": "sha256:d0713579ff289b56c0c58c6780ebb26cc35ce6e4d773f76a7658307d1f61c4f3",
+  "startLine": 453,
+  "endLine": 471,
+  "recordedAt": "2026-12-31T22:39:59.286Z"
+}

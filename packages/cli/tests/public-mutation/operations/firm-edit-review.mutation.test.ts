@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -218,6 +219,8 @@ describe("executeReviewFirmEdit", () => {
       requestQuote: "fix the off-by-one",
       statementHash: firmEditStatementHash(STATEMENT),
       codeHash: firmEditCodeHash(SOURCE, 1, 3),
+      // The file imports nothing: the hash of an empty list.
+      importsHash: `sha256:${createHash("sha256").update("").digest("hex")}`,
       startLine: 1,
       endLine: 3,
       recordedAt: "2026-11-16T10:00:00.000Z",

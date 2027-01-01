@@ -700,13 +700,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-9a6709d4bc63
   - type: implements
-    from: SYM-cli-firm-edit-requirement-statement
-    to: REQ-kibi-staged-firm-edit-gate-v3
-    created_at: 2026-12-26T06:48:00.603Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f55871d2b8aa
-  - type: implements
     from: SYM-claude-extractCliKbUsage
     to: REQ-claude-stop-reminder
     created_at: 2026-12-26T06:49:09.258Z
@@ -853,6 +846,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a26dbe7a1b11
+  - type: implements
+    from: SYM-cli-firm-edit-requirement-statement
+    to: REQ-kibi-staged-firm-edit-gate-imports
+    created_at: 2026-12-31T22:08:37.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb71d156ab38
   - type: covered_by
     from: SYM-implemented-by-same-declaration-file
     to: TEST-kibi-schema-object-link

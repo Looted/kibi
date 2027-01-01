@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-code-contradiction-store",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "changedBindings",
+  "verdict": "not_applicable",
+  "note": "changedBindings compares two import readings and returns the local names whose value binding differs; it neither stores nor reads recorded code contradictions.",
+  "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
+  "codeHash": "sha256:dda841b2c75ec855ff1764164361d6af90555688865233de7ee6a93d411775df",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "reviewState",
   "verdict": "not_applicable",
-  "note": "reviewState classifies the stored firm-edit receipt of a symbol; it does not decide which requirements count as firm and current.",
+  "note": "reviewState decides the state of one stored receipt from its hashes; it does not choose which requirements are guarded.",
   "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
-  "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

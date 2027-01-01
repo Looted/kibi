@@ -657,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a2afe28569c
+  - type: assumes
+    from: SCEN-kibi-staged-firm-edit-gate
+    to: FACT-staged-firm-edit-blocks-without-keeps
+    created_at: 2026-12-31T22:54:01.511Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-753637ba3edd
