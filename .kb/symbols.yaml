@@ -11632,6 +11632,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-dependency-ordered-repair-plan
       - type: implements
+        target: REQ-case-fact-repair-plan-drafts-titled
+      - type: implements
         target: REQ-kibi-case-coverage
       - type: implements
         target: REQ-kibi-dependency-ordered-repair-plan
@@ -78784,6 +78786,10 @@ symbols:
       - type: covered_by
         target: TEST-kibi-short-title-migration
       - type: implements
+        target: REQ-kibi-check-staged-refuse-commit-adds
+      - type: implements
+        target: REQ-kibi-check-staged-refuse-commit-adds-2
+      - type: implements
         target: REQ-kibi-check-staged-refuse-commit-changes
   - id: SYM-staged-title-rules-staged-title-violation
     title: StagedTitleViolation
@@ -78813,3 +78819,19 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-short-title-migration
+  - id: SYM-staged-title-rules-title-cut-rule
+    title: TITLE_CUT_RULE
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T00:24:14.934Z
+  - id: SYM-staged-title-rules-fact-title-key-shaped-rule
+    title: FACT_TITLE_KEY_SHAPED_RULE
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T00:24:22.264Z

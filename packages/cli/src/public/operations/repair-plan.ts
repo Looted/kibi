@@ -512,7 +512,8 @@ function caseSkeleton(
         type: "fact",
         id: factId,
         properties: {
-          title: `${property} ${constraint}`,
+          // A title names the case: `key <= 50` would say nothing of the fact.
+          title: `Case ${suffix}: ${property} value ${expects === "rejection" ? "refused" : "accepted"}`,
           status: "active",
           fact_kind: "property_value",
           subject_key: assumption.subject_key,

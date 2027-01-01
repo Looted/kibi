@@ -1091,3 +1091,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f41f2ef5860e
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T00:19:51.717Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4930aaa7ee83
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-check-staged-refuse-commit-adds-2
+    created_at: 2027-01-01T00:20:55.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac5ca7ae2690

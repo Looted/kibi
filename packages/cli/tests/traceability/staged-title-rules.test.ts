@@ -118,3 +118,67 @@ describe("several staged titles", () => {
     ]);
   });
 });
+
+describe("staged titles that say too little", () => {
+  const entity = (type: string, title: string) =>
+    [
+      "---",
+      "id: X-1",
+      `type: ${type}`,
+      "firmness: default",
+      `title: "${title}"`,
+      "---",
+      "B.",
+      "",
+    ].join("\n");
+  const found = (
+    after: string,
+    base: Record<string, string> = {},
+    oldPath?: string,
+  ) =>
+    stagedTitleViolations({
+      stagedFiles: [
+        {
+          path: "new.md",
+          content: after,
+          ...(oldPath === undefined ? {} : { oldPath }),
+        },
+      ],
+      readBase: (file) => base[file] ?? null,
+    }).map((violation) => violation.rule);
+
+  test("an added or retitled requirement may not have a cut title", () => {
+    const cut = entity("req", "Keys must…");
+    expect(found(cut)).toEqual(["requirement-title-cut"]);
+    expect(found(entity("req", "Keys must..."))).toEqual([
+      "requirement-title-cut",
+    ]);
+    expect(found(cut, { "new.md": entity("req", "Keys") })).toEqual([
+      "requirement-title-cut",
+    ]);
+    // A title the commit leaves as it was is not judged, moved or not.
+    expect(found(cut, { "new.md": cut })).toEqual([]);
+    expect(found(cut, { "old.md": cut }, "old.md")).toEqual([]);
+    expect(found(entity("test", "Keys must…"))).toEqual([]);
+  });
+
+  test("an added or retitled fact may not be titled by a key or a clause", () => {
+    for (const title of ["keys.age = 1", "keys.age <= 1", "REQ-a clause 2"])
+      expect(found(entity("fact", title))).toEqual(["fact-title-key-shaped"]);
+    expect(found(entity("fact", "Keys rotate yearly"))).toEqual([]);
+    expect(found(entity("req", "keys.age = 1"))).toEqual([]);
+    const kept = entity("fact", "keys.age = 1");
+    expect(found(kept, { "new.md": kept })).toEqual([]);
+  });
+
+  test("the message names the entity, its file, its title and what to do", () => {
+    const [violation] = stagedTitleViolations({
+      stagedFiles: [{ path: "a.md", content: entity("fact", "k = 1") }],
+      readBase: () => null,
+    });
+    expect(violation).toMatchObject({ entityId: "X-1", source: "a.md" });
+    expect(violation?.message).toContain("X-1 (a.md): ");
+    expect(violation?.message).toContain('("k = 1")');
+    expect(violation?.message).toContain("run kibi migrate");
+  });
+});

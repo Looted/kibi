@@ -64,7 +64,9 @@ function seed(ws: ConsumerWorkspace): string {
       fact_kind: "observation",
       claim_text: CLAIM,
     },
-    document: { body: "Seen while the login flow was read.\n" },
+    document: {
+      body: "Seen while the login flow was read for the retry review, and kept as a note.\n",
+    },
   });
   const file = `.kb/requirements/${id}.md`;
   retitle(ws, file, CUT);
@@ -121,5 +123,44 @@ describe("kibi migrate retitles", () => {
     expect(edited.stdout).toContain(
       "a firm decision's title changed without citing new human words",
     );
+  }, 300_000);
+});
+
+describe("the commit gate on titles", () => {
+  test("refuses a new cut requirement title and key-shaped fact title, and takes them once migrated", () => {
+    const ws = createConsumerWorkspace("kibi-title-gate-");
+    workspace = ws;
+    const file = seed(ws);
+    // What is committed already is left alone.
+    ws.write("notes.txt", "Release notes are kept by hand.\n");
+    ws.git("add", "-A");
+    const untouched = ws.kibi(["check", "--staged"]);
+    expect(untouched.status, untouched.stdout).toBe(0);
+
+    ws.write(
+      ".kb/facts/FACT-delay.md",
+      ws
+        .read(FACT)
+        .replaceAll("FACT-retry", "FACT-delay")
+        .replace(/^title:.*$/m, 'title: "Login Retry Delay = 5"'),
+    );
+    ws.git("add", "-A");
+    const added = ws.kibi(["check", "--staged"]);
+    expect(added.status).toBe(1);
+    expect(added.stdout).toContain(
+      'FACT-delay (.kb/facts/FACT-delay.md): the fact title names a key or a clause number ("Login Retry Delay = 5")',
+    );
+    expect(added.stdout).not.toContain("FACT-retry (");
+
+    retitle(ws, file, "The export job must write one…");
+    ws.git("add", "-A");
+    expect(ws.kibi(["check", "--staged"]).stdout).toContain(
+      "the requirement title is cut off",
+    );
+
+    expect(ws.kibi(["migrate", "--yes"]).status).toBe(0);
+    ws.git("add", "-A");
+    const migrated = ws.kibi(["check", "--staged"]);
+    expect(migrated.status, migrated.stdout).toBe(0);
   }, 300_000);
 });
