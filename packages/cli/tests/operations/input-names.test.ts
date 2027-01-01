@@ -250,6 +250,7 @@ const ONE_NAME: Readonly<Record<string, readonly string[]>> = {
   kb_record: ["supersedes", "dryRun"],
   // origin is the object whose kind and ref are in the table above.
   kb_supersede: [
+    "title",
     "from",
     "to",
     "origin",
