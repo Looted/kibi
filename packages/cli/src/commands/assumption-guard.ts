@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import {
-  movedFromSnapshot,
   recordedCommits,
   workReverted,
 } from "@getkibi/agent-core/assumption-rollback";
@@ -72,16 +71,11 @@ function assumptionReversedInCommit(
   if (
     record.sourceFile !== undefined &&
     record.baseFileHash !== undefined &&
-    (record.baseFileHash !== record.workFileHash ||
-      record.snapshotBlob !== undefined)
+    record.baseFileHash !== record.workFileHash &&
+    record.snapshotBlob === undefined
   ) {
     const text = gitShowText(root, commit, record.sourceFile);
-    if (
-      text !== undefined &&
-      assumptionFileHash(text) === record.baseFileHash &&
-      (record.baseFileHash !== record.workFileHash ||
-        movedFromSnapshot(root, record, commit))
-    )
+    if (text !== undefined && assumptionFileHash(text) === record.baseFileHash)
       return true;
   }
   return workReverted(

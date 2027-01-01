@@ -213,18 +213,12 @@ const PATCH = [
  * The parts of each change in `patch`, by the commit that a `\x01<id>` line
  * names (empty without one): a file and one line it adds or removes that holds
  * a word or a number. A file's change with no such line is one part, whole.
- * With `brought`, what another branch brings: a removed line counts only from
- * a hunk that adds none, since two changes of one line both remove it.
  */
-function changeParts(
-  patch: string,
-  brought: boolean,
-): Map<string, Set<string>> {
+function changeParts(patch: string): Map<string, Set<string>> {
   const changes = new Map<string, Set<string>>();
   let commit = "";
   let file = "";
   let inHunk = false;
-  let hunk: string[] = [];
   let plain: string[] = [];
   let worded = false;
   const parts = () => {
@@ -232,18 +226,7 @@ function changeParts(
     changes.set(commit, known);
     return known;
   };
-  const endHunk = () => {
-    const adds = hunk.some((line) => line.startsWith("+"));
-    for (const line of hunk)
-      if (/[\p{L}\p{N}]/u.test(line.slice(1))) {
-        worded = true;
-        if (!brought || !adds || line.startsWith("+"))
-          parts().add(`${file}\n${line[0]}${line.slice(1).trim()}`);
-      } else plain.push(line);
-    hunk = [];
-  };
   const endFile = () => {
-    endHunk();
     if (!worded && plain.length > 0)
       parts().add(`${file}\n=${plain.join("\n")}`);
     plain = [];
@@ -257,10 +240,13 @@ function changeParts(
     } else if (line.startsWith("diff --git ")) {
       endFile();
       file = line;
-    } else if (line.startsWith("@@")) {
-      endHunk();
-      inHunk = true;
-    } else if (inHunk && /^[+-]/.test(line)) hunk.push(line);
+    } else if (line.startsWith("@@")) inHunk = true;
+    else if (inHunk && /^[+-]/.test(line)) {
+      if (/[\p{L}\p{N}]/u.test(line.slice(1))) {
+        worded = true;
+        parts().add(`${file}\n${line[0]}${line.slice(1).trim()}`);
+      } else plain.push(line);
+    }
   }
   endFile();
   return changes;
@@ -271,7 +257,6 @@ function partsOf(
   workspaceRoot: string,
   command: "log" | "diff",
   args: readonly string[],
-  brought = true,
 ): Map<string, Set<string>> | undefined {
   const patch = git(workspaceRoot, [
     "-c",
@@ -281,7 +266,7 @@ function partsOf(
     ...(command === "log" ? ["--no-merges", "--format=%x01%H"] : []),
     ...args,
   ]);
-  return patch === undefined ? undefined : changeParts(patch, brought);
+  return patch === undefined ? undefined : changeParts(patch);
 }
 
 /** The blob at each `ref:path` of `names`; zeros where there is none. */
@@ -400,12 +385,11 @@ function borrowed(
   const branch = recordedDefaultBranch(workspaceRoot);
   const shared = (commit: string) =>
     branch !== undefined && isAncestor(workspaceRoot, commit, branch);
-  const own = partsOf(
-    workspaceRoot,
-    "log",
-    ["--no-walk", "--end-of-options", ...commits],
-    false,
-  );
+  const own = partsOf(workspaceRoot, "log", [
+    "--no-walk",
+    "--end-of-options",
+    ...commits,
+  ]);
   const files = [
     ...new Set(
       commits.flatMap((commit) =>
@@ -733,76 +717,15 @@ function snapshotBlobs(
   file: string,
   snapshot: string,
 ): Set<string> {
-  const text = git(workspaceRoot, ["cat-file", "blob", snapshot]);
-  const clean =
-    text === undefined
-      ? undefined
-      : git(workspaceRoot, ["hash-object", `--path=${file}`, "--stdin"], {
-          input: text,
-        })?.trim();
+  const text = String(git(workspaceRoot, ["cat-file", "blob", snapshot]));
+  const clean = git(
+    workspaceRoot,
+    ["hash-object", `--path=${file}`, "--stdin"],
+    {
+      input: text,
+    },
+  )?.trim();
   return new Set([snapshot, clean ?? snapshot]);
-}
-
-/** The words a text holds, one line each, for comparing two versions. */
-function wordedLines(text: string | undefined): Set<string> {
-  return new Set(
-    String(text ?? "")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => /[\p{L}\p{N}]/u.test(line)),
-  );
-}
-
-/**
- * True when work came after the snapshot in commits, so a file that matches it
- * again was put back: since the record, a commit left `file` holding what
- * neither the snapshot nor the record's start does, or without what both do,
- * before any commit held the snapshot itself. A version on the way to the
- * snapshot, as when it is committed in parts, is not such work, and once the
- * snapshot is committed as it is, putting it back reverses nothing of it.
- */
-export function movedFromSnapshot(
-  workspaceRoot: string,
-  work: RolledWork,
-  tip = "HEAD",
-): boolean {
-  const { sourceFile: file } = work;
-  const start = revision(work.recordedHead);
-  const snapshot = revision(work.snapshotBlob);
-  if (file === undefined || start === undefined || snapshot === undefined)
-    return false;
-  const same = snapshotBlobs(workspaceRoot, file, snapshot);
-  const kept = wordedLines(git(workspaceRoot, ["cat-file", "blob", snapshot]));
-  const before = wordedLines(
-    git(workspaceRoot, ["cat-file", "blob", `${start}:./${file}`]),
-  );
-  const later = String(
-    git(workspaceRoot, [
-      "log",
-      "--first-parent",
-      "--reverse",
-      "--no-renames",
-      "--raw",
-      "--no-abbrev",
-      "--format=",
-      "--end-of-options",
-      `${start}..${tip}`,
-      "--",
-      file,
-    ]),
-  )
-    .split("\n")
-    .map((line) => line.split(" ")[3])
-    .filter((blob): blob is string => blob !== undefined);
-  const moved = later.find((blob) => {
-    if (same.has(blob)) return true;
-    const there = wordedLines(git(workspaceRoot, ["cat-file", "blob", blob]));
-    return (
-      [...there].some((line) => !kept.has(line) && !before.has(line)) ||
-      [...kept].some((line) => before.has(line) && !there.has(line))
-    );
-  });
-  return moved !== undefined && !same.has(moved);
 }
 
 /**

@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
   "verdict": "not_applicable",
-  "note": "parseAssumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
+  "note": "parseAssumption only reads a record, dropping a recordedHead, behaviourCommit or snapshotBlob that is no commit id; this rule is decided elsewhere.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:28291ededb03605994f91400c1977ffb12a594f92a1340abe577677d6bd44173",
-  "recordedAt": "2026-12-31T17:30:17.314Z"
+  "recordedAt": "2027-01-01T01:34:58.260Z"
 }

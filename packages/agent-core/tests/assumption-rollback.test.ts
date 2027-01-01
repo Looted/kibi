@@ -14,7 +14,6 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  movedFromSnapshot,
   recordedCommits,
   rollbackRefusal,
   undoWork,
@@ -280,7 +279,7 @@ describe("the commits that carry an assumption's work", () => {
     // The merge ends with the other side's text, so the default log follows
     // that side alone and drops the commits of this line.
     teammate("same\n");
-    const mine = commit("feat: follow", FILE, "mine\n");
+    const mine = commit("feat: follow", FILE, "fix: block redirects\nmine\n");
     const back = commit("feat: as they have it", FILE, "same\n");
     git("merge", "-q", "--no-ff", "--no-edit", "develop");
     // `back` writes the file as the other branch has it, so it is not named.
@@ -336,7 +335,11 @@ describe("the commits that carry an assumption's work", () => {
     git("update-ref", "refs/remotes/origin/main", work);
     git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
     expect(found(start)).toEqual([]);
-    const later = commit("feat: after the branch");
+    const later = commit(
+      "feat: after the branch",
+      FILE,
+      "fix: block redirects\nlater\n",
+    );
     expect(found(start)).toEqual([later]);
   });
 
@@ -1041,10 +1044,16 @@ describe("another branch's change with the work's own on top", () => {
     refused();
   });
 
-  test("is named when it only changed the same line another way", () => {
-    theirs("refs/heads/develop", [FILE, BODY.replace("two", "theirs")]);
-    own("two", "mine");
-    expect(found(start)).toEqual([git("rev-parse", "--short", "HEAD")]);
+  test("is not named after a cherry-picked fix whose added line was edited", () => {
+    theirs("refs/heads/develop", [FILE, BODY.replace("two", "SECURE")]);
+    git("cherry-pick", "-n", "develop");
+    write(
+      FILE,
+      `${readFileSync(path.join(root, FILE), "utf8").replace("SECURE", "SECURE;")}mine\n`,
+    );
+    git("add", "-A");
+    git("commit", "-q", "-m", "feat: mine");
+    refused();
   });
 
   for (const [name, orphan] of [
@@ -1072,18 +1081,41 @@ describe("another branch's change with the work's own on top", () => {
     git("commit", "-q", "-m", "feat: braces");
     refused();
   });
+
+  test("is told apart by braces in a file the other branch changed again", () => {
+    theirs(
+      "refs/heads/develop",
+      [FILE, `${BODY}}}}\n`],
+      [FILE, `later\n${BODY}}}}\n`],
+    );
+    git("cherry-pick", "-n", "develop~1");
+    git("commit", "-q", "-m", "feat: braces");
+    refused();
+  });
+
+  test("is not named after taking what only a merge commit changed", () => {
+    git("checkout", "-q", "-b", "side");
+    commit("docs: side", "side.md");
+    git("checkout", "-q", "main");
+    git("checkout", "-q", "-b", "pr");
+    commit("docs: theirs", "theirs.md");
+    git("merge", "-q", "--no-ff", "--no-commit", "side");
+    write(FILE, BODY.replace("two", "two, settled in the merge"));
+    git("add", "-A");
+    git("commit", "-q", "-m", "merge side");
+    git("checkout", "-q", "main");
+    // Made by another checkout: the reflog here names none of it.
+    git("reflog", "expire", "--expire=now", "--all");
+    git("checkout", "pr", "--", FILE);
+    own("five", "five of mine");
+    refused();
+  });
 });
 
 describe("undoing commits made after a snapshot", () => {
   const OTHER = "src/other.ts";
   const HELD = "a\nb\nthe person's edit\n";
   const snap = () => git("hash-object", "-w", "--no-filters", "--", FILE);
-  const rolled = (blob: string) => ({
-    rollback: [],
-    recordedHead: start,
-    sourceFile: FILE,
-    snapshotBlob: blob,
-  });
   const restore = (blob: string) => `git cat-file blob ${blob} > ${FILE}`;
 
   beforeEach(() => {
@@ -1098,7 +1130,6 @@ describe("undoing commits made after a snapshot", () => {
     expect(command).toBe(
       `put ${FILE} back as it was when the assumption was recorded with ${restore(blob)}, then commit it (do not git revert ${work}: that would also remove what ${FILE} held before)`,
     );
-    expect(movedFromSnapshot(root, rolled(blob))).toBe(true);
     execFileSync("sh", ["-c", restore(blob)], { cwd: root });
     git("commit", "-q", "-am", "feat: back");
     expect(readFileSync(path.join(root, FILE), "utf8")).toBe(HELD);
@@ -1111,7 +1142,6 @@ describe("undoing commits made after a snapshot", () => {
     expect(undoWork(root, FILE, [work], false, blob)).toBe(
       `${FILE} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it (do not git revert ${work}: that would also remove what ${FILE} held before)`,
     );
-    expect(movedFromSnapshot(root, rolled(blob))).toBe(false);
   });
 
   test("reverts other commits and names what else was changed", () => {
@@ -1139,43 +1169,5 @@ describe("undoing commits made after a snapshot", () => {
     expect(undoWork(root, FILE, [work], false, gone)).toBe(
       `take the work out of ${FILE} by hand (Kibi's copy from when the assumption was recorded is gone; do not git revert ${work}: that would also remove what ${FILE} held before)`,
     );
-  });
-
-  const snapshot = () => git("hash-object", "-w", "--no-filters", "--", FILE);
-
-  test("counts no version on the way to the snapshot", () => {
-    const blob = snapshot();
-    commit("feat: part", FILE, "a\nb\n \n");
-    expect(movedFromSnapshot(root, rolled(blob))).toBe(false);
-    for (const missing of [
-      { sourceFile: undefined },
-      { recordedHead: undefined },
-      { snapshotBlob: undefined },
-    ])
-      expect(movedFromSnapshot(root, { ...rolled(blob), ...missing })).toBe(
-        false,
-      );
-  });
-
-  test("counts a removal of what both held", () => {
-    const blob = snapshot();
-    commit("feat: drop a line both held", FILE, "a\n");
-    commit("feat: back", FILE, HELD);
-    expect(movedFromSnapshot(root, rolled(blob))).toBe(true);
-    // With the copy gone, only its id is left to compare with.
-    expect(
-      movedFromSnapshot(
-        root,
-        rolled("0123456789012345678901234567890123456789"),
-      ),
-    ).toBe(true);
-  });
-
-  test("counts nothing once the snapshot was committed as it is", () => {
-    const blob = snapshot();
-    commit("feat: the work as recorded", FILE, HELD);
-    commit("feat: more", FILE, `${HELD}more\n`);
-    commit("feat: back", FILE, HELD);
-    expect(movedFromSnapshot(root, rolled(blob))).toBe(false);
   });
 });

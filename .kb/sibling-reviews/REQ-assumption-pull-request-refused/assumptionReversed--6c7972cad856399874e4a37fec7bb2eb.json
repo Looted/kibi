@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionReversed only tells whether the recorded work was reversed; it refuses no pull request; the hooks ask what is open.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:16a3ef9fb2110c36c182cf7a1e4e8d330aa14a84d8134eb17a92f1bdf3dbcc79",
-  "recordedAt": "2026-12-31T22:00:45.495Z"
+  "codeHash": "sha256:b4e40787e0ffaa9f26c5c3e5bc8f6a69d6bf4aac12e399f0b64f5784ca6b4b07",
+  "recordedAt": "2027-01-01T01:34:58.260Z"
 }

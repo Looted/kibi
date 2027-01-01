@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   COMMIT_ID,
-  movedFromSnapshot,
   recordedCommits,
   undoWork,
   workCommits,
@@ -304,10 +303,10 @@ export function assumptionReversed(
     // rationale: no file hash equals a missing baseFileHash.
     // Stryker disable next-line ConditionalExpression
     record.baseFileHash !== undefined &&
-    // A snapshot is both at first: putting it back counts once work has moved
-    // the file from it.
-    (record.baseFileHash !== record.workFileHash ||
-      record.snapshotBlob !== undefined)
+    record.baseFileHash !== record.workFileHash &&
+    // A copy Kibi kept may hold the work, so a file back to it shows no
+    // reversal.
+    record.snapshotBlob === undefined
   ) {
     try {
       const text = fs.readFileSync(
@@ -316,12 +315,7 @@ export function assumptionReversed(
         // Stryker disable next-line StringLiteral
         "utf8",
       );
-      if (
-        assumptionFileHash(text) === record.baseFileHash &&
-        (record.baseFileHash !== record.workFileHash ||
-          movedFromSnapshot(workspaceRoot, record))
-      )
-        return true;
+      if (assumptionFileHash(text) === record.baseFileHash) return true;
     } catch {
       // A missing file is not the earlier one.
     }

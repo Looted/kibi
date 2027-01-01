@@ -30,6 +30,7 @@ import {
   assumptionFileHash,
   assumptionPath,
   openAssumptions,
+  pullRequestRefusal,
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
 import {
@@ -1270,7 +1271,7 @@ describe("contradicted code that no commit holds yet", () => {
     expect(await review(assumed)).toContain("Nothing sets");
   }, 240_000);
 
-  test("is closed by putting back the copy taken before the work", async () => {
+  test("stays open and refuses the pull request when Kibi's copy is put back", async () => {
     olderThanItsRule();
     const place = { sourceFile: "src/new.ts" };
     write("src/new.ts", SERVE("attachment"));
@@ -1290,26 +1291,27 @@ describe("contradicted code that no commit holds yet", () => {
       }),
     ).not.toContain("refused");
     const blob = openAssumptions(root)[0]?.snapshotBlob as string;
+    const refused = () => {
+      expect(openAssumptions(root)).toHaveLength(1);
+      expect(
+        pullRequestRefusal(root, "Bash", { command: "gh pr create --fill" }),
+      ).toContain(QUESTION);
+    };
     write("src/new.ts", SERVE("inline"));
     commit("feat: send them inline after all");
-    expect(openAssumptions(root)).toHaveLength(1);
+    // The copy holds the code the assumption is about, committed or not.
     execFileSync("sh", ["-c", `git cat-file blob ${blob} > src/new.ts`], {
       cwd: root,
     });
-    expect(openAssumptions(root)).toHaveLength(0);
+    refused();
     const restored = commit("revert: back to the copy");
-    expect(openAssumptions(root)).toHaveLength(0);
-    write("src/new.ts", SERVE("inline"));
-    const again = commit("feat: inline once more");
-    write("notes.md", "later\n");
-    commit("docs: notes");
+    refused();
     // The push guard reads the pushed commit the same way.
-    const pushed = (at: string) =>
+    expect(
       assumptionGuardRefusal(root, "pre-push", {
         args: ["origin"],
-        input: `refs/heads/x ${git("rev-parse", at)} refs/heads/main ${"0".repeat(40)}\n`,
-      }) ?? "";
-    expect(pushed(restored)).not.toContain(QUESTION);
-    expect(pushed(again)).toContain(QUESTION);
+        input: `refs/heads/x ${git("rev-parse", restored)} refs/heads/main ${"0".repeat(40)}\n`,
+      }),
+    ).toContain(QUESTION);
   }, 240_000);
 });
