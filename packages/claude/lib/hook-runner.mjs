@@ -9309,7 +9309,7 @@ var CELL_MARKER = /^\s*(?:%%|<codecell>|In ?\[[\d ]*\])/;
 function prose(body) {
   return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body) && !CELL_MARKER.test(body);
 }
-function plainLineComment(comment, marker = "//") {
+function plainLineComment(comment, marker) {
   if (!comment.startsWith(`${marker} `))
     return false;
   return prose(comment.slice(marker.length + 1));
