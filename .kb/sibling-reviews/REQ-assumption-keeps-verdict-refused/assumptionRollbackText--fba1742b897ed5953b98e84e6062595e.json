@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionRollbackText",
   "verdict": "not_applicable",
-  "note": "assumptionRollbackText words how to undo the work; refusing keeps on older code is decided by the review operation, not by this symbol.",
+  "note": "assumptionRollbackText only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:df3a1a45400fd55fa738d6cbd71175fcfb1096ef5ca1b2604c2c496bc913a278",
-  "codeHash": "sha256:da68965cf5b64851b49c34f9aea95cf8d9763d4627bd3b7751f24826084509ef",
-  "recordedAt": "2026-12-27T18:53:16.535Z"
+  "codeHash": "sha256:0d172caf7b335f997d68f8c95b54b2caab72fc2fe1cc3b96c2052fb4433af85d",
+  "recordedAt": "2027-01-01T04:13:58.222Z"
 }

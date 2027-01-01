@@ -999,7 +999,9 @@ from a file or stdin (`-`):
 A `level` or `evidence` entry must name a change the working tree or branch
 holds, so make the change first; a `supersede` entry names a current firm
 requirement, the statement the agent would record and the side it took
-(`keep_code` or `make_change`), and leaves the requirement as it is. An edit
+(`keep_code` or `make_change`), and leaves the requirement as it is. `rollback`
+takes only ids of commits the work itself made; leave it out and Kibi works out
+how to undo the work. An edit
 that makes part of a firm requirement false is recorded with `kibi
 review-firm-edit` instead. Each assumption is one tracked file under
 `.kb/assumptions/`; stage it with the change. `kibi check --staged` then warns

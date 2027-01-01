@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { readAssumptions } from "@getkibi/agent-core/assumptions";
+import { readAssumptions, withRollback } from "@getkibi/agent-core/assumptions";
 import { workspaceCodeContradictions } from "@getkibi/agent-core/code-contradictions";
 import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
@@ -400,6 +400,8 @@ export async function analyzeChangedFileImpact(
                     treeCodeContradictions(snapshot.readGit, snapshot.headTree),
                   readAssumptions: () =>
                     treeAssumptions(snapshot.readGit, snapshot.headTree),
+                  assumptionWithRollback: (record) =>
+                    withRollback(workspaceRoot, record),
                   contradictedCodeNote: (record) =>
                     contradictedCodeNote(workspaceRoot, record),
                   // rationale: the gate reads the answer only as `=== true`, so
@@ -438,6 +440,8 @@ export async function analyzeChangedFileImpact(
                   readContradictions: () =>
                     workspaceCodeContradictions(workspaceRoot),
                   readAssumptions: () => readAssumptions(workspaceRoot),
+                  assumptionWithRollback: (record) =>
+                    withRollback(workspaceRoot, record),
                   contradictedCodeNote: (record) =>
                     contradictedCodeNote(workspaceRoot, record),
                 },

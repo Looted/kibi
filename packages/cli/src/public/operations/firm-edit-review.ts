@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { rollbackRefusal } from "@getkibi/agent-core/assumption-rollback";
 import {
   ASSUME_AND_CARRY_ON,
   ASSUMPTION_VERSION,
@@ -40,8 +41,10 @@ import {
   contradictionOrigin,
   describeLastTouch,
   editTouchesStatement,
+  isUncommittedRecord,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
+import { gitText } from "@getkibi/agent-core/default-branch";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
@@ -68,8 +71,10 @@ import {
   recordReasonStep,
 } from "@getkibi/agent-core/reason-text";
 import { KbRejection } from "../../cli-errors.js";
+import { originKind } from "../../decision-firmness.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
+import { schemaObjectCode } from "../../schema-objects/object-code.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import { readBaseSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import {
@@ -243,6 +248,8 @@ export type ReviewFirmEditDeps = {
   siblingKnowledge?: SiblingReviewDeps["knowledge"];
   /** The files the change renames (see `readReviewRenames`). */
   siblingRenames?: NonNullable<SiblingReviewDeps["renames"]>;
+  /** The definition hash of a schema object a record names. */
+  schemaObject?: typeof schemaObjectCode;
   now: () => Date;
 };
 
@@ -363,6 +370,7 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   changedGate: runChangedGate,
   siblingKnowledge: readReviewKnowledge,
   siblingRenames: readReviewRenames,
+  schemaObject: schemaObjectCode,
   now: () => new Date(),
 };
 
@@ -496,9 +504,41 @@ async function reviewedCode(input: {
   name: string;
   content: string | undefined;
   deps: ReviewFirmEditDeps;
+  staged: boolean;
 }): Promise<ReviewedCode> {
   const { workspaceRoot, requirementId, sourceFile, name, content, deps } =
     input;
+  const object = await deps.schemaObject?.(
+    workspaceRoot,
+    sourceFile,
+    name,
+    input.staged,
+  );
+  // A schema object's code is its definition, which no line of a file holds.
+  if (object !== undefined) {
+    const link = { sourceFile, name, requirementId };
+    const removed = {
+      codeHash: FIRM_EDIT_REMOVED_CODE_HASH,
+      startLine: 0,
+      endLine: 0,
+    };
+    if (
+      linkingRecord(readImpactManifestResults(workspaceRoot), link) ===
+      undefined
+    ) {
+      if (linkingRecord(deps.headKnowledge(workspaceRoot), link) !== undefined)
+        return removed;
+      refuse(
+        `${name} in ${sourceFile} does not implement ${requirementId}.`,
+        "symbol",
+      );
+    }
+    if (typeof object === "string")
+      refuse(`${name} in ${sourceFile} cannot be reviewed: ${object}`);
+    return object.hash === undefined
+      ? removed
+      : { ...removed, codeHash: object.hash };
+  }
   const declared =
     content === undefined
       ? []
@@ -698,6 +738,15 @@ export function nothingToConfirm(
   return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds only confirms an open contradiction or assumption. If your edit keeps ${requirementId}, send verdict "keeps" with statementVersion "${version}" (read the full statement below); if it changes it, send "changes". Only if the code BEFORE this edit already contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}`;
 }
 
+/**
+ * The refusal of a contradicted verdict on a rule the person has stated and no
+ * commit holds yet: the behaviour it asks for is missing because writing it is
+ * the change being made.
+ */
+function newRuleIsTheWork(requirementId: string, name: string): string {
+  return `${requirementId} is a rule the person stated that no commit holds yet, so code that does not do it yet is the change to make, not a contradiction of it: make the change and record verdict "keeps" for ${name}. Nothing was recorded.`;
+}
+
 async function planReceipt(
   entry: FirmEditReviewEntry,
   workspaceRoot: string,
@@ -762,6 +811,7 @@ async function planReceipt(
     name,
     content,
     deps,
+    staged,
   });
   const note = entry.note.trim();
   if (note === "")
@@ -780,6 +830,12 @@ async function planReceipt(
     !namesStatement(given, statement)
       ? { statement, version, ...(given ? { given } : {}) }
       : undefined;
+  if (
+    verdict === "contradicted" &&
+    originKind(requirement.origin) === "human" &&
+    isUncommittedRecord(workspaceRoot, requirementId, requirementText as string)
+  )
+    refuse(newRuleIsTheWork(requirementId, name));
   if (verdict === "keeps") {
     const open = openCodeContradictions(
       readCodeContradictions(workspaceRoot, requirementId),
@@ -1095,6 +1151,62 @@ export function assumptionInsteadOfKeeps(
   return `${history.file} got its current behaviour in ${history.commit} "${history.subject}" (${history.date}), before ${requirementId} was recorded (${history.recordedDate}), and this edit changes lines of ${name} that the statement speaks about, so the person has to decide which holds: keeps would settle it for them. Do not wait. Take the side you recommend (keep the code, and be careful to keep it when the change would undo a security or data-safety choice; or make the requested change), record it with verdict "assumption" (side, conflictQuestion for the person naming ${history.commit}, note: your recommendation) for ${name} in ${sourceFile}, finish the rest of the task, and end with the question, the recommendation and how to roll it back. Nothing was recorded.`;
 }
 
+/** The commits an assumption names, refused unless each is the work's own. */
+function ownRollback(
+  workspaceRoot: string,
+  rollback: readonly string[] | undefined,
+  requirementId: string,
+  name: string,
+  behaviourCommit: string | undefined,
+  existing: Assumption | undefined,
+): string[] {
+  const refusal = rollbackRefusal(
+    workspaceRoot,
+    rollback,
+    behaviourCommit,
+    existing?.recordedHead,
+  );
+  if (refusal !== undefined)
+    refuse(
+      `The assumption about ${name} for ${requirementId}: ${refusal}. Nothing was recorded.`,
+    );
+  return [...(rollback ?? [])];
+}
+
+/** HEAD as the assumption was first recorded; kept when it is recorded again. */
+function recordedHead(
+  workspaceRoot: string,
+  existing: Assumption | undefined,
+): { recordedHead?: string } {
+  const head =
+    existing?.recordedHead ??
+    gitText(workspaceRoot, ["rev-parse", "--verify", "-q", "HEAD"]);
+  return head ? { recordedHead: head } : {};
+}
+
+/**
+ * The blob of the file as the work tree holds it, written to the repository so
+ * it can be put back; undefined when HEAD already holds it so.
+ */
+function uncommittedSnapshot(
+  workspaceRoot: string,
+  sourceFile: string,
+  head: string | undefined,
+  content: string | undefined,
+): string | undefined {
+  // A file that cannot be read has no blob to keep either.
+  if (content === head) return undefined;
+  return (
+    gitText(workspaceRoot, [
+      "hash-object",
+      "-w",
+      "--no-filters",
+      "--",
+      sourceFile,
+    ]) || undefined
+  );
+}
+
 /**
  * The assumption a review records: the side taken on a conflict between a
  * firm requirement and the code, with the commit behind the code.
@@ -1143,29 +1255,37 @@ async function planAssumption(input: {
     requirementId,
     statement,
   ).filter((each) => each.sourceFile === sourceFile && each.symbol === name);
+  // An assumption already recorded keeps what it names: once the agent commits
+  // its work, that commit is not the one behind the contradicted behaviour.
   const origin =
     history ??
-    (existing?.behaviourCommit === undefined
-      ? undefined
-      : {
-          commit: existing.behaviourCommit,
-          subject: existing.behaviourSubject ?? "",
-        }) ??
-    (contradiction === undefined
-      ? undefined
-      : contradictionOrigin(workspaceRoot, contradiction));
-  if (origin === undefined && contradiction !== undefined)
-    refuse(
-      `${requirementId} is recorded as contradicted by the code of ${name}, but that code is in no commit yet, so there is none to name. Commit it, then record the assumption.`,
-    );
-  if (origin === undefined)
+    (existing === undefined
+      ? contradiction && contradictionOrigin(workspaceRoot, contradiction)
+      : existing.behaviourCommit === undefined
+        ? undefined
+        : {
+            commit: existing.behaviourCommit,
+            subject: existing.behaviourSubject ?? "",
+          });
+  // Contradicted code in no commit has no commit behind it, so the record
+  // names none and its roll back is the work tree. Recording it again needs the
+  // contradiction still open, as the first time did.
+  if (origin === undefined && contradiction === undefined)
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
     );
   const head = input.deps.readHead(workspaceRoot, sourceFile);
+  const snapshot =
+    existing === undefined
+      ? origin === undefined
+        ? uncommittedSnapshot(workspaceRoot, sourceFile, head, input.content)
+        : undefined
+      : existing.snapshotBlob;
+  // With a snapshot, that is the file the work is undone to.
+  const held = snapshot === undefined ? head : input.content;
   const base =
     existing?.baseFileHash ??
-    (head === undefined ? undefined : assumptionFileHash(head));
+    (held === undefined ? undefined : assumptionFileHash(held));
   return {
     // A requirement id always yields a path.
     path: assumptionPath(
@@ -1183,13 +1303,28 @@ async function planAssumption(input: {
       statementHash: firmEditStatementHash(statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: [...(entry.rollback ?? [])],
+      rollback: ownRollback(
+        workspaceRoot,
+        entry.rollback,
+        requirementId,
+        name,
+        origin?.commit,
+        existing,
+      ),
       recordedAt: input.recordedAt,
+      ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
-      behaviourCommit: origin.commit,
-      behaviourSubject: origin.subject,
+      ...(origin === undefined
+        ? {}
+        : {
+            behaviourCommit: origin.commit,
+            behaviourSubject: origin.subject,
+          }),
       side,
+      // rationale: a record is written as JSON, which drops an undefined key.
+      // Stryker disable next-line ConditionalExpression
+      ...(snapshot === undefined ? {} : { snapshotBlob: snapshot }),
       ...(base === undefined ? {} : { baseFileHash: base }),
       ...(input.content === undefined
         ? {}
@@ -1247,8 +1382,16 @@ function planRuleChange(input: {
       statementHash: firmEditStatementHash(input.statement),
       question,
       recommendation: entry.note.trim(),
-      rollback: [...(entry.rollback ?? [])],
+      rollback: ownRollback(
+        workspaceRoot,
+        entry.rollback,
+        requirementId,
+        name,
+        undefined,
+        existing,
+      ),
       recordedAt: input.recordedAt,
+      ...recordedHead(workspaceRoot, existing),
       sourceFile,
       symbol: name,
       side: "make_change",
@@ -1974,6 +2117,7 @@ async function planSiblingReviews(
           knowledge: deps.siblingKnowledge,
           baseKnowledge: deps.headKnowledge,
           renames: deps.siblingRenames,
+          schemaObject: deps.schemaObject,
         },
         recordedAt,
         staged,

@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "checkCommand runs the same rules and exit codes, and adds a NOT CHECKED line",
+  "note": "Still runs the rules and exits non-zero on violations; it now also names checks that could not run without Git.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:183737ec94e03b8a6f96f13bc26889db91b5c6ef50b03c494f832187c6cda05c",
-  "importsHash": "sha256:983f47d70097bc2a527e50ec6f5ea24b113c2465a06cf719f66a87e7b99f2000",
-  "startLine": 1087,
-  "endLine": 2500,
-  "codeLines": 1319,
-  "recordedAt": "2027-01-01T13:46:26.499Z"
+  "codeHash": "sha256:89bb6392a9dc7ad874decd7ca0779938ef1c09598e8baee262354a5109480350",
+  "importsHash": "sha256:55ec2b2356a8e13e2fbfa05e1fb392fc6baa4a9685425fe9ecd50e616336af3c",
+  "startLine": 1088,
+  "endLine": 2503,
+  "codeLines": 1321,
+  "recordedAt": "2027-01-01T22:18:24.937Z"
 }

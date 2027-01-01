@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -143,6 +144,33 @@ describe("prepareChangedIndex", () => {
       ).toBe("export const b = 3;\n");
     } finally {
       changed.dispose();
+    }
+  });
+
+  test("copies the named source index instead of the real one", () => {
+    const source = path.join(root, ".git", "kibi-test-source-index");
+    copyFileSync(path.join(root, ".git", "index"), source);
+    const blob = git(["hash-object", "-w", "b.ts"]).trim();
+    git(
+      [
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        `100644,${blob},only-in-source.ts`,
+      ],
+      { ...gitEnv(), GIT_INDEX_FILE: source },
+    );
+    const changed = prepareChangedIndex(root, ["b.ts"], undefined, source);
+    try {
+      const entries = git(["ls-files"], {
+        ...gitEnv(),
+        GIT_INDEX_FILE: changed.indexFile,
+      });
+      expect(entries).toContain("only-in-source.ts");
+      expect(git(["ls-files"])).not.toContain("only-in-source.ts");
+    } finally {
+      changed.dispose();
+      rmSync(source, { force: true });
     }
   });
 

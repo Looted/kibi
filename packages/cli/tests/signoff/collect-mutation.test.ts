@@ -2354,6 +2354,9 @@ describe("the rows of open assumptions", () => {
     for (const id of ["REQ-a", "REQ-b", "REQ-c"]) writeReq(root, id, statement);
     git("add", "-A");
     git("commit", "-q", "-m", "record");
+    const recordedHead = git("rev-parse", "HEAD").trim();
+    git("commit", "-q", "--allow-empty", "-m", "work");
+    const work = git("rev-parse", "--short", "HEAD").trim();
     const record = (
       requirementId: string,
       kind: string,
@@ -2380,7 +2383,8 @@ describe("the rows of open assumptions", () => {
       behaviourCommit: "abc1234",
       behaviourSubject: "feat: rename",
       side: "keep_code",
-      rollback: ["c1", "c2"],
+      rollback: [work],
+      recordedHead,
     });
     record("REQ-b", "later_kind", {});
     record("REQ-c", "later_kind", { behaviourCommit: "def5678" });
@@ -2396,7 +2400,7 @@ describe("the rows of open assumptions", () => {
         code: "upload in src/upload.ts",
         behaviourCommit: 'abc1234 "feat: rename"',
         confirm: confirm("REQ-a"),
-        reverse: "git revert c1 c2",
+        reverse: `git revert ${work}`,
       },
       {
         requirement: "REQ-b",

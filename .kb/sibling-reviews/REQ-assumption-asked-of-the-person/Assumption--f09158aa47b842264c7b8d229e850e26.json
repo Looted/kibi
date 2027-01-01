@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "Assumption",
   "verdict": "not_applicable",
-  "note": "Assumption is the record type of an assumption; it does not decide the stop hooks or the listing and ordering of open assumptions.",
+  "note": "Assumption only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:d666423bc9066ab5e051f728c58cf695b321948c31fb41c0d14b2027b10af905",
-  "recordedAt": "2026-12-26T07:10:38.255Z"
+  "codeHash": "sha256:0a59b52fb97e3f7cd6f11ce486bb5cd14ed7acca046118fbe84abd4cc9558376",
+  "recordedAt": "2026-12-31T17:30:17.314Z"
 }

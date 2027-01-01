@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Linked entities and suggestions are unchanged; a Git diff without Git is refused before listing",
+  "note": "Linked entities and suggestions are listed as before; only a Git diff that cannot be read is refused.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:0d952da1fcc6b2800c985a070299665d1b85a15d1689b907646a0cd7c70c910f",
-  "importsHash": "sha256:f2f91a6430d1c52ae7911539cb66f2638efe539a1b59088ff26fbaa9c86b7271",
+  "codeHash": "sha256:e644aed12d362e3e8c80e9dc064d3244f6e2e594623b65250ebd01965093e588",
+  "importsHash": "sha256:b9d8abe0fcd0c8827290fdebc173b5d2f9c5d244d4b4fe2e7d1798597498dbfb",
   "startLine": 68,
-  "endLine": 479,
-  "codeLines": 381,
-  "recordedAt": "2027-01-01T13:46:26.499Z"
+  "endLine": 483,
+  "codeLines": 385,
+  "recordedAt": "2027-01-01T22:18:24.937Z"
 }

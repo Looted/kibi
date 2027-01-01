@@ -42,6 +42,10 @@
       "types": "./dist/decision-approvals.d.ts",
       "default": "./dist/decision-approvals.js"
     },
+    "./assumption-rollback": {
+      "types": "./dist/assumption-rollback.d.ts",
+      "default": "./dist/assumption-rollback.js"
+    },
     "./assumption-text": {
       "types": "./dist/assumption-text.d.ts",
       "default": "./dist/assumption-text.js"

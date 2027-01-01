@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
   "note": "ASSUMPTION_ANSWER_STEPS is the wording of how the person answers; it is a part of the whole rule, moved to the requirement that quotes that part.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:07802e9687d8b1b0eb0b3d1e398c5434070323e3f56d5607e8c8bd4b6844b3a8",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
+  "codeHash": "sha256:03c303a6ada39d2f395e529a135287aadb5e89f6ce1e0464dcf23546b2d78d44",
+  "recordedAt": "2027-01-01T04:13:58.222Z"
 }

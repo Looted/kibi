@@ -279,6 +279,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-207eb0099f00
+  - type: implements
+    from: SYM-assumption-rollback-work-reverted
+    to: REQ-assumption-rollback-own-work
+    created_at: 2026-12-30T07:37:27.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3e34c9fc10c
+  - type: covered_by
+    from: SYM-assumption-rollback-work-reverted
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T07:45:46.103Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-013a6eb9ffb0
   - type: covered_by
     from: SYM-schema-sources-schema-dependencies
     to: TEST-kibi-sql-source-proofs-consumer
@@ -286,3 +300,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5f10c13e347
+  - type: executable_for
+    from: SYM-schema-stub-reads
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:22:58.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-871db65022ce

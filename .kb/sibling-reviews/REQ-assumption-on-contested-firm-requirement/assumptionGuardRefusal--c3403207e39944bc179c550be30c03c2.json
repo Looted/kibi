@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardRefusal",
-  "verdict": "not_applicable",
-  "note": "assumptionGuardRefusal only guards git merges and pushes and does not decide when an agent records an assumption.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It refuses a merge commit on the default branch, or a push to it, while an assumption is open.",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
   "codeHash": "sha256:3fbdbd66ada03bbdbe84b40d7882dcd701a47ef48766963d8eac1ad6132b1b4c",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "recordedAt": "2026-12-31T22:20:17.452Z"
 }

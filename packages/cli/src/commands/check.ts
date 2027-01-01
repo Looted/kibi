@@ -17,6 +17,7 @@
 */
 
 import * as path from "node:path";
+import { withRollback } from "@getkibi/agent-core/assumptions";
 import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { stagedGeneratedPaths } from "@getkibi/agent-core/generated-sources";
 import {
@@ -2045,6 +2046,8 @@ export async function checkCommand(
                 contradictedCodeNote(process.cwd(), record),
               readAssumptions: () =>
                 treeAssumptions(snapshot.readGit, snapshot.headTree),
+              assumptionWithRollback: (record) =>
+                withRollback(process.cwd(), record),
               hasUnstagedChanges: (file) => {
                 try {
                   return (

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v4",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "keeps",
+  "note": "It only passes the rollback reader on to the gate; the inputs that decide blocking and comment-only edits are unchanged.",
+  "statementHash": "sha256:d473541a35d6e553542efe64ac4edccd1233d6ce1d9e5c78806f243386e36ef0",
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "importsHash": "sha256:7c1ebf8b36c41f3c9ec2c1ad740c27019118a132bd75a2df822f9d0dcd6a8081",
+  "startLine": 443,
+  "endLine": 564,
+  "codeLines": 118,
+  "recordedAt": "2027-01-01T14:45:11.685Z"
+}
